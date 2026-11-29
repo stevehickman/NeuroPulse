@@ -1190,6 +1190,13 @@ profile identifier and the digest in RAM for the link: at most 24 entries of 48 
 reboot, never written to storage. An export on an earlier link, or before a reboot, does not count. The digest is of a
 sealed object, so it reveals nothing about the person, and it is held only until the link ends.
 
+> **Rev {NP-FW-HUB-001 to} (2026-11-29): what steps 9 and 10 read is built; the reset command still is not
+> (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** `NP-FW-EMMC-002` §C.8.8: the profile list (`np_uhdr_export_list()`, each
+> profile's identifier and size bucket, failing whole if any slot cannot be read), the streamed export that hashes the
+> bytes it produces, and the receipt table above (`np_uhdr_export_receipt_matches()`, at most 24 entries, refusing a
+> 25th profile rather than evicting one; `REQ-EMMC2-10`). **Not wired:** the call that clears the table at disconnect
+> (`np_uhdr_export_receipts_clear()`), which belongs to the link layer, and every wire command of §4.7.
+
 #### 4.7.5 Hand-off to the list, export and wipe flow
 
 | Stage | Where it happens | What the reset blob has to do with it |
