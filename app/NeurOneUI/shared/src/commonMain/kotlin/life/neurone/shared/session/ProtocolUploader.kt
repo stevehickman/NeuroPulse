@@ -16,10 +16,11 @@ import life.neurone.core.models.UploadCheck
 import life.neurone.core.models.UploadCheckStatus
 import life.neurone.core.models.UploadVerdict
 
-// Mode-2 protocol upload: compile the definition to the signed binary descriptor of
-// NP-FW-HUB-001 §4 (OI-AND-WIRE-01), chunk it to BLE-MTU frames, and write each to the hub's
-// PROTOCOL_UPLOAD characteristic. Compile + chunk are pure-JVM (unit-tested in :core); this
-// class only sequences the GATT writes.
+// Mode-2 protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-97), compile the
+// definition to the signed binary descriptor of NP-FW-HUB-001 §4 (OI-AND-WIRE-01) with that challenge in its
+// header, chunk it to BLE-MTU frames, and write each to the hub's PROTOCOL_UPLOAD characteristic. Compile + chunk
+// are pure-JVM (unit-tested in :core); this class only sequences the GATT reads and writes. A descriptor is never
+// kept to send again: each upload reads a fresh challenge and is signed afresh, because the hub refuses a copy.
 class ProtocolUploader internal constructor(
     private val gatt: NeurOneGattManager,
     /** The compiler; a test passes one with its own clock and session id to pin the bytes written. */
@@ -45,6 +46,11 @@ class ProtocolUploader internal constructor(
         data object CervicalRestartBlocked : Result
         /** Another person on this device has an outstanding cutoff — confirm the profile is yours. */
         data object DifferentPersonConfirmationRequired : Result
+        /**
+         * Nothing was written: the hub gave no one-time upload challenge on this link (`REQ-FWHUB-97` (f)): it does not publish
+         * one, refused the read, the link dropped, or no answer came. A descriptor without it would be refused, so none is sent.
+         */
+        data object ChallengeUnavailable : Result
     }
 
     private var differentPersonConfirmed = false
@@ -63,8 +69,11 @@ class ProtocolUploader internal constructor(
      *   caution zone is refused by the compiler.
      * @param autonomous Mode 3: program the protocol for use without a phone (the iOS `programAutonomous`). It goes through
      *   the same cervical gate and the same compile, so a cutoff blocks it exactly as it blocks a Mode 2 upload.
+     *
+     * Suspends while it reads the hub's one-time upload challenge, right before the compile and the signature
+     * (`REQ-FWHUB-97` (f)); the challenge goes into the signed header and is used for this upload only.
      */
-    fun upload(
+    suspend fun upload(
         definition: NPProtocolDefinition,
         deviceSerial: ByteArray? = null,
         clinicianSockets: List<Int>? = null,
@@ -76,12 +85,16 @@ class ProtocolUploader internal constructor(
         }
         linkGate()?.let { return it }
         checkCervicalGate(definition)?.let { return it }
+        // REQ-FWHUB-97 (f): the challenge is read last, right before the compile, so nothing between the read and the write
+        // can be a reason to keep it. No challenge, nothing sent.
+        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable
         return try {
             val blob = compiler.compile(
                 definition, deviceSerial ?: gatt.deviceSerial, clinicianSockets, acknowledgedCautions,
                 // The layout the helmet reported at link (SWR-HV-08): the helmet refuses a protocol stamped for another.
                 hardwareVersion = gatt.hardwareVersion.value,
                 autonomous = autonomous,
+                uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob))
@@ -95,7 +108,7 @@ class ProtocolUploader internal constructor(
      * are the protocols its layers name. A composite whose layers cannot be laid out, or overlap on one modality, is refused
      * by the compiler with its reason, and a cervical protocol among the members is held by the same gate as on its own.
      */
-    fun uploadComposite(
+    suspend fun uploadComposite(
         composite: NPCompositeProtocol,
         members: List<NPProtocolDefinition>,
         deviceSerial: ByteArray? = null,
@@ -106,10 +119,12 @@ class ProtocolUploader internal constructor(
         }
         linkGate()?.let { return it }
         members.firstNotNullOfOrNull { checkCervicalGate(it) }?.let { return it }
+        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable   // REQ-FWHUB-97 (f)
         return try {
             val blob = compiler.compileComposite(
                 composite, members, deviceSerial ?: gatt.deviceSerial, acknowledgedCautions,
                 hardwareVersion = gatt.hardwareVersion.value,
+                uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob))

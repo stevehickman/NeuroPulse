@@ -56,6 +56,7 @@ set(NP_SIM_PBM_FIRMWARE
     # the app's upload path: the transport that reassembles the framed bytes and the upload check that hashes them (OI-SIMFW-38)
     ../hub_control/src/np_transport.c   # built WITHOUT -DNPTEST_HOST (below): the device's own FreeRTOS semaphore branch, over the twin's kernel (np_sim_kernel.c)
     ../hub_control/src/np_upload_check.c
+    ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c

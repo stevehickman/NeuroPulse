@@ -23,6 +23,7 @@
 #include "np_session_stop.h"
 #include "np_transport.h"
 #include "np_upload_check.h"
+#include "np_upload_challenge.h"
 #include "np_sw02_platform_hal.h"
 #include "np_warranty_token.h"
 
@@ -189,6 +190,14 @@ static const np_gatt_char_t TABLE[] = {
     { NP_GATT_STEALTH_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_STEALTH_LEN, (uint8_t)NP_GATT_STEALTH_LEN, np_status_led_read, np_status_led_write },
 
+    /* REQ-FWHUB-97, OI-PRIV-31 (NP-PRIV-ANALYSIS-004): the one-time upload challenge.  Each read issues a fresh one from
+     * the TRNG and replaces any earlier one; the app reads it right before it signs each upload.  Encrypted: it is a
+     * credential for one upload, and an upload needs an encrypted link anyway (REQ-FWHUB-80).  16 bytes fit in one read
+     * response at the default ATT_MTU (22 bytes), so no read with an offset is needed; one would issue a fresh
+     * challenge and its halves would not match, so that upload is refused (fail closed). */
+    { NP_GATT_UPLOAD_CHALLENGE_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
+      (uint8_t)NP_GATT_UPLOAD_CHALLENGE_LEN, 0u, np_upload_challenge_read, NULL },
+
     /* REQ-FWHUB-71: the detector's two clinician switches (read: flags and evidence level; write: flags). */
     { NP_GATT_PPX_CONFIG_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_PPX_CONFIG_LEN, (uint8_t)NP_GATT_PPX_CONFIG_WRITE_LEN, np_ppx_config_read, np_ppx_config_write },
@@ -202,6 +211,8 @@ _Static_assert(NP_WARRANTY_TOKEN_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the warranty token");
 _Static_assert(NP_GATT_DEVICE_SERIAL_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the device serial");
+_Static_assert(NP_GATT_UPLOAD_CHALLENGE_LEN <= NP_GATT_VALUE_MAX,
+               "NP_GATT_VALUE_MAX must hold the upload challenge");
 _Static_assert(NP_UPLOAD_CHECK_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the upload check");
 _Static_assert(NP_PROGRESS_LEN <= NP_GATT_VALUE_MAX,
@@ -360,6 +371,8 @@ void np_gatt_on_disconnect(void)
     }
     s_link_encrypted = false;
     np_transport_reset();
+    /* REQ-FWHUB-97 (e): a challenge belongs to the link it was read on; the next link reads its own. */
+    np_upload_challenge_clear();
 }
 
 np_hub_status_t np_gatt_notify(uint16_t id, const uint8_t *data, size_t len)

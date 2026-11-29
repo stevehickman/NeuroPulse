@@ -57,6 +57,18 @@ static void check(int cond, const char *name)
 
 #define TEST_SERIAL_BYTE 0x5AU
 
+/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-97): blob_begin stamps TEST_CHALLENGE_BYTE + i
+ * into every header, and g_ch holds the same, so the challenge check passes and the other tests are about what they name.
+ * test_upload_challenge drives g_ch to cover the refusals. */
+#define TEST_CHALLENGE_BYTE 0xC3U
+static np_upload_challenge_t g_ch;
+
+static void challenge_reset(void)
+{
+    g_ch.held = true;
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { g_ch.value[i] = (uint8_t)(TEST_CHALLENGE_BYTE + i); }
+}
+
 static np_hub_status_t g_serial_rc   = NP_HUB_OK;
 static uint8_t         g_serial_byte = TEST_SERIAL_BYTE;
 
@@ -118,7 +130,9 @@ static void blob_begin(blob_t *b, uint16_t version)
     const uint32_t duration = 60000UL;
     memcpy(b->buf + 60, &duration, 4);
     b->buf[64] = 1;                     /* hardware_version; 65..67 reserved, zero */
-    b->len = 107U;                      /* 68 + the 39-byte rules stamp, zero: origin 0, not stated */
+    /* 68..106: the 39-byte rules stamp, zero: origin 0, not stated.  107..122: the upload challenge (v4, REQ-FWHUB-97). */
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b->buf[107U + i] = (uint8_t)(TEST_CHALLENGE_BYTE + i); }
+    b->len = 123U;
 }
 
 static void blob_add_cmd(blob_t *b,
@@ -171,7 +185,9 @@ static void mask_set(uint8_t mask[NP_HUB_SOCKET_MASK_BYTES], unsigned socket)
 /* @verifies REQ-FWHUB-08 */
 static void test_wire_layout(void)
 {
-    check(sizeof(np_proto_header_t) == 107U, "layout: header is 107 bytes");
+    check(sizeof(np_proto_header_t) == 123U, "layout: header is 123 bytes");
+    check(offsetof(np_proto_header_t, upload_challenge) == 107U && NP_UPLOAD_CHALLENGE_LEN == 16U,
+          "layout: the 16-byte upload challenge ends the header, after the rules stamp (v4, REQ-FWHUB-97)");
     check(offsetof(np_proto_header_t, rules_stamp) == 68U && NP_HUB_PROTO_RULES_STAMP_LEN == 39U,
           "layout: the 39-byte rules stamp follows the three reserved bytes (SWR-HV-03)");
     check(offsetof(np_proto_header_t, hardware_version) == 64U &&
@@ -181,9 +197,10 @@ static void test_wire_layout(void)
           "layout: v2 command header is 14 bytes (12 + target_kind + target_len)");
     check(NP_HUB_SOCKET_MASK_BYTES * 8U == 128U,
           "layout: socket bitmap covers the full 7-bit socket domain");
-    /* 3: the header gained the wavelength-rules stamp (SWR-HV-03, NP-FW-HUB-001 §4.5); 2 added the hardware version
-     * (SWR-HV-08).  The core's VERSION must move with this constant or every descriptor is rejected as BAD_VERSION. */
-    check(NP_HUB_PROTO_VERSION == 0x0003U, "layout: protocol version is v3");
+    /* 4: the header gained the upload challenge (REQ-FWHUB-97); 3 the wavelength-rules stamp (SWR-HV-03, NP-FW-HUB-001
+     * §4.5); 2 the hardware version (SWR-HV-08).  The core's VERSION must move with this constant or every descriptor is
+     * rejected as BAD_VERSION. */
+    check(NP_HUB_PROTO_VERSION == 0x0004U, "layout: protocol version is v4");
 }
 
 /* ── The hardware version stamp (SWR-HV-08) ───────────────────────────────────── */
@@ -199,7 +216,7 @@ static void test_signature_check_arguments(void)
     size_t len = blob_finish(&b);
     np_session_desc_t desc;
     g_vf_calls = 0;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK, "verify args: parses");
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "verify args: parses");
     check(g_vf_calls == 1, "verify args: the signature is checked once");
     check(g_vf_key0 == 0xA5U, "verify args: the first argument is the public key the HAL reported, not the message");
     check(g_vf_msg == b.buf, "verify args: the message is the start of the blob");
@@ -220,7 +237,7 @@ static void test_hardware_version_stamp(void)
                      0U, 0U, NP_PROTO_TARGET_SLOT, NULL, 0U, params, sizeof params);
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK, "hwver: parses");
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "hwver: parses");
         check(desc.hardware_version == v, "hwver: the stamp reaches the descriptor");
     }
     /* A stamp no helmet can have, or a reserved byte that is not zero, is a malformed descriptor. */
@@ -233,7 +250,7 @@ static void test_hardware_version_stamp(void)
         b.buf[bad[i][0]] = bad[i][1];
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
               "hwver: an impossible stamp or a non-zero reserved byte is refused");
     }
 }
@@ -256,7 +273,7 @@ static void test_rules_stamp(void)
                      0U, 0U, NP_PROTO_TARGET_SLOT, NULL, 0U, params, sizeof params);
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK, "stamp: a stated stamp parses");
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "stamp: a stated stamp parses");
         check(memcmp(desc.rules_stamp, b.buf + 68, NP_HUB_PROTO_RULES_STAMP_LEN) == 0,
               "stamp: the 39 bytes reach the descriptor unchanged, for the session record");
     }
@@ -269,7 +286,7 @@ static void test_rules_stamp(void)
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
         memset(desc.rules_stamp, 0xEE, sizeof desc.rules_stamp);
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK, "stamp: not stated parses");
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "stamp: not stated parses");
         uint8_t zeros[NP_HUB_PROTO_RULES_STAMP_LEN] = { 0 };
         check(memcmp(desc.rules_stamp, zeros, sizeof zeros) == 0, "stamp: not stated is recorded as zeros, never a version");
     }
@@ -283,7 +300,7 @@ static void test_rules_stamp(void)
         b.buf[bad[i][0]] = bad[i][1];
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
               "stamp: an unknown origin, or a stamp that states nothing but is not zero, is refused");
     }
     /* A v2 descriptor (no stamp, 68-byte header) is refused as a version, not read at the wrong offset. */
@@ -294,7 +311,7 @@ static void test_rules_stamp(void)
                      0U, 0U, NP_PROTO_TARGET_SLOT, NULL, 0U, params, sizeof params);
         size_t len = blob_finish(&b);
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_BAD_VERSION, "stamp: a v2 descriptor is BAD_VERSION");
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_BAD_VERSION, "stamp: a v2 descriptor is BAD_VERSION");
     }
 }
 
@@ -311,7 +328,7 @@ static void test_slot_target_roundtrip(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    np_hub_status_t rc = np_protocol_verify_and_parse(b.buf, len, &desc);
+    np_hub_status_t rc = np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
 
     check(rc == NP_HUB_OK, "slot: parses");
     check(desc.cmd_count == 1U, "slot: one command");
@@ -334,7 +351,7 @@ static void test_slot_command_has_no_sockets(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK,
           "slot-accessors: parses");
 
     uint16_t out[8];
@@ -380,7 +397,7 @@ static void test_socket_target_roundtrip(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK,
           "socket: parses");
     check(desc.cmds[0].target_kind == NP_PROTO_TARGET_SOCKET_MASK,
           "socket: target kind SOCKET_MASK");
@@ -401,7 +418,7 @@ static void test_socket_membership(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    (void)np_protocol_verify_and_parse(b.buf, len, &desc);
+    (void)np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
     const np_session_cmd_t *c = &desc.cmds[0];
 
     check(np_protocol_socket_count(c) == FRONTAL_LEFT_N,
@@ -425,7 +442,7 @@ static void test_socket_expand_matches_module_map_input(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    (void)np_protocol_verify_and_parse(b.buf, len, &desc);
+    (void)np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
 
     /* This is the array np_group_query_t.sockets points at. */
     uint16_t sockets[NP_HUB_SOCKET_MASK_BYTES * 8U];
@@ -489,7 +506,7 @@ static void test_numbering_base_conversion_contract(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK,
           "numbering: an app-produced mask parses");
 
     const np_session_cmd_t *c = &desc.cmds[0];
@@ -535,7 +552,7 @@ static void test_socket_expand_overflow(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    (void)np_protocol_verify_and_parse(b.buf, len, &desc);
+    (void)np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
 
     uint16_t small[3];
     uint16_t n = 0U;
@@ -575,7 +592,7 @@ static void test_bitmap_makes_double_drive_unrepresentable(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    (void)np_protocol_verify_and_parse(b.buf, len, &desc);
+    (void)np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
 
     /* 11 + 11 entries in the two lists, but only 19 distinct sockets. */
     check(np_protocol_socket_count(&desc.cmds[0]) == 19U,
@@ -611,7 +628,7 @@ static void test_mixed_targets_offsets(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK,
           "mixed: parses a blob with both target kinds");
     check(desc.cmd_count == 2U, "mixed: two commands");
 
@@ -644,12 +661,12 @@ static void test_expected_len_accounts_for_target(void)
 
     const np_proto_header_t *hdr = (const np_proto_header_t *)b.buf;
     size_t expected = np_protocol_compute_expected_len(
-        hdr, b.buf + 107, len - 107U - NP_HUB_PROTO_SIG_LEN);
+        hdr, b.buf + 123, len - 123U - NP_HUB_PROTO_SIG_LEN);
 
     check(expected == len,
           "expected-len: counts header + target + params + signature");
-    check(expected == 107U + 14U + NP_HUB_SOCKET_MASK_BYTES + 4U + NP_HUB_PROTO_SIG_LEN,
-          "expected-len: matches the hand-computed v3 layout");
+    check(expected == 123U + 14U + NP_HUB_SOCKET_MASK_BYTES + 4U + NP_HUB_PROTO_SIG_LEN,
+          "expected-len: matches the hand-computed v4 layout");
 }
 
 /* ── Rejections ───────────────────────────────────────────────────────────────── */
@@ -657,9 +674,9 @@ static void test_expected_len_accounts_for_target(void)
 /* @verifies REQ-FWHUB-10 */
 static void test_rejects_other_versions(void)
 {
-    /* 0 was never issued; 1 and 2 are the header shapes before the wavelength-rules stamp (64 and 68 bytes), and 4 is
+    /* 0 was never issued; 1, 2 and 3 are the header shapes before the upload challenge (64, 68 and 107 bytes), and 5 is
      * a later one.  Any of them is refused, not reinterpreted. */
-    static const uint16_t VERSIONS[] = { 0x0000U, 0x0001U, 0x0002U, 0x0004U };
+    static const uint16_t VERSIONS[] = { 0x0000U, 0x0001U, 0x0002U, 0x0003U, 0x0005U };
     for (size_t i = 0; i < sizeof VERSIONS / sizeof VERSIONS[0]; i++) {
         blob_t b;
         blob_begin(&b, VERSIONS[i]);
@@ -668,8 +685,8 @@ static void test_rejects_other_versions(void)
         size_t len = blob_finish(&b);
 
         np_session_desc_t desc;
-        check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_BAD_VERSION,
-              "reject: a blob of any version but v3 is refused (v1 and v2 have shorter headers)");
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_BAD_VERSION,
+              "reject: a blob of any version but v4 is refused (v1 to v3 have shorter headers)");
     }
 }
 
@@ -687,7 +704,7 @@ static void test_rejects_retired_zone_slots(void)
                      NP_PROTO_TARGET_SLOT, NULL, 0U, NULL, 0U);
         size_t len = blob_finish(&b);
 
-        if (np_protocol_verify_and_parse(b.buf, len, &desc) != NP_HUB_ERR_INVALID_ARG) {
+        if (np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) != NP_HUB_ERR_INVALID_ARG) {
             check(0, "reject: a retired zone slot is refused");
             return;
         }
@@ -700,7 +717,7 @@ static void test_rejects_retired_zone_slots(void)
     blob_add_cmd(&b2, NP_MOD_PBM_BASE, NP_HUB_SLOT_MAX, 0U, 0U,
                  NP_PROTO_TARGET_SLOT, NULL, 0U, NULL, 0U);
     size_t len2 = blob_finish(&b2);
-    check(np_protocol_verify_and_parse(b2.buf, len2, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b2.buf, len2, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: an out-of-domain slot id is refused");
 }
 
@@ -724,7 +741,7 @@ static void test_high_slots_are_addressable(void)
         size_t len = blob_finish(&b);
 
         np_session_desc_t desc;
-        if (np_protocol_verify_and_parse(b.buf, len, &desc) != NP_HUB_OK ||
+        if (np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) != NP_HUB_OK ||
             desc.cmds[0].slot_id != HIGH[i]) {
             all_ok = false;
         }
@@ -746,7 +763,7 @@ static void test_rejects_slot_id_on_socket_target(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: a socket-addressed command may not also name a slot");
 }
 
@@ -765,7 +782,7 @@ static void test_rejects_zero_session_duration(void)
         memcpy(b.buf + 60, &cases[i], 4);   /* session_duration_ms, after blob_begin set 60000 */
 
         np_session_desc_t desc;
-        np_hub_status_t rc = np_protocol_verify_and_parse(b.buf, len, &desc);
+        np_hub_status_t rc = np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc);
         if (cases[i] == 0U) {
             check(rc == NP_HUB_ERR_INVALID_ARG, "duration: 0 ms is refused");
         } else {
@@ -785,7 +802,7 @@ static void test_rejects_bad_target_kind(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: an unknown target kind is refused, not skipped");
 }
 
@@ -806,7 +823,7 @@ static void test_rejects_target_len_mismatch(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: short socket mask is refused, not zero-extended");
 
     /* Slot kind carrying a target block it has no business carrying. */
@@ -816,7 +833,7 @@ static void test_rejects_target_len_mismatch(void)
                  NP_PROTO_TARGET_SLOT, short_mask, NP_HUB_SOCKET_MASK_BYTES, NULL, 0U);
     size_t len2 = blob_finish(&b2);
 
-    check(np_protocol_verify_and_parse(b2.buf, len2, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b2.buf, len2, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: slot kind with a non-empty target block is refused");
 }
 
@@ -831,7 +848,7 @@ static void test_rejects_truncated_target(void)
     /* Chop the last 8 bytes of the target block out of the body by shrinking the
      * blob; the header still claims a full command. */
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len - 8U, &desc) != NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len - 8U, &g_ch, &desc) != NP_HUB_OK,
           "reject: a body too short for its declared target is refused");
 }
 
@@ -851,7 +868,7 @@ static void test_rejects_trailing_body_bytes(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) != NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) != NP_HUB_OK,
           "reject: trailing body bytes (an under-counted cmd_count) are refused");
 }
 
@@ -868,7 +885,7 @@ static void test_rejects_stop_deadline_overflow(void)
     size_t len = blob_finish(&b);
 
     np_session_desc_t desc;
-    check(np_protocol_verify_and_parse(b.buf, len, &desc) == NP_HUB_ERR_INVALID_ARG,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_INVALID_ARG,
           "reject: a stop deadline that wraps uint32 is refused");
 
     /* The largest non-wrapping pair still parses. */
@@ -878,7 +895,7 @@ static void test_rejects_stop_deadline_overflow(void)
                  0xFFFFFF00UL, 0x000000FFUL,
                  NP_PROTO_TARGET_SLOT, NULL, 0U, NULL, 0U);
     size_t len2 = blob_finish(&b2);
-    check(np_protocol_verify_and_parse(b2.buf, len2, &desc) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b2.buf, len2, &g_ch, &desc) == NP_HUB_OK,
           "accept: a stop deadline of exactly UINT32_MAX is fine");
 }
 
@@ -1139,12 +1156,12 @@ static void test_serial_guard_fails_closed(void)
     const size_t len = blob_finish(&b);
     static np_session_desc_t d;
 
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_OK,
           "serial guard: the helmet's own serial in the header is admitted");
 
     /* (a) another helmet's serial */
     b.buf[28 + 7] ^= 0x01U;
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_ERR_WRONG_DEVICE,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_WRONG_DEVICE,
           "serial guard: one byte of another serial is WRONG_DEVICE");
     b.buf[28 + 7] ^= 0x01U;
 
@@ -1153,7 +1170,7 @@ static void test_serial_guard_fails_closed(void)
                                       NP_HUB_ERR_STORE_INTEGRITY, NP_HUB_ERR_GENERIC };
     for (size_t i = 0U; i < sizeof fails / sizeof fails[0]; i++) {
         g_serial_rc = fails[i];
-        check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
+        check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
               "serial guard: an unreadable device serial refuses with SERIAL_UNKNOWN (fails closed), not skips");
     }
     g_serial_rc = NP_HUB_OK;
@@ -1161,32 +1178,93 @@ static void test_serial_guard_fails_closed(void)
     /* (c) the helmet's serial is all zero: refused, whatever the header says,
      * including the all-zero header a compiler writes when it has no serial */
     g_serial_byte = 0x00U;
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
           "serial guard: an all-zero device serial refuses a serial-bearing blob with SERIAL_UNKNOWN");
     memset(b.buf + 28, 0x00, NP_GATT_DEVICE_SERIAL_LEN);
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
           "serial guard: an all-zero device serial refuses a serial-less (all-zero) blob with SERIAL_UNKNOWN");
 
     /* A provisioned helmet and a serial-less blob: the blob is not for this helmet, so WRONG_DEVICE, not SERIAL_UNKNOWN */
     g_serial_byte = TEST_SERIAL_BYTE;
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_ERR_WRONG_DEVICE,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_WRONG_DEVICE,
           "serial guard: a provisioned helmet refuses a serial-less blob as WRONG_DEVICE");
 
     /* The status reaches the apps as reason 44 in the upload-check frame (|status|) */
     check(-(int)NP_HUB_ERR_SERIAL_UNKNOWN == 44, "serial guard: SERIAL_UNKNOWN is reason 44");
 
     memset(b.buf + 28, TEST_SERIAL_BYTE, NP_GATT_DEVICE_SERIAL_LEN);
-    check(np_protocol_verify_and_parse(b.buf, len, &d) == NP_HUB_OK,
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_OK,
           "serial guard: restored, the same blob is admitted again");
+}
+
+/* ── One-time upload challenge (REQ-FWHUB-97) ───────────────────────────────────
+ * One valid blob, parsed under each state of the challenge the control task took with it.  Only a held challenge equal to
+ * the header's admits, and the check comes after the signature and the serial. */
+
+/* @verifies REQ-FWHUB-97#d */
+static void test_upload_challenge(void)
+{
+    blob_t b;
+    blob_begin(&b, NP_HUB_PROTO_VERSION);
+    blob_add_cmd(&b, NP_MOD_AUDIO, NP_HUB_SLOT_AUDIO, 0U, 0U, NP_PROTO_TARGET_SLOT, NULL, 0U, NULL, 0U);
+    const size_t len = blob_finish(&b);
+    static np_session_desc_t d;
+
+    challenge_reset();
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_OK,
+          "challenge: the descriptor carrying the challenge taken with it is admitted");
+
+    /* any one byte different: a challenge read earlier, or for another upload */
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) {
+        b.buf[107U + i] ^= 0x01U;
+        if (np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) != NP_HUB_ERR_CHALLENGE) {
+            check(0, "challenge: a header challenge differing in any one byte is refused with CHALLENGE");
+            b.buf[107U + i] ^= 0x01U;
+            return;
+        }
+        b.buf[107U + i] ^= 0x01U;
+    }
+    check(1, "challenge: a header challenge differing in any one byte is refused with CHALLENGE");
+
+    /* none outstanding when the blob was taken (none read, a disconnect, a reboot, an earlier blob used it, a TRNG failure) */
+    g_ch.held = false;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_CHALLENGE,
+          "challenge: with none outstanding, even the matching bytes are refused (fail closed)");
+    check(np_protocol_verify_and_parse(b.buf, len, NULL, &d) == NP_HUB_ERR_CHALLENGE,
+          "challenge: a caller that took no challenge (NULL) is refused");
+    /* an all-zero header (a compiler given no challenge) against an all-zero value not held */
+    memset(b.buf + 107, 0, NP_UPLOAD_CHALLENGE_LEN);
+    memset(g_ch.value, 0, sizeof g_ch.value);
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_CHALLENGE,
+          "challenge: a challenge-less (all-zero) descriptor is refused when none is held");
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b.buf[107U + i] = (uint8_t)(TEST_CHALLENGE_BYTE + i); }
+    challenge_reset();
+
+    /* the order: the signature and the serial are judged first */
+    g_ch.held = false;
+    b.buf[28] ^= 0x01U;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_WRONG_DEVICE,
+          "challenge: a blob for another helmet is WRONG_DEVICE before the challenge is looked at");
+    b.buf[28] ^= 0x01U;
+    g_serial_rc = NP_HUB_ERR_STORE_IO;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &d) == NP_HUB_ERR_SERIAL_UNKNOWN,
+          "challenge: an unreadable serial is SERIAL_UNKNOWN before the challenge is looked at");
+    g_serial_rc = NP_HUB_OK;
+    challenge_reset();
+
+    /* The status reaches the apps as reason 45 in the upload-check frame (|status|) */
+    check(-(int)NP_HUB_ERR_CHALLENGE == 45, "challenge: CHALLENGE is reason 45");
 }
 
 int main(void)
 {
+    challenge_reset();
     test_wire_layout();
     test_signature_check_arguments();
     test_hardware_version_stamp();
     test_rules_stamp();
     test_serial_guard_fails_closed();
+    test_upload_challenge();
 
     test_slot_target_roundtrip();
     test_slot_command_has_no_sockets();

@@ -65,6 +65,15 @@
  */
 #define NP_GATT_PAUSE_LIMIT_ID 0x001Bu
 /*
+ * READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+ * OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+ * one; the app reads it on the link right before it compiles and signs each upload, and the signed
+ * descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+ * or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+ * challenge.
+ */
+#define NP_GATT_UPLOAD_CHALLENGE_ID 0x0023u
+/*
  * READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
  * the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
  * in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -125,6 +134,13 @@
  * bytes, never padded or truncated.
  */
 #define NP_GATT_DEVICE_SERIAL_LEN 32U
+/*
+ * The one-time upload challenge (UPLOAD_CHALLENGE characteristic, and the descriptor header field that
+ * carries it, NP-FW-HUB-001 §4.2): exactly this many bytes. 128 bits: an uploader that has not read
+ * the challenge must guess it, at 2^-128 per upload, the strength NIST SP 800-57 Part 1 assigns to
+ * AES-128 (NP-FW-HUB-001 §4.7.1; the check of that citation is OI-EMMC2-02).
+ */
+#define NP_GATT_UPLOAD_CHALLENGE_LEN 16U
 /*
  * UPLOAD_CHECK: 1 B status, 1 B reason, 32 B SHA-256 of the received bytes.
  */

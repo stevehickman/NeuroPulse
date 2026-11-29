@@ -659,6 +659,12 @@ const TEST_SERIAL = '5a'.repeat(32);
 const forDevice = (hex) => hex.slice(0, 56) + TEST_SERIAL + hex.slice(120);
 const GOLDEN = Object.fromEntries(Object.entries(GOLDEN_UNSTAMPED).map(([k, v]) => [k, forDevice(v)]));
 const framed = (blob) => Buffer.concat([Buffer.from(new Uint32Array([blob.length]).buffer), blob]);   // a 4-byte little-endian length, then the blob
+// The one-time upload challenge (REQ-FWHUB-97): the app reads UPLOAD_CHALLENGE (0x0023, 35) on the link right before it signs each upload and
+// stamps it into the header's last 16 bytes (107 to 122).  The goldens are compiled with none (zeros), so a test stamps the one the twin issued.
+const UPLOAD_CHALLENGE_ID = 35;
+const withChallenge = (hex, challengeHex) => hex.slice(0, 214) + challengeHex + hex.slice(246);
+/** The challenge the twin answered to the latest UPLOAD_CHALLENGE read in `seen`, as hex (32 characters), or undefined. */
+const lastChallenge = (seen) => (seen.filter((m) => m.type === 'GATT_EVENT' && m.event.ev === 'gatt_read' && m.event.id === UPLOAD_CHALLENGE_ID && m.event.att === 0).pop() || {}).event?.hex;
 
 // @verifies REQ-SIMFW-17#a
 test('the bridge relays a protocol upload as validated hex and nothing else', () => {
@@ -672,15 +678,15 @@ test('the bridge relays a protocol upload as validated hex and nothing else', ()
     { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '' },
     { type: 'FW_COMMAND', cmd: 'proto_feed', hex: 12 },
     { type: 'FW_COMMAND', cmd: 'proto_feed' },
-    { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '00'.repeat(6192) },           // more than one whole frame
-    { type: 'FW_COMMAND', cmd: 'proto_sign', hex: '00'.repeat(6188) },           // more than one whole blob
+    { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '00'.repeat(6208) },           // more than one whole frame
+    { type: 'FW_COMMAND', cmd: 'proto_sign', hex: '00'.repeat(6204) },           // more than one whole blob
     { type: 'FW_COMMAND', cmd: 'proto_sign', hex: ['00'] },
   ];
   for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
 });
 
 /** Runs one upload through the real firmware process: sign, feed in `chunk`-byte writes, pump; returns what the firmware reported. */
-async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], before = [] } = {}) {
+async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], before = [], challenge = true } = {}) {
   const bridge = new FwBridge({ bin: BIN }).start();
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
@@ -691,6 +697,12 @@ async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], befo
   // reported encrypted at gatt_init.  Without it the notification is dropped, as it is on a hub with nobody entitled to receive it.
   bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_init' });
   await wait(300);
+  // As the app does: read the one-time upload challenge, and stamp it into the header before the signing service signs (REQ-FWHUB-97 (f)).
+  if (challenge) {
+    bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+    await wait(200);
+    blobHex = withChallenge(blobHex, lastChallenge(seen));
+  }
   bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: blobHex });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
@@ -790,6 +802,30 @@ test('end to end: the replay guard fails closed: a helmet whose serial is all ze
   assert.strictEqual(serialLess.pump.loaded, false);
 });
 
+// @verifies REQ-FWHUB-97#c,d
+test('end to end: the one-time upload challenge is used up by the take, so the same signed bytes sent again are refused as reason 45, and a fresh challenge is accepted', { skip: !BIN }, async () => {
+  // Without a read, no challenge is outstanding and the hub refuses the descriptor (NP_HUB_ERR_CHALLENGE, reason 45), after the signature and the serial.
+  const none = await upload(GOLDEN.pbm660, { before: MCU, challenge: false });
+  assert.strictEqual(none.pump.code, -45, 'no challenge read: NP_HUB_ERR_CHALLENGE');
+  assert.strictEqual(none.pump.loaded, false);
+  assert.deepStrictEqual([Buffer.from(none.frame, 'hex')[0], Buffer.from(none.frame, 'hex')[1]], [2, 45], 'REFUSED, reason 45');
+  // One process: the first upload carries the challenge and is refused for another reason (the boot admits no session); the take used the
+  // challenge all the same, so the same bytes sent again are refused for the challenge; a new read and a new signature are accepted.
+  const r = await gattPhases([
+    () => [...UPLOAD_MCU, { cmd: 'proto_boot', mode: 'refuse' }, { cmd: 'gatt_init' }, { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }],
+    (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+    (log) => {
+      const bytes = framed(Buffer.from(log.filter((e) => e.ev === 'proto_signed').pop().hex, 'hex')).toString('hex');
+      return [{ cmd: 'proto_feed', hex: bytes }, { cmd: 'proto_pump' }, { cmd: 'proto_boot', mode: 'admit' }, { cmd: 'proto_feed', hex: bytes }, { cmd: 'proto_pump' },
+        { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }];
+    },
+    (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+    (log) => [{ cmd: 'proto_feed', hex: framed(Buffer.from(log.filter((e) => e.ev === 'proto_signed').pop().hex, 'hex')).toString('hex') }, { cmd: 'proto_pump' }],
+  ]);
+  const pumps = r.log.filter((e) => e.ev === 'result' && e.cmd === 'proto_pump').map((e) => e.code);
+  assert.deepStrictEqual(pumps, [-25, -45, 0], 'BOOT_REFUSED (the challenge was used at the take), then CHALLENGE for the same bytes again, then OK with a fresh challenge');
+});
+
 // @verifies REQ-SIMFW-17#e
 test('end to end: a boot that did not admit sessions refuses every protocol, as the device does today (OI-NVRAM-19)', { skip: !BIN }, async () => {
   const r = await upload(GOLDEN.pbm660, { before: [{ type: 'FW_COMMAND', cmd: 'proto_boot', mode: 'refuse' }, ...MCU] });
@@ -805,10 +841,14 @@ test('end to end: a protocol that was loaded holds the session lease, so a secon
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const e of MCU) bridge.handle(e);
   await wait(400);
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: GOLDEN.pbm660 });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_init' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+  await wait(300);
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
   const bytes = framed(Buffer.from(signed.hex, 'hex')).toString('hex');
+  // The second is the same bytes: the session lease refuses it before its (now used) challenge is looked at.
   for (let i = 0; i < 2; i++) {
     bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_feed', hex: bytes });
     bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_pump' });
@@ -928,16 +968,21 @@ const UPLOAD_STREAM = require('../../common/testdata/upload-stream-golden.json')
 
 /** Two phases against one firmware process, so the second can use what the first reported (a signed blob). Returns the GATT_EVENTs and the logged events. */
 async function gattTwoPhase(phase1, build) {
+  return gattPhases([() => phase1, build]);
+}
+
+/** Phases against one firmware process: each is given the logged events and every message so far, and returns the next messages. */
+async function gattPhases(phases) {
   const bridge = new FwBridge({ bin: BIN }).start();
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(300);
-  for (const m of phase1) bridge.handle({ type: 'FW_COMMAND', ...m });
-  await wait(900);
-  const log1 = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
-  for (const m of build(log1)) bridge.handle({ type: 'FW_COMMAND', ...m });
-  await wait(900);
+  for (const phase of phases) {
+    const log = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
+    for (const m of phase(log, seen)) bridge.handle({ type: 'FW_COMMAND', ...m });
+    await wait(900);
+  }
   bridge.stop();
   const events = seen.filter((m) => m.type === 'GATT_EVENT').map((m) => m.event);
   const log = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
@@ -979,14 +1024,17 @@ test('end to end: a protocol the TEST key signed, written to 0x0008 at the chunk
   for (const size of UPLOAD_STREAM.write_sizes) {
     const chunks = size === 512 ? c.chunks : c.chunks_by_write_size[String(size)];
     const sizes = chunks.map((h) => h.length / 2);
-    const r = await gattTwoPhase([...UPLOAD_MCU, { cmd: 'gatt_init' }, { cmd: 'proto_sign', hex: GOLDEN.pbm660 }], (log) => {
+    const r = await gattPhases([
+      () => [...UPLOAD_MCU, { cmd: 'gatt_init' }, { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }],
+      (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+      (log) => {
       const signed = Buffer.from(log.find((e) => e.ev === 'proto_signed').hex, 'hex');
       assert.strictEqual(signed.length, c.blob.length / 2, 'signing fills the signature slot and changes no length, so the write boundaries are the chunker\'s');
       const stream = framed(signed);
       let off = 0;
       const writes = sizes.map((n) => { const hex = stream.subarray(off, off + n).toString('hex'); off += n; return { cmd: 'gatt_write', id: 8, hex }; });
       return [...writes, { cmd: 'proto_pump' }];
-    });
+    }]);
     assert.ok(r.writes.length === chunks.length && r.writes.every((w) => w.att === 0), `every write is accepted at a write size of ${size}`);
     assert.strictEqual(r.pump.code, 0, `NP_HUB_OK at ${size}: the upload through GATT is accepted as the one through the transport directly was`);
     assert.deepStrictEqual([Buffer.from(r.frame, 'hex')[0], Buffer.from(r.frame, 'hex')[1]], [1, 0], `ACCEPTED, no reason, at ${size}`);
@@ -1149,7 +1197,10 @@ async function hubSession(unsignedHex, steps, { modules = [], boot = { cmd: 'hub
   for (const m of modules) bridge.handle(m);
   send(boot);
   await wait(500);
-  send({ cmd: 'proto_sign', hex: unsignedHex });
+  // The app reads the one-time upload challenge on the link and stamps it before the signing service signs (REQ-FWHUB-97 (f)).
+  send({ cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+  await wait(200);
+  send({ cmd: 'proto_sign', hex: withChallenge(unsignedHex, lastChallenge(seen)) });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
   const bytes = framed(Buffer.from(signed.hex, 'hex'));
