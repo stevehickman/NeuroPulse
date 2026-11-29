@@ -42,6 +42,7 @@ jobs:
         ci/test_posthog_project_settings.py
         ci/test_posthog_erase_relay.py
         ci/test_posthog_event_retention.py
+        ci/test_posthog_read_access.py
         .github/workflows/posthog-infra-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -123,17 +124,25 @@ jobs:
         run: python3 ci/test_posthog_event_retention.py --self-test
       - name: Event-retention script against a fake ClickHouse
         run: python3 ci/test_posthog_event_retention.py
+      - name: Pin and version-guard self-test (prove the suite goes red on a broken pin check or guard)
+        run: python3 ci/test_posthog_pin.py --self-test
+      - name: PostHog pin holds and the ClickHouse version guard refuses an old server
+        run: python3 ci/test_posthog_pin.py
       - name: Erasure-relay self-test (prove the suite goes red on a broken relay)
         run: python3 ci/test_posthog_erase_relay.py --self-test
       - name: Erasure relay against a fake ClickHouse
         run: python3 ci/test_posthog_erase_relay.py
+      - name: Read-access self-test (prove the suite goes red on a broken user file or read-log module)
+        run: python3 ci/test_posthog_read_access.py --self-test
+      - name: ClickHouse users and the read-log format (OI-PRIV-47)
+        run: python3 ci/test_posthog_read_access.py
       # The only check that asks Caddy itself whether the Caddyfile is valid (the header_up removals and the `not host` matcher
       # are Caddy syntax the Python checks cannot judge). The image is the one the stack runs.
       - name: Caddyfile is valid Caddy
         run: |
           image=$(python3 - <<'PY'
           import re
-          print(re.search(r'image:\s*(caddy:[^\s]+)', open('infra/posthog/docker-compose.yml').read()).group(1))
+          print(re.search(r'image:\s*(caddy:[^\s]+)', open('infra/posthog/docker-compose.neurone.yml').read()).group(1))
           PY
           )
           docker run --rm -e POSTHOG_HOST=localhost \
