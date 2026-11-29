@@ -101,6 +101,7 @@ np_safety_spi_tests 234
 np_stim_xcheck_tests 199
 np_stim_xcheck_nonfinite_tests 130  # measured 133 on a local --coverage build; 3 below it for toolchain difference
 np_transport_tests 209
+np_uhdr_export_tests 1300  # measured 1320 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_uhdr_key_tests 431
 np_uhdr_profile_tests 698
 np_uhdr_seal_tests 566
