@@ -494,16 +494,26 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 **To build** (`OI-PRIV-47`; what is built is in §7.8): the sign-in proxy and the identity provider behind it, recording each page's type so A6 and A7 can be seen; the log forwarder, its heartbeat (A8) and the locked bucket; a ClickHouse user per remaining script and per operator; alerts A1 to A11 wired to a channel, including the schedule A10 runs on and counters the erasure relay exposes while it runs (today it prints them only at shutdown) for A11; and a check, against the pinned `POSTHOG_VERSION`, of whether PostHog records page views itself (as far as is known, self-hosted PostHog records changes, not views).
 
-### 7.8 The read log's entry format and alert rules (`OI-PRIV-47`; built as a module, not deployed)
+### 7.8 The read log: entry format, pipeline and alert rules (`OI-PRIV-47`; built, not deployed or wired)
 
-`infra/posthog/read_log.py` is the part of §7.7 that does not wait on the deployment: what one entry is, how a proxied page or a ClickHouse query becomes one, and which entries raise which alert, routed how (`REQ-SW03-40`, tested by `ci/test_posthog_read_access.py`). It forwards nothing, stores nothing and sends nothing. The proxy, the forwarder, the bucket and the channel are built on it once the identity provider, the cloud provider and the alert channel are chosen (`docs/human-input/oi-priv-47-read-log-deployment.md`).
+`infra/posthog/read_log.py` is the part of §7.7 that does not wait on the deployment: what one entry is, how a proxied page or a ClickHouse query becomes one, and which entries raise which alert, routed how (`REQ-SW03-40`, tested by `ci/test_posthog_read_access.py`). It forwards nothing, stores nothing and sends nothing itself.
 
-**Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
+**The pipeline built on it** (2026-11-29, `REQ-SW03-42`, tested against fakes by `ci/test_posthog_read_log_pipeline.py`):
+
+- `infra/posthog/page_recorder.py` is the sign-in check Caddy asks before every PostHog page. It asks oauth2-proxy who is signed in, writes the page's entry to a spool, and only then lets the read through. It answers 401 to nobody signed in, and 503 when it cannot record. Static assets pass unrecorded. It keeps no request log.
+- `infra/posthog/read_log_forwarder.py` takes the spool and the ClickHouse query log, the latter as its own user `np_readlog` (`clickhouse/pending/np-readlog-user.xml`), which may read only the query-log columns it uses. It adds a heartbeat every 300 s and uploads one numbered object per cycle to the locked bucket. Nothing advances until the bucket has accepted the object. It then publishes the entries' alerts to SNS. The cycle is every 60 s, no longer than the heartbeat; the figure is `UC-225`.
+- `infra/posthog/drift_check.py` runs the two `--check` scripts once a day and writes their exit codes for A10.
+- The erasure relay now writes its counters to a file after each batch tick (`ERASE_METRICS_PATH`), so A11 sees failures while it runs.
+- `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's IAM user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
+
+**Not done yet.** Nothing is applied or deployed, and `terraform validate` has not been run. Wiring the recorder, the forwarder, `oauth2-proxy`, the daily drift check and the `np_readlog` user into the compose file and the Caddyfile waits on the stack's rebuild (`OI-ANALYTICS-03`), which replaces both files.
+
+**Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27), and email to role addresses as the alert channel (the user, 2026-11-29).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
 
 - **The locked bucket** is S3 with Object Lock in compliance mode, a default retention of 12 months, and a lifecycle rule that expires each object after it. It sits in an EU region (Frankfurt or Ireland) wherever EU users are in scope (§6.3). It lives in its own AWS account under an AWS Organization, separate from any account that runs the analytics host, and the Privacy Lead is that account's only administrator.
 - **A9** reads CloudTrail for that account. It needs management events, which cover changes to the lock, retention, lifecycle or bucket policy. It also needs S3 data events for deletes and retention changes on objects; these must be switched on and cost extra.
 - **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over OIDC. It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: NIST SP 800-63B requires two distinct authentication factors for its assurance level 2. Checking that citation against the text is tracked by `OI-PRIV-47`, as the CNIL and NCSC ones are. Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
-- **The alert channel is not decided.** If email to role addresses is chosen (Q3, option A), Amazon SNS can send it from the same account.
+- **The alert channel is email to role addresses** (the user, 2026-11-29): Amazon SNS in the same account, with three topics. *Immediate* and *week* go to the Privacy Lead's role address, and *CEO* goes to the CEO's. A role address, not a person's own, survives a change of person. An email address receives nothing until it confirms its subscription.
 
 **One entry** is one JSON object on one line:
 
@@ -527,12 +537,12 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 | # | Raised by | Built |
 |---|---|---|
-| A1, A2, A3, A5, A6, A7 | One entry: an identity not on the approved list; `posthog` with origin `other`; outcome `refused`; kind `access_change`; kind `single_installation` from anyone but `np_erase`; kind `export` | Rule built |
-| A4 | PostHog's own request log showing a page the proxy did not record | No: needs the proxy |
-| A8 | No entry for `HEARTBEAT_SECONDS` × `HEARTBEAT_MISSED` (300 s × 3), or a gap in `seq`. The forwarder writes a heartbeat every 300 s whether or not anyone read anything | Rule built; the figures are `UC-221` |
-| A9 | CloudTrail for the bucket's account: management events and S3 data events (AWS assumed, below) | No: the account and trail are not created |
-| A10 | `apply_project_settings.py --check` or `apply_event_retention.py --check` not exiting 0 (exit 2, unreadable, counts), or the checks not run in the last 7 days. They run once a day | Rule built; the 7-day bound follows from A10's within-the-week routing, the daily schedule is `UC-222` |
-| A11 | The erasure relay's `failed` counter rising, or resetting (a restart loses the counts in between, so a reset is raised too) | Rule built; the relay still prints its counters only at shutdown (§7.6), so it must expose them while it runs |
+| A1, A2, A3, A5, A6, A7 | One entry: an identity not on the approved list; `posthog` with origin `other`; outcome `refused`; kind `access_change`; kind `single_installation` from anyone but `np_erase`; kind `export` | Built: the forwarder raises them for each uploaded entry. A5 for the Cognito pool comes from an EventBridge rule |
+| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy sends every page through the recorder. The wiring waits on `OI-ANALYTICS-03` |
+| A8 | No object for `HEARTBEAT_SECONDS` × `HEARTBEAT_MISSED` (300 s × 3), or a gap in `seq`. The forwarder writes a heartbeat every 300 s whether or not anyone read anything | Built: a CloudWatch alarm on the bucket's put count, in AWS, because a stopped forwarder cannot report itself. The gap rule is in `read_log.py` for the review. The figures are `UC-221` |
+| A9 | CloudTrail for the bucket's account: management events, and the bucket's object-level write events | Built as Terraform, not applied: an EventBridge rule to the immediate and CEO topics, which also catches changes to the trail itself |
+| A10 | `apply_project_settings.py --check` or `apply_event_retention.py --check` not exiting 0 (exit 2, unreadable, counts), or the checks not run in the last 7 days. They run once a day | Built: `drift_check.py` writes the codes, and the forwarder raises the alert. The 7-day bound follows from A10's within-the-week routing; the daily schedule is `UC-222` and is not yet installed on a host |
+| A11 | The erasure relay's `failed` counter rising, or resetting (a restart loses the counts in between, so a reset is raised too) | Built: the relay writes its counters after each batch tick, and the forwarder compares them |
 
 Routing is as §7.7 decides: every alert goes to the Privacy Lead; A1, A2, A4, A8, A9 and A11 at once, the rest within the week; the CEO is copied on A9 and on any alert whose `who` is one of the Privacy Lead's own identities.
 
