@@ -507,3 +507,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 471 | 2026-11-27 | NeurOne Software Engineering | **60 → 61: REQ-SIMFW-31 added; the simulator's device API sends no UHDR value and labels nothing SHDR (OI-PRIV-42).** |
 | 472 | 2026-11-29 | NeurOne Software Engineering | **15 → 16, 3 → 4, 226 → 227: the analytics stack is rebuilt on PostHog's hobby compose and pinned to one PostHog commit, with a ClickHouse minimum-version guard (OI-ANALYTICS-03 part (a), REQ-SW03-41).** |
 | 473 | 2026-11-29 | NeurOne Software Engineering | **46 → 47: two callouts both numbered Rev 38 are renumbered to the revisions their history rows record (42 and 39); no content changes.** |
+| 474 | 2026-11-29 | NeurOne Software Engineering | **8 → 9, 18 → 19: the fleet gateway reaches the ingest over mutual TLS 1.3, and the gateway's TLS crates are recorded (OI-PRIV-49, the principal 2026-11-26).** |

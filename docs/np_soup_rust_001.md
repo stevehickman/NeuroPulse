@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SOUP-RUST-001
-**Revision:** 18
-**Date:** 2026-11-24
+**Revision:** 19
+**Date:** 2026-11-29
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -57,7 +57,7 @@ The core (`common/npps-core/Cargo.toml`) names fourteen crates. The FFI crate ad
 The JNI crate (`common/npps-jni`) also links `jni` 0.21.1 (MIT / Apache-2.0), the JNI surface. The first-party core contains
 no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, as that is what they are.
 
-### 2a. The fleet gateway's own crates (Rev {NP-SOUP-RUST-001 to}, `OI-PRIV-49`)
+### 2a. The fleet gateway's own crates (Rev 19, `OI-PRIV-49`)
 
 `neurone-fleet-gateway` (`infra/fleet/gateway`) is server infrastructure with its own lock file (`infra/fleet/gateway/Cargo.lock`), not a member of the apps' tree, so nothing below ships in an app. It depends on the core by path and on `serde_json`, both above. **Since `OI-PRIV-49` (the principal, 2026-11-26: mutual TLS) it also reaches the ingest over TLS 1.3 with a client certificate** (`REQ-SHDR-07` (j), `NP-INFRA-001` §3.3b), which is cryptographic work and so is Rust, once (`CLAUDE.md` §22); no TLS existed in the core to reuse.
 
@@ -70,7 +70,7 @@ no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, 
 
 **Test only, never shipped:** `rcgen` 0.14.10 (MIT OR Apache-2.0; default features off, `ring` and `pem`) makes the test CA and certificates in `tests/gateway.rs`, with `pem` 4.0.0 (MIT), `base64` 0.23.1, `yasna` 0.6.0, `time` 0.3.55, `time-core`, `deranged`, `num-conv` and `powerfmt` (MIT OR Apache-2.0). Cargo's lock file is resolved for every feature, so it also lists `x509-parser` and its parsers (`asn1-rs`, `der-parser`, `nom` and others); no enabled feature builds them. Beside `ohttp` 0.7.2 (Rev 10), also test only.
 
-**No crate here is copyleft.** `ring`'s notice obligations (ISC, and the BoringSSL-derived parts under ISC) apply to a distribution of the gateway binary. The RustSec scan for these crates is §6.1's (Rev {NP-SOUP-RUST-001 to} entry).
+**No crate here is copyleft.** `ring`'s notice obligations (ISC, and the BoringSSL-derived parts under ISC) apply to a distribution of the gateway binary. The RustSec scan for these crates is §6.1's (Rev 19 entry).
 
 ## 3. Class
 
@@ -180,7 +180,7 @@ RustSec has published: it is an absence of reports.
 
 **Rev 10:** the scan above is Rev 4's. It was re-run on 2026-10-20 (see the Change Summary): 0 vulnerabilities and 0 warnings on both lock files, and the three crates below with database entries that Rev 9 added (`rand_core` 0.9.5, `chacha20` 0.9.1, `zeroize_derive` 1.5.0) are past their patched versions (`RUSTSEC-2019-0035` and `RUSTSEC-2021-0023`, patched at 0.4.2 and 0.6.2; `RUSTSEC-2019-0029`, 0.2.3; `RUSTSEC-2021-0115`, 1.1.1). It is an absence of reports only.
 
-**Rev {NP-SOUP-RUST-001 to} (the gateway's TLS crates, §2a):** `cargo audit` (built 2026-11-27) against the advisory database at commit `3eebb903b` (2026-11-28, 1,571 advisories) scanned `infra/fleet/gateway/Cargo.lock` (139 packages, the test-only and Windows-only entries included): **0 vulnerabilities and 0 warnings.** `common/Cargo.lock` was not changed and was not re-scanned.
+**Rev 19 (the gateway's TLS crates, §2a):** `cargo audit` (built 2026-11-27) against the advisory database at commit `3eebb903b` (2026-11-28, 1,571 advisories) scanned `infra/fleet/gateway/Cargo.lock` (139 packages, the test-only and Windows-only entries included): **0 vulnerabilities and 0 warnings.** `common/Cargo.lock` was not changed and was not re-scanned.
 
 Three advisories exist for crates the core uses, and none applies to the pinned versions:
 
@@ -258,3 +258,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 16 | 2026-11-19 | NeurOne Software Engineering | **`zeroize` 1.9.1 becomes a direct dependency of `common/npps-jni` (it wipes the secrets read from a Java array, `SWR-MG-32`), and the allocator the two binding libraries install uses it (`SWR-MG-28` (g)); no new crate and no version change.** |
 | 17 | 2026-11-21 | NeurOne Software Engineering | **`ed25519-dalek` row: gains a use, the signature and strict verification of a superseded notice in `current_device.rs`; no new crate and no version change (`OI-PRIV-68`, `SWR-MG-34`).** |
 | 18 | 2026-11-24 | NeurOne Software Engineering | **§4: the Windows project's remark on `--locked` is dropped with the project, and the iOS build is named as the Gradle cinterop build now that `scripts/build-npps-xcframework.sh` is deleted (`OI-UI-KMP-05`).** |
+| 19 | 2026-11-29 | NeurOne Software Engineering | **New §2a, the fleet gateway's own crates: rustls 0.23.46 (ring provider; no aws-lc-rs, no TLS 1.2) and ring 0.17.14, with rustls-webpki, rustls-pki-types, untrusted, once_cell and the build-time cc, shlex and find-msvc-tools; rcgen 0.14.10 and its tree for the tests only; none copyleft. §7 gains a rustls / ring row (OI-PRIV-49, REQ-SHDR-07 (j)).** |
