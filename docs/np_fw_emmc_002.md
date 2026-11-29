@@ -586,7 +586,7 @@ that; it is in the reviewer's scope (brief §3).
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
 | How a Mode 3 session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
-| The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-229`) |
+| The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
 | The partition layout clauses of `NP-FW-EMMC-001` | An ECR, since that document is a `.docx` (`OI-CONV-04`) |
@@ -688,7 +688,7 @@ each profile once, `NP-FW-HUB-001` §4.7.4 step 9). An imported profile opens on
 **Size buckets (Q3c).** The total is the smallest power of two that holds the content and is at least 1 MiB
 (`NP_UHDR_EXPORT_BUCKET_FLOOR`). The floor is about 85 s of the EEG stream, so an empty profile and one with short
 records look alike, and the factor of two tells the holder the size to within a factor of two. **PROVISIONAL**
-(`UC-229`): neither figure comes from a disclosure analysis. The padding is generated as the object is sent and is
+(`UC-230`): neither figure comes from a disclosure analysis. The padding is generated as the object is sent and is
 never stored.
 
 **Streaming.** The exporter writes into the caller's buffer and holds nothing larger than its context (about 500

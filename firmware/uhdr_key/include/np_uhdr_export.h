@@ -24,7 +24,7 @@
  * The total length is a SIZE BUCKET: the smallest power of two that holds the
  * content and is not below NP_UHDR_EXPORT_BUCKET_FLOOR (Q3c: the clinic may
  * see roughly how much each person has recorded, not exactly).  The bucket
- * scheme is PROVISIONAL (UC-229): nothing derives the floor or the factor of 2.
+ * scheme is PROVISIONAL (UC-230): nothing derives the floor or the factor of 2.
  *
  * KNOWN LIMIT (reported to the principal, §C.8.8): the header's file count and
  * each file's length are in the clear, so whoever holds an export learns how
@@ -79,7 +79,7 @@ typedef struct __attribute__((packed)) {
 #define NP_UHDR_EXPORT_FILE_LEN_SIZE 4U
 
 /*
- * Size buckets: PROVISIONAL (UC-229).  A profile's export is padded up to the
+ * Size buckets: PROVISIONAL (UC-230).  A profile's export is padded up to the
  * smallest power of two that holds it and is at least the floor.  The floor,
  * 1 MiB, is about 85 s of the EEG stream at its ≈12 kB/s (np_log_backend.h),
  * so an empty profile and one holding only short records look alike.  The
