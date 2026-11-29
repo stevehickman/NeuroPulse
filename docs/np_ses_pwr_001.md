@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SES-PWR-001
-**Revision:** 3
-**Date:** 2026-11-11
+**Revision:** 4
+**Date:** 2026-11-29
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -187,7 +187,7 @@ The mechanism those protocols claim is **network-wide coherent rhythmic drive** 
 **Two further classes degrade:**
 
 - **Closed-loop EEG-adaptive protocols** adapt to a global brain state. If 1/10 of the head is lit at any instant, the loop regulates against a signal it is largely not driving.
-- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio, tACS and visual **all at 40 Hz**. Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
+- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and tACS **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 3–60 Hz until the Oz detector exists, `OI-NPPS-LIMITS-01`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
 
 **Consequence: cascading needs a per-protocol declaration of whether time-multiplexing is admissible**, and it must default to *no*. A cascade primitive without that field is a mechanism for silently invalidating the strongest protocols in the library. **`OI-SESPWR-04`.**
 
@@ -248,3 +248,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-11-11 | NeurOne Software Engineering | **§2.3: a dated note that the compiler refuses a duty above 25 % and no longer caps it, so the CW preset the paragraph discusses does not compile until OI-HEXTILE-31. No table or figure changes.** |
+| 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |

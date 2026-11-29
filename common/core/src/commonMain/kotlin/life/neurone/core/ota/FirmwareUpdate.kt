@@ -6,7 +6,7 @@ import life.neurone.core.models.FirmwareVersion
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpTransport
 
-// Port of app/ios/NeurOne/OTA/FirmwareUpdateService.swift and the manifest and image models of OTAModels.swift.
+// Ported from the FirmwareUpdateService and the OTAModels manifest and image models of the retired SwiftUI app, OI-UI-KMP-05.
 //
 // Privacy design (NP-PRIV-REM-001): the manifest request carries no device id, user id, firmware version or any
 // user-correlated datum, so the server sees the same request from every client and cannot tell devices or users apart. The

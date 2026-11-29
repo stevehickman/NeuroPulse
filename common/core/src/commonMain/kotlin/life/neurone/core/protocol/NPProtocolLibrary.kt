@@ -19,7 +19,7 @@ import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreItem
 
-// Port of iOS NPProtocolLibrary (app/ios/NeurOne/Protocol/NPProtocolLibrary.swift).
+// Ported from the NPProtocolLibrary of the retired SwiftUI app, OI-UI-KMP-05.
 // Pure-JVM: bundled + user protocol store, device-tier/EEG-consent availability, and
 // validation integration. On iOS this is an @MainActor ObservableObject; on Android the
 // UI layer observes it (a ViewModel wraps it). Persistence is via KeyValueStore using the
