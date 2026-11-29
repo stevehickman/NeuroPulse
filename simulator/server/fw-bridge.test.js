@@ -659,7 +659,7 @@ const TEST_SERIAL = '5a'.repeat(32);
 const forDevice = (hex) => hex.slice(0, 56) + TEST_SERIAL + hex.slice(120);
 const GOLDEN = Object.fromEntries(Object.entries(GOLDEN_UNSTAMPED).map(([k, v]) => [k, forDevice(v)]));
 const framed = (blob) => Buffer.concat([Buffer.from(new Uint32Array([blob.length]).buffer), blob]);   // a 4-byte little-endian length, then the blob
-// The one-time upload challenge (REQ-FWHUB-94): the app reads UPLOAD_CHALLENGE (0x0023, 35) on the link right before it signs each upload and
+// The one-time upload challenge (REQ-FWHUB-97): the app reads UPLOAD_CHALLENGE (0x0023, 35) on the link right before it signs each upload and
 // stamps it into the header's last 16 bytes (107 to 122).  The goldens are compiled with none (zeros), so a test stamps the one the twin issued.
 const UPLOAD_CHALLENGE_ID = 35;
 const withChallenge = (hex, challengeHex) => hex.slice(0, 214) + challengeHex + hex.slice(246);
@@ -697,7 +697,7 @@ async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], befo
   // reported encrypted at gatt_init.  Without it the notification is dropped, as it is on a hub with nobody entitled to receive it.
   bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_init' });
   await wait(300);
-  // As the app does: read the one-time upload challenge, and stamp it into the header before the signing service signs (REQ-FWHUB-94 (f)).
+  // As the app does: read the one-time upload challenge, and stamp it into the header before the signing service signs (REQ-FWHUB-97 (f)).
   if (challenge) {
     bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
     await wait(200);
@@ -802,7 +802,7 @@ test('end to end: the replay guard fails closed: a helmet whose serial is all ze
   assert.strictEqual(serialLess.pump.loaded, false);
 });
 
-// @verifies REQ-FWHUB-94#c,d
+// @verifies REQ-FWHUB-97#c,d
 test('end to end: the one-time upload challenge is used up by the take, so the same signed bytes sent again are refused as reason 45, and a fresh challenge is accepted', { skip: !BIN }, async () => {
   // Without a read, no challenge is outstanding and the hub refuses the descriptor (NP_HUB_ERR_CHALLENGE, reason 45), after the signature and the serial.
   const none = await upload(GOLDEN.pbm660, { before: MCU, challenge: false });
@@ -1197,7 +1197,7 @@ async function hubSession(unsignedHex, steps, { modules = [], boot = { cmd: 'hub
   for (const m of modules) bridge.handle(m);
   send(boot);
   await wait(500);
-  // The app reads the one-time upload challenge on the link and stamps it before the signing service signs (REQ-FWHUB-94 (f)).
+  // The app reads the one-time upload challenge on the link and stamps it before the signing service signs (REQ-FWHUB-97 (f)).
   send({ cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
   await wait(200);
   send({ cmd: 'proto_sign', hex: withChallenge(unsignedHex, lastChallenge(seen)) });

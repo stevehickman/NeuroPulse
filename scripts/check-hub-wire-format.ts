@@ -35,7 +35,7 @@
  *  B. LAYOUT: header and command-header sizes; each compiled blob's header
  *     fields and command headers decoded at the firmware's offsets, the one-time
  *     upload challenge given to the compiler found at the firmware's offset
- *     (REQ-FWHUB-94); the body consumed exactly (§4.4's last row).
+ *     (REQ-FWHUB-97); the body consumed exactly (§4.4's last row).
  *  C. PER MODALITY: §4.6's code, struct and byte count against the enum and
  *     the packed struct; the compiler's params_len and target against both.
  *  D. COVERAGE: every firmware mod type but NONE is a §4.6 row and is emitted
@@ -298,7 +298,7 @@ type Compiled = { label: string; blob: Uint8Array } | { label: string; error: st
 /** The self-test's hook: a compiled blob with one thing wrong, as a miscompiling core would write it. */
 type Tamper = (label: string, blob: Uint8Array) => Uint8Array;
 
-/** The one-time upload challenge every fixture is compiled with (REQ-FWHUB-94): 0xC3 + i, so a misplaced or zeroed field is seen. */
+/** The one-time upload challenge every fixture is compiled with (REQ-FWHUB-97): 0xC3 + i, so a misplaced or zeroed field is seen. */
 const UPLOAD_CHALLENGE = Uint8Array.from({ length: 16 }, (_, i) => 0xc3 + i);
 
 async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
@@ -503,14 +503,14 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     // must be followed by zeros (np_protocol.c refuses anything else).
     const wireStamp = fw("NP_HUB_PROTO_RULES_STAMP_LEN");
     if (stampField.size !== wireStamp) v.push(`${TYPES}: rules_stamp is ${stampField.size} B, NP_HUB_PROTO_RULES_STAMP_LEN is ${wireStamp}`);
-    // v4: the 16-byte one-time upload challenge follows the stamp and ends the header (REQ-FWHUB-94). The fixtures are compiled
+    // v4: the 16-byte one-time upload challenge follows the stamp and ends the header (REQ-FWHUB-97). The fixtures are compiled
     // with UPLOAD_CHALLENGE, which must be found whole at the firmware's offset: the hub compares exactly those bytes.
     const challengeField = hf("upload_challenge")!;
     if (stampField.offset + stampField.size !== challengeField.offset) v.push(`${TYPES}: the upload challenge does not follow the rules stamp`);
     if (challengeField.size !== fw("NP_GATT_UPLOAD_CHALLENGE_LEN")) v.push(`${TYPES}: upload_challenge is ${challengeField.size} B, NP_GATT_UPLOAD_CHALLENGE_LEN is ${fw("NP_GATT_UPLOAD_CHALLENGE_LEN")}`);
     if (challengeField.offset + challengeField.size !== H.size) v.push(`${TYPES}: upload_challenge does not end the header`);
     const carried = blob.slice(challengeField.offset, challengeField.offset + challengeField.size);
-    if (carried.some((x, i) => x !== UPLOAD_CHALLENGE[i])) v.push(`${at} the upload challenge the compiler was given is not at the firmware's offset ${challengeField.offset} — the hub would refuse every upload (REQ-FWHUB-94)`);
+    if (carried.some((x, i) => x !== UPLOAD_CHALLENGE[i])) v.push(`${at} the upload challenge the compiler was given is not at the firmware's offset ${challengeField.offset} — the hub would refuse every upload (REQ-FWHUB-97)`);
     const origin = blob[stampField.offset]!;
     if (origin > 2) v.push(`${at} rules stamp origin is ${origin}, expected 0, 1 or 2`);
     else if (origin === 0 && blob.slice(stampField.offset + 1, stampField.offset + stampField.size).some((x) => x !== 0)) v.push(`${at} rules stamp states nothing (origin 0) but is not zero`);

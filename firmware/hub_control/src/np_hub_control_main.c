@@ -43,7 +43,7 @@
  * HAL stubs:
  *   OI-HUB-MAIN-01: np_hal_proto_queue_receive(buf, buf_len, recv_len_out, timeout_ms, challenge_out)
  *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport,
- *     and consumes the one-time upload challenge as it takes it (REQ-FWHUB-94).
+ *     and consumes the one-time upload challenge as it takes it (REQ-FWHUB-97).
  *   OI-HUB-MAIN-02: np_hal_status_led_set(state) — left-temple power LED, driven only through np_status_led.c.
  *   OI-HUB-MAIN-03: RETIRED 2026-09-24 (OI-LFS-12) — the device session count
  *                   is np_session_count_load() from the Config partition.
@@ -380,7 +380,7 @@ static void task_protocol_rx(void *arg)
 
     for (;;) {
         size_t recv_len = 0U;
-        /* REQ-FWHUB-94 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
+        /* REQ-FWHUB-97 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
          * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
         np_upload_challenge_t taken;
         np_hub_status_t rc = np_hal_proto_queue_receive(g_proto_buf,
@@ -569,7 +569,7 @@ void np_hub_control_app_main(void)
 
     np_cvns_reenable_init();   /* OI-CVNS-HUB-01: re-enable manager starts IDLE */
     np_transport_init();       /* OI-HUB-MAIN-01: protocol mailbox + wait primitive */
-    np_upload_challenge_init();/* REQ-FWHUB-94: no upload challenge outstanding at boot; before the GATT service */
+    np_upload_challenge_init();/* REQ-FWHUB-97: no upload challenge outstanding at boot; before the GATT service */
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.

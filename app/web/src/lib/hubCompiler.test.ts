@@ -161,7 +161,7 @@ describe('hub protocol v4 wire format', () => {
     expect(readBlob(blob).version).toBe(4);
   });
 
-  // @verifies REQ-FWHUB-94#f
+  // @verifies REQ-FWHUB-97#f
   it('writes the one-time upload challenge it is given as the header\'s last 16 bytes, zeros without one, and refuses another length', () => {
     const p = pbmProtocol({ zoneRefs: ['Frontal Left'] });
     const challenge = Uint8Array.from({ length: 16 }, (_, i) => 0xc3 + i);

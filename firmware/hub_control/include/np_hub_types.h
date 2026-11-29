@@ -136,7 +136,7 @@ typedef enum {
      * (-7): the protocol is not known to be for another helmet; this helmet does not know which helmet it is.  Nothing the
      * person sends changes it.  Reason 44 in the upload-check frame. */
     NP_HUB_ERR_SERIAL_UNKNOWN       = -44,
-    /* REQ-FWHUB-94 (d); OI-PRIV-31 (NP-PRIV-ANALYSIS-004) (the principal, 2026-11-23, option A: a copy of a signed descriptor uploaded
+    /* REQ-FWHUB-97 (d); OI-PRIV-31 (NP-PRIV-ANALYSIS-004) (the principal, 2026-11-23, option A: a copy of a signed descriptor uploaded
      * again is refused).  The descriptor does not carry the one-time upload challenge this hub consumed when it took the blob from the
      * transport mailbox, or no challenge was outstanding then (none was read on this link, a disconnect or reboot discarded it, an
      * earlier blob used it up, or the TRNG failed).  A re-sent copy, a stale protocol, or one signed before the last upload.  The app
@@ -205,7 +205,7 @@ typedef struct __attribute__((packed)) {
      * refuses only a stamp whose shape is wrong (np_protocol_verify_and_parse). */
     uint8_t  rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN];
     /* v4: the one-time upload challenge the app read from this hub on this link before it signed the descriptor
-     * (REQ-FWHUB-94, OI-PRIV-31; NP-FW-HUB-001 4.2).  np_protocol_verify_and_parse() refuses the descriptor unless it
+     * (REQ-FWHUB-97, OI-PRIV-31; NP-FW-HUB-001 4.2).  np_protocol_verify_and_parse() refuses the descriptor unless it
      * equals the challenge consumed when the blob was taken from the transport mailbox. */
     uint8_t  upload_challenge[NP_GATT_UPLOAD_CHALLENGE_LEN];
 } np_proto_header_t;

@@ -491,7 +491,7 @@
           "name": "UPLOAD_CHALLENGE_ID",
           "value": 35,
           "int": true,
-          "note": "READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-94, OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier one; the app reads it on the link right before it compiles and signs each upload, and the signed descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no challenge.",
+          "note": "READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97, OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier one; the app reads it on the link right before it compiles and signs each upload, and the signed descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no challenge.",
           "hub": true
         },
         {

@@ -323,7 +323,7 @@ static void test_table_is_what_the_hub_produces(void)
 {
     size_t n = 0U;
     const np_gatt_char_t *t = np_gatt_table(&n);
-    check(n == 20U, "table: twenty characteristics, each with a producer (UPLOAD_CHALLENGE, REQ-FWHUB-94, is the twentieth)");
+    check(n == 20U, "table: twenty characteristics, each with a producer (UPLOAD_CHALLENGE, REQ-FWHUB-97, is the twentieth)");
 
     bool coherent = true;
     bool pending_absent = true;
@@ -1506,7 +1506,7 @@ static void test_an_unencrypted_stop_pause_or_panic_says_nothing_of_the_session(
           "uniform: on an encrypted link a stop with no session is refused (0x80) and a pause while ramping says so (0x82)");
 }
 
-/* ── The one-time upload challenge (REQ-FWHUB-94, OI-PRIV-31) ─────────────────────────────────────────────── */
+/* ── The one-time upload challenge (REQ-FWHUB-97, OI-PRIV-31) ─────────────────────────────────────────────── */
 
 static bool challenge_row_is_an_encrypted_16_byte_read(void)
 {
@@ -1529,7 +1529,7 @@ static void upload_blob(size_t n)
     (void)write_stream(0U, make_stream(n), 512U);
 }
 
-/* @verifies REQ-FWHUB-94#a,b */
+/* @verifies REQ-FWHUB-97#a,b */
 static void test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves_none(void)
 {
     uint8_t a[NP_GATT_VALUE_MAX], b[NP_GATT_VALUE_MAX];
@@ -1581,7 +1581,7 @@ static void test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves
     link_one_encrypted();
 }
 
-/* @verifies REQ-FWHUB-94#c,e */
+/* @verifies REQ-FWHUB-97#c,e */
 static void test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it(void)
 {
     uint8_t c[NP_GATT_VALUE_MAX];

@@ -114,7 +114,7 @@ fn request_zones(req: &Value) -> Result<Option<HashMap<String, Vec<u32>>>, Strin
 ///   the zone lists per version, used instead of "zones"; a named zone with no list for that version is refused, SWR-HV-05).
 ///   "hardwareVersion" is also the version the descriptor is stamped with (SWR-HV-08, 1 to 15, 1 when absent),
 ///   "uploadChallengeHex":"…32 hex…"|null (the one-time upload challenge read from the hub on this link right before the
-///   compile, REQ-FWHUB-94; absent or null writes zeros, which no hub accepts; any other length is refused)}`.
+///   compile, REQ-FWHUB-97; absent or null writes zeros, which no hub accepts; any other length is refused)}`.
 /// Returns the descriptor with a zeroed 64-byte signature slot, which the caller signs.
 /// The error is the compiler's refusal message.
 pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
@@ -125,7 +125,7 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
         Some(h) => Some(hex_decode(h)?),
         None => None,
     };
-    // REQ-FWHUB-94: exactly 16 bytes or none. A challenge of another length is refused, never cut or padded, because the hub
+    // REQ-FWHUB-97: exactly 16 bytes or none. A challenge of another length is refused, never cut or padded, because the hub
     // compares all 16 bytes and a challenge made to fit is not the one it issued.
     let upload_challenge: Option<[u8; crate::compiler::UPLOAD_CHALLENGE_LEN]> = match req["uploadChallengeHex"].as_str() {
         Some(h) => Some(

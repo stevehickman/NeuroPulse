@@ -15,13 +15,13 @@ pub const SIG_LEN: usize = 64;
 const MAGIC: u32 = 0x4E50_4850;
 const VERSION: u16 = 4;
 /// 68 bytes through the hardware version and its three reserved bytes, then the 39-byte rules stamp, then the 16-byte
-/// one-time upload challenge (v4, `REQ-FWHUB-94`). A literal, because `scripts/check-hub-wire-format.ts` reads it; the
+/// one-time upload challenge (v4, `REQ-FWHUB-97`). A literal, because `scripts/check-hub-wire-format.ts` reads it; the
 /// assertions below keep it equal to its parts.
 const HEADER_LEN: usize = 123;
 /// Where the wavelength-rules stamp sits in the header (inside the signed region, `NP-FW-HUB-001` §4.2).
 pub const RULES_STAMP_OFFSET: usize = 68;
 /// Where the one-time upload challenge sits: the last 16 bytes of the header, inside the signed region (`NP-FW-HUB-001` §4.2,
-/// `REQ-FWHUB-94`, `OI-PRIV-31`).
+/// `REQ-FWHUB-97`, `OI-PRIV-31`).
 pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;
 /// The challenge's length: `common/npps/constants.json` `GattSizes.UPLOAD_CHALLENGE_LEN`.
 pub const UPLOAD_CHALLENGE_LEN: usize = crate::constants::gatt_sizes::UPLOAD_CHALLENGE_LEN as usize;
@@ -106,7 +106,7 @@ pub struct CompileOptions<'a> {
     /// compiles only when every one of its cautions is here; one in the danger zone never compiles.
     pub acknowledged_cautions: &'a [String],
     /// The one-time upload challenge the app read from the hub's `UPLOAD_CHALLENGE` characteristic on this link, right
-    /// before this compile (`REQ-FWHUB-94`, `OI-PRIV-31`). Written into the header's last 16 bytes, inside the signed
+    /// before this compile (`REQ-FWHUB-97`, `OI-PRIV-31`). Written into the header's last 16 bytes, inside the signed
     /// region; the hub refuses a descriptor that does not carry the challenge it issued for this upload. `None` writes
     /// zeros, as an absent serial does: such a descriptor is for a test or a golden file and no hub accepts it.
     pub upload_challenge: Option<[u8; UPLOAD_CHALLENGE_LEN]>,
@@ -586,7 +586,7 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
     blob[64] = opts.hardware_version;
     // The wavelength-rules stamp, inside the signed region, and not in the protocol's content hash (`SWR-HV-01`).
     blob[RULES_STAMP_OFFSET..RULES_STAMP_OFFSET + STAMP_LEN].copy_from_slice(&rules_stamp.encode());
-    // The one-time upload challenge (REQ-FWHUB-94), inside the signed region. Zeros when none was given.
+    // The one-time upload challenge (REQ-FWHUB-97), inside the signed region. Zeros when none was given.
     if let Some(challenge) = opts.upload_challenge {
         blob[UPLOAD_CHALLENGE_OFFSET..UPLOAD_CHALLENGE_OFFSET + UPLOAD_CHALLENGE_LEN].copy_from_slice(&challenge);
     }

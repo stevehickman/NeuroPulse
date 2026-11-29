@@ -10,7 +10,7 @@
 /* ── Protocol binary format ───────────────────────────────────────────────────── */
 
 #define NP_HUB_PROTO_MAGIC          0x4E504850UL   /* "NPHP" — NeurOne Hub Protocol */
-/* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-94, OI-PRIV-31; the principal,
+/* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
  * 3.  v3 adds the wavelength-rules stamp to the header (SWR-HV-03, OI-WRV-01), which lengthens it from 68 to 107

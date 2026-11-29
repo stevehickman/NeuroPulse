@@ -241,7 +241,7 @@ object NppsCore {
         val autonomous: Boolean = false,
         /**
          * The one-time upload challenge (16 bytes) read from the hub's `UPLOAD_CHALLENGE` characteristic on this link right
-         * before this compile (`REQ-FWHUB-94`, NP-FW-HUB-001 §4.2). Written into the signed header; the hub refuses a
+         * before this compile (`REQ-FWHUB-97`, NP-FW-HUB-001 §4.2). Written into the signed header; the hub refuses a
          * descriptor without the challenge it issued for this upload. Null writes zeros, which no hub accepts.
          */
         val uploadChallenge: ByteArray? = null,

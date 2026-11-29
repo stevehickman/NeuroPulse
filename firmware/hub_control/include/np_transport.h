@@ -73,7 +73,7 @@ void np_transport_reset(void);
  * byte count to *recv_len_out.  Consuming the blob frees the mailbox for the
  * next one.
  *
- * Taking a blob also CONSUMES the one-time upload challenge (REQ-FWHUB-94 (c),
+ * Taking a blob also CONSUMES the one-time upload challenge (REQ-FWHUB-97 (c),
  * np_upload_challenge.h), in the same critical section: it is copied to
  * *challenge_out (held = false when none was outstanding) and none is left
  * outstanding.  It is consumed whatever happens to the blob, including a blob

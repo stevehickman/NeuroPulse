@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — One-Time Upload Challenge (REQ-FWHUB-94, OI-PRIV-31 of NP-PRIV-ANALYSIS-004)
+ * NeurOne Hub Control Program — One-Time Upload Challenge (REQ-FWHUB-97, OI-PRIV-31 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.2
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  *

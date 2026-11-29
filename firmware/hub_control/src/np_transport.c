@@ -14,7 +14,7 @@
 #include "np_transport.h"
 #include <string.h>
 
-#include "np_upload_challenge.h"   /* REQ-FWHUB-94: taking a blob consumes the one-time upload challenge */
+#include "np_upload_challenge.h"   /* REQ-FWHUB-97: taking a blob consumes the one-time upload challenge */
 
 /* ── Shared reassembly + mailbox state (guarded by the critical-section HAL) ──── */
 
@@ -170,7 +170,7 @@ np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
         return NP_HUB_ERR_TIMEOUT;
     }
 
-    /* REQ-FWHUB-94 (c), NP-FW-HUB-001 4.7.4 step 0: taking ANY blob from the mailbox consumes the current upload
+    /* REQ-FWHUB-97 (c), NP-FW-HUB-001 4.7.4 step 0: taking ANY blob from the mailbox consumes the current upload
      * challenge, whatever the blob's kind, size or outcome, inside the same critical section as the take, so a refused
      * upload cannot be retried with the same challenge and no read can slip between the take and the consumption.  A
      * caller that passes NULL still consumes it. */

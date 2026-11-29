@@ -195,7 +195,7 @@ enum class HelmetRefusalCause(val rule: String) {
 
     /**
      * The protocol does not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one
-     * signed before the last upload (`NP_HUB_ERR_CHALLENGE`, reason 45; `REQ-FWHUB-94` (d)). Sending it again from the app
+     * signed before the last upload (`NP_HUB_ERR_CHALLENGE`, reason 45; `REQ-FWHUB-97` (d)). Sending it again from the app
      * helps, because the app reads a fresh challenge and signs the protocol afresh.
      */
     CHALLENGE("challenge"),

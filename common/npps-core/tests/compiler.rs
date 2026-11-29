@@ -85,7 +85,7 @@ fn every_definition_compiles_to_the_web_compilers_bytes() {
     assert!(failures.is_empty(), "{} divergence(s):\n{}", failures.len(), failures.join("\n"));
 }
 
-// @verifies REQ-FWHUB-94#f
+// @verifies REQ-FWHUB-97#f
 #[test]
 fn the_upload_challenge_is_written_whole_into_the_signed_header_and_a_challenge_of_another_length_is_refused() {
     let req = |challenge: Option<&str>| {
@@ -106,7 +106,7 @@ fn the_upload_challenge_is_written_whole_into_the_signed_header_and_a_challenge_
     assert_eq!(hex(&blob[107..123]), challenge, "the challenge read from the hub is in the header, whole");
     assert_eq!(u16::from_le_bytes([blob[4], blob[5]]), 4, "the descriptor is version 4");
     assert!(blob.len() > 123 + 64, "the commands and the signature slot follow it");
-    // Without one, zeros: a descriptor no hub accepts (the hub holds no all-zero challenge, REQ-FWHUB-94 (a)).
+    // Without one, zeros: a descriptor no hub accepts (the hub holds no all-zero challenge, REQ-FWHUB-97 (a)).
     assert_eq!(&req(None).expect("compiles")[107..123], &[0u8; 16]);
     // A challenge of another length is refused, never cut or padded to fit.
     for bad in ["c3c4c5c6c7c8c9cacbcccdcecfd0d1", "c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3", ""] {

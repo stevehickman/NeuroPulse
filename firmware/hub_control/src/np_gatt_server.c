@@ -190,7 +190,7 @@ static const np_gatt_char_t TABLE[] = {
     { NP_GATT_STEALTH_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_STEALTH_LEN, (uint8_t)NP_GATT_STEALTH_LEN, np_status_led_read, np_status_led_write },
 
-    /* REQ-FWHUB-94, OI-PRIV-31 (NP-PRIV-ANALYSIS-004): the one-time upload challenge.  Each read issues a fresh one from
+    /* REQ-FWHUB-97, OI-PRIV-31 (NP-PRIV-ANALYSIS-004): the one-time upload challenge.  Each read issues a fresh one from
      * the TRNG and replaces any earlier one; the app reads it right before it signs each upload.  Encrypted: it is a
      * credential for one upload, and an upload needs an encrypted link anyway (REQ-FWHUB-80).  16 bytes fit in one read
      * response at the default ATT_MTU (22 bytes), so no read with an offset is needed; one would issue a fresh
@@ -371,7 +371,7 @@ void np_gatt_on_disconnect(void)
     }
     s_link_encrypted = false;
     np_transport_reset();
-    /* REQ-FWHUB-94 (e): a challenge belongs to the link it was read on; the next link reads its own. */
+    /* REQ-FWHUB-97 (e): a challenge belongs to the link it was read on; the next link reads its own. */
     np_upload_challenge_clear();
 }
 

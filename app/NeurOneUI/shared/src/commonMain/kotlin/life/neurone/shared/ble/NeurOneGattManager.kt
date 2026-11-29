@@ -253,7 +253,7 @@ class NeurOneGattManager(
     private var challengeWaiter: CompletableDeferred<ByteArray?>? = null
 
     /**
-     * Read the hub's one-time upload challenge on this link and wait for it (`REQ-FWHUB-94` (f), `OI-PRIV-31`). Every read makes
+     * Read the hub's one-time upload challenge on this link and wait for it (`REQ-FWHUB-97` (f), `OI-PRIV-31`). Every read makes
      * the hub issue a fresh challenge and drop the one before, so this is called right before each upload is compiled and
      * signed, and its answer is used for that upload only and never kept. Null, and nothing should be sent, when the link is not
      * up, the encrypted-only read has not succeeded on it (`REQ-SW03-31`), the hub refuses the read (its random source failed,
@@ -636,7 +636,7 @@ class NeurOneGattManager(
             central.read(UUID.fromString(GattUuidStrings.STEALTH_ID))
             sendStealth()
         }
-        // REQ-FWHUB-94: the one-time upload challenge is not read here: it is read right before each upload, and a read issues a new one.
+        // REQ-FWHUB-97: the one-time upload challenge is not read here: it is read right before each upload, and a read issues a new one.
         // SWR-SS-09: optional (hub firmware): why a session is held, so a halt the helmet made on its own is put to the person.
         if (UUID.fromString(GattUuidStrings.SESSION_HOLD_ID) in characteristics) {
             central.enableNotifications(UUID.fromString(GattUuidStrings.SESSION_HOLD_ID))
@@ -1010,7 +1010,7 @@ class NeurOneGattManager(
         _ppxConfigPublished.value = false
         _stealthOnHub.value = null // UHDR-class: not shown once the link is gone, and the next link may be another helmet
         stealthCharPresent = false
-        answerChallengeRead(null)   // a challenge belongs to its link; the hub discards it at disconnect too (REQ-FWHUB-94 (e))
+        answerChallengeRead(null)   // a challenge belongs to its link; the hub discards it at disconnect too (REQ-FWHUB-97 (e))
         _stealthPublished.value = false
         // Clear the inventory rather than zeroing a fixed shape: the hub sends a fresh snapshot
         // on reconnect, and a stale "present" socket would let a placement gate pass on a module
@@ -1045,7 +1045,7 @@ class NeurOneGattManager(
         /** UC-078 (timings): unmeasured. */
         const val SERIAL_RETRY_MS = 5_000L
 
-        /** UC-229: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
+        /** UC-231: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
         const val CHALLENGE_READ_TIMEOUT_MS = 5_000L
 
         /**

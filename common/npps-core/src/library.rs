@@ -314,7 +314,7 @@ const REASON_CVNS_BLOCK_TOO_LONG: u64 = 42;
 /// cannot read its own device serial, or reads it as all zero, so it cannot show a protocol was signed for it. Not `wrong_device`:
 /// the protocol is not known to be for another helmet, and sending it again from a reconnected app does not help.
 const REASON_SERIAL_UNKNOWN: u64 = 44;
-/// `NP_HUB_ERR_CHALLENGE` (REQ-FWHUB-94 (d), `OI-PRIV-31` (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A): the protocol does
+/// `NP_HUB_ERR_CHALLENGE` (REQ-FWHUB-97 (d), `OI-PRIV-31` (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A): the protocol does
 /// not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one signed before the last
 /// upload. Not `signature` or `damaged`: the bytes are intact and signed, and the fix is to send it again from the app, which reads
 /// a fresh challenge and signs the protocol afresh.

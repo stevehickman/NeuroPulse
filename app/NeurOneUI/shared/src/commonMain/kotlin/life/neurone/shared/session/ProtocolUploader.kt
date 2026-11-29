@@ -16,7 +16,7 @@ import life.neurone.core.models.UploadCheck
 import life.neurone.core.models.UploadCheckStatus
 import life.neurone.core.models.UploadVerdict
 
-// Mode-2 protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-94), compile the
+// Mode-2 protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-97), compile the
 // definition to the signed binary descriptor of NP-FW-HUB-001 §4 (OI-AND-WIRE-01) with that challenge in its
 // header, chunk it to BLE-MTU frames, and write each to the hub's PROTOCOL_UPLOAD characteristic. Compile + chunk
 // are pure-JVM (unit-tested in :core); this class only sequences the GATT reads and writes. A descriptor is never
@@ -47,7 +47,7 @@ class ProtocolUploader internal constructor(
         /** Another person on this device has an outstanding cutoff — confirm the profile is yours. */
         data object DifferentPersonConfirmationRequired : Result
         /**
-         * Nothing was written: the hub gave no one-time upload challenge on this link (`REQ-FWHUB-94` (f)): it does not publish
+         * Nothing was written: the hub gave no one-time upload challenge on this link (`REQ-FWHUB-97` (f)): it does not publish
          * one, refused the read, the link dropped, or no answer came. A descriptor without it would be refused, so none is sent.
          */
         data object ChallengeUnavailable : Result
@@ -71,7 +71,7 @@ class ProtocolUploader internal constructor(
      *   the same cervical gate and the same compile, so a cutoff blocks it exactly as it blocks a Mode 2 upload.
      *
      * Suspends while it reads the hub's one-time upload challenge, right before the compile and the signature
-     * (`REQ-FWHUB-94` (f)); the challenge goes into the signed header and is used for this upload only.
+     * (`REQ-FWHUB-97` (f)); the challenge goes into the signed header and is used for this upload only.
      */
     suspend fun upload(
         definition: NPProtocolDefinition,
@@ -85,7 +85,7 @@ class ProtocolUploader internal constructor(
         }
         linkGate()?.let { return it }
         checkCervicalGate(definition)?.let { return it }
-        // REQ-FWHUB-94 (f): the challenge is read last, right before the compile, so nothing between the read and the write
+        // REQ-FWHUB-97 (f): the challenge is read last, right before the compile, so nothing between the read and the write
         // can be a reason to keep it. No challenge, nothing sent.
         val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable
         return try {
@@ -119,7 +119,7 @@ class ProtocolUploader internal constructor(
         }
         linkGate()?.let { return it }
         members.firstNotNullOfOrNull { checkCervicalGate(it) }?.let { return it }
-        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable   // REQ-FWHUB-94 (f)
+        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable   // REQ-FWHUB-97 (f)
         return try {
             val blob = compiler.compileComposite(
                 composite, members, deviceSerial ?: gatt.deviceSerial, acknowledgedCautions,

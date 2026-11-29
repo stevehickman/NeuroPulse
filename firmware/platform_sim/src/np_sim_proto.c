@@ -7,7 +7,7 @@
  * verifies and loads it (np_runner_load), and reports the verdict to the app as the 34-byte upload-check frame.
  *
  * What runs here is the device's own code: np_transport_feed, np_hal_proto_queue_receive (which consumes the one-time upload challenge
- * as it takes the blob, REQ-FWHUB-94), np_upload_check_received and _result, and np_runner_load (the boot admission, the session lease,
+ * as it takes the blob, REQ-FWHUB-97), np_upload_check_received and _result, and np_runner_load (the boot admission, the session lease,
  * np_protocol_verify_and_parse with the device-serial replay guard and the challenge check, then the tier, hardware-version, layout,
  * address and photic admissions).  A client reads the challenge as the app does, `gatt_read 35 0` (UPLOAD_CHALLENGE), and stamps it
  * into the header (bytes 107 to 122) before proto_sign; a blob without it is refused (NP_HUB_ERR_CHALLENGE, reason 45).  np_runner_run is not modelled (OI-SIMFW-45), so a load that succeeds does not
@@ -187,7 +187,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
     if (strcmp(cmd, "proto_pump") == 0) {
         size_t len = 0U;
         transport_init_once();
-        np_upload_challenge_t taken;   /* REQ-FWHUB-94 (c): the take consumes the challenge, as task_protocol_rx's does */
+        np_upload_challenge_t taken;   /* REQ-FWHUB-97 (c): the take consumes the challenge, as task_protocol_rx's does */
         np_hub_status_t rc = np_hal_proto_queue_receive(g_rx, sizeof g_rx, &len, 0U, &taken);
         if (rc != NP_HUB_OK || len == 0U) {
             np_upload_challenge_wipe(&taken);

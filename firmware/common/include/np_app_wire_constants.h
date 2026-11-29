@@ -65,7 +65,7 @@
  */
 #define NP_GATT_PAUSE_LIMIT_ID 0x001Bu
 /*
- * READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-94,
+ * READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
  * OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
  * one; the app reads it on the link right before it compiles and signs each upload, and the signed
  * descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect

@@ -17,7 +17,7 @@
  *                  session_uuid[16] | compiled_at_unix u32 | device_serial[32] | session_duration_ms u32 |
  *                  hardware_version u8 (1..15) | reserved[3] (zero) |
  *                  rules_stamp[39] (the wavelength rules it was compiled under: origin, release major and minor, 36 B of windows) |
- *                  upload_challenge[16] (the one-time challenge read from the hub right before this compile, REQ-FWHUB-94)
+ *                  upload_challenge[16] (the one-time challenge read from the hub right before this compile, REQ-FWHUB-97)
  *   [N]   commands cmd_hdr(14) + target[target_len] + params[params_len]
  *   [64]  Ed25519 signature slot, zeroed: signing is the caller's
  *
@@ -100,7 +100,7 @@ export interface CompileOptions {
   hardwareVersion?: number;
   /**
    * The one-time upload challenge (16 bytes) read from the hub's UPLOAD_CHALLENGE characteristic on this link right before
-   * this compile (NP-FW-HUB-001 §4.2, REQ-FWHUB-94, OI-PRIV-31). It is written into the signed header, and the hub refuses
+   * this compile (NP-FW-HUB-001 §4.2, REQ-FWHUB-97, OI-PRIV-31). It is written into the signed header, and the hub refuses
    * a descriptor that does not carry the challenge it issued for this upload, so a descriptor is compiled and signed afresh
    * for each upload. Absent writes zeros, which no hub accepts (tests and golden files only). Another length is refused by
    * the core.

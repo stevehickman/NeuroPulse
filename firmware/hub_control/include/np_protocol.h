@@ -27,7 +27,7 @@
  *   - device serial matches the stored serial in Config partition
  *   - the header's upload_challenge equals `challenge`, the one-time upload
  *     challenge the control task consumed when it took this blob from the
- *     transport mailbox (REQ-FWHUB-94 (d)).  NULL, or held == false (none was
+ *     transport mailbox (REQ-FWHUB-97 (d)).  NULL, or held == false (none was
  *     outstanding), refuses every descriptor with NP_HUB_ERR_CHALLENGE.  Checked
  *     after the signature and the serial, so a forged or foreign blob is refused
  *     for that first.  This is an UPLOAD check: a repeat run of the stored

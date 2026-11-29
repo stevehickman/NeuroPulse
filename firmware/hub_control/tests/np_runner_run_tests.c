@@ -292,7 +292,7 @@ static bool                     g_lease_held_at_cons;
 static uint32_t                 g_cons_mask;
 static np_chan_decl_t           g_unused_decl;
 
-/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-94): blob_begin stamps the same bytes. */
+/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-97): blob_begin stamps the same bytes. */
 static np_upload_challenge_t g_taken = {
     true, { 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 0xD2 } };
 

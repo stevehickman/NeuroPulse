@@ -99,7 +99,7 @@ static void reset_doubles(void)
     g_event_bits = 0U;
 }
 
-/* ── The one-time upload challenge the control task took with the blob (REQ-FWHUB-94) ─────────────────────────
+/* ── The one-time upload challenge the control task took with the blob (REQ-FWHUB-97) ─────────────────────────
  * blob_make stamps 0xC3 + i into the header's challenge field and g_taken holds the same, so the challenge check passes and
  * the other tests are about what they name; test_a_load_without_the_challenge_is_refused_and_leaves_nothing drives it. */
 static np_upload_challenge_t g_taken = {
@@ -702,7 +702,7 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
     fresh();
     blob_t b;
     int seen[8]; unsigned n = 0U;
-    np_upload_challenge_t none = { false, { 0 } };   /* REQ-FWHUB-94: no challenge outstanding at the take */
+    np_upload_challenge_t none = { false, { 0 } };   /* REQ-FWHUB-97: no challenge outstanding at the take */
     blob_t1(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &none);
     fresh();
@@ -723,9 +723,9 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
     check(all_named, "reasons: the refusals np_runner_load gives here are all ones the apps name");
 }
 
-/* ── REQ-FWHUB-94 (d): a load without the challenge taken with the blob is refused and leaves nothing ───────────── */
+/* ── REQ-FWHUB-97 (d): a load without the challenge taken with the blob is refused and leaves nothing ───────────── */
 
-/* @verifies REQ-FWHUB-94#d */
+/* @verifies REQ-FWHUB-97#d */
 static void test_a_load_without_the_challenge_is_refused_and_leaves_nothing(void)
 {
     blob_t b;

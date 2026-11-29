@@ -99,7 +99,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         }
         val programming = programMode
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
-        // (REQ-FWHUB-94 (f)), so the rest runs in a coroutine.
+        // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
             // Compile → sign → chunk → upload (Mode 2). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
             val result = when (entry) {

@@ -74,7 +74,7 @@ void np_runner_init(EventGroupHandle_t hub_events);
  *
  * `challenge` is the one-time upload challenge the control task consumed when
  * it took this blob from the transport mailbox (np_hal_proto_queue_receive,
- * REQ-FWHUB-94); np_protocol_verify_and_parse() refuses the blob with
+ * REQ-FWHUB-97); np_protocol_verify_and_parse() refuses the blob with
  * NP_HUB_ERR_CHALLENGE unless the header carries it.  NULL, or held == false,
  * refuses every blob.  This is the UPLOAD path: a repeat run of the stored
  * protocol (not built) must not come through here (OI-PRIV-31 brief §1a).

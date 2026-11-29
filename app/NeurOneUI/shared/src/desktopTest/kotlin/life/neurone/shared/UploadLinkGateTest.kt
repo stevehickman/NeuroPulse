@@ -37,7 +37,7 @@ class UploadLinkGateTest {
         override val adapterState = AdapterState.ON
         val writes = mutableListOf<UUID>()
         val reads = mutableListOf<UUID>()
-        /** What the peer answers to a read of the one-time upload challenge (REQ-FWHUB-94); null answers nothing. */
+        /** What the peer answers to a read of the one-time upload challenge (REQ-FWHUB-97); null answers nothing. */
         var challenge: ByteArray? = ByteArray(16) { (0xC3 + it).toByte() }
         private var listener: BleCentralListener? = null
         override fun setListener(listener: BleCentralListener) { this.listener = listener }
@@ -98,7 +98,7 @@ class UploadLinkGateTest {
 
     private val challengeId = UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)
 
-    // @verifies REQ-FWHUB-94#f
+    // @verifies REQ-FWHUB-97#f
     @Test fun each_upload_reads_a_fresh_challenge_right_before_it_signs_and_sends_nothing_without_one() = runTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))

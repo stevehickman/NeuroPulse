@@ -57,7 +57,7 @@ static void check(int cond, const char *name)
 
 #define TEST_SERIAL_BYTE 0x5AU
 
-/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-94): blob_begin stamps TEST_CHALLENGE_BYTE + i
+/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-97): blob_begin stamps TEST_CHALLENGE_BYTE + i
  * into every header, and g_ch holds the same, so the challenge check passes and the other tests are about what they name.
  * test_upload_challenge drives g_ch to cover the refusals. */
 #define TEST_CHALLENGE_BYTE 0xC3U
@@ -130,7 +130,7 @@ static void blob_begin(blob_t *b, uint16_t version)
     const uint32_t duration = 60000UL;
     memcpy(b->buf + 60, &duration, 4);
     b->buf[64] = 1;                     /* hardware_version; 65..67 reserved, zero */
-    /* 68..106: the 39-byte rules stamp, zero: origin 0, not stated.  107..122: the upload challenge (v4, REQ-FWHUB-94). */
+    /* 68..106: the 39-byte rules stamp, zero: origin 0, not stated.  107..122: the upload challenge (v4, REQ-FWHUB-97). */
     for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b->buf[107U + i] = (uint8_t)(TEST_CHALLENGE_BYTE + i); }
     b->len = 123U;
 }
@@ -187,7 +187,7 @@ static void test_wire_layout(void)
 {
     check(sizeof(np_proto_header_t) == 123U, "layout: header is 123 bytes");
     check(offsetof(np_proto_header_t, upload_challenge) == 107U && NP_UPLOAD_CHALLENGE_LEN == 16U,
-          "layout: the 16-byte upload challenge ends the header, after the rules stamp (v4, REQ-FWHUB-94)");
+          "layout: the 16-byte upload challenge ends the header, after the rules stamp (v4, REQ-FWHUB-97)");
     check(offsetof(np_proto_header_t, rules_stamp) == 68U && NP_HUB_PROTO_RULES_STAMP_LEN == 39U,
           "layout: the 39-byte rules stamp follows the three reserved bytes (SWR-HV-03)");
     check(offsetof(np_proto_header_t, hardware_version) == 64U &&
@@ -197,7 +197,7 @@ static void test_wire_layout(void)
           "layout: v2 command header is 14 bytes (12 + target_kind + target_len)");
     check(NP_HUB_SOCKET_MASK_BYTES * 8U == 128U,
           "layout: socket bitmap covers the full 7-bit socket domain");
-    /* 4: the header gained the upload challenge (REQ-FWHUB-94); 3 the wavelength-rules stamp (SWR-HV-03, NP-FW-HUB-001
+    /* 4: the header gained the upload challenge (REQ-FWHUB-97); 3 the wavelength-rules stamp (SWR-HV-03, NP-FW-HUB-001
      * §4.5); 2 the hardware version (SWR-HV-08).  The core's VERSION must move with this constant or every descriptor is
      * rejected as BAD_VERSION. */
     check(NP_HUB_PROTO_VERSION == 0x0004U, "layout: protocol version is v4");
@@ -1197,11 +1197,11 @@ static void test_serial_guard_fails_closed(void)
           "serial guard: restored, the same blob is admitted again");
 }
 
-/* ── One-time upload challenge (REQ-FWHUB-94) ───────────────────────────────────
+/* ── One-time upload challenge (REQ-FWHUB-97) ───────────────────────────────────
  * One valid blob, parsed under each state of the challenge the control task took with it.  Only a held challenge equal to
  * the header's admits, and the check comes after the signature and the serial. */
 
-/* @verifies REQ-FWHUB-94#d */
+/* @verifies REQ-FWHUB-97#d */
 static void test_upload_challenge(void)
 {
     blob_t b;

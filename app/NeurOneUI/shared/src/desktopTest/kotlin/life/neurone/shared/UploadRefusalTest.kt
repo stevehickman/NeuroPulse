@@ -40,7 +40,7 @@ class UploadRefusalTest {
         override fun disconnect() {}
         override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) {}
         override fun enableNotifications(uuid: UUID) {}
-        // The hub answers a read of the one-time upload challenge with 16 bytes, which the upload waits for (REQ-FWHUB-94 (f)).
+        // The hub answers a read of the one-time upload challenge with 16 bytes, which the upload waits for (REQ-FWHUB-97 (f)).
         override fun read(uuid: UUID) {
             if (uuid == UUID.fromString(life.neurone.core.protocol.GattUuidStrings.UPLOAD_CHALLENGE_ID)) listener?.onCharacteristicRead(uuid, ByteArray(16) { (0xC3 + it).toByte() })
         }
