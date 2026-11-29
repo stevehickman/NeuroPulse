@@ -57,6 +57,21 @@ The core (`common/npps-core/Cargo.toml`) names fourteen crates. The FFI crate ad
 The JNI crate (`common/npps-jni`) also links `jni` 0.21.1 (MIT / Apache-2.0), the JNI surface. The first-party core contains
 no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, as that is what they are.
 
+### 2a. The fleet gateway's own crates (Rev {NP-SOUP-RUST-001 to}, `OI-PRIV-49`)
+
+`neurone-fleet-gateway` (`infra/fleet/gateway`) is server infrastructure with its own lock file (`infra/fleet/gateway/Cargo.lock`), not a member of the apps' tree, so nothing below ships in an app. It depends on the core by path and on `serde_json`, both above. **Since `OI-PRIV-49` (the principal, 2026-11-26: mutual TLS) it also reaches the ingest over TLS 1.3 with a client certificate** (`REQ-SHDR-07` (j), `NP-INFRA-001` §3.3b), which is cryptographic work and so is Rust, once (`CLAUDE.md` §22); no TLS existed in the core to reuse.
+
+| Crate | Version | Features | Role in the gateway | Licence |
+|-------|---------|----------|---------------------|---------|
+| rustls | 0.23.46 | `ring`, `std`; default features **off** (no `aws-lc-rs`, no `tls12`, no `logging`) | The TLS 1.3 client to the ingest (`IngestTls`, `forward()` in `src/lib.rs`): only the given CA is trusted (no public roots), the ingest's name is checked, and the gateway's certificate is presented. TLS 1.2 is not compiled in, so it cannot be negotiated | Apache-2.0 OR ISC OR MIT |
+| ring (through rustls) | 0.17.14 | as rustls sets them | The cryptographic provider: key exchange, AEAD, signatures, and webpki's certificate checks. Chosen over rustls's default `aws-lc-rs`, which needs CMake and carries OpenSSL-licensed code. It compiles C and assembly, so the build needs a C compiler | Apache-2.0 AND ISC |
+
+**Pulled in with them** (normal and build dependencies, `cargo tree` on 2026-11-27): `rustls-webpki` 0.103.17 (ISC; certificate path validation), `rustls-pki-types` 1.16.0 (MIT OR Apache-2.0; the certificate and key types and the PEM reader), `untrusted` 0.9.0 (ISC), `once_cell` 1.21.4 (MIT OR Apache-2.0), and at build time only `cc` 1.12.0, `shlex` 2.0.1 and `find-msvc-tools` 0.1.16 (MIT OR Apache-2.0). `subtle`, `zeroize`, `getrandom` 0.2, `libc` and `cfg-if` were already in the gateway's tree. `windows-sys` 0.52 and its target crates are in the lock file for Windows targets only and are not built for Linux.
+
+**Test only, never shipped:** `rcgen` 0.14.10 (MIT OR Apache-2.0; default features off, `ring` and `pem`) makes the test CA and certificates in `tests/gateway.rs`, with `pem` 4.0.0 (MIT), `base64` 0.23.1, `yasna` 0.6.0, `time` 0.3.55, `time-core`, `deranged`, `num-conv` and `powerfmt` (MIT OR Apache-2.0). Cargo's lock file is resolved for every feature, so it also lists `x509-parser` and its parsers (`asn1-rs`, `der-parser`, `nom` and others); no enabled feature builds them. Beside `ohttp` 0.7.2 (Rev 10), also test only.
+
+**No crate here is copyleft.** `ring`'s notice obligations (ISC, and the BoringSSL-derived parts under ISC) apply to a distribution of the gateway binary. The RustSec scan for these crates is §6.1's (Rev {NP-SOUP-RUST-001 to} entry).
+
 ## 3. Class
 
 The core serves the app items classified Class B in `NP-SW-001` §6.3 (the `SWR-*` rows carry "B (SW-03)"), and this record
@@ -165,6 +180,8 @@ RustSec has published: it is an absence of reports.
 
 **Rev 10:** the scan above is Rev 4's. It was re-run on 2026-10-20 (see the Change Summary): 0 vulnerabilities and 0 warnings on both lock files, and the three crates below with database entries that Rev 9 added (`rand_core` 0.9.5, `chacha20` 0.9.1, `zeroize_derive` 1.5.0) are past their patched versions (`RUSTSEC-2019-0035` and `RUSTSEC-2021-0023`, patched at 0.4.2 and 0.6.2; `RUSTSEC-2019-0029`, 0.2.3; `RUSTSEC-2021-0115`, 1.1.1). It is an absence of reports only.
 
+**Rev {NP-SOUP-RUST-001 to} (the gateway's TLS crates, §2a):** `cargo audit` (built 2026-11-27) against the advisory database at commit `3eebb903b` (2026-11-28, 1,571 advisories) scanned `infra/fleet/gateway/Cargo.lock` (139 packages, the test-only and Windows-only entries included): **0 vulnerabilities and 0 warnings.** `common/Cargo.lock` was not changed and was not re-scanned.
+
 Three advisories exist for crates the core uses, and none applies to the pinned versions:
 
 | Advisory | Crate | Affected | Pinned | Reading |
@@ -216,6 +233,7 @@ The OSV-Scanner job (`dependency-scan.yml`) reads GitHub's advisory database as 
 | spake2 | A password-authenticated exchange that leaks the password, or accepts a wrong one | A bystander on the same network pairs with the old phone and is sent the (encrypted) bundle and the claim, or learns the code offline | Both phones check the other's MAC over the two messages before any bundle byte moves; the session cost a try whatever happens; the bundle is still sealed under the person's own secret, so a paired bystander holds ciphertext only; the construction is not independently reviewed (§6.2) |
 | hmac / hkdf | A wrong MAC or a key derived the same for both directions | A proof that does not prove, or a sealed link whose two directions share a keystream | The MAC is verified in constant time (`verify_slice`); the two directions use distinct HKDF labels and distinct keys, tested by the link tests |
 | hpke | A wrong key schedule, or a request that opens for a party that does not hold the gateway's key | A helmet's SHDR record, with its device token, is readable by the relay or a bystander, or a gateway refuses a good record; the sender's address is no longer hidden from the party that reads the record | The sealing is tested end to end against the same core's gateway side (`ohttp.rs`, `FleetOhttpTests`, `infra/fleet/gateway`): a wrong key, a tampered request and a tampered answer all fail to open. Also checked against RFC 9180 and RFC 9458 vectors and an independent implementation, with the limits in §6.2 (Rev 10) |
+| rustls / ring (gateway, §2a) | Accepts an ingest certificate the CA did not issue or that names another host, negotiates a weaker protocol, or sends data before the handshake completes | Every SHDR record with its permanent device token is readable on the internal network, or delivered to a party posing as the ingest; or the gateway is refused and records are not stored (a 502 sealed to the phone, which keeps the record) | TLS 1.3 only (1.2 not compiled in); one trusted CA; the handshake completes before the first byte of the request is written; tests in `infra/fleet/gateway/tests/gateway.rs` (a stranger CA, a wrong name, an imposter client certificate, a peer that does not speak TLS: each a 502 with nothing received) |
 | ed25519-dalek | Accepts a forged or malleable signature, or signs wrongly | A study descriptor from a forged source is trusted and admitted (`ConsentEngine.admit()` re-checks consent but not the source); a hub rejects a good protocol | `verify_strict` refuses a malleable signature and a small-order key; the RFC 8032 test 1 vector (`primitives.rs`); the Kotlin parity tests against the JDK's Ed25519 on random inputs |
 | the rest (§5) | A fault in a support crate | As the crate that depends on it | RustSec (§6.1) |
 
