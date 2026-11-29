@@ -1,47 +1,120 @@
-# OI-PRIV-60 (2): may a clinic that owns a helmet see which protocols its wearers have run?
+# Question for the principal: OI-PRIV-60 (2), may a clinic that owns a helmet see which protocols its wearers have run?
 
-**Status:** DRAFT, not sent.
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open an issue unasked. The finding is F-04 of `NP-PRIV-ANALYSIS-006`.
-**Sender:** the session that worked on `OI-PRIV-60` (a Claude agent), drafted 2026-11-25.
-**Addressee:** the Principal, with the Privacy Lead.
-**Owning open item:** `OI-PRIV-60` part (2) (`docs/status/pending-decisions.md`).
-**Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
+**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**GitHub issue:** [#1115](https://github.com/stevehickman/NeuroPulse/issues/1115)
+**From:** NeurOne Software Engineering (`OI-PRIV-60` part (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-04). Drafted 2026-11-25 with the repair of part (1) (#1067); evidence with file and line, the cost of each option and the GitHub issue added 2026-11-29. The questions and the recommendation are unchanged.
+**To:** the principal, with the Privacy Lead
+**Response needed:** an option for Q1, and an answer to Q2 if Q1 is B or C; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
-**How to read it.** **[E]** is established, with the file that shows it. **[P]** is proposed here.
+## 1. The question
 
----
+The Helmet owner page used to mark each protocol family "used". Which protocols a person has run says something about
+that person, so it is User Health Data Record (UHDR) data (`CLAUDE.md` §5.1). The warranty owner is not assumed to be
+the wearer and may be a clinic (`CLAUDE.md` §6.0).
 
-## 1. What I need from you
+Plain form: **should the owner of a helmet, a clinic for example, ever see on the owner page which protocols have been
+run? If yes, on whose consent?**
 
-| # | Question | Recommendation |
-|---|----------|----------------|
-| Q1 | Should the Helmet owner page ever show which protocol families have been run? **A:** never; a clinic that needs to know what a wearer ran asks the wearer for a clinician grant (`CLAUDE.md` §6.1), which already exists for that purpose. **B:** yes, when the wearer has consented, as a clinician use case. **C:** yes, as a count across the helmet's wearers, with no wearer named. | **A** |
-| Q2 | Only if B or C: whose consent, recorded where, and what does the page show for a wearer who did not consent? | — |
+The marker has been removed while this is open, so the owner page shows nothing about usage today. Nothing changes
+until you answer.
 
-What to send back: the option for each, a short reason (`CLAUDE.md` §18), anything that would reopen it, and your name, role and date.
+## 2. What is known
 
-## 2. The problem
+All of this was read in the code on 2026-11-29.
 
-- **[E]** The Helmet owner page used to mark each protocol family "used" (`members.any { library.isUsed(it) }` in `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/WarrantyOwnerScreen.kt`).
-- **[E]** Which protocols a person has run says something about that person, so it is User Health Data Record (UHDR) data (`CLAUDE.md` §5.1, the defining test). The warranty owner is not assumed to be the wearer and may be a clinic (`CLAUDE.md` §6.0).
-- **[E]** The marker has been removed while this question is open (`OI-PRIV-60`; `NP-SW-001` `SWR-WO-01`). Nothing about usage is shown to the owner today.
-- **[E]** The used flag is one bit per family, kept in the protocol library on the phone (`SWR-WO-02`, `np.used-families`). It names no helmet and no person: it means "run from this phone's library, on some helmet, by someone". So it cannot be narrowed to one wearer's consent, or to one helmet, as it is stored.
-- **[E]** A clinician reaches a wearer's UHDR through a use case the wearer grants: per element, per use case, time-limited, audited and revocable (`CLAUDE.md` §5.1, §6.1). Clinicians choose use cases, never data elements.
+### 2.1 What the page showed and shows now
 
-## 3. The options
+| Where | What it shows |
+|-------|---------------|
+| `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/WarrantyOwnerScreen.kt:86` before #1067 (`git show 9dc9b99^`) | Each family row carried `members.any { library.isUsed(it) }`, shown as "used". |
+| `WarrantyOwnerScreen.kt:53` to `:58` (now) | The header says the page holds nothing about a person, and that it cannot tell the owner from anyone else holding the phone. |
+| `WarrantyOwnerScreen.kt:137`, `:138` | The "offered" switch now writes only the owner's record for the connected helmet (`WarrantyOwnerStore.setOffered`, `common/core/src/commonMain/kotlin/life/neurone/core/analytics/WarrantyOwnerStore.kt:157`). This is part (1), repaired. |
+| `docs/np_sw_001.md:427`, `SWR-WO-01` (Rev 221) | *"The owner's page shows nothing about which protocols anyone has run (`OI-PRIV-60`)."* |
 
-**A. Never on the owner page.** [P] The owner page stays about the helmet. A clinic that needs to know what a wearer ran is acting as a clinician and asks that wearer for a grant, through the existing consent path. *Costs:* a clinic sees usage only through a grant. *Gives:* nothing new to build; the owner page holds nothing about a person, which is what its header already says; the warranty owner and the clinician stay separate roles, as `CLAUDE.md` §6.0 and §6.1 already make them.
+### 2.2 What the "used" flag is, and is not
 
-**B. On the owner page, with the wearer's consent.** [P] The page shows a family as run when a wearer who consented ran it. *Costs:* the used flag would need to be recorded per wearer and per helmet, which `SWR-WO-02` forbids (it carries no device, user, place, count or time, because those say something about a person). The owner page cannot tell who is holding the phone. It would be a second consent path beside §6.1 for the same data. Not recommended.
+| Where | What it shows |
+|-------|---------------|
+| `docs/np_sw_001.md:428`, `SWR-WO-02` | The used flag is one bit per family. It *"carries no device, user, clinic, place, count or time"*, because tracking where or for whom *"tells something about a person (a count of one on a clinic's protocol, a timestamp that matches a visit)"*. Its purpose is to stop a used protocol being edited in place (`SWR-FM-03`). |
+| `common/core/src/commonMain/kotlin/life/neurone/core/protocol/NPProtocolLibrary.kt:152`, `:468` | Kept under `np.used-families`; `isUsed` reads it for the whole library. |
+| `common/npps/migration-keys.json:4` | `np.used-families` is in `carried.protocols`: the person's protocol state, carried by their migration. |
 
-**C. A count across wearers.** [P] *Costs:* on a helmet with one wearer, or a count of one, the count names the person. It would need the same per-wearer record as B, plus a minimum group size. Not recommended.
+So the flag means "run from this phone's library, on some helmet, by someone". It names no helmet and no wearer, and on
+purpose it cannot be narrowed to one wearer's consent or one helmet without changing `SWR-WO-02`. If `OI-PRIV-59` goes
+per profile, the library is still one per install, so this stays true.
 
-## 4. What is assumed
+### 2.3 The path a clinic already has
 
-- That a clinic which owns a helmet and also treats the wearer can act as a clinician under §6.1 when it needs clinical data. Not checked against any clinic's workflow.
-- That no regulatory or service reason needs the owner to see usage. None was found in `docs/reference/service-network.md` or `docs/reference/durability-maintenance.md`; a usage count for wear would be helmet data (SHDR) from the helmet, not the protocol library's flag.
+| Where | What it shows |
+|-------|---------------|
+| `CLAUDE.md` §5.1, §6.1 | A clinician reaches a wearer's UHDR per element, per use case, time-limited, audited and revocable, through a use case the wearer grants. Clinicians choose use cases, never elements. |
+| `docs/reference/commercial-model.md` §6.1 (line 341) | The Monitor tier's use cases are adherence monitoring and protocol compliance, reaching session timestamps, duration and protocol parameters. |
+| `app/NeurOneShared/Resources/clinician-use-cases.json:5`; `docs/human-input/oi-consent-08-clinician-tiers.md` §2 | The library's `adherence_monitoring` use case reaches `SESSION_TIMESTAMPS`, `SESSION_DURATION` and `PROTOCOL_PARAMETERS`. |
 
-## 5. What changes with each answer
+So what a clinic would want from a "used" marker, which protocols a patient ran, is already reachable per patient,
+with that patient's consent, through `adherence_monitoring`. It is also more precise than the marker, because it is one
+person's and dated.
 
-- **A:** `OI-PRIV-60` closes; nothing else changes.
-- **B or C:** a design for a per-wearer usage record, a change to `SWR-WO-02`, and a new clinician use case under `OI-CONSENT-08`, before anything is shown.
+### 2.4 Assumed, not established
+
+- That a clinic which owns a helmet and treats its wearer can act as a clinician under §6.1 when it needs clinical data.
+  Not checked against any clinic's workflow.
+- That no regulatory or service reason needs the owner to see usage. None was found in
+  `docs/reference/service-network.md` or `docs/reference/durability-maintenance.md`. Wear on the helmet would be helmet
+  data (SHDR) read from the helmet, not the protocol library's flag.
+
+## 3. Who is affected
+
+| Case | A (never on the owner page) | B (with the wearer's consent) | C (a count across wearers) |
+|------|-----------------------------|-------------------------------|----------------------------|
+| Clinic, many patients | Sees a patient's protocols through a clinician grant from that patient. | Sees a family as run when a consenting patient ran it. | Sees how many runs per family across patients. |
+| Clinic, one patient on a helmet | As above. | As above. | The count is that patient's history. |
+| Household, owner is also the wearer | Sees their own history in their own history screen. | No gain. | No gain. |
+| Household, owner is a parent, wearer another person | Through a grant, as a clinician would. | Sees the other person's protocols with their consent. | A count over two people names each. |
+
+## 4. Questions
+
+**Q1. Should the Helmet owner page ever show which protocol families have been run?**
+
+- **A. Never on the owner page (recommended).** The owner page stays about the helmet. A clinic that needs to know what
+  a wearer ran is acting as a clinician and asks that wearer for a grant through the existing consent path
+  (`adherence_monitoring`).
+  - *Gives:* nothing to build; the page holds nothing about a person, as its header says; the warranty owner and the
+    clinician stay separate roles (`CLAUDE.md` §6.0, §6.1).
+  - *Costs:* a clinic sees usage only through a grant, which is a clinician tier. The tiers' prices are not decided
+    (`OI-CONSENT-08`), so whether a clinic pays to see what its own patients ran is open there, not here.
+- **B. On the owner page, with the wearer's consent.**
+  - *Costs:* the flag would have to be recorded per wearer and per helmet, which `SWR-WO-02` forbids for the reason it
+    states. The owner page cannot tell who holds the phone (`WarrantyOwnerScreen.kt:56`). It would be a second consent
+    path beside §6.1 for the same data, with none of §6.1's per-element, time-limited and audited terms unless they are
+    rebuilt. Not recommended.
+- **C. A count across wearers, with no wearer named.**
+  - *Costs:* on a helmet with one wearer, or any count of one, the count names the person. It needs the same per-wearer
+    record as B, plus a minimum group size, the device-side rule §5.3 applies to research (k at least 10), which a
+    clinic helmet with at most 24 profiles (`UC-204`) would rarely meet. Not recommended.
+
+**Q2. Only if B or C: whose consent, recorded where, and what does the page show for a wearer who did not consent?**
+
+The brief offers no options for Q2, because each needs the per-wearer record that does not exist. Under B or C a design
+item is raised first (§6).
+
+## 5. Recommendation
+
+**Q1 A.** The need is real but already met, per patient and with that patient's consent, by a use case that exists. B
+and C would build a second, weaker consent path to the same data and would undo `SWR-WO-02`'s reason for keeping the
+used flag anonymous.
+
+## 6. What follows a ruling (not started)
+
+- **A:** `OI-PRIV-60` closes. `SWR-WO-01` already says the owner page shows nothing about which protocols anyone has
+  run; the ruling is cited there and logged in `docs/status/completed-decisions.md`. Nothing else changes.
+- **B or C:** a new open item for a per-wearer usage record (which depends on `OI-PRIV-59`: per-profile state); a change
+  to `SWR-WO-02`; a consent record, under `CLAUDE.md` §6.1 and `OI-CONSENT-08`, and its requirement row (§18) before
+  anything is shown; for C, the minimum group size and its derivation.
+
+## 7. What I need back
+
+- An option for Q1, and an answer to Q2 if it applies.
+- A sentence of rationale, for the requirement row.
+- Anything that would reopen it (for example, a service or regulatory need for usage that a grant cannot meet).
+- Your name, role and the date.
