@@ -1,7 +1,7 @@
 # OI-PRIV-54 — how long the warranty registry keeps an owner's data, and what erasure and transfer remove
 
 **Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-25). **To:** the principal, with the Privacy Lead (interim: the principal). The periods themselves may need regulatory counsel per market; that is noted where it applies.
-**GitHub issue:** none yet. One is to be opened when this brief is sent (rule 7).
+**GitHub issue:** [#1121](https://github.com/stevehickman/NeuroPulse/issues/1121)
 
 **What is asked.** Five decisions about the warranty registry (`ci/warranty/warranty_registration_schema.sql`), the one database in the design that holds a person's name, email and postal address. Each question below has options with costs and a recommendation. Nothing here is a decision, and nothing in the repository acts as if one has been made. `OI-PRIV-54` stays open until Q1 to Q3 are answered; Q4 and Q5 can follow.
 
