@@ -560,8 +560,8 @@ object CvnsPad {
     const val CVNS_ELECTRODE_COUNT: Int = 2
 }
 
-// Storage keys and tags both apps use, written once so iOS (UserDefaults) and Android (the key-value store) cannot drift
-// apart.
+// Storage keys and tags both apps use, written once so the platforms' stores cannot drift apart (the retired SwiftUI app
+// read them from UserDefaults).
 object PersistedKeys {
     // Characterisation enrolment flag. Distinct from WARRANTY_CONSENT_KEY by design: a shared key would
     // make the two consents one consent.

@@ -5,7 +5,7 @@
   PRIVACY INVARIANTS (app/android/ISA.md ISC-29, ISC-37):
   - allowBackup="false" + dataExtractionRules: session history, consent state,
     and the opaque SHDR device token must never flow to Google cloud backup or
-    device-to-device transfer (parallel of iOS .isExcludedFromBackupKey usage).
+    device-to-device transfer (parallel of the .isExcludedFromBackupKey usage in the retired SwiftUI app).
   - BLUETOOTH_SCAN carries neverForLocation: the app derives no location from
     BLE scanning, and must not request any location permission.
 -->

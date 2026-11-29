@@ -166,7 +166,7 @@ class ProtocolUploader internal constructor(
         NPProtocolValidator(NPLimitsSet(name = "unlimited")).validate(definition).zoneCautions
 
     /**
-     * NP-SW-FAULTMSG-001 P4 and the per-user cardiac scope (iOS SessionProtocolUploader parity).
+     * NP-SW-FAULTMSG-001 P4 and the per-user cardiac scope (parity with the SessionProtocolUploader of the retired SwiftUI app).
      * The safety MCU holds every cutoff regardless (P1); these make the app say why, and put a
      * profile switch on the record. A blocked user can still start a cervical session: the
      * device holds cervical VNS and the re-enable confirmation runs inside it.

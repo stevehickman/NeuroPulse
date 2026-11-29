@@ -5,7 +5,7 @@ import life.neurone.core.common.UUID
 // =============================================================================
 // NPPS model types — Kotlin port of the model layer the NPPS engine operates on.
 //
-// PORT NOTE (Forge): the iOS engine (NPProtocolScripting.swift) references model
+// PORT NOTE (Forge): the engine of the retired SwiftUI app (NPProtocolScripting.swift) references model
 // types that live in NPProtocolDefinition.swift, NPModalityType.swift and
 // NPDosageLimits.swift. On the Android side those files did not yet exist when
 // this port was written (the :core module was empty). To keep the engine files
@@ -611,7 +611,7 @@ sealed class NPProtocolEntry {
 // ─── PBM transcranial target ──────────────────────────────────────────────────
 
 /**
- * Where a PBM transcranial command lands on the helmet lattice. Port of the iOS
+ * Where a PBM transcranial command lands on the helmet lattice. Port of the retired SwiftUI app's
  * `NPPBMTarget` and the web `zones` + `zoneRefs` pair, expressed as a sum type
  * because the payload differs per case and "selector plus an optional list"
  * made invalid combinations representable.

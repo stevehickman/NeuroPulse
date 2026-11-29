@@ -289,7 +289,7 @@ export const LIMIT_BOUNDS = {
     },
     maxSessionDoseJCm2: {
       min: { value: 0, basis: 'natural', source: "A limit cannot be below 0." },
-      max: { value: 500, basis: 'unestablished', source: "Form figure carried by the Compose and iOS limits editors, no source on record." },
+      max: { value: 500, basis: 'unestablished', source: "Form figure carried by the Compose limits editor (and the editor of the retired SwiftUI app), no source on record." },
       step: 5,
     },
   },

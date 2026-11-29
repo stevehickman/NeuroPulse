@@ -620,7 +620,7 @@ pub struct Context<'a> {
     /// names a zone the namespace lacks, or names only empty zones, is an error; when absent that is not checked.
     pub zones: Option<&'a Value>,
     /// Where each configured limit came from, as `{"<modalityProperty>": {"<limitField>": "global"|"helmet"|"individual"}}`
-    /// (iOS's `NPLimitSourceMap`). A limit with no entry takes the resolved set's own `level`.
+    /// (`NPLimitSourceMap` of the retired SwiftUI app). A limit with no entry takes the resolved set's own `level`.
     pub limit_sources: Option<&'a Value>,
 }
 

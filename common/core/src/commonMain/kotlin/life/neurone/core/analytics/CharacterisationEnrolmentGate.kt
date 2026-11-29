@@ -4,7 +4,7 @@ import life.neurone.core.protocol.PersistedKeys
 
 /**
  * Consent gate for the SHDR accelerometer characterisation programme
- * (NP-FW-EMMC-002 Rev 2 §H). Port of iOS CharacterisationEnrolmentGate.
+ * (NP-FW-EMMC-002 Rev 2 §H). Port of CharacterisationEnrolmentGate from the retired SwiftUI app.
  *
  * During a time-boxed characterisation window an enrolled device additionally
  * emits a coarsened per-gap impact histogram — counts per fixed g-bin, never a

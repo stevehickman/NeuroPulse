@@ -17,7 +17,7 @@ enum class OtaPhase(val rawValue: Int) {
     COMPLETE(0x06),      // Post-reboot, running from new bank
     FAILED(0xFF);
 
-    // Matches iOS: every non-idle, non-terminal phase is busy, including VERIFIED — the
+    // As in the retired SwiftUI app: every non-idle, non-terminal phase is busy, including VERIFIED — the
     // update is mid-flight there, waiting on the app's COMMIT.
     val isBusy: Boolean
         get() = this != IDLE && !isTerminal
@@ -78,7 +78,7 @@ data class FirmwareVersion(
     }
 }
 
-// In-flight OTA transfer bookkeeping. Chunk payload size matches the iOS app
+// In-flight OTA transfer bookkeeping. Chunk payload size matches the retired SwiftUI app
 // and hub firmware: 496 bytes of firmware data per BLE write (2B index + data).
 data class OtaSession(
     val totalBytes: Long,
@@ -91,7 +91,7 @@ data class OtaSession(
 
         /**
          * Human-readable byte count with integer round-half-up KB/MB —
-         * mirrors iOS `formattedBytes`, which avoids banker's-rounding
+         * mirrors `formattedBytes` of the retired SwiftUI app, which avoids banker's-rounding
          * "0 KB" for sub-kilobyte transfers.
          */
         fun formattedBytes(bytes: Long): String {

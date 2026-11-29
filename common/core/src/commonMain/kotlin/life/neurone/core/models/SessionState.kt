@@ -1,7 +1,7 @@
 package life.neurone.core.models
 
 // Shared session state model — port of NeurOneShared/SessionState.swift.
-// Raw values must remain byte-identical to the hub firmware and the iOS app.
+// Raw values must remain byte-identical to the hub firmware (and were to the retired SwiftUI app).
 
 enum class SessionStatus(val rawValue: Int) {
     IDLE(0),

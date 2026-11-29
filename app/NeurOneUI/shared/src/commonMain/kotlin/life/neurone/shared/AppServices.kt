@@ -572,7 +572,7 @@ class AppServices(
  * Adapts the GATT manager's session flow into the core ConsumableCountsProviding contract.
  * `SessionState.consumableSessionCounts` (SHDR-class device counts, not user biology) is the source.
  * A StateFlow emits its current value on subscription, which satisfies the "current value
- * synchronously on subscription" contract iOS's CurrentValueSubject has.
+ * synchronously on subscription" contract the CurrentValueSubject of the retired SwiftUI app had.
  */
 private class GattConsumableCountsProvider(
     private val session: StateFlow<SessionState>,
