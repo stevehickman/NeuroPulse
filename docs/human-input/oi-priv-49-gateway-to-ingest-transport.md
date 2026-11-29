@@ -1,6 +1,6 @@
 # Principal ruling: OI-PRIV-49, how the fleet gateway reaches the ingest
 
-**Status:** DRAFT, asked in the Claude Code session of 2026-11-26; not yet answered. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-26 by the principal, in the Claude Code session: **option A, mutual TLS** (with the client certificate, as the option names it). Built and recorded in `NP-INFRA-001` §3.3b and `REQ-SHDR-07` (j); logged in `docs/status/completed-decisions.md` (`OI-PRIV-49`). No rationale beyond the option's description was given. Originally: DRAFT, asked in the session of 2026-11-26. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1097](https://github.com/stevehickman/NeuroPulse/issues/1097)
 **From:** NeurOne Software (`OI-PRIV-49` in `docs/status/pending-decisions.md`; privacy review of `infra/`, Finding I5)
 **To:** The principal (no other addressee named)
