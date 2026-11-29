@@ -1,6 +1,6 @@
 # OI-NVRAM-24: which sensor feeds the working-environment record, and what counts as its time?
 
-**Status:** DRAFT, ready to send. Recommends Q1 B, Q2 A, Q3 yes.
+**Status:** ANSWERED 2026-11-29 by the principal (§8): the recommendations accepted, Q1 B, Q2 A, Q3 yes. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086) (the cost of temperature and humidity sensing, which Q1 B waits on). This brief does not do that study.
 **Sender:** the session that worked on `OI-NVRAM-24` (a Claude agent), drafted 2026-11-26.
 **Addressee:** the Principal, with the Privacy Lead (Q1's demonstration) and Firmware.
@@ -145,3 +145,55 @@ This part does not depend on the sensor. It is written in full in `NP-FW-NVRAM-0
 - **Q2 and Q3:** recorded in §8.5.1. UC-218 records Q2's answer either way, because neither choice is derived.
 
 **Humidity** is not asked here. No sensor exists, and #1086 is costing one.
+
+## 8. Answer (the principal, 2026-11-29)
+
+The principal's answer, verbatim: *"oi-nvram-24-working-environment-sensor.md: accept recommendations"*. Each
+recommendation of §1 is taken as written there, with the reasons this brief gives for it; the principal added no reason
+of their own.
+
+**Q1: B.** The band totals are fed by **a dedicated ambient NTC on the hub, outside the heatsink path and away from the
+head**, made specific the same day by the cost brief's answer (§8.1): the part is a digital temperature-and-humidity
+sensor at the hub inlet, with this ambient NTC as the fallback. The hub NTC is not the source (it reads how hot the device ran, which the per-channel on-time totals of
+`OI-NVRAM-23` already describe), and neither are the tile or sense-domain NTCs, which are scalp-coupled (§3). The
+sensor does not exist, so the record is not built until it is on the hub PCB: `OI-NVRAM-24` stays open on its cost
+([#1086](https://github.com/stevehickman/NeuroPulse/issues/1086)) and on `OI-ENV-05`. Per §5, it can be read by the hub
+on its own ADC, which keeps it out of the Class C firmware. Whether head heat reaches the sensor where it is placed
+still needs `CLAUDE.md` §5.1 rule 1's demonstration before any reading leaves the device: Q1 B places the sensor away
+from the head, it does not waive that test.
+
+**Q2: A.** The bands count **every second the hub is powered**, in a session or not. Wear on the electronics and the
+supercapacitor accrues whenever the hub is on, and powered time needs no session state (§5). Unpowered time is not
+counted by any choice (no clock, no backup battery, `CLAUDE.md` §4.5).
+
+**Q3: yes.** The band range of §4 is accepted: 29 bands of 5 °F from −5 °F to 140 °F, one saturating end band below
+and one above (31 bands), and a separate count of seconds with no valid reading. The range is derived from
+`NP-ENV-001` §2.1's survival envelope (`NP-FW-NVRAM-001` §8.5.1); only the 5 °F width stays the principal's underived
+choice (UC-215).
+
+**Recorded in:** `NP-FW-NVRAM-001` §8.5.1, §8.1, §8.5 and §13 (`OI-NVRAM-24`); `docs/reference/data-architecture-detail.md`
+§5.1; `docs/status/unjustified-choices.md` UC-218 (the ruling is added to the row; a ruling is not a derivation,
+measurement or external citation, so the row stays); `docs/status/pending-decisions.md` `OI-NVRAM-24`; and the decisions
+log.
+
+### 8.1 Read with the cost brief, answered the same day
+
+The principal also accepted the recommendations of the separate cost brief,
+`docs/human-input/oi-nvram-24-environment-sensing-cost.md` (#1086), on 2026-11-29 (§8 there): **option C**, a digital
+temperature-and-humidity sensor at the hub inlet, upstream of the heatsink, on the main processor (Class B), on three
+conditions, with **B**, a dedicated ambient NTC, as the fallback if EE's verified price is not acceptable; and **Q2 no**,
+the sensor does not serve the `OI-ENV-05` safety gate.
+
+- **The two rulings together.** Q1 B here settles what the source is: a dedicated ambient sensor at the hub, off the
+  thermal path and away from the head, not the hub NTC and not a scalp-coupled NTC. The cost brief settles which part:
+  C's temperature channel feeds the band totals, and if the price fails, B's ambient NTC does. Both are read on the main
+  processor's side, so the Class C firmware is not touched.
+- **The wording, resolved.** Q1 B here names "a dedicated ambient NTC", which is the cost brief's fallback, not its
+  recommendation. This brief did not weigh a digital part, because it left humidity to #1086. The cost brief's answer
+  makes the part specific, so the NTC named here is read as the fallback and the band totals come from C's temperature
+  channel unless the fallback is taken. Nothing in either answer conflicts once read that way.
+
+**Would reopen it** (none stated by the principal; these follow from the brief): for Q1, a failed worn and not-worn
+demonstration at the hub, or a hub placement other than the occipital arch outside the shell (`OI-HTOOL-01`); for Q2,
+a first dataset showing that the predictive-maintenance model (`NP-MOD-ID-001` §7.4) wants session time (UC-218); for
+Q3, a change to `NP-ENV-001` §2.1's survival envelope, or a coarsening of the width after the first analysis (UC-215).
