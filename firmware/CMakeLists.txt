@@ -657,6 +657,12 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_sanitize_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17.  The eMMC erase range check
+    # (np_emmc_erase_range.h).  Moves the Class B count 71 -> 72 and the repo total 82 -> 83.
+    add_test(NAME np_bootloader_erase_range_tests
+        COMMAND np_bootloader_erase_range_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.
