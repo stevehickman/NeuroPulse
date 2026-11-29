@@ -637,7 +637,7 @@ The hub keeps a list of the apps paired with it, each with a role (`docs/human-i
 | Part | What is built | Source |
 |---|---|---|
 | Entry | a role (admin or user), the app's X25519 static public key (32 B) and, for the admin only, an Ed25519 signing public key (32 B). The X25519 key is the only identity the hub has for an app, so it is what "the same app" means: re-pairing an app that presents the same key replaces its entry | design §4.2; §4.7.3 |
-| Capacity | `NP_PAIRING_CAPACITY` = 8 entries; a full table refuses a new app. A choice with no derivation (`UC-229`, range 4 to 16) | design §4.2, §13, §14 |
+| Capacity | `NP_PAIRING_CAPACITY` = 8 entries; a full table refuses a new app. A choice with no derivation (`UC-232`, range 4 to 16) | design §4.2, §13, §14 |
 | Admin | at most one. It is the warranty owner's pairing, and its Ed25519 key is the one a factory-reset blob's `signer_key` must equal (§4.7.4 step 4). A second admin is refused while one is paired, so replacing the admin with another app takes the admin removing itself or a physical reset | §14 Q8, addendum; §4.7.3 |
 | Re-pairing | replaces the app's entry in place: its role and, for the admin, its signing key. An admin key that was replaced no longer matches | §14 Q8; §4.7.3 |
 | Removal | the admin may remove any entry, itself included; a user only itself; an app not in the table nothing. The requester is the X25519 key of the app on the session, once the handshake exists to authenticate one | §14 Q8 |

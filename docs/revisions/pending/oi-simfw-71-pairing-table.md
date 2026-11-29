@@ -4,7 +4,7 @@ author: NeurOne Firmware Engineering
 text: **{NP-FW-HUB-001 from → to}, {NP-SIM-FW-001 from → to}: the hub's pairing table of the `OI-SIMFW-71` secure channel is built (§2.6, `REQ-FWHUB-94` to `REQ-FWHUB-96`); the channel itself is not.**
 ## NP-FW-HUB-001
 author: NeurOne Firmware Engineering
-text: **§2.6 (new), §4.7.3, §10.1: the `OI-SIMFW-71` pairing table is built (`np_pairing_table.c`, `NP_CFG_FILE_PAIRING`): eight entries (`UC-229`), one admin with its Ed25519 signing key, re-pairing replaces, the Q8 removal rules, clear-all, the reset verifier's owner-key lookup, fail closed on any storage fault; a factory reset clears it through R-7 with no new step. `REQ-FWHUB-94`, `-95`, `-96` with `np_pairing_table_tests` and `np_cfg_store_tests`. No wire path adds an entry; the channel is not built.**
+text: **§2.6 (new), §4.7.3, §10.1: the `OI-SIMFW-71` pairing table is built (`np_pairing_table.c`, `NP_CFG_FILE_PAIRING`): eight entries (`UC-232`), one admin with its Ed25519 signing key, re-pairing replaces, the Q8 removal rules, clear-all, the reset verifier's owner-key lookup, fail closed on any storage fault; a factory reset clears it through R-7 with no new step. `REQ-FWHUB-94`, `-95`, `-96` with `np_pairing_table_tests` and `np_cfg_store_tests`. No wire path adds an entry; the channel is not built.**
 ## NP-SIM-FW-001
 author: NeurOne Software Engineering
 text: **`OI-SIMFW-71`: the hub's pairing table is built ({NP-FW-HUB-001 to} §2.6, `REQ-FWHUB-94` to `-96`); the SPAKE2 pairing, the Noise IK handshake and the record layer are not.**

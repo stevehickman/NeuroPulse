@@ -79,7 +79,7 @@
 
 /* NOT DERIVED: 8 entries is the design's [choice], range 4 to 16 (HomeKit's minimum is 16,
  * Matter's default 16; the hub serves a person or a clinic, not a home), adopted when built
- * (UC-229; oi-simfw-71-secure-channel-design.md §4.2, §13, §14). */
+ * (UC-232; oi-simfw-71-secure-channel-design.md §4.2, §13, §14). */
 #define NP_PAIRING_CAPACITY   8U
 
 /* The persisted record (see the header comment). */
