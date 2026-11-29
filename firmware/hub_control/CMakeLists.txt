@@ -664,6 +664,8 @@ if(NP_BUILD_TESTS)
     add_executable(np_gatt_server_tests
         tests/np_gatt_server_tests.c
         src/np_gatt_server.c
+        src/np_char_window.c          # REQ-FWHUB-94 (the GATT table references it)
+        ../shdr/src/np_accel_char_window.c   # np_accel_char_window_ended, the decision it reports
         src/np_upload_check.c         # SWR-UP-01
         src/np_session_stop.c         # SWR-SS-06
         src/np_session_progress.c     # SWR-SS-07
@@ -697,6 +699,8 @@ if(NP_BUILD_TESTS)
     add_executable(np_consumables_tests
         tests/np_consumables_tests.c
         src/np_consumables.c
+        src/np_char_window.c          # REQ-FWHUB-94 (the GATT table references it)
+        ../shdr/src/np_accel_char_window.c
         src/np_pause_limit.c          # SWR-SS-05 (the GATT table references it)
         src/np_status_led.c           # REQ-FWHUB-86 (the GATT table references it)
         src/np_ppx_config.c
@@ -795,6 +799,7 @@ set(HUB_SOURCES
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)
+    src/np_char_window.c          # REQ-FWHUB-94: CHAR_WINDOW, whether the characterisation window has ended (OI-NVRAM-26)
     src/np_ppx_config.c           # REQ-FWHUB-71: the detector's clinician switches
     src/np_cardiac_sens.c         # REQ-FWHUB-74: the cervical cutoff's sensitivity
     src/np_session_hold.c         # SWR-SS-09: why a session is held

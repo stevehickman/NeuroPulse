@@ -255,6 +255,16 @@ uint32_t np_accel_char_enrolment_crc(const np_accel_char_enrolment_t *enr);
  * record all return false — this is the fail-closed decision point. */
 bool np_accel_char_window_open(const np_accel_char_enrolment_t *enr);
 
+/* True only when this helmet's window in the current programme has ENDED: the
+ * record is intact, was granted (enrolled, current programme, epoch ≥ 1), and
+ * either its budget is spent or the programme is built out (the build gate is
+ * 0).  Every doubt (NULL, corrupt, never enrolled, withdrawn, another
+ * programme, epoch 0) is false, because an end the app is told of cannot be
+ * taken back while one it is not told of closes nothing that window_open has
+ * not already closed.  The hub reports it over GATT (np_char_window.h,
+ * REQ-FWHUB-94; OI-NVRAM-26).  In np_accel_char_window.c, with the CRC. */
+bool np_accel_char_window_ended(const np_accel_char_enrolment_t *enr);
+
 /* Pure evaluator.  Scores one gap's worth of resultant-g samples.
  *
  *   samples/n     — resultant g magnitudes for the gap (SRAM only)

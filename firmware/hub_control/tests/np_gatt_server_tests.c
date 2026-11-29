@@ -24,6 +24,7 @@
 #include "../include/np_session_stop.h"
 #include "../include/np_upload_check.h"
 #include "../include/np_transport.h"
+#include "../include/np_char_window.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -137,6 +138,19 @@ uint8_t np_safety_spi_get_hardware_version(void) { return g_hw_version; }
 static uint8_t g_tier = 0U;   /* what the safety MCU reports: NP_TIER_UNKNOWN until a valid report */
 uint8_t np_safety_spi_get_tier(void) { return g_tier; }
 
+/* The §H enrolment record on the Config partition (CHAR_WINDOW, REQ-FWHUB-94): `g_enr_readable` false is a read that
+ * fails, which must report not ended. */
+static np_accel_char_enrolment_t g_enr;
+static bool                      g_enr_readable;
+np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
+{
+    if (!g_enr_readable) {
+        return NP_ACCEL_ERR_WRITE;
+    }
+    *enr = g_enr;
+    return NP_ACCEL_OK;
+}
+
 static uint32_t g_session_count;
 uint32_t np_log_session_count(void) { return g_session_count; }
 
@@ -207,6 +221,8 @@ static void reset_world(void)
     g_posted_users = 0;
     g_confirm_rc = NP_HUB_OK;
     g_confirms = 0;
+    memset(&g_enr, 0, sizeof g_enr);
+    g_enr_readable = false;
     link_one_encrypted();   /* the stack has reported one encrypted link (REQ-FWHUB-81); each test below that needs another says so */
     np_warranty_token_reset_cache();
     np_cvfs_init();
@@ -283,6 +299,149 @@ static void test_device_tier_is_the_safety_mcus_verdict_and_cannot_be_written(vo
     check(read_only, "device tier: read-only in the table");
 }
 
+/* ── CHAR_WINDOW (REQ-FWHUB-94, OI-NVRAM-26) ──────────────────────────────── */
+
+static np_accel_char_enrolment_t granted_enrolment(uint32_t records_emitted)
+{
+    np_accel_char_enrolment_t e = {0};
+    e.enrolled        = true;
+    e.programme_id    = NP_ACCEL_CHAR_PROGRAMME_ID;
+    e.consent_epoch   = 1U;
+    e.records_emitted = records_emitted;
+    e.crc32           = np_accel_char_enrolment_crc(&e);
+    return e;
+}
+
+/* Reads CHAR_WINDOW through the table; returns the state byte, or 0xEE when the read or its shape is wrong. */
+static uint8_t read_char_window(void)
+{
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    memset(buf, 0xAA, sizeof buf);
+    if (np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) != NP_ATT_OK || len != NP_GATT_CHAR_WINDOW_LEN) {
+        return 0xEEU;
+    }
+    const uint16_t programme = (uint16_t)(buf[0] | ((uint16_t)buf[1] << 8));
+    if (programme != NP_ACCEL_CHAR_PROGRAMME_ID) {
+        return 0xEEU;   /* the programme is the hub's own */
+    }
+    return buf[2];
+}
+
+/* @verifies REQ-FWHUB-94#a */
+static void test_char_window_reports_ended_only_for_a_granted_window_that_ran_out(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    /* The positive controls first, so every "not ended" below is the decision and not a dead path. */
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: a granted record whose budget is spent reads ended");
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET - 1U);
+    NP_ACCEL_CHAR_BUILD_GATE = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: a granted record reads ended once the programme is built out");
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: one record short of the budget is not ended");
+    g_enr = granted_enrolment(0U);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a fresh enrolment is not ended");
+
+    np_accel_char_enrolment_t e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.crc32 ^= 1U;
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a corrupt record is not ended");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.enrolled = false;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a withdrawn record is not ended, however much it spent");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.programme_id = (uint16_t)(NP_ACCEL_CHAR_PROGRAMME_ID + 1U);
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: another programme's spent record is not this programme's end");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.consent_epoch = 0U;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: epoch zero (never granted) is not ended");
+
+    memset(&g_enr, 0, sizeof g_enr);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: an all-zero record (never enrolled) is not ended");
+    NP_ACCEL_CHAR_BUILD_GATE = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: never enrolled is not ended when the programme is built out either");
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    g_enr_readable = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a record that cannot be read is not ended");
+}
+
+/* @verifies REQ-FWHUB-94#b */
+static void test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && len == 3U &&
+          buf[0] == (uint8_t)(NP_ACCEL_CHAR_PROGRAMME_ID & 0xFFU) && buf[1] == (uint8_t)(NP_ACCEL_CHAR_PROGRAMME_ID >> 8) &&
+          buf[2] == NP_GATT_CHAR_WINDOW_ENDED,
+          "char window: three bytes, the programme id little-endian and the state");
+
+    /* The epoch and the record count differ between these two records; the wire does not. */
+    uint8_t other[NP_GATT_VALUE_MAX];
+    size_t  olen = 0U;
+    np_accel_char_enrolment_t e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET + 7U);
+    e.consent_epoch = 9U;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, other, sizeof other, &olen) == NP_ATT_OK && olen == len &&
+          memcmp(buf, other, len) == 0,
+          "char window: no epoch, record count or anything else of the record reaches the wire");
+
+    check(np_char_window_encode(NULL, buf, 2U, &len) == NP_HUB_ERR_INVALID_ARG &&
+          np_char_window_encode(NULL, NULL, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
+          np_char_window_encode(NULL, buf, sizeof buf, NULL) == NP_HUB_ERR_INVALID_ARG,
+          "char window: a short or missing buffer is refused");
+
+    check(np_gatt_on_write(NP_GATT_CHAR_WINDOW_ID, buf, 3U) == NP_ATT_WRITE_NOT_PERMITTED,
+          "char window: nothing in the field writes it");
+    size_t n = 0U;
+    const np_gatt_char_t *t = np_gatt_table(&n);
+    bool read_only = false;
+    for (size_t i = 0U; i < n; i++) {
+        if (t[i].id == NP_GATT_CHAR_WINDOW_ID) {
+            read_only = (t[i].props & NP_GATT_PROP_READ) != 0U &&
+                        (t[i].props & (NP_GATT_PROP_WRITE | NP_GATT_PROP_NOTIFY)) == 0U;
+        }
+    }
+    check(read_only, "char window: read-only in the table");
+}
+
+/* @verifies REQ-FWHUB-94#c */
+static void test_char_window_needs_an_encrypted_link(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    np_gatt_set_link_encrypted(false);
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "char window: refused on an unencrypted link (ATT 0x0F)");
+    np_gatt_set_link_encrypted(true);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: control, read on the encrypted link");
+}
+
 /* @verifies REQ-FWHUB-56 */
 static void test_uuids_match_the_contract(void)
 {
@@ -302,6 +461,7 @@ static void test_uuids_match_the_contract(void)
         { NP_GATT_SESSION_HOLD_ID,          "4E455550-001F-1000-8000-00805F9B34FB" },
         { NP_GATT_PPX_SENSITIVITY_ID,       "4E455550-0020-1000-8000-00805F9B34FB" },
         { NP_GATT_CARDIAC_SENSITIVITY_ID,   "4E455550-0021-1000-8000-00805F9B34FB" },
+        { NP_GATT_CHAR_WINDOW_ID,           "4E455550-0023-1000-8000-00805F9B34FB" },
     };
     bool ok = true;
     for (size_t i = 0U; i < sizeof(k) / sizeof(k[0]); i++) {
@@ -322,7 +482,7 @@ static void test_table_is_what_the_hub_produces(void)
 {
     size_t n = 0U;
     const np_gatt_char_t *t = np_gatt_table(&n);
-    check(n == 19U, "table: nineteen characteristics, each with a producer (STEALTH, OI-PRIV-37, is the nineteenth)");
+    check(n == 20U, "table: twenty characteristics, each with a producer (CHAR_WINDOW, REQ-FWHUB-94, is the twentieth)");
 
     bool coherent = true;
     bool pending_absent = true;
@@ -1519,6 +1679,9 @@ int main(void)
     test_device_serial();
     test_hardware_version_is_read_from_the_safety_mcu_and_cannot_be_written();
     test_device_tier_is_the_safety_mcus_verdict_and_cannot_be_written();
+    test_char_window_reports_ended_only_for_a_granted_window_that_ran_out();
+    test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written();
+    test_char_window_needs_an_encrypted_link();
     test_active_user_write();
     test_reenable_confirm_write();
     test_fault_status_read_and_notify_agree();
