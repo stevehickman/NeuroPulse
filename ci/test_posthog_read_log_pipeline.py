@@ -16,7 +16,7 @@ Run: python3 ci/test_posthog_read_log_pipeline.py [--self-test]
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_read_log_pipeline.py --self-test
 CI-Scans: the page recorder, the read-log forwarder, the drift-check runner and the erasure relay's counters against fakes, and the read log's Terraform by its text
-CI-Scan-Paths: infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/pending infra/read-log-aws
+CI-Scan-Paths: infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/pending/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf
 CI-Self-Test-Reads-Tree: the mutants patch the real modules the suite imports from infra/posthog, and copy the real main.tf text broken in one way
 """
 import http.client
