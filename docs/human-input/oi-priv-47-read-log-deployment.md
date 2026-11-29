@@ -1,6 +1,6 @@
 # OI-PRIV-47: three deployment choices for the analytics read log
 
-**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is AWS, both as working assumptions. Q3 remains open. First put to the user in the session of 2026-11-26 · **From:** the session working `OI-PRIV-47` · **To:** the principal (or whoever the principal names to run the analytics stack)
+**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is AWS, both as working assumptions. Q3 ANSWERED 2026-11-29: email to role addresses. First put to the user in the session of 2026-11-26 · **From:** the session working `OI-PRIV-47` · **To:** the principal (or whoever the principal names to run the analytics stack)
 **GitHub issue:** [#970](https://github.com/stevehickman/NeuroPulse/issues/970)
 
 ## What is already decided
@@ -57,6 +57,8 @@ The bucket must sit in **a separate account or project from the analytics host**
 **Recommendation:** keep the analytics store self-hosted as the documents assume, and choose the bucket provider as above.
 
 ## Q3. Which channel do the alerts go to?
+
+**Answer (the user, 2026-11-29): option A, email to role addresses**, sent by Amazon SNS from the read log's AWS account (`NP-ANALYTICS-001` §7.8, `infra/read-log-aws/`).
 
 Every alert goes to the Privacy Lead. A1, A2, A4, A8, A9 and A11 go at once, and the rest within the week. The CEO is copied on A9 and on any alert caused by the Privacy Lead's own account.
 
