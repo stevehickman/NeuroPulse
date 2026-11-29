@@ -10,7 +10,7 @@ import life.neurone.core.net.HttpTransport
 
 /**
  * Erasing a withdrawn person's pseudonymous analytics ID from the vendor (`NP-APP-TELEMETRY-001` §5, `REQ-SW03-19`, `OI-ANALYTICS-01`).
- * Port of the iOS `AnalyticsErasureQueue`, once for every host.
+ * Ported from the `AnalyticsErasureQueue` of the retired SwiftUI app, OI-UI-KMP-05; written once for every host.
  *
  * The policy says the ID must be deleted from the vendor within 30 days of a research-consent withdrawal. Resetting the vendor
  * client makes a NEW anonymous ID, so the old one is gone from the phone the moment it runs: unless it was kept, nothing can ever
