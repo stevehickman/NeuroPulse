@@ -12,7 +12,7 @@ import life.neurone.core.protocol.PersistedKeys
  * notifications; tests provide a synchronous fake.
  *
  * Contract: [observe] delivers the CURRENT value synchronously on
- * subscription (matching iOS CurrentValueSubject semantics), then every
+ * subscription (the CurrentValueSubject semantics of the retired SwiftUI app, OI-UI-KMP-05), then every
  * subsequent distinct update.
  */
 fun interface ConsumableCountsProviding {

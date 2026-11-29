@@ -53,7 +53,7 @@ import life.neurone.core.models.SessionProgress
 import life.neurone.core.models.SessionState
 import life.neurone.core.models.SessionStatus
 
-// Port of iOS SessionView (app/ios/NeurOne/Views/SessionView.swift), Mode 1 display.
+// Ported from the SessionView of the retired SwiftUI app, OI-UI-KMP-05; Mode 1 display.
 // Pure renderer of (connectionState, session): connection banner, status card, live
 // metrics (coherence, RMSSD, impedance N/8), breathing pacer, protocol picker entry,
 // and a stop control with confirmation. Live data flows once an Android BleCentral is

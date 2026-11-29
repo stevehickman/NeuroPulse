@@ -3,8 +3,8 @@
  *
  * The hub publishes it as the DEVICE_SERIAL GATT characteristic (0x0017, READ 32 B, encrypted
  * link only). The web app has no hub transport yet, so nothing reads it here; this is the seam
- * the transport will fill and `compileProtocol({ deviceSerial })` will consume, matching iOS
- * (`NeurOneGATTManager.deviceSerial`) and Android (`NeurOneGattManager.deviceSerial`).
+ * the transport will fill and `compileProtocol({ deviceSerial })` will consume, matching the
+ * shared Kotlin `NeurOneGattManager.deviceSerial` (`app/NeurOneUI/shared`), which the Android and iOS hosts use.
  *
  * Memory only: never persist, upload or display it.
  */

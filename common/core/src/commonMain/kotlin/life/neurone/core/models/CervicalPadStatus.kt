@@ -2,7 +2,7 @@ package life.neurone.core.models
 
 import life.neurone.core.protocol.CvnsPad
 
-// Port of iOS CervicalPadStatus (app/ios/NeurOne/Models/CervicalPadStatus.swift).
+// Ported from the CervicalPadStatus of the retired SwiftUI app, OI-UI-KMP-05.
 //
 // Cervical VNS gel pad contact result — the hub's CVNS_PAD_STATUS characteristic.
 //

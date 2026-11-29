@@ -1,6 +1,6 @@
 # OI-NVRAM-24: should the helmet get a working-environment sensor, and which one?
 
-**Status:** DRAFT, ready to send.
+**Status:** ANSWERED 2026-11-29 by the principal (§7): the recommendations accepted, Q1 C on its three conditions (fallback B), Q2 no. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086)
 **Sender:** a Claude Code session working issue #1086 for the principal, drafted 2026-11-26.
 **Addressee:** the Principal, with EE (hub schematic), Firmware and the Privacy Lead.
@@ -81,3 +81,44 @@ Please send back the option for each question, a line of rationale, what would m
 - **Q2 yes:** `OI-ENV-05` is closed on that part. The safety MCU gains the input (`OI-HUB-C20`, `OI-FMEA-06`), and `NP-FW-POE-001` §6 and `t_dwell` follow (`OI-POE-06`).
 
 **What would reopen it:** a verified price far from the record's figures. A failed worn and not-worn demonstration at the hub. A hub placement other than the occipital arch outside the shell (`OI-HTOOL-01`). The first dataset's analysis, which may show that bands or humidity are not needed (UC-215).
+
+## 7. Answer (the principal, 2026-11-29)
+
+The principal's answer, verbatim: *"oi-nvram-24-environment-sensing-cost.md: accept recommendations"*. Each
+recommendation of §5 is taken as written there, with the reasons this brief gives for it; the principal added no reason
+of their own.
+
+**Q1: option C.** A digital temperature-and-humidity sensor goes in at the hub inlet, upstream of the heatsink, on the
+main processor (Class B). Humidity is wanted, subject to condition 1. It goes in on the three conditions of §5:
+
+1. **EE selects the part and verifies its price** against a distributor listing or quote, and shows from the datasheet
+   that its temperature tolerance is finer than a 5 °F band across the band range. **If the verified price is not
+   acceptable, fall back to B** for temperature (a dedicated ambient NTC) and record humidity as not wanted
+   (`NP-ENV-001` §5 stands). Every price in this brief stays unverified [U] until then (UC-029), and none is a decision.
+2. **The §3 worn and not-worn demonstration is on file before any reading leaves the device.** Until then the readings
+   are UHDR and stay on the device (`CLAUDE.md` §5.1 rule 1). Firmware may start counting before the demonstration; the
+   counts are uploaded only once it passes.
+3. **The hub NTC keeps its job** (hub and supercapacitor heat), and stays a candidate for a hub-wear band record. It is
+   not used as the room.
+
+**Q2: no.** The SHDR sensor stays on the Class B side and does not serve the ambient safety gate. `OI-ENV-05`
+(`NP-ENV-001` §6) decides the gate's ambient input on its own; a second thermistor for the safety MCU, if it wants one,
+is option B's cost again.
+
+**Read with the sensor brief** (`docs/human-input/oi-nvram-24-working-environment-sensor.md` §8, answered the same day).
+Its Q1 B settles the source (a dedicated ambient sensor at the hub, off the thermal path and away from the head, not the
+hub NTC); this answer settles the part (C, with B as the fallback). That brief's option named an NTC; it is read as this
+brief's fallback, and the band totals come from C's temperature channel unless the fallback is taken.
+
+**What follows (§6, C with Q2 no).** EE adds the part to the hub schematic and BOM (`NP-HW-HUB-001`) and the inlet to the
+enclosure (`NP-TOOL-HUB-001`, `OI-HTOOL-01`). `OI-NVRAM-24` takes the sensor, the humidity quantity (relative humidity,
+dew point or absolute humidity) and its bands; neither is set yet. The Privacy Lead runs the §3 demonstration.
+`NP-ENV-001` §5's "no live RH sensor" is to be revised in its owning document, for the SHDR record only, once the part
+passes condition 1. The safety gate is unaffected.
+
+**Recorded in:** `NP-FW-NVRAM-001` §8.5.1 and §13 (`OI-NVRAM-24`); `docs/reference/data-architecture-detail.md` §5.1;
+`docs/status/pending-decisions.md` `OI-NVRAM-24`; and the decisions log.
+
+**Would reopen it** (§6, as the brief states it): a verified price far from the record's figures; a failed worn and
+not-worn demonstration at the hub; a hub placement other than the occipital arch outside the shell (`OI-HTOOL-01`); the
+first dataset's analysis, which may show that bands or humidity are not needed (UC-215).
