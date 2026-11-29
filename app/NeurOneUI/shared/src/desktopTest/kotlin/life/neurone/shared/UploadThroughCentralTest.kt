@@ -44,7 +44,13 @@ class UploadThroughCentralTest {
         var onEvent: (HubBridgeEvent) -> Unit = {}
         val sent = mutableListOf<HubBridgeCommand>()
         override fun setReceiver(receiver: (HubBridgeEvent) -> Unit) { onEvent = receiver }
-        override fun send(command: HubBridgeCommand): Boolean { sent += command; return true }
+        override fun send(command: HubBridgeCommand): Boolean {
+            sent += command
+            // The twin answers the upload's read of the one-time upload challenge (0x23, REQ-FWHUB-94). Zeros, so the descriptor is
+            // byte for byte the golden one, which is compiled with no challenge; the bridge test stamps a real one before signing.
+            if (command is HubBridgeCommand.Read && command.id == 0x23) onEvent(HubBridgeEvent.ReadResult(0x23, att = 0, hex = "00".repeat(16)))
+            return true
+        }
         fun report(vararg events: HubBridgeEvent) = events.forEach(onEvent)
     }
 

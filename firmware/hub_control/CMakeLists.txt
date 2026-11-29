@@ -634,6 +634,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_transport_tests
         tests/np_transport_tests.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-94: the take consumes the upload challenge
     )
     target_include_directories(np_transport_tests PRIVATE include)
     target_compile_options(np_transport_tests PRIVATE
@@ -646,6 +647,7 @@ if(NP_BUILD_TESTS)
         tests/np_cvns_fault_summary_tests.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-94: np_transport.c consumes the upload challenge at the take
     )
     target_include_directories(np_cvns_fault_summary_tests PRIVATE
         include
@@ -678,6 +680,7 @@ if(NP_BUILD_TESTS)
         src/np_ppx_policy.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-94 (the GATT table serves it)
     )
     target_include_directories(np_gatt_server_tests PRIVATE
         include
@@ -711,6 +714,7 @@ if(NP_BUILD_TESTS)
         src/np_warranty_token.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-94 (the GATT table serves it)
     )
     target_include_directories(np_consumables_tests PRIVATE
         include
@@ -779,6 +783,7 @@ set(HUB_SOURCES
     src/np_session_log.c
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
+    src/np_upload_challenge.c     # REQ-FWHUB-94: the one-time upload challenge (OI-PRIV-31)
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager

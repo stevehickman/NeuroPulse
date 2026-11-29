@@ -37,14 +37,20 @@ class UploadLinkGateTest {
         override val adapterState = AdapterState.ON
         val writes = mutableListOf<UUID>()
         val reads = mutableListOf<UUID>()
-        override fun setListener(listener: BleCentralListener) {}
+        /** What the peer answers to a read of the one-time upload challenge (REQ-FWHUB-94); null answers nothing. */
+        var challenge: ByteArray? = ByteArray(16) { (0xC3 + it).toByte() }
+        private var listener: BleCentralListener? = null
+        override fun setListener(listener: BleCentralListener) { this.listener = listener }
         override fun startScan(serviceUuid: UUID) {}
         override fun stopScan() {}
         override fun connect(deviceId: String) {}
         override fun disconnect() {}
         override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) {}
         override fun enableNotifications(uuid: UUID) {}
-        override fun read(uuid: UUID) { reads += uuid }
+        override fun read(uuid: UUID) {
+            reads += uuid
+            if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) challenge?.let { listener?.onCharacteristicRead(uuid, it.copyOf()) }
+        }
         override fun write(uuid: UUID, value: ByteArray) { writes += uuid }
     }
 
@@ -88,6 +94,38 @@ class UploadLinkGateTest {
         manager.onCharacteristicRead(serial, ByteArray(32) { 7 })
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
         assertTrue(link.writes.isNotEmpty() && link.writes.all { it == upload }, "the upload was written once the read had succeeded")
+    }
+
+    private val challengeId = UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)
+
+    // @verifies REQ-FWHUB-94#f
+    @Test fun each_upload_reads_a_fresh_challenge_right_before_it_signs_and_sends_nothing_without_one() = runTest {
+        val link = FakeLink()
+        val manager = linked(link, TestScope(testScheduler))
+        manager.onCharacteristicRead(serial, ByteArray(32))
+        // A signer that records what it signs: the header's last 16 bytes (107 to 122, NP-FW-HUB-001 §4.2) are the challenge.
+        val signed = mutableListOf<ByteArray>()
+        val uploader = ProtocolUploader(manager) { message -> signed += message; life.neurone.core.session.SignatureResult(ByteArray(64), "") }
+
+        assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
+        assertEquals(1, link.reads.count { it == challengeId }, "the upload read the challenge once")
+        assertEquals(link.challenge!!.toList(), signed.single().copyOfRange(107, 123).toList(), "and signed the descriptor with it in the header")
+
+        // The next upload reads again: a challenge is used for one upload only, and the hub issues a new one at each read.
+        link.challenge = ByteArray(16) { (0x10 + it).toByte() }
+        assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
+        assertEquals(2, link.reads.count { it == challengeId })
+        assertEquals(link.challenge!!.toList(), signed.last().copyOfRange(107, 123).toList())
+
+        // No answer (a hub that refuses the read, or publishes none): nothing is written, and the person is told.
+        val writes = link.writes.size
+        link.challenge = null
+        assertEquals(ProtocolUploader.Result.ChallengeUnavailable, uploader.upload(tdcs()))
+        assertEquals(writes, link.writes.size, "no chunk was written without a challenge")
+        // An answer of the wrong length is not a challenge.
+        link.challenge = ByteArray(15)
+        assertEquals(ProtocolUploader.Result.ChallengeUnavailable, uploader.upload(tdcs()))
+        assertEquals(writes, link.writes.size)
     }
 
     // @verifies REQ-SW03-31#d

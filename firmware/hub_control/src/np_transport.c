@@ -14,6 +14,8 @@
 #include "np_transport.h"
 #include <string.h>
 
+#include "np_upload_challenge.h"   /* REQ-FWHUB-94: taking a blob consumes the one-time upload challenge */
+
 /* ── Shared reassembly + mailbox state (guarded by the critical-section HAL) ──── */
 
 static uint8_t s_blob[NP_HUB_PROTO_BLOB_MAX]; /* reassembly + latched blob        */
@@ -146,10 +148,11 @@ void np_transport_reset(void)
 
 /* ── Consumer (OI-HUB-MAIN-01) ────────────────────────────────────────────────── */
 
-np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
-                                           size_t    buf_len,
-                                           size_t   *recv_len_out,
-                                           uint32_t  timeout_ms)
+np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
+                                           size_t                 buf_len,
+                                           size_t                *recv_len_out,
+                                           uint32_t               timeout_ms,
+                                           np_upload_challenge_t *challenge_out)
 {
     if (buf == NULL || recv_len_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -166,6 +169,12 @@ np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
         np_transport_hal_exit_critical();
         return NP_HUB_ERR_TIMEOUT;
     }
+
+    /* REQ-FWHUB-94 (c), NP-FW-HUB-001 4.7.4 step 0: taking ANY blob from the mailbox consumes the current upload
+     * challenge, whatever the blob's kind, size or outcome, inside the same critical section as the take, so a refused
+     * upload cannot be retried with the same challenge and no read can slip between the take and the consumption.  A
+     * caller that passes NULL still consumes it. */
+    np_upload_challenge_take_locked(challenge_out);
 
     size_t          n  = s_complete_len;
     np_hub_status_t rc;

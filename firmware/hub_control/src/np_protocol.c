@@ -123,9 +123,10 @@ static np_hub_status_t measure_cmd_body(const uint8_t *body, size_t body_len,
 
 /* ── Public API ───────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_protocol_verify_and_parse(const uint8_t    *buf,
-                                              size_t            len,
-                                              np_session_desc_t *desc_out)
+np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
+                                              size_t                       len,
+                                              const np_upload_challenge_t *challenge,
+                                              np_session_desc_t           *desc_out)
 {
     if (buf == NULL || desc_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -211,6 +212,15 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t    *buf,
     }
     if (memcmp(hdr->device_serial, stored_serial, NP_GATT_DEVICE_SERIAL_LEN) != 0) {
         return NP_HUB_ERR_WRONG_DEVICE;
+    }
+
+    /* One-time upload challenge (REQ-FWHUB-94 (d), OI-PRIV-31 (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A).
+     * The descriptor must carry the challenge the control task consumed when it took this blob from the mailbox; with
+     * none outstanding then, every descriptor is refused.  A copy of a descriptor this helmet already took, or one signed
+     * before the last upload, carries a challenge that is no longer outstanding.  After the signature and the serial, so
+     * a forged blob or one for another helmet is refused for that first. */
+    if (!np_upload_challenge_matches(challenge, hdr->upload_challenge)) {
+        return NP_HUB_ERR_CHALLENGE;
     }
 
     /* Validate command body length */

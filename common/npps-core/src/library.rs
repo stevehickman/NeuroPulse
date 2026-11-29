@@ -314,6 +314,11 @@ const REASON_CVNS_BLOCK_TOO_LONG: u64 = 42;
 /// cannot read its own device serial, or reads it as all zero, so it cannot show a protocol was signed for it. Not `wrong_device`:
 /// the protocol is not known to be for another helmet, and sending it again from a reconnected app does not help.
 const REASON_SERIAL_UNKNOWN: u64 = 44;
+/// `NP_HUB_ERR_CHALLENGE` (REQ-FWHUB-94 (d), `OI-PRIV-31` (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A): the protocol does
+/// not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one signed before the last
+/// upload. Not `signature` or `damaged`: the bytes are intact and signed, and the fix is to send it again from the app, which reads
+/// a fresh challenge and signs the protocol afresh.
+const REASON_CHALLENGE: u64 = 45;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -345,6 +350,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         6 => "signature",       // NP_HUB_ERR_BAD_SIGNATURE
         7 => "wrong_device",    // NP_HUB_ERR_WRONG_DEVICE
         REASON_SERIAL_UNKNOWN => "serial_unknown", // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know which helmet it is
+        REASON_CHALLENGE => "challenge", // NP_HUB_ERR_CHALLENGE: not signed for this upload (a copy sent again, or out of date)
         5 => "format_version",  // NP_HUB_ERR_BAD_VERSION
         4 => "damaged",         // NP_HUB_ERR_BAD_MAGIC (or shorter than a header and signature)
         2 | 9 => "malformed",   // INVALID_ARG, PARAMS_TOO_LONG: a descriptor the app built wrongly

@@ -41,8 +41,9 @@
  * negotiation are complete.
  *
  * HAL stubs:
- *   OI-HUB-MAIN-01: np_hal_proto_queue_receive(buf, buf_len, recv_len_out, timeout_ms)
- *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport.
+ *   OI-HUB-MAIN-01: np_hal_proto_queue_receive(buf, buf_len, recv_len_out, timeout_ms, challenge_out)
+ *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport,
+ *     and consumes the one-time upload challenge as it takes it (REQ-FWHUB-94).
  *   OI-HUB-MAIN-02: np_hal_status_led_set(state) — left-temple power LED, driven only through np_status_led.c.
  *   OI-HUB-MAIN-03: RETIRED 2026-09-24 (OI-LFS-12) — the device session count
  *                   is np_session_count_load() from the Config partition.
@@ -379,19 +380,26 @@ static void task_protocol_rx(void *arg)
 
     for (;;) {
         size_t recv_len = 0U;
+        /* REQ-FWHUB-94 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
+         * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
+        np_upload_challenge_t taken;
         np_hub_status_t rc = np_hal_proto_queue_receive(g_proto_buf,
                                                          sizeof(g_proto_buf),
                                                          &recv_len,
-                                                         portMAX_DELAY);
+                                                         portMAX_DELAY,
+                                                         &taken);
         if (rc != NP_HUB_OK || recv_len == 0U) {
+            np_upload_challenge_wipe(&taken);
             continue;
         }
 
         /* SWR-UP-01: hash the bytes exactly as they arrived, BEFORE anything parses or verifies them,
          * then report the hash with the verdict so the app can compare it with what it sent.
-         * np_runner_load verifies the signature and refuses a bad blob; the verdict is its result. */
+         * np_runner_load verifies the signature, the serial and the challenge, and refuses a bad blob; the
+         * verdict is its result. */
         np_upload_check_received(g_proto_buf, recv_len);
-        np_upload_check_result(np_runner_load(g_proto_buf, recv_len));
+        np_upload_check_result(np_runner_load(g_proto_buf, recv_len, &taken));
+        np_upload_challenge_wipe(&taken);
 
         /* Zero the receive buffer to avoid leaving a plaintext protocol in RAM. */
         memset(g_proto_buf, 0, recv_len);
@@ -561,6 +569,7 @@ void np_hub_control_app_main(void)
 
     np_cvns_reenable_init();   /* OI-CVNS-HUB-01: re-enable manager starts IDLE */
     np_transport_init();       /* OI-HUB-MAIN-01: protocol mailbox + wait primitive */
+    np_upload_challenge_init();/* REQ-FWHUB-94: no upload challenge outstanding at boot; before the GATT service */
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.

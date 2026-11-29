@@ -192,6 +192,13 @@ enum class HelmetRefusalCause(val rule: String) {
      * (`NP_HUB_ERR_SERIAL_UNKNOWN`, reason 44; `REQ-FWHUB-90` (b), (c)). Not [WRONG_DEVICE]: sending again does not help.
      */
     SERIAL_UNKNOWN("serial_unknown"),
+
+    /**
+     * The protocol does not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one
+     * signed before the last upload (`NP_HUB_ERR_CHALLENGE`, reason 45; `REQ-FWHUB-94` (d)). Sending it again from the app
+     * helps, because the app reads a fresh challenge and signs the protocol afresh.
+     */
+    CHALLENGE("challenge"),
     OTHER("other"),
 
     /** Not a refusal: the helmet's final answer is for other bytes than the ones just sent (`UploadVerdict.causeFor`). */

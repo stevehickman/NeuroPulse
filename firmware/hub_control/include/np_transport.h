@@ -31,6 +31,7 @@
 #define NP_TRANSPORT_H
 
 #include "np_hub_types.h"
+#include "np_upload_challenge.h"
 
 /* Length prefix width, in bytes (little-endian uint32). */
 #define NP_TRANSPORT_LEN_PREFIX 4U
@@ -72,15 +73,23 @@ void np_transport_reset(void);
  * byte count to *recv_len_out.  Consuming the blob frees the mailbox for the
  * next one.
  *
+ * Taking a blob also CONSUMES the one-time upload challenge (REQ-FWHUB-94 (c),
+ * np_upload_challenge.h), in the same critical section: it is copied to
+ * *challenge_out (held = false when none was outstanding) and none is left
+ * outstanding.  It is consumed whatever happens to the blob, including a blob
+ * dropped as too long; `challenge_out` may be NULL and it is consumed all the
+ * same.  A wake with no blob consumes nothing.
+ *
  *   NP_HUB_OK                  a blob was delivered
  *   NP_HUB_ERR_TIMEOUT         no blob within timeout_ms
  *   NP_HUB_ERR_INVALID_ARG     buf/recv_len_out NULL
  *   NP_HUB_ERR_PARAMS_TOO_LONG buf_len smaller than the completed blob
  */
-np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
-                                           size_t    buf_len,
-                                           size_t   *recv_len_out,
-                                           uint32_t  timeout_ms);
+np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
+                                           size_t                 buf_len,
+                                           size_t                *recv_len_out,
+                                           uint32_t               timeout_ms,
+                                           np_upload_challenge_t *challenge_out);
 
 /* ── Platform HAL (OI-HUB-MAIN-01a..e) ────────────────────────────────────────
  *

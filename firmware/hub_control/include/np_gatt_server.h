@@ -184,6 +184,8 @@ void np_gatt_set_link_encrypted(bool encrypted);
  * reassembly (np_transport_reset), and keeps a blob that was completed and not yet taken (REQ-FWHUB-80).  It also
  * clears the link state: the next link is not encrypted until the stack says so, and it counts one link down
  * (np_gatt_on_connect).  Which link went down is not known here, so the link left up, if any, is unencrypted too.
+ * It discards the one-time upload challenge (np_upload_challenge_clear, REQ-FWHUB-94 (e)): a blob completed on the
+ * link that went down and taken after it is then refused (NP_HUB_ERR_CHALLENGE), and the next link reads its own.
  */
 void np_gatt_on_disconnect(void);
 

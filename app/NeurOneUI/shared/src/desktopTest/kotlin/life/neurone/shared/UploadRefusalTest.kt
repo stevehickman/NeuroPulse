@@ -32,14 +32,18 @@ class UploadRefusalTest {
         override val adapterState = AdapterState.ON
         val writes = mutableListOf<UUID>()
         val chunks = mutableListOf<ByteArray>()
-        override fun setListener(listener: BleCentralListener) {}
+        private var listener: BleCentralListener? = null
+        override fun setListener(listener: BleCentralListener) { this.listener = listener }
         override fun startScan(serviceUuid: UUID) {}
         override fun stopScan() {}
         override fun connect(deviceId: String) {}
         override fun disconnect() {}
         override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) {}
         override fun enableNotifications(uuid: UUID) {}
-        override fun read(uuid: UUID) {}
+        // The hub answers a read of the one-time upload challenge with 16 bytes, which the upload waits for (REQ-FWHUB-94 (f)).
+        override fun read(uuid: UUID) {
+            if (uuid == UUID.fromString(life.neurone.core.protocol.GattUuidStrings.UPLOAD_CHALLENGE_ID)) listener?.onCharacteristicRead(uuid, ByteArray(16) { (0xC3 + it).toByte() })
+        }
         override fun write(uuid: UUID, value: ByteArray) { writes += uuid; chunks += value }
     }
 
