@@ -50,7 +50,7 @@ import life.neurone.core.models.UHDRElement
 import life.neurone.core.platform.todayIso
 import life.neurone.core.common.UUID
 
-// Port of iOS ConsentDashboardView (app/ios/NeurOne/Views/ConsentDashboardView.swift) —
+// Ported from the ConsentDashboardView of the retired SwiftUI app, OI-UI-KMP-05 —
 // the consent management surface of CLAUDE.md §6: active clinician grants · research consent
 // status · study participation audit trail · pending study invitations.
 //
@@ -1345,7 +1345,7 @@ private fun elementList(elements: Set<UHDRElement>): String =
     elements.map { it.displayName }.sorted().joinToString(", ")
 
 /**
- * Summary-row contact redaction, matching iOS: email → "•••@domain.com", anything else is
+ * Summary-row contact redaction (as the retired SwiftUI app did, OI-UI-KMP-05): email → "•••@domain.com", anything else is
  * treated as a phone number → "••• ••• ••" plus its last two digits. The full value stays in
  * Research Preferences; the dashboard is the screen most likely to be read over a shoulder.
  */

@@ -23,7 +23,7 @@ import life.neurone.core.ota.FirmwareUpdateProviding
 import life.neurone.core.protocol.BleTransfer
 import life.neurone.shared.ble.ConnectionState
 
-// Port of app/ios/NeurOne/OTA/OTAManager.swift — dual-bank firmware update orchestration.
+// Ported from the Swift OTAManager of the retired SwiftUI app, OI-UI-KMP-05 — dual-bank firmware update orchestration.
 //
 // Per NP-FW-EMMC-001 Rev A §8: Bank A is the running firmware, Bank B the staging target. The main-processor sequence is
 //   INITIATE → CHUNK (×N) → VERIFY → [hub: VERIFIED] → COMMIT → [hub reboots] → [hub: COMPLETE]

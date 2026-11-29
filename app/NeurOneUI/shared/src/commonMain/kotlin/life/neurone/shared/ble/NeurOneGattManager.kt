@@ -40,7 +40,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Hub GATT connection manager — port of iOS NeurOneGATTManager.swift.
+ * Hub GATT connection manager — ported from the Swift `NeurOneGATTManager` of the SwiftUI iOS app, which was retired
+ * (OI-UI-KMP-05); this Kotlin class is now the manager every host uses, iOS included.
  *
  * Behavior parity:
  *  - Auto-scan when the adapter turns on, no manual user action (iOS ISC-11).
@@ -373,8 +374,8 @@ class NeurOneGattManager(
     /**
      * Fires true when the hub signals a pending SHDR upload (SHDR_UPLOAD_STATUS
      * notifies 0x01). SHDR-class trigger only — carries no user biology and never
-     * touches session state. Mirrors iOS NeurOneGATTManager.$shdrUploadPending
-     * (SHDRUploadTriggering). The SHDR upload pipeline observes this in the
+     * touches session state. Carried over from the Swift `shdrUploadPending`
+     * (SHDRUploadTriggering) of the retired SwiftUI app, OI-UI-KMP-05. The SHDR upload pipeline observes this in the
      * composition root (NeurOneApplication).
      */
     private val _shdrUploadPending = MutableStateFlow(false)
@@ -392,7 +393,7 @@ class NeurOneGattManager(
      * A cervical VNS gel pad failure the wearer has not yet acknowledged (OI-ACC-07).
      * Set from CVNS_PAD_STATUS; cleared when the hub reports both pads passing, when the
      * wearer acknowledges it, or on disconnect. UHDR-class — display only, never persisted.
-     * Mirrors iOS NeurOneGATTManager.cervicalPadAlert.
+     * Carried over from the Swift `cervicalPadAlert` of the retired SwiftUI app, OI-UI-KMP-05.
      */
     private val _cervicalPadAlert = MutableStateFlow<CervicalPadStatus?>(null)
     val cervicalPadAlert: StateFlow<CervicalPadStatus?> = _cervicalPadAlert
