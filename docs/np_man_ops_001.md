@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-MAN-OPS-001  
-**Revision:** 3
-**Date:** 2026-11-27  
+**Revision:** 4
+**Date:** 2026-11-29  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -253,3 +253,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 1 | 2026-11-20 | NeurOne Software Engineering | New document. PostHog configuration, the real-stack check for `OI-ANALYTICS-01` (2), maintenance and failure handling. Not yet exercised: every command in §4 is unrun. |
 | 2 | 2026-11-27 | NeurOne Software Engineering | **§4 step 5: the relay self-check runs with --use-aliases, because ClickHouse admits np_erase only from an address the name erase-relay resolves to (OI-PRIV-50); what an authentication error means.** |
 | 3 | 2026-11-27 | NeurOne Software Engineering | **§3 step 6: the retention script reads `RETENTION_CLICKHOUSE_PASSWORD` and runs as `np_retention`, not with PostHog's ClickHouse password (`OI-PRIV-47`).** |
+| 4 | 2026-11-29 | NeurOne Software Engineering | **§2, §3, §4 step 1 and 8, §5, §6, §7: no release tag to set; the version is the pinned commit and moves only by the procedure of NP-ANALYTICS-001 §7.3; the version guard's failure is listed; the ClickHouse commands of §4 are marked as the old layout's until OI-ANALYTICS-03 (4) rewrites them.** |
