@@ -106,6 +106,7 @@
 #                             → np_gatt_server_tests      (OI-WA-03 GATT server + warranty token)
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
+#                             → np_shdr_content_tests     (REQ-FWHUB-94 general-SHDR content gate)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -596,6 +597,11 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-93: the per-module running totals.
     add_test(NAME np_module_usage_tests
         COMMAND np_module_usage_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-94: the general-SHDR content gate.
+    add_test(NAME np_shdr_content_tests
+        COMMAND np_shdr_content_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
