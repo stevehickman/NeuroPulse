@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ProtocolMenuView (app/ios/NeurOne/Views/Protocol/ProtocolMenuView.swift).
+// Ported from the ProtocolMenuView of the retired SwiftUI app, OI-UI-KMP-05.
 // Lists bundled + user protocols with availability (device tier + BIPA EEG-consent gate,
 // ISC-90/ISC-45) and validation badges. Selecting an available protocol invokes [onSelect]
 // (the caller uploads it via GATT once a session is wired). EEG-adaptive protocols are

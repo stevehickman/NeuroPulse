@@ -12,7 +12,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the person is told after a Mode 3 programming, and the message for every reason the helmet can answer with (ported from the iOS `ProtocolUploadFlowTests`). */
+/**
+ * What the person is told after a Mode 3 programming, and the message for every reason the helmet can answer with (ported from
+ * the `ProtocolUploadFlowTests` of the retired SwiftUI app, OI-UI-KMP-05).
+ */
 @OptIn(ExperimentalTestApi::class)
 class ProgrammingOutcomeTest {
 
