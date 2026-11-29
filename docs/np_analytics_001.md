@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 11
-**Date:** 2026-11-25  
+**Revision:** 17
+**Date:** 2026-11-29  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -42,31 +42,36 @@ PostHog replaces the need for a third-party analytics vendor, eliminating the DP
 
 ## 2. Architecture
 
+The stack is **PostHog's own hobby deployment at one pinned commit**, with NeurOne's controls layered on top (`OI-ANALYTICS-03`, §7.3). Three compose files in `infra/posthog`, applied in order (`COMPOSE_FILE` in `.env`):
+
+| File | What it is | Edited by |
+|------|------------|-----------|
+| `docker-compose.hobby.yml` (+ `docker-compose.base.yml`, `.env.services`, `compose/`) | PostHog's files at the pinned commit, byte for byte | `pin_posthog.py` only |
+| `docker-compose.pin.yml`, `posthog-pin.json` | every image PostHog versions or builds, by digest, and the record of the pin | `pin_posthog.py` only |
+| `docker-compose.neurone.yml` | NeurOne's controls: networks, ports, log bounds, privacy switches, Caddy, the erasure relay, ClickHouse's NeurOne config and users | by hand |
+
 ```
-iOS App
-  │  PostHog iOS SDK (explicit events only, no autocapture)
-  │  SDK posts to: http://localhost:8000/capture  (or HTTPS in production)
-  ▼
-┌─────────────────────────────────────────────────────┐
-│  PostHog web server  (Django/Gunicorn, port 8000)   │
-│  PostHog plugin server  ← NP property denylist runs │
-│  PostHog Celery worker  ← GDPR erasure tasks here   │
-│  Kafka  ─→  ClickHouse  (analytics event store)     │
-│  PostgreSQL  (metadata: projects, flags, cohorts)    │
-│  Redis  (cache, task queue)                          │
-│  ZooKeeper  (ClickHouse coordination)                │
-└─────────────────────────────────────────────────────┘
+App  ──HTTPS (or http://localhost:8000 on this machine)──▶  Caddy (NeurOne's; the only entrance; strips the client address)
+                                                              │ /capture/, /batch, /e, /i/v0  ──▶  capture (Rust)  ──▶  Redpanda (Kafka API)
+                                                              │ /np/erase                    ──▶  erasure relay ──▶  ClickHouse
+                                                              │ everything else (UI, API)    ──▶  web (Django)
+                                                              │ PostHog's other endpoints    ──▶  404
+   analytics-internal (no route out):  web · worker · plugins and the Node ingestion services ─▶ ClickHouse 26.9 (PostHog's build)
+                                       Postgres · Redis · Valkey · ZooKeeper · SeaweedFS · Temporal · the personhog services · …
 ```
 
-**What is and isn't in this stack:**
+At the commit pinned on 2026-11-27 the hobby file defines 48 services; NeurOne adds the erasure relay. **What is and isn't in this stack:**
 
 | Component | Present | Reason |
 |-----------|---------|--------|
-| MinIO (session recording storage) | No | Session recording is disabled; OBJECT_STORAGE_ENABLED=false |
-| GeoIP database (MaxMind) | No | DISABLE_MMDB=true |
-| PostHog telemetry to posthog.com | No | CAPTURE_INTERNAL_METRICS=false |
-| Caddy HTTPS proxy | Optional | Activated with `--profile https`; required for physical devices |
-| ClickHouse replication | No | Single-node; ZooKeeper still required for PostHog schema compatibility |
+| Session recordings | Refused at the proxy | `/s` is not routed (`ci/test_posthog_infra.py` P14); the project setting is the second layer (§3.4). PostHog's replay services still run: `OBJECT_STORAGE_ENABLED` no longer stops recording on this layout |
+| GeoIP database (MaxMind) | No | `DISABLE_MMDB=true` on every app and Node service, and the database is never downloaded (`share/` stays empty) |
+| PostHog telemetry to posthog.com | No | `OPT_OUT_CAPTURE=true`; and no service but Caddy has a route out (P5) |
+| LLM, OpenTelemetry, object-storage, live-event, webhook, survey, remote-config and flag endpoints | Refused at the proxy | 404 (P14); a feature that needs one is a decision, not a routing detail |
+| Caddy HTTPS proxy | Always | The capture service is reachable only through it |
+| ClickHouse replication | No | Single node; ZooKeeper still required for PostHog's schema |
+
+**Known gap on this layout (re-checked under `OI-ANALYTICS-03` (4)).** PostHog's layout connects to Postgres as `posthog:posthog` and to ClickHouse through PostHog's own `users.xml`, whose `default` user has an empty password and is admitted from any address. Neither port is published, and only containers on `analytics-internal` reach them, but every container there can. The old layout's `POSTGRES_PASSWORD` and `CLICKHOUSE_PASSWORD` gated the equivalent users; nothing on this layout reads them, so `.env.example` no longer asks for them.
 
 ---
 
@@ -76,31 +81,28 @@ iOS App
 
 ```bash
 cd infra/posthog
-cp .env.example .env
-
-# Generate SECRET_KEY
-python3 -c "import secrets; print(secrets.token_hex(32))"
-# → paste into .env as SECRET_KEY=
-
-# Generate POSTGRES_PASSWORD and CLICKHOUSE_PASSWORD (use different values)
-python3 -c "import secrets; print(secrets.token_hex(16))"
+cp .env.example .env && chmod 600 .env
+# Fill in every empty value; .env.example says how to generate each.
 ```
 
 ### 3.2 Start the stack
 
 ```bash
 cd infra/posthog
-docker compose up -d
+python3 pin_posthog.py --check        # the pin holds (offline)
+python3 pin_posthog.py --fetch-tree   # PostHog's mounted config files, at the pinned commit (./posthog)
+docker compose up -d                  # COMPOSE_FILE in .env names the three files
 
 # Watch for PostHog to finish migrating the database and start serving
-docker compose logs -f posthog
-# Ready when you see: "Application startup complete" or similar
-# First start takes 2-5 minutes (database migrations)
+docker compose logs -f web
+# First start takes several minutes (database migrations)
 ```
+
+**Never run PostHog's `bin/deploy-hobby` or `bin/upgrade-hobby` here.** They report the install to PostHog, download a GeoIP database and move the stack to whatever `master` is that day.
 
 ### 3.3 Create the organization and project
 
-1. Open `http://localhost:8000`
+1. Open `http://localhost:8000` (Caddy's plain-HTTP site, on this machine only)
 2. Complete the PostHog signup flow (creates the first admin user)
 3. Create an organization named **"NeurOne"**
 4. Create a project named **"NeurOne App"**
@@ -284,33 +286,16 @@ The iOS Simulator runs on the Mac and shares its network stack. `http://localhos
 
 ### 6.2 Physical device testing on local network
 
-Option A — HTTP with NSExceptionDomains (development builds only):
-
-Add to `Info.plist`:
-```xml
-<key>NSAppTransportSecurity</key>
-<dict>
-    <key>NSExceptionDomains</key>
-    <dict>
-        <key>192.168.x.x</key>  <!-- your Mac's LAN IP -->
-        <dict>
-            <key>NSExceptionAllowsInsecureHTTPLoads</key>
-            <true/>
-        </dict>
-    </dict>
-</dict>
-```
-
-Remove this exception before any TestFlight or App Store build.
-
-Option B — HTTPS with Caddy (recommended):
+A physical device reaches the stack through Caddy's TLS site and no other way. Caddy's plain-HTTP port is published on `127.0.0.1` only (`docker-compose.neurone.yml`, checked by `ci/test_posthog_infra.py` P4), so that no client can skip Caddy's TLS: `http://<your Mac's LAN IP>:8000` does not answer from another device, and an App Transport Security exception for plain HTTP has nothing to reach. **Do not republish PostHog's port on the LAN to make plain HTTP work** (`OI-PRIV-50`); `.env.example` suggests no such address (P12).
 
 ```bash
-# Start with HTTPS profile
-POSTHOG_HOST=localhost docker compose --profile https up -d
+# In .env, name the Mac's LAN IP so Caddy issues its certificate for it and PostHog's links match:
+#   POSTHOG_HOST=192.168.x.x
+#   DOMAIN=192.168.x.x
+docker compose up -d
 
 # Install Caddy's CA into the Mac Keychain
-docker exec $(docker compose ps -q caddy) caddy trust
+docker exec $(docker compose ps -q proxy) caddy trust
 
 # Then in Keychain Access: find "Caddy Local Authority" → Get Info → Trust → Always Trust
 
@@ -318,6 +303,8 @@ docker exec $(docker compose ps -q caddy) caddy trust
 # Settings → General → VPN & Device Management → Install Certificate
 # Then: Settings → General → About → Certificate Trust Settings → Enable full trust
 ```
+
+The app's host is then `https://192.168.x.x`.
 
 ### 6.3 Production / EU data residency
 
@@ -328,14 +315,10 @@ For T2 clinical cloud (NP-PRIV-REM-001 STEP-19 — EU data residency):
 3. Ensure ports 80 and 443 are open inbound
 4. Update `.env`:
    ```
-   SITE_URL=https://analytics.yourdomain.example
-   IS_BEHIND_PROXY=true
+   DOMAIN=analytics.yourdomain.example
    POSTHOG_HOST=analytics.yourdomain.example
    ```
-5. Start with HTTPS:
-   ```bash
-   docker compose --profile https up -d
-   ```
+5. Start: `docker compose up -d`
 6. Caddy obtains and auto-renews the Let's Encrypt certificate
 
 **EU-specific:** All Docker volumes store data on the instance's local disk. Confirm with your cloud provider that local disks in the chosen region are indeed EU-resident (they are for the major providers in their EU regions, but verify for your specific instance type and any backup policies).
@@ -351,7 +334,7 @@ Event retention is `EVENT_RETENTION_DAYS` in `.env` (default **30**), applied as
 **Why 30, and what changing it means.** `NP-APP-TELEMETRY-001` §5 promises that a person who withdraws research consent has their pseudonymous analytics ID deleted from the vendor within **30 days**. Retention is what keeps that true while the erasure relay is unverified (`OI-ANALYTICS-01`). **Raising the value above 30 breaks that promise for each day over 30**, and the script says so on stderr; that is the principal's decision, not a tuning choice. Lowering it only loses trend data.
 
 To change:
-- Set `EVENT_RETENTION_DAYS` in `.env`, then run `python3 apply_event_retention.py --url <clickhouse> --apply` and then `--check`
+- Set `EVENT_RETENTION_DAYS` in `.env`, then run `python3 apply_event_retention.py --url <clickhouse> --apply` and then `--check`, with `RETENTION_CLICKHOUSE_PASSWORD` exported: the script runs as its own ClickHouse user, `np_retention`, which may read `system.tables` and change the TTL and nothing else, and it refuses to run as `posthog` (§7.7, `REQ-SW03-34` (e))
 - A TTL removes rows when ClickHouse next merges the parts, not at the instant they expire
 - Re-run `--check` after every PostHog upgrade
 
@@ -380,19 +363,30 @@ curl -X DELETE \
 
 The `delete_events=true` flag ensures ClickHouse event records are also queued for deletion (processed asynchronously by the Celery worker).
 
-### 7.3 Upgrading PostHog
+### 7.3 Upgrading PostHog: the pin-by-commit rule (`OI-ANALYTICS-03`, the principal, 2026-11-26)
 
-1. Review the PostHog release notes: https://github.com/PostHog/posthog/releases
-2. Update `POSTHOG_VERSION` in `.env` to the new release tag
-3. Pull and restart:
-   ```bash
-   docker compose pull
-   docker compose up -d
-   ```
-4. PostHog runs database migrations automatically on startup
-5. Monitor logs: `docker compose logs -f posthog`
+PostHog publishes **no versioned self-hosted releases**: its hobby deployment follows `master`, and the `release-x.y.z` tags this section used to name stopped. The version of this stack is therefore **one PostHog commit**, recorded in `infra/posthog/posthog-pin.json`.
 
-**Pinning versions:** always pin to a specific release tag (e.g. `release-1.43.0`) rather than `latest` once any data exists. Unpinned latest can introduce breaking schema migrations without warning.
+**The rule.**
+
+1. **The whole stack is pinned to one commit.** PostHog's compose files (`docker-compose.hobby.yml`, `docker-compose.base.yml`), `.env.services` and the scripts PostHog's installer writes into `compose/` are that commit's, byte for byte. NeurOne never edits them; its changes live in `docker-compose.neurone.yml`.
+2. **ClickHouse, and every other image whose version PostHog's compose sets, is taken from that same commit's file, never chosen on its own**, because PostHog's queries and migrations target the ClickHouse it names (`ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d` at the current pin). Each is recorded by the digest its tag named when the pin was made.
+3. **Images PostHog builds itself and floats on `master` or `latest`** (the Django app, the Node services and the Rust services: capture, feature flags, personhog and the rest) are pinned by digest to the build the floating tag named when the commit was chosen. PostHog rebuilds an image only when its own code changes, so no commit has a full set of builds of its own; each build's `org.opencontainers.image.revision` must be the pinned commit or an ancestor of it, and `pin_posthog.py` refuses the pin otherwise (the principal's option A, 2026-11-26: `docs/human-input/oi-analytics-03-pin-mechanism.md`).
+4. **An image PostHog leaves unversioned** (its proxy's `caddy`) is not PostHog's choice to inherit: NeurOne names it in `docker-compose.neurone.yml` (`caddy:2.8-alpine`, which replaces PostHog's proxy).
+5. **A minimum-version guard sits on top of the pin, never in place of it.** `clickhouse_version_guard.py` asks `SELECT version()` and refuses a ClickHouse older than **24.10**, the release that extended `SQL SECURITY DEFINER` to parameterized views (ClickHouse changelog, PR #69984), which the erasure relay's narrow design needs (`OI-ANALYTICS-03` (5), `OI-PRIV-48`). The erasure relay runs it before it starts. It catches a store that is not the pinned one (an image override, an edited file, a store run elsewhere), which the pin alone cannot see.
+
+`python3 pin_posthog.py --check` verifies 1–3 offline (the vendored files unedited, every service pinned, every PostHog-built image's revision checked); `ci/test_posthog_infra.py` P2 and `ci/test_posthog_pin.py` run it in CI (`REQ-SW03-41`).
+
+**Upgrading is a deliberate move of the whole stack to a newer commit.** Never `docker compose pull` on a floating tag, never edit an image line, never run PostHog's `bin/upgrade-hobby`.
+
+1. Choose the commit: normally PostHog's current `master` head (`git ls-remote https://github.com/PostHog/posthog refs/heads/master`). Read what changed in its compose files and in `docker/clickhouse/` since the current pin.
+2. `python3 pin_posthog.py --commit <40-hex SHA>`. It refuses if a PostHog-built image's current build is newer than the commit (choose a newer commit), if PostHog's installer writes different scripts into `compose/`, or if any image cannot be resolved. It prints every image that moved.
+3. `python3 ci/test_posthog_infra.py` and `python3 pin_posthog.py --check`. **A service PostHog has added fails P5 and P10** until it is listed in `docker-compose.neurone.yml` with the bounded logging and the internal network, so nothing joins the stack unreviewed; a new public endpoint in PostHog's proxy is a P14 decision (serve it or refuse it), not a detail.
+4. `python3 pin_posthog.py --fetch-tree`, then `docker compose up -d`. PostHog migrates on start.
+5. **Re-run the checks that an upgrade can silently undo**, against the running stack, in the procedure of `NP-MAN-OPS-001` §4: the version guard (the erasure relay's log), the retention TTL (`apply_event_retention.py --check`; an upgrade that recreates the events table drops it, §7.1), the project settings (`apply_project_settings.py --check`, §3.4), and the erasure relay's self-check (§7.6; an upgrade that renames the events table leaves the relay deleting nothing). Record the commit moved from and to, and each result.
+6. Commit the changed files (`posthog-pin.json`, `docker-compose.pin.yml`, the vendored files) in one change that names both commits.
+
+**Not yet run against a live stack.** No step above has run on Docker: the pin was resolved from the registries and checked offline; the stack has been rendered, not started. That PostHog's services start with no route out (no `analytics-external`), that the NeurOne ClickHouse files still do what they say on PostHog's `config.xml` and `users.xml`, and every control in `infra/posthog`, are re-checked under `OI-ANALYTICS-03` (4).
 
 ### 7.4 Backups
 
@@ -445,18 +439,18 @@ What the relay does (`OI-PRIV-48`, decided by the principal 2026-11-24, GitHub #
 - **Answers from the queue, then the store.** An ID already queued is `202`. Otherwise the relay asks ClickHouse whether any events table holds events under it (`SELECT DISTINCT distinct_id … WHERE distinct_id IN {ids:Array(String)}`, the ID bound). None is `200`: deleted, or there were none. Some is queued, on disk, and only then answered `202`. A store that cannot be read, or a queue that cannot be written, is `502`, so the app keeps the ID.
 - **Deletes in batches, in ClickHouse, not through PostHog's API.** The app sets `personProfiles = .never`, so PostHog may hold no person record for the ID, and the person-deletion call of §7.2 needs one. Every `ERASE_BATCH_SECONDS` a worker takes up to `ERASE_BATCH_MAX` queued IDs, oldest first, and runs one `ALTER TABLE … DELETE WHERE distinct_id IN {ids:Array(String)}` per table with `mutations_sync=2`, so the call returns when the rows are gone. Only then do the IDs leave the queue; a batch that fails or times out (`ERASE_MUTATION_TIMEOUT_SECONDS`) stays queued for the next. The three figures (60 s, 500, 600 s) have no derivation (`UC-210`).
 - **The app's later ask is answered from the store.** The relay keeps no list of erased IDs, so an ID that has left the queue is checked again: no events is `200`. Events that arrived after the delete (an event still in Kafka when the batch ran) are found and queued again.
-- **Connects as `np_erase`**, a ClickHouse user that may `ALTER DELETE` on the events table and read its `distinct_id` column, and nothing else: it cannot read any other column, insert or drop (`clickhouse/np-erase-user.xml`). Reading the column is what lets a later ask be answered without a list of erased IDs. **It also lets whoever holds this user's password list the pseudonymous IDs the store holds**: the price of keeping no such list (`OI-PRIV-48`).
+- **Connects as `np_erase`**, a ClickHouse user that may `ALTER DELETE` on the events table and read its `distinct_id` column, and nothing else: it cannot read any other column, insert or drop (`clickhouse/np-erase-user.xml`). Reading the column is what lets a later ask be answered without a list of erased IDs. **It also lets whoever holds this user's password list the pseudonymous IDs the store holds**: the price of keeping no such list (`OI-PRIV-48`). **ClickHouse admits the user from the relay's container only** (`OI-PRIV-50`): its `<networks>` is `<host>erase-relay</host>`, so ClickHouse resolves the relay's compose service name when a client connects and refuses any address the name does not resolve to. Another container on `analytics-internal` that has the password is refused, and a name that does not resolve admits nobody. It is a name, not a fixed address, so it needs no subnet and carries into any compose file whose relay service keeps the name and shares a network with ClickHouse, the rebuilt stack of `OI-ANALYTICS-03` included; `ci/test_posthog_infra.py` P11 finds the relay by the script it runs and fails if the file admits anything else, if the two share no network, or if another service claims the name. Not yet exercised on a live stack: the `--self-check` below is what shows ClickHouse accepts the relay by name.
 - **Keeps the pending IDs only.** The queue is one file on the `erase_queue` volume (`ERASE_QUEUE_PATH`), mode `0600`, rewritten whole and flushed to disk on each change; it holds the IDs still to be deleted and nothing else. Neither the source address (Caddy strips it, the relay logs none) nor any ID is written to a log; the counters (gone, queued, erased, refused, limited, failed) are numbers, printed at shutdown.
 
 **Order of release.** The app treats `202` as "keep the ID and go on to the next" and drops an ID only on `200` (`REQ-SW03-19` (b), built 2026-11-24). An app released before that drops on any `2xx`, so a `202` sent to it would drop an ID the store still holds. **Do not deploy this relay where such an app is still in use.**
 
-**Before relying on it** (`OI-ANALYTICS-01` (2)): the full procedure, with the retention and proxy checks around it and the record to keep, is `NP-MAN-OPS-001` §4. The relay's part is: on the real stack, with `ERASE_CHECK_CLICKHOUSE_USER` and `_PASSWORD` set to a user that may insert and select, run `docker compose --profile https run --rm erase-relay python /app/erase_relay.py --self-check`. It writes a probe event under a throwaway ID, erases it through the relay's own code and reads it back; exit 0 means the table name, the grant and the mutation are right for `POSTHOG_VERSION`. A PostHog upgrade can rename the table, so repeat it after §7.3.
+**Before relying on it** (`OI-ANALYTICS-01` (2)): the full procedure, with the retention and proxy checks around it and the record to keep, is `NP-MAN-OPS-001` §4. The relay's part is: on the real stack, with `ERASE_CHECK_CLICKHOUSE_USER` and `_PASSWORD` set to a user that may insert and select, run `docker compose run --rm --use-aliases erase-relay python /app/erase_relay.py --self-check`. Without `--use-aliases`, `docker compose run` does not give its container the service name, and ClickHouse refuses `np_erase` from it (`OI-PRIV-50`). It writes a probe event under a throwaway ID, erases it through the relay's own code and reads it back; exit 0 means the table name, the grant and the mutation are right for the pinned PostHog commit (§7.3). A PostHog upgrade can rename the table, so repeat it after §7.3.
 
-**Known residues.** ClickHouse's `system.mutations` keeps the text of a finished mutation, so a batch's erased IDs can remain in that system table; it holds no event data, but it is the list the feature exists to shorten. Whether and how long it is kept is not verified. Replicas, backups (§7.4) and Kafka logs (24 hours) are not touched by the relay. An event still in Kafka when a batch runs is written afterwards; the next ask for that ID finds it and queues it again, but an ID the app has already dropped is not asked about again, so such an event stays until the TTL. **Container logs** are bounded by size, not by age (since 2026-11-25, `OI-PRIV-57`): every service in `docker-compose.yml` uses Docker's `local` driver with at most three files of 10 MB (`UC-211`, checked by `ci/test_posthog_infra.py` P10), so a quiet service can keep a line longer than the 30 days of `NP-APP-TELEMETRY-001` §5. The erasure relay writes no ID to its log (`REQ-SW03-22`), and Caddy's logs keep no address and no request header. **ClickHouse's own server log**, on the `clickhouse_log` volume, has no bound set here, and at a verbose level it can record the erase mutation's text (`OI-PRIV-46` (2)).
+**Known residues.** ClickHouse's `system.mutations` keeps the text of a finished mutation, so a batch's erased IDs can remain in that system table; it holds no event data, but it is the list the feature exists to shorten. Whether and how long it is kept is not verified. Replicas, backups (§7.4) and Kafka logs (24 hours) are not touched by the relay. An event still in Kafka when a batch runs is written afterwards; the next ask for that ID finds it and queues it again, but an ID the app has already dropped is not asked about again, so such an event stays until the TTL. **Container logs** are bounded by size, not by age (since 2026-11-25, `OI-PRIV-57`): every service in `docker-compose.yml` uses Docker's `local` driver with at most three files of 10 MB (`UC-211`, checked by `ci/test_posthog_infra.py` P10), so a quiet service can keep a line longer than the 30 days of `NP-APP-TELEMETRY-001` §5. The erasure relay writes no ID to its log (`REQ-SW03-22`), and Caddy's logs keep no address and no request header. **ClickHouse's own server log**, on the `clickhouse_log` volume, is bounded by size, not by age (since Rev 14, `OI-PRIV-46` (2)): the stock image logs at `trace`, which records every query's text, in ten files of 1000M per log; `clickhouse/np-privacy.xml` overrides that with a `<logger>` at `warning` (and `errorlog_level` `warning`), at most three archived files of 10 MB per log (`UC-223`, checked by `ci/test_posthog_infra.py` P13, which also checks that every ClickHouse server in the compose file mounts the override). ClickHouse's logger has no age option, so a quiet server can keep a line longer than 30 days, and **a failed query is logged at `error` with its text**, so a failed erase batch can leave its IDs there until the files rotate. **Neither log is yet bounded by age** (`OI-PRIV-46`): that waits on measuring each service's output rate or on a host setting that bounds age.
 
 ### 7.7 Who may read the analytics data, and the read log (`OI-PRIV-47`, decided by the principal 2026-11-24; GitHub #970)
 
-The analytics store holds each installation's event timeline under its pseudonymous ID. NeurOne holds no link from that ID to a person, but a timeline per installation is still an internal read that needs an owner and a record. This section is the policy. **Only the erasure relay's own ClickHouse user (`np_erase`, §7.6) is built; everything else here is decided and not built.**
+The analytics store holds each installation's event timeline under its pseudonymous ID. NeurOne holds no link from that ID to a person, but a timeline per installation is still an internal read that needs an owner and a record. This section is the policy. **Built:** the erasure relay's ClickHouse user (`np_erase`, §7.6), the retention script's (`np_retention`, §7.1), and the read log's entry format and alert rules as a module that nothing runs yet (§7.8). Everything else here is decided and not built.
 
 **Who holds an account.**
 
@@ -466,7 +460,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 **Separate users.**
 
 - PostHog's application reaches ClickHouse as its own user, and nothing else uses that credential.
-- Each script and each operator has its own ClickHouse user, with only the rights its task needs: `np_erase` may only delete (§7.6), and the retention script's user may only read `system.tables` and change the TTL (§7.1). An operator who needs to read data does so as a named user of their own, so the read log shows who.
+- Each script and each operator has its own ClickHouse user, with only the rights its task needs: `np_erase` may only delete (§7.6), and the retention script's user, `np_retention`, may only read `system.tables` and change the TTL (§7.1; `clickhouse/np-retention-user.xml`, built 2026-11-26). The compose file refuses to start ClickHouse without each of these users' passwords, because a `from_env` password whose variable is unset is an empty one. An operator who needs to read data does so as a named user of their own, so the read log shows who.
 
 **Every read is recorded.**
 
@@ -505,7 +499,61 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 **Deferred until a baseline exists.** Three triggers need a threshold: (B1) rows returned by one person in a day well above their measured normal; (B2) access at an unusual time or from a new device or location, where the identity provider's own signal is preferred; (B3) a burst of `429` answers from the erasure relay (`OI-PRIV-48`). Their values are set from the measured log at the first quarterly review after the log is running, not chosen beforehand, so each rests on a measurement (`CLAUDE.md` §19).
 
-**To build** (`OI-PRIV-47`): the sign-in proxy and the identity provider behind it, recording each page's type so A6 and A7 can be seen; the log forwarder, its heartbeat (A8) and the locked bucket; a ClickHouse user per script and operator; alerts A1 to A11, including the schedule A10 runs on and counters the erasure relay exposes while it runs (today it prints them only at shutdown) for A11; and a check, against the pinned `POSTHOG_VERSION`, of whether PostHog records page views itself (as far as is known, self-hosted PostHog records changes, not views).
+**To build** (`OI-PRIV-47`; what is built is in §7.8): the sign-in proxy and the identity provider behind it, recording each page's type so A6 and A7 can be seen; the log forwarder, its heartbeat (A8) and the locked bucket; a ClickHouse user per remaining script and per operator; alerts A1 to A11 wired to a channel, including the schedule A10 runs on and counters the erasure relay exposes while it runs (today it prints them only at shutdown) for A11; and a check, against the pinned PostHog commit (§7.3), of whether PostHog records page views itself (as far as is known, self-hosted PostHog records changes, not views).
+
+### 7.8 The read log: entry format, pipeline and alert rules (`OI-PRIV-47`; built, not deployed or wired)
+
+`infra/posthog/read_log.py` is the part of §7.7 that does not wait on the deployment: what one entry is, how a proxied page or a ClickHouse query becomes one, and which entries raise which alert, routed how (`REQ-SW03-40`, tested by `ci/test_posthog_read_access.py`). It forwards nothing, stores nothing and sends nothing itself.
+
+**The pipeline built on it** (2026-11-29, `REQ-SW03-42`, tested against fakes by `ci/test_posthog_read_log_pipeline.py`):
+
+- `infra/posthog/page_recorder.py` is the sign-in check Caddy asks before every PostHog page. It asks oauth2-proxy who is signed in, writes the page's entry to a spool, and only then lets the read through. It answers 401 to nobody signed in, and 503 when it cannot record. Static assets pass unrecorded. It keeps no request log.
+- `infra/posthog/read_log_forwarder.py` takes the spool and the ClickHouse query log, the latter as its own user `np_readlog` (`clickhouse/pending/np-readlog-user.xml`), which may read only the query-log columns it uses. It adds a heartbeat every 300 s and uploads one numbered object per cycle to the locked bucket. Nothing advances until the bucket has accepted the object. It then publishes the entries' alerts to SNS. The cycle is every 60 s, no longer than the heartbeat; the figure is `UC-225`.
+- `infra/posthog/drift_check.py` runs the two `--check` scripts once a day and writes their exit codes for A10.
+- The erasure relay now writes its counters to a file after each batch tick (`ERASE_METRICS_PATH`), so A11 sees failures while it runs.
+- `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's IAM user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
+
+**Not done yet.** Nothing is applied or deployed, and `terraform validate` has not been run. Wiring the recorder, the forwarder, `oauth2-proxy`, the daily drift check and the `np_readlog` user into the rebuilt stack (`docker-compose.neurone.yml` and the Caddyfile, `OI-ANALYTICS-03`) is the next change.
+
+**Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27), and email to role addresses as the alert channel (the user, 2026-11-29).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
+
+- **The locked bucket** is S3 with Object Lock in compliance mode, a default retention of 12 months, and a lifecycle rule that expires each object after it. It sits in an EU region (Frankfurt or Ireland) wherever EU users are in scope (§6.3). It lives in its own AWS account under an AWS Organization, separate from any account that runs the analytics host, and the Privacy Lead is that account's only administrator.
+- **A9** reads CloudTrail for that account. It needs management events, which cover changes to the lock, retention, lifecycle or bucket policy. It also needs S3 data events for deletes and retention changes on objects; these must be switched on and cost extra.
+- **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over OIDC. It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: NIST SP 800-63B requires two distinct authentication factors for its assurance level 2. Checking that citation against the text is tracked by `OI-PRIV-47`, as the CNIL and NCSC ones are. Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
+- **The alert channel is email to role addresses** (the user, 2026-11-29): Amazon SNS in the same account, with three topics. *Immediate* and *week* go to the Privacy Lead's role address, and *CEO* goes to the CEO's. A role address, not a person's own, survives a change of person. An email address receives nothing until it confirms its subscription.
+
+**One entry** is one JSON object on one line:
+
+| Key | Holds |
+|---|---|
+| `v` | `1`, the format version |
+| `seq` | The forwarder's counter, one more per entry, so a lost entry shows as a gap (A8) |
+| `at` | When the read happened, UTC, whole seconds |
+| `source` | `proxy` (a PostHog page), `clickhouse` (a query) or `heartbeat` |
+| `who` | The identity provider's account name, the ClickHouse user, or the forwarder's name |
+| `object` | `proxy`: the path with every segment not on the module's list of route words replaced by `:id`, and no query string. `clickhouse`: the tables read. `heartbeat`: empty |
+| `kind` | `read`, `single_installation` (A6), `export` (A7), `access_change` (A5) or `heartbeat` |
+| `rows` | Rows returned, or `null` for a page (the proxy cannot see them) |
+| `query` | ClickHouse's `normalized_query_hash`, which ClickHouse computes with every literal removed, or `null` |
+| `outcome` | `ok`, `refused` (A3) or `error` |
+| `origin` | For a query: `application` if it came from PostHog's own container, else `other` (A2). The address it was decided from is not kept |
+
+**What is never in an entry:** an analytics ID, a query's text or any value in it, a client address, a user agent or a request header. The redaction is unconditional (`CLAUDE.md` §5.1 rule 2): it keeps the segments on a fixed list and replaces every other segment, so it never has to recognise an ID, and a route word PostHog adds later is recorded as `:id` until the list learns it. The query's text and address are read only to classify the query, then dropped. The module refuses to produce an entry that breaks any of this. **Known limit:** the per-query `kind` reads the query text with patterns, so a single-installation filter written in a form the pattern does not know is recorded as `read`. That makes A6 for ClickHouse a best effort. The table and the user are still recorded.
+
+**Where each alert comes from:**
+
+| # | Raised by | Built |
+|---|---|---|
+| A1, A2, A3, A5, A6, A7 | One entry: an identity not on the approved list; `posthog` with origin `other`; outcome `refused`; kind `access_change`; kind `single_installation` from anyone but `np_erase`; kind `export` | Built: the forwarder raises them for each uploaded entry. A5 for the Cognito pool comes from an EventBridge rule |
+| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy will send every page through the recorder once it is wired into the rebuilt stack |
+| A8 | No object for `HEARTBEAT_SECONDS` × `HEARTBEAT_MISSED` (300 s × 3), or a gap in `seq`. The forwarder writes a heartbeat every 300 s whether or not anyone read anything | Built: a CloudWatch alarm on the bucket's put count, in AWS, because a stopped forwarder cannot report itself. The gap rule is in `read_log.py` for the review. The figures are `UC-221` |
+| A9 | CloudTrail for the bucket's account: management events, and the bucket's object-level write events | Built as Terraform, not applied: an EventBridge rule to the immediate and CEO topics, which also catches changes to the trail itself |
+| A10 | `apply_project_settings.py --check` or `apply_event_retention.py --check` not exiting 0 (exit 2, unreadable, counts), or the checks not run in the last 7 days. They run once a day | Built: `drift_check.py` writes the codes, and the forwarder raises the alert. The 7-day bound follows from A10's within-the-week routing; the daily schedule is `UC-222` and is not yet installed on a host |
+| A11 | The erasure relay's `failed` counter rising, or resetting (a restart loses the counts in between, so a reset is raised too) | Built: the relay writes its counters after each batch tick, and the forwarder compares them |
+
+Routing is as §7.7 decides: every alert goes to the Privacy Lead; A1, A2, A4, A8, A9 and A11 at once, the rest within the week; the CEO is copied on A9 and on any alert whose `who` is one of the Privacy Lead's own identities.
+
+**What the forwarder must establish on a real stack before it is trusted:** that ClickHouse's query log records every query of every named user. `np-privacy.xml` keeps the query log for 3 days and sets `log_queries_min_query_duration_ms` to 1000 inside the `<query_log>` element, which is a per-query setting, not a log setting, so whether short queries are logged is unconfirmed. The forwarder must read the log well inside 3 days, and must keep only the fields above when it does.
 
 ## 8. Permitted and prohibited property reference
 
@@ -591,10 +639,12 @@ docker compose exec clickhouse clickhouse-client \
 | `docs/np_priv_analysis_002.md` (NP-PRIV-ANALYSIS-002) | AnalyticsGate.reset() wired to consent withdrawal — applies equally to PostHog SDK |
 | `docs/np_priv_rem_001.md` (NP-PRIV-REM-001) | STEP-05 (analytics vendor DPA) — self-hosting eliminates the third-party DPA requirement |
 | `docs/np_priv_notice_001.md` (NP-PRIV-NOTICE-001) | §3 (app analytics disclosure) — references self-hosted analytics; no third-party name needed |
-| `infra/posthog/docker-compose.yml` | Deployment configuration |
+| `infra/posthog/docker-compose.neurone.yml` | NeurOne's controls over PostHog's hobby compose file (§2, §7.3) |
+| `infra/posthog/pin_posthog.py`, `posthog-pin.json`, `docker-compose.pin.yml` | The pin to one PostHog commit and its check (§7.3) |
+| `infra/posthog/clickhouse_version_guard.py` | The ClickHouse minimum-version guard (§7.3) |
 | `infra/posthog/.env.example` | Environment variable reference |
 | `infra/posthog/clickhouse/np-privacy.xml` | ClickHouse system log TTLs |
-| `infra/posthog/caddy/Caddyfile` | HTTPS termination configuration |
+| `infra/posthog/caddy/Caddyfile` | The stack's only entrance: TLS, address stripping, which endpoints are served |
 
 ---
 
@@ -608,7 +658,7 @@ The following must be completed to close AUDIT-01 (analytics vendor not selected
 - [ ] Verify denylist enforcement (§4.4) using a test event from the simulator
 - [ ] Integrate PostHog iOS SDK with `AnalyticsGate` — SDK init only post-consent
 - [ ] Verify `AnalyticsGate.reset()` calls `PostHogSDK.shared.optOut()` on consent withdrawal
-- [ ] Pin `POSTHOG_VERSION` to a specific release in `.env`
+- [x] Pin the stack to one PostHog commit (§7.3; `posthog-pin.json`)
 - [ ] Update `PrivacyInfo.xcprivacy` — PostHog SDK will have required entries; self-hosting means no third-party domain disclosure needed for data *transmission* (only the SDK binary's API usage declarations)
 - [ ] Update `docs/np_app_telemetry_001.md` to record PostHog as the selected analytics platform
 
@@ -629,3 +679,9 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-21 | NeurOne Software Engineering | **The network-address paragraph: the analytics proxy removes nine client-address headers before PostHog and the erasure relay, and its logs keep no request header (`OI-PRIV-51`).** |
 | 10 | 2026-11-25 | NeurOne Software Engineering | **New §7.7: the analytics access policy decided on OI-PRIV-47, with its alerts. Analytics Lead accounts approved by the CEO; separate ClickHouse users; every read recorded (PostHog through a sign-in proxy); a minimised log in write-once storage owned by the Privacy Lead, kept 12 months (CNIL 2021-122, UK NCSC); quarterly review; review records kept apart for at most 3 years. §7.6: the erasure relay's 202 for queued, decided on OI-PRIV-48 and built in both halves; the relay answers from its queue and the store and deletes in batches.** |
 | 11 | 2026-11-25 | NeurOne Software Engineering | **§7.6 Known residues: container logs are bounded by size, not age (P10, `UC-211`); ClickHouse's own server log is unbounded (`OI-PRIV-46` (2)).** |
+| 12 | 2026-11-27 | NeurOne Software Engineering | **§6.2: a physical device goes through Caddy (the https profile) and no other way; the plain-HTTP App Transport Security option is removed, because PostHog is published on 127.0.0.1 only (OI-PRIV-50). §7.6: np_erase is admitted from the host name erase-relay only, which carries into the rebuilt stack (OI-ANALYTICS-03), checked by P11; the self-check runs with --use-aliases.** |
+| 13 | 2026-11-27 | NeurOne Software Engineering | **§7.1, §7.7, new §7.8: the retention script's ClickHouse user `np_retention` is built, and ClickHouse refuses to start without each script user's password; §7.8 specifies the read log's entry format and where each alert comes from, with the A8 heartbeat (`UC-221`) and A10's schedule (`UC-222`). Nothing is deployed (`OI-PRIV-47`).** |
+| 14 | 2026-11-27 | NeurOne Software Engineering | **§7.6 Known residues: ClickHouse's server log is bounded by size, not age (`np-privacy.xml` `<logger>` at `warning`, three archived files of 10 MB per log, `UC-223`, checked by `ci/test_posthog_infra.py` P13 with the mount); a failed query is still logged with its text; neither log is bounded by age (`OI-PRIV-46`).** |
+| 15 | 2026-11-27 | NeurOne Software Engineering | **§7.8: AWS and Amazon Cognito are the working assumptions for the read log (the user, 2026-11-27): S3 Object Lock in compliance mode in its own account, with A9 read from CloudTrail; the identity provider is Amazon Cognito behind `oauth2-proxy`, with self sign-up off and multi-factor sign-in required (NIST SP 800-63B); the alert channel stays open (`OI-PRIV-47`).** |
+| 16 | 2026-11-29 | NeurOne Software Engineering | **§2, §3.1, §3.2, §6, §7.3, §10, §11: the stack is PostHog's hobby compose at one pinned commit plus NeurOne's layer; new §7.3 states the pin-by-commit rule (ClickHouse and every image PostHog versions come from the commit's file; PostHog-built images by digest with a checked ancestor revision, option A), the 24.10 version guard on top of it, and the upgrade procedure; Caddy always runs and refuses PostHog's other public endpoints; the known gap of PostHog's passwordless ClickHouse default user is stated (OI-ANALYTICS-03).** |
+| 17 | 2026-11-29 | NeurOne Software Engineering | **§7.8: the read log's pipeline is built (page recorder, forwarder with its `np_readlog` user, drift-check runner, the relay's live counters, the AWS side as Terraform), not deployed or wired; email to role addresses is the alert channel (the user, 2026-11-29); the alert table says where each alert is built; the forwarder's cycle is `UC-225` (`OI-PRIV-47`).** |

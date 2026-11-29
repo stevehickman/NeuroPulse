@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-31 (NP-PRIV-ANALYSIS-004), whether and how a signed protocol is made fresh
 
-**Status:** ANSWERED 2026-11-23 by the principal (§5): option A, built with `OI-SIMFW-62`. Not built. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by the principal (§5): option A, built with `OI-SIMFW-62`. Not built. The residual risk until then is recorded as `RISK-HUB-05` in `NP-RISK-004` (2026-11-29), not yet rated. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#959](https://github.com/stevehickman/NeuroPulse/issues/959)
 **From:** NeurOne Software Engineering (`OI-PRIV-31` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding M4)
 **To:** the principal (design and wire format). Safety, for option D's risk acceptance.
