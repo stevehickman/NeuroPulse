@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 16
+**Revision:** 17
 **Date:** 2026-11-29  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
@@ -684,3 +684,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 14 | 2026-11-27 | NeurOne Software Engineering | **§7.6 Known residues: ClickHouse's server log is bounded by size, not age (`np-privacy.xml` `<logger>` at `warning`, three archived files of 10 MB per log, `UC-223`, checked by `ci/test_posthog_infra.py` P13 with the mount); a failed query is still logged with its text; neither log is bounded by age (`OI-PRIV-46`).** |
 | 15 | 2026-11-27 | NeurOne Software Engineering | **§7.8: AWS and Amazon Cognito are the working assumptions for the read log (the user, 2026-11-27): S3 Object Lock in compliance mode in its own account, with A9 read from CloudTrail; the identity provider is Amazon Cognito behind `oauth2-proxy`, with self sign-up off and multi-factor sign-in required (NIST SP 800-63B); the alert channel stays open (`OI-PRIV-47`).** |
 | 16 | 2026-11-29 | NeurOne Software Engineering | **§2, §3.1, §3.2, §6, §7.3, §10, §11: the stack is PostHog's hobby compose at one pinned commit plus NeurOne's layer; new §7.3 states the pin-by-commit rule (ClickHouse and every image PostHog versions come from the commit's file; PostHog-built images by digest with a checked ancestor revision, option A), the 24.10 version guard on top of it, and the upgrade procedure; Caddy always runs and refuses PostHog's other public endpoints; the known gap of PostHog's passwordless ClickHouse default user is stated (OI-ANALYTICS-03).** |
+| 17 | 2026-11-29 | NeurOne Software Engineering | **§7.8: the read log's pipeline is built (page recorder, forwarder with its `np_readlog` user, drift-check runner, the relay's live counters, the AWS side as Terraform), not deployed or wired; email to role addresses is the alert channel (the user, 2026-11-29); the alert table says where each alert is built; the forwarder's cycle is `UC-225` (`OI-PRIV-47`).** |
