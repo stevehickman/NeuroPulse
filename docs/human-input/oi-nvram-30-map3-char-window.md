@@ -34,5 +34,5 @@ What to send back: A or B, a short reason (`CLAUDE.md` §18), anything that woul
 
 ## 4. What is built meanwhile, and does not depend on the answer
 
-- **[E]** The helmet's decision (`firmware/hub_control/src/np_shdr_content.c`, `NP-FW-HUB-001` §6.11.1, `REQ-FWHUB-94`) refuses every extended field outside the window, and every field above the owner's agreed content level. The window is an argument, so neither reading is built into it.
+- **[E]** The helmet's decision (`firmware/hub_control/src/np_shdr_content.c`, `NP-FW-HUB-001` §6.11.1, `REQ-FWHUB-98`) refuses every extended field outside the window, and every field above the owner's agreed content level. The window is an argument, so neither reading is built into it.
 - **[E]** The schema's exemption (`ci/test_shdr_schema.py` `CHAN-01`, `REQ-SHDR-13`) admits the on-time column of one table only, only while that table carries the window's markers and the build gate is open. Its self-test shows that a closed window, a weak marker, the column in any other table, a renamed column and every dose pattern still fail.

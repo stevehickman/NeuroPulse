@@ -1,5 +1,5 @@
 /*
- * np_shdr_content_tests.c — the general-SHDR content gate (REQ-FWHUB-94)
+ * np_shdr_content_tests.c — the general-SHDR content gate (REQ-FWHUB-98)
  * Document: NP-FW-HUB-001 §6.11.1; NP-FW-NVRAM-001 §8.5, D-39, D-42
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  *
@@ -42,7 +42,7 @@ static const np_sc_field_t BASELINE_FIELDS[] = {
 };
 #define COUNT(a) (sizeof (a) / sizeof (a)[0])
 
-/* @verifies REQ-FWHUB-94#a */
+/* @verifies REQ-FWHUB-98#a */
 static void test_a_never_field_is_refused_under_every_level_and_window(void)
 {
     const np_sc_grant_t *grants[] = { NULL, &GRANT_BASELINE, &GRANT_LEVEL_MAX };
@@ -67,7 +67,7 @@ static void test_a_never_field_is_refused_under_every_level_and_window(void)
           "control: the window that refuses bit 0 admits an extended field");
 }
 
-/* @verifies REQ-FWHUB-94#b */
+/* @verifies REQ-FWHUB-98#b */
 static void test_a_baseline_field_is_admitted_under_general_consent_at_any_level(void)
 {
     int ok = 1;
@@ -85,7 +85,7 @@ static void test_a_baseline_field_is_admitted_under_general_consent_at_any_level
     check(ok, "every baseline field is version 0 and admitted under general consent");
 }
 
-/* @verifies REQ-FWHUB-94#c REQ-SHDR-12#d */
+/* @verifies REQ-FWHUB-98#c REQ-SHDR-12#d */
 static void test_an_extended_field_is_never_sent_under_general_consent_until_a_set_names_it(void)
 {
     int refused = 1;
@@ -111,7 +111,7 @@ static void test_an_extended_field_is_never_sent_under_general_consent_until_a_s
     check(admitted, "control: the same fields are admitted inside the window");
 }
 
-/* @verifies REQ-FWHUB-94#d */
+/* @verifies REQ-FWHUB-98#d */
 static void test_an_extended_field_inside_the_window_is_marked_as_the_windows(void)
 {
     int ok = 1;
@@ -129,7 +129,7 @@ static void test_an_extended_field_inside_the_window_is_marked_as_the_windows(vo
     check(closed, "and the window's end refuses them again (D-39: the stop stands)");
 }
 
-/* @verifies REQ-FWHUB-94#e */
+/* @verifies REQ-FWHUB-98#e */
 static void test_a_missing_or_foreign_grant_reads_as_the_baseline(void)
 {
     const np_sc_grant_t level3 = { NP_SC_GRANT_FORMAT, 3U };
