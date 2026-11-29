@@ -100,8 +100,10 @@ export function readMode(root: string): Mode {
   return m;
 }
 
+// The default 1 MiB output limit is below the open-items page (over 1 MiB since 2026-11-29), and a `show` past it failed as if
+// the file were absent ("is not in origin/main"). 256 MiB, as `assign-revisions.ts` already gives its diff.
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
