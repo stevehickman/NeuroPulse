@@ -592,7 +592,7 @@ at each session end (`NP-FW-HUB-001` §6.11, `REQ-FWHUB-93`). It is not a journa
 is retired.
 
 **The row: 64 bytes, version 1, little-endian.** A tile's row is keyed by its UID; an accessory's by its port (slot and
-module type), because accessories report no identity (`NP-FW-HUB-001` `OI-FWHUB-38`).
+module type), because accessories report no identity (`NP-FW-HUB-001` `OI-FWHUB-39`).
 
 ```
 off  size  field              off  size  field
@@ -692,7 +692,7 @@ header: version (1) | row length (1) | row count (2)                  ── 4 B
 
 - **Rows.** 128 = `NP_HEXMAP_MAX_SOCKETS` and 19 = `NP_HUB_SLOT_MAX`: §3.3.1.6's 147, one row for every module that can
   be fitted at once, split by the key a module has. A tile is always a UID row and an accessory always a port row
-  (`OI-FWHUB-38`), so the split changes no module's row.
+  (`OI-FWHUB-39`), so the split changes no module's row.
 - **Channel slots.** A tile has three: one per wavelength the hub drives and meters (660, 808, 1064 nm;
   `NP-HW-HEXTILE-001` §4.2, `NP_PBM_WL_COUNT`, asserted in `np_pbm_socket_telem.c`). A port row has four: the most of any
   accessory whose channel map is known, the intranasal probe's two sides × two wavelengths (`REQ-NASAL-04`). The 1170 nm
