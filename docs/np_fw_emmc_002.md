@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 24
+**Revision:** 25
 **Date:** 2026-11-29
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -146,7 +146,8 @@ R-4  Hub suspends all active sessions and closes all open file handles
 R-5  Hub erases the UHDR partition (eMMC ERASE, CMD35/CMD36/CMD38 argument 0), meant
      to unmap it; the purge is R-7a (Rev 9). JESD84-B51 §6.6.9: the erase's impact
      "should be simply moving the mapped host address range to the unmapped host
-     address range" (Rev 23)
+     address range" (Rev 23). The range must be whole erase groups, or the erase is
+     refused before CMD35 (`REQ-SW02-17`, Rev 25)
 R-6  Hub zeroes SHDR partition
 R-7  Hub zeroes Config partition
 R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
@@ -276,6 +277,35 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 >     system integration by host". The code leaves it at the part's default. §6.6.11 also says applications "must
 >     work with individual device manufacturers to ensure this operation is performing properly". Whether the
 >     default counts as a Purge is the IEEE 2883 question of (f).
+>
+> **Rev 25 (2026-11-29): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built in the bootloader, and (f) is narrowed.**
+>
+> - **(g): an erase that is not whole erase groups is refused, not rounded** (`REQ-SW02-17`, NP-SW-001).
+>   `np_emmc_init()` sets `ERASE_GROUP_DEF` [175] bit 0. JESD84-B51 §7.4.72 says the power-on default is the
+>   CSD's group, and the bootloader never reads the CSD. `np_emmc_erase()` reads EXT_CSD before CMD35 and takes
+>   the group as `HC_ERASE_GRP_SIZE` [224] × 512 KiB (§7.4.44). It refuses the erase, with
+>   `NP_ERR_EMMC_ERASE_UNALIGNED`, when that enable bit reads back clear, when `HC_ERASE_GRP_SIZE` is 0 ("No support
+>   for high-capacity erase-unit size"), or when the range does not start and end on a group boundary. An empty or
+>   wrapping range is refused too. A build-time assertion holds every partition the bootloader erases to the
+>   1 MiB grid, so a part with a 512 KiB or 1 MiB group (`HC_ERASE_GRP_SIZE` 1 or 2) erases every partition, and
+>   a part with a larger group fails the Config erase. That part cannot complete a factory reset, which shows at
+>   qualification (`OI-EMMC2-03`): the reset stays in progress (§B.4), and Safety MCU staging is never touched.
+>   Code: `firmware/bootloader/include/np_emmc_erase_range.h`, host-tested by `np_bootloader_erase_range_tests`.
+>   **Not yet covered:** the application's R-5 to R-7 HALs still trap (`OI-RESET-01`), and the transport that
+>   replaces them must apply the same check.
+> - **(f): cryptographic erase does not remove the dependency on SANITIZE.** NIST SP 800-88r2 §3.2 is the one
+>   technique Rev 2 itself covers. §3.2.3 accepts sanitizing "at least one" key-derivation key, or "ciphertext
+>   (i.e., wrapped) versions of these keys". ISO/IEC 27040, as Rev 2 quotes it, requires that "all copies of the
+>   target cryptographic keys must be able to be sanitized". Here the UHDR key's inputs (§C.2 to §C.4) are three:
+>   - the person's credential, which the helmet does not hold;
+>   - the fused key of `hw_bind`, one-time-programmable and so never zeroizable;
+>   - `ukmd.rec` in Config: the salt and the wrapped UKMD.
+>   `ukmd.rec` is a littlefs file in eMMC, so every rewrite leaves its old copies in wear-levelled blocks, the
+>   unmapped space only SANITIZE reaches. The low-power SNVS domain, which could hold a zeroizable key, loses its
+>   contents at power-off on this headset (§B.4: no battery, coin cell or VBAT). So no key copy can be sanitized
+>   apart from the eMMC purge, and cryptographic erase cannot stand in for SANITIZE. Whether eMMC SANITIZE, at
+>   the part's default `SECURE_REMOVAL_TYPE`, is an acceptable Purge technique stays the IEEE 2883 question of (f).
+>   **IEEE 2883 is not public and has not been read.** Until it is, R-7a is "meant as a Purge".
 
 ### B.4 Power-loss resilience
 
@@ -1487,6 +1517,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 22 | 2026-11-26 | **§B.2: new Rev note recording the answers to brief §12 Q7 and Q8 (brief §15). A profile records its person's current-device key id and is marked not current by a verified superseded notice; a helmet that sees none keeps the profile current. The owner learns that a person moved, and the key id links one person's profiles across helmets, not to a name (both accepted; never in SHDR). The owner's app records each profile's label at creation; the helmet stores no name (§C.8.2). Not built (`OI-PRIV-27`, NP-PRIV-ANALYSIS-004, #955).** |
 | 23 | 2026-11-26 | **§B.3: R-5 cites JESD84-B51 §6.6.9 for ERASE moving its range to the unmapped space, and a callout quotes JESD84-B51 against the sequence. ERASE then SANITIZE is the standard's recommendation (§6.6.13). DISCARD is not to be used (§6.6.12). The CMD6 Write Byte to [165], bit 6 of [231] and `NP_EMMC_R1_ERROR_MASK` match Tables 6, 36, 116 and 68. An interrupted SANITIZE must be re-run, as both resume paths do (§6.6.11). No SANITIZE time is defined (§7.4.31), so `UC-202` is unchanged. New for part selection: an erase group larger than 1 MiB would carry Config's erase into the Safety MCU staging partition, and `SECURE_REMOVAL_TYPE` is left at the part's default (`OI-PRIV-27` (f), (g)). No code change.** |
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
+| 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
 
 Open items created by this document:
 

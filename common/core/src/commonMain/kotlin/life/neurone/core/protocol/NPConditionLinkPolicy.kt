@@ -3,7 +3,7 @@ package life.neurone.core.protocol
 /**
  * A standard condition name paired with a link to an external definition
  * (Wikipedia / MeSH / ICD-11). Mirrors the `condition` block in the NPPS
- * grammar and the iOS `NPConditionDefinition`.
+ * grammar (and the `NPConditionDefinition` of the retired SwiftUI app, OI-UI-KMP-05).
  *
  * Instances come from [NPBundledConditions], generated from
  * `protocols/predefined/00-conditions.npps` by `scripts/sync-conditions.ts`.
