@@ -106,6 +106,7 @@
 #                             → np_gatt_server_tests      (OI-WA-03 GATT server + warranty token)
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
+#                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -596,6 +597,11 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-93: the per-module running totals.
     add_test(NAME np_module_usage_tests
         COMMAND np_module_usage_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
+    add_test(NAME np_pairing_table_tests
+        COMMAND np_pairing_table_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
