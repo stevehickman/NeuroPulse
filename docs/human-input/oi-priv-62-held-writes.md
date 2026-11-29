@@ -1,7 +1,7 @@
 # OI-PRIV-62 (5): keeping a change made while the presence gate is locked across the end of the process
 
 **Status:** DRAFT, not sent.
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open an issue unasked. The finding is M11 of `NP-PRIV-ANALYSIS-007` (pull request [stevehickman/NeuroPulse#1006](https://github.com/stevehickman/NeuroPulse/pull/1006)).
+**GitHub issue:** [#1110](https://github.com/stevehickman/NeuroPulse/issues/1110). The finding is M11 of `NP-PRIV-ANALYSIS-007` (pull request [stevehickman/NeuroPulse#1006](https://github.com/stevehickman/NeuroPulse/pull/1006)); parts (1) to (4) of `OI-PRIV-62` were fixed by [#1042](https://github.com/stevehickman/NeuroPulse/pull/1042).
 **Sender:** the session that worked on `OI-PRIV-62` (a Claude agent), drafted 2026-11-22.
 **Addressee:** the Principal, with Software Engineering and the Privacy Lead.
 **Owning open item:** `OI-PRIV-62` part (5) (`docs/status/pending-decisions.md`). It overlaps `OI-PRIV-19` (how a held change is applied at the unlock).
