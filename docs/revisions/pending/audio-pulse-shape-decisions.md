@@ -1,0 +1,9 @@
+date: 2026-11-29
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-HW-AUDIO-001 from → to}: the principal's decisions on pulse-shape authoring recorded in `OI-AUDIOHW-19` (clinician role only, shapes exportable and per user, an isochronic protocol with no shape refused).**
+## NP-HW-AUDIO-001
+author: NeurOne Firmware Engineering
+text: **§9 `OI-AUDIOHW-19`: four decisions of 2026-11-29 recorded (only the clinician role is supported; shape definitions can be exported and transferred; each user can use the shapes they hold; an isochronic protocol with no shape is refused) with the consequences and the decisions still owed. No requirement row written: nothing is built.**
+## LOG
+text: **{date} — `OI-AUDIOHW-19`: pulse-shape authoring decisions (the principal).** (a) Only the clinician role is supported in the app: researchers who author shapes also operate helmets as clinicians, and researchers who only process data, or clinicians with no interest in research, need no role of their own. (b) A shape definition can be exported and transferred to another person. (c) A shape definition is usable by each individual user who holds it. (d) An isochronic protocol that names no shape is refused, not migrated. Recorded as consequences, not decided: a shape from another person gets no more trust than one the user authored, because the ceilings are checked at signing whatever its source; the content hash lets the receiver know it holds the shape the sender meant; a shape is not UHDR but its provenance field may name an author and is the author's to include on export; a path to the headset falls under §23. Still owed: the transfer format and whether the sender signs it, where a user's shapes are stored and backed up, and the authoring UI and preview (the synthesis would need to be in `common/npps-core`, §22). Nothing is built, so no requirement row was written (§21).
