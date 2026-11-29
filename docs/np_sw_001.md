@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 228
+**Revision:** 229
 **Date:** 2026-11-29  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -940,3 +940,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 226 | 2026-11-27 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-34` (e), the retention script runs as its own ClickHouse user and refuses PostHog's; `REQ-SW03-22` (e) is now checked on the configuration text; new `REQ-SW03-40`, the analytics read log's entry format, unconditional path redaction, alert rules and routing (`OI-PRIV-47`).** |
 | 227 | 2026-11-29 | NeurOne Software Engineering | **New REQ-SW03-41: the analytics stack runs one pinned PostHog commit (pin_posthog.py --check) and the erasure relay starts only on a ClickHouse of 24.10 or later (clickhouse_version_guard.py) (OI-ANALYTICS-03).** |
 | 228 | 2026-11-29 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-42`, the analytics read log's pipeline: a page recorder that records before it allows, a forwarder that advances only after the bucket accepts, a heartbeat, alert publication with the CEO copy, the relay's live counters for A11, the drift-check runner for A10, and the AWS configuration (`OI-PRIV-47`).** |
+| 229 | 2026-11-29 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-17` added. An eMMC erase acts only on the range it names: the erase group is read from EXT_CSD with ERASE_GROUP_DEF set, a range that is empty, wraps or is not whole groups is refused before CMD35, and every erased partition sits on the 1 MiB grid, asserted at build time (`OI-PRIV-27` (g), NP-PRIV-ANALYSIS-004; JESD84-B51 §6.6.9, §7.4.44, §7.4.72).** |

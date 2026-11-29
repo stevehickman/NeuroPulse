@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 24
+**Revision:** 25
 **Date:** 2026-11-29
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -147,7 +147,7 @@ R-5  Hub erases the UHDR partition (eMMC ERASE, CMD35/CMD36/CMD38 argument 0), m
      to unmap it; the purge is R-7a (Rev 9). JESD84-B51 §6.6.9: the erase's impact
      "should be simply moving the mapped host address range to the unmapped host
      address range" (Rev 23). The range must be whole erase groups, or the erase is
-     refused before CMD35 (`REQ-SW02-17`, Rev {NP-FW-EMMC-002 to})
+     refused before CMD35 (`REQ-SW02-17`, Rev 25)
 R-6  Hub zeroes SHDR partition
 R-7  Hub zeroes Config partition
 R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
@@ -278,7 +278,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 >     work with individual device manufacturers to ensure this operation is performing properly". Whether the
 >     default counts as a Purge is the IEEE 2883 question of (f).
 >
-> **Rev {NP-FW-EMMC-002 to} (2026-11-29): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built in the bootloader, and (f) is narrowed.**
+> **Rev 25 (2026-11-29): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built in the bootloader, and (f) is narrowed.**
 >
 > - **(g): an erase that is not whole erase groups is refused, not rounded** (`REQ-SW02-17`, NP-SW-001).
 >   `np_emmc_init()` sets `ERASE_GROUP_DEF` [175] bit 0. JESD84-B51 §7.4.72 says the power-on default is the
@@ -1517,6 +1517,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 22 | 2026-11-26 | **§B.2: new Rev note recording the answers to brief §12 Q7 and Q8 (brief §15). A profile records its person's current-device key id and is marked not current by a verified superseded notice; a helmet that sees none keeps the profile current. The owner learns that a person moved, and the key id links one person's profiles across helmets, not to a name (both accepted; never in SHDR). The owner's app records each profile's label at creation; the helmet stores no name (§C.8.2). Not built (`OI-PRIV-27`, NP-PRIV-ANALYSIS-004, #955).** |
 | 23 | 2026-11-26 | **§B.3: R-5 cites JESD84-B51 §6.6.9 for ERASE moving its range to the unmapped space, and a callout quotes JESD84-B51 against the sequence. ERASE then SANITIZE is the standard's recommendation (§6.6.13). DISCARD is not to be used (§6.6.12). The CMD6 Write Byte to [165], bit 6 of [231] and `NP_EMMC_R1_ERROR_MASK` match Tables 6, 36, 116 and 68. An interrupted SANITIZE must be re-run, as both resume paths do (§6.6.11). No SANITIZE time is defined (§7.4.31), so `UC-202` is unchanged. New for part selection: an erase group larger than 1 MiB would carry Config's erase into the Safety MCU staging partition, and `SECURE_REMOVAL_TYPE` is left at the part's default (`OI-PRIV-27` (f), (g)). No code change.** |
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
+| 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
 
 Open items created by this document:
 
