@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-55, the raw warranty token in both databases
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-29 by the principal (§9). Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), a sub-issue of [#961](https://github.com/stevehickman/NeuroPulse/issues/961) (`OI-PRIV-33`), because option D is the same hub change as that brief's option B (§6).
 **From:** NeurOne Software Engineering (`OI-PRIV-55` in `docs/status/pending-decisions.md`; `docs/np_priv_analysis_005.md` F5)
 **To:** the principal (the Privacy Lead as second reader; Quality or Regulatory for Q2; Firmware and Infrastructure for the costs)
@@ -226,3 +226,27 @@ If the answer is yes: E. B only if no firmware change can be made in time.**
 - Q3: build the live test, reword §A.5 (2), or both.
 - A short rationale, anything that would reopen the decision (for example a regulatory need for per-owner reach found
   later), and your name, role and the date.
+
+## 9. The answer (the principal, 2026-11-29)
+
+Given in the session that drafted this brief, after it was opened as PR #1114. Recorded in `NP-FW-EMMC-002` §A (the note
+before §A.6) and in the decisions log; `OI-PRIV-55` is closed.
+
+- **Q1: A.** Both databases keep the raw token. **Linking SHDR to the warranty owner is fine, and wanted:** NeurOne wants
+  to know whom to contact when the fleet predicts a warranty issue. The protected link is UHDR to the user, because health
+  data is protected, and that link is untouched by this choice. The brief's §6 recommendation (D or E) assumed the opposite
+  premise and is not taken.
+- **Q2: yes.** NeurOne may find the owner of a fleet record without the owner taking part, for warranty contact. This is
+  what rules out D, under which NeurOne could never do so.
+- **Q3: reword §A.5.** The live join test is not built; §A.5 now describes IAM separation, read auditing on both
+  databases, and a joining role or query used for a stated purpose with Privacy Lead sign-off.
+- **The owner is not the user, and not one user.** A T1 owner is usually in the same household as the users, and a
+  household often shares the helmet, so the assumption that one person uses it, though often true, is unreliable for any
+  one helmet. SHDR must therefore say nothing about anyone's use whoever the owner is. The fields accepted while SHDR was
+  meant to be linked to no one (`session_count`, the per-module running totals, the month-granular dates, the accessory
+  insertion events) are checked again against a record linked to a named owner, with the owner notice's wording, under
+  `OI-PRIV-82`.
+
+**What would reopen it:** a regulator or counsel finding that a fleet record linked to a named owner is health data about
+that owner, or a field found under `OI-PRIV-82` that cannot be made to say nothing about use.
+
