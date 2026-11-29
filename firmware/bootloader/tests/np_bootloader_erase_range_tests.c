@@ -86,7 +86,7 @@ static void test_empty_or_wrapping_range_is_refused(void)
 
 typedef struct { const char *name; uint32_t lba; uint32_t count; } part_t;
 
-static const part_t k_parts[] = {
+static const part_t ERASED_PARTS[] = {
     { "Bank A",  NP_BANK_A_LBA_START,  NP_BANK_SIZE_LBA },
     { "Bank B",  NP_BANK_B_LBA_START,  NP_BANK_SIZE_LBA },
     { "Config",  NP_CONFIG_LBA_START,  NP_CONFIG_SIZE_LBA },
@@ -99,9 +99,9 @@ static const part_t k_parts[] = {
 static void test_every_erased_partition_is_whole_groups_up_to_1_mib(void)
 {
     int ok512 = 1, ok1m = 1;
-    for (size_t i = 0; i < sizeof(k_parts) / sizeof(k_parts[0]); i++) {
-        if (np_emmc_erase_range_check(k_parts[i].lba, k_parts[i].count, G512K) != NP_OK) ok512 = 0;
-        if (np_emmc_erase_range_check(k_parts[i].lba, k_parts[i].count, G1M)   != NP_OK) ok1m = 0;
+    for (size_t i = 0; i < sizeof(ERASED_PARTS) / sizeof(ERASED_PARTS[0]); i++) {
+        if (np_emmc_erase_range_check(ERASED_PARTS[i].lba, ERASED_PARTS[i].count, G512K) != NP_OK) ok512 = 0;
+        if (np_emmc_erase_range_check(ERASED_PARTS[i].lba, ERASED_PARTS[i].count, G1M)   != NP_OK) ok1m = 0;
     }
     CHECK(ok512, "every erased partition is whole 512 KiB groups");
     CHECK(ok1m,  "every erased partition is whole 1 MiB groups");
