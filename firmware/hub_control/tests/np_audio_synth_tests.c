@@ -17,10 +17,10 @@ static void check(int cond, const char *name)
     if (cond) { printf("PASS: %s\n", name); } else { printf("FAIL: %s\n", name); g_failures++; }
 }
 
-#define FS 48000U
+#define SYNTH_TEST_FS 48000U
 static np_audio_synth_cfg_t base(void)
 {
-    np_audio_synth_cfg_t c = { FS, 440U, 40000U, 500U, 2000U, 20000 };
+    np_audio_synth_cfg_t c = { SYNTH_TEST_FS, 440U, 40000U, 500U, 2000U, 20000 };
     return c;
 }
 
@@ -30,13 +30,13 @@ static void test_the_envelope_repeats_at_the_pulse_rate_and_is_silent_between_pu
     np_audio_synth_cfg_t c = base();             /* 40 Hz, 50 % on: 12.5 ms on, 12.5 ms off */
     np_audio_synth_t s;
     check(np_audio_synth_init(&s, &c) == NP_HUB_OK, "a stated configuration is accepted");
-    enum { N = FS };                              /* one second */
+    enum { N = SYNTH_TEST_FS };                              /* one second */
     static int16_t buf[N];
     np_audio_synth_render(&s, buf, N);
     /* Count pulses: a pulse starts when a 1 ms window with any signal follows a 1 ms window with none. */
     int pulses = 0, prev = 0;
     long silent_in_off = 0, off_samples = 0;
-    const int W = (int)(FS / 1000U);
+    const int W = (int)(SYNTH_TEST_FS / 1000U);
     for (uint32_t i = 0; i + W <= N; i += W) {
         int any = 0;
         for (int k = 0; k < W; k++) { if (buf[i + k] != 0) { any = 1; } }
@@ -45,7 +45,7 @@ static void test_the_envelope_repeats_at_the_pulse_rate_and_is_silent_between_pu
     }
     check(pulses == 40, "one second holds 40 pulses at 40 Hz");
     /* The second half of each period is off (duty 50 %): every sample there is zero. */
-    uint32_t period = FS / 40U;
+    uint32_t period = SYNTH_TEST_FS / 40U;
     for (uint32_t i = 0; i < N; i++) {
         uint32_t pos = i % period;
         if (pos > period / 2U + 2U && pos < period - 2U) { off_samples++; if (buf[i] == 0) { silent_in_off++; } }
@@ -59,7 +59,7 @@ static void test_the_pulsed_tone_is_the_carrier_and_never_exceeds_the_amplitude(
     np_audio_synth_cfg_t c = base();
     np_audio_synth_t s;
     (void)np_audio_synth_init(&s, &c);
-    enum { N = FS / 4 };
+    enum { N = SYNTH_TEST_FS / 4 };
     static int16_t buf[N];
     np_audio_synth_render(&s, buf, N);
     int peak = 0;
@@ -70,10 +70,10 @@ static void test_the_pulsed_tone_is_the_carrier_and_never_exceeds_the_amplitude(
     open_gate.duty_permille = 1000U;
     open_gate.ramp_us = 0U;
     (void)np_audio_synth_init(&s, &open_gate);
-    static int16_t one_second[FS];
-    np_audio_synth_render(&s, one_second, FS);
+    static int16_t one_second[SYNTH_TEST_FS];
+    np_audio_synth_render(&s, one_second, SYNTH_TEST_FS);
     int cross = 0;
-    for (uint32_t i = 1; i < FS; i++) { if ((one_second[i - 1] < 0) != (one_second[i] < 0)) { cross++; } }
+    for (uint32_t i = 1; i < SYNTH_TEST_FS; i++) { if ((one_second[i - 1] < 0) != (one_second[i] < 0)) { cross++; } }
     check(cross >= 878 && cross <= 882, "with the gate open the tone is the carrier, 440 Hz");
 }
 
@@ -91,8 +91,8 @@ static void test_a_configuration_that_cannot_be_rendered_is_refused_and_changes_
     c = base(); c.duty_permille = 0;        ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.duty_permille = 1001;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.amplitude = 0;            ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
-    c = base(); c.carrier_hz = FS / 2U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* Nyquist */
-    c = base(); c.rate_mhz = FS * 500U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
+    c = base(); c.carrier_hz = SYNTH_TEST_FS / 2U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* Nyquist */
+    c = base(); c.rate_mhz = SYNTH_TEST_FS * 500U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.ramp_us = 7000U;          ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* > half of 12.5 ms */
     check(ok, "each unrenderable configuration is refused with INVALID_ARG");
     check(memcmp(&s, &before, sizeof(s)) == 0, "a refused configuration leaves the state untouched");
