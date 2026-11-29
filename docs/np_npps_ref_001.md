@@ -381,7 +381,7 @@ protocol "Gamma Focus" {
 | `interval_count` | int | — | Alternative to `duration`: session runs for N modality intervals. *(Rev 27, 28)* Each block's interval cycle runs `count` times (a block's own `repeat` wins), a whole number of 1 or more. The compiler writes the session length computed from the resulting schedule as the descriptor's total length; a block with no interval makes the session endless and is an error. |
 | `sessions_per_week` | whole number | absent | *(Rev 19)* How many sessions a week the course runs, as the protocol's source states it. Metadata: it never reaches the hub. A value that is not a whole number of 1 or more is a validation error. |
 | `course_weeks` | whole number | absent | *(Rev 19)* How many weeks the course runs. Metadata, as `sessions_per_week`. |
-| `conditions` | string array | `[]` | Clinical conditions this protocol targets. Each entry MUST match the `name` of a loaded `condition` block (§9). Used for filtering/search and to surface condition definitions to the user. |
+| `conditions` | string array | `[]` | Conditions under which the app may suggest this protocol. **Not a claim of effect:** listing a condition says when the protocol is offered, not that it treats, prevents or affects that condition (the principal, 2026-11-29). Each entry MUST match the `name` of a loaded `condition` block (§9). Used for filtering/search and to surface condition definitions to the user. |
 | `references` | reference array | `[]` | Links to documents that define the protocol or show what it is good for (evidence, applicability, expected results). Each entry is either a bare URL/path string or a `[label, url]` pair (§2, Reference arrays). Openable in an external browser. |
 
 **Conditions field.** The `conditions` list uses standard medical condition names, each defined once in a `condition` block that carries a link to an external definition (e.g. Wikipedia / ICD-11). When a user is selecting a condition, the app offers to open that link in an external browser so they understand what the condition is. A condition name that does not resolve to a loaded `condition` block is a reference error (§1.6).
@@ -1758,7 +1758,7 @@ Reading the table:
 | `code` | Condition field | `condition` | Optional standard code for the condition (ICD-11 MMS / SNOMED / MeSH). |
 | `composite` | Top-level block | file | Layers several named protocols on one shared timeline (§6). Name declared inline in the header. |
 | `condition` | Top-level block | file | Pairs a standard medical condition name with a link to an external definition (§9). Populates the namespace; referenced by a protocol's `conditions`. |
-| `conditions` | Metadata field | `protocol`, `composite` | String array of clinical conditions this protocol targets. Each entry MUST resolve to a loaded `condition` block name (§1.6). |
+| `conditions` | Metadata field | `protocol`, `composite` | String array of conditions under which the app may suggest this protocol; not a claim of effect (§3). Each entry MUST resolve to a loaded `condition` block name (§1.6). |
 | `conflict_resolution` | Metadata field | `composite` | How overlapping layers combine: `merge`, `sequential` or `override`. |
 | `custom` | Enum value | `qeeg_21ch` → `montage` | A non-standard electrode placement, recorded as-is. **Unrelated** to `pbm_transcranial`'s retired `custom` zone selector, which no longer parses (§4.1). |
 | `custom_channels` | Modality field | `eeg_neurofeedback` | String array of explicit 10-20 electrode labels, e.g. `["Cz", "Pz"]`. |
