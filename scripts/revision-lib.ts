@@ -101,7 +101,10 @@ export function readMode(root: string): Mode {
 }
 
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  // The default 1 MiB output limit is smaller than docs/status/pending-decisions.md (1.05 MB on 2026-11-29): `git show`
+  // of it threw ENOBUFS, `show()` returned null, and `--convert-open` reported the page "is not in origin/main". The
+  // limit matches the diff call in assign-revisions.ts.
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
