@@ -7,6 +7,16 @@ first-article owner, with EE (hub schematic) and the safety MCU's owner. No addr
 
 **No firmware was changed.** Which of the table and the header is right is a bench fact, and nothing here assumes it.
 
+> **Update 2026-11-29: the table now follows the stated circuit, and the bench still decides.** The §1 arithmetic was
+> checked independently and holds: on the stated divider a true 25 °C is 2048 counts and read as 32 °C, and the old
+> table cut only below 670 counts, a true 66.9 °C. The table was therefore regenerated from the stated circuit (the first
+> row of §3), because at every count that only makes the interlock fire earlier: it now cuts above a true 61.0 °C and
+> re-arms at 55.0 °C, and no limit changed. The change is in a pull request that waits on the safety MCU owner's review
+> (IEC 62304 Class C) and on this bench. What the bench now settles is whether the circuit as built is the stated one
+> (§2 item 1): if it is, the bench counts at 55 and 62 °C become the table's acceptance check; if not, the table is
+> regenerated from the measured circuit (the derivation and its inputs are beside `NTC_ADC[]` and in
+> `np_safety_config.h`). Detail: `OI-SIMFW-24` in `docs/np_sim_fw_001.md`.
+
 ## 1. What disagrees
 
 `np_thermal_interlock.c` says its table is for a 10 kohm NTC (B = 3950 K, R25 = 10 kohm) over a 10 kohm divider at 3.3 V,
@@ -56,4 +66,4 @@ in °C at the cutoff, because the margin to the 42 °C limit depends on it.
 ## 4. What I need back
 
 The item 1 circuit description, the item 2 to 4 readings with the instrument used, which resolution applies, and your
-name, role and date. Until then `OI-SIMFW-24` stays open and neither the table nor the header changes.
+name, role and date. Until then `OI-SIMFW-24` stays open. (Written 2026-11-11 as "neither the table nor the header changes"; superseded by the update at the top.)
