@@ -138,7 +138,7 @@ uint8_t np_safety_spi_get_hardware_version(void) { return g_hw_version; }
 static uint8_t g_tier = 0U;   /* what the safety MCU reports: NP_TIER_UNKNOWN until a valid report */
 uint8_t np_safety_spi_get_tier(void) { return g_tier; }
 
-/* The §H enrolment record on the Config partition (CHAR_WINDOW, REQ-FWHUB-94): `g_enr_readable` false is a read that
+/* The §H enrolment record on the Config partition (CHAR_WINDOW, REQ-FWHUB-99): `g_enr_readable` false is a read that
  * fails, which must report not ended. */
 static np_accel_char_enrolment_t g_enr;
 static bool                      g_enr_readable;
@@ -299,7 +299,7 @@ static void test_device_tier_is_the_safety_mcus_verdict_and_cannot_be_written(vo
     check(read_only, "device tier: read-only in the table");
 }
 
-/* ── CHAR_WINDOW (REQ-FWHUB-94, OI-NVRAM-26) ──────────────────────────────── */
+/* ── CHAR_WINDOW (REQ-FWHUB-99, OI-NVRAM-26) ──────────────────────────────── */
 
 static np_accel_char_enrolment_t granted_enrolment(uint32_t records_emitted)
 {
@@ -328,7 +328,7 @@ static uint8_t read_char_window(void)
     return buf[2];
 }
 
-/* @verifies REQ-FWHUB-94#a */
+/* @verifies REQ-FWHUB-99#a */
 static void test_char_window_reports_ended_only_for_a_granted_window_that_ran_out(void)
 {
     reset_world();
@@ -381,7 +381,7 @@ static void test_char_window_reports_ended_only_for_a_granted_window_that_ran_ou
     check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a record that cannot be read is not ended");
 }
 
-/* @verifies REQ-FWHUB-94#b */
+/* @verifies REQ-FWHUB-99#b */
 static void test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written(void)
 {
     reset_world();
@@ -426,7 +426,7 @@ static void test_char_window_carries_the_programme_and_one_byte_and_nothing_is_w
     check(read_only, "char window: read-only in the table");
 }
 
-/* @verifies REQ-FWHUB-94#c */
+/* @verifies REQ-FWHUB-99#c */
 static void test_char_window_needs_an_encrypted_link(void)
 {
     reset_world();
@@ -482,7 +482,7 @@ static void test_table_is_what_the_hub_produces(void)
 {
     size_t n = 0U;
     const np_gatt_char_t *t = np_gatt_table(&n);
-    check(n == 20U, "table: twenty characteristics, each with a producer (CHAR_WINDOW, REQ-FWHUB-94, is the twentieth)");
+    check(n == 20U, "table: twenty characteristics, each with a producer (CHAR_WINDOW, REQ-FWHUB-99, is the twentieth)");
 
     bool coherent = true;
     bool pending_absent = true;

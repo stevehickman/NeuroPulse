@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-94`) reaching the warranty owner's
+ * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-99`) reaching the warranty owner's
  * record and making prompt 1 due (`REQ-SHDR-12` (a); `OI-NVRAM-26`). The bytes are the hub's wire value, read through the parser,
  * so a drift between the hub's encoding and the app's reading fails here as well as in the hub's own test.
  */

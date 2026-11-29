@@ -1,7 +1,7 @@
 /* np_accel_char_window.c — the §H enrolment record's integrity check, and when
  * a helmet's characterisation window has ended
  *
- * Document: NP-FW-EMMC-002 §H.3.4; NP-FW-HUB-001 §2.5, REQ-FWHUB-94.
+ * Document: NP-FW-EMMC-002 §H.3.4; NP-FW-HUB-001 §2.5, REQ-FWHUB-99.
  * IEC 62304: SW-02 Class B.
  *
  * Split from np_accel_shdr.c so that the hub's GATT producer of the window's
@@ -65,7 +65,7 @@ bool NP_ACCEL_CHAR_BUILD_GATE = (NP_ACCEL_CHAR_WINDOW_ENABLED != 0);
 static const bool NP_ACCEL_CHAR_BUILD_GATE = (NP_ACCEL_CHAR_WINDOW_ENABLED != 0);
 #endif
 
-/* ── When the window has ended (REQ-FWHUB-94 (a)) ────────────────────────────
+/* ── When the window has ended (REQ-FWHUB-99 (a)) ────────────────────────────
  *
  * Ended means this helmet was enrolled in the current programme by an intact,
  * granted record, and the window closed on it: its record budget is spent, or

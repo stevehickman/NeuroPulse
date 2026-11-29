@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — whether this helmet's characterisation window has ended (REQ-FWHUB-94)
+ * NeurOne Hub Control Program — whether this helmet's characterisation window has ended (REQ-FWHUB-99)
  * See np_char_window.h.
  */
 #include "np_char_window.h"

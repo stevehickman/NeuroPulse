@@ -112,7 +112,7 @@ class CharacterisationEnrolmentGate(
      * Only an enrolment in the current programme can end; anything else changes nothing. Returns true when this call recorded the
      * end, which is what makes prompt 1 due ([GeneralShdrConsentPrompts]).
      *
-     * Called by [CharacterisationWindowWiring] when the helmet reports the end (CHAR_WINDOW, `REQ-FWHUB-94`): the hub decides it in
+     * Called by [CharacterisationWindowWiring] when the helmet reports the end (CHAR_WINDOW, `REQ-FWHUB-99`): the hub decides it in
      * firmware (`np_accel_char_window_ended`: the record budget spent, or the programme built out) and reports it per programme.
      */
     fun endWindow(hub: String?): Boolean {

@@ -26,7 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The helmet's CHAR_WINDOW report through the GATT manager (`REQ-FWHUB-94`; `OI-NVRAM-26`): read at link when the hub publishes
+ * The helmet's CHAR_WINDOW report through the GATT manager (`REQ-FWHUB-99`; `OI-NVRAM-26`): read at link when the hub publishes
  * it, published on its own SHDR-class flow and never into the session, cleared when the link goes, and handed to
  * [CharacterisationWindowWiring] it makes the warranty owner's prompt 1 due for that helmet (`REQ-SHDR-12` (a)).
  */

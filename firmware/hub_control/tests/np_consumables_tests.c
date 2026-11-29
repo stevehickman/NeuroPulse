@@ -51,7 +51,7 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 uint8_t np_safety_spi_get_hardware_version(void) { return 1U; }
 uint8_t np_safety_spi_get_tier(void) { return 1U; }   /* the GATT table serves DEVICE_TIER (OI-HWFIT-01); T1 */
 
-/* CHAR_WINDOW (REQ-FWHUB-94) is in the table this test links; nothing here reads it.  No record: not ended. */
+/* CHAR_WINDOW (REQ-FWHUB-99) is in the table this test links; nothing here reads it.  No record: not ended. */
 np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
 {
     (void)enr;

@@ -262,7 +262,7 @@ bool np_accel_char_window_open(const np_accel_char_enrolment_t *enr);
  * programme, epoch 0) is false, because an end the app is told of cannot be
  * taken back while one it is not told of closes nothing that window_open has
  * not already closed.  The hub reports it over GATT (np_char_window.h,
- * REQ-FWHUB-94; OI-NVRAM-26).  In np_accel_char_window.c, with the CRC. */
+ * REQ-FWHUB-99; OI-NVRAM-26).  In np_accel_char_window.c, with the CRC. */
 bool np_accel_char_window_ended(const np_accel_char_enrolment_t *enr);
 
 /* Pure evaluator.  Scores one gap's worth of resultant-g samples.

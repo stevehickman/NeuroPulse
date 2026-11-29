@@ -105,7 +105,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_cardiac_sens.c
     ../hub_control/src/np_pause_limit.c
     ../hub_control/src/np_status_led.c          # the indicators and stealth mode the GATT table and the hub's main loop name
-    ../hub_control/src/np_char_window.c         # CHAR_WINDOW, the GATT table names it (REQ-FWHUB-94); its enrolment read is unrouted (np_sim_unrouted.c)
+    ../hub_control/src/np_char_window.c         # CHAR_WINDOW, the GATT table names it (REQ-FWHUB-99); its enrolment read is unrouted (np_sim_unrouted.c)
     ../shdr/src/np_accel_char_window.c          # the decision np_char_window.c reports; pure, no seam
     ../hub_control/src/np_ppx_config.c
     ../hub_control/src/np_session_stop.c

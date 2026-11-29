@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — whether this helmet's characterisation window has ended (REQ-FWHUB-94)
+ * NeurOne Hub Control Program — whether this helmet's characterisation window has ended (REQ-FWHUB-99)
  * Document: NP-FW-HUB-001 §2.5, §10.1; NP-FW-EMMC-002 §H.3.4; NP-MOD-ID-001 §7.3
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  * Open item: OI-NVRAM-26 (NP-FW-NVRAM-001 §13): the warranty owner's prompt 1 needs the app to learn the window ended.

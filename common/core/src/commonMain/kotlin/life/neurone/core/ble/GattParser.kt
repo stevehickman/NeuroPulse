@@ -74,7 +74,7 @@ object GattParser {
     }
 
     /**
-     * CHAR_WINDOW (REQ-FWHUB-94): a little-endian uint16 programme id, then CHAR_WINDOW_NOT_ENDED or CHAR_WINDOW_ENDED. Null if
+     * CHAR_WINDOW (REQ-FWHUB-99): a little-endian uint16 programme id, then CHAR_WINDOW_NOT_ENDED or CHAR_WINDOW_ENDED. Null if
      * malformed: any other length or state byte is not the hub's answer, and a value the app cannot read ends nothing.
      */
     fun parseCharWindow(data: ByteArray): CharWindowReport? {
@@ -180,7 +180,7 @@ object GattParser {
 enum class HubTier { UNKNOWN, T1, T2 }
 
 /**
- * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-94; `OI-NVRAM-26`): the hub's current programme and
+ * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-99; `OI-NVRAM-26`): the hub's current programme and
  * whether this helmet's window in it has ended. SHDR-class and the warranty owner's: it names no user and carries nothing of a
  * session. "Not ended" also covers never enrolled and a hub that cannot tell, so only [ended] is acted on
  * ([CharacterisationWindowWiring]).

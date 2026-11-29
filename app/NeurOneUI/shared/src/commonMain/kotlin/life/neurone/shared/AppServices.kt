@@ -556,7 +556,7 @@ class AppServices(
     }
 
     /**
-     * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-94`) ends that helmet's enrolment
+     * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-99`) ends that helmet's enrolment
      * once and so makes the warranty owner's prompt 1 due on the owner's page (`REQ-SHDR-12` (a); `OI-NVRAM-26`). The helmet is the
      * one the link names as the report arrives, from the same source as the report.
      */

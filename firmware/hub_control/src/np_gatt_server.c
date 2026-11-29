@@ -176,7 +176,7 @@ static const np_gatt_char_t TABLE[] = {
     { NP_GATT_DEVICE_TIER_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_DEVICE_TIER_LEN, 0u, read_device_tier, NULL },
 
-    /* REQ-FWHUB-94, OI-NVRAM-26: whether this helmet's characterisation window has ended (programme id, then 0 or 1).
+    /* REQ-FWHUB-99, OI-NVRAM-26: whether this helmet's characterisation window has ended (programme id, then 0 or 1).
      * Encrypted: it says whether the warranty owner's enrolment ran out (CLAUDE.md section 23). */
     { NP_GATT_CHAR_WINDOW_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_CHAR_WINDOW_LEN, 0u, np_char_window_read, NULL },

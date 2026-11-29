@@ -4,7 +4,7 @@ import life.neurone.core.ble.CharWindowReport
 import life.neurone.core.protocol.PersistedKeys
 
 /**
- * Where the helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-94`) meets the warranty owner's
+ * Where the helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-99`) meets the warranty owner's
  * record (`OI-NVRAM-26`; `REQ-SHDR-12` (a)). The same rule on every host that reads the characteristic, so it is testable here.
  *
  * The hub decides the end in firmware (its record budget is spent, or its programme is built out: `NP-FW-EMMC-002` §H.3.4) and

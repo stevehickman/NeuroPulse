@@ -353,7 +353,7 @@ class NeurOneGattManager(
     override val hubFirmwareVersion: StateFlow<String?> = _hubFirmwareVersion
 
     /**
-     * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-94; `OI-NVRAM-26`): the hub's programme and
+     * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-99; `OI-NVRAM-26`): the hub's programme and
      * whether this helmet's window in it has ended. SHDR-class and the warranty owner's, never mixed into session state. Null until
      * read, for a hub whose firmware does not publish it, and after a disconnect. The composition root hands it to
      * [life.neurone.core.analytics.CharacterisationWindowWiring], which ends the owner's enrolment for this helmet once.
@@ -532,7 +532,7 @@ class NeurOneGattManager(
                 UUID.fromString(GattUuidStrings.WARRANTY_TOKEN_ID), UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID), UUID.fromString(GattUuidStrings.SOCKET_MAP_ID), UUID.fromString(GattUuidStrings.CVNS_PAD_STATUS_ID),
                 UUID.fromString(GattUuidStrings.CVNS_FAULT_STATUS_ID), UUID.fromString(GattUuidStrings.CVNS_REENABLE_CONFIRM_ID), UUID.fromString(GattUuidStrings.ACTIVE_USER_ID),
                 UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID),
-                // Named so a central that discovers only what it is asked for (CoreBluetooth) finds it (REQ-FWHUB-94).
+                // Named so a central that discovers only what it is asked for (CoreBluetooth) finds it (REQ-FWHUB-99).
                 UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID),
             ),
         )
@@ -585,7 +585,7 @@ class NeurOneGattManager(
         if (UUID.fromString(GattUuidStrings.DEVICE_TIER_ID) in characteristics) {
             central.read(UUID.fromString(GattUuidStrings.DEVICE_TIER_ID))
         }
-        // REQ-FWHUB-94 (OI-NVRAM-26): optional (hub firmware); encrypted, so the read is refused until the helmet is paired. Read at
+        // REQ-FWHUB-99 (OI-NVRAM-26): optional (hub firmware); encrypted, so the read is refused until the helmet is paired. Read at
         // every link: the window ends at a session gap, so the next link after it carries the end.
         if (UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID) in characteristics) {
             central.read(UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID))
@@ -670,7 +670,7 @@ class NeurOneGattManager(
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID)) {
-            // The warranty owner's characterisation window (REQ-FWHUB-94): SHDR-class, never session state. A value the parser
+            // The warranty owner's characterisation window (REQ-FWHUB-99): SHDR-class, never session state. A value the parser
             // refuses is not the hub's answer and leaves what was read before.
             GattParser.parseCharWindow(value)?.let { _characterisationWindow.value = it }
             return

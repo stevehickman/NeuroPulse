@@ -276,7 +276,7 @@ object GattIds {
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: Int = 0x001D
     // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
-    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-94, OI-NVRAM-26). A
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
     // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
     // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
     // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
@@ -387,7 +387,7 @@ object GattUuidStrings {
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: String = "4E455550-001D-1000-8000-00805F9B34FB"
     // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
-    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-94, OI-NVRAM-26). A
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
     // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
     // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
     // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
