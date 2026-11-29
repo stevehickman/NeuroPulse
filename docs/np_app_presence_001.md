@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-APP-PRESENCE-001
-**Revision:** 18
-**Date:** 2026-11-25
+**Revision:** 19
+**Date:** 2026-11-29
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 **Effective Date:** —
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -133,3 +133,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 16 | 2026-11-22 | NeurOne Software Engineering | **New `REQ-PRES-10`: the passphrase record (Argon2 parameters, salt, wrapped data key) is written only sealed under the host keystore key the device tier uses, stays readable before presence and outside the UHDR tier, and a record in the clear is refused (`OI-PRIV-65` (1)). Increment 5 notes the change.** |
 | 17 | 2026-11-22 | NeurOne Software Engineering | **§4: the core keeps only device-tier keys its allowlist `DEVICE_TIER_RULINGS` names with their ruling; `np.warranty.consent-granted` is retired from the tier in place (no host reads it since #946), so it is UHDR-tier again (`OI-PRIV-66` (3)).** |
 | 18 | 2026-11-25 | NeurOne Software Engineering | **§2, §3, §7: new `REQ-PRES-11` (`OI-PRIV-62`, `NP-PRIV-ANALYSIS-007` H1, H2, M9, M10). (a) The gate's own records (`np.presence.enabled`, `np.presence.passphrase-wrap`) are `hostPlain`: in neither tier and never sealed by the tiered stores (the passphrase record keeps its own device-key seal, `REQ-PRES-10`). (b) On a gate host a protected value sealed under a key other than the device key means the gate is on, and an ungated store over it holds the run in memory. (c) The background timeout is measured on a monotonic clock with the wall clock as a second witness, and a negative elapsed time is expired. (d) Key copies the stores load are wiped, and the re-seal runs once per unlock. §3 records that held writes are memory-only (`OI-PRIV-62` (5), a decision brief).** |
+| 19 | 2026-11-29 | NeurOne Software Engineering | **§2, §3: new `REQ-PRES-12` (`OI-PRIV-62` (5); the principal, 2026-11-29, accepting the recommendations of `docs/human-input/oi-priv-62-held-writes.md`). (a) Each change held while locked is also written to the host store, sealed to a public key whose private half is sealed under the gated key, and replayed once at the next unlock. (b) The record has one fixed size and is always present. (c) Until (a) and (b) are built, the person is told as they make a held change that it is lost if the app closes before they unlock. §3 records the ruling; none of it is built.** |
