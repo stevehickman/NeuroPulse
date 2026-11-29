@@ -41,7 +41,8 @@ name: Tooling CI (scripts, doc naming, simulator, python, consent, redaction)
 #              that breaks it would actually reach it.
 #   doc-naming check-doc-filenames.ts run as a real gate: NP-CONV-001 §4.0 over
 #              the whole document set, both directions. Its own job with its own
-#              relevance list — see Scoping.
+#              relevance list — see Scoping. The other docs/** gates share it
+#              (DHF index, table shape, open-item IDs, revision fragments).
 #   simulator  Each file parses, in the module system it is actually loaded in.
 #              Nothing more. No lint, no types, no runtime.
 #   python     Each file compiles to bytecode. Syntax only.
@@ -204,6 +205,7 @@ jobs:
         scripts/check-doc-filenames.ts
         scripts/check-dhf-index.ts
         scripts/check-md-tables.ts
+        scripts/check-open-item-ids.ts
         scripts/check-revision-fragments.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
@@ -576,6 +578,9 @@ jobs:
           assert scope.docnaming.paths true  scripts/check-doc-filenames.ts
           assert scope.docnaming.paths true  scripts/check-dhf-index.ts
           assert scope.docnaming.paths true  scripts/check-md-tables.ts
+          assert scope.docnaming.paths true  scripts/check-open-item-ids.ts
+          # check-open-item-ids applies the pending fragments' OPEN edits before reading pending-decisions.md.
+          assert scope.docnaming.paths true  docs/revisions/pending/example.md
           assert scope.docnaming.paths true  scripts/check-wavelength-register.ts
           assert scope.docnaming.paths true  common/npps/wavelength-rules-register.json
           assert scope.docnaming.paths false app/web/src/main.ts
@@ -1008,6 +1013,16 @@ jobs:
 
       - name: Every Markdown table row in docs/ has its header's cell count
         run: bun scripts/check-md-tables.ts
+
+      # Two unrelated open items were both numbered OI-FWHUB-38 in NP-FW-HUB-001 §13 (PRs #1054 and #1079, seven hours
+      # apart, each taking "the next free number" from its own base), and nothing above could see it. Same population
+      # (docs/**), so the same job. It reads pending-decisions.md after every pending fragment's OPEN edits, because a
+      # pull request never edits that page directly (check-revision-fragments rule M).
+      - name: Guard self-test (prove the open-item-ID rules can fail)
+        run: bun scripts/check-open-item-ids.ts --self-test
+
+      - name: Every open-item ID names one open item, in one document
+        run: bun scripts/check-open-item-ids.ts
 
       # Revision numbers are assigned when a change merges, not by its author
       # (docs/revisions/README.md; the decision: docs/human-input/np-qms-dc-001-revision-assignment.md).
