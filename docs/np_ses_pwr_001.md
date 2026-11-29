@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SES-PWR-001
-**Revision:** 3
-**Date:** 2026-11-11
+**Revision:** 4
+**Date:** 2026-11-29
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -248,3 +248,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-11-11 | NeurOne Software Engineering | **§2.3: a dated note that the compiler refuses a duty above 25 % and no longer caps it, so the CW preset the paragraph discusses does not compile until OI-HEXTILE-31. No table or figure changes.** |
+| 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |

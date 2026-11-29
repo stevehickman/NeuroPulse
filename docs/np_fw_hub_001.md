@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-HUB-001
-**Revision:** 96
-**Date:** 2026-11-27
+**Revision:** 97
+**Date:** 2026-11-29
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 **Effective Date:** 2026-09-23
 **Author:** NeurOne Firmware Engineering
@@ -17,7 +17,7 @@
 
 ---
 
-> **Rev {NP-FW-HUB-001 to} (2026-11-26) — the four predefined protocols inside the photic zone no longer drive the goggles (the principal, 2026-11-26, `OI-NPPS-LIMITS-01`).** Rev 92 said those protocols "lose their visual block"; in fact `np_runner_load()` refuses the **whole** protocol at upload (`REQ-FWHUB-66`), so `01-gamma-focus`, `13-focus-prime`, `14-gamma-theta-coupled` and `15-full-t1-immersive`, and the composites `composite-01-full-rct` and `composite-03-calm-to-focus` that layer the first two, ran nothing at all. Their visual blocks are removed (not retuned outside the zone: no evidence supports the stimulus at another rate), each description says so, and the rest of each protocol runs. `NP-NPPS-REF-001` `REQ-NPPS-18` now holds the library to the zone. No firmware, limit or wire format changes.
+> **Rev 97 (2026-11-26) — the four predefined protocols inside the photic zone no longer drive the goggles (the principal, 2026-11-26, `OI-NPPS-LIMITS-01`).** Rev 92 said those protocols "lose their visual block"; in fact `np_runner_load()` refuses the **whole** protocol at upload (`REQ-FWHUB-66`), so `01-gamma-focus`, `13-focus-prime`, `14-gamma-theta-coupled` and `15-full-t1-immersive`, and the composites `composite-01-full-rct` and `composite-03-calm-to-focus` that layer the first two, ran nothing at all. Their visual blocks are removed (not retuned outside the zone: no evidence supports the stimulus at another rate), each description says so, and the rest of each protocol runs. `NP-NPPS-REF-001` `REQ-NPPS-18` now holds the library to the zone. No firmware, limit or wire format changes.
 >
 > **Rev 96 (2026-11-26) — emitter use per drive channel is built, and dose is off Config (`REQ-FWHUB-93` (j), §6.11; `NP-FW-NVRAM-001` `OI-NVRAM-23`, D-40, D-41).** Each module now keeps, per emitter drive channel, a running on-time and a count of the sessions in which the channel was driven. A tile counts the dose ticks in which each wavelength was lit (`np_mod_pbm_socket_lit_channels()`, `np_pst_channel_usage()`). The intranasal probe's driver reports which of its four channels it lit (`np_mod_intranasal_lit_channels()`). The 1170 nm unit has one channel. The goggles count none until `OI-FWHUB-35` says what their zone bits drive. To give these room, Map 3 is two records, one per key kind: the tiles' (`NP_CFG_FILE_MODULE_USAGE`, 12,288 B, 128 rows of 83 B) and a new one for the accessory ports (`NP_CFG_FILE_MODULE_PORTS`, 4,849 B, 19 rows of 91 B). A record that cannot be read blocks only its own table. `dose_accum` and `np_mu_dose_mJ_cm2()` are removed: Config may hold nothing of UHDR class, and the person's dose per wavelength is built by the app from their own UHDR session files. The fleet upload is still not built.
 
