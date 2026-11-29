@@ -247,6 +247,14 @@ before §A.6) and in the decisions log; `OI-PRIV-55` is closed.
   insertion events) are checked again against a record linked to a named owner, with the owner notice's wording, under
   `OI-PRIV-82`.
 
+- **Guest mode (added by the principal the same day).** The helmet will be usable in a guest mode in which a second
+  wearer repeats the previous wearer's protocol. Records logged to one person may then not be that person's, and not
+  every use is logged, so who used the helmet and how much is unreliable unless a user keeps complete records. That
+  strengthens the point above for SHDR (`OI-PRIV-82`). Its wider consequences, for UHDR, per-person safety controls and
+  what clinicians and researchers can infer, are `OI-PRIV-83`.
+- **Use with no app connected (also the principal, the same day).** The helmet runs without the app (Mode 3,
+  `CLAUDE.md` §4.6), and then nobody can know who uses it. This is also `OI-PRIV-83`.
+
 **What would reopen it:** a regulator or counsel finding that a fleet record linked to a named owner is health data about
 that owner, or a field found under `OI-PRIV-82` that cannot be made to say nothing about use.
 
