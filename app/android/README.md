@@ -1,6 +1,7 @@
 # NeurOne Android
 
-Android version of the NeurOne iOS app (`app/ios/`, retired and deleted; see git history). Kotlin + Jetpack
+Android version of the NeurOne app, first written to match the SwiftUI iOS app (`app/ios/`), which was retired and
+deleted (OI-UI-KMP-05; see git history). Kotlin + Jetpack
 Compose, native only. System of record: [ISA.md](ISA.md).
 
 ## Modules
