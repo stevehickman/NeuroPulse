@@ -137,14 +137,16 @@ object NPHardwareLimits {
     const val VISUAL_MAX_HZ: Double = 100.0
     // photoparoxysmal risk zone, lower edge (inclusive): photic driving from here to
     // VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz detector is built and validated (REQ-FWHUB-65, -66).
-    // Flashes faster than 3 per second are the hazard threshold of the Epilepsy Foundation working group
-    // (Fisher et al., Epilepsia 2005;46:1426-41; checked by OI-FWHUB-38)
+    // The 2005 Epilepsy Foundation panel judged a flash a potential hazard at 3 to 60 Hz (Harding et al.,
+    // Epilepsia 2005;46:1423-5, as reported by Fisher et al., Epilepsia 2022;63:739-68, read 2026-11-29,
+    // OI-FWHUB-39). Whether 1 and 2 Hz belong in the zone is OI-FWHUB-40
     const val VISUAL_HIGH_RISK_MIN_HZ: Double = 3.0
     // photoparoxysmal risk zone, upper edge (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced,
-    // UC-121). The European photic-stimulation method tests photosensitivity up to 60 Hz, and about 49 %
-    // of photosensitive patients respond at 50 Hz and 15 % at 60 Hz, so 40 Hz gamma driving is inside the
-    // range (OI-FWHUB-37; Kasteleijn-Nolst Trenite et al., Epilepsia 2012;53:16-24; Fisher et al.,
-    // Epilepsia 2005;46:1426-41; checked by OI-FWHUB-38)
+    // UC-121). The European photic-stimulation method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst
+    // Trenite et al., Epilepsia 2012;53:16-24), and the Epilepsy Foundation gives provocative flash
+    // frequencies as 3 to 60 per second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68),
+    // so 40 Hz gamma driving is inside the range (OI-FWHUB-37). Both read in full 2026-11-29
+    // (OI-FWHUB-39). Whether 61 to 65 Hz belong in the zone is OI-FWHUB-40
     const val VISUAL_HIGH_RISK_MAX_HZ: Double = 60.0
     // Clinical tACS (T2 only)
     const val CLINICAL_TACS_MAX_MILLIAMPS: Double = 4.0
