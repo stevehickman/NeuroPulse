@@ -71,7 +71,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
-    // Mode 3: the next protocol chosen is programmed for use without a phone (the iOS `programAutonomous`).
+    // Mode 3: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
 
     // On Android 12+ this asks for BLUETOOTH_SCAN/CONNECT and, on grant, starts scanning; elsewhere it refreshes.

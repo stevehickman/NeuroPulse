@@ -17,8 +17,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import life.neurone.core.common.UUID
 
-// Port of iOS NPLimitsStore + NPLimitsSet.resolve (app/ios/NeurOne/Protocol/NPLimitsStore.swift,
-// NPDosageLimits.swift). Manages dosage limit tiers — global / per-helmet / per-individual —
+// Ported from NPLimitsStore + NPLimitsSet.resolve (NPLimitsStore.swift, NPDosageLimits.swift) of the
+// retired SwiftUI app, OI-UI-KMP-05. Manages dosage limit tiers — global / per-helmet / per-individual —
 // and resolves them field-by-field (individual > helmet > global) into the effective NPLimitsSet
 // the validator enforces, and the tier each value came from, which the validator names in an issue. The resolution
 // is the shared NPPS core's; see resolveLimits below.

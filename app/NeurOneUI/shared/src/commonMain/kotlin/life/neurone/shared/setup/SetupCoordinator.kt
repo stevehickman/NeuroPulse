@@ -11,7 +11,8 @@ import life.neurone.core.setup.SetupFlow
 import life.neurone.core.setup.SetupStep
 import life.neurone.shared.ble.ConnectionState
 
-// Port of the hardware-gated half of app/ios/NeurOne/Setup/HardwareSetupManager.swift (SWR REQ-SW03-05). `SetupFlow` (in :core) is
+// Ported from the hardware-gated half of the Swift HardwareSetupManager of the retired SwiftUI app,
+// OI-UI-KMP-05 (SWR REQ-SW03-05). `SetupFlow` (in :core) is
 // the step order and the thresholds; this is what waits on the hub. A hardware step advances only on the hub's own answer to the
 // command just sent:
 //   • the impedance step sends the check and waits for the NEXT IMPEDANCE_RESULT notification (a result is told apart by a

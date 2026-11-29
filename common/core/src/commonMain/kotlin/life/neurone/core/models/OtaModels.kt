@@ -1,10 +1,10 @@
 package life.neurone.core.models
 
-// Port of app/ios/NeurOne/Models/OTAModels.swift (docs/status/completed-decisions.md OTA entry).
+// Ported from the OTAModels of the retired SwiftUI app, OI-UI-KMP-05 (docs/status/completed-decisions.md OTA entry).
 
 // OTA_STATUS notify byte 0. The hub firmware does not yet emit this characteristic, so the
-// contract is the iOS `OTAPhase` enum; `ModelsParityTests` reads that Swift source and fails
-// on any divergence in name or value. Order follows the app-driven sequence
+// contract is this enum, carried over from the Swift `OTAPhase`; `OtaModelsTests` and `GattParserTests` pin every
+// byte. (The Swift-source parity test went with the retired app.) Order follows the app-driven sequence
 // INITIATE → CHUNK… → VERIFY → (hub: VERIFIED) → COMMIT → reboot → COMPLETE, so COMMIT is only
 // ever sent after 0x04 and nothing "committing" can precede it.
 enum class OtaPhase(val rawValue: Int) {
