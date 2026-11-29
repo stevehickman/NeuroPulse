@@ -29,7 +29,8 @@ it at any moment and the next write starts a new one. Each entry carries seq 0; 
     PAGE_RECORDER_LISTEN=0.0.0.0:4190 OAUTH2_PROXY_AUTH_URL=http://oauth2-proxy:4180/oauth2/auth \\
     SPOOL_PATH=/var/lib/np-readlog/spool/proxy.jsonl python3 page_recorder.py
 
-NOT YET DEPLOYED. It is wired into the compose file and the Caddyfile once the analytics stack is rebuilt (OI-ANALYTICS-03, #1108).
+NOT YET DEPLOYED OR WIRED: adding it to docker-compose.neurone.yml and the Caddyfile of the rebuilt stack (OI-ANALYTICS-03) is the
+next change.
 """
 import http.server
 import json

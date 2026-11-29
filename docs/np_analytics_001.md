@@ -513,7 +513,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 - The erasure relay now writes its counters to a file after each batch tick (`ERASE_METRICS_PATH`), so A11 sees failures while it runs.
 - `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's IAM user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
 
-**Not done yet.** Nothing is applied or deployed, and `terraform validate` has not been run. Wiring the recorder, the forwarder, `oauth2-proxy`, the daily drift check and the `np_readlog` user into the compose file and the Caddyfile waits on the stack's rebuild (`OI-ANALYTICS-03`), which replaces both files.
+**Not done yet.** Nothing is applied or deployed, and `terraform validate` has not been run. Wiring the recorder, the forwarder, `oauth2-proxy`, the daily drift check and the `np_readlog` user into the rebuilt stack (`docker-compose.neurone.yml` and the Caddyfile, `OI-ANALYTICS-03`) is the next change.
 
 **Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27), and email to role addresses as the alert channel (the user, 2026-11-29).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
 
@@ -545,7 +545,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 | # | Raised by | Built |
 |---|---|---|
 | A1, A2, A3, A5, A6, A7 | One entry: an identity not on the approved list; `posthog` with origin `other`; outcome `refused`; kind `access_change`; kind `single_installation` from anyone but `np_erase`; kind `export` | Built: the forwarder raises them for each uploaded entry. A5 for the Cognito pool comes from an EventBridge rule |
-| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy sends every page through the recorder. The wiring waits on `OI-ANALYTICS-03` |
+| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy will send every page through the recorder once it is wired into the rebuilt stack |
 | A8 | No object for `HEARTBEAT_SECONDS` × `HEARTBEAT_MISSED` (300 s × 3), or a gap in `seq`. The forwarder writes a heartbeat every 300 s whether or not anyone read anything | Built: a CloudWatch alarm on the bucket's put count, in AWS, because a stopped forwarder cannot report itself. The gap rule is in `read_log.py` for the review. The figures are `UC-221` |
 | A9 | CloudTrail for the bucket's account: management events, and the bucket's object-level write events | Built as Terraform, not applied: an EventBridge rule to the immediate and CEO topics, which also catches changes to the trail itself |
 | A10 | `apply_project_settings.py --check` or `apply_event_retention.py --check` not exiting 0 (exit 2, unreadable, counts), or the checks not run in the last 7 days. They run once a day | Built: `drift_check.py` writes the codes, and the forwarder raises the alert. The 7-day bound follows from A10's within-the-week routing; the daily schedule is `UC-222` and is not yet installed on a host |

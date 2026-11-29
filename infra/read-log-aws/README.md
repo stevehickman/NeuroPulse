@@ -44,8 +44,8 @@ Terraform. `ci/test_posthog_read_log_pipeline.py` checks the settings the policy
    --email-domain=*  --reverse-proxy=true
    ```
 
-5. Wiring the page recorder, the forwarder, `oauth2-proxy` and the daily `drift_check.py` into the analytics stack waits on the
-   stack's rebuild (`OI-ANALYTICS-03`, #1108).
+5. Wiring the page recorder, the forwarder, `oauth2-proxy` and the daily `drift_check.py` into the rebuilt analytics stack
+   (`docker-compose.neurone.yml` and the Caddyfile, `OI-ANALYTICS-03`) is the next change.
 
 ## What this does not do
 

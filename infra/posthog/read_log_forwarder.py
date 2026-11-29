@@ -32,7 +32,7 @@ come from the standard AWS environment or profile, for the IAM user infra/read-l
 bucket and publish to the three topics. The forwarder refuses to start without the approved list or PostHog's hosts (without them
 every read would raise A1 or A2), or without the two files A10 and A11 are read from.
 
-NOT YET DEPLOYED. It is wired into the compose file once the analytics stack is rebuilt (OI-ANALYTICS-03, #1108).
+NOT YET DEPLOYED OR WIRED: adding it to docker-compose.neurone.yml of the rebuilt stack (OI-ANALYTICS-03) is the next change.
 """
 import glob
 import json

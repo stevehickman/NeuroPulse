@@ -11,7 +11,7 @@
   without keeping their text.
 
   PENDING: this file is not mounted yet. It moves to clickhouse/ and into the ClickHouse service's users.d when the forwarder is
-  wired into the rebuilt stack (OI-ANALYTICS-03, #1108), with READLOG_CLICKHOUSE_PASSWORD made required as the others are.
+  wired into the rebuilt stack (docker-compose.neurone.yml, OI-ANALYTICS-03), with READLOG_CLICKHOUSE_PASSWORD made required as the others are.
   Only the forwarder's container is admitted (networks), as np_erase admits only the relay (OI-PRIV-50).
 -->
 <clickhouse>
