@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 231
+**Revision:** 232
 **Date:** 2026-11-30  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -944,3 +944,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 229 | 2026-11-29 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-17` added. An eMMC erase acts only on the range it names: the erase group is read from EXT_CSD with ERASE_GROUP_DEF set, a range that is empty, wraps or is not whole groups is refused before CMD35, and every erased partition sits on the 1 MiB grid, asserted at build time (`OI-PRIV-27` (g), NP-PRIV-ANALYSIS-004; JESD84-B51 §6.6.9, §7.4.44, §7.4.72).** |
 | 230 | 2026-11-30 | NeurOne Software Engineering | **§6.3 SWR-UP-02 and SWR-WO-04: the helmet's photic refusal and its manual override cover 1 to 60 Hz, not 3 to 60 (OI-FWHUB-38).** |
 | 231 | 2026-11-30 | NeurOne Software Engineering | **§6.3 `SWR-WO-01`: the owner page never shows usage; a clinic asks the wearer for a clinician grant (`CLAUDE.md` §6.1) (the principal, 2026-11-30, `OI-PRIV-60` Q1 A). Status updated; nothing more is built.** |
+| 232 | 2026-11-30 | NeurOne Software Engineering | **§5.3.1: new REQ-SW03-43 (OI-NVRAM-29): the person's PBM dose is one total per wavelength built in the shared core from their own session files, from the last readable 0x1A record per socket, a session counted once, only their own files summed; a wavelength not measured has no total and is labelled, a base tile's 1064 nm row has its own label, and the intranasal probe is always labelled as excluded.** |
