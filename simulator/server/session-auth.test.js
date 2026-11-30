@@ -115,3 +115,10 @@ test('a second SESSION_START and a ZONE_CONFIG are refused while a session runs,
   gate.noteDisplays(0);
   assert.strictEqual(gate.running, false);
 });
+
+// @verifies SWR-MG-32#h
+test('the shared core refuses a signing seed given as hex text, and the test aid gives it as bytes', () => {
+  assert.throws(() => core({ op: 'ed25519Sign', seed: '01'.repeat(32), message: '00' }), /hex_key_refused/);
+  const bytes = core({ op: 'ed25519Sign', seed: { $secret: 0 }, message: '00' }, [Buffer.alloc(32, 1)]);
+  assert.strictEqual(typeof bytes.signature, 'string');
+});

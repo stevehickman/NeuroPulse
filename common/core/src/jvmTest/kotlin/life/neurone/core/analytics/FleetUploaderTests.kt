@@ -212,9 +212,8 @@ class FleetUploaderTests {
     private fun core(op: String, build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) =
         NppsCore.migration(buildJsonObject { put("op", op); build() })
 
-    private val key = core("ohttpGenerateKey") { put("seed", ByteArray(32) { 5 }.toHex()); put("keyId", 1) }
-    private val keyConfig = key["keyConfig"]!!.jsonPrimitive.content
-    private val privateKey = key["privateKey"]!!.jsonPrimitive.content
+    private val ohttpGateway = TestOhttpGateway()
+    private val keyConfig = ohttpGateway.keyConfig
 
     /** The relay and the gateway in one: opens the message, notes the token inside it, answers with [innerStatus] sealed. */
     private inner class Gateway(var innerStatus: Int = 204) : HttpTransport {
@@ -223,13 +222,10 @@ class FleetUploaderTests {
         var innerBody: String? = null
         override suspend fun post(request: HttpRequest): HttpResponse? {
             seen += request
-            val g = core("ohttpGatewayOpen") { put("keyConfig", keyConfig); put("privateKey", privateKey); put("request", request.body.toHex()) }
+            val g = ohttpGateway.open(request.body)
             innerToken = (((g["headers"] as JsonArray)[0]) as JsonArray)[1].jsonPrimitive.content
             innerBody = g["body"]!!.jsonPrimitive.content
-            val reply = core("ohttpGatewaySeal") {
-                put("enc", g["enc"]!!.jsonPrimitive.content); put("secret", g["secret"]!!.jsonPrimitive.content)
-                put("status", innerStatus); put("headers", JsonArray(emptyList())); put("body", ""); put("entropy", ByteArray(16) { 1 }.toHex())
-            }["response"]!!.jsonPrimitive.content.hexToBytes()
+            val reply = ohttpGateway.reply(g, innerStatus)
             return HttpResponse(200, mapOf("Content-Type" to FleetOhttp.RESPONSE_MEDIA_TYPE), reply)
         }
     }
