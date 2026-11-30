@@ -299,6 +299,12 @@ describe('the shipped library', () => {
     'PBM — Anxiety (Wang 2023, high-irradiance)': CW_REFUSED,
     'PBM — TBI (chronic) + Intranasal (Naeser 2011/2014)': CW_REFUSED,
     'PBM — Stroke (chronic rehab)': CW_REFUSED,
+    // Mode F (`mode: mode_f`, `enable_mode_f: true`). It is compiled out of every hub build until the RISK-03 Q-13
+    // opinion (NP_MODE_F_REGULATORY_CLEARED = 0, REQ-FWHUB-22), and the hub ignores the flag, so the block would run as
+    // another session. Until REQ-NPPS-33 (f) the core wrote `mode_f` as mode 3, which the hub runs as photic driving
+    // plus EMDR at 0 Hz: continuous visible and NIR light, not Mode F. Refused now and NOT re-authored: whether it is
+    // withdrawn or hidden until Mode F is cleared is the principal's (OI-FWHUB-41).
+    'Retinal Health': /Mode F .*REQ-FWHUB-22/,
   };
 
   // Shipped protocols that sit in the zone model's caution band (docs/reference/safety-zones.md, placeholder

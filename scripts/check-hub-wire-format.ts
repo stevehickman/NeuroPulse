@@ -43,6 +43,18 @@
  *     that restate a value of common/npps/constants.json are that value, in
  *     the wire's unit. The hub does not take the JSON at build time, so
  *     without this a change to either side is silent.
+ *  F. VISUAL MODES (REQ-FWHUB-08, REQ-NPPS-33 (f)): the MEANING of the goggles'
+ *     mode byte, which A to E cannot see because every value has the same
+ *     width. §4.6's visual mode table against np_visual_mode_t and
+ *     NP_VISUAL_MODE_MAX; its "drives at freq_hz" column against the modes
+ *     NP_VISUAL_PPX_ZONE tests (REQ-FWHUB-65, -66); its NPPS column against
+ *     NP-NPPS-REF-001 §4.8's `mode` values; the core's VISUAL_MODE_* constants
+ *     and MODE_F_REGULATORY_CLEARED against the enum and the firmware flag
+ *     (REQ-FWHUB-22); and the compiler RUN once per NPPS mode, its mode and
+ *     mode_f_enable bytes decoded at the firmware's offsets, or its refusal
+ *     where the table says the hub cannot carry the mode. The core wrote
+ *     `mode_f` as 3, which the hub runs as combined photic + EMDR, and this
+ *     check passed: nothing compared what the byte means.
  *
  * ── Direction of authority ───────────────────────────────────────────────────
  *
@@ -53,7 +65,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-hub-wire-format.ts --self-test
  * CI-Scans: NP-FW-HUB-001 §4's wire format against np_hub_config.h, np_hub_types.h and the Rust NPPS core's compiled output
- * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json app/web/src/lib/** scripts/check-hub-wire-format.ts
+ * CI-Scan-Paths: docs/np_fw_hub_001.md docs/np_npps_ref_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json app/web/src/lib/** scripts/check-hub-wire-format.ts
  * CI-Self-Test-Reads-Tree: its fixtures are the real §4, headers and compiler source with one perturbation each, and the real compiler's output with one byte tampered — the compiler is RUN, and a hand-written fixture compiler would only test itself
  */
 
@@ -77,6 +89,8 @@ const COMPILER = "common/npps-core/src/compiler.rs";
 const LIMITS = "firmware/hub_control/include/np_cmd_limits.h";
 const SHARED = "firmware/common/include/np_shared_constants.h";
 const CONSTANTS = "common/npps/constants.json";
+/** NPPS's own vocabulary: §4.8's `mode` values are the NPPS side of §4.6's visual mode table. */
+const NPPS_REF = "docs/np_npps_ref_001.md";
 /** A hub limit that restates a shared constant: the firmware macro, the JSON constant, and the factor from the JSON's unit to the wire's. */
 const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_BES_FREQ_MHZ_MIN", "BES_TACS_MIN_HZ", 1000],
@@ -312,6 +326,187 @@ async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
       return { label: f.label, error: (e as Error).message };
     }
   });
+}
+
+// ── F. Visual modes ──────────────────────────────────────────────────────────
+
+type VisualRow = { value: number; name: string; npps: string[]; flag: Map<string, number>; drives: boolean };
+
+/** §4.6's visual mode table, anchored on its header row. A `mode_f_enable` cell is one digit for every NPPS mode in the
+ *  row, or "N for `x`" pairs. */
+export function parseVisualModeTable(docText: string): VisualRow[] | string {
+  const start = docText.search(/^## 4\. /m);
+  const end = docText.search(/^## 5\. /m);
+  const sec = start >= 0 ? docText.slice(start, end > start ? end : undefined) : "";
+  const lines = sec.split("\n");
+  const head = lines.findIndex((l) => /^\|\s*`mode`\s*\|\s*`np_visual_mode_t`\s*\|\s*NPPS `mode`\s*\|\s*`mode_f_enable`\s*\|\s*Drives at `freq_hz`\s*\|/.test(l));
+  if (head < 0) return `${DOC} §4.6: the visual mode table did not parse (no header row "| \`mode\` | \`np_visual_mode_t\` | NPPS \`mode\` | \`mode_f_enable\` | Drives at \`freq_hz\` |")`;
+  const rows: VisualRow[] = [];
+  for (let i = head + 2; i < lines.length && lines[i]!.startsWith("|"); i++) {
+    const c = lines[i]!.split("|").slice(1, -1).map((x) => x.trim());
+    if (c.length !== 5) return `${DOC} §4.6 visual mode table: row "${lines[i]}" does not have five cells`;
+    const npps = c[2] === "—" ? [] : [...c[2]!.matchAll(/`(\w+)`/g)].map((m) => m[1]!);
+    const flag = new Map<string, number>();
+    if (/^\d$/.test(c[3]!)) for (const n of npps) flag.set(n, Number(c[3]));
+    else for (const m of c[3]!.matchAll(/(\d)\s+for\s+`(\w+)`/g)) flag.set(m[2]!, Number(m[1]));
+    for (const n of npps) if (!flag.has(n)) return `${DOC} §4.6 visual mode table: no mode_f_enable value for \`${n}\``;
+    if (!/^(yes|no)$/.test(c[4]!)) return `${DOC} §4.6 visual mode table: "Drives at freq_hz" is "${c[4]}", not yes or no`;
+    rows.push({ value: Number(c[0]), name: c[1]!.replace(/`/g, ""), npps, flag, drives: c[4] === "yes" });
+  }
+  return rows.length ? rows : `${DOC} §4.6: the visual mode table has no rows`;
+}
+
+/** The modes `NP_VISUAL_PPX_ZONE` tests, as values: each `(mode) == X`, X an enum name or a literal. */
+function zoneModes(config: string, visualEnum: Map<string, number>): number[] | string {
+  const m = /#define\s+NP_VISUAL_PPX_ZONE\s*\(mode,\s*hz\)((?:[^\n]*\\\n)*[^\n]*)/.exec(config);
+  if (!m) return `${CONFIG}: NP_VISUAL_PPX_ZONE did not parse`;
+  const out: number[] = [];
+  for (const t of m[1]!.matchAll(/\(mode\)\s*==\s*(\w+)/g)) {
+    const lit = /^(\d+)[uU]?$/.exec(t[1]!);
+    const v = lit ? Number(lit[1]) : visualEnum.get(t[1]!);
+    if (v === undefined) return `${CONFIG}: NP_VISUAL_PPX_ZONE compares the mode with ${t[1]}, which is not an np_visual_mode_t value`;
+    out.push(v);
+  }
+  return out.length ? out : `${CONFIG}: NP_VISUAL_PPX_ZONE tests no mode`;
+}
+
+/** NP-NPPS-REF-001 §4.8's `mode` row: its backticked values. */
+function nppsModes(ref: string): string[] | string {
+  const start = ref.search(/^### 4\.8 /m);
+  if (start < 0) return `${NPPS_REF}: §4.8 not found`;
+  const rest = ref.slice(start);
+  const next = rest.slice(1).search(/^### /m);
+  const sec = next >= 0 ? rest.slice(0, next + 1) : rest;
+  const row = /^\|\s*`mode`\s*\|\s*`mode`\s*\|\s*string\s*\|([^\n]*)\|\s*$/m.exec(sec);
+  if (!row) return `${NPPS_REF} §4.8: the \`mode\` row did not parse`;
+  return [...row[1]!.matchAll(/`(\w+)`/g)].map((x) => x[1]!);
+}
+
+/** The NPPS modes no row carries: each must be refused by the compiler, never written as another mode. */
+const UNCARRIED_MODES = ["combined", "photic", "retinalPBM", ""];
+
+async function auditVisualModes(
+  root: string, docText: string, types: string, config: string, compilerSrc: string,
+  defs: Map<string, number>, tamper?: Tamper,
+): Promise<string[]> {
+  const v: string[] = [];
+  const rows = parseVisualModeTable(docText);
+  if (typeof rows === "string") return [rows];
+  const visualEnum = parseEnum(types, "np_visual_mode_t");
+  if (!visualEnum) return [`${TYPES}: np_visual_mode_t did not parse`];
+
+  // Table against the enum, both ways, and against NP_VISUAL_MODE_MAX.
+  for (const r of rows) {
+    const e = visualEnum.get(r.name);
+    if (e === undefined) v.push(`${DOC} §4.6 visual mode table: ${r.name} is not an np_visual_mode_t value`);
+    else if (e !== r.value) v.push(`${DOC} §4.6 visual mode table: ${r.name} is mode ${r.value}, firmware np_visual_mode_t says ${e}`);
+  }
+  for (const [name, val] of visualEnum) {
+    if (!rows.some((r) => r.name === name)) v.push(`${TYPES}: np_visual_mode_t ${name} (${val}) has no row in ${DOC} §4.6's visual mode table`);
+  }
+  const max = Math.max(...visualEnum.values());
+  if (defs.get("NP_VISUAL_MODE_MAX") !== max) v.push(`${TYPES}: NP_VISUAL_MODE_MAX is ${defs.get("NP_VISUAL_MODE_MAX")}, the highest np_visual_mode_t value is ${max}: the hub would refuse a mode it has, or accept one it does not (REQ-FWHUB-78 (m))`);
+
+  // "Drives at freq_hz" against the photic-zone predicate (REQ-FWHUB-65, -66).
+  const zone = zoneModes(config, visualEnum);
+  if (typeof zone === "string") v.push(zone);
+  else {
+    const want = rows.filter((r) => r.drives).map((r) => r.value).sort();
+    const got = [...new Set(zone)].sort();
+    if (want.join() !== got.join()) v.push(`NP_VISUAL_PPX_ZONE tests modes ${got.join(", ")}; ${DOC} §4.6 says modes ${want.join(", ")} drive at freq_hz: the photic refusal would miss a photic mode, or refuse one that is not`);
+  }
+
+  // The NPPS column against NPPS's own vocabulary.
+  let ref = "";
+  try { ref = read(root, NPPS_REF); } catch (e) { v.push(`cannot read ${NPPS_REF} — ${(e as Error).message}`); }
+  const vocab = ref ? nppsModes(ref) : [];
+  const carried = rows.flatMap((r) => r.npps);
+  if (typeof vocab === "string") v.push(vocab);
+  else if (ref) {
+    for (const n of vocab) if (!carried.includes(n)) v.push(`NPPS mode \`${n}\` (${NPPS_REF} §4.8) has no row in ${DOC} §4.6's visual mode table`);
+    for (const n of carried) if (!vocab.includes(n)) v.push(`${DOC} §4.6's visual mode table names NPPS mode \`${n}\`, which ${NPPS_REF} §4.8 does not have`);
+  }
+  for (const n of carried) if (carried.indexOf(n) !== carried.lastIndexOf(n)) v.push(`${DOC} §4.6's visual mode table names \`${n}\` twice`);
+
+  // The core's constants, statically.
+  const cc = parseCompilerConsts(compilerSrc);
+  for (const [name, val] of cc) {
+    if (!/^VISUAL_MODE_/.test(name)) continue;
+    const e = visualEnum.get(`NP_${name}`);
+    if (e === undefined) v.push(`${COMPILER}: ${name} is not a firmware np_visual_mode_t value (NP_${name})`);
+    else if (e !== val) v.push(`${COMPILER}: ${name} = ${val}, firmware np_visual_mode_t says ${e} — the compiler is wrong (REQ-FWHUB-08)`);
+  }
+  const cleared = /^\s*(?:pub\s+)?const\s+MODE_F_REGULATORY_CLEARED\s*:\s*bool\s*=\s*(true|false)\s*;/m.exec(stripComments(compilerSrc));
+  const fwCleared = parseDefines(config).get("NP_MODE_F_REGULATORY_CLEARED");
+  if (!cleared) v.push(`${COMPILER}: const MODE_F_REGULATORY_CLEARED: bool not found`);
+  if (fwCleared === undefined) v.push(`${CONFIG}: NP_MODE_F_REGULATORY_CLEARED did not parse`);
+  else if (cleared && (cleared[1] === "true") !== (fwCleared !== 0)) {
+    v.push(`${COMPILER}: MODE_F_REGULATORY_CLEARED is ${cleared[1]}, firmware NP_MODE_F_REGULATORY_CLEARED is ${fwCleared}: the core would refuse Mode F the hub runs, or write Mode F the hub ignores (REQ-FWHUB-22)`);
+  }
+
+  // The compiler's output, per NPPS mode, decoded at the firmware's offsets.
+  const st = parseStruct(types, "np_mod_visual_params_t", defs);
+  if (typeof st === "string") return [...v, `${TYPES}: ${st}`];
+  const fMode = st.fields.find((x) => x.name === "mode");
+  const fFlag = st.fields.find((x) => x.name === "mode_f_enable");
+  if (!fMode || !fFlag) return [...v, `${TYPES}: np_mod_visual_params_t has no mode or mode_f_enable field`];
+  let mod: { compileProtocol: (p: object, o: object) => { blob: Uint8Array } };
+  try { mod = await import(join(ROOT, RUNNER)); } catch (e) { return [...v, `${RUNNER} did not load — ${(e as Error).message}`]; }
+  const compileVisual = (label: string, mode: string, modeF: boolean): Uint8Array | string => {
+    try {
+      const blob = mod.compileProtocol(protocolFor("visual_stimulation", { mode, frequencyHz: 0, emdrCadenceHz: 1, enableModeF: modeF }), { zones: new Map() }).blob;
+      return tamper ? tamper(label, blob.slice()) : blob;
+    } catch (e) { return (e as Error).message; }
+  };
+  // Walk the commands as the parser would: the header, then cmd_hdr + target + params per command.
+  const hdr = parseStruct(types, "np_proto_header_t", defs);
+  const cmd = parseStruct(types, "np_proto_cmd_hdr_t", defs);
+  if (typeof hdr === "string" || typeof cmd === "string") return [...v, `${TYPES}: the header structs did not parse`];
+  const cf = (n: string) => cmd.fields.find((x) => x.name === n)!;
+  const visualCode = parseEnum(types, "np_hub_mod_type_t")?.get("NP_MOD_VISUAL");
+  const countAt = hdr.fields.find((x) => x.name === "cmd_count")!.offset;
+  const visualParams = (blob: Uint8Array): Uint8Array | null => {
+    const dv = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
+    let at = hdr.size;
+    for (let i = 0; i < blob[countAt]!; i++) {
+      const plen = readField(dv, at, cf("params_len")), tlen = readField(dv, at, cf("target_len"));
+      const body = at + cmd.size + tlen;
+      if (readField(dv, at, cf("mod_type")) === visualCode && plen > 0) return blob.slice(body, body + plen);
+      at = body + plen;
+    }
+    return null;
+  };
+  const modeFCleared = (fwCleared ?? 0) !== 0;
+  for (const r of rows) for (const n of r.npps) {
+    const flag = r.flag.get(n)!;
+    const label = `visual mode ${n}`;
+    const out = compileVisual(label, n, flag === 1);
+    if (flag === 1 && !modeFCleared) {
+      if (typeof out !== "string") v.push(`${label}: compiled, but the hub has Mode F compiled out (NP_MODE_F_REGULATORY_CLEARED = 0) and would run it as another session — the compiler must refuse it (REQ-FWHUB-22, REQ-NPPS-33 (f))`);
+      else if (!/Mode F/.test(out)) v.push(`${label}: refused, but not for Mode F: ${out}`);
+      continue;
+    }
+    if (typeof out === "string") { v.push(`${label}: refused (${out}); ${DOC} §4.6 says it is mode ${r.value}`); continue; }
+    const pb = visualParams(out);
+    if (!pb) { v.push(`${label}: the blob has no visual command`); continue; }
+    if (pb[fMode.offset] !== r.value) v.push(`${label}: the compiler writes mode ${pb[fMode.offset]}; ${DOC} §4.6 says ${r.value} (${r.name}) — the compiler is wrong (REQ-FWHUB-08)`);
+    if (pb[fFlag.offset] !== flag) v.push(`${label}: the compiler writes mode_f_enable ${pb[fFlag.offset]}; ${DOC} §4.6 says ${flag}`);
+  }
+  // A mode no row carries is refused, never written as another mode; and the Mode F flag on a mode that rides it is
+  // refused while Mode F is compiled out.
+  for (const n of UNCARRIED_MODES) {
+    if (carried.includes(n)) continue;
+    const out = compileVisual(`visual mode "${n}"`, n, false);
+    if (typeof out !== "string") v.push(`visual mode "${n}": no row of ${DOC} §4.6 carries it, but the compiler wrote mode ${visualParams(out)?.[fMode.offset]} — it must refuse it (REQ-NPPS-33 (f))`);
+  }
+  if (!modeFCleared) {
+    for (const r of rows) for (const n of r.npps) {
+      if (r.flag.get(n) === 1) continue;
+      const out = compileVisual(`visual mode ${n} + enable_mode_f`, n, true);
+      if (typeof out !== "string") v.push(`visual mode ${n} with enable_mode_f: compiled, but the hub ignores mode_f_enable while Mode F is compiled out — the compiler must refuse it (REQ-FWHUB-22, REQ-NPPS-33 (f))`);
+    }
+  }
+  return v;
 }
 
 // ── The audit ────────────────────────────────────────────────────────────────
@@ -555,6 +750,9 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     v.push(`cannot read the hub limits or the shared constants: ${(e as Error).message}`);
   }
 
+  // F. The meaning of the visual mode byte.
+  v.push(...(await auditVisualModes(root, doc, types, config, compilerSrc, defs, tamper)));
+
   return { violations: v, scanned: spec.rows.length };
 }
 
@@ -564,7 +762,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
 // each, and must pass on the unperturbed copy.
 if (process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-wirefmt-"));
-  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS];
+  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS, NPPS_REF];
   let n = 0;
   const build = (edit?: { file: string; from: string | RegExp; to: string }): string => {
     const root = join(box, `t${n++}`);
@@ -618,6 +816,20 @@ if (process.argv.includes("--self-test")) {
     ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 3;", to: "const VERSION: u16 = 4;" }, "VERSION = 4"],
     ["compiler: a slot constant wrong", { file: COMPILER, from: "const SLOT_TMS: u32 = 12;", to: "const SLOT_TMS: u32 = 13;" }, "SLOT_TMS = 13"],
     ["compiler: target kinds swapped", { file: COMPILER, from: "const TARGET_SOCKET_MASK: u8 = 0x01;", to: "const TARGET_SOCKET_MASK: u8 = 0x02;" }, "TARGET_SOCKET_MASK = 2"],
+    // F. VISUAL MODES, every corner.
+    ["visual doc: a row's NPPS mode changed", { file: DOC, from: "| 1 | `NP_VISUAL_MODE_EMDR` | `emdr` |", to: "| 1 | `NP_VISUAL_MODE_EMDR` | `binocular` |" }, "names `binocular` twice"],
+    ["visual doc: an NPPS mode moved to another value", { file: DOC, from: "| 1 | `NP_VISUAL_MODE_EMDR` | `emdr` |", to: "| 1 | `NP_VISUAL_MODE_EMDR` | — |" }, "NPPS mode `emdr`"],
+    ["visual doc: combined said not to drive at freq_hz", { file: DOC, from: "| 3 | `NP_VISUAL_MODE_COMBINED` | — | — | yes |", to: "| 3 | `NP_VISUAL_MODE_COMBINED` | — | — | no |" }, "NP_VISUAL_PPX_ZONE tests modes 0, 3"],
+    ["visual doc: a row dropped", { file: DOC, from: /\n\| 3 \| `NP_VISUAL_MODE_COMBINED`[^\n]*/, to: "" }, "NP_VISUAL_MODE_COMBINED (3) has no row"],
+    ["visual doc: mode_f said to be mode 0", { file: DOC, from: "| `retinal_pbm`, `mode_f` | 0 for `retinal_pbm`, 1 for `mode_f` |", to: "| `retinal_pbm` | 0 |" }, "NPPS mode `mode_f`"],
+    ["visual doc: table unparseable", { file: DOC, from: "| `mode` | `np_visual_mode_t` |", to: "| `mod` | `np_visual_mode_t` |" }, "visual mode table did not parse"],
+    ["visual firmware: a mode renumbered", { file: TYPES, from: "NP_VISUAL_MODE_COMBINED    = 3,", to: "NP_VISUAL_MODE_COMBINED    = 4," }, "NP_VISUAL_MODE_COMBINED is mode 3, firmware np_visual_mode_t says 4"],
+    ["visual firmware: the maximum moved", { file: TYPES, from: "#define NP_VISUAL_MODE_MAX  3U", to: "#define NP_VISUAL_MODE_MAX  4U" }, "NP_VISUAL_MODE_MAX is 4"],
+    ["visual firmware: the zone forgets combined", { file: CONFIG, from: " || ((mode) == NP_VISUAL_MODE_COMBINED)", to: "" }, "NP_VISUAL_PPX_ZONE tests modes 0;"],
+    ["visual firmware: Mode F cleared on one side", { file: CONFIG, from: "#define NP_MODE_F_REGULATORY_CLEARED  0", to: "#define NP_MODE_F_REGULATORY_CLEARED  1" }, "MODE_F_REGULATORY_CLEARED is false"],
+    ["visual NPPS: a mode with no row", { file: NPPS_REF, from: "| `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `mode_f` |", to: "| `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `mode_f` `mode_g` |" }, "NPPS mode `mode_g`"],
+    ["visual compiler: a mode constant wrong", { file: COMPILER, from: "const VISUAL_MODE_EMDR: u8 = 1;", to: "const VISUAL_MODE_EMDR: u8 = 3;" }, "VISUAL_MODE_EMDR = 3"],
+    ["visual compiler: Mode F cleared in the core only", { file: COMPILER, from: "const MODE_F_REGULATORY_CLEARED: bool = false;", to: "const MODE_F_REGULATORY_CLEARED: bool = true;" }, "MODE_F_REGULATORY_CLEARED is true"],
   ];
   for (const [label, edit, needle] of cases) await expect(label, build(edit), needle);
 
@@ -632,7 +844,15 @@ if (process.argv.includes("--self-test")) {
     }
     throw new Error(`self-test fixture did not apply: no command of mod_type ${modType}`);
   };
+  const visualAt = (b: Uint8Array): number => { const p = cmdHeaderAt(b, 0x09); return p + 14 + b[p + 13]!; };
   const tampered: [string, Tamper, string][] = [
+    // F. The bug this corner was added for: a mode written as 3, combined photic + EMDR.
+    ["visual compiler: retinal_pbm written as combined",
+      (l, b) => { if (l === "visual mode retinal_pbm") b[visualAt(b)] = 3; return b; },
+      "visual mode retinal_pbm: the compiler writes mode 3"],
+    ["visual compiler: the Mode F flag set on emdr",
+      (l, b) => { if (l === "visual mode emdr") b[visualAt(b) + 7] = 1; return b; },
+      "visual mode emdr: the compiler writes mode_f_enable 1"],
     ["compiler: tDCS block one byte long",
       (l, b) => { if (l === "tdcs") new DataView(b.buffer).setUint16(cmdHeaderAt(b, 0x06) + 10, 9, true); return b; },
       "tdcs: NP_MOD_TDCS params_len is 9"],

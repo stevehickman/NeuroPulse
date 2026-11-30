@@ -211,9 +211,9 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
      * Mode F path is guarded by NP_MODE_F_REGULATORY_CLEARED — if Mode F is
      * not cleared, mode_f_enable is ignored here and in the activation block below. */
 #if NP_MODE_F_REGULATORY_CLEARED
-    if ((p->mode == 2U || p->mode_f_enable) && !np_mod_visual_hal_ir_eye_open()) {
+    if ((p->mode == NP_VISUAL_MODE_RETINAL_PBM || p->mode_f_enable) && !np_mod_visual_hal_ir_eye_open()) {
 #else
-    if (p->mode == 2U && !np_mod_visual_hal_ir_eye_open()) {
+    if (p->mode == NP_VISUAL_MODE_RETINAL_PBM && !np_mod_visual_hal_ir_eye_open()) {
 #endif
         return NP_HUB_ERR_EYE_NOT_OPEN;
     }
@@ -242,23 +242,25 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
 
     if (led_rc == NP_HUB_OK) {
         switch (p->mode) {
-        case 0: /* photic driving */
+        case NP_VISUAL_MODE_PHOTIC:
             led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
             break;
-        case 1: /* EMDR */
+        case NP_VISUAL_MODE_EMDR:
             np_mod_visual_hal_emdr_set(p->emdr_rate_mhz);
             break;
-        case 2: /* retinal PBM — 808-830nm dedicated */
+        case NP_VISUAL_MODE_RETINAL_PBM:      /* 808-830nm dedicated */
             led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, p->duty_pct);
             break;
-        case 3: /* combined photic + EMDR */
+        case NP_VISUAL_MODE_COMBINED:         /* photic + EMDR; no NPPS mode encodes to it (§4.6) */
             led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
             if (led_rc == NP_HUB_OK) {
                 np_mod_visual_hal_emdr_set(p->emdr_rate_mhz);
             }
             break;
         default:
-            np_mod_visual_hal_led_stop();
+            /* Unreachable: np_cmd_limits_check() above refused a mode above NP_VISUAL_MODE_MAX (REQ-FWHUB-78 (m)).
+             * Kept fail-closed: nothing is driven and the command fails. */
+            led_rc = NP_HUB_ERR_INVALID_ARG;
             break;
         }
     }

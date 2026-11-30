@@ -1125,24 +1125,50 @@ fn encode_audio(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_AUDIO, SLOT_AUDIO, buf))
 }
 
+/// `np_visual_mode_t` (`np_hub_types.h`): the goggles' mode byte. NP-FW-HUB-001 §4.6's visual mode table gives the NPPS
+/// `mode` that encodes to each, and `scripts/check-hub-wire-format.ts` diffs the table, the enum and this encoder's
+/// output. `NP_VISUAL_MODE_COMBINED` (3, photic plus EMDR) has no NPPS mode, so this encoder never writes it.
+const VISUAL_MODE_PHOTIC: u8 = 0;
+const VISUAL_MODE_EMDR: u8 = 1;
+const VISUAL_MODE_RETINAL_PBM: u8 = 2;
+/// `NP_MODE_F_REGULATORY_CLEARED` (`np_hub_config.h`): Mode F is compiled out of every hub build until the `RISK-03`
+/// Q-13 opinion is received (`REQ-FWHUB-22`), and until then the hub ignores `mode_f_enable`. A descriptor asking for it would
+/// run as another session, so the compiler refuses it while this is false. The wire-format check fails if it and the
+/// firmware's flag disagree.
+const MODE_F_REGULATORY_CLEARED: bool = false;
+
 fn encode_visual(p: &Value) -> R<Encoded> {
-    let mode = match s(p, "mode") {
-        "binocular" => Some(0u8),
-        "emdr" => Some(1),
-        "retinal_pbm" => Some(2),
-        "mode_f" => Some(3),
-        _ => None,
+    // REQ-NPPS-33 (f): the mode is encoded as §4.6 gives it, and a mode the hub cannot carry is refused. An unknown mode
+    // was written as 0, photic driving, and `mode_f` as 3, which the hub runs as photic plus EMDR at the authored
+    // frequency (`np_mod_visual.c`). Mode F is retinal PBM with `mode_f_enable` set (NP-NPPS-REF-001 §4.8).
+    let authored = s(p, "mode");
+    let mode = match authored {
+        "binocular" => VISUAL_MODE_PHOTIC,
+        "emdr" => VISUAL_MODE_EMDR,
+        "retinal_pbm" | "mode_f" => VISUAL_MODE_RETINAL_PBM,
+        _ => {
+            return Err(format!(
+                "Visual: mode \"{authored}\" is not one the goggles carry (binocular, emdr, retinal_pbm, mode_f; NP-FW-HUB-001 §4.6). The protocol is refused, not run as another mode (REQ-NPPS-33)."
+            ))
+        }
     };
+    let mode_f = authored == "mode_f" || b(p, "enableModeF");
+    if mode_f && !MODE_F_REGULATORY_CLEARED {
+        return Err(
+            "Visual: Mode F (mode_f, or enable_mode_f: true) is compiled out of the helmet's firmware until its regulatory opinion is received (NP-FW-HUB-001 REQ-FWHUB-22), and the helmet would run the block as another session. The protocol is refused, not run without Mode F (REQ-NPPS-33)."
+                .into(),
+        );
+    }
     // The frequency and the EMDR cadence travel as authored. A frequency above 100 Hz used to be encoded as 100 Hz and a
     // cadence above 25.5 Hz as 25.5 Hz, and a missing one became that largest value; each is refused (REQ-NPPS-33 (a)).
     // 100 Hz is the validator's VISUAL_MAX_HZ; 25.5 Hz is the width of the cadence byte (0.1 Hz per step).
     let freq = scaled(p, "frequencyHz", "Visual", 1.0, hw::VISUAL_MAX_HZ, "Hz")?;
     let emdr = carried(p, "emdrCadenceHz", "Visual", 10.0, 255.0, "Hz")?;
-    let shade = (mode == Some(0)) as u8;
+    let shade = (mode == VISUAL_MODE_PHOTIC) as u8;
     Ok(slot(
         MOD_VISUAL,
         SLOT_VISUAL,
-        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, b(p, "enableModeF") as u8, shade],
+        vec![mode, freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, mode_f as u8, shade],
     ))
 }
 

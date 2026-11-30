@@ -180,6 +180,51 @@ fn a_visual_frequency_or_emdr_cadence_over_its_limit_is_refused_not_capped() {
     refused(compile("visual_stimulation", visual(json!(40), Value::Null)), &["Visual", "emdrCadenceHz is required"]);
 }
 
+fn visual_mode(mode: &str, mode_f: bool) -> Value {
+    json!({ "frequencyHz": 0, "mode": mode, "emdrCadenceHz": 1, "enableModeF": mode_f })
+}
+
+// Byte 0 of the visual block is the mode (np_visual_mode_t) and byte 7 is mode_f_enable (NP-FW-HUB-001 §4.6's visual
+// mode table). `mode_f` was written as 3, which the hub runs as photic driving plus EMDR, so the shipped Retinal Health
+// protocol would have driven continuous visible and NIR light with an EMDR cadence of 0, not Mode F.
+// @verifies REQ-NPPS-33#f REQ-FWHUB-08
+#[test]
+fn each_visual_mode_is_encoded_as_section_4_6_gives_it_and_none_is_written_as_combined() {
+    for (mode, byte) in [("binocular", 0u8), ("emdr", 1), ("retinal_pbm", 2)] {
+        let p = ok("visual_stimulation", visual_mode(mode, false));
+        assert_eq!(p[0], byte, "{mode} encodes to mode byte {byte}");
+        assert_eq!(p[7], 0, "{mode} does not set mode_f_enable");
+        assert_ne!(p[0], 3, "no NPPS mode encodes to 3 (combined photic + EMDR)");
+    }
+}
+
+// An unknown mode was written as 0, photic driving; a block with no mode was too.
+// @verifies REQ-NPPS-33#f
+#[test]
+fn a_visual_mode_the_goggles_do_not_carry_is_refused_not_run_as_photic() {
+    for mode in ["combined", "photic", "binocularX", "retinalPBM", "modeF", ""] {
+        refused(compile("visual_stimulation", visual_mode(mode, false)), &["Visual", "is not one the goggles carry", "not run as another mode"]);
+    }
+    refused(compile("visual_stimulation", json!({ "frequencyHz": 0, "emdrCadenceHz": 1 })), &["Visual", "mode \"\""]);
+}
+
+// Mode F is compiled out of every hub build (NP_MODE_F_REGULATORY_CLEARED = 0) and the hub ignores mode_f_enable, so a
+// block asking for it would run as retinal PBM, or as the photic or EMDR block it rides on. It is refused instead.
+// @verifies REQ-NPPS-33#f REQ-FWHUB-22
+#[test]
+fn mode_f_is_refused_while_the_hub_has_it_compiled_out() {
+    let header = include_str!("../../../firmware/hub_control/include/np_hub_config.h");
+    assert!(
+        header.lines().any(|l| l.split_whitespace().collect::<Vec<_>>() == ["#define", "NP_MODE_F_REGULATORY_CLEARED", "0"]),
+        "this test is for a hub with Mode F compiled out; when it is cleared, mode_f encodes to mode 2 with mode_f_enable 1 (§4.6)"
+    );
+    refused(compile("visual_stimulation", visual_mode("mode_f", true)), &["Visual", "Mode F", "REQ-FWHUB-22", "not run without Mode F"]);
+    refused(compile("visual_stimulation", visual_mode("mode_f", false)), &["Mode F", "REQ-FWHUB-22"]);
+    for mode in ["binocular", "emdr", "retinal_pbm"] {
+        refused(compile("visual_stimulation", visual_mode(mode, true)), &["Mode F", "enable_mode_f: true", "REQ-FWHUB-22"]);
+    }
+}
+
 // ── (b) a value is never wrapped modulo the field's width ───────────────────────────────────────────────────────────
 
 // @verifies REQ-NPPS-33#b

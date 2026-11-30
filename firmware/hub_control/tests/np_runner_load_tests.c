@@ -1002,6 +1002,27 @@ static void test_a_reserved_zone_mask_bit_is_refused_at_upload(void)
     blob_visual_mask(&b, 0x01U, 0x00U); expect_loads(&b, false, "zone mask: 0x00 in the hi byte");
 }
 
+/* A goggles mode byte np_visual_mode_t does not define refuses the protocol at upload, and every defined one loads. */
+static void blob_visual_mode(blob_t *b, uint8_t mode)
+{
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = mode; p.freq_hz = 70U; p.duty_pct = 50U; p.zone_mask_lo = 0xFFU; p.zone_mask_hi = 0x0FU;
+    blob_make(b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+}
+
+/* @verifies REQ-FWHUB-78#m,g */
+static void test_a_visual_mode_the_hub_does_not_define_is_refused_at_upload(void)
+{
+    blob_t b;
+    blob_visual_mode(&b, (uint8_t)(NP_VISUAL_MODE_MAX + 1U));
+    expect_refused_at_load(&b, false, "visual mode: one above NP_VISUAL_MODE_MAX");
+    blob_visual_mode(&b, 0xFFU); expect_refused_at_load(&b, false, "visual mode: 255");
+    for (uint8_t m = 0U; m <= NP_VISUAL_MODE_MAX; m++) {
+        blob_visual_mode(&b, m); expect_loads(&b, false, "visual mode: each np_visual_mode_t value at 70 Hz");
+    }
+}
+
 /* The load-time refusal has a status of its own (the principal, 2026-11-11).  It is not the status a descriptor
  * built wrongly gets, and it is the one number the header gives it, which the upload-check frame carries as 40. */
 /* @verifies REQ-FWHUB-78#g */
@@ -1055,6 +1076,7 @@ int main(void)
     test_the_load_time_limit_refusal_has_a_status_of_its_own();
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
     test_a_reserved_zone_mask_bit_is_refused_at_upload();
+    test_a_visual_mode_the_hub_does_not_define_is_refused_at_upload();
 
     if (g_unexpected != 0U) {
         printf("FAIL: np_runner_load() reached %u run-loop seam call(s)\n", g_unexpected);

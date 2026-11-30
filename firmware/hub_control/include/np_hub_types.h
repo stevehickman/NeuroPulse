@@ -414,8 +414,23 @@ typedef struct __attribute__((packed)) {
 
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
+/* The goggles' mode byte, np_mod_visual_params_t.mode.  NP-FW-HUB-001 §4.6's visual mode table states which NPPS
+ * `mode` encodes to each value, and scripts/check-hub-wire-format.ts diffs that table, this enum and the compiler's
+ * output.  Mode F is not a mode value: it is the separate mode_f_enable flag, on NP_VISUAL_MODE_RETINAL_PBM, and is
+ * compiled out (NP_MODE_F_REGULATORY_CLEARED, REQ-FWHUB-22).  NP_VISUAL_MODE_COMBINED has no NPPS mode that encodes
+ * to it, so no descriptor the shared core writes carries it.  A value above NP_VISUAL_MODE_MAX is refused
+ * (REQ-FWHUB-78 (m)). */
+typedef enum {
+    NP_VISUAL_MODE_PHOTIC      = 0,   /* photic driving at freq_hz, both lenses in phase (NPPS `binocular`) */
+    NP_VISUAL_MODE_EMDR        = 1,   /* L/R alternation at emdr_rate_mhz (NPPS `emdr`) */
+    NP_VISUAL_MODE_RETINAL_PBM = 2,   /* 808-830 nm retinal PBM (NPPS `retinal_pbm`; `mode_f` with mode_f_enable) */
+    NP_VISUAL_MODE_COMBINED    = 3,   /* photic at freq_hz plus EMDR (no NPPS mode encodes to it) */
+} np_visual_mode_t;
+
+#define NP_VISUAL_MODE_MAX  3U    /* the highest np_visual_mode_t value; a mode byte above it is refused */
+
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined */
+    uint8_t  mode;           /* np_visual_mode_t: 0=photic, 1=EMDR, 2=retinalPBM, 3=combined */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */
@@ -427,7 +442,8 @@ typedef struct __attribute__((packed)) {
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
     uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
-    uint8_t  mode_f_enable;  /* 1=Mode F (NIR retinal walk, 808-830nm) */
+    uint8_t  mode_f_enable;  /* 1=Mode F (NIR retinal walk, 808-830nm); the core writes it only with mode 2, and refuses
+                              * Mode F while NP_MODE_F_REGULATORY_CLEARED is 0 (§4.6) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;
 

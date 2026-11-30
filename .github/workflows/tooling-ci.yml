@@ -275,6 +275,8 @@ jobs:
       # RUNS, so the compiler's runtime imports beside it are in scope too.
       NP_SCOPE_WIREFMT: |
         docs/np_fw_hub_001.md
+        # NP-NPPS-REF-001 §4.8's visual `mode` values, the NPPS side of §4.6's visual mode table.
+        docs/np_npps_ref_001.md
         firmware/hub_control/include/**
         app/web/src/lib/**
         common/lib/**

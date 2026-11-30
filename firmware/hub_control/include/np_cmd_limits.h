@@ -144,6 +144,9 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_visual_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
+        /* REQ-FWHUB-78 (m): a mode byte np_visual_mode_t does not define is refused.  The driver's switch had no case
+         * for it, so it stopped the LEDs, requested the visual enable and reported the command as running. */
+        if (p.mode > NP_VISUAL_MODE_MAX) { return NP_HUB_ERR_INVALID_ARG; }
         return ((p.zone_mask_hi & NP_VISUAL_ZONE_MASK_HI_RESERVED) != 0U) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_AUDIO: {

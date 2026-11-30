@@ -582,6 +582,34 @@ static void test_a_reserved_zone_mask_bit_is_refused_and_nothing_is_lit(void)
     (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
 }
 
+/* The mode byte is np_visual_mode_t, 0 to NP_VISUAL_MODE_MAX.  The driver's switch had no case for a value above it:
+ * it stopped the LEDs, requested the visual enable and reported the command as running, so a mode the hub does not
+ * have ran as nothing and was recorded as authored.  It is refused, and nothing is lit. */
+/* @verifies REQ-FWHUB-78#m,f */
+static void test_a_mode_the_hub_does_not_define_is_refused_and_nothing_is_lit(void)
+{
+    armed();
+    const int sets = g_led_sets;
+    check(start_with((uint8_t)(NP_VISUAL_MODE_MAX + 1U), 70U) == NP_HUB_ERR_INVALID_ARG,
+          "mode: one above NP_VISUAL_MODE_MAX is refused");
+    check(start_with(0xFFU, 0U) == NP_HUB_ERR_INVALID_ARG, "mode: 255 is refused");
+    check(g_led_sets == sets && !emitting(), "mode: no LED was commanded and no enable requested");
+
+    /* Every defined mode is accepted (outside the photic zone, eye open, seated). */
+    for (uint8_t m = 0U; m <= NP_VISUAL_MODE_MAX; m++) {
+        armed();
+        check(start_with(m, 70U) == NP_HUB_OK && emitting(), "mode: each np_visual_mode_t value is driven");
+    }
+
+    /* A refused command leaves a running one as it was. */
+    armed();
+    (void)start_with(NP_VISUAL_MODE_PHOTIC, 70U);
+    const int running = g_led_sets;
+    check(start_with(4U, 70U) == NP_HUB_ERR_INVALID_ARG && g_led_sets == running && emitting(),
+          "mode: a refused command leaves the goggles that were running exactly as they were");
+    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
+}
+
 int main(void)
 {
     test_init_arms_the_interrupt();
@@ -591,6 +619,7 @@ int main(void)
     test_reseat_does_not_resume();
     test_telemetry_backstop();
     test_mode_f_is_compiled_out();
+    test_a_mode_the_hub_does_not_define_is_refused_and_nothing_is_lit();
     test_the_photoparoxysmal_zone_is_never_driven();
     test_the_zone_is_driven_only_where_the_evidence_and_the_override_allow_it();
     test_the_zone_is_not_started_when_the_detector_cannot_see();

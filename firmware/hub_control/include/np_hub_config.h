@@ -350,7 +350,7 @@
  * (np_mod_visual_control, REQ-FWHUB-65): visual modes 0 (photic) and 3 (combined) drive at freq_hz; EMDR (1) and retinal
  * PBM (2) do not.  Evaluates its arguments more than once. */
 #define NP_VISUAL_PPX_ZONE(mode, hz)                                                  \
-    ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_PHOTIC) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&    \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
 /* ── Mode F regulatory gate ───────────────────────────────────────────────────── */
