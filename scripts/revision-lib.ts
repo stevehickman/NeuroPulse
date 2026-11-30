@@ -100,10 +100,10 @@ export function readMode(root: string): Mode {
   return m;
 }
 
+// `maxBuffer` is raised from Node's 1 MiB default: `pending-decisions.md` passed 1 MiB on 2026-11-30, `git show` of it then
+// failed with ENOBUFS, `show` read the page as absent, and `--convert-open` refused ("is not in origin/main").
 export function git(cwd: string, ...args: string[]): string {
-  // maxBuffer: the default 1 MiB is smaller than docs/status/pending-decisions.md (over 1 MiB since 2026-11-29), and
-  // an overflow throws, which show() reads as "file not in that ref".
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
