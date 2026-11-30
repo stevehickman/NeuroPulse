@@ -31,7 +31,17 @@
  *      that edited neighbouring items conflicted, because git refuses adjacent changed lines;
  *   N. every pending fragment's `## OPEN` hunks apply to the page, the others' first in the order the workflow takes
  *      them and this PR's last, so an edit written against an older page fails here and not on `main`. With `main`
- *      requiring a branch to be up to date, this runs again whenever another PR's edit lands first.
+ *      requiring a branch to be up to date, this runs again whenever another PR's edit lands first;
+ *   O. a PR adds no revision callout with a hand-written number to an existing controlled document: a new callout is
+ *      written `> **Rev {SERIAL to} (date) …**` and the workflow writes the number at merge. A number written by hand
+ *      guesses what the merge will assign, and a guess that loses the race names another change's revision: two callouts
+ *      with one number, the defect check-rev-callouts.ts rule A finds (NP-NPPS-REF-001's Rev 38 pair, fixed in #1109,
+ *      had the same shape, though the assigner made that one, not a hand). check-rev-callouts.ts rule B
+ *      catches a guess above the document's revision; this catches the rest, a new callout at or below it. Two edits to
+ *      an existing callout stay open: renumbering one in place (a removed callout line identical but for its number,
+ *      the #1109 correction) and correcting its text (a removed callout line with the same number and date). A callout
+ *      is a line that starts `**Rev N (`, with or without `> `, outside fenced code. New documents start by hand, as
+ *      under H.
  *
  * Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly what H forbids.
  *
@@ -68,6 +78,37 @@ const indexRevs = (t: string | null): Map<string, string> => {
   }
   return m;
 };
+const CALLOUT = /^(?:>\s*)?\*\*Rev\s+(\d+)\s*\(([^)]*)\)/;
+/** The literal-numbered revision callout lines of a document, outside fenced code. A `{SERIAL to}` token is not one. */
+export const calloutLines = (t: string): string[] => {
+  const out: string[] = [];
+  let fence = false;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && CALLOUT.test(l)) out.push(l);
+  }
+  return out;
+};
+/** Rule O: the callouts `h` adds to `b` with a hand-written number, less renumberings and text corrections of existing ones. */
+export function handNumberedCallouts(b: string, h: string): string[] {
+  const removed = calloutLines(b), added: string[] = [];
+  for (const l of calloutLines(h)) {
+    const i = removed.indexOf(l);
+    if (i >= 0) removed.splice(i, 1); else added.push(l);
+  }
+  const key = (l: string): { rev: string; date: string | null; rest: string } => {
+    const m = CALLOUT.exec(l) as RegExpExecArray;
+    return { rev: m[1], date: /\d{4}-\d{2}-\d{2}/.exec(m[2])?.[0] ?? null, rest: l.replace(/\*\*Rev\s+\d+/, "**Rev #") };
+  };
+  return added.filter((l) => {
+    const a = key(l);
+    const i = removed.findIndex((r) => { const k = key(r); return k.rest === a.rest || (k.rev === a.rev && k.date === a.date); });
+    if (i < 0) return true;
+    removed.splice(i, 1);
+    return false;
+  });
+}
+
 const revCell = (l: string): string => /\| (\d+) \| \d{4}-\d{2}-\d{2} \| \[/.exec(l)?.[1] ?? "";
 
 export interface Verdict { violations: string[]; documents: number; fragments: number }
@@ -104,6 +145,10 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (rb !== rh) v.push(`H: ${file} changes its **Revision:** from ${rb} to ${rh}; the workflow assigns it (docs/revisions/README.md)`);
     const newRows = [...historyNumbers(h)].filter((n) => !historyNumbers(b).has(n));
     if (newRows.length > 0) v.push(`H: ${file} adds history row(s) ${newRows.join(", ")}; the workflow writes them from the fragment`);
+    for (const l of handNumberedCallouts(b, h)) {
+      const n = (CALLOUT.exec(l) as RegExpExecArray)[1];
+      v.push(`O: ${file} adds a callout numbered Rev ${n} by hand ("${l.slice(0, 60)}…"); write it as "**Rev {${serial === DHF_SERIAL ? "DHF" : serial} to} (date)" and the workflow numbers it at merge`);
+    }
     const target = serial === DHF_SERIAL ? "DHF" : serial;
     if (file === DHF_FILE) {
       const bi = indexRevs(b), hi = indexRevs(h);
@@ -212,6 +257,41 @@ function selfTest(): void {
   check(codes(scenario(A, (w) => { w("docs/np_sw_001.md", doc(2, "new body")); w(`${PENDING_DIR}/x.md`, "## DHF\nauthor: A\ntext: t\n"); })).includes("J"), "a changed document the fragment does not name fails (J)");
   check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2).replace("DHF |", "DHF index |")); })).includes("J"), "a hand edit to the DHF with no fragment fails (J)");
   check(codes(scenario(A, (w) => { w("docs/new.txt", "x"); })) === "", "a PR that touches no controlled document passes");
+  // Rule O. The base document carries one callout, Rev 1; a branch adds or edits callouts and has its fragment.
+  const cdoc = (body: string): string => doc(2, `> **Rev 1 (2026-10-01) — the first note.**\n\n${body}`);
+  const oScenario = (mode: string, edited: string): Verdict => scenario(mode, (w) => { w("docs/np_sw_001.md", edited); w(`${PENDING_DIR}/x.md`, frag); });
+  const withBase = (f: (w: (p: string, t: string) => void) => void) => (mode: string): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (p: string, t: string): void => { mkdirSync(dirname(join(r, p)), { recursive: true }); writeFileSync(join(r, p), t); };
+      const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_sw_001.md", cdoc("body"));
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/reference/np-dhf-001-revision-history.md", hist(2));
+      w("docs/revisions/policy.json", JSON.stringify({ mode }));
+      c("base");
+      git(r, "checkout", "-q", "-b", "topic");
+      f(w);
+      w(`${PENDING_DIR}/x.md`, frag);
+      c("topic");
+      return evaluate(r, "main");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  check(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — a note.**")).violations.some((x) => /^O: docs\/np_sw_001\.md adds a callout numbered Rev 2 by hand/.test(x)),
+    "a new callout with a hand-written number fails (O), even at the document's own revision");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev {NP-SW-001 to} (2026-10-02) — a note.**"))) === "", "the same callout written as a token passes");
+  check(codes(oScenario(A, doc(2, "body\n\n**Rev 1 (2026-10-02):** a note, no blockquote."))).includes("O"), "a hand-numbered callout without the blockquote fails too (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n```\n> **Rev 2 (2026-10-02)** quoted\n```"))) === "", "a callout inside fenced code is not one");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body").replace("**Rev 1 (", "**Rev 2 (")))(A)) === "",
+    "renumbering an existing callout in place passes (the #1109 correction)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body").replace("the first note", "the first note, corrected")))(A)) === "",
+    "correcting the text of an existing callout passes (same number and date)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body") + "\n> **Rev 1 (2026-10-01) — the first note.**\n"))(A)).includes("O"),
+    "a second copy of an existing callout is a new callout and fails (O)");
+  check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n\n> **Rev 1 (2026-10-01) — first.**\n"); })) === "",
+    "a new document's callouts are numbered by hand, as its revision is");
+  check(codes(oScenario("hand", doc(2, "body\n\n> **Rev 3 (2026-10-02) — a note.**"))).includes("O") === false, "in mode hand a hand-numbered callout passes");
   check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n"); })) === "", "a new document starts at its first revision by hand");
   const LOG = "docs/status/completed-decisions.md";
   const logBase = "# Log\n\n> header\n\n- **2026-11-01 — old.**\n";

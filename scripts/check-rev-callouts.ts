@@ -7,13 +7,17 @@
  * callouts, and two kinds of wrong number got through:
  *
  *   A. One number, two revisions. NP-NPPS-REF-001 carried two callouts numbered Rev 38, dated 2026-11-13 and
- *      2026-11-20, while its Rev 38 history row recorded a third change. Two branches had each numbered themselves 38
- *      by hand before revisions were assigned at merge (docs/revisions/README.md); the history was renumbered and the
- *      callouts were not. Found by hand on 2026-11-29 and repaired in PR #1109 (the callouts are Rev 42 and Rev 39).
+ *      2026-11-20, while its Rev 38 history row recorded a third change. Both callouts were written correctly, as
+ *      `{NP-NPPS-REF-001 to}`, by two pull requests (dd639516, 33ca029b). The assign-revisions workflow then resolved
+ *      every such token in the document while assigning a third pull request's fragment (#861, aca664ff, 2026-11-21,
+ *      with some 50 fragments queued), so both became 38 and the later assignments found no token left. The assigner
+ *      resolving tokens it does not own is fixed in scripts/assign-revisions.ts; this rule catches the result whatever
+ *      produced it. Found by hand on 2026-11-29 and repaired in PR #1109 (the callouts are Rev 42 and Rev 39).
  *   B. A number the document has not reached. Under assign-at-merge a branch writes a callout as `{SERIAL to}` and the
- *      number is set when the change merges. A callout written by hand as the next number (`Rev 23` on a document at
- *      Rev 22) guesses what the merge will assign. If another change merges first, the guess names someone else's
- *      revision, which is how case A began.
+ *      number is set when the change merges (docs/revisions/README.md). A callout written by hand as the next number
+ *      (`Rev 23` on a document at Rev 22) guesses what the merge will assign. If another change merges first, the guess
+ *      names someone else's revision and produces case A. check-revision-fragments.ts rule O catches every hand-written
+ *      number a pull request adds; this rule catches one above the revision wherever it came from.
  *
  * The rules, within one document:
  *   A. Two callouts with the same revision number must carry the same date. One revision has one date, so a number
