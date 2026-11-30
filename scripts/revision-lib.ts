@@ -100,9 +100,8 @@ export function readMode(root: string): Mode {
   return m;
 }
 
-// The default output buffer (1 MiB) is smaller than docs/status/pending-decisions.md (over 1 MiB from 2026-11-30): with it, `git show`
-// of that page failed, show() read the failure as "not in the base" and --convert-open stopped. The same buffer as the diff in
-// assign-revisions.ts.
+// `maxBuffer` is raised from Node's 1 MiB default: `pending-decisions.md` passed 1 MiB on 2026-11-30, `git show` of it then
+// failed with ENOBUFS, `show` read the page as absent, and `--convert-open` refused ("is not in origin/main").
 export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
