@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-006  
-**Revision:** 6
-**Date:** 2026-11-26  
+**Revision:** 7
+**Date:** 2026-11-30  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -342,7 +342,7 @@ F-12 to F-16 follow these.
 > **Rev 5 (2026-11-25).** F-04 repaired in the Compose app and the shared core; its second half waits on a
 > decision (`OI-PRIV-60` stays open for it).
 >
-> **Rev {NP-PRIV-ANALYSIS-006 to} (2026-11-30).** The decision is made: the owner page never shows usage (the principal, Q1 A),
+> **Rev 7 (2026-11-30).** The decision is made: the owner page never shows usage (the principal, Q1 A),
 > which closes `OI-PRIV-60` and F-04.
 >
 > **Rev 6 (2026-11-25).** The remaining Low findings: F-12 in the Compose app and its Android and iOS hosts,
@@ -396,3 +396,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-25 | NeurOne Software Engineering | **§8: F-05 repaired in the Compose app (`SWR-MG-13` (c), (e)), with its tests and what remains; closes `OI-PRIV-61`.** |
 | 5 | 2026-11-26 | NeurOne Software Engineering | **§8: F-04 repaired in the Compose app and the shared core (the offered set in the owner's store per helmet, the used marker removed), with what remains: the principal's answer on whether a clinic owner may see usage.** |
 | 6 | 2026-11-26 | NeurOne Software Engineering | **§8: F-12, F-14 and the open F-16 items repaired in the Compose app, its Android and iOS hosts and the React web app, with their requirements, tests and what remains; `OI-PRIV-79` (sealing the web backup files) and `OI-PRIV-80` (whether an EEG withdrawal must destroy the recordings) raised.** |
+| 7 | 2026-11-30 | NeurOne Software Engineering | **§8: F-04's open half decided (the owner page never shows usage, the principal, 2026-11-30), which closes `OI-PRIV-60`.** |
