@@ -39,7 +39,7 @@
  *     ## LOG
  *     text: **{date} — `OI-X-01` CLOSED: what was decided (who; where).** …
  *
- * `{date}` in a LOG or CLAUDE.md entry, or in an OPEN hunk's `text:` lines, becomes the date assigned. `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned. They work in a
+ * `{date}` in a history text, a LOG or CLAUDE.md entry, or an OPEN hunk's `text:` lines becomes the date assigned. `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned. They work in a
  * history text, a LOG or CLAUDE.md entry, an OPEN hunk's `text:` lines (resolved after the hunk's anchor is matched,
  * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} (date)**" callout).
  *
@@ -213,7 +213,7 @@ export function assignNext(root: string, validate = true): Assigned {
     const serial = serialFor(s.target), file = fileOf.get(serial) as string, r = revs.get(s.target) as { from: number; to: number };
     texts.set(file, resolveTokens(setRevision(get(file), r.to, date), revs));
     const hf = historyFile(root, serial, file);
-    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text, revs)} |`, r.to, hf, hf === file));
+    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text.split(DATE_TOKEN).join(date), revs)} |`, r.to, hf, hf === file));
   }
   for (const s of frag.sections) {
     const r = revs.get(s.target) as { from: number; to: number };
@@ -466,7 +466,7 @@ function selfTest(): void {
   const r = mk();
   try {
     commit(r, "base");
-    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub\n");
+    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub, {date}\n");
     frag(r, "b-second.md", "date: 2026-11-03\n## DHF\nauthor: Eng B\ntext: **{NP-SW-001 from → to}: second.**\n## NP-SW-001\nauthor: Eng B\ntext: **second**\n");
     commit(r, "fragments");
     const one = assignNext(r, false);
@@ -478,7 +478,7 @@ function selfTest(): void {
     check(/^\*\*Revision:\*\* 3$/m.test(sw) && /^\*\*Date:\*\* 2026-11-02  $/m.test(sw), "a document's Revision and Date are set, and the trailing spaces of the Date line are kept");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*NP-SW-001 2 → 3|\| 3 \| 2026-11-02 \| Eng A \| \*\*2 → 3, 1 → 2: first/.test(dh), "the DHF history row is appended with the tokens resolved");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*first\*\* \(now Rev 3\) \|/.test(sw), "the document's own inline history takes the row, and a token in it resolves");
-    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub \|/.test(fh), "a document with a linked history file gets the row there");
+    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub, 2026-11-02 \|/.test(fh), "a document with a linked history file gets the row there, and {date} in its text becomes the date assigned");
     check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token in a bumped document's own text resolves");
     check(!existsSync(join(r, PENDING_DIR, "a-first.md")) && existsSync(join(r, PENDING_DIR, "b-second.md")), "the assigned fragment is deleted and the next stays");
     const two = assignNext(r, false);

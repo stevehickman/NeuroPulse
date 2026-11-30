@@ -32,6 +32,8 @@ text: **…**
   `text:` of the fragment (a history row, a `## LOG` or `## CLAUDE.md` entry, an `## OPEN` hunk's lines) and anywhere in
   a bumped document, for example a callout `> **Rev {NP-FW-HUB-001 to} (2026-11-02) — …**`. X must have a section in
   the same fragment, or the fragment is refused.
+- `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in every `text:` of the fragment,
+  the same set. It is not replaced in a bumped document's own text, where the date is written as a date.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
 - A **new** document starts at its first revision by hand, with its DHF index row.
