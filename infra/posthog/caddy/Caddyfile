@@ -10,7 +10,8 @@
 #
 # ── Which PostHog endpoints are served (OI-ANALYTICS-03) ─────────────────────
 # Only what NeurOne uses: the capture endpoints (the app posts to /capture/, PostHogAnalyticsBackend), the erasure request
-# (/np/erase), and the PostHog UI and API for the team. Every other public endpoint PostHog's own proxy exposes is answered 404
+# (/np/erase), the sign-in (/oauth2/*), and the PostHog UI and API for the team, each page of which is recorded first (the read
+# log, NP-ANALYTICS-001 §7.8). Every other public endpoint PostHog's own proxy exposes is answered 404
 # here, so it cannot fall through to Django either: session recordings (/s), LLM and OpenTelemetry capture, object storage
 # (/posthog), live events, webhooks, surveys, remote config and feature flags. A feature that needs one of them is a decision,
 # not a routing detail: each carries data this stack was not set up to hold. ci/test_posthog_infra.py P14 holds the list.
@@ -126,8 +127,42 @@
     }
   }
 
-  # All other traffic (the PostHog UI and its API) goes to the PostHog web server.
+  # The sign-in (OI-PRIV-47, NP-ANALYTICS-001 §7.8): oauth2-proxy's start, callback and sign-out pages, against the Cognito user
+  # pool. They show no analytics data, so they are not recorded. oauth2-proxy writes no request log and no auth log
+  # (docker-compose.neurone.yml), and is handed no client address either.
+  handle /oauth2/* {
+    reverse_proxy oauth2-proxy:4180 {
+      header_up -X-Forwarded-For
+      header_up -X-Real-IP
+      header_up -Forwarded
+      header_up -True-Client-IP
+      header_up -CF-Connecting-IP
+      header_up -X-Client-IP
+      header_up -X-Cluster-Client-IP
+      header_up -Fastly-Client-IP
+      header_up -Via
+    }
+  }
+
+  # All other traffic (the PostHog UI and its API) goes to the PostHog web server, and every request passes the page recorder
+  # first (forward_auth; Caddy runs it before reverse_proxy whatever the order written). The recorder asks oauth2-proxy who is
+  # signed in, writes the read-log entry, and only then answers 200; a browser that is not signed in gets its 302 to the
+  # sign-in, anything else not signed in its 401, and a read it cannot record its 503. Caddy hands any answer but 200 back to
+  # the client and proxies nothing (page_recorder.py; ci/test_posthog_infra.py P14 holds that "/" and the API reach the
+  # recorder first). The recorder gets the request's cookies and its original path, never the client's address.
   handle {
+    forward_auth page-recorder:4190 {
+      uri /check
+      header_up -X-Forwarded-For
+      header_up -X-Real-IP
+      header_up -Forwarded
+      header_up -True-Client-IP
+      header_up -CF-Connecting-IP
+      header_up -X-Client-IP
+      header_up -X-Cluster-Client-IP
+      header_up -Fastly-Client-IP
+      header_up -Via
+    }
     reverse_proxy web:8000 {
       # Do NOT pass the client's address on. An IP next to an anonymous ID is linkable (a household, a clinic's network), and the
       # policy keeps no IP with any event (NP-APP-TELEMETRY-001 §4). Caddy sets X-Forwarded-For itself unless told not to, so it is

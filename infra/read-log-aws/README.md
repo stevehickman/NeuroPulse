@@ -44,8 +44,11 @@ Terraform. `ci/test_posthog_read_log_pipeline.py` checks the settings the policy
    --email-domain=*  --reverse-proxy=true
    ```
 
-5. Wiring the page recorder, the forwarder, `oauth2-proxy` and the daily `drift_check.py` into the rebuilt analytics stack
-   (`docker-compose.neurone.yml` and the Caddyfile, `OI-ANALYTICS-03`) is the next change.
+5. Put the outputs and the forwarder's key in the analytics host's `.env` (its read-log section names each one), and create
+   `read-log-approved.json` from the example beside it. `docker-compose.neurone.yml` already runs the page recorder, the
+   forwarder, `oauth2-proxy` with the settings above, and the daily `drift_check.py`, and the Caddyfile sends every PostHog page
+   through the recorder. On the running stack, confirm that a signed-out browser is sent to the sign-in, that a page read
+   arrives in the bucket, and which value `X-Auth-Request-User` carries (the approved list must name exactly that).
 
 ## What this does not do
 

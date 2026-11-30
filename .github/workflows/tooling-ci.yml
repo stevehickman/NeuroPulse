@@ -1012,9 +1012,10 @@ jobs:
         run: bun scripts/check-md-tables.ts
 
       # A revision callout's number is how a reader finds its history row. NP-NPPS-REF-001 carried two callouts numbered
-      # Rev 38 with different dates, left by two hand-numbered branches, and no gate read callouts (fixed in #1109). One
-      # revision has one date, so a number with two dates names two revisions (rule A). A callout above the document's
-      # revision is a number guessed on a branch instead of a `{SERIAL to}` token, which is how that pair began (rule B).
+      # Rev 38 with different dates, which the assigner produced by resolving two other PRs' tokens at once (fixed in
+      # #1109), and no gate read callouts. One revision has one date, so a number with two dates names two revisions
+      # (rule A). A callout above the document's revision is a number guessed on a branch instead of a `{SERIAL to}`
+      # token (rule B; check-revision-fragments.ts rule O catches every hand-written number a PR adds).
       # Same population (docs/**), so the same job.
       - name: Guard self-test (prove the callout-number rules can fail)
         run: bun scripts/check-rev-callouts.ts --self-test

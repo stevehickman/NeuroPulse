@@ -1,13 +1,13 @@
 # Decision for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004) (f), whether the factory reset's eMMC SANITIZE is NeurOne's approved Purge
 
-**Status:** DRAFT, not sent. Addressee: the principal; regulatory review for Q2, not yet named. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-30 by the principal for Q1: option A, with the four conditions as written; the removal-type check (condition 2) is built. Q2 is with regulatory review (not yet named) and unanswered. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 **From:** NeurOne Firmware Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) (f) in `docs/status/pending-decisions.md`)
 **To:** the principal; regulatory review for Q2
 **Response needed:** a choice on Q1 and Q2 (§5), the conditions you attach, and your name, role and date.
 
-**Nothing here is decided.** Until you answer, `NP-FW-EMMC-002` §B.3 calls R-7a "meant as a Purge", and no
-document may call the factory reset a Purge.
+**Q1 is decided (2026-11-30): option A.** It is recorded in `NP-FW-EMMC-002` §B.3 and in the decisions log.
+Conditions 1 and 3 are owed. Q2 is not decided.
 
 ## 1. Why this brief exists
 

@@ -42,6 +42,8 @@ GRANTS = {
     "np_erase": {"GRANT ALTER DELETE ON posthog.sharded_events", "GRANT SELECT(distinct_id) ON posthog.sharded_events"},
     "np_retention": {"GRANT SELECT(database, name, create_table_query) ON system.tables",
                      "GRANT ALTER MODIFY TTL ON posthog.sharded_events"},
+    "np_readlog": {"GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, "
+                   "initial_address, query, type) ON system.query_log"},
 }
 # The routing the principal decided on 2026-11-24 (§7.7).
 IMMEDIATE = {"A1", "A2", "A4", "A8", "A9", "A11"}
@@ -201,6 +203,17 @@ class ReadLog(unittest.TestCase):
         self.assertEqual(rules(rl.from_proxy(1, NOW, "analytics.lead", f"/project/2/person/{AN_ID}")), ["A6"])
         self.assertEqual(rules(rl.from_proxy(1, NOW, "analytics.lead", "/api/projects/2/exports/1")), ["A7"])
         self.assertEqual(rules(rl.heartbeat(1, NOW, "fwd")), [])
+
+    # @verifies REQ-SW03-40#d
+    def test_a2_covers_each_of_posthogs_clickhouse_users(self):
+        # PostHog's current layout connects to ClickHouse as several users (OI-ANALYTICS-03); A2 watches every one of them.
+        users = ("default", "app", "api")
+        approved = set(users)
+        for who in users:
+            outside = rl.from_query_log(1, ch_row("SELECT 1", user=who, address="10.0.0.9"), ["10.0.0.2"])
+            inside = rl.from_query_log(1, ch_row("SELECT 1", user=who, address="10.0.0.2"), ["10.0.0.2"])
+            self.assertEqual([a["rule"] for a in rl.entry_alerts(outside, approved, users)], ["A2"], who)
+            self.assertEqual(rl.entry_alerts(inside, approved, users), [], who)
 
     # @verifies REQ-SW03-40#d
     def test_a_silent_or_gapped_log_raises_a8(self):
