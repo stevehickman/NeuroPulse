@@ -87,7 +87,7 @@ export function applyOpen(text: string, hunks: Hunk[], where: string): string {
   return lines.join("\n");
 }
 
-/** `{date}` in a LOG entry becomes the date the fragment is assigned (its `date:` line, else the merge date). */
+/** `{date}` in a LOG or CLAUDE.md entry, or an OPEN hunk's `text:` lines, becomes the date the fragment is assigned (its `date:` line, else the merge date). */
 export const DATE_TOKEN = "{date}";
 
 export type Mode = "hand" | "assign-at-merge";

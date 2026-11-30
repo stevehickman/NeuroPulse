@@ -116,7 +116,9 @@ text: - [ ] **`OI-PRIV-42`** …
   merge, the second's hunk then fails in `assign-revisions` on `main`, which emails the owner, and it is fixed by hand.
 - A revision token in a hunk's `text:` lines (`Rev {NP-FW-EMMC-002 to}`) is resolved at merge, after the hunk's
   `was:` / `after:` / `before:` lines are matched, so the page gets the number and the hash still matches. Before
-  2026-11-26 OPEN text was applied as written, and one token reached the page literally (`OI-PRIV-27`).
+  2026-11-26 OPEN text was applied as written, and one token reached the page literally (`OI-PRIV-27`). `{date}` in a
+  hunk's `text:` lines becomes the date assigned, as in a LOG entry; before 2026-11-30 it was left as written and
+  reached the page literally (`OI-PRIV-43`).
 - A fragment may hold only `## OPEN` sections. The page is not a controlled document, so they bump nothing.
 
 When the PR merges, the `assign-revisions` workflow, on `main`, takes each fragment oldest first and sets each named
