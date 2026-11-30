@@ -595,6 +595,86 @@ static void test_the_module_usage_table_is_one_replicated_record_and_only_it_is_
 
 /* ── 6. OI-LFS-08 — ukmd.rec on two entries ───────────────────────────────── */
 
+/* Read a raw copy whole; returns its length, or -1. */
+static long raw_read_all(const char *path, uint8_t *buf, size_t cap)
+{
+    lfs_file_t f;
+    if (raw_open(&f, path, LFS_O_RDONLY) != 0) {
+        return -1;
+    }
+    lfs_ssize_t got = lfs_file_read(&g_lfs, &f, buf, (lfs_size_t)cap);
+    (void)lfs_file_close(&g_lfs, &f);
+    return (long)got;
+}
+
+/* The store holds one envelope buffer, not one per copy (2026-11-30):
+ * when copy A is the good one, the repair of B rebuilds A's envelope from the
+ * payload and generation instead of writing a kept copy of it.  The repaired
+ * twin must be A's bytes exactly, and a read that fails must leave the
+ * caller's buffer as it was. */
+/* @verifies REQ-FWHUB-51 */
+static void test_replica_repair_is_byte_exact(void)
+{
+    uint8_t w[UKMD_BYTES];
+    uint8_t r[UKMD_BYTES];
+    uint8_t a[12U + UKMD_BYTES + 4U];
+    uint8_t b[12U + UKMD_BYTES + 4U];
+    lfs_file_t f;
+
+    fresh();
+    ukmd_build(w, 0x5AU);
+    ASSERT(np_cfg_store_replicated_write(NP_CFG_FILE_UKMD, w, UKMD_BYTES) == NP_HUB_OK, "write");
+    ASSERT(np_cfg_store_replicated_write(NP_CFG_FILE_UKMD, w, UKMD_BYTES) == NP_HUB_OK,
+           "second write (generation 2)");
+    np_cfg_store_unmount();
+
+    /* Copy B damaged: A is the good copy, and B is rebuilt from A. */
+    memset(&g_lfs, 0, sizeof(g_lfs));
+    ASSERT(lfs_mount(&g_lfs, &g_cfg) == 0, "raw mount");
+    uint8_t junk[8];
+    memset(junk, 0xEE, sizeof(junk));
+    ASSERT(raw_open(&f, "rb/ukmd.rec", LFS_O_WRONLY) == 0, "raw open B");
+    ASSERT(lfs_file_seek(&g_lfs, &f, 20, LFS_SEEK_SET) == 20, "seek");
+    ASSERT(lfs_file_write(&g_lfs, &f, junk, sizeof(junk)) == (lfs_ssize_t)sizeof(junk), "raw write");
+    ASSERT(lfs_file_close(&g_lfs, &f) == 0, "raw close");
+    (void)lfs_unmount(&g_lfs);
+
+    reboot();
+    ASSERT(np_cfg_store_mount() == NP_HUB_OK, "mount");
+    memset(r, 0, sizeof(r));
+    ASSERT(np_cfg_store_replicated_read(NP_CFG_FILE_UKMD, r, UKMD_BYTES) == NP_HUB_OK &&
+           memcmp(r, w, UKMD_BYTES) == 0, "copy A was served over a damaged B");
+    np_cfg_store_unmount();
+
+    memset(&g_lfs, 0, sizeof(g_lfs));
+    ASSERT(lfs_mount(&g_lfs, &g_cfg) == 0, "raw mount");
+    ASSERT(raw_read_all("ra/ukmd.rec", a, sizeof(a)) == (long)sizeof(a), "raw read A");
+    ASSERT(raw_read_all("rb/ukmd.rec", b, sizeof(b)) == (long)sizeof(b), "raw read B");
+    ASSERT(memcmp(a, b, sizeof(a)) == 0, "the repaired copy B is not copy A's bytes exactly");
+    ASSERT(a[4] == 2U, "the repair changed the generation");
+
+    /* Both copies damaged: the read fails, and the caller's buffer is untouched. */
+    for (unsigned c = 0U; c < 2U; c++) {
+        ASSERT(raw_open(&f, c == 0U ? "ra/ukmd.rec" : "rb/ukmd.rec", LFS_O_WRONLY) == 0,
+               "raw open for damage");
+        ASSERT(lfs_file_seek(&g_lfs, &f, 20, LFS_SEEK_SET) == 20, "seek");
+        ASSERT(lfs_file_write(&g_lfs, &f, junk, sizeof(junk)) == (lfs_ssize_t)sizeof(junk),
+               "raw write");
+        ASSERT(lfs_file_close(&g_lfs, &f) == 0, "raw close");
+    }
+    (void)lfs_unmount(&g_lfs);
+    reboot();
+    ASSERT(np_cfg_store_mount() == NP_HUB_OK, "mount");
+    memset(r, 0xA5, sizeof(r));
+    ASSERT(np_cfg_store_replicated_read(NP_CFG_FILE_UKMD, r, UKMD_BYTES) == NP_HUB_ERR_STORE_INTEGRITY,
+           "two damaged copies were not an integrity failure");
+    bool untouched = true;
+    for (size_t i = 0U; i < sizeof(r); i++) {
+        untouched = untouched && (r[i] == 0xA5U);
+    }
+    ASSERT(untouched, "a failed read wrote the caller's buffer");
+}
+
 /* @verifies REQ-FWHUB-51 */
 static void test_replicated_record_survives_one_lost_entry(void)
 {
@@ -1440,6 +1520,7 @@ int main(void)
     test_churn_is_bounded();
     test_the_module_usage_table_is_one_replicated_record_and_only_it_is_large();
     test_replicated_record_survives_one_lost_entry();
+    test_replica_repair_is_byte_exact();
     test_store_orderings_survive_power_loss();
     test_session_count_is_persisted();
     test_reset_marker_is_durable();

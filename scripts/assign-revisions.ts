@@ -39,9 +39,9 @@
  *     ## LOG
  *     text: **{date} — `OI-X-01` CLOSED: what was decided (who; where).** …
  *
- * `{date}` in a LOG entry becomes the date assigned. `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned. They work in a
+ * `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned, and `{date}` the date assigned. They work in a
  * history text, a LOG or CLAUDE.md entry, an OPEN hunk's `text:` lines (resolved after the hunk's anchor is matched,
- * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} (date)**" callout).
+ * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} ({date})**" callout).
  *
  * Usage:
  *     bun scripts/assign-revisions.ts --mode      print the policy mode (hand | assign-at-merge)
@@ -211,9 +211,9 @@ export function assignNext(root: string, validate = true): Assigned {
   }
   for (const s of frag.sections) {
     const serial = serialFor(s.target), file = fileOf.get(serial) as string, r = revs.get(s.target) as { from: number; to: number };
-    texts.set(file, resolveTokens(setRevision(get(file), r.to, date), revs));
+    texts.set(file, resolveTokens(setRevision(get(file), r.to, date).split(DATE_TOKEN).join(date), revs));
     const hf = historyFile(root, serial, file);
-    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text, revs)} |`, r.to, hf, hf === file));
+    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text.split(DATE_TOKEN).join(date), revs)} |`, r.to, hf, hf === file));
   }
   for (const s of frag.sections) {
     const r = revs.get(s.target) as { from: number; to: number };
@@ -226,8 +226,9 @@ export function assignNext(root: string, validate = true): Assigned {
     texts.set(DHF_FILE, setClaudeRow(get(DHF_FILE), r.to, date));
   }
   // A hunk is found by the hash of the page lines it names, which hold no token; only its `text:` lines are resolved,
-  // after matching, so the anchor still matches and the page takes the numbers, not the token.
-  if (frag.open.length > 0) texts.set(OPEN_FILE, applyOpen(get(OPEN_FILE), frag.open.map((h) => ({ ...h, lines: h.lines.map((l) => resolveTokens(l, revs)) })), path));
+  // after matching, so the anchor still matches and the page takes the numbers and the date, not the token. `{date}`
+  // used to be left as written here, and reached the page literally (OI-PRIV-43, PR #1102).
+  if (frag.open.length > 0) texts.set(OPEN_FILE, applyOpen(get(OPEN_FILE), frag.open.map((h) => ({ ...h, lines: h.lines.map((l) => resolveTokens(l.split(DATE_TOKEN).join(date), revs)) })), path));
   if (frag.log.length > 0) {
     if (!existsSync(join(root, DECISIONS_FILE))) throw new Error(`${path}: has a LOG section but ${DECISIONS_FILE} does not exist`);
     texts.set(DECISIONS_FILE, appendLog(get(DECISIONS_FILE), frag.log.map((e) => resolveTokens(e.split(DATE_TOKEN).join(date), revs))));
@@ -450,7 +451,7 @@ function selfTest(): void {
     w("docs/np_dhf_001.md", idx(2, 2, 1));
     w("docs/reference/np-dhf-001-revision-history.md", hist([row(1, "a"), row(2, "b")]));
     w("docs/np_sw_001.md", doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")]));
-    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} (2026-11-02) — the callout.**"));
+    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} ({date}) — the callout.**"));
     w("docs/reference/np-fw-hub-001-revision-history.md", hist([row(1, "a")]));
     return r;
   };
@@ -465,7 +466,7 @@ function selfTest(): void {
   const r = mk();
   try {
     commit(r, "base");
-    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub\n");
+    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub, {date}\n");
     frag(r, "b-second.md", "date: 2026-11-03\n## DHF\nauthor: Eng B\ntext: **{NP-SW-001 from → to}: second.**\n## NP-SW-001\nauthor: Eng B\ntext: **second**\n");
     commit(r, "fragments");
     const one = assignNext(r, false);
@@ -477,8 +478,8 @@ function selfTest(): void {
     check(/^\*\*Revision:\*\* 3$/m.test(sw) && /^\*\*Date:\*\* 2026-11-02  $/m.test(sw), "a document's Revision and Date are set, and the trailing spaces of the Date line are kept");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*NP-SW-001 2 → 3|\| 3 \| 2026-11-02 \| Eng A \| \*\*2 → 3, 1 → 2: first/.test(dh), "the DHF history row is appended with the tokens resolved");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*first\*\* \(now Rev 3\) \|/.test(sw), "the document's own inline history takes the row, and a token in it resolves");
-    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub \|/.test(fh), "a document with a linked history file gets the row there");
-    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token in a bumped document's own text resolves");
+    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub, 2026-11-02 \|/.test(fh), "a document with a linked history file gets the row there, and {date} in its text becomes the date assigned");
+    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token and {date} in a bumped document's own text resolve");
     check(!existsSync(join(r, PENDING_DIR, "a-first.md")) && existsSync(join(r, PENDING_DIR, "b-second.md")), "the assigned fragment is deleted and the next stays");
     const two = assignNext(r, false);
     dhf = read(r, DHF_FILE); sw = read(r, "docs/np_sw_001.md");
@@ -687,16 +688,16 @@ function selfTest(): void {
     // applied to the page as written (OI-PRIV-27 read "Rev {NP-FW-EMMC-002 to} callout" after PR #1078 merged).
     git(op, "checkout", "-q", "-b", "claude/token");
     frag(op, "claude-token.md", "date: 2026-11-04\n## DHF\nauthor: A\ntext: **{NP-SW-001 from → to}: t.**\n## NP-SW-001\nauthor: A\ntext: **t**\n");
-    const tokened = edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed by the NP-SW-001 Rev {NP-SW-001 to} callout");
+    const tokened = edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed {date} by the NP-SW-001 Rev {NP-SW-001 to} callout");
     writeFileSync(join(op, OPEN_FILE), tokened);
     convertOpen(op, "main");
-    check(/\ntext: - \[x\] \*\*`OI-A-01`\*\* one, closed by the NP-SW-001 Rev \{NP-SW-001 to\} callout\n/.test(read(op, `${PENDING_DIR}/claude-token.md`)),
-      "--convert-open keeps a token in an OPEN hunk's text as written");
+    check(/\ntext: - \[x\] \*\*`OI-A-01`\*\* one, closed \{date\} by the NP-SW-001 Rev \{NP-SW-001 to\} callout\n/.test(read(op, `${PENDING_DIR}/claude-token.md`)),
+      "--convert-open keeps a token and {date} in an OPEN hunk's text as written");
     commit(op, "token fragment");
     const tr = assignNext(op, false), tp = read(op, OPEN_FILE);
-    check(tr.status === "done" && tr.revisions["NP-SW-001"] === "2 → 3" && tp === edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed by the NP-SW-001 Rev 3 callout"),
-      "at merge a token in an OPEN hunk's text resolves to the number assigned (the hunk's anchor still matches)");
-    check(!tp.includes("{NP-SW-001"), "and no literal token reaches pending-decisions.md");
+    check(tr.status === "done" && tr.revisions["NP-SW-001"] === "2 → 3" && tp === edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed 2026-11-04 by the NP-SW-001 Rev 3 callout"),
+      "at merge a token in an OPEN hunk's text resolves to the number assigned, and {date} to the date assigned (the hunk's anchor still matches)");
+    check(!tp.includes("{NP-SW-001") && !tp.includes("{date}"), "and no literal token reaches pending-decisions.md");
   } finally { rmSync(op, { recursive: true, force: true }); }
 
   // The parser refuses what would write a bad row.
