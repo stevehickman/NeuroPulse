@@ -21,10 +21,10 @@
  * np_protocol_verify_and_parse(); this layer only reassembles bytes.
  *
  * Producer side (BLE write handler / CDC RX) calls np_transport_feed(); the
- * single consumer (task_protocol_rx, via np_hal_proto_queue_receive) blocks
- * until one whole blob is ready.  A single-slot mailbox holds one completed
- * blob: the producer is refused (NP_HUB_ERR_SESSION_ACTIVE) until the consumer
- * takes it, which naturally backpressures a client that pipelines protocols.
+ * single consumer (task_protocol_rx, via np_transport_take) blocks until one
+ * whole blob is ready.  A single-slot mailbox holds one completed blob: the
+ * producer is refused (NP_HUB_ERR_SESSION_ACTIVE) until the consumer releases
+ * it, which naturally backpressures a client that pipelines protocols.
  */
 
 #ifndef NP_TRANSPORT_H
@@ -67,7 +67,34 @@ np_hub_status_t np_transport_feed(const uint8_t *data, size_t len);
 void np_transport_reset(void);
 
 /*
- * np_hal_proto_queue_receive — consumer entry point (OI-HUB-MAIN-01).  Blocks
+ * np_transport_take / np_transport_release — the consumer's lease on the
+ * mailbox (OI-HUB-MAIN-01).  task_protocol_rx uses these: it hashes, verifies
+ * and loads the blob where it lies, so the hub holds one copy of a protocol,
+ * not two (NP-FW-HUB-001 §2.3).
+ *
+ * np_transport_take blocks up to `timeout_ms` for one complete blob and lends
+ * it: *blob_out points at the mailbox's own buffer and *len_out is its length.
+ * The mailbox stays OCCUPIED for the whole lease — np_transport_feed() refuses
+ * new bytes with NP_HUB_ERR_SESSION_ACTIVE exactly as it does while the blob
+ * waits for pickup — so the single-slot rule holds by construction and nothing
+ * writes the lent bytes.  The pointer is valid only until release.
+ *
+ *   NP_HUB_OK               a blob is lent
+ *   NP_HUB_ERR_TIMEOUT      no blob within timeout_ms (or one is already lent)
+ *   NP_HUB_ERR_INVALID_ARG  blob_out/len_out NULL
+ *
+ * np_transport_release ends the lease: the blob is zeroed (REQ-FWHUB-84 (a))
+ * and the mailbox freed for the next one.  Every successful take must be
+ * followed by exactly one release, whatever became of the blob.
+ */
+np_hub_status_t np_transport_take(uint32_t        timeout_ms,
+                                  const uint8_t **blob_out,
+                                  size_t         *len_out);
+void np_transport_release(void);
+
+/*
+ * np_hal_proto_queue_receive — consumer entry point that copies (a take, a
+ * copy into the caller's buffer, and a release).  Blocks
  * up to `timeout_ms` for one complete blob, copies it into `buf`, and writes the
  * byte count to *recv_len_out.  Consuming the blob frees the mailbox for the
  * next one.

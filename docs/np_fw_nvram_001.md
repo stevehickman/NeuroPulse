@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-NVRAM-001
-**Revision:** 32
+**Revision:** 33
 **Date:** 2026-11-30
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 **Effective Date:** —
@@ -652,8 +652,8 @@ under `file_max` (65,536 B), and the two copies are 24,608 B.
 | 4. Two watermarks | **Dropped** | Nothing is acknowledged or retired (§6) |
 | `len` and `ver` per row (D-25) | **Kept, in the header:** one version and one row length for every row of the record | Every row of a record is written by one firmware at one length. The reader steps by the header's row length, as the journal's reader stepped by each row's `len` |
 
-**Cost.** Static RAM in the store grows from 3 × 8,208 to 3 × 12,304 B (its two read buffers and its write envelope),
-and `np_module_usage.c` holds the 12,288-byte image. Writes: 24,608 B per session end, which is 1/1,024 of the
+**Cost.** Static RAM in the store grew from 3 × 8,208 to 3 × 12,304 B (its two read buffers and its write envelope;
+one 12,304 B buffer since Rev 33, which reads each copy in turn and builds the write in place), and `np_module_usage.c` holds the 12,288-byte image. Writes: 24,608 B per session end, which is 1/1,024 of the
 25.2 MB per session §3.5 found would wear Config out in 4.6 years, so about a thousand times that life at the same rate.
 
 > **Rev 25: the row above is replaced before any helmet wrote it (§3.3.1.7, `OI-NVRAM-23`).** Map 3
@@ -712,7 +712,7 @@ header: version (1) | row length (1) | row count (2)                  ── 4 B
   for them.
 - **The tiles' record length is kept at 12,288 B, and that stays a choice (UC-213).** 128 × 83 + 4 = 10,628 B leaves
   ⌊(12,288 − 4) / 128⌋ = 95 B a row, 12 B of room. The header bound applied here would be 4 + 128 × 255 = 32,644 B. That
-  would grow the store's three static buffers (two reads and a write envelope, 3 × 12,304 B today) to about 3 × 32,660 B
+  would grow the store's one static envelope buffer (12,304 B today; three until Rev 33) to about 32,660 B
   for room no field yet needs. Per-module temperature bands would take 4 B each (`OI-NVRAM-24`), so 12 B is three bands.
 
 **Why not one record (the options `OI-NVRAM-23` named).**
@@ -2586,3 +2586,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 30 | 2026-11-30 | NeurOne Firmware Engineering | **§8.5.1, §8.1, §13 OI-NVRAM-24 (d), (e), (f): humidity is specified as relative humidity at the inlet, derived because every documented humidity limit is stated in it (NP-ENV-001 §2.1, §2.2, §5), in ten 10 % bands, a condensing band and a no-reading count, as its own 52 B record, not built until the part is (the width is UC-233); the 132 B temperature record is built (np_work_env.c, NP_CFG_FILE_WORK_ENV) against a sensor interface with no driver, with per-second sampling, hourly and session-end writes and the §7.2 rule applied to it; where counts made before the demonstration are kept is not decided by the documents, so a compile-time gate keeps them in RAM and nothing reaches Config, and the options are briefed to Firmware and the Privacy Lead.** |
 | 31 | 2026-11-30 | NeurOne Software Engineering | **§13 OI-NVRAM-29: progress recorded. The computation is built in the shared core (Map2DoseTotals, NP-SW-001 REQ-SW03-43); the session-file reader (no declared wire format), the helmet-to-app path, per-person files, keeping the totals and the screen are specified as not built.** |
 | 32 | 2026-11-30 | NeurOne Firmware Engineering | **§13 OI-NVRAM-26: the hub's signal that a window has ended is built (`NP-FW-HUB-001` `REQ-FWHUB-99`, `CHAR_WINDOW`), and the apps call `CharacterisationEnrolmentGate.endWindow` on it. Not closed: no enrolment screen, no write of the enrolment record to the helmet, no caller of the session-gap processing and no Config read seam, so prompt 1 cannot yet fire in the field.** |
+| 33 | 2026-11-30 | NeurOne Firmware Engineering | **§3.3.1.6, §3.3.1.7: the Config store's static RAM is one 12,304 B envelope buffer (each replica read in turn, the write built in place), not two read buffers and a write envelope; the figures that stated three are corrected.** |
