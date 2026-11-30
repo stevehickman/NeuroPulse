@@ -3,8 +3,9 @@
   NP-ANALYTICS-001 §7.6
   Path: /etc/clickhouse-server/config.d/np-privacy.xml
 
-  Merged over PostHog's config.xml and its config.d files at startup (see the system-log block below for the order). It bounds
-  ClickHouse's own server log and system logs, and minimizes the query and operational data kept on disk.
+  Merged over PostHog's config.xml and its config.d files at startup (see the system-log block below for the order). It sends
+  ClickHouse's own server log to the console (and so to the host's journald, where its age is bounded), bounds its system
+  logs, and minimizes the query and operational data kept on disk.
 
   The 30-day retention of the analytics event tables is not here: apply_event_retention.py sets it as a TTL on the events table
   (NP-ANALYTICS-001 §7.1).
@@ -12,24 +13,26 @@
 <clickhouse>
 
   <!--
-    Server file log (OI-PRIV-46 (2); NP-ANALYTICS-001 §7.6). The stock config.xml of the image sets
-    <level>trace</level>, <size>1000M</size> and <count>10</count> for both clickhouse-server.log and
-    clickhouse-server.err.log on the persistent clickhouse_log volume (checked for v23.12.1.1368-stable:
-    programs/server/config.xml; the image's docker_related_config.xml sets no logger). At trace and
-    debug the log records every query's text, which includes an erase mutation's distinct_id.
-    This override, merged over the stock file, keeps warnings and errors only, in at most three archived
-    files of 10 MB per log plus the current one (archives are compressed by default). The figures have no
-    derivation (UC-223). errorlog_level is set too: its default, notice, would otherwise raise the server's
-    level above warning. ClickHouse's logger has no age option (src/Loggers/Loggers.cpp sets no purgeAge),
-    so this bounds size, not age. A failed query is logged at error level with its text, so a failed erase
-    batch can still leave its IDs here: a residue named in §7.6.
+    Server log (OI-PRIV-46; NP-ANALYTICS-001 §7.6). PostHog's config.xml at the pinned commit (reference/docker/clickhouse/
+    config.xml) writes clickhouse-server.log and clickhouse-server.err.log as files inside the container, at warning, three
+    files of 100M each; the stock image's own config.xml logs at trace, which records every query's text, an erase
+    mutation's distinct_id included. ClickHouse's file logger has no age option (src/Loggers/Loggers.cpp sets no purgeAge),
+    so a file log can keep a line past the 30 days of NP-APP-TELEMETRY-001 §5 on a quiet stack.
+    So there is no file log: both files are removed, and the server logs to its console only, which is the container's
+    output. That goes to the host's journald with every other service's (docker-compose.neurone.yml, x-logging), and the
+    host's journald drop-in deletes it within 30 days (host/journald-np-analytics.conf, NP-MAN-OPS-001 §4). The level
+    stays warning: a failed query is still logged at error with its text, so a failed erase batch's IDs can reach the
+    journal, where the same 30 days bound them. errorlog_level is set because its default, notice, would raise the
+    server's level; console_log_level is set so the console cannot be louder than the level.
     ci/test_posthog_infra.py P13 fails without this block.
   -->
   <logger>
     <level>warning</level>
     <errorlog_level>warning</errorlog_level>
-    <size>10M</size>
-    <count>3</count>
+    <console_log_level>warning</console_log_level>
+    <console>1</console>
+    <log remove="1"/>
+    <errorlog remove="1"/>
   </logger>
 
   <!--
