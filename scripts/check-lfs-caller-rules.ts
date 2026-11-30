@@ -185,6 +185,11 @@ const REPLICATED_API_USES: Record<string, Record<string, ReplicatedUse>> = {
     np_mu_note_throttle: { kind: "write", why: "counts a throttle" },
     np_mu_key_uid: { kind: "write", why: "pure: builds a row key from the caller's UID; reads no record" },
     np_mu_key_port: { kind: "write", why: "pure: builds a row key from the caller's slot and type; reads no record" },
+    // Working environment (NP_CFG_FILE_WORK_ENV), REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24).
+    np_wenv_request_commit: {
+      kind: "write",
+      why: "sets a flag the heartbeat's next poll takes to write the band totals; returns nothing and reads no record",
+    },
     // Consumables (NP_CFG_FILE_CONSUMABLES), OI-ACC-08.
     np_cons_on_session_end: { kind: "write", why: "counts the session against each consumable; returns nothing" },
     // Pause limit (NP_CFG_FILE_PAUSE_LIMIT), SWR-SS-05.

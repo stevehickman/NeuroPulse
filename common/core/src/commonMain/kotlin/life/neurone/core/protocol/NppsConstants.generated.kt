@@ -147,10 +147,12 @@ object NPHardwareLimits {
     // 61 Hz but continuous light
     const val VISUAL_HIGH_RISK_MIN_HZ: Double = 1.0
     // photoparoxysmal risk zone, upper edge (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced,
-    // UC-121). The European photic-stimulation method tests photosensitivity up to 60 Hz, and about 49 %
-    // of photosensitive patients respond at 50 Hz and 15 % at 60 Hz, so 40 Hz gamma driving is inside the
-    // range (OI-FWHUB-37; Kasteleijn-Nolst Trenite et al., Epilepsia 2012;53:16-24; Fisher et al.,
-    // Epilepsia 2005;46:1426-41; checked by OI-FWHUB-38)
+    // UC-121). The European photic-stimulation method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst
+    // Trenite et al., Epilepsia 2012;53:16-24), and the Epilepsy Foundation gives provocative flash
+    // frequencies as 3 to 60 per second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68),
+    // so 40 Hz gamma driving is inside the range (OI-FWHUB-37). Both read in full 2026-11-29 (OI-FWHUB-38
+    // part 1); the 49 % at 50 Hz and 15 % at 60 Hz once cited from Fisher et al. 2005 were not confirmed
+    // and are withdrawn. Whether the edge should be 65 Hz is OI-FWHUB-40
     const val VISUAL_HIGH_RISK_MAX_HZ: Double = 60.0
     // Clinical tACS (T2 only)
     const val CLINICAL_TACS_MAX_MILLIAMPS: Double = 4.0
@@ -281,6 +283,15 @@ object GattIds {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: Int = 0x001D
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: Int = 0x0023
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: Int = 0x0019
@@ -383,6 +394,15 @@ object GattUuidStrings {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: String = "4E455550-001D-1000-8000-00805F9B34FB"
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: String = "4E455550-0023-1000-8000-00805F9B34FB"
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: String = "4E455550-0019-1000-8000-00805F9B34FB"
@@ -439,6 +459,15 @@ object GattSizes {
     const val DEVICE_TIER_T1: Int = 1
     // DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
     const val DEVICE_TIER_T2: Int = 2
+    // CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED.
+    const val CHAR_WINDOW_LEN: Int = 3
+    // CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The
+    // app changes nothing.
+    const val CHAR_WINDOW_NOT_ENDED: Int = 0
+    // CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the
+    // programme is built out).
+    const val CHAR_WINDOW_ENDED: Int = 1
     // SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B
     // remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
     // B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian).

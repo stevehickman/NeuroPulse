@@ -115,6 +115,17 @@
  */
 #define NP_GATT_DEVICE_TIER_ID 0x001Du
 /*
+ * READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+ * (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+ * little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+ * CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+ * programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+ * withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+ * ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+ * (REQ-SHDR-12 (a)). Nothing in the field writes it.
+ */
+#define NP_GATT_CHAR_WINDOW_ID 0x0023u
+/*
  * READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
  * (SWR-SS-07).
  */
@@ -185,6 +196,21 @@
  * DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
  */
 #define NP_GATT_DEVICE_TIER_T2 2U
+/*
+ * CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or
+ * CHAR_WINDOW_ENDED.
+ */
+#define NP_GATT_CHAR_WINDOW_LEN 3U
+/*
+ * CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The
+ * app changes nothing.
+ */
+#define NP_GATT_CHAR_WINDOW_NOT_ENDED 0U
+/*
+ * CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the
+ * programme is built out).
+ */
+#define NP_GATT_CHAR_WINDOW_ENDED 1U
 /*
  * SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B
  * remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
@@ -312,10 +338,12 @@
 /*
  * VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json: photoparoxysmal risk zone, upper edge
  * (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced, UC-121). The European photic-stimulation
- * method tests photosensitivity up to 60 Hz, and about 49 % of photosensitive patients respond at 50
- * Hz and 15 % at 60 Hz, so 40 Hz gamma driving is inside the range (OI-FWHUB-37; Kasteleijn-Nolst
- * Trenite et al., Epilepsia 2012;53:16-24; Fisher et al., Epilepsia 2005;46:1426-41; checked by
- * OI-FWHUB-38)
+ * method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst Trenite et al., Epilepsia
+ * 2012;53:16-24), and the Epilepsy Foundation gives provocative flash frequencies as 3 to 60 per
+ * second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68), so 40 Hz gamma driving is
+ * inside the range (OI-FWHUB-37). Both read in full 2026-11-29 (OI-FWHUB-38 part 1); the 49 % at 50 Hz
+ * and 15 % at 60 Hz once cited from Fisher et al. 2005 were not confirmed and are withdrawn. Whether
+ * the edge should be 65 Hz is OI-FWHUB-40
  */
 #define NP_VISUAL_PPX_RISK_MAX_HZ 60U
 
