@@ -66,6 +66,7 @@
 #include "np_lfs_powerbd.h"
 #include "np_lfs_sweep.h"
 #include "np_module_map.h"
+#include "np_pairing_table.h"
 #include "np_session_count.h"
 #include "np_hub_test_fixtures.h"
 
@@ -1269,6 +1270,59 @@ static int v_npmp(const char *what, long cut, np_powerbd_tear_t tear)
     return 0;
 }
 
+/* ── REQ-FWHUB-96 (c) — a factory reset leaves the pairing table empty ─────────
+ * The table is a Config record (NP_CFG_FILE_PAIRING), so the reset needs no step
+ * of its own: R-7 zeroes the partition and R-10 formats it and writes only the
+ * salt, the token and the defaults (NP-FW-EMMC-002 §B.3).  Shown here on the real
+ * store and medium, with the admin's signing key, which is what a reset must stop
+ * trusting: the next owner pairs as admin with the label's code. */
+
+static const uint8_t PAIR_APP[NP_PAIRING_KEY_LEN] = { 0xA1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                                                      16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
+static const uint8_t PAIR_SIG[NP_PAIRING_KEY_LEN] = { 0x5E, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                                                      16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
+
+/* @verifies REQ-FWHUB-96#c */
+static void test_a_factory_reset_leaves_no_pairing(void)
+{
+    fresh();
+    np_pairing_init();
+    ASSERT(np_pairing_load() == NP_PAIRING_OK && np_pairing_trusted(), "a formatted Config holds an empty, trusted table");
+    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG) == NP_PAIRING_OK, "the owner pairs as admin");
+    ASSERT(raw_exists("ra/pairing.rec") && raw_exists("rb/pairing.rec"), "the table is one replicated record, on two entries");
+    np_cfg_store_unmount();
+
+    reboot();
+    ASSERT(np_cfg_store_mount() == NP_HUB_OK, "mount");
+    np_pairing_init();
+    ASSERT(np_pairing_load() == NP_PAIRING_OK && np_pairing_is_admin_signing_key(PAIR_SIG),
+           "the admin's signing key survives a reboot through the real store");
+    np_cfg_store_unmount();
+
+    /* R-7: the Config partition zeroed.  No filesystem: the store, unmounted, reports every record
+     * absent, so the table loads empty.  The old admin key matches nothing, and nothing can be added. */
+    memset(g_media, 0x00, sizeof(g_media));
+    reboot();
+    ASSERT(np_cfg_store_mount() == NP_HUB_ERR_STORE_INTEGRITY, "a zeroed Config holds no filesystem");
+    np_pairing_init();
+    (void)np_pairing_load();
+    ASSERT(!np_pairing_is_admin_signing_key(PAIR_SIG), "between R-7 and R-10 the old admin key matches nothing");
+    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG) == NP_PAIRING_ERR_STORE
+           && !np_pairing_trusted(), "and no pairing is kept: an unmounted store refuses the write");
+
+    /* R-10: Config formatted and its defaults written; the pairing record is not among them. */
+    reboot();
+    ASSERT(np_cfg_store_format() == NP_HUB_OK && np_cfg_store_mount() == NP_HUB_OK, "R-10 formats Config");
+    np_pairing_init();
+    ASSERT(np_pairing_load() == NP_PAIRING_OK && np_pairing_trusted(), "after the reset the table is trusted");
+    np_pairing_entry_t a;
+    size_t n = 99U;
+    ASSERT(np_pairing_list(&a, 1U, &n) == NP_PAIRING_OK && n == 0U, "and empty");
+    ASSERT(np_pairing_get_admin(&a) == NP_PAIRING_ERR_NOT_FOUND && !np_pairing_is_admin_signing_key(PAIR_SIG),
+           "no admin: the old owner's key signs no reset");
+    np_cfg_store_unmount();
+}
+
 /* @verifies REQ-LFS-02 */
 static void test_module_map_blob_through_the_store(void)
 {
@@ -1389,6 +1443,7 @@ int main(void)
     test_store_orderings_survive_power_loss();
     test_session_count_is_persisted();
     test_reset_marker_is_durable();
+    test_a_factory_reset_leaves_no_pairing();
     test_module_map_blob_through_the_store();
 
     np_sweep_release();

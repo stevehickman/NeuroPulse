@@ -70,6 +70,7 @@
 #include "np_gatt_server.h"     /* OI-WA-03: BLE GATT service */
 #include "np_consumables.h"     /* OI-ACC-08: CONSUMABLE_STATUS producer */
 #include "np_pause_limit.h"     /* SWR-SS-05: the owner's pause time limit */
+#include "np_pairing_table.h"   /* REQ-FWHUB-94: the secure channel's pairing table (OI-SIMFW-71) */
 #include "np_status_led.h"      /* REQ-FWHUB-85/-85: the indicators and stealth mode (OI-PRIV-37) */
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
@@ -623,6 +624,10 @@ void np_hub_control_app_main(void)
     np_pause_limit_init();
     np_ppx_config_init();      /* REQ-FWHUB-71: after the Config store is bound, before the GATT service can be read */
     np_cardiac_sens_init();    /* REQ-FWHUB-74: likewise; it is sent to the safety MCU with the heart-rate report */
+    /* REQ-FWHUB-94: the secure channel's pairing table, after the Config store is bound.  Nothing adds an entry yet (no
+     * pairing is built, NP-FW-HUB-001 §2.6), so it loads empty; an unreadable record leaves it untrusted. */
+    np_pairing_init();
+    (void)np_pairing_load();
 
     /* OI-WA-03 (#381): publish the GATT service.  After np_cvfs_init(), so the
      * first CVNS_FAULT_STATUS read serves the persisted summary rather than an
