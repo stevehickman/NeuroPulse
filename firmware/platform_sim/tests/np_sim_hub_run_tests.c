@@ -120,6 +120,13 @@ static void upload(const char *unsigned_hex, int flip_a_bit)
     if (strlen(unsigned_hex) >= 120U) {
         for (size_t i = 0U; i < 64U; i += 2U) { cmd[11U + 56U + i] = '5'; cmd[11U + 56U + i + 1U] = 'a'; }
     }
+    /* REQ-FWHUB-97 (f): the app reads the one-time upload challenge (UPLOAD_CHALLENGE, 36) on the link right before it signs, and stamps it
+     * into the header's last 16 bytes (107 to 122); the goldens carry none.  The hub's own GATT server answers the read. */
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    const char *rd = strstr(last_with("\"ev\":\"gatt_read\""), "\"hex\":\"");
+    if (rd != NULL && strlen(rd + 7) >= 32U && strlen(unsigned_hex) >= 246U) { memcpy(cmd + 11U + 214U, rd + 7, 32U); }
+    else { printf("FAIL: the hub gave no upload challenge\n"); g_failures++; }
     g_cap_n = 0;
     runl(cmd);
     free(cmd);
