@@ -101,7 +101,9 @@ export function readMode(root: string): Mode {
 }
 
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  // maxBuffer: the default 1 MiB is smaller than docs/status/pending-decisions.md (over 1 MiB since 2026-11-29), and
+  // an overflow throws, which show() reads as "file not in that ref".
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
