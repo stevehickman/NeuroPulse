@@ -596,6 +596,7 @@ if(NP_BUILD_TESTS)
         src/np_cfg_store.c
         src/np_session_count.c        # OI-LFS-12: the persisted session count
         src/np_reset_marker.c         # OI-NVRAM-05: the durable factory-reset marker
+        src/np_pairing_table.c        # REQ-FWHUB-96 (c): the pairing table after a factory reset's R-7 and R-10
         src/np_hexmap_nvram.c         # OI-HEXMAP-01: npmp.bin through the store
         src/np_module_map.c           # OI-HEXMAP-01: persist/restore end to end
         src/np_lfs_instance.c
@@ -723,6 +724,22 @@ if(NP_BUILD_TESTS)
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
     target_link_libraries(np_consumables_tests PRIVATE np_crypto m)
 
+    # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the secure channel's pairing table —
+    # capacity, one admin, re-pairing, who may remove whom, the admin-key lookup, and fail-closed
+    # loading and writing.  The Config store is an in-memory replicated record that can be made
+    # absent, unreadable or refusing (np_cfg_store_tests runs the table through the real store and a
+    # zeroed partition, for the factory reset).
+    add_executable(np_pairing_table_tests
+        tests/np_pairing_table_tests.c
+        src/np_pairing_table.c
+    )
+    target_include_directories(np_pairing_table_tests PRIVATE
+        include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>
+    )
+    target_compile_options(np_pairing_table_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # REQ-FWHUB-93: the per-module running totals (Map 3, NP-FW-NVRAM-001 §8.5) —
     # presence and use with their time, faults per code, mates, dose, throttles,
     # the flags, the upserted record, never over an unreadable one, and the
@@ -806,6 +823,7 @@ set(HUB_SOURCES
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
+    src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)
     src/np_ppx_config.c           # REQ-FWHUB-71: the detector's clinician switches
     src/np_cardiac_sens.c         # REQ-FWHUB-74: the cervical cutoff's sensitivity
