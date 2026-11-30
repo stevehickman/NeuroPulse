@@ -613,6 +613,10 @@ if(NP_BUILD_TESTS)
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-98, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
+    add_test(NAME np_reset_cmd_tests
+        COMMAND np_reset_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
         COMMAND np_zone_notify_tests

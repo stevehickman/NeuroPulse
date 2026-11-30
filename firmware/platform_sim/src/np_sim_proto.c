@@ -16,7 +16,8 @@
  * Commands (stdin, one line each):
  *   proto_sign <hex>   play the SIGNING SERVICE: sign an unsigned blob (zeroed signature slot) with the TEST protocol key; emits proto_signed
  *   proto_feed <hex>   write these bytes of the framed stream to the transport, as one BLE write or one CDC read would
- *   proto_pump         one pass of task_protocol_rx: take a complete blob, if any, hash it, np_runner_load it, report the verdict
+ *   proto_pump         one pass of task_protocol_rx: take a complete blob, if any, hash it, then a factory-reset blob ("NPHR") to its own
+ *                      verifier (np_reset_cmd_handle, REQ-FWHUB-98) and every other blob to np_runner_load; report the verdict
  *   proto_serial <hex> set the TEST device serial the replay guard compares with (32 bytes; 0x5a in every byte by default, UC-137)
  *   proto_boot admit|refuse  the boot decision: whether the device's config partition mounted and sessions are admitted
  *
@@ -34,6 +35,7 @@
 #include "np_safety_spi.h"
 #include "np_session_runner.h"
 #include "np_transport.h"
+#include "np_reset_cmd.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
@@ -160,7 +162,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
         int n = (a != NULL) ? unhex(a, g_buf, sizeof g_buf) : -1;
         if (n < 0) { bad(cmd, "needs bytes as hex"); return true; }
         transport_init_once();
-        np_hub_status_t rc = np_transport_feed(g_buf, (size_t)n);
+        np_hub_status_t rc = np_transport_feed(NP_TRANSPORT_SRC_CDC, g_buf, (size_t)n);   /* not the GATT path: a CDC read (REQ-FWHUB-98 (c)) */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_feed\",\"code\":%d,\"bytes\":%d}", (int)rc, n);
         return true;
     }
@@ -188,7 +190,8 @@ bool np_simh_proto_line(const char *cmd, char *a)
         size_t         len  = 0U;
         transport_init_once();
         np_upload_challenge_t taken;   /* REQ-FWHUB-97 (c): the take consumes the challenge, as task_protocol_rx's does */
-        np_hub_status_t rc = np_transport_take(0U, &blob, &len, &taken);
+        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-98 (c): who delivered it */
+        np_hub_status_t rc = np_transport_take(0U, &blob, &len, &taken, &src);
         if (rc != NP_HUB_OK) {
             np_upload_challenge_wipe(&taken);
             np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":false}", (int)rc);
@@ -198,6 +201,17 @@ bool np_simh_proto_line(const char *cmd, char *a)
          * in its own order (the boot flag, the session lease, verify and parse with the device-serial replay guard, the tier, the hardware
          * version, the layout and its addresses, the photic refusal).  A load that succeeds holds the session lease until a run ends it. */
         np_upload_check_received(blob, len);
+        if (np_reset_cmd_is_reset(blob, len)) {
+            /* REQ-FWHUB-98 (a): the factory-reset blob, routed by its magic as task_protocol_rx routes it.  Its verifier publishes the
+             * verdict; on acceptance np_factory_reset_execute() runs the device's wipe steps over their host models (they trap on the
+             * target's HALs) and does not reboot, so the session lease it holds stays held for the rest of the run. */
+            np_hub_status_t v = np_reset_cmd_handle(blob, len, &taken, src);
+            np_upload_challenge_wipe(&taken);
+            np_transport_release();   /* zeroes the blob and frees the mailbox, as task_protocol_rx does */
+            np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"reset\",\"reset\":%s}",
+                        (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
+            return true;
+        }
         np_runner_init_once();
         np_hub_status_t v = np_runner_load(blob, len, &taken);
         np_session_desc_t desc;

@@ -655,6 +655,81 @@ static void test_no_event_carries_a_key_and_the_record_never_holds_it_plain(void
     check(leaked == 0, "no event carries any four bytes of the key, in hex");
 }
 
+/* The shared Rust core's golden reset blob, by its vector name (common/testdata/reset-blob-golden.json, REQ-FWHUB-101 (c)). */
+static char g_reset_hex[4096];
+static const char *reset_golden(const char *name)
+{
+    static char buf[1 << 16];
+    FILE *f = fopen(NP_SIM_RESET_GOLDEN_JSON, "r");
+    if (f == NULL) { return NULL; }
+    const size_t n = fread(buf, 1U, sizeof buf - 1U, f);
+    fclose(f);
+    buf[n] = '\0';
+    char key[64];
+    (void)snprintf(key, sizeof key, "\"%s\": {", name);
+    const char *at = strstr(buf, key);
+    if (at == NULL || (at = strstr(at, "\"hex\": \"")) == NULL) { return NULL; }
+    at += strlen("\"hex\": \"");
+    const char *end = strchr(at, '"');
+    if (end == NULL || (size_t)(end - at) >= sizeof g_reset_hex) { return NULL; }
+    memcpy(g_reset_hex, at, (size_t)(end - at));
+    g_reset_hex[end - at] = '\0';
+    return g_reset_hex;
+}
+
+/* Write a framed blob to PROTOCOL_UPLOAD (8) over the GATT server, as the owner's app would, in writes of at most 200 bytes. */
+static void gatt_upload(const char *hex)
+{
+    const size_t nbytes = strlen(hex) / 2U;
+    char *stream = malloc(strlen(hex) + 9U);
+    (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+    const size_t total = strlen(stream);
+    for (size_t i = 0U; i < total; i += 400U) {
+        char w[512];
+        const size_t take = (total - i) < 400U ? (total - i) : 400U;
+        (void)snprintf(w, sizeof w, "gatt_write 8 %.*s", (int)take, stream + i);
+        runl(w);
+    }
+    free(stream);
+}
+
+/* @verifies REQ-FWHUB-98#a,c */
+static void test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic(void)
+{
+    hardware();
+    run("hub_boot");
+    const char *valid = reset_golden("valid");
+    check(valid != NULL, "the shared core's golden reset blob is there");
+    if (valid == NULL) { return; }
+    char *hex = strdup(valid);
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    gatt_upload(hex);
+    hub_run_ms(200);
+    int st, why;
+    check_frame(&st, &why);
+    check(st == 2 && why == 47, "over encrypted BLE the device's own task_protocol_rx sends NPHR to the reset verifier, which refuses it at "
+                                "step 4: no admin pairing exists (UNKNOWN_SIGNER, reason 47), not the descriptor path's BAD_MAGIC (4)");
+    check(runner_is("idle"), "nothing reached the runner");
+    g_cap_n = 0;
+    {
+        const size_t nbytes = strlen(hex) / 2U;
+        char *stream = malloc(strlen(hex) + 9U);
+        (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+        const size_t total = strlen(stream);
+        for (size_t i = 0U; i < total; i += 40U) {   /* proto_feed: the CDC path, 20 bytes a read */
+            char w[96];
+            (void)snprintf(w, sizeof w, "proto_feed %.*s", (int)((total - i) < 40U ? (total - i) : 40U), stream + i);
+            runl(w);
+        }
+        free(stream);
+    }
+    hub_run_ms(200);
+    check_frame(&st, &why);
+    check(st == 2 && why == 46, "the same blob over CDC is refused at step 3 (TRANSPORT_REFUSED, reason 46)");
+    free(hex);
+}
+
 /* @verifies REQ-SIMFW-26#e */
 static void test_a_bad_command_is_refused_and_changes_nothing(void)
 {
@@ -693,6 +768,7 @@ int main(void)
     in_child(test_a_changed_credential_wraps_the_same_key_again);
     in_child(test_no_event_carries_a_key_and_the_record_never_holds_it_plain);
     in_child(test_a_bad_command_is_refused_and_changes_nothing);
+    in_child(test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic);
     if (g_failures == 0) { printf("ALL PASS (0 failures)\n"); return 0; }
     printf("%d FAILURES\n", g_failures);
     return 1;

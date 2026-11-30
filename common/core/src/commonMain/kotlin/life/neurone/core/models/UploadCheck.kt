@@ -199,6 +199,30 @@ enum class HelmetRefusalCause(val rule: String) {
      * helps, because the app reads a fresh challenge and signs the protocol afresh.
      */
     CHALLENGE("challenge"),
+
+    /**
+     * A factory reset was refused because it did not arrive over a secure Bluetooth connection (`NP_HUB_ERR_TRANSPORT_REFUSED`,
+     * reason 46; `REQ-FWHUB-98` (c)). Nothing was erased.
+     */
+    TRANSPORT_REFUSED("transport_refused"),
+
+    /**
+     * A factory reset was refused because it was not signed by the key of the app paired as the helmet's owner
+     * (`NP_HUB_ERR_UNKNOWN_SIGNER`, reason 47; `REQ-FWHUB-98` (d)). Nothing was erased.
+     */
+    UNKNOWN_SIGNER("unknown_signer"),
+
+    /**
+     * A factory reset was refused because its list of profiles is not the helmet's (`NP_HUB_ERR_PROFILE_SET`, reason 48;
+     * `REQ-FWHUB-98` (i)). Nothing was erased.
+     */
+    PROFILE_SET("profile_set"),
+
+    /**
+     * A factory reset was refused because an export it names was not completed on this link (`NP_HUB_ERR_EXPORT_UNCONFIRMED`,
+     * reason 49; `REQ-FWHUB-98` (j)). Nothing was erased.
+     */
+    EXPORT_UNCONFIRMED("export_unconfirmed"),
     OTHER("other"),
 
     /** Not a refusal: the helmet's final answer is for other bytes than the ones just sent (`UploadVerdict.causeFor`). */

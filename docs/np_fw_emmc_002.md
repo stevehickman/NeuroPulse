@@ -203,6 +203,15 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > is refused unless every exported profile's digest matches an export the hub sent on the same link, so the hub itself
 > holds §B.2's rule that a failed export erases nothing. Built with §C.8 or after it.
 >
+> **Rev {NP-FW-EMMC-002 to} (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-98`, `REQ-FWHUB-101`; `OI-PRIV-27`
+> (NP-PRIV-ANALYSIS-004)), and no reset is accepted yet.** The hub's control task routes the reset blob to its own verifier, which runs
+> `NP-FW-HUB-001` §4.7.4 in order (structure, encrypted BLE only, the warranty owner's admin-pairing key, the signature, the serial, the one-time
+> challenge, the session lease, the profile set from §C.8.8's list, every exported profile's receipt) and on acceptance publishes the verdict and
+> calls `np_factory_reset_execute()`, which runs R-3 to R-12 as before. R-4 is now real by exclusion: the verifier claims the session lease and
+> never releases it after acceptance. **What still stops every reset on a device:** the `OI-SIMFW-71` secure channel that would fill the admin
+> pairing entry is not built, so the verifier refuses every blob at its signer check; the export's wire command and the owner's screens are not
+> built either. `np_factory_reset.c` is unchanged: its R-1 and R-2 comments describe the hub layer that now exists.
+>
 > **Rev 21 (2026-11-26): the sources read, `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) parts (c) to (e).**
 > **NIST SP 800-88 Rev 1 is withdrawn, and the citation is now Rev 2. Rev 2 names no eMMC technique.** The CSRC
 > page for Rev 1 (https://csrc.nist.gov/pubs/sp/800/88/r1/final) reads "Withdrawn on September 26, 2025" and

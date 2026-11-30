@@ -54,6 +54,17 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
                                               const np_upload_challenge_t *challenge,
                                               np_session_desc_t           *desc_out);
 
+/*
+ * np_protocol_check_serial — the device-serial replay guard (REQ-FWHUB-90), shared by the descriptor and the
+ * factory-reset blob (NP-FW-HUB-001 4.7.4 step 6, REQ-FWHUB-98 (f)).  Reads the helmet's own serial through
+ * np_proto_hal_get_device_serial() and compares it with `carried`:
+ *   NP_HUB_OK                  the helmet knows its serial, it is not all zero, and `carried` equals it
+ *   NP_HUB_ERR_SERIAL_UNKNOWN  the read failed, or the serial read is all zero
+ *   NP_HUB_ERR_WRONG_DEVICE    `carried` differs
+ *   NP_HUB_ERR_INVALID_ARG     carried == NULL
+ */
+np_hub_status_t np_protocol_check_serial(const uint8_t carried[NP_GATT_DEVICE_SERIAL_LEN]);
+
 /* ── Socket-target accessors ──────────────────────────────────────────────────
  * These read the parsed socket bitmap of a NP_PROTO_TARGET_SOCKET_MASK command.
  * On a command of any other target kind they behave as though no socket is
