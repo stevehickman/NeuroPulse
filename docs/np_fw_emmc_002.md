@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 25
-**Date:** 2026-11-29
+**Revision:** 26
+**Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -541,6 +541,10 @@ that; it is in the reviewer's scope (brief §3).
 > replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
+> **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
+> receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
+> files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
+> and the Mode 3 write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
 
 #### C.8.1 What the rulings require
 
@@ -612,7 +616,7 @@ that; it is in the reviewer's scope (brief §3).
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
 | How a Mode 3 session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
-| The size buckets | `OI-PRIV-34` (NP-PRIV-ANALYSIS-004), with the file export |
+| The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
 | The partition layout clauses of `NP-FW-EMMC-001` | An ECR, since that document is a `.docx` (`OI-CONV-04`) |
@@ -692,6 +696,90 @@ format number is unchanged.
 | ID | Requirement | Traced to |
 |---|---|---|
 | `REQ-EMMC2-07` | Each UHDR file is sealed on its own under its owner's profile: (a) a file is sealed under a key derived from its owner's open profile key and its own random id, its owner reads it back exactly, and another profile, another file's header, or a closed profile opens nothing and writes nothing; (b) every chunk authenticates the header, its own position and whether it is the last, so a changed, reordered, dropped, duplicated or appended chunk, or a changed or malformed header, is refused; (c) a file without its final chunk is refused, and a shortened chunk cannot pose as the final one; (d) a file's name is derived from its random id only, and neither the name nor the clear header carries the owner's profile id, a session count or a time; (e) the file key is zeroed when a writer finishes, aborts or fails and when a reader finishes or fails, and a failed writer or reader accepts nothing more. *Fails without it:* on a shared helmet one person's files open under another's key, a stored file is altered or cut without detection, or a file's name or header tells whose it is or when it was made. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q1, Q2: a key per person over per-file sealing); `NP-FW-EMMC-002` §C.8.3; `CLAUDE.md` §5.1 (UHDR is the person's; protection only goes up) |
+
+#### C.8.8 Built: export, import and the profile list
+
+> **Rev 26 (2026-11-29).** §C.8.4's export and import of one profile, the list of profiles the
+> factory reset shows first (§B.2), and the export receipts its command checks (`NP-FW-HUB-001` §4.7.4 steps 9 and 10)
+> are built and host-tested: `firmware/uhdr_key/src/np_uhdr_export.c` (`np_uhdr_export.h`), tests in
+> `np_uhdr_export_tests`. **No caller yet:** no wire command starts an export or an import, and the reset command
+> that reads the list and the receipts is not built (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). Who may request an export
+> is still `OI-SIMFW-71` Q8.
+
+**The object.** One profile's export is a 24-byte header (magic `"NPPX"`, format, the object's total length, the file
+count), the profile's 216-byte record as `np_uhdr_profile_export()` gives it (DORMANT, no wrap-1 byte, a zero attempt
+count), then each sealed file as its stored length and its stored bytes exactly (§C.8.7), then zero bytes up to the
+total. The importer checks the header, the record, every file's clear header and length shape and the padding, writes
+the files as they arrive and writes the record last, so a refused or broken import leaves no file and no record. It
+refuses a slot that holds a record or any file, and a profile id already on the helmet (the reset's list must name
+each profile once, `NP-FW-HUB-001` §4.7.4 step 9). An imported profile opens only with its recovery code
+(`np_uhdr_profile_rebind`, §C.8.6).
+
+**Size buckets (Q3c).** The total is the smallest power of two that holds the content and is at least 1 MiB
+(`NP_UHDR_EXPORT_BUCKET_FLOOR`). The floor is about 85 s of the EEG stream, so an empty profile and one with short
+records look alike, and the factor of two tells the holder the size to within a factor of two. **PROVISIONAL**
+(`UC-230`): neither figure comes from a disclosure analysis. The padding is generated as the object is sent and is
+never stored.
+
+**Streaming.** The exporter writes into the caller's buffer and holds nothing larger than its context (about 500
+bytes), so a profile of gigabytes needs no buffer (`OI-PRIV-35`'s SRAM budget). It hashes the bytes it produces with
+SHA-256 as it produces them, through an incremental entry added to `firmware/crypto` for this: the same FIPS 180-4
+function, and `np_sha256()` is unchanged. It fingerprints the profile's files at the start and again as it reaches
+each, and re-reads the record at the end. An export of a profile whose files or record changed while it ran fails, and
+a failed or incomplete export makes no receipt.
+
+**Receipts (`NP-FW-HUB-001` §4.7.4 step 10).** A complete export records `{profile id, SHA-256}` in a RAM table of at
+most 24 entries (48 bytes each), replacing an earlier receipt for the same profile. A 25th profile is refused rather
+than evicting one, so the reset fails closed. The table is cleared at reboot and by
+`np_uhdr_export_receipts_clear()`, which the link layer is to call at disconnect. **Not wired:** that call, because the
+link layer that owns disconnect (`np_gatt_server.c`) is not changed here.
+
+**List.** `np_uhdr_export_list()` returns every profile, LIVE or DORMANT, as its slot, its opaque id and its export's
+size bucket: no data, no state, no label (§B.2 Rev 22: the owner's app keeps its own labels). A record or file list
+that cannot be read fails the whole list, never part of it, because the reset must name every profile.
+
+**Deleting a profile.** `np_uhdr_profile_destroy()` destroys the record first, so the files are unreadable from then
+on, then removes every file. Re-run on an empty slot, it removes what an interrupted run left, and an import into a
+slot with files is refused until it has.
+
+**Seams.** Four, trap-defined on target until the UHDR file glue exists: `np_uhdr_hal_pfile_list`, `_pfile_read`,
+`_pfile_write` and `_pfile_remove` (`OI-UHDRK-15` to `-18`). The glue keeps each slot's files in their own directory,
+`/uhdr/p/<slot>/`, named by `np_uhdr_seal_file_name()`, so no path carries a profile id, a session count or a time
+(§C.8.3). The SW-02 seam count goes 128 → 132; all four are `absent` in the twin.
+
+**Two limits of the object, for the principal and `OI-EMMC2-02`.**
+
+1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
+   person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
+   a key the helmet holds with no one present and that only the person's helmet can later use, and no built
+   construction provides one. It is the same family of construction as the open Mode 3 question (§C.8.3), for example
+   a public key per profile. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
+   wire command exists.
+2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
+   holder can drop a whole file and the import cannot tell. A manifest sealed under the profile key, kept as files are
+   written, would close it; it waits for the log backend to write sealed files.
+
+**Not built, and why.**
+
+- **The log backend sealing UHDR files under the open profile (§C.8.3).** Two things stop it, and neither is the Mode 3
+  question. (a) The §C.8.7 format ends a file only with a short final chunk, so the backend cannot make a partial chunk
+  durable at a flush without ending the file, and `REQ-FWHUB-40` needs the UHDR start record durable before the first
+  command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
+  file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) Nothing on the helmet opens a profile:
+  there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
+  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
+  **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
+  How a session run with no profile open keeps its UHDR stays open for the principal.
+- **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
+  (§C.8.5), and its binding to the fused key is a construction for `OI-EMMC2-02`. The change also retires the §C.3
+  record and the credential unlock that mounts UHDR today, on which the §C.7 limit and the reset's R-8 salt depend. And
+  a partition the helmet mounts with no one present changes what a Mode 3 session could write, which is the
+  principal's open question.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-09` | A profile can be exported and imported whole without access to it (§C.8.4): (a) an export needs no credential and carries the profile's sealed files byte for byte, wrap 2 and its record with no wrap-1 byte and a zero count; imported on another helmet it holds the same files, takes no credential, and once its recovery code re-binds it its files read back exactly; (b) the export is padded with zero bytes to its size bucket, the smallest power of two at least `NP_UHDR_EXPORT_BUCKET_FLOOR` that holds it, so two profiles whose content falls in one bucket give objects of one length; (c) an import is refused, leaving no file and no record, into a slot that holds a record or any file, and for a malformed or cut-short object, a total that is not a bucket, a record that is not dormant or carries a wrap-1 byte, a malformed file header or length, a duplicated file, non-zero padding, bytes past the total, a profile id already on the helmet, or a write error; (d) an export whose profile's files or record change while it runs, or that fails or is abandoned, gives no receipt; (e) deleting a profile destroys its record and then every one of its files, and a slot left with files is refused to an import until the delete is run again. *Fails without it:* a clinic cannot back up or replace a helmet without reading its patients' UHDR, a person cannot move to their own helmet, an import half-places or duplicates a profile, or an export tells its holder more than roughly how much a person recorded. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q2, Q3c and the added warranty-owner requirement); §C.8.4; `CLAUDE.md` §5.1 (an erase is not a weakening), §6.0 (`REQ-SHDR-10`) |
+| `REQ-EMMC2-10` | The helmet holds what the factory reset checks (§B.2; `NP-FW-HUB-001` §4.7.4 steps 9 and 10): (a) the profile list names every profile on the helmet, live or dormant, once, by its opaque id and its export's size bucket and nothing more, and a slot that cannot be read fails the whole list; (b) only a complete export records a receipt, and its digest is the SHA-256 of exactly the bytes the export produced, however they were read out; a later complete export of the same profile replaces it; (c) a receipt matches only its own profile id with its own digest; the table holds at most `NP_UHDR_PROFILE_MAX` profiles in RAM and refuses a further one rather than evict, and clearing it forgets every receipt. *Fails without it:* the reset erases a person the owner was never shown, or erases after an export that failed, was never received or was altered (brief §11, consequence 1). | The principal, 2026-11-23 and 2026-11-24 (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004), §B.2: every user listed first; a failed export erases nothing); `NP-FW-HUB-001` §4.7.4, §4.7.5 |
 
 ---
 
@@ -1518,6 +1606,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 23 | 2026-11-26 | **§B.3: R-5 cites JESD84-B51 §6.6.9 for ERASE moving its range to the unmapped space, and a callout quotes JESD84-B51 against the sequence. ERASE then SANITIZE is the standard's recommendation (§6.6.13). DISCARD is not to be used (§6.6.12). The CMD6 Write Byte to [165], bit 6 of [231] and `NP_EMMC_R1_ERROR_MASK` match Tables 6, 36, 116 and 68. An interrupted SANITIZE must be re-run, as both resume paths do (§6.6.11). No SANITIZE time is defined (§7.4.31), so `UC-202` is unchanged. New for part selection: an erase group larger than 1 MiB would carry Config's erase into the Safety MCU staging partition, and `SECURE_REMOVAL_TYPE` is left at the part's default (`OI-PRIV-27` (f), (g)). No code change.** |
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
 | 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
+| 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
 
 Open items created by this document:
 
