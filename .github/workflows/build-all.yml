@@ -127,9 +127,10 @@ env:
   # 82 → 83: np_bootloader_erase_range_tests (OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17).
   # 83 → 84: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
   # 84 → 85: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
-  NP_TOTAL_TEST_COUNT: '85'
+  # 85 → 86: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
+  NP_TOTAL_TEST_COUNT: '86'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '74'
+  NP_CLASS_B_TEST_COUNT: '75'
 
 jobs:
   host-tests-all:

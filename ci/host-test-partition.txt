@@ -108,6 +108,7 @@ B np_uhdr_export_tests
 B np_uhdr_key_tests
 B np_uhdr_profile_tests
 B np_uhdr_seal_tests
+B np_work_env_tests
 B np_zone_announce_tests
 B np_zone_notify_tests
 B np_session_fitting_tests

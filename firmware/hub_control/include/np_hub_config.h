@@ -340,7 +340,8 @@
  * the apps use, and scripts/sync-constants.ts generates them into np_app_wire_constants.h (included above), so the firmware
  * and the validator cannot disagree (OI-FWHUB-38).  The goggles refuse photic driving inside the zone until the Oz detector
  * exists.  The upper edge is 60 Hz, not 30, since 2026-11-25 (the principal, OI-FWHUB-37), and the lower edge 1 Hz, not 3,
- * since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in the JSON notes and are checked by OI-FWHUB-38. */
+ * since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in the JSON notes, checked on 2026-11-29
+ * (OI-FWHUB-38 part 1).  Whether the upper edge should be 65 Hz is OI-FWHUB-40. */
 #if !defined(NP_VISUAL_PPX_RISK_MIN_HZ) || !defined(NP_VISUAL_PPX_RISK_MAX_HZ)
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif

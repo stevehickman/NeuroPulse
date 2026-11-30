@@ -107,6 +107,7 @@ np_uhdr_export_tests 1300  # measured 1320 with the local gcc 13 on 2026-11-29; 
 np_uhdr_key_tests 431
 np_uhdr_profile_tests 698
 np_uhdr_seal_tests 566
+np_work_env_tests 353
 np_zone_announce_tests 442   # 444 -> 442 (OI-PRIV-38 (NP-PRIV-ANALYSIS-004), ruled 2026-11-23): the SHDR auth entry no longer carries the session count, so the two lines that stored it at np_za_init() and wrote it in log_shdr() no longer exist
 np_zone_notify_tests 372
 np_session_fitting_tests 146

@@ -89,6 +89,7 @@ typedef enum {
     NP_CFG_FILE_MODULE_USAGE,  /* per-module running totals, tiles — NP-FW-NVRAM-001 §8.5, REQ-FWHUB-93 */
     NP_CFG_FILE_MODULE_PORTS,  /* per-module running totals, accessory ports — NP-FW-NVRAM-001 §3.3.1.6, OI-NVRAM-23 */
     NP_CFG_FILE_PAIRING,       /* the secure channel's pairing table — NP-FW-HUB-001 §2.6, REQ-FWHUB-94 */
+    NP_CFG_FILE_WORK_ENV,      /* time in working-temperature bands, per helmet — NP-FW-NVRAM-001 §8.5.1, REQ-FWHUB-100 */
     NP_CFG_FILE_COUNT
 } np_cfg_file_t;
 
