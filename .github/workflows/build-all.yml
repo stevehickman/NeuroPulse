@@ -125,10 +125,11 @@ env:
   # 82 → 81: np_map3_record_tests removed with the retired journal codec (OI-NVRAM-20; the version check is in np_module_usage_tests).
   # 81 → 82: np_audio_synth_tests (REQ-AUDIO-29, OI-AUDIOHW-18).
   # 82 → 83: np_bootloader_erase_range_tests (OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17).
-  # 83 → 84: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
-  NP_TOTAL_TEST_COUNT: '84'
+  # 83 → 84: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
+  # 84 → 85: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
+  NP_TOTAL_TEST_COUNT: '85'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '73'
+  NP_CLASS_B_TEST_COUNT: '74'
 
 jobs:
   host-tests-all:

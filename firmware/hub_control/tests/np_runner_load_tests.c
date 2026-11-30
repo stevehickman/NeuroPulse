@@ -670,8 +670,8 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
     check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE,
           "photic: a goggles command at 20 Hz is refused at load, with a status of its own");
     expect_nothing_left_behind("photic");
-    blob_visual(&b, 1U, 3U, 3U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode at the lower bound is refused");
+    blob_visual(&b, 1U, 3U, 1U);
+    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode at the lower bound, 1 Hz, is refused (OI-FWHUB-38)");
     expect_nothing_left_behind("photic combined");
     blob_visual(&b, 1U, 0U, 40U);
     check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
@@ -681,6 +681,9 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
     expect_nothing_left_behind("photic upper");
     blob_visual(&b, 1U, 0U, 61U);
     check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: 61 Hz loads");
+    fresh();
+    blob_visual(&b, 1U, 0U, 0U);
+    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: 0 Hz is continuous light, below the zone, and loads");
     fresh();
     blob_visual(&b, 1U, 1U, 20U);
     check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz, so it loads");

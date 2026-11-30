@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 90 (2026-11-30) — §4.2: until the Oz detector exists, the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (`OI-FWHUB-38` part 2; the principal, 2026-11-30). No other locked decision changed.**
+
+**What changed.** The EEG + Visual row of the §4.2 interlock table names the refusal zone as 1–60 Hz. The edge is `VISUAL_HIGH_RISK_MIN_HZ` in `common/npps/constants.json`, generated into the firmware's `NP_VISUAL_PPX_RISK_MIN_HZ`; `REQ-FWHUB-65` and `-66` refuse every whole-hertz photic drive from 1 to 60 Hz, so only continuous light and 61 Hz and above remain. EMDR and retinal PBM are unchanged, and no predefined protocol drives the goggles photically (their 20 and 40 Hz blocks were removed under `OI-NPPS-LIMITS-01`).
+
+**Why.** The 3 Hz edge was the broadcast and web rule of 3 flashes per second (ITU-R BT.1702, Ofcom, ISO 9241-391, WCAG 2.3.1). Those rules count flashes on part of a screen and set an acceptably small risk, not a safe level. The photosensitivity data has no break at 3 Hz: about 2 % of photosensitive patients respond at 1 Hz, 2 % at 2 Hz and 3 % at 3 Hz (Harding and Jeavons 1994, as replotted by Jordan and Vanderheiden, *ACM TACCESS* 2024), and 4 of 48 untreated patients responded at 2 Hz (Kasteleijn-Nolst Trenité et al., *Drugs Real World Outcomes* 2025). The principal chose 1 Hz over 2 Hz because the data does not separate the two.
+
 **Rev 89 (2026-11-26) — §4.2: until the photoparoxysmal detector is built, the goggles refuse photic driving at 3–60 Hz, not 3–30 Hz, so the 40 Hz gamma protocols are refused too (the principal, `OI-FWHUB-37`). No other locked decision changed.**
 
 **What changed.** The EEG + Visual interlock row of §4.2 says the goggles refuse photic driving at 3–60 Hz outright, the 40 Hz gamma protocols included, until the Oz detector is built (`REQ-FWHUB-65`, `-66`). The firmware, the shared constants, the validator, the apps' strings and the tests carry the same edge.

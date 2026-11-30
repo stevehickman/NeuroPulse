@@ -339,7 +339,7 @@ static void test_the_thermal_interlock_cuts_at_its_cutoff_and_holds(void)
     np_safety_spi_request_enable(EN_PBM);
     run("safety_run 400 3");
     check(np_sim_safety_line_enabled(LINE_PBM), "granted and driven at a cold sensor");
-    np_sim_safety_set_adc(0U, 600U);                            /* NTC_ADC table: 600 is hotter than the 62 C row (650) */
+    np_sim_safety_set_adc(0U, 600U);                            /* NTC_ADC table: 600 is hotter than the 62 C row (771), a true 70.8 C */
     run("safety_run 400 3");
     check(!np_sim_safety_line_enabled(LINE_PBM), "a hot cranial domain cuts the PBM line");
     check((status() & STATUS_THERMAL) != 0U, "and the status says THERMAL");
@@ -971,16 +971,16 @@ static void test_the_thermal_interlock_re_arms_below_its_hysteresis_and_the_hub_
     run("safety_limits 5 1000");
     run("safety_run 400 3");
     check(np_sim_safety_line_enabled(LINE_PBM) && np_sim_safety_line_enabled(LINE_BES), "cold: the cranial PBM and BES lines are driven");
-    np_sim_safety_set_adc(0U, 600U);                        /* 65 C on a cranial domain */
+    np_sim_safety_set_adc(0U, 600U);                        /* 70.8 C on a cranial domain */
     run("safety_run 400 3");
     check(!np_sim_safety_line_enabled(LINE_PBM) && !np_sim_safety_line_enabled(LINE_BES),
           "a hot cranial domain cuts the PBM line, and the BES line with it: THERMAL withholds every channel at the next grant");
-    np_sim_safety_set_adc(0U, 700U);                        /* 60 C: below the cutoff, above the re-arm */
+    np_sim_safety_set_adc(0U, 864U);                        /* 58 C: below the cutoff, above the re-arm (OI-SIMFW-24) */
     run("safety_run 400 3");
-    check(!np_sim_safety_line_enabled(LINE_PBM) && (status() & STATUS_THERMAL) != 0U, "60 C: still cut (the 7 C hysteresis)");
-    np_sim_safety_set_adc(0U, 1000U);                       /* 50 C */
+    check(!np_sim_safety_line_enabled(LINE_PBM) && (status() & STATUS_THERMAL) != 0U, "58 C: still cut (the 7 C hysteresis)");
+    np_sim_safety_set_adc(0U, 1000U);                       /* 52.8 C */
     run("safety_run 600 3");
-    check((status() & STATUS_THERMAL) == 0U && np_sim_safety_line_enabled(LINE_PBM), "50 C: the interlock re-arms and the PBM line is granted again");
+    check((status() & STATUS_THERMAL) == 0U && np_sim_safety_line_enabled(LINE_PBM), "52.8 C: the interlock re-arms and the PBM line is granted again");
     np_sim_safety_set_adc(5U, 100U);                        /* the hub's own sensor, below the table's end: read as 110 C */
     run("safety_run 400 3");
     check(!np_sim_safety_line_enabled(LINE_PBM) && !np_sim_safety_line_enabled(LINE_BES) && fault_slot() == 0xFBU,
