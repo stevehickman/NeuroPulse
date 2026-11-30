@@ -652,8 +652,8 @@ under `file_max` (65,536 B), and the two copies are 24,608 B.
 | 4. Two watermarks | **Dropped** | Nothing is acknowledged or retired (§6) |
 | `len` and `ver` per row (D-25) | **Kept, in the header:** one version and one row length for every row of the record | Every row of a record is written by one firmware at one length. The reader steps by the header's row length, as the journal's reader stepped by each row's `len` |
 
-**Cost.** Static RAM in the store grows from 3 × 8,208 to 3 × 12,304 B (its two read buffers and its write envelope),
-and `np_module_usage.c` holds the 12,288-byte image. Writes: 24,608 B per session end, which is 1/1,024 of the
+**Cost.** Static RAM in the store grew from 3 × 8,208 to 3 × 12,304 B (its two read buffers and its write envelope;
+one 12,304 B buffer since Rev {NP-FW-NVRAM-001 to}, which reads each copy in turn and builds the write in place), and `np_module_usage.c` holds the 12,288-byte image. Writes: 24,608 B per session end, which is 1/1,024 of the
 25.2 MB per session §3.5 found would wear Config out in 4.6 years, so about a thousand times that life at the same rate.
 
 > **Rev 25: the row above is replaced before any helmet wrote it (§3.3.1.7, `OI-NVRAM-23`).** Map 3
@@ -712,7 +712,7 @@ header: version (1) | row length (1) | row count (2)                  ── 4 B
   for them.
 - **The tiles' record length is kept at 12,288 B, and that stays a choice (UC-213).** 128 × 83 + 4 = 10,628 B leaves
   ⌊(12,288 − 4) / 128⌋ = 95 B a row, 12 B of room. The header bound applied here would be 4 + 128 × 255 = 32,644 B. That
-  would grow the store's three static buffers (two reads and a write envelope, 3 × 12,304 B today) to about 3 × 32,660 B
+  would grow the store's one static envelope buffer (12,304 B today; three until Rev {NP-FW-NVRAM-001 to}) to about 32,660 B
   for room no field yet needs. Per-module temperature bands would take 4 B each (`OI-NVRAM-24`), so 12 B is three bands.
 
 **Why not one record (the options `OI-NVRAM-23` named).**
