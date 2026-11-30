@@ -454,6 +454,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_cardiac_sens_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-100: the working-environment record (NP-FW-NVRAM-001 §8.5.1).
+    add_test(NAME np_work_env_tests
+        COMMAND np_work_env_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_session_hold_tests
         COMMAND np_session_hold_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
