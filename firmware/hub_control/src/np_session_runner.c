@@ -51,6 +51,7 @@
 #include "np_sw02_platform_hal.h"
 #include "np_module_map.h"
 #include "np_module_usage.h"
+#include "np_work_env.h"      /* REQ-FWHUB-100: the working-environment record is written after a session end */
 
 /*
  * Cervical VNS scheduler wiring (OI-CVNS-HUB-07).  The module driver exposes no
@@ -403,6 +404,7 @@ static void commit_module_usage(uint32_t total_ms)
         }
     }
     (void)np_mu_session_end(total_ms);
+    np_wenv_request_commit();   /* REQ-FWHUB-100 (d): the heartbeat's next poll writes the band totals; nothing is read back */
 }
 
 
