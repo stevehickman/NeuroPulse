@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 25
-**Date:** 2026-11-29
+**Revision:** 26
+**Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -541,7 +541,7 @@ that; it is in the reviewer's scope (brief §3).
 > replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
-> **Rev {NP-FW-EMMC-002 to} (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
+> **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
 > files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
 > and the Mode 3 write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
@@ -699,7 +699,7 @@ format number is unchanged.
 
 #### C.8.8 Built: export, import and the profile list
 
-> **Rev {NP-FW-EMMC-002 to} (2026-11-29).** §C.8.4's export and import of one profile, the list of profiles the
+> **Rev 26 (2026-11-29).** §C.8.4's export and import of one profile, the list of profiles the
 > factory reset shows first (§B.2), and the export receipts its command checks (`NP-FW-HUB-001` §4.7.4 steps 9 and 10)
 > are built and host-tested: `firmware/uhdr_key/src/np_uhdr_export.c` (`np_uhdr_export.h`), tests in
 > `np_uhdr_export_tests`. **No caller yet:** no wire command starts an export or an import, and the reset command
@@ -1606,6 +1606,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 23 | 2026-11-26 | **§B.3: R-5 cites JESD84-B51 §6.6.9 for ERASE moving its range to the unmapped space, and a callout quotes JESD84-B51 against the sequence. ERASE then SANITIZE is the standard's recommendation (§6.6.13). DISCARD is not to be used (§6.6.12). The CMD6 Write Byte to [165], bit 6 of [231] and `NP_EMMC_R1_ERROR_MASK` match Tables 6, 36, 116 and 68. An interrupted SANITIZE must be re-run, as both resume paths do (§6.6.11). No SANITIZE time is defined (§7.4.31), so `UC-202` is unchanged. New for part selection: an erase group larger than 1 MiB would carry Config's erase into the Safety MCU staging partition, and `SECURE_REMOVAL_TYPE` is left at the part's default (`OI-PRIV-27` (f), (g)). No code change.** |
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
 | 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
+| 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
 
 Open items created by this document:
 

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-HUB-001
-**Revision:** 98
+**Revision:** 99
 **Date:** 2026-11-30
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 **Effective Date:** 2026-09-23
@@ -1139,7 +1139,7 @@ profile identifier and the digest in RAM for the link: at most 24 entries of 48 
 reboot, never written to storage. An export on an earlier link, or before a reboot, does not count. The digest is of a
 sealed object, so it reveals nothing about the person, and it is held only until the link ends.
 
-> **Rev {NP-FW-HUB-001 to} (2026-11-29): what steps 9 and 10 read is built; the reset command still is not
+> **Rev 99 (2026-11-29): what steps 9 and 10 read is built; the reset command still is not
 > (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** `NP-FW-EMMC-002` §C.8.8: the profile list (`np_uhdr_export_list()`, each
 > profile's identifier and size bucket, failing whole if any slot cannot be read), the streamed export that hashes the
 > bytes it produces, and the receipt table above (`np_uhdr_export_receipt_matches()`, at most 24 entries, refusing a
