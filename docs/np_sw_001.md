@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 229
-**Date:** 2026-11-29  
+**Revision:** 230
+**Date:** 2026-11-30  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -941,3 +941,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 227 | 2026-11-29 | NeurOne Software Engineering | **New REQ-SW03-41: the analytics stack runs one pinned PostHog commit (pin_posthog.py --check) and the erasure relay starts only on a ClickHouse of 24.10 or later (clickhouse_version_guard.py) (OI-ANALYTICS-03).** |
 | 228 | 2026-11-29 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-42`, the analytics read log's pipeline: a page recorder that records before it allows, a forwarder that advances only after the bucket accepts, a heartbeat, alert publication with the CEO copy, the relay's live counters for A11, the drift-check runner for A10, and the AWS configuration (`OI-PRIV-47`).** |
 | 229 | 2026-11-29 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-17` added. An eMMC erase acts only on the range it names: the erase group is read from EXT_CSD with ERASE_GROUP_DEF set, a range that is empty, wraps or is not whole groups is refused before CMD35, and every erased partition sits on the 1 MiB grid, asserted at build time (`OI-PRIV-27` (g), NP-PRIV-ANALYSIS-004; JESD84-B51 §6.6.9, §7.4.44, §7.4.72).** |
+| 230 | 2026-11-30 | NeurOne Software Engineering | **§6.3 SWR-UP-02 and SWR-WO-04: the helmet's photic refusal and its manual override cover 1 to 60 Hz, not 3 to 60 (OI-FWHUB-38).** |
