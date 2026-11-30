@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 65
+**Revision:** 66
 **Date:** 2026-11-30
 **Status:** DRAFT
 **Effective Date:** —
@@ -1282,3 +1282,4 @@ refused WebSocket, because the device API server was not running.
 | 63 | 2026-11-30 | NeurOne Firmware Engineering | **§13 OI-SIMFW-24 and §22: the thermal table checked independently against the circuit its header states and regenerated from it, with its derivation beside it and a host test that recomputes it; the circuit as built still waits on the bench, so the item stays open.** |
 | 64 | 2026-11-29 | NeurOne Software Engineering | **`OI-SIMFW-71`: the hub's pairing table is built (100 §2.6, `REQ-FWHUB-94` to `-96`); the SPAKE2 pairing, the Noise IK handshake and the record layer are not.** |
 | 65 | 2026-11-30 | NeurOne Firmware Engineering | **REQ-SIMFW-17 (b), §26 commands table: the twin takes the blob out as the hub's protocol task now does, np_transport_take then np_transport_release after the verdict, instead of np_hal_proto_queue_receive into a copy.** |
+| 66 | 2026-11-30 | NeurOne Software Engineering | **§30: the `firmware-host` row names `np_factory_reset_hal_erase_group_sectors` and `_erase_range`, which replaced `_sanitize_uhdr` (`OI-PRIV-27` (g)). Its count is corrected from 13 to 18: `_purge_unmapped` and three UHDR seams (`_attempts_read`, `_attempts_write`, `_uptime_ms`) were already in the route table but not in the row.** |

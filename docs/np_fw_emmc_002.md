@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 28
+**Revision:** 29
 **Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -363,7 +363,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > outside this specification. Q2 of the brief, whether the approval extends to T2 (IEEE 2883 Annex C makes no
 > recommendations for medical equipment), is with regulatory review and unanswered.
 
-> **Rev {NP-FW-EMMC-002 to} (2026-11-30): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built on the application side too.**
+> **Rev 29 (2026-11-30): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built on the application side too.**
 > The application's R-5 no longer hands the whole decision to one platform hook. `np_factory_reset_hal_sanitize_uhdr()`
 > is replaced by two seams: `np_factory_reset_hal_erase_group_sectors()`, which reads EXT_CSD and reports the
 > group by the rule of `REQ-SW02-17` (a), and `np_factory_reset_hal_erase_range()`, which erases exactly the range it is
@@ -1676,6 +1676,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
 | 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
 | 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
+| 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
 
 Open items created by this document:
 
