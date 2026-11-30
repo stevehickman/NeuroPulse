@@ -340,6 +340,17 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`. Until it is answered, R-7a stays "meant as a
 > Purge" and no document calls the reset a Purge.
 
+> **Rev {NP-FW-EMMC-002 to} (2026-11-30): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built on the application side too.**
+> The application's R-5 no longer hands the whole decision to one platform hook. `np_factory_reset_hal_sanitize_uhdr()`
+> is replaced by two seams: `np_factory_reset_hal_erase_group_sectors()`, which reads EXT_CSD and reports the
+> group by the rule of `REQ-SW02-17` (a), and `np_factory_reset_hal_erase_range()`, which erases exactly the range it is
+> given. Between them, portable code in `np_factory_reset.c` checks the UHDR range with the bootloader's
+> `np_emmc_erase_range.h`. It asks for the erase only when the range is whole groups (`REQ-SW02-17` (d)); otherwise R-5
+> fails and the reset stays in progress (§B.4). The decision is host-tested, so whatever transport `OI-RESET-01`
+> eventually supplies cannot skip it; that transport has only to report the group honestly and erase what it is
+> told. Both seams still trap on the target until that transport exists. R-6 and R-7 zero by writing, so no
+> erase group applies to them.
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second
