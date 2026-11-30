@@ -1,7 +1,8 @@
 //! The validator gives the photoparoxysmal zone as the helmet enforces it (`REQ-NPPS-14` (g); `OI-NPPS-PHOTIC-01`, the
 //! principal, 2026-11-30). The hub refuses a protocol that drives the goggles photically at a whole-hertz frequency from
 //! 1 to 60 Hz (`REQ-FWHUB-65`, `-66`; the edges are `OI-FWHUB-37` and `OI-FWHUB-38`) until its Oz detector is built and
-//! validated, so the validator calls that a hardware error. The edges are read from the shared constants, not restated. It used to call it a warning, which an app let an author save and offer as runnable.
+//! validated, so the validator calls that a hardware error. It used to call it a warning, which an app let an author
+//! save and offer as runnable. The edges are read from the shared constants, not restated.
 
 use neurone_npps_core::api::validate_json;
 use neurone_npps_core::constants::hardware_limits;
