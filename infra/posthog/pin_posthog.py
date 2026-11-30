@@ -7,6 +7,7 @@ in infra/posthog moves to a PostHog version, and it moves the whole stack at onc
   python3 pin_posthog.py --commit <40-hex SHA>      # re-pin (needs the network: GitHub and the image registries)
   python3 pin_posthog.py --check                     # verify the pin offline (CI runs this; needs only the Docker CLI)
   python3 pin_posthog.py --fetch-tree                # check out the PostHog files the stack mounts (./posthog), at the pin
+  python3 pin_posthog.py --vendor-only               # add vendored or reference files for the commit already pinned
 
 --commit does five things, and writes nothing unless all succeed:
 
@@ -53,6 +54,12 @@ VENDORED = ("docker-compose.hobby.yml", "docker-compose.base.yml", ".env.service
 # commit. Nothing else of deploy-hobby is used: it reports the install to PostHog and downloads a GeoIP database.
 DEPLOY_SCRIPT = "bin/deploy-hobby"
 COMPOSE_SCRIPTS = ("compose/start", "compose/wait", "compose/temporal-django-worker")
+# Read-only copies of the PostHog files the stack mounts into ClickHouse and that NeurOne's controls are layered over
+# (users, server config). The running stack mounts them from ./posthog (--fetch-tree); these copies let CI check NeurOne's
+# layer against them (ci/test_posthog_infra.py P15, P16) without the PostHog tree, and --fetch-tree refuses a tree that differs.
+REFERENCE_SOURCES = ("docker/clickhouse/users.xml", "docker/clickhouse/config.xml", "docker/clickhouse/config.d/default.xml",
+                     "docker/clickhouse/config.d/hobby.xml")
+REFERENCE = tuple("reference/" + r for r in REFERENCE_SOURCES)
 PIN_JSON = HERE / "posthog-pin.json"
 PIN_YML = HERE / "docker-compose.pin.yml"
 FLOATING = ("master", "latest", "")
@@ -234,7 +241,39 @@ def do_fetch_tree():
     head = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     if head != commit:
         raise SystemExit(f"./posthog is at {head}, not the pinned {commit}")
+    for src, ref in zip(REFERENCE_SOURCES, REFERENCE):
+        if sha256(dest / src) != record["vendored"].get(ref):
+            raise SystemExit(f"./posthog/{src} differs from {ref}, the copy NeurOne's controls were checked against; re-pin")
     print(f"./posthog holds PostHog {commit}: " + ", ".join(tree_paths()))
+
+
+def do_vendor_only():
+    """Fetch the vendored and reference files for the commit ALREADY pinned, without touching any image pin.
+
+    Files at a commit never change, so this cannot move the stack: it refuses if a file already vendored differs from what the
+    commit holds, and records only files the record does not yet name (a reference file added to this script)."""
+    record = json.loads(PIN_JSON.read_text())
+    commit = record["commit"]
+    fetched = {}
+    for path in VENDORED + REFERENCE:
+        src = REFERENCE_SOURCES[REFERENCE.index(path)] if path in REFERENCE else path
+        with _get(RAW.format(commit=commit, path=src)) as r:
+            fetched[path] = r.read()
+    for path, body in fetched.items():
+        known = record["vendored"].get(path)
+        if known is not None and hashlib.sha256(body).hexdigest() != known:
+            raise SystemExit(f"refused: {path} at {commit} differs from the hash recorded at pinning")
+    added = []
+    for path, body in fetched.items():
+        if path not in record["vendored"]:
+            (HERE / path).parent.mkdir(parents=True, exist_ok=True)
+            (HERE / path).write_bytes(body)
+            record["vendored"][path] = hashlib.sha256(body).hexdigest()
+            added.append(path)
+    record["vendored"] = dict(record["vendored"])
+    PIN_JSON.write_text(json.dumps(record, indent=2) + "\n")
+    PIN_YML.write_text(pin_yml_text(record))
+    print(f"PostHog {commit}: added {added or 'nothing'}; image pins unchanged")
 
 
 def raw_images(directory):
@@ -285,6 +324,10 @@ def do_pin(commit):
         for path in VENDORED:
             with _get(RAW.format(commit=commit, path=path)) as r:
                 (stage / path).write_bytes(r.read())
+        for src, path in zip(REFERENCE_SOURCES, REFERENCE):
+            (stage / path).parent.mkdir(parents=True, exist_ok=True)
+            with _get(RAW.format(commit=commit, path=src)) as r:
+                (stage / path).write_bytes(r.read())
         with _get(RAW.format(commit=commit, path=DEPLOY_SCRIPT)) as r:
             scripts = compose_scripts(r.read().decode())
         (stage / "compose").mkdir()
@@ -314,13 +357,14 @@ def do_pin(commit):
                 e["revision_is_ancestor"] = True
         record = {
             "commit": commit, "commit_date": date, "upstream": UPSTREAM_REPO,
-            "vendored": {p: sha256(stage / p) for p in VENDORED + COMPOSE_SCRIPTS},
+            "vendored": {p: sha256(stage / p) for p in VENDORED + COMPOSE_SCRIPTS + REFERENCE},
             "image_vars": {k: v for k, v in IMAGE_VARS.items() if v is not None},
             "services": dict(sorted(services.items())),
         }
         old = json.loads(PIN_JSON.read_text()) if PIN_JSON.exists() else None
         (HERE / "compose").mkdir(exist_ok=True)
-        for p in VENDORED + COMPOSE_SCRIPTS:
+        for p in VENDORED + COMPOSE_SCRIPTS + REFERENCE:
+            (HERE / p).parent.mkdir(parents=True, exist_ok=True)
             (HERE / p).write_bytes((stage / p).read_bytes())
             if p in COMPOSE_SCRIPTS:
                 os.chmod(HERE / p, 0o755)
@@ -345,7 +389,7 @@ def check_problems(directory=HERE, images=None):
         return [f"PIN1 posthog-pin.json is missing or not JSON: {e}"]
     if not SHA40.match(record.get("commit", "")):
         out.append(f"PIN1 the pin names no 40-hex commit ({record.get('commit')!r})")
-    for p in VENDORED + COMPOSE_SCRIPTS:
+    for p in VENDORED + COMPOSE_SCRIPTS + REFERENCE:
         want = record.get("vendored", {}).get(p)
         try:
             got = sha256(directory / p)
@@ -394,12 +438,16 @@ def main(argv):
     g.add_argument("--commit", help="the PostHog commit (40-hex SHA) to move the whole stack to")
     g.add_argument("--check", action="store_true", help="verify the pin offline")
     g.add_argument("--fetch-tree", action="store_true", help="check out the PostHog files the stack mounts, at the pinned commit")
+    g.add_argument("--vendor-only", action="store_true", help="add vendored or reference files for the commit already pinned; images untouched")
     a = ap.parse_args(argv)
     if a.commit:
         do_pin(a.commit)
         return 0
     if a.fetch_tree:
         do_fetch_tree()
+        return 0
+    if a.vendor_only:
+        do_vendor_only()
         return 0
     problems = check_problems()
     for p in problems:

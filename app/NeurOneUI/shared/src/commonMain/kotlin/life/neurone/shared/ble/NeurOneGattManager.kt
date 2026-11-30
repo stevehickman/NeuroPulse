@@ -352,6 +352,15 @@ class NeurOneGattManager(
     private val _hubFirmwareVersion = MutableStateFlow<String?>(null)
     override val hubFirmwareVersion: StateFlow<String?> = _hubFirmwareVersion
 
+    /**
+     * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-99; `OI-NVRAM-26`): the hub's programme and
+     * whether this helmet's window in it has ended. SHDR-class and the warranty owner's, never mixed into session state. Null until
+     * read, for a hub whose firmware does not publish it, and after a disconnect. The composition root hands it to
+     * [life.neurone.core.analytics.CharacterisationWindowWiring], which ends the owner's enrolment for this helmet once.
+     */
+    private val _characterisationWindow = MutableStateFlow<life.neurone.core.ble.CharWindowReport?>(null)
+    val characterisationWindow: StateFlow<life.neurone.core.ble.CharWindowReport?> = _characterisationWindow
+
     /** SHDR-class opaque warranty token (NP-FW-EMMC-002 §A). Never mixed into session state. */
     private val _warrantyToken = MutableStateFlow<ByteArray?>(null)
     val warrantyToken: StateFlow<ByteArray?> = _warrantyToken
@@ -567,6 +576,11 @@ class NeurOneGattManager(
         if (UUID.fromString(GattUuidStrings.DEVICE_TIER_ID) in characteristics) {
             central.read(UUID.fromString(GattUuidStrings.DEVICE_TIER_ID))
         }
+        // REQ-FWHUB-99 (OI-NVRAM-26): optional (hub firmware); encrypted, so the read is refused until the helmet is paired. Read at
+        // every link: the window ends at a session gap, so the next link after it carries the end.
+        if (UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID) in characteristics) {
+            central.read(UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID))
+        }
         // SWR-UP-01: optional (hub firmware); read at link and notified, and read again after each upload.
         uploadCheckCharPresent = UUID.fromString(GattUuidStrings.UPLOAD_CHECK_ID) in characteristics
         if (uploadCheckCharPresent) {
@@ -644,6 +658,12 @@ class NeurOneGattManager(
             val pending = value.isNotEmpty() && value[0] == 0x01.toByte()
             _shdrUploadPending.value = pending
             if (pending) _shdrUploadSignal.tryEmit(Unit)
+            return
+        }
+        if (uuid == UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID)) {
+            // The warranty owner's characterisation window (REQ-FWHUB-99): SHDR-class, never session state. A value the parser
+            // refuses is not the hub's answer and leaves what was read before.
+            GattParser.parseCharWindow(value)?.let { _characterisationWindow.value = it }
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.SOCKET_MAP_ID)) {
@@ -970,6 +990,7 @@ class NeurOneGattManager(
         socketMapAssembler.reset()
         _hubFirmwareVersion.value = null
         _warrantyToken.value = null
+        _characterisationWindow.value = null // the next link may be another helmet
         _hubIdentifier.value = null
         deviceSerial = null
         activeUserTag = null   // the next link may be another helmet, with another tag
@@ -1020,6 +1041,7 @@ class NeurOneGattManager(
                 GattUuidStrings.PPX_SENSITIVITY_ID,
                 GattUuidStrings.CARDIAC_SENSITIVITY_ID,
                 GattUuidStrings.STEALTH_ID,
+                GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
             )
         ).map(UUID::fromString)
 

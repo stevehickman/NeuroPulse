@@ -8,7 +8,11 @@
     ".env.services": "444b1e108fe93c538d85e061229ebf973baca4a0937d7cd865a2e86a3f0fa711",
     "compose/start": "fec589dc88d042a8cd644dac423d89ae663e510b890f23fa238dd5759a83c343",
     "compose/wait": "29fb8510b6be805a3b30789b4c9d270a2fc53ce4af5215181a2f85002dad606d",
-    "compose/temporal-django-worker": "39cf440b659fb827a4ef61c799e60f291a0f30e6bcd35b5613364a70b52930f8"
+    "compose/temporal-django-worker": "39cf440b659fb827a4ef61c799e60f291a0f30e6bcd35b5613364a70b52930f8",
+    "reference/docker/clickhouse/users.xml": "0dd45b4c7271f1cf08d03a4352d9822a06fd59d9effcdb51d55b43c33cc1245a",
+    "reference/docker/clickhouse/config.xml": "34686c4305101c3e757d75a448de524e179f4bdd1cf2de54920443be38e8bde6",
+    "reference/docker/clickhouse/config.d/default.xml": "729f9bdf0c5e490d211f51c27195b75813a68ab5a1ff0aa8e047a0550a714844",
+    "reference/docker/clickhouse/config.d/hobby.xml": "ee40e19ed19fcf1b38989000178ef623b35ac45f749f45239398ccec069f441f"
   },
   "image_vars": {
     "REGISTRY_URL": "posthog/posthog",
