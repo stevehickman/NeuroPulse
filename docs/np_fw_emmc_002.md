@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 26
+**Revision:** 27
 **Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -154,7 +154,7 @@ R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_STAR
      then CMD13 polling until the card is in TRAN, ready for data, with no error bit
      → meant as a Purge (NIST SP 800-88r2 §3.1.2). IEEE 2883-2022 lists no Purge for
      eMMC; it is one only if NeurOne approves it as a vendor-specific purge (A.3.2),
-     which the principal has not decided (Rev 21, Rev {NP-FW-EMMC-002 to}) of every unmapped block: the
+     which the principal has not decided (Rev 21, Rev 27) of every unmapped block: the
      UHDR blocks R-5 erased and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
      not advertise SANITIZE (EXT_CSD[231] bit 6), the card reports an error, or it does
      not finish within its bound, the reset fails here and stays in progress
@@ -308,7 +308,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 >   the part's default `SECURE_REMOVAL_TYPE`, is an acceptable Purge technique stays the IEEE 2883 question of (f).
 >   **IEEE 2883 is not public and has not been read.** Until it is, R-7a is "meant as a Purge".
 >
-> **Rev {NP-FW-EMMC-002 to} (2026-11-30): IEEE 2883-2022 read for `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (f). It lists no Purge for eMMC; R-7a is a Purge only if NeurOne approves it.**
+> **Rev 27 (2026-11-30): IEEE 2883-2022 read for `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (f). It lists no Purge for eMMC; R-7a is a Purge only if NeurOne approves it.**
 > Source: IEEE Std 2883-2022, *IEEE Standard for Sanitizing Storage* (approved 16 June 2022), the copy the principal
 > supplied. It is a licensed document and is not committed. NIST SP 800-88r2 §4.4 defers to it: sanitization
 > "in a manner that complies with IEEE 2883 … or a standard that is identified as acceptable by organizational
@@ -1640,6 +1640,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
 | 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
 | 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
+| 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
 
 Open items created by this document:
 
