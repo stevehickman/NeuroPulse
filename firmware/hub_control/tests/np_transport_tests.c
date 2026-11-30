@@ -11,6 +11,7 @@
  *   - reset() aborts a partial frame without corrupting the next
  *   - undersized receive buffer drops the blob and frees the mailbox
  *   - max-size blob round-trips through the buffers
+ *   - the mailbox lease: a lent blob holds the slot, and release zeroes it
  *
  * The wait/signal/critical HAL is host-modeled in np_transport.c (NPTEST_HOST):
  * wait() reports whether a blob is latched, so tests feed-then-receive.
@@ -274,6 +275,70 @@ static void test_wipe_partial_on_reset(void)
     check(blob_all_zero(), "wipe-reset: an abandoned partial frame is zeroed");
 }
 
+/* ── The mailbox lease (np_transport_take / np_transport_release) ──────────────
+ * task_protocol_rx verifies the blob in the mailbox's own buffer instead of a
+ * copy (NP-FW-HUB-001 §2.3).  The single slot must hold for the whole lease:
+ * nothing may write the lent bytes, and no second blob may be latched. */
+
+/* @verifies REQ-FWHUB-04 */
+static void test_lease_holds_the_slot(void)
+{
+    np_transport_init();
+    uint8_t framed[4 + 120];
+    size_t  n = frame(framed, 120U);
+    check(np_transport_feed(framed, n) == NP_HUB_OK, "lease: blob fed");
+
+    const uint8_t *blob = NULL;
+    size_t         len  = 0U;
+    check(np_transport_take(10U, &blob, &len) == NP_HUB_OK && blob != NULL && len == 120U &&
+          payload_ok(blob, 120U), "lease: the blob is lent intact, in place");
+
+    uint8_t other[4 + 30];
+    size_t  m = frame(other, 30U);
+    other[NP_TRANSPORT_LEN_PREFIX] = 0xEEU;   /* a byte that would show if it landed in the lent buffer */
+    check(np_transport_feed(other, m) == NP_HUB_ERR_SESSION_ACTIVE,
+          "lease: a second blob is refused while the first is lent");
+    check(payload_ok(blob, 120U), "lease: and the lent bytes are unchanged");
+
+    const uint8_t *again = NULL;
+    size_t         alen  = 0U;
+    check(np_transport_take(0U, &again, &alen) == NP_HUB_ERR_TIMEOUT && again == NULL && alen == 0U,
+          "lease: a second take is refused while the blob is lent");
+
+    np_transport_release();
+    check(np_transport_feed(other, m) == NP_HUB_OK, "lease: the next blob is accepted once released");
+    check(np_transport_take(10U, &blob, &len) == NP_HUB_OK && len == 30U && blob[0] == 0xEEU,
+          "lease: and it is lent in its turn");
+    np_transport_release();
+}
+
+/* @verifies REQ-FWHUB-04 */
+static void test_lease_timeout_and_args(void)
+{
+    np_transport_init();
+    const uint8_t *blob = (const uint8_t *)1;
+    size_t         len  = 99U;
+    check(np_transport_take(0U, &blob, &len) == NP_HUB_ERR_TIMEOUT && blob == NULL && len == 0U,
+          "lease: nothing to take times out and lends nothing");
+    check(np_transport_take(0U, NULL, &len) == NP_HUB_ERR_INVALID_ARG, "lease: NULL blob_out refused");
+    check(np_transport_take(0U, &blob, NULL) == NP_HUB_ERR_INVALID_ARG, "lease: NULL len_out refused");
+}
+
+/* @verifies REQ-FWHUB-84#a */
+static void test_wipe_after_release(void)
+{
+    np_transport_init();
+    uint8_t framed[4 + 150];
+    size_t  n = frame(framed, 150U);
+    (void)np_transport_feed(framed, n);
+    const uint8_t *blob = NULL;
+    size_t         len  = 0U;
+    check(np_transport_take(10U, &blob, &len) == NP_HUB_OK && len == 150U, "wipe-lease: blob lent");
+    check(!blob_all_zero(), "wipe-lease: the lent blob is in the buffer during the lease");
+    np_transport_release();
+    check(blob_all_zero(), "wipe-lease: the buffer is zero once the lease is released");
+}
+
 int main(void)
 {
     printf("── np_transport_tests (OI-HUB-MAIN-01) ──\n");
@@ -291,6 +356,9 @@ int main(void)
     test_wipe_after_receive();
     test_wipe_after_drop();
     test_wipe_partial_on_reset();
+    test_lease_holds_the_slot();
+    test_lease_timeout_and_args();
+    test_wipe_after_release();
 
     if (g_failures == 0) {
         printf("ALL TESTS PASSED\n");
