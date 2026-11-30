@@ -68,7 +68,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, CLAUDE_TARGET,
   DATE, DATE_LINE, DATE_TOKEN, DECISIONS_FILE, DHF_FILE, DHF_SERIAL, HISTORY_ROW, OPEN_FILE, PENDING_DIR, REV_LINE, SERIAL,
-  applyOpen, controlledDocs, git, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
+  applyOpen, controlledDocs, git, hasTokens, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
   type Fragment, type Hunk,
 } from "./revision-lib";
 
@@ -177,6 +177,20 @@ function appendLog(text: string, entries: string[]): string {
   return `${text.replace(/\s+$/, "")}\n\n${entries.map((e) => `- ${e}`).join("\n\n")}\n`;
 }
 
+/**
+ * The token-bearing lines that the commit which brought `fragPath` onto the branch added to `file` (a multiset, as text),
+ * or null when that commit cannot be found. That commit is the pull request's squash or merge commit; its first parent
+ * is the branch before it, so the diff is the pull request's own change.
+ */
+function ownTokenLines(root: string, fragPath: string, file: string): string[] | null {
+  let c = "";
+  try { c = git(root, "log", "-1", "--diff-filter=A", "--format=%H", "--", fragPath).trim(); } catch { return null; }
+  if (c === "") return null;
+  let diff = "";
+  try { diff = git(root, "diff", "--unified=0", `${c}^1`, c, "--", file); } catch { return null; }
+  return diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1)).filter(hasTokens);
+}
+
 export function assignNext(root: string, validate = true): Assigned {
   const pending = pendingFragments(root);
   if (pending.length === 0) return { status: "none" };
@@ -209,9 +223,34 @@ export function assignNext(root: string, validate = true): Assigned {
     const cur = Math.max(Number(line[1]), newestClaudeEntry(get(CLAUDE_HISTORY)));
     revs.set(CLAUDE_TARGET, { from: cur, to: cur + 1 });
   }
+  // A token in a document is resolved by the fragment of the pull request that wrote it. While another pending fragment
+  // also bumps the document, its tokens are in the text too and look the same, so only the lines this fragment's own
+  // pull request added are resolved. Resolving every token used to number other pull requests' callouts with this one's
+  // revision: on 2026-11-21, with some 50 fragments queued, #861's assignment (aca664ff) turned two other pull requests'
+  // {NP-NPPS-REF-001 to} callouts into Rev 38 (repaired in #1109). With no other pending fragment naming the document,
+  // every token in it is this fragment's to resolve, including one a later edit changed.
+  const contested = new Set<string>();
+  for (const p of pending.slice(1)) {
+    const other = parseFragment(p, read(root, p));
+    if (typeof other !== "string") for (const t of other.sections) contested.add(serialFor(t.target));
+  }
+  const resolveOwn = (file: string, serial: string, text: string): string => {
+    if (!contested.has(serial)) return resolveTokens(text, revs);
+    const own = ownTokenLines(root, path, file);
+    if (own === null) {
+      if (!hasTokens(text)) return text;
+      throw new Error(`${file}: another pending fragment also bumps ${serial} and the commit that added ${path} cannot be found, so its tokens cannot be told from the other's; resolve them by hand`);
+    }
+    return text.split("\n").map((l) => {
+      const i = hasTokens(l) ? own.indexOf(l) : -1;
+      if (i < 0) return l;
+      own.splice(i, 1);
+      return resolveTokens(l, revs);
+    }).join("\n");
+  };
   for (const s of frag.sections) {
     const serial = serialFor(s.target), file = fileOf.get(serial) as string, r = revs.get(s.target) as { from: number; to: number };
-    texts.set(file, resolveTokens(setRevision(get(file), r.to, date), revs));
+    texts.set(file, resolveOwn(file, serial, setRevision(get(file), r.to, date)));
     const hf = historyFile(root, serial, file);
     texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text, revs)} |`, r.to, hf, hf === file));
   }
@@ -723,6 +762,45 @@ function selfTest(): void {
   check(typeof parseFragment("f.md", "## LOG\nauthor: A\ntext: t\n") === "string", "an author line in LOG is refused");
   check(typeof parseFragment("f.md", "## LOG\ntext: {NP-SW-001 to}\n") === "string", "a LOG token naming a document with no section is refused");
   check(typeof parseFragment("f.md", "## LOG\ntext: t\n## NP-SW-001\nauthor: A\ntext: t\n") === "string", "a LOG section does not excuse a missing DHF section when a document is named");
+  // Two pull requests each write a {NP-SW-001 to} callout and both merge before either fragment is assigned: the queue
+  // of 2026-11-21, when #861's assignment (aca664ff) numbered two other pull requests' NP-NPPS-REF-001 callouts Rev 38.
+  // Each callout takes the number of the fragment whose pull request wrote it.
+  {
+    const q = mk();
+    try {
+      commit(q, "base");
+      const sw = (body: string): void => writeFileSync(join(q, "docs/np_sw_001.md"), doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")], body));
+      const sec = (who: string): string => `date: 2026-11-21\n## DHF\nauthor: ${who}\ntext: **{NP-SW-001 from → to}: ${who}.**\n## NP-SW-001\nauthor: ${who}\ntext: **${who}**\n`;
+      sw("> **Rev {NP-SW-001 to} (2026-11-13) — the first pull request's note.**\n\ntext");
+      frag(q, "a-first.md", sec("first"));
+      commit(q, "first pull request");
+      sw("> **Rev {NP-SW-001 to} (2026-11-13) — the first pull request's note.**\n\ntext\n\n> **Rev {NP-SW-001 to} (2026-11-20) — the second pull request's note.**");
+      frag(q, "b-second.md", sec("second"));
+      commit(q, "second pull request");
+      const one = assignNext(q, false), afterOne = read(q, "docs/np_sw_001.md");
+      check(one.status === "done" && one.fragment.endsWith("a-first.md") && afterOne.includes("> **Rev 3 (2026-11-13) — the first") && afterOne.includes("> **Rev {NP-SW-001 to} (2026-11-20) — the second"),
+        "with a second fragment pending for the same document, only the tokens the first fragment's pull request wrote are resolved");
+      commit(q, "assign first");
+      const two = assignNext(q, false), afterTwo = read(q, "docs/np_sw_001.md");
+      check(two.status === "done" && afterTwo.includes("> **Rev 3 (2026-11-13) — the first") && afterTwo.includes("> **Rev 4 (2026-11-20) — the second") && !afterTwo.includes("{NP-SW-001"),
+        "and the second fragment then resolves its own: each callout carries the revision its pull request made (3 and 4, not 3 and 3)");
+    } finally { rmSync(q, { recursive: true, force: true }); }
+  }
+  // A token whose author cannot be told while another fragment also bumps the document is refused, never guessed.
+  {
+    const q = mk();
+    try {
+      commit(q, "base");
+      writeFileSync(join(q, "docs/np_sw_001.md"), doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")], "> **Rev {NP-SW-001 to} (2026-11-20) — a note.**"));
+      frag(q, "b-committed.md", "## DHF\nauthor: B\ntext: **b**\n## NP-SW-001\nauthor: B\ntext: **b**\n");
+      commit(q, "a pull request");
+      frag(q, "a-uncommitted.md", "## DHF\nauthor: A\ntext: **a**\n## NP-SW-001\nauthor: A\ntext: **a**\n");
+      let refused = "";
+      try { assignNext(q, false); } catch (e) { refused = (e as Error).message; }
+      check(/cannot be told from the other's/.test(refused) && read(q, "docs/np_sw_001.md").includes("{NP-SW-001 to}"),
+        "a fragment no commit added, with another pending for the same document, refuses rather than resolving tokens it may not own");
+    } finally { rmSync(q, { recursive: true, force: true }); }
+  }
   void statSync; void serialOf;
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
