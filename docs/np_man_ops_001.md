@@ -46,6 +46,14 @@ The other services (the SHDR fleet database, OTA firmware distribution, the cons
 
 Do these once for a new stack, and again for a stack that has been recreated, in this order.
 
+0. **Host log retention** (`OI-PRIV-46`, `NP-ANALYTICS-001` §7.6). Every service logs to the host's journald, and journald keeps nothing past the 30 days of `NP-APP-TELEMETRY-001` §5 only if these are installed. As root, from the checkout:
+   ```bash
+   install -D -m 644 infra/posthog/host/journald-np-analytics.conf /etc/systemd/journald.conf.d/np-analytics.conf
+   install -m 644 infra/posthog/host/np-journal-vacuum.service infra/posthog/host/np-journal-vacuum.timer /etc/systemd/system/
+   systemctl restart systemd-journald
+   systemctl daemon-reload && systemctl enable --now np-journal-vacuum.timer
+   ```
+   The drop-in sets the journal of the **whole host**, so give the stack a host of its own. A host without systemd-journald cannot run the stack as configured: the compose file's `journald` log driver needs it. Write the date in the change log; §4 step 1 reads both back.
 1. **Secrets and version.** `cd infra/posthog && cp .env.example .env && chmod 600 .env`. Fill every empty value, each different, generated as `.env.example` shows; the stack refuses to start without each secret it needs. **There is no version to set:** the version is the PostHog commit in `posthog-pin.json`, moved only by `pin_posthog.py` (`NP-ANALYTICS-001` §7.3). Run `python3 pin_posthog.py --check` (the pin holds) and `python3 pin_posthog.py --fetch-tree` (PostHog's mounted config files, at that commit).
 2. **Retention.** Leave `EVENT_RETENTION_DAYS` at **30** unless the principal has decided otherwise. The reason is in `.env.example` and `NP-ANALYTICS-001` §7.1: `NP-APP-TELEMETRY-001` §5 promises that a withdrawn person's analytics ID is deleted from the vendor within 30 days, and a value above 30 breaks that promise for each day over.
 3. **Start.** `docker compose up -d`, then `docker compose logs -f web` until it serves. The first start runs database migrations and takes several minutes. Caddy, the erasure relay and its ClickHouse version guard always run; the relay's log starts with the guard's line (`version guard: ClickHouse …`), and a relay that exits at once has met a ClickHouse older than 24.10. **Never run PostHog's `bin/deploy-hobby` or `bin/upgrade-hobby`** (they report the install to PostHog, download a GeoIP database and move to that day's `master`).
@@ -91,11 +99,15 @@ docker compose logs erase-relay | grep 'version guard'            # the relay's 
 docker compose exec erase-relay wget -qO- 'http://clickhouse:8123/?user=default&query=SELECT%201'    # must FAIL (authentication)
 # Redpanda keeps topics 24 hours (redpanda/.bootstrap.yaml), not its seven-day default.
 docker compose exec kafka rpk cluster config get log_retention_ms                                    # 86400000
+# Logs are kept at most 30 days (§3 step 0): every container logs to journald, journald keeps 29 days, the daily vacuum runs.
+docker compose ps -q | xargs docker inspect -f '{{.Name}} {{.HostConfig.LogConfig.Type}}' | grep -v ' journald$'   # prints NOTHING
+systemd-analyze cat-config systemd/journald.conf | grep '^MaxRetentionSec'                                     # MaxRetentionSec=29day
+systemctl is-enabled np-journal-vacuum.timer && systemctl list-timers np-journal-vacuum.timer --no-pager      # enabled, next run within a day
 # Only the system logs NP-ANALYTICS-001 §7.6 names are on.
 $CH --query "SELECT name FROM system.tables WHERE database = 'system' AND name LIKE '%\\_log' ORDER BY name"
 ```
 
-**Pass:** all services up, health `ok`, the pin holds, ClickHouse is the version the pinned compose file names, the guard's line is in the relay's log, the `wget` is refused, the retention reads `86400000`, and the system logs listed are `backup_log`, `crash_log`, `query_log` and `session_log` (a table that exists only from before the change, such as `query_log_0`, is recorded, not a failure). **If the `wget` answers `1`:** ClickHouse did not apply `np-posthog-users.xml`; stop, nothing below is protected. **If the retention is `604800000`:** the Redpanda volume predates the bootstrap file; set it with `docker compose exec kafka rpk cluster config set log_retention_ms 86400000` and record that. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version, and each result above. Every later result is true for that pair only.
+**Pass:** all services up, health `ok`, every container logs to `journald`, journald keeps 29 days and the vacuum timer is enabled, the pin holds, ClickHouse is the version the pinned compose file names, the guard's line is in the relay's log, the `wget` is refused, the retention reads `86400000`, and the system logs listed are `backup_log`, `crash_log`, `query_log` and `session_log` (a table that exists only from before the change, such as `query_log_0`, is recorded, not a failure). **If the `wget` answers `1`:** ClickHouse did not apply `np-posthog-users.xml`; stop, nothing below is protected. **If the retention is `604800000`:** the Redpanda volume predates the bootstrap file; set it with `docker compose exec kafka rpk cluster config set log_retention_ms 86400000` and record that. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version, and each result above. Every later result is true for that pair only.
 
 ### Step 2 · The events table is the table the scripts name
 
@@ -235,7 +247,7 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 
 | Step | Date | Run by | Result (pass, or what failed) | Evidence (the output that shows it) |
 |------|------|--------|-------------------------------|-------------------------------------|
-| 1 stack, with the PostHog commit and ClickHouse version | | | | |
+| 1 stack, with the PostHog commit and ClickHouse version, and its logs kept at most 30 days | | | | |
 | 2 events table is `posthog.sharded_events` | | | | |
 | 3 project settings take | | | | |
 | 4 retention TTL takes and deletes | | | | |

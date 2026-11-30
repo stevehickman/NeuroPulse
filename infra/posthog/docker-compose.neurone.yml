@@ -39,17 +39,17 @@
 
 name: neurone-analytics
 
-# Every service's container log is bounded (OI-PRIV-57, OI-PRIV-46 (1)). With no `logging:` Docker's default
-# json-file driver keeps a container's output with no size or age limit, and these logs are where Caddy's access and
-# error entries, PostHog's and the erasure relay's output go. `local` keeps at most max-file files of max-size each per
-# container, compressed, and `docker compose logs` still reads them. This bounds SIZE, not age: Docker's log drivers
-# have no age option, so how long a line survives depends on how much the service writes. The figures have no
-# derivation (UC-211); ci/test_posthog_infra.py P10 holds every service to them.
+# Every service's container log is bounded in AGE, not only in size (OI-PRIV-57, OI-PRIV-46). With no `logging:`
+# Docker's default json-file driver keeps a container's output with no limit, and these logs are where Caddy's access
+# and error entries, PostHog's, ClickHouse's (np-privacy.xml sends its server log to the console) and the erasure
+# relay's output go. Docker's own drivers have no age option, so every service writes to the host's journald, and the
+# host's journald drop-in (host/journald-np-analytics.conf, installed by NP-MAN-OPS-001 §4) deletes what is older
+# than the 30 days of NP-APP-TELEMETRY-001 §5. `docker compose logs` still reads them. The tag names the container, so
+# `journalctl CONTAINER_NAME=...` finds one service. ci/test_posthog_infra.py P10 holds every service to this driver.
 x-logging: &bounded-logging
-    driver: local
+    driver: journald
     options:
-        max-size: "10m"
-        max-file: "3"
+        tag: "{{.Name}}"
 
 # PostHog's privacy switches, on every service that runs PostHog's app or Node image (names checked at the pinned commit's
 # posthog/settings: DISABLE_MMDB, OPT_OUT_CAPTURE, MULTI_ORG_ENABLED).
