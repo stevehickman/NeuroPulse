@@ -192,6 +192,13 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
 mod tests {
     use super::*;
 
+    /// `op`, asked as a test does: a key as hex, moved beside the request as bytes (`secret_io::test_support`).
+    fn op(name: &str, req: &Value) -> Option<R<Value>> {
+        let mut req = req.clone();
+        req["op"] = json!(name);
+        Some(crate::secret_io::test_support::migration_json(&req.to_string()).map(|s| serde_json::from_str(&s).unwrap()))
+    }
+
     const KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
     const NONCE: &str = "a0a1a2a3a4a5a6a7a8a9aaab";
 
@@ -205,7 +212,6 @@ mod tests {
 
     // @verifies SWR-MG-06
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_sealed_value_opens_under_its_key_and_its_name_and_the_text_is_not_in_it() {
         let s = sealed("np.session.history", "history of the person", KEY);
         let plain_hex = hex(b"history of the person");
@@ -217,7 +223,6 @@ mod tests {
 
     // @verifies SWR-MG-06
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_wrong_key_another_name_or_an_edited_value_does_not_open() {
         let s = sealed("np.a", "value", KEY);
         let other_key = "ff".repeat(32);
@@ -231,12 +236,11 @@ mod tests {
 
     // @verifies SWR-MG-06
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_value_too_short_to_hold_a_nonce_or_not_hex_is_malformed_and_a_bad_key_or_nonce_is_an_error() {
         assert_eq!(opened("np.a", "abcd", KEY)["reason"], "malformed");
         assert_eq!(opened("np.a", "zz", KEY)["reason"], "malformed");
         assert!(op("sealValue", &json!({ "key": "00", "nonce": NONCE, "name": "n", "value": "v" })).unwrap().is_err());
         assert!(op("sealValue", &json!({ "key": KEY, "nonce": "00", "name": "n", "value": "v" })).unwrap().is_err());
-        assert!(op("somethingElse", &json!({})).is_none());
+        assert!(super::op("somethingElse", &json!({})).is_none());
     }
 }
