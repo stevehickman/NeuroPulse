@@ -41,15 +41,16 @@ enum class GeneralConsentAnswer {
  *   has not yet been asked about it.
  * - Prompt 2 is due when this build's content set is one the review gate fixed (version above the baseline) and is newer than any
  *   set this helmet's owner has been asked about or said yes to. It is due for every owner who has answered the reports question,
- *   yes or no, because the notice is the same for every owner (`CLAUDE.md` §6.3). An owner never asked is asked when they first
- *   turn reports on, with the set in force then, and that grant answers prompt 2 for it.
+ *   yes or no, because the notice is the same for every owner (`CLAUDE.md` §6.3; the principal, 2026-11-29). An owner never
+ *   asked is asked when they first turn reports on, with the set in force then, and that grant answers prompt 2 for it.
  * - With both due, prompt 1 is asked, showing the set in force, and its answer answers prompt 2 for that set as well: the owner
  *   is asked about one content once.
  *
  * Each prompt is a fresh question whose default is no change. A dismissal or no answer keeps the consent exactly at its content
  * level. A prompt, once shown, is recorded as asked, so it shows once per owner and helmet. No answer enrols characterisation.
  *
- * A content history that is not well formed ([GeneralShdrContent.isWellFormed]) makes no prompt due and changes nothing.
+ * A content history that is not well formed ([GeneralShdrContent.isWellFormed]) makes no prompt due and changes nothing (fail
+ * closed; the principal, 2026-11-29, `docs/human-input/oi-nvram-26-28-general-consent-prompts.md` §4).
  *
  * The question is the warranty owner's alone (`CLAUDE.md` §6.0, `REQ-CONSENT-01`): this class must never reference
  * `ConsentStore` or `ResearchAnalyticsGate`, and it holds nothing about a person.

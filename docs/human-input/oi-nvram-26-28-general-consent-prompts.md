@@ -1,6 +1,6 @@
 # OI-NVRAM-26 / OI-NVRAM-28: three choices the general-consent prompts leave to the principal
 
-**Status:** DRAFT, not sent.
+**Status:** ANSWERED 2026-11-29 by the principal (§4): every recommendation accepted.
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one. The session that wrote this did not open one unasked.
 **Sender:** the session that built the app side of `OI-NVRAM-26` and `OI-NVRAM-28` (a Claude agent), drafted 2026-11-26.
 **Addressee:** the Principal, with the Privacy Lead.
@@ -41,3 +41,36 @@ What to send back: the option for each question, a short reason (`CLAUDE.md` §1
 
 - **[E]** The window's end does not reach the app. The hub decides it in firmware (`np_accel_char_window_open`: a build constant and a record budget, `NP-FW-EMMC-002` §H.3.4) and publishes nothing the app can read. `CharacterisationEnrolmentGate.endWindow` exists and nothing calls it yet. Firmware has to supply this (`OI-NVRAM-26`). It is engineering work, not a question for you.
 - **[E]** The helmet does not enforce the content level. The app records the version the owner agreed to, but the uploader sends the hub's record as delivered (`REQ-SHDR-03` (c)). Only the helmet can withhold a field above that version (`OI-NVRAM-28` (1), (3)).
+
+## 4. Answer (the principal, 2026-11-29)
+
+> oi-nvram-26-28-general-consent-prompts.md: accept recommendations
+
+Each recommendation of §1 and the proposal of §2 is taken as written.
+
+**Q1: A.** The items prompt 2 adds are worded as a plain list, one short phrase per item, written when the review gate rules
+and signed off by the principal with the app update that ships the set. **No item has words yet**, because the gate has not
+ruled; writing and signing off the phrases stays open as work in `OI-NVRAM-28` (2). Until then a prompt whose items the app
+cannot all name is not shown and not recorded, as built.
+
+**Q2: A.** A malformed content set fails closed: no prompt is due, an answer is refused, and the owner's consent and content
+level stay as they were. Reason, from the recommendation: the set is compiled into the app, so a malformed set is a build
+defect that CI catches (`GeneralShdrConsentPromptsTests`, `GeneralConsentPromptTest`), not a run-time event to explain to an
+owner; reporting it in SHDR would put an app-build fact into a record that describes device condition. This is what is built.
+
+**Q3: A.** Prompt 2 is put to every warranty owner who has answered the reports question, yes or no, on the plain reading of
+"all warranty owners". An owner never asked is not prompted; they are asked when they first turn reports on, and that grant
+answers prompt 2. This is what is built.
+
+**§2: the app build.** "Broadcast through an app update mechanism" means the app build itself: the gate's result ships as a
+new entry in `GeneralShdrContent.history`, compiled into a release with its item words, the same for every install, and not
+as a separately signed content file. This is what is built. How the helmet learns the version its owner agreed to is still
+`OI-NVRAM-28` (1), unchanged by this answer.
+
+**Nothing built differs from the answer**, so no behaviour changed. Recorded in `NP-FW-NVRAM-001` D-39 and §13
+(`OI-NVRAM-26`, `OI-NVRAM-28`), `REQ-SHDR-12` (`docs/reference/data-architecture-detail.md` §5.4) and the code comments that
+named this brief.
+
+**Would reopen it** (the principal named nothing; these follow from the brief's own reasoning): a reading of a renewed question to an owner who said stop as solicitation (Q3, to B); a content set
+delivered other than in the app build, for example one the helmet must verify (§2 and Q2); a malformed set that could reach
+an install at run time rather than fail CI (Q2).
