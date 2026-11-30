@@ -17,7 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Every characteristic the shared GATT client uses is named in its discovery request (`REQ-SW03-43`).
+ * Every characteristic the shared GATT client uses is named in its discovery request (`REQ-SW03-44`).
  *
  * CoreBluetooth (iOS) and Web Bluetooth (the browser) resolve only the characteristics the app names when it discovers; the
  * Android and desktop centrals resolve everything the hub publishes. A characteristic used but not named therefore works
@@ -59,7 +59,7 @@ class GattDiscoveryCoverageTest {
             .filterValues { it.isNotEmpty() }
     }
 
-    // @verifies REQ-SW03-43
+    // @verifies REQ-SW03-44
     @Test fun every_characteristic_the_client_code_names_is_in_the_discovery_list() {
         val referenced = referencedByClient()
         // Positive control: the scan finds the manager and the uses it is known to make, so an empty scan cannot pass.
@@ -85,7 +85,7 @@ class GattDiscoveryCoverageTest {
         override fun write(uuid: UUID, value: ByteArray) { touched += uuid }
     }
 
-    // @verifies REQ-SW03-43
+    // @verifies REQ-SW03-44
     @Test fun every_characteristic_the_manager_reads_writes_or_subscribes_to_is_in_the_discovery_list() = runTest {
         val central = RecordingCentral()
         val manager = NeurOneGattManager(central, TestScope(testScheduler))

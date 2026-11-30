@@ -993,7 +993,7 @@ class NeurOneGattManager(
     internal companion object {
         /**
          * Every characteristic this manager reads, writes or subscribes to, named once and handed to discovery at connect
-         * (`REQ-SW03-43`). A central that discovers only what it is asked for (CoreBluetooth on iOS, Web Bluetooth in the
+         * (`REQ-SW03-44`). A central that discovers only what it is asked for (CoreBluetooth on iOS, Web Bluetooth in the
          * browser) never resolves a characteristic left off this list, so a read, a write or a subscription to it does
          * nothing there, silently, while Android and the desktop, which discover everything, work. A characteristic the
          * hub does not publish is simply not found; asking for it costs nothing. Add a characteristic here in the change
