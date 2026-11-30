@@ -15,11 +15,12 @@
  *     until the session completes or is aborted.
  *
  *   task_protocol_rx  (prio 2 — NP_HUB_TASK_PRIO_CONTROL - 1)
- *     Blocks in np_hal_proto_queue_receive() on the transport mailbox.  On a
- *     complete blob it calls np_runner_load() — which verifies the Ed25519
- *     signature and, on success, posts NP_EV_SESSION_START to wake
- *     task_hub_control — then zeroes the receive buffer so no plaintext
- *     protocol is left in RAM.
+ *     Blocks in np_transport_take() on the transport mailbox.  On a complete
+ *     blob it calls np_runner_load() on the lent mailbox buffer — which
+ *     verifies the Ed25519 signature and, on success, posts
+ *     NP_EV_SESSION_START to wake task_hub_control — then np_transport_release()
+ *     zeroes the blob and frees the mailbox, so no plaintext protocol is left
+ *     in RAM.
  *
  *     SEPARATE FROM task_hub_control ON PURPOSE: np_runner_run() blocks for the
  *     whole session, so one task doing both could not accept the next protocol
@@ -41,8 +42,9 @@
  * negotiation are complete.
  *
  * HAL stubs:
- *   OI-HUB-MAIN-01: np_hal_proto_queue_receive(buf, buf_len, recv_len_out, timeout_ms)
- *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport.
+ *   OI-HUB-MAIN-01: np_transport_take(timeout_ms, &blob, &len) / np_transport_release()
+ *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport,
+ *     and lends it in place until released.
  *   OI-HUB-MAIN-02: np_hal_status_led_set(state) — left-temple power LED, driven only through np_status_led.c.
  *   OI-HUB-MAIN-03: RETIRED 2026-09-24 (OI-LFS-12) — the device session count
  *                   is np_session_count_load() from the Config partition.
@@ -85,7 +87,7 @@
 #include "np_module_usage.h"
 #include "np_work_env.h"
 
-/* np_hal_proto_queue_receive (OI-HUB-MAIN-01) is implemented by np_transport.c
+/* np_transport_take / np_transport_release (OI-HUB-MAIN-01) are implemented by np_transport.c
  * and declared in np_transport.h — the BLE GATT / USB-C CDC transport feeds it
  * via np_transport_feed(). */
 
@@ -116,16 +118,13 @@ extern void     np_mod_cvns_push_ppg(uint32_t sample, uint32_t timestamp_ms);
 
 static EventGroupHandle_t g_hub_events;
 
-/* Protocol receive buffer.  Sized for the largest expected protocol blob
- * (NP_HUB_PROTO_BLOB_MAX, defined in np_hub_types.h).
- *
- * This said "in LPSDR4 RAM (32 MB)" until NP-SW-CI-001 §4.13.  It never was:
- * an ordinary static goes in .bss, which the application linker script puts in
- * the OCRAM2 staging reservation, and the §4.12.1 .bss census measured this
- * buffer there at 6,144 B.  There is no external SDRAM on this device and
- * OI-SWCI-46 decided there does not need to be — three comments in this
- * codebase described a placement the compiler was never asked for. */
-static uint8_t g_proto_buf[NP_HUB_PROTO_BLOB_MAX];
+/* There is no protocol receive buffer here.  task_protocol_rx hashes, verifies
+ * and loads the blob in the transport's own mailbox buffer, under the mailbox
+ * lease (np_transport_take / np_transport_release, NP-FW-HUB-001 §2.3).  Until
+ * 2026-11-30 it copied the blob into a static g_proto_buf first: a second
+ * NP_HUB_PROTO_BLOB_MAX-byte copy of the same protocol in the STAGING region
+ * (the CI tripwire "Assert the SW-02 image fits its budgets"), and a second
+ * plaintext copy to zero (REQ-FWHUB-84). */
 
 /* OI-FWHUB-14: the logger is task-context only (np_session_log.h).  An ISR
  * caller is a programming error the logger refuses; the assert makes it loud at
@@ -381,23 +380,23 @@ static void task_protocol_rx(void *arg)
     (void)arg;
 
     for (;;) {
-        size_t recv_len = 0U;
-        np_hub_status_t rc = np_hal_proto_queue_receive(g_proto_buf,
-                                                         sizeof(g_proto_buf),
-                                                         &recv_len,
-                                                         portMAX_DELAY);
-        if (rc != NP_HUB_OK || recv_len == 0U) {
+        const uint8_t  *blob     = NULL;
+        size_t          blob_len = 0U;
+        np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len);
+        if (rc != NP_HUB_OK) {
             continue;
         }
 
         /* SWR-UP-01: hash the bytes exactly as they arrived, BEFORE anything parses or verifies them,
          * then report the hash with the verdict so the app can compare it with what it sent.
-         * np_runner_load verifies the signature and refuses a bad blob; the verdict is its result. */
-        np_upload_check_received(g_proto_buf, recv_len);
-        np_upload_check_result(np_runner_load(g_proto_buf, recv_len));
+         * np_runner_load verifies the signature and refuses a bad blob; the verdict is its result.
+         * The mailbox stays occupied while the blob is lent, so no byte of it changes under the hash
+         * or the verifier (NP-FW-HUB-001 §2.3). */
+        np_upload_check_received(blob, blob_len);
+        np_upload_check_result(np_runner_load(blob, blob_len));
 
-        /* Zero the receive buffer to avoid leaving a plaintext protocol in RAM. */
-        memset(g_proto_buf, 0, recv_len);
+        /* REQ-FWHUB-84 (a): zero the blob and free the mailbox for the next one. */
+        np_transport_release();
     }
 }
 
