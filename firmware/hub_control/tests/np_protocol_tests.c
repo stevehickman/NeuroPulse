@@ -1078,18 +1078,21 @@ static void test_photic_admit(void)
     memset(&p, 0, sizeof p);
 
     bool zone_refused = true;
-    for (uint8_t f = 3U; f <= 60U; f++) {
+    for (uint8_t f = 1U; f <= 60U; f++) {
         p.mode = 0U; p.freq_hz = f;
         memcpy(d.cmds[0].params, &p, sizeof p);
         if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { zone_refused = false; }
     }
-    check(zone_refused, "photic: a photic command at every whole hertz from 3 to 60 is refused with its own status");
+    check(zone_refused, "photic: a photic command at every whole hertz from 1 to 60 is refused with its own status");
     p.mode = 3U; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode is refused too");
-    p.mode = 0U; p.freq_hz = 2U;
+    p.mode = 0U; p.freq_hz = 1U;
     memcpy(d.cmds[0].params, &p, sizeof p);
-    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 2 Hz is outside the zone");
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 1 Hz, below the old 3 Hz edge, is refused (OI-FWHUB-38)");
+    p.freq_hz = 0U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 0 Hz is continuous light, outside the zone");
     p.freq_hz = 61U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 61 Hz is outside the zone");

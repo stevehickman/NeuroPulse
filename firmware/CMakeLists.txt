@@ -90,6 +90,7 @@
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
 #                             → np_uhdr_profile_tests (NP-FW-EMMC-002 §C.8)
 #                             → np_uhdr_seal_tests (NP-FW-EMMC-002 §C.8.7)
+#                             → np_uhdr_export_tests (NP-FW-EMMC-002 §C.8.8)
 #   firmware/shdr/            → np_accel_shdr_tests (NP-FW-EMMC-002 §G/§H)
 #   firmware/ota/             → np_ota_tests  (OTA state CRC + rollback logic)
 #   firmware/safety_mcu/      → np_safety_spi_proto_tests (OI-SW01-M07-01)
@@ -294,6 +295,10 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_uhdr_seal_tests
         COMMAND np_uhdr_seal_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_export_tests
+        COMMAND np_uhdr_export_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_accel_shdr_tests

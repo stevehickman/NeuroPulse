@@ -51,6 +51,7 @@ set(NP_PLATFORM_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/../anon/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include     # np_crypto.h, via np_uhdr_export.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../zone_announce/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
