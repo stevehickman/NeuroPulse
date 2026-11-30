@@ -550,7 +550,7 @@ describe('round-trip', () => {
   });
 });
 
-describe('Mode F field name', () => {
+describe('IRLT field name', () => {
   const modeFSource = (key: string) => `
 protocol "Retinal" {
     duration: 3m

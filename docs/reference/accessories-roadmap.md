@@ -115,9 +115,9 @@ what it would cost in currently-locked constraints: `docs/np_hw_fitover_001.md`
   rather than sizing. A user-supplied spectacle lens sits **inside** the 940 nm IR eye-open interlock
   path — where a snap-on shade never does, because shades mount outboard and the sensor looks inboard
   — so an unknown coating could read as a **false eye-open**, the permissive direction on a Class C
-  interlock. And Mode F meters a retinal NIR dose through an optic whose 808–830 nm transmission is
+  interlock. And Invisible Retinal Light Therapy (IRLT) meters a retinal NIR dose through an optic whose 808–830 nm transmission is
   undisclosed and uncharacterised, which is a metered *emission*, not a metered dose;
-  `NP-HW-FITOVER-001` §5.2 recommends **withdrawing Mode F** on such an assembly. The deferred
+  `NP-HW-FITOVER-001` §5.2 recommends **withdrawing IRLT** on such an assembly. The deferred
   alternative is therefore **capability-negative** against the committed one.
 - **It forecloses nothing by waiting** — a separate assembly needs no first-cut provision, unlike the
   mastoid-pad anchor boss above. Deferring costs nothing that cannot be recovered.

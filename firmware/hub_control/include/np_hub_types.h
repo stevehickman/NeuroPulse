@@ -427,7 +427,7 @@ typedef struct __attribute__((packed)) {
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
     uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
-    uint8_t  mode_f_enable;  /* 1=Mode F (NIR retinal walk, 808-830nm) */
+    uint8_t  mode_f_enable;  /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;
 

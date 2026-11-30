@@ -1374,11 +1374,11 @@ CREATE TABLE shdr_accel_characterisation (
 
 -- ---------------------------------------------------------------------------
 -- Table: mode_f_telemetry
--- Mode F (retinal NIR PBM) device-side metrics.
+-- IRLT (retinal NIR PBM) device-side metrics.
 -- Per NP-FW-EMMC-002 §F.3: mode_f_enabled_flag (bool) → SHDR; dose → UHDR.
 --
 -- Cardinality: APPEND-PER-UPLOAD (audit trail), NOT one-row-per-device. Each
--- row is an immutable snapshot of Mode F device state (enabled flag,
+-- row is an immutable snapshot of IRLT device state (enabled flag,
 -- regulatory-clearance flag, cumulative session count) captured at upload. The
 -- history of state changes feeds predictive maintenance, so BIGSERIAL id is the
 -- correct PK and warranty_token is intentionally NON-unique. Do NOT add a

@@ -217,7 +217,7 @@ data class NPVisualStimParams(
 
         /**
          * The mode name in the session descriptor, whose vocabulary is
-         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. Mode F
+         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. IRLT
          * rides the retinalPBM path with the NIR flag set, exactly as the
          * Windows compiler already maps it, so it has no separate name here.
          */

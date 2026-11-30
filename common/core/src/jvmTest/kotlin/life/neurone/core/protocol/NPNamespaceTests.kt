@@ -320,7 +320,7 @@ class NPVisualModeTests {
     @Test
     fun sessionWireNameIsSeparateFromTheNppsToken() {
         // The session descriptor's vocabulary is binocular / emdr / retinalPBM.
-        // Mode F rides the retinalPBM path with the NIR flag, as the Windows
+        // IRLT rides the retinalPBM path with the NIR flag, as the Windows
         // compiler already mapped it; "modeF" was never legal in that field.
         assertEquals("binocular", NPVisualStimParams.VisualMode.BINOCULAR.sessionWireName)
         assertEquals("emdr", NPVisualStimParams.VisualMode.EMDR.sessionWireName)

@@ -15,7 +15,7 @@
  *   3. Hardware current limit: IEC 62471 MPE ceiling; hardware-enforced by safety MCU
  *   4. ADS1299 Oz channel: photoparoxysmal EEG detection → halt <200ms
  *
- * Mode F (NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.
+ * Invisible Retinal Light Therapy (IRLT; NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.
  * EMDR: alternating L/R LED activation at emdr_rate_mhz.
  *
  * HAL stubs:
@@ -208,7 +208,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     }
 
     /* Safety check 2: Eye open (IR proximity) required for retinal modes.
-     * Mode F path is guarded by NP_MODE_F_REGULATORY_CLEARED — if Mode F is
+     * IRLT path is guarded by NP_MODE_F_REGULATORY_CLEARED — if IRLT is
      * not cleared, mode_f_enable is ignored here and in the activation block below. */
 #if NP_MODE_F_REGULATORY_CLEARED
     if ((p->mode == 2U || p->mode_f_enable) && !np_mod_visual_hal_ir_eye_open()) {
@@ -233,7 +233,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     np_hub_status_t led_rc = NP_HUB_OK;
 
 #if NP_MODE_F_REGULATORY_CLEARED
-    /* Mode F: NIR retinal PBM — gated on RISK-03 Q-13 regulatory opinion.
+    /* IRLT: NIR retinal PBM — gated on RISK-03 Q-13 regulatory opinion.
      * 808-830nm at ≤ MPE, runs concurrently with photic; wl=1 (808nm) only. */
     if (p->mode_f_enable) {
         led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, 10U); /* CW at 10% */

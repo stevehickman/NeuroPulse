@@ -1028,18 +1028,18 @@ a research extract at all is for that document to settle; this gate is the contr
 
 ---
 
-## §F — Mode F: Consent and Safety Specification
+## §F — Invisible Retinal Light Therapy (IRLT): Consent and Safety Specification
 
 ### F.1 Locked decisions (per NP-PRIV-REM-001 STEP-06)
 
-The following are locked design decisions for Mode F (808-830nm bilateral retinal PBM during normal-looking wear):
+The following are locked design decisions for IRLT (808-830nm bilateral retinal PBM during normal-looking wear):
 
-1. **Default state:** Mode F is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
-2. **Consent requirement:** Mode F is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
-3. **App toggle:** A dedicated per-device Mode F toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
-4. **Ambient indicator — hardware:** When Mode F is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
-5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for Mode F must be calculated as **cumulative daily dose across all Mode F wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for Mode F (`mode_f_daily_joules_per_cm2`) resets at midnight UTC and prevents Mode F operation beyond the daily IEC 62471 limit.
-6. **Regulatory gate:** Mode F must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_MODE_F_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
+1. **Default state:** IRLT is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
+2. **Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
+3. **App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
+4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
+5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`mode_f_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
+6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_MODE_F_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
 
 ### F.2 Firmware constants
 
@@ -1060,19 +1060,19 @@ The following are locked design decisions for Mode F (808-830nm bilateral retina
 #define NP_MODE_F_DAILY_DOSE_LIMIT_J_CM2    0.0f  /* 0 = always blocked until cleared */
 
 /* UHDR session classification */
-/* Mode F active status is logged to UHDR: eye_open_during_mode_f: bool per 1-min interval */
+/* IRLT active status is logged to UHDR: eye_open_during_mode_f: bool per 1-min interval */
 /* Daily cumulative dose counter is logged to UHDR: mode_f_daily_dose_j_cm2 */
-/* No Mode F data goes to SHDR */
+/* No IRLT data goes to SHDR */
 ```
 
-### F.3 UHDR/SHDR classification for Mode F data
+### F.3 UHDR/SHDR classification for IRLT data
 
 | Data element | Classification | Rationale |
 |---|---|---|
-| Eye-open/closed state during Mode F | UHDR | Reveals when user is wearing the device during daily activity |
-| Mode F daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
-| Mode F enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
-| Mode F session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
+| Eye-open/closed state during IRLT | UHDR | Reveals when user is wearing the device during daily activity |
+| IRLT daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
+| IRLT enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
+| IRLT session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
 
 ---
 
@@ -1615,7 +1615,7 @@ Open items created by this document:
 | OI-EMMC2-01 | Factory reset UI/UX design — two-step confirmation flow, copy reviewed by legal counsel | STEP-02 completion |
 | OI-EMMC2-02 | Argon2id implementation review by qualified cryptography reviewer | STEP-03 completion |
 | OI-EMMC2-03 | SANITIZE timing characterisation on target eMMC (time to complete SANITIZE on 6.9 GiB UHDR partition) | FAI-RESET-01 |
-| OI-EMMC2-04 | Mode F regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
+| OI-EMMC2-04 | IRLT regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
 | ~~OI-EMMC2-05~~ | ✅ **CLOSED 2026-07-14 (commit `81f5bf5`; status recorded here 2026-09-26).** `firmware/edf/tests/np_edf_tests.c` `test_write_100_headers()` generates 100 EDF+ headers from 100 distinct UHDR tokens with `np_edf_write_header()` and asserts each passes `np_edf_validate_privacy_header()`. It runs as ctest `np_edf_tests` (host-test partition B, `firmware-cross-build.yml`), and it passed 100/100 on 2026-09-26. ~~EDF+ writer unit test: generate 100 EDF+ files and confirm all pass header validator~~ | — (closed) |
 | OI-EMMC2-06 | No-join CI test: confirm warranty_db × shdr_db join fails with authorisation error. **Rev 24 (2026-11-29, `OI-PRIV-55`):** the live join test is not required, because the join is allowed for a stated purpose (§A.5 note). What stands is the static gate `ci/test_warranty_nojoin.py` (no cross-schema reference, no personal-data column in SHDR) | STEP-01 completion |
 | ~~OI-EMMC2-07~~ | ✅ **CLOSED 2026-06-05 (GitHub #100; PRs #102, #103, #110, #111; status recorded here 2026-09-26).** `ci/test_shdr_schema.py` parses `ci/shdr/shdr_fleet_schema.sql` and is run by `shdr-schema-ci.yml`. It has grown well past §G.5's sketch: on 2026-09-26 it ran 15 checks over 227 columns in 23 tables with 0 violations. `ci/test_shdr_schema_selftest.py` (5/5) proves the no-raw-accelerometer assertion can fail (#201). **Closing this item does not clear the schema freeze.** `OI-EMMC2-08` and `OI-EMMC2-11` still block it, and neither is detectable by this gate, which matches names and types. ~~SHDR schema CI test: confirm no prohibited accelerometer column types or names in fleet DB schema~~ | — (closed; the freeze is still blocked by `OI-EMMC2-08`, `-11`) |

@@ -280,7 +280,7 @@ static void test_telemetry_backstop(void)
     check(!emitting(), "backstop: telemetry still cuts a missed edge");
 }
 
-/* REQ-FWHUB-22 / DI-SAFE-11: Mode F is compiled out while
+/* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while
  * NP_MODE_F_REGULATORY_CLEARED is 0, so a command asking for it is run as the
  * plain photic command it also is, and nothing extra is emitted. */
 /* @verifies REQ-FWHUB-22 */

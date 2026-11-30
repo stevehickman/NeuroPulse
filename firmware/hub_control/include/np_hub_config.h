@@ -353,9 +353,9 @@
     ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
-/* ── Mode F regulatory gate ───────────────────────────────────────────────────── */
+/* ── IRLT regulatory gate ───────────────────────────────────────────────────── */
 
-/* Mode F (NIR retinal walk, 808-830nm daily retinal PBM) must be gated by this
+/* Invisible Retinal Light Therapy (IRLT; NIR retinal walk, 808-830nm daily retinal PBM) must be gated by this
  * compile-time flag. Must remain 0 until the RISK-03 Q-13 regulatory opinion
  * letter is received. See NP-FW-EMMC-002 Rev 1 §F and NP-REG-PBM1064-001 Q-13. */
 #define NP_MODE_F_REGULATORY_CLEARED  0

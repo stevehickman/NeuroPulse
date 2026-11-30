@@ -831,12 +831,12 @@ audio_entrainment {
 
 ### 4.8 Visual Stimulation
 
-108 micro-LEDs per lens (660 + 808–830 nm) with EMDR and Mode F support.
+108 micro-LEDs per lens (660 + 808–830 nm) with EMDR and Invisible Retinal Light Therapy (IRLT) support.
 
 | Field | Canonical | Type | Values |
 |-------|-----------|------|--------|
 | `intensity` | — | — | **Refused (Rev 18).** There is no percentage intensity and no absolute one yet (§4.1b) |
-| `frequency` | `frequency_hz` | number | 0–100 (0 = off / Mode F). Whole Hz on the wire. Above 100 the compiler refuses, where it wrote 100 (`REQ-NPPS-33` (a)) |
+| `frequency` | `frequency_hz` | number | 0–100 (0 = off / IRLT). Whole Hz on the wire. Above 100 the compiler refuses, where it wrote 100 (`REQ-NPPS-33` (a)) |
 | `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `mode_f` |
 | `emdr_cadence` | `emdr_cadence_hz` | number | L/R alternation rate in Hz. 0.1 Hz steps in one byte, so at most 25.5 Hz; above it the compiler refuses, where it wrote 25.5 (`REQ-NPPS-33` (a)) |
 | `enable_mode_f` | `enable_mode_f` | bool | Enable invisible NIR retinal PBM |
@@ -859,7 +859,7 @@ visual_stimulation {
 ```
 
 ```
-# Mode F — invisible NIR retinal PBM, no visible flicker
+# IRLT — invisible NIR retinal PBM, no visible flicker
 visual_stimulation {
     frequency: 0
     mode: mode_f
@@ -875,7 +875,7 @@ visual_stimulation {
 > mode value (`np_hub_types.h`, mode 2).
 >
 > In the **session descriptor** — a different vocabulary from NPPS — both map to `retinalPBM`,
-> Mode F riding the same path with the NIR flag set. That mapping is explicit on each platform
+> IRLT riding the same path with the NIR flag set. That mapping is explicit on each platform
 > rather than being the enum's own name, because reusing one string for both vocabularies is
 > what made `mode: retinalPBM` get written into `.npps` files that could not then be parsed.
 ---
@@ -1780,7 +1780,7 @@ Reading the table:
 | `emdr` | Enum value | `visual_stimulation` → `mode`; `limits` → `allowed_modes` | Bilateral left/right alternation. |
 | `emdr_cadence` | Modality field (alias) | `visual_stimulation` | Alias of `emdr_cadence_hz` — left/right alternation rate in Hz. |
 | `emdr_cadence_hz` | Modality field (canonical) | `visual_stimulation` | Canonical name behind `emdr_cadence`. |
-| `enable_mode_f` | Modality field | `visual_stimulation` | Bool. Enable Mode F — invisible 808–830 nm retinal PBM with no visible flicker. |
+| `enable_mode_f` | Modality field | `visual_stimulation` | Bool. Enable IRLT — invisible 808–830 nm retinal PBM with no visible flicker. |
 | `end` | Layer field | `layer` | Alternative to `duration`; the layer's clip length is computed as `end - start`. |
 | `exclude_types` | Zone field | `zone` | Bool. `false` (default) includes only the listed `types`; `true` excludes them. |
 | `false` | Boolean literal | any bool field | Boolean false. |
@@ -1909,7 +1909,7 @@ Reading the table:
 | `user` | Enum value | `wavelength_rules` → `level` | *(Rev 17)* A user's override of the shipped wavelength rules (§7a). |
 | `version` | Metadata field | `protocol`, `composite`; `wavelength_rules` | Semantic version string. Increment when protocol content changes. Default `"1.0"`. For `wavelength_rules` it is the rules' release version, stated by a `level: global` block only (§7a, §7a.1). |
 | `vibrotactile_40hz` | Modality block | `protocol`, `limits` | Provisional — mastoid-placement LRA vibrotactile pad (§4.15). |
-| `visual_stimulation` | Modality block | `protocol`, `limits` | 108 micro-LEDs per lens with EMDR and Mode F support (§4.8). |
+| `visual_stimulation` | Modality block | `protocol`, `limits` | 108 micro-LEDs per lens with EMDR and IRLT support (§4.8). |
 | `VLPFC_L` | Enum value | `tms` / `hd_tdcs` → `target` | Left ventrolateral prefrontal cortex. |
 | `vns_contact` | Element type | `zone` → `types` | Auricular VNS clip contact element. |
 | `vns_hrv` | Modality block | `protocol`, `limits` | Auricular vagus nerve stimulation with HRV biofeedback (§4.6). |

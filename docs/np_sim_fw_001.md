@@ -625,7 +625,7 @@ The goggles, `REQ-SIMFW-13`: the module with the IEC 62471 interlocks, so the on
 
 | Not modelled or not run | Why |
 |---|---|
-| **Mode F (NIR retinal walk)** | Compiled out: `NP_MODE_F_REGULATORY_CLEARED` is 0 (`np_hub_config.h`), so `mode_f_enable` is ignored and the test says so. Running it means building with the flag set, which is a regulatory decision, not a simulator one. This is most of the uncovered lines. |
+| **Invisible Retinal Light Therapy (IRLT) (NIR retinal walk)** | Compiled out: `NP_MODE_F_REGULATORY_CLEARED` is 0 (`np_hub_config.h`), so `mode_f_enable` is ignored and the test says so. Running it means building with the flag set, which is a regulatory decision, not a simulator one. This is most of the uncovered lines. |
 | Optical output and the hardware MPE ceiling | Not modelled; `mpe_ok` is a switch. |
 | The runner | `np_runner_halt` is a double that reports the request. What the runner does with it is not seen. |
 | The EEG path that detects a photoparoxysmal pattern | `vis_ppx` is the call that path makes; the detector is not in the loop (and the EEG model produces no signal, §14). |

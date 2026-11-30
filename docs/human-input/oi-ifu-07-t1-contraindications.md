@@ -39,7 +39,7 @@ pregnancy (precautionary), under 18.
 | Modality | Delivers | Device-side controls that exist |
 |---|---|---|
 | PBM scalp and intranasal | Red (660 nm) and near-infrared (808–830 nm, 1064 nm optional) light on the scalp and in the nostrils | Weighted-sum average ceiling, 400 mW/cm² peak, 42 °C limit; NTC throttle. The ceilings are unverified (`OI-BIBPBM-01`, `-03`); no skin-type term exists (`OI-BIBPBM-04`), and darker skin showed about three times the heating risk in the literature (`NP-BIB-PBMIRR-001` §4) |
-| Visual | 108 micro-LEDs per lens, photic driving 0.5–100 Hz, EMDR alternation; Mode F invisible near-infrared on the retina during normal wear | IEC 62471 limit at 50 % of the exempt-group threshold; three hardware layers (proximity sensor, lift sensor, current limit); photoparoxysmal halt in under 200 ms from the Oz electrode, with a clinician unlock to re-enable 3–30 Hz; Mode F off by default, separate consent, and gated off in firmware until the opinion letter arrives |
+| Visual | 108 micro-LEDs per lens, photic driving 0.5–100 Hz, EMDR alternation; Invisible Retinal Light Therapy (IRLT) invisible near-infrared on the retina during normal wear | IEC 62471 limit at 50 % of the exempt-group threshold; three hardware layers (proximity sensor, lift sensor, current limit); photoparoxysmal halt in under 200 ms from the Oz electrode, with a clinician unlock to re-enable 3–30 Hz; IRLT off by default, separate consent, and gated off in firmware until the opinion letter arrives |
 | EEG neurofeedback | Nothing delivered; records scalp signals | Skin contact only |
 | BES / tACS | 0.5–40 Hz, up to 1 mA, biphasic, scalp electrodes | 40 µC/cm² per phase, enforced in hardware; per-electrode impedance monitoring |
 | tDCS | 0.1–2 mA direct current, up to 3 electrode pairs | 150 mC/cm² per session (provisional, `OI-CHARGE-05`/`-06`), 30 s ramp, in hardware |
@@ -68,7 +68,7 @@ photoparoxysmal response at the Oz electrode and halt the goggles, and what does
 required before visual stimulation use" mean for a user's instruction?
 
 **Q2 (Clinical). Per modality, what must a user be told before use?** For the light modalities (scalp, nose, eyes,
-Mode F), flashing light, the electrical modalities (scalp, ear), and sound. If the answer is "the same list",
+IRLT), flashing light, the electrical modalities (scalp, ear), and sound. If the answer is "the same list",
 say so.
 
 **Q3 (Clinical, with Risk). Is there a safe listening level to state for the audio modality?** None is set. Pick

@@ -238,7 +238,7 @@ describe('predefined NPPS library', () => {
         }
       }
     }
-    // The library still has visual blocks outside the zone (EMDR at 1 Hz, Mode F at 0 Hz), so the check is not vacuous.
+    // The library still has visual blocks outside the zone (EMDR at 1 Hz, IRLT at 0 Hz), so the check is not vacuous.
     expect(visualBlocks).toBeGreaterThan(0);
     expect(refused, `shipped protocols the helmet refuses at upload:\n  ${refused.join('\n  ')}`).toEqual([]);
   });

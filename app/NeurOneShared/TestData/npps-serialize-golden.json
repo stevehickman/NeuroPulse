@@ -1858,7 +1858,7 @@
      "protocol": {
       "id": "10000009-0000-0000-0000-000000000000",
       "name": "Retinal Health",
-      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
+      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -1894,7 +1894,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Retinal Health\" {\n    id: \"10000009-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"retinal\", \"pbm\", \"nir\", \"mode_f\", \"ocular\", \"maintenance\"]\n    duration: 3m\n\n    visual_stimulation {\n        frequency: 0Hz\n        mode: mode_f\n        emdr_cadence: 1Hz\n        enable_mode_f: true\n    }\n}"
+    "text": "protocol \"Retinal Health\" {\n    id: \"10000009-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"retinal\", \"pbm\", \"nir\", \"mode_f\", \"ocular\", \"maintenance\"]\n    duration: 3m\n\n    visual_stimulation {\n        frequency: 0Hz\n        mode: mode_f\n        emdr_cadence: 1Hz\n        enable_mode_f: true\n    }\n}"
    }
   ],
   "protocols/predefined/10-ptsd-emdr-support.npps": [
