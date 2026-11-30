@@ -74,7 +74,7 @@
  * READ 2 B / WRITE 1 B, encrypted link only: the photoparoxysmal detector's clinician settings
  * (REQ-FWHUB-71). Read: flags, then the evidence level the detector has (0 none, 1 bench, 2 clinical;
  * REQ-FWHUB-70). Write: flags only. Flags: bit 0 stop on an occipital-only discharge (on by default),
- * bit 1 manual override of the 3 to 60 Hz refusal (off by default; it lifts the refusal only where the
+ * bit 1 manual override of the 1 to 60 Hz refusal (off by default; it lifts the refusal only where the
  * evidence level is 1). Any other bit set is refused. Set by the hardware owner.
  */
 #define NP_GATT_PPX_CONFIG_ID 0x001Eu
@@ -324,12 +324,17 @@
 
 /*
  * VISUAL_HIGH_RISK_MIN_HZ in common/npps/constants.json: photoparoxysmal risk zone, lower edge
- * (inclusive): photic driving from here to VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz detector is
- * built and validated (REQ-FWHUB-65, -66). Flashes faster than 3 per second are the hazard threshold
- * of the Epilepsy Foundation working group (Fisher et al., Epilepsia 2005;46:1426-41; checked by
- * OI-FWHUB-38)
+ * (inclusive), 1 Hz since 2026-11-29 (was 3; the principal, OI-FWHUB-38 part 2): photic driving from
+ * here to VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz detector is built and validated
+ * (REQ-FWHUB-65, -66). The broadcast rule of 3 flashes per second is not a break in the data: about 2
+ * % of photosensitive patients respond at 1 Hz, 2 % at 2 Hz and 3 % at 3 Hz (Harding and Jeavons,
+ * Photosensitive Epilepsy, 1994, as replotted by Jordan and Vanderheiden, ACM TACCESS 2024;17(3),
+ * PMC11872230); 4 of 48 untreated patients responded at 2 Hz, the lowest frequency tested
+ * (Kasteleijn-Nolst Trenite et al., Drugs Real World Outcomes 2025;12:503-20, PMC12381318); the
+ * reported range is 1-65 Hz (Fisher et al., Epilepsia 2005;46:1426-41, abstract). The wire carries
+ * whole hertz, so 1 Hz refuses every photic drive below 61 Hz but continuous light
  */
-#define NP_VISUAL_PPX_RISK_MIN_HZ 3U
+#define NP_VISUAL_PPX_RISK_MIN_HZ 1U
 /*
  * VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json: photoparoxysmal risk zone, upper edge
  * (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced, UC-121). The European photic-stimulation

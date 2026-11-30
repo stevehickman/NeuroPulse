@@ -147,6 +147,69 @@ void np_sha256(const uint8_t *data, uint32_t len,
     }
 }
 
+/*
+ * Incremental SHA-256 (NP-FW-EMMC-002 §C.8.8).  Reuses sha256_block(); the
+ * padding is the one np_sha256() applies, with a 64-bit length.
+ */
+void np_sha256_init(np_sha256_ctx_t *ctx)
+{
+    static const uint32_t IV[8] = {
+        0x6A09E667UL, 0xBB67AE85UL, 0x3C6EF372UL, 0xA54FF53AUL,
+        0x510E527FUL, 0x9B05688CUL, 0x1F83D9ABUL, 0x5BE0CD19UL,
+    };
+    memcpy(ctx->h, IV, sizeof(IV));
+    memset(ctx->buf, 0, sizeof(ctx->buf));
+    ctx->fill  = 0U;
+    ctx->total = 0U;
+}
+
+void np_sha256_update(np_sha256_ctx_t *ctx, const uint8_t *data, uint32_t len)
+{
+    ctx->total += (uint64_t)len;
+    while (len > 0U) {
+        uint32_t n = 64U - ctx->fill;
+        if (n > len) {
+            n = len;
+        }
+        memcpy(ctx->buf + ctx->fill, data, n);
+        ctx->fill += n;
+        data      += n;
+        len       -= n;
+        if (ctx->fill == 64U) {
+            sha256_block(ctx->h, ctx->buf);
+            ctx->fill = 0U;
+        }
+    }
+}
+
+void np_sha256_final(np_sha256_ctx_t *ctx, uint8_t out[NP_SHA256_SIZE])
+{
+    uint64_t bit_len = ctx->total * 8U;
+    int i;
+
+    ctx->buf[ctx->fill] = 0x80U;
+    ctx->fill++;
+    if (ctx->fill > 56U) {
+        memset(ctx->buf + ctx->fill, 0, 64U - ctx->fill);
+        sha256_block(ctx->h, ctx->buf);
+        ctx->fill = 0U;
+    }
+    memset(ctx->buf + ctx->fill, 0, 56U - ctx->fill);
+    for (i = 7; i >= 0; i--) {
+        ctx->buf[56 + i] = (uint8_t)(bit_len & 0xFFU);
+        bit_len >>= 8U;
+    }
+    sha256_block(ctx->h, ctx->buf);
+
+    for (i = 0; i < 8; i++) {
+        out[i * 4U]      = (uint8_t)(ctx->h[i] >> 24U);
+        out[i * 4U + 1U] = (uint8_t)(ctx->h[i] >> 16U);
+        out[i * 4U + 2U] = (uint8_t)(ctx->h[i] >>  8U);
+        out[i * 4U + 3U] = (uint8_t)(ctx->h[i]);
+    }
+    memset(ctx, 0, sizeof(*ctx));
+}
+
 /* ─────────────────────────────────────────────────────────────────────────── */
 /*                              SHA-512                                        */
 /* ─────────────────────────────────────────────────────────────────────────── */

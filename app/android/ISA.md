@@ -13,6 +13,10 @@ updated: 2026-07-02
 
 # ISA — NeurOne Android App
 
+> **Historical record.** The iOS app this document compares against is the SwiftUI app (`app/ios`), which was retired and
+> deleted on 2026-11-21 (OI-UI-KMP-05). Its "iOS" references describe that app as it was; the current iOS host is
+> `app/NeurOneUI/iosApp`, on the shared Kotlin UI in `app/NeurOneUI/shared`.
+
 ## Problem
 
 NeurOne has a launch-track iOS app (94 Swift files, ~25k lines, ISA at `docs/superseded/np_app_isa_001.md`, 146/164 ISCs verified) but no Android app. Android is required for market coverage at T1 launch; the June 2026 code review explicitly noted "Android app code is not present in this repo," and the i18n architecture (canonical JSON → platform adapters) was designed with an Android XML extension point that has no consumer. Every privacy invariant locked in CLAUDE.md (UHDR/SHDR separation, two consent subjects, engagement_tier coarsening, sessionDay timestamp coarsening, prohibited analytics keys, opaque warranty token) must exist on Android with byte-for-byte parity or the platform becomes a privacy regression vector.
@@ -69,7 +73,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 
 - [x] ISC-15: `SessionState`, `SessionStatus`, `PacerPhase`, `HRVData` exist in core with the same fields/raw values as `NeurOneShared/SessionState.swift` — unit test on raw values.
 - [x] ISC-16: `FirmwareVersion` parses GATT uint32 LE (bits [23:16]=major, [15:8]=minor, [7:0]=patch) and is Comparable — unit test.
-- [x] ISC-17: `OtaPhase` includes `verified` = 0x04 and `failed` = 0xFF with isBusy/isTerminal semantics matching iOS — unit test.
+- [x] ISC-17: `OtaPhase` includes `verified` = 0x04 and `failed` = 0xFF with isBusy/isTerminal semantics matching iOS (the SwiftUI app, since retired, OI-UI-KMP-05) — unit test.
 - [x] ISC-18: Consent models (`ClinicianUseCaseTier`, `UHDRElement`, `ResearchConsentState`, `ResearchCategory`, `StudyParticipationRecord`, `StudyInvitation`) port with identical tier→element mappings — unit test asserting Monitor/Assess/FullClinical element sets.
 
 ### Privacy invariants
@@ -159,7 +163,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 - [x] ISC-41: `NPProtocolDefinition.isEEGDependent` (core) is true for enabled EEG/qEEG modalities, EEG-adaptive audio, or HRV+EEG biofeedback; false for non-EEG and disabled modalities — mirrors iOS `NPProtocolDefinition.isEEGDependent`. Unit-tested.
 - [x] ISC-42: `ProtocolConsentGate.isBlockedByBipa(entry, consentGranted, resolveSingle)` (core, pure-JVM) returns true iff the entry is EEG-dependent and BIPA consent is not granted; composites resolve members via `resolveSingle`. Unit-tested (`ProtocolConsentGateTests`, 9/9).
 - [x] ISC-43: Consent signal parity — the gate is driven by the boolean key `np.onboarding.bipa-accepted` (`OnboardingKeys.BIPA_ACCEPTED`), the same key iOS reads via `@AppStorage` and the Android onboarding writes on BIPA acceptance.
-- [x] ISC-44: Block message parity — `ProtocolConsentGate.EEG_UNAVAILABLE_MESSAGE_RES == "session_eeg_unavailable_body"`, added to `strings.xml` with the iOS `SESSION_EEG_UNAVAILABLE_BODY` first sentence verbatim. Unit-tested.
+- [x] ISC-44: Block message parity — `ProtocolConsentGate.EEG_UNAVAILABLE_MESSAGE_RES == "session_eeg_unavailable_body"`, added to `strings.xml` with the iOS `SESSION_EEG_UNAVAILABLE_BODY` (the SwiftUI app, since retired, OI-UI-KMP-05) first sentence verbatim. Unit-tested.
 - [x] ISC-45: `ProtocolMenuScreen` renders every protocol's `library.availability(entry)`; an EEG-dependent protocol with consent declined resolves to `EegConsentRequired`, which the row displays as the localized `session_eeg_unavailable_body` and makes non-selectable (tap only fires `onSelect` when `availability.isAvailable`). The menu pushes the current BIPA consent into the library on entry (`updateEEGConsent`). Consent-gate decision is unit-tested in `core` (ISC-53); the UI mapping is compile-verified (`:app:assembleDebug`).
 
 ### NPPS protocol engine
