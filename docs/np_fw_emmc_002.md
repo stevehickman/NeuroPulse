@@ -152,8 +152,9 @@ R-6  Hub zeroes SHDR partition
 R-7  Hub zeroes Config partition
 R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
      then CMD13 polling until the card is in TRAN, ready for data, with no error bit
-     → meant as a Purge (NIST SP 800-88r2 §3.1.2; whether SANITIZE qualifies is IEEE
-     2883's to say, not yet read, Rev 21) of every unmapped block: the
+     → meant as a Purge (NIST SP 800-88r2 §3.1.2). IEEE 2883-2022 lists no Purge for
+     eMMC; it is one only if NeurOne approves it as a vendor-specific purge (A.3.2),
+     which the principal has not decided (Rev 21, Rev {NP-FW-EMMC-002 to}) of every unmapped block: the
      UHDR blocks R-5 erased and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
      not advertise SANITIZE (EXT_CSD[231] bit 6), the card reports an error, or it does
      not finish within its bound, the reset fails here and stays in progress
@@ -306,6 +307,38 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 >   apart from the eMMC purge, and cryptographic erase cannot stand in for SANITIZE. Whether eMMC SANITIZE, at
 >   the part's default `SECURE_REMOVAL_TYPE`, is an acceptable Purge technique stays the IEEE 2883 question of (f).
 >   **IEEE 2883 is not public and has not been read.** Until it is, R-7a is "meant as a Purge".
+>
+> **Rev {NP-FW-EMMC-002 to} (2026-11-30): IEEE 2883-2022 read for `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (f). It lists no Purge for eMMC; R-7a is a Purge only if NeurOne approves it.**
+> Source: IEEE Std 2883-2022, *IEEE Standard for Sanitizing Storage* (approved 16 June 2022), the copy the principal
+> supplied. It is a licensed document and is not committed. NIST SP 800-88r2 §4.4 defers to it: sanitization
+> "in a manner that complies with IEEE 2883 … or a standard that is identified as acceptable by organizational
+> policy".
+>
+> - **eMMC is not one of the standard's media types.** Table 3 lists them, and §8.4 covers only the ATA, SCSI and
+>   NVMe command sets. Table 6 puts UFS under SCSI; eMMC is under none.
+> - **As media, eMMC has no Purge.** §8.8, "Embedded flash on boards and storage devices", Purge: "Not
+>   applicable. See destruct (8.8.3)." §8.7, "Memory cards" (MMC among them), Purge: "Not applicable. See
+>   destruct (8.7.3). Optional protocol-specific commands can perform a purge sanitization method that can be
+>   organizationally approved."
+> - **As a device, the headset is Annex A.3, "Devices with built-in storage"** (normative). A.3.2 Purge: "Use an
+>   organizationally approved technique (e.g., factory reset) that deletes the user data." A manufacturer "can
+>   provide a vendor-specific purge capability that applies organizationally acceptable storage-media-dependent
+>   techniques (e.g., overwriting or block erasing) or cryptographic erase", which "should be organizationally
+>   reviewed for purge effectiveness".
+> - **R-7a fits the technique, not yet the approval.** §6.3 accepts block erase "when applied to all addressable
+>   and nonaddressable physical storage media". §6.5.2 names "sanitize commands, which can specify that all
+>   accessible and inaccessible erase blocks capable of containing user data are erased". JESD84-B51 §6.6.11 has
+>   SANITIZE "physically remove data from the unmapped user address space", "according to Secure Removal Type"
+>   (`SECURE_REMOVAL_TYPE` [16]). The code leaves that type at the part's default, which may be "vendor defined".
+> - **Verification.** §7.1: for a purge, "a full verification … of the addressable storage media should be
+>   performed". That is bench work for `FAI-RESET-01`.
+> - **T2.** Annex C (informative) lists "medical equipment" among technologies for which the standard "does not
+>   make any recommendations for security".
+>
+> **Decision needed.** Whether NeurOne approves ERASE then SANITIZE as its vendor-specific purge, on what
+> conditions, or calls the reset a Clear, or adds a cryptographic erase whose key lives outside the eMMC: briefed
+> in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`. Until it is answered, R-7a stays "meant as a
+> Purge" and no document calls the reset a Purge.
 
 ### B.4 Power-loss resilience
 
