@@ -103,11 +103,13 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_consumables.c
     ../hub_control/src/np_module_usage.c         # REQ-FWHUB-93: the per-module running totals the runner and the fault logger feed
     ../hub_control/src/np_cardiac_sens.c
+    ../hub_control/src/np_work_env.c             # REQ-FWHUB-100: the working-environment record the runner and the heartbeat feed
     ../hub_control/src/np_pause_limit.c
     ../hub_control/src/np_status_led.c          # the indicators and stealth mode the GATT table and the hub's main loop name
     ../hub_control/src/np_ppx_config.c
     ../hub_control/src/np_session_stop.c
     ../hub_control/src/np_warranty_token.c
+    ../hub_control/src/np_pairing_table.c
     # the storage they keep their settings in: the store over LittleFS, in the device's own Config-instance geometry (np_sim_gatt.c)
     ../hub_control/src/np_cfg_store.c
     ../hub_control/src/np_lfs_instance.c

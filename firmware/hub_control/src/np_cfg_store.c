@@ -104,6 +104,21 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_CARDIAC_SENS] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/cardsens.rec",
                              NP_CFG_REPLICA_DIR_B "/cardsens.rec" } },
+    /* REQ-FWHUB-94 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the paired apps' public keys and roles.  Nothing re-answers it (a
+     * lost entry is an app that must pair again, a lost admin a helmet whose owner cannot sign a reset), and a change must
+     * land whole, so REPLICATED; one lost entry does not lose it.  Rewritten only when a pairing changes.  It bounds no
+     * emission (REQ-LFS-01).  It lives in Config, so R-7 of a factory reset zeroes it (NP-FW-EMMC-002 §B.3). */
+    [NP_CFG_FILE_PAIRING] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/pairing.rec",
+                             NP_CFG_REPLICA_DIR_B "/pairing.rec" } },
+    /* REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24): the helmet's time in each working-temperature band, 132 B.  Running
+     * totals nothing re-answers, and a total that went backwards after a torn write would understate the exposure, so
+     * REPLICATED: rewritten whole hourly and after a session end, never appended (D-18).  It bounds no emission (REQ-LFS-01).
+     * Written only once the worn and not-worn demonstration has passed (OI-NVRAM-24 (c), (f)): until then a reading is UHDR,
+     * which Config may not hold (D-3), and np_work_env.c writes nothing here. */
+    [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/workenv.rec",
+                             NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */
@@ -525,10 +540,11 @@ static uint8_t s_env[2][NP_CFG_REPLICA_MAX];
 static uint8_t s_wenv[NP_CFG_REPLICA_MAX];
 
 /* The largest payload `file` may hold: 256 bytes, except the two module usage
- * tables (np_cfg_store.h). */
+ * tables and the pairing table (np_cfg_store.h). */
 static size_t replica_max_payload(np_cfg_file_t file)
 {
-    return (file == NP_CFG_FILE_MODULE_USAGE || file == NP_CFG_FILE_MODULE_PORTS)
+    return (file == NP_CFG_FILE_MODULE_USAGE || file == NP_CFG_FILE_MODULE_PORTS
+            || file == NP_CFG_FILE_PAIRING)
                ? (size_t)NP_CFG_REPLICA_TABLE_MAX_PAYLOAD
                : (size_t)NP_CFG_REPLICA_MAX_PAYLOAD;
 }

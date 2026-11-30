@@ -57,8 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 // confirm that it is for everyone who uses the helmet.
 // The offered set is kept in the owner's store, per helmet, never in the person's archive, which travels with the person's
 // protocols (REQ-SHDR-10, OI-PRIV-60). Nothing here says whether a protocol has been run: which protocols the wearer has run is
-// the wearer's (CLAUDE.md §5.1), and the owner may be a clinic. Whether a clinic may see it with the wearer's consent is a
-// decision not yet made (docs/human-input/oi-priv-60-owner-sees-usage.md).
+// the wearer's (CLAUDE.md §5.1), and the owner may be a clinic. The page never shows it (the principal, 2026-11-30, OI-PRIV-60
+// Q1 A): a clinic that needs to know what a wearer ran asks that wearer for a clinician grant (CLAUDE.md §6.1).
 
 /** One family of protocols, as the owner sees it: a name, how many versions it has, and whether the owner offers it on this helmet. */
 private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)

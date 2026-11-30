@@ -51,6 +51,7 @@
 #include "np_session_progress.h"
 #include "np_session_runner.h"
 #include "np_module_usage.h"
+#include "np_work_env.h"
 #include "np_module_map.h"
 #include "np_socket_dispatch.h"
 #include "np_stim_xcheck.h"
@@ -214,6 +215,7 @@ typedef enum {
     RUN_EV_MU_END,          /* a = session_ms */
     RUN_EV_MU_CHANNEL,      /* a = id[0] | channel << 8, b = on_ms */
     RUN_EV_MU_THROTTLE,     /* a = id[0] */
+    RUN_EV_WENV_COMMIT,     /* np_wenv_request_commit (REQ-FWHUB-100) */
 } run_ev_kind_t;
 
 typedef struct {
@@ -515,6 +517,7 @@ void np_mu_slot_on(uint8_t slot, np_hub_mod_type_t type, uint8_t ch_mask, uint32
 }
 void np_mu_slot_off(uint8_t slot, uint32_t now_ms) { (void)now_ms; note(RUN_EV_MU_OFF, slot, 0U); }
 np_hub_status_t np_mu_session_end(uint32_t session_ms) { note(RUN_EV_MU_END, session_ms, 0U); return NP_HUB_OK; }
+void np_wenv_request_commit(void) { note(RUN_EV_WENV_COMMIT, 0U, 0U); }
 
 void np_progress_notify(void) { note(RUN_EV_PROGRESS, 0U, 0U); }
 void np_hold_notify(void)     { note(RUN_EV_HOLD, (uint32_t)np_runner_hold_cause(), 0U); }
@@ -839,6 +842,19 @@ static void test_the_module_totals_open_with_what_is_fitted_and_follow_each_driv
     check(count_of(RUN_EV_MU_END) == 1U && end > first_of(RUN_EV_CONS_END) && used < end,
           "totals: they are committed once, at session end, after the tiles' time is added");
     check(within(g_log[end].a, 6000U, RUN_SLACK_MS), "totals: with the length the session ran");
+}
+
+/* @verifies REQ-FWHUB-100#d */
+static void test_a_session_end_asks_for_the_working_environment_record_to_be_written(void)
+{
+    fresh();
+    blob_t b;
+    two_command_session(&b);
+    (void)load_and_run(&b);
+    const int end = first_of(RUN_EV_MU_END);
+    const int wenv = first_of(RUN_EV_WENV_COMMIT);
+    check(count_of(RUN_EV_WENV_COMMIT) == 1U && wenv > end,
+          "work env: a session end asks once, after the module totals, for the band totals to be written");
 }
 
 /* @verifies REQ-FWHUB-93#f */
@@ -1772,6 +1788,7 @@ int main(void)
 {
     test_a_session_runs_to_its_duration_and_completes();
     test_the_module_totals_open_with_what_is_fitted_and_follow_each_drive();
+    test_a_session_end_asks_for_the_working_environment_record_to_be_written();
     test_a_driven_tile_adds_its_throttle_and_no_dose();
     test_each_tile_channel_adds_the_time_it_was_lit();
     test_the_intranasal_probe_reports_the_channels_its_driver_lit();
