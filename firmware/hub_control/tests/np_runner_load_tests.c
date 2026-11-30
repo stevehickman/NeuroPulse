@@ -230,6 +230,7 @@ void   np_mu_add_used(const np_mu_key_t *key, uint32_t on_ms)       { (void)key;
 void   np_mu_slot_on(uint8_t slot, np_hub_mod_type_t type, uint8_t ch, uint32_t now_ms) { (void)slot; (void)type; (void)ch; (void)now_ms; UNEXPECTED(); }
 void   np_mu_slot_off(uint8_t slot, uint32_t now_ms)                { (void)slot; (void)now_ms; UNEXPECTED(); }
 np_hub_status_t np_mu_session_end(uint32_t session_ms)              { (void)session_ms; UNEXPECTED(); return NP_HUB_OK; }
+void   np_wenv_request_commit(void)                                 { UNEXPECTED(); }
 void   np_mu_add_channel_used(const np_mu_key_t *key, uint8_t ch, uint32_t ms) { (void)key; (void)ch; (void)ms; UNEXPECTED(); }
 void   np_mu_note_throttle(const np_mu_key_t *key)                  { (void)key; UNEXPECTED(); }
 bool   np_pst_channel_usage(uint32_t i, uint8_t w, uint32_t *ms)    { (void)i; (void)w; (void)ms; UNEXPECTED(); return false; }
