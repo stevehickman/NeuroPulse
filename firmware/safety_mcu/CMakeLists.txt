@@ -94,6 +94,9 @@ if(NP_BUILD_TESTS)
         src/np_thermal_interlock.c
     )
     np_host_test(np_thermal_interlock_tests)
+    # libm: the test recomputes the NTC table from its circuit (OI-SIMFW-24).
+    # The firmware itself does no floating point; only the test links it.
+    target_link_libraries(np_thermal_interlock_tests m)
 
     # np_impedance_report_tests: SW01-M06 per-electrode CVNS impedance report
     # for the hub cross-validation (OI-CVNS-HUB-11).

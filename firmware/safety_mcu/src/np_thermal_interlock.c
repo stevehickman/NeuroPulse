@@ -12,7 +12,8 @@
  * Per IEC 60601 42°C case limit; 62°C junction corresponds to ~42°C
  * case surface given PCB thermal resistance.
  *
- * ADC readings are converted to °C using a 10kΩ NTC B=3950K table.
+ * ADC readings are converted to °C through a table computed from the stated
+ * 10 kΩ / B = 3950 K NTC divider (derivation beside NTC_ADC[] below).
  * Polling rate: every ~10ms via main-loop SysTick tick counter.
  */
 
@@ -25,21 +26,72 @@
 /* HAL: np_hal_get_tick_ms (ms), np_hal_adc_read_channel (0-4095, 12-bit) —
  * both declared in np_safety_hal.h.                                        */
 
-/* ── NTC conversion (B=3950K, R25=10kΩ, Rdivider=10kΩ) ─────────────────── */
-/* Lookup table: ADC counts → temperature °C (0..110°C range, 1°C steps)    */
-/* Generated offline; values are approximate ADC counts at Vref=3.3V.        */
+/* ── NTC conversion: the table is computed from the circuit, not typed ───────
+ *
+ * CIRCUIT (PROVISIONAL, UC-217, OI-SIMFW-24).  The only statement of the sense
+ * circuit anywhere in the document set is this file's own header: a 10 kΩ NTC
+ * (R25 = 10 kΩ, B = 3950 K) under a 10 kΩ fixed resistor, read by the 12-bit
+ * ADC1 (np_safety_hal.h: raw 0..4095).  No hub schematic and no NTC datasheet
+ * exists yet, so every input below is a stated value, not a checked one, and
+ * the bench measurement of docs/human-input/oi-simfw-24-thermal-divider-bench.md
+ * is what turns it into a fact.  Two further properties are implied, not
+ * stated, and are inputs the bench must confirm:
+ *   - the NTC is the LOW leg (node to ground) and the fixed resistor the high
+ *     leg, because the table must descend (hotter reads lower) for the
+ *     fail-safe argument in np_hal_adc.c to hold;
+ *   - the divider is fed from the ADC's own reference (ratiometric), so Vref
+ *     cancels and 3.3 V does not appear in the arithmetic.
+ *
+ * DERIVATION.  For every whole degree T in 0..110 °C:
+ *
+ *     R_ntc(T)  = R25 · exp( B · (1/(T + 273.15) − 1/298.15) )      [Ω]
+ *     counts(T) = 4096 · R_ntc(T) / (R_ntc(T) + R_FIXED)             [LSB]
+ *     NTC_ADC[T] = ceil(counts(T))
+ *
+ * with R25 = NP_NTC_R25_OHM, B = NP_NTC_B_K and R_FIXED = NP_NTC_RFIXED_OHM
+ * (np_safety_config.h: 10000, 3950, 10000).  4096 is the 12-bit ideal
+ * transfer (1 LSB = Vref/4096), NP_NTC_ADC_FULL_SCALE; 4095 instead moves
+ * no entry by more than 1 count (< 0.05 °C).  ceil, not round, because a
+ * higher count is a cooler temperature: rounding each entry UP moves both boundaries the interlock
+ * uses (the 61 °C entry for the cutoff, the 55 °C entry for the re-arm) to a
+ * count at or above the exact one, so each fires at or below its exact
+ * temperature, never above it.  The largest change ceil makes is under one
+ * count, about 0.05 °C at 61 °C.  adc_to_celsius() reports t+1 for a count
+ * between the t and t+1 entries, so on this table the cutoff (a reading of
+ * NP_NTC_CUTOFF_DEG_C, 62) fires above a true 61.0 °C, and the re-arm (a
+ * reading of NP_NTC_REARM_DEG_C, 55) needs a true 55.0 °C or below.
+ *
+ * Checked values (exact count, then entry): 0 °C 3156.99 → 3157 · 25 °C
+ * 2048.00 → 2048 · 42 °C 1345.83 → 1346 · 55 °C 939.996 → 940 · 61 °C
+ * 792.64 → 793 · 62 °C 770.34 → 771 · 110 °C 205.84 → 206.
+ * np_thermal_interlock_tests.c recomputes the circuit with libm and drives
+ * the interlock across it, so this table and its derivation cannot drift
+ * apart without a failing Class C test.
+ *
+ * WHAT THIS REPLACED (2026-11-29).  The earlier table ("generated offline;
+ * values are approximate") matched no single-B 10 kΩ divider: on the circuit
+ * above it read a true 25 °C as 32 °C, a true 62 °C as 57 °C, and cut only
+ * once the count fell below 670, a true 66.9 °C; it re-armed at 59.9 °C, not
+ * 55 °C.  At every count this table cuts whenever the old one did and
+ * re-arms only where the old one did (checked for all 4096 counts), so the
+ * change can only make the interlock fire earlier.  NP_NTC_CUTOFF_DEG_C,
+ * NP_NTC_REARM_DEG_C and adc_to_celsius() are unchanged.
+ *
+ * RANGE.  0..110 °C in whole degrees.  A count above the 0 °C entry reads
+ * 1 °C (nothing below 0 °C is shown, UC-217); a count below the 110 °C entry,
+ * including the ADC fail-safe 0, reads 110 °C and cuts.                     */
 static const uint16_t NTC_ADC[111] = {
-    /* 0°C */ 3820, 3800, 3775, 3750, 3720, 3690, 3655, 3620, 3580, 3540,
-    /*10°C */ 3495, 3448, 3398, 3346, 3290, 3232, 3170, 3107, 3040, 2972,
-    /*20°C */ 2901, 2829, 2756, 2680, 2604, 2527, 2450, 2372, 2294, 2217,
-    /*30°C */ 2140, 2065, 1990, 1917, 1846, 1776, 1708, 1641, 1577, 1515,
-    /*40°C */ 1455, 1397, 1342, 1289, 1238, 1189, 1143, 1099, 1057, 1017,
-    /*50°C */  979,  943,  909,  877,  846,  817,  789,  763,  738,  714,
-    /*60°C */  692,  670,  650,  631,  612,  595,  578,  562,  547,  532,
-    /*70°C */  519,  505,  493,  481,  469,  458,  447,  437,  427,  417,
-    /*80°C */  408,  399,  390,  382,  374,  366,  359,  352,  345,  338,
-    /*90°C */  332,  326,  320,  314,  308,  303,  298,  293,  288,  283,
-    /*100°C*/  278,  274,  270,  265,  261,  257,  254,  250,  246,  243,  239
+    /*  0°C */ 3157, 3119, 3079, 3039, 2998, 2956, 2914, 2871, 2828, 2784,
+    /* 10°C */ 2739, 2694, 2649, 2603, 2557, 2511, 2465, 2418, 2372, 2325,
+    /* 20°C */ 2279, 2232, 2186, 2140, 2094, 2048, 2003, 1958, 1914, 1869,
+    /* 30°C */ 1826, 1782, 1740, 1697, 1656, 1615, 1575, 1535, 1496, 1457,
+    /* 40°C */ 1420, 1383, 1346, 1311, 1276, 1242, 1208, 1176, 1144, 1113,
+    /* 50°C */ 1082, 1052, 1023,  995,  967,  940,  914,  889,  864,  840,
+    /* 60°C */  816,  793,  771,  749,  728,  708,  688,  668,  649,  631,
+    /* 70°C */  613,  596,  579,  563,  547,  532,  517,  503,  489,  475,
+    /* 80°C */  462,  449,  437,  425,  413,  402,  391,  380,  370,  360,
+    /* 90°C */  350,  341,  332,  323,  314,  306,  298,  290,  282,  275,
+    /*100°C */  268,  261,  254,  247,  241,  235,  229,  223,  217,  212,  206
 };
 
 static uint8_t adc_to_celsius(uint16_t adc)
