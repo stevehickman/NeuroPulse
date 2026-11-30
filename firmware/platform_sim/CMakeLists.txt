@@ -109,6 +109,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_ppx_config.c
     ../hub_control/src/np_session_stop.c
     ../hub_control/src/np_warranty_token.c
+    ../hub_control/src/np_pairing_table.c
     # the storage they keep their settings in: the store over LittleFS, in the device's own Config-instance geometry (np_sim_gatt.c)
     ../hub_control/src/np_cfg_store.c
     ../hub_control/src/np_lfs_instance.c

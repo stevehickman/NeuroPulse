@@ -254,8 +254,9 @@ env:
   # 70 → 71: np_audio_synth_tests (REQ-AUDIO-29, OI-AUDIOHW-18).
   # 71 → 72: np_bootloader_erase_range_tests (OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17).
   # 72 → 73: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
-  # 73 → 74: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
-  NP_CLASS_B_TEST_COUNT: '74'
+  # 73 → 74: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
+  # 74 → 75: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
+  NP_CLASS_B_TEST_COUNT: '75'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
