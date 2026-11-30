@@ -34,6 +34,7 @@ typedef enum {
     NP_ERR_ROLLBACK_STORE   = -18,  /* floor unreadable/unwritable: refused (OI-PRIV-32) */
     NP_ERR_EMMC_SANITIZE_UNSUPPORTED = -19, /* EXT_CSD[231] bit 6 clear (OI-PRIV-27) */
     NP_ERR_EMMC_ERASE_UNALIGNED = -20, /* range not whole erase groups, or group unknown (OI-PRIV-27 (g)) */
+    NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE = -21, /* SECURE_REMOVAL_TYPE vendor-defined or unsupported (OI-PRIV-27 (f)) */
 } np_status_t;
 
 /* ── Boot bank identifier ─────────────────────────────────────────────────── */

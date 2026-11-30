@@ -56,6 +56,27 @@
 #define NP_EMMC_EXTCSD_SEC_FEATURE_SUPPORT  231U    /* RO                    */
 #define NP_EMMC_SEC_SANITIZE                (1U << 6) /* in byte 231         */
 
+/* ── How SANITIZE removes data: SECURE_REMOVAL_TYPE [16] ─────────────────── */
+/* JESD84-B51 §6.6.11: SANITIZE removes data "according to Secure Removal Type"
+ * (§7.4.120).  Bits [3:0] list the types the part supports; bits [5:4] are the
+ * type configured, "set once during system integration by host":
+ *   0x0 erase of the physical memory                      (IEEE 2883 §6.5.2 block erase)
+ *   0x1 overwrite with a character, then erase            (§6.5.1 overwrite)
+ *   0x2 overwrite with a character, its complement, random (§6.5.1 overwrite)
+ *   0x3 vendor defined                                     (no technique IEEE 2883 names)
+ * The principal approved ERASE then SANITIZE as NeurOne's vendor-specific purge
+ * under IEEE 2883-2022 A.3.2 on 2026-11-30, on condition that the configured
+ * type is never vendor defined (NP-FW-EMMC-002 §B.3, OI-PRIV-27 (f)).  So the
+ * run refuses before SANITIZE starts when the configured type is 0x3, or when
+ * it is not one the part lists as supported (an inconsistent register is not
+ * trusted).  This only reads the register: setting [5:4] is a one-time
+ * integration step, never done by a reset. */
+#define NP_EMMC_EXTCSD_SECURE_REMOVAL_TYPE  16U
+#define NP_EMMC_REMOVAL_CONFIGURED_SHIFT    4U
+#define NP_EMMC_REMOVAL_CONFIGURED_MASK     0x3U
+#define NP_EMMC_REMOVAL_SUPPORTED_MASK      0x0FU
+#define NP_EMMC_REMOVAL_VENDOR_DEFINED      0x3U
+
 /* ── R1 card status (CMD13) ──────────────────────────────────────────────── */
 #define NP_EMMC_R1_READY_FOR_DATA   (1UL << 8)
 #define NP_EMMC_R1_SWITCH_ERROR     (1UL << 7)
@@ -89,6 +110,20 @@ static inline bool np_emmc_sanitize_supported(const uint8_t ext_csd[NP_EMMC_EXT_
     return (ext_csd[NP_EMMC_EXTCSD_SEC_FEATURE_SUPPORT] & NP_EMMC_SEC_SANITIZE) != 0U;
 }
 
+/* True only when the configured removal type is an erase or an overwrite
+ * (0x0..0x2) that the part also lists as supported. */
+static inline bool np_emmc_removal_type_approved(const uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
+{
+    uint8_t b = ext_csd[NP_EMMC_EXTCSD_SECURE_REMOVAL_TYPE];
+    uint8_t configured = (uint8_t)((b >> NP_EMMC_REMOVAL_CONFIGURED_SHIFT) &
+                                   NP_EMMC_REMOVAL_CONFIGURED_MASK);
+    uint8_t supported  = (uint8_t)(b & NP_EMMC_REMOVAL_SUPPORTED_MASK);
+    if (configured == NP_EMMC_REMOVAL_VENDOR_DEFINED) {
+        return false;
+    }
+    return (supported & (uint8_t)(1U << configured)) != 0U;
+}
+
 static inline uint32_t np_emmc_r1_state(uint32_t r1)
 {
     return (r1 >> NP_EMMC_R1_STATE_SHIFT) & NP_EMMC_R1_STATE_MASK;
@@ -107,8 +142,8 @@ typedef struct {
     void        *ctx;
 } np_emmc_sanitize_ops_t;
 
-/* Run SANITIZE to completion.  NP_OK only when the device advertised it,
- * accepted the switch, and returned to TRAN, ready for data, with no error
+/* Run SANITIZE to completion.  NP_OK only when the device advertised it, its
+ * configured removal type is approved (above), it accepted the switch, and returned to TRAN, ready for data, with no error
  * bit, within max_polls status reads.  A status read that fails on the bus is
  * counted and polled again (the card may be busy on DAT0); any other state
  * than PRG or TRAN is an error. */
@@ -129,6 +164,9 @@ static inline np_status_t np_emmc_sanitize_run(const np_emmc_sanitize_ops_t *ops
     }
     if (!np_emmc_sanitize_supported(ext_csd)) {
         return NP_ERR_EMMC_SANITIZE_UNSUPPORTED;
+    }
+    if (!np_emmc_removal_type_approved(ext_csd)) {
+        return NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE;
     }
 
     ret = ops->switch_cmd(ops->ctx,
