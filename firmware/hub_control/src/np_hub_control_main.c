@@ -83,6 +83,7 @@
 
 #include "np_sw02_platform_hal.h"
 #include "np_module_usage.h"
+#include "np_work_env.h"
 
 /* np_hal_proto_queue_receive (OI-HUB-MAIN-01) is implemented by np_transport.c
  * and declared in np_transport.h — the BLE GATT / USB-C CDC transport feeds it
@@ -229,6 +230,7 @@ static void task_safety_heartbeat(void *arg)
         np_pause_limit_poll();
         np_ppx_config_poll();
         np_cardiac_sens_poll();
+        np_wenv_poll(now_ms);    /* REQ-FWHUB-100: one count per powered second; hourly and session-end writes */
 
         /* Transmit the REQUESTED mask (accumulated by the session runner via
          * request_enable/request_disable) — echoing the granted mask back
@@ -621,6 +623,9 @@ void np_hub_control_app_main(void)
      * An unreadable record leaves them unloaded; the first session end tries again. */
     np_mu_init();
     (void)np_mu_load();
+    /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
+     * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
+    np_wenv_init(&NP_WENV_SENSOR_NONE);
     np_pause_limit_init();
     np_ppx_config_init();      /* REQ-FWHUB-71: after the Config store is bound, before the GATT service can be read */
     np_cardiac_sens_init();    /* REQ-FWHUB-74: likewise; it is sent to the safety MCU with the heart-rate report */
