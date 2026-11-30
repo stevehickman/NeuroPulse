@@ -69,6 +69,7 @@
 #include "np_uhdr_key.h"         /* np_uhdr_hal_*         (11) */
 #include "np_uhdr_profile.h"     /* np_uhdr_hal_profile_*, _recovery_kdf (4) */
 #include "np_uhdr_seal.h"        /* np_uhdr_hal_file_kdf    (1) */
+#include "np_uhdr_export.h"      /* np_uhdr_hal_pfile_*     (4) */
 #include "np_zone_announce.h"    /* np_za_platform_*       (4) */
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -1083,6 +1084,51 @@ np_uhdr_status_t np_uhdr_hal_file_kdf(const uint8_t pk[NP_UHDR_PROFILE_KEY_LEN],
     (void)profile_id;
     (void)file_id;
     (void)fk_out;
+    NP_PLATFORM_TRAP();
+}
+
+/* A profile's sealed files on the UHDR partition (OI-PRIV-34, NP-PRIV-ANALYSIS-004;
+ * NP-FW-EMMC-002 §C.8.8; OI-UHDRK-15..18).  Trap until the UHDR file glue exists. */
+np_uhdr_status_t np_uhdr_hal_pfile_list(uint8_t profile, uint32_t index,
+                                        uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t *size_out)
+{
+    (void)profile;
+    (void)index;
+    (void)file_id;
+    (void)size_out;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_read(uint8_t profile,
+                                        const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t offset, uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_write(uint8_t profile,
+                                         const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                         uint64_t offset, const uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_remove(uint8_t profile,
+                                          const uint8_t file_id[NP_UHDR_FILE_ID_LEN])
+{
+    (void)profile;
+    (void)file_id;
     NP_PLATFORM_TRAP();
 }
 

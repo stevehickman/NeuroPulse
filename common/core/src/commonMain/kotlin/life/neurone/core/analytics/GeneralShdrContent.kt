@@ -13,7 +13,8 @@ data class GeneralShdrContentSet(val version: Int, val fields: List<String>)
  * The general-consent content sets this app carries (`OI-NVRAM-28` (1), (2)).
  *
  * WHY IN THE APP. The principal ruled (2026-11-26) that the analysis-done notice is "broadcast through an app update mechanism to
- * all warranty owners": the same to every owner and never targeted (the pattern of `CLAUDE.md` §6.3). An app build is that: every
+ * all warranty owners": the same to every owner and never targeted (the pattern of `CLAUDE.md` §6.3), and confirmed (2026-11-29)
+ * that this means the app build itself, not a separately signed content file. An app build is that: every
  * install of a release carries the same sets, nothing is fetched, no server learns who received it, and nothing names an owner.
  * The review gate's result arrives as a new entry in [history] in an app update, together with the plain words for each item it
  * adds (in `locales/<bcp47>.json`, `CLAUDE.md` §17). Until the gate rules, the only set is the baseline.
@@ -40,8 +41,9 @@ object GeneralShdrContent {
 
     /**
      * True when [sets] is a history the app may act on: it starts at the baseline, versions rise by one, every id is well formed
-     * and named once in a set. A history that is not is never shown and changes nothing (see [GeneralShdrConsentPrompts]); what the
-     * owner should be told then is the principal's question (`docs/human-input/oi-nvram-26-28-general-consent-prompts.md`).
+     * and named once in a set. A history that is not is never shown and changes nothing (see [GeneralShdrConsentPrompts]), and the
+     * owner is told nothing: it is a build defect CI catches, not a run-time event (the principal, 2026-11-29, fail closed;
+     * `docs/human-input/oi-nvram-26-28-general-consent-prompts.md` §4).
      */
     fun isWellFormed(sets: List<GeneralShdrContentSet>): Boolean {
         if (sets.isEmpty() || sets.first() != BASELINE) return false

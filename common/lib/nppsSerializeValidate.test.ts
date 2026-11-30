@@ -106,7 +106,7 @@ describe('validator wrapper', () => {
       }).issues;
       const kept = r.issues.filter((_, i) => {
         const m = raw[i]!.message;
-        return !ADDED.has(typeof m === 'string' ? m : m.key) && !zoneAbove30(m);
+        return !ADDED.has(typeof m === 'string' ? m : m.key) && !zoneOutsideGolden(m);
       });
       const got = kept.map(({ id, ...rest }) => rest);
       // undefined `modality` is absent in the golden.
@@ -124,8 +124,9 @@ describe('validator wrapper', () => {
         // ...and the auricular VNS "outside hardware range 1–25 Hz" error: the ceiling is removed (OI-VNSCLIP-08, 2026-10-29).
         && !(i.modality === 'vns_hrv' && i.parameterKey === 'frequencyHz' && i.limitSource === 'hardware'
           && i.message.startsWith('VNS frequency') && i.message.includes('outside hardware range')));
-      // The photoparoxysmal zone's upper edge moved from 30 to 60 Hz (OI-FWHUB-37, 2026-11-25): the golden's zone text is read
-      // with the new edge, and a zone issue above 30 Hz, which the golden cannot hold, is set aside above, as in validate.rs.
+      // The photoparoxysmal zone's upper edge moved from 30 to 60 Hz (OI-FWHUB-37, 2026-11-25) and its lower edge from 3 to
+      // 1 Hz (OI-FWHUB-38, 2026-11-29): the golden's zone text is read with the new edges, and a zone issue outside 3–30 Hz,
+      // which the golden cannot hold, is set aside above, as in validate.rs.
       expect(JSON.parse(JSON.stringify(got)), c.name).toEqual(want.map(widenZoneText));
     }
   });
@@ -145,20 +146,20 @@ describe('validator wrapper', () => {
   });
 });
 
-/** A zone message above 30 Hz, inside a layer's prefix message too (OI-FWHUB-37; common/npps-core/tests/validate.rs). */
-function zoneAbove30(m: unknown): boolean {
+/** A zone message outside the golden's 3–30 Hz, inside a layer's prefix message too (OI-FWHUB-37, OI-FWHUB-38; common/npps-core/tests/validate.rs). */
+function zoneOutsideGolden(m: unknown): boolean {
   if (!m || typeof m !== 'object') return false;
   const { key, args } = m as { key?: string; args?: unknown[] };
   const zone = key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2' || key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3';
-  return (zone && Number(args?.[0]) > 30) || (Array.isArray(args) && args.some(zoneAbove30));
+  return (zone && (Number(args?.[0]) > 30 || Number(args?.[0]) < 3)) || (Array.isArray(args) && args.some(zoneOutsideGolden));
 }
 
-/** The golden's zone issue, worded with the zone's new upper edge. */
+/** The golden's zone issue, worded with the zone's new edges. */
 function widenZoneText<T extends { modality?: string; parameterKey?: string; message: string; limitValueDescription?: string }>(i: T): T {
   if (i.modality !== 'visual_stimulation' || i.parameterKey !== 'frequencyHz') return i;
   return {
     ...i,
-    message: i.message.replace('3–30 Hz', '3–60 Hz'),
-    ...(i.limitValueDescription === undefined ? {} : { limitValueDescription: i.limitValueDescription.replace('3–30 Hz', '3–60 Hz') }),
+    message: i.message.replace('3–30 Hz', '1–60 Hz'),
+    ...(i.limitValueDescription === undefined ? {} : { limitValueDescription: i.limitValueDescription.replace('3–30 Hz', '1–60 Hz') }),
   };
 }
