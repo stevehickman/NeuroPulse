@@ -35,7 +35,9 @@ import org.jetbrains.compose.resources.stringResource
  * The plain words for each item a general-consent content set can add, by the id the set names (`GeneralShdrContent`). A Compose
  * resource is found by a static reference and not by a name looked up at run time, so this is the one table from an item id to
  * its words. An app update that ships a set the review gate fixed adds its items' words here and in `locales/<bcp47>.json` in the
- * same change; a test holds every id in the shipped history to this table. Empty until the gate rules: the baseline adds nothing.
+ * same change; a test holds every id in the shipped history to this table. The words are a plain list, one short phrase per item,
+ * signed off by the principal with the update that ships the set (the principal, 2026-11-29; `OI-NVRAM-28` (2)). Empty until the
+ * gate rules: the baseline adds nothing.
  */
 internal val GENERAL_CONSENT_ITEM_NAMES: Map<String, StringResource> = emptyMap()
 
