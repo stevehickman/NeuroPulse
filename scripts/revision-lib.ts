@@ -100,8 +100,8 @@ export function readMode(root: string): Mode {
   return m;
 }
 
-// The default 1 MiB output limit is below the open-items page (over 1 MiB since 2026-11-29), and a `show` past it failed as if
-// the file were absent ("is not in origin/main"). 256 MiB, as `assign-revisions.ts` already gives its diff.
+// `maxBuffer` is raised from Node's 1 MiB default: `pending-decisions.md` passed 1 MiB on 2026-11-30, `git show` of it then
+// failed with ENOBUFS, `show` read the page as absent, and `--convert-open` refused ("is not in origin/main").
 export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }

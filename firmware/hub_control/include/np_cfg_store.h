@@ -88,6 +88,7 @@ typedef enum {
     NP_CFG_FILE_CARDIAC_SENS,  /* the cervical VNS cardiac cutoff's sensitivity — REQ-FWHUB-74 */
     NP_CFG_FILE_MODULE_USAGE,  /* per-module running totals, tiles — NP-FW-NVRAM-001 §8.5, REQ-FWHUB-93 */
     NP_CFG_FILE_MODULE_PORTS,  /* per-module running totals, accessory ports — NP-FW-NVRAM-001 §3.3.1.6, OI-NVRAM-23 */
+    NP_CFG_FILE_PAIRING,       /* the secure channel's pairing table — NP-FW-HUB-001 §2.6, REQ-FWHUB-94 */
     NP_CFG_FILE_COUNT
 } np_cfg_file_t;
 
@@ -220,8 +221,11 @@ np_hub_status_t np_cfg_store_replace(np_cfg_file_t file, const uint8_t *buf,
  * accessory ports, np_module_usage.h), each one fixed-size record of every
  * module's totals of its kind.  Each is a single record because the totals
  * must be upserted, never appended: an appended row per change would be a
- * per-session history (NP-FW-NVRAM-001 §8.5).  Every other replicated file
- * keeps the 256-byte limit. */
+ * per-session history (NP-FW-NVRAM-001 §8.5).  And the pairing table
+ * (NP_CFG_FILE_PAIRING, np_pairing_table.h, 524 B): one record because a
+ * change to it (a re-pairing that moves the admin role, a removal) must land
+ * whole or not at all, and eight 32-byte X25519 keys alone fill 256 bytes.
+ * Every other replicated file keeps the 256-byte limit. */
 #define NP_CFG_REPLICA_TABLE_MAX_PAYLOAD 12288U  /* NP_MU_TILE_TABLE_BYTES, the longer table: each table has one fixed length so a grown row still fits (NP-FW-NVRAM-001 §3.3.1.6); np_module_usage.c asserts both fit */
 
 np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file,
