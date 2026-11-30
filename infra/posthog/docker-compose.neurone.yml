@@ -336,7 +336,7 @@ volumes:
 
 networks:
     # Every PostHog service and ClickHouse. No route out. A fixed subnet, so ClickHouse can admit PostHog's users from it alone;
-    # the default is a choice with no derivation (UC-233): change ANALYTICS_INTERNAL_SUBNET in .env if it collides with a
+    # the default is a choice with no derivation (UC-234): change ANALYTICS_INTERNAL_SUBNET in .env if it collides with a
     # network on the host, and ClickHouse follows it.
     analytics-internal:
         internal: true

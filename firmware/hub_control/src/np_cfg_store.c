@@ -111,6 +111,14 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_PAIRING] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/pairing.rec",
                              NP_CFG_REPLICA_DIR_B "/pairing.rec" } },
+    /* REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24): the helmet's time in each working-temperature band, 132 B.  Running
+     * totals nothing re-answers, and a total that went backwards after a torn write would understate the exposure, so
+     * REPLICATED: rewritten whole hourly and after a session end, never appended (D-18).  It bounds no emission (REQ-LFS-01).
+     * Written only once the worn and not-worn demonstration has passed (OI-NVRAM-24 (c), (f)): until then a reading is UHDR,
+     * which Config may not hold (D-3), and np_work_env.c writes nothing here. */
+    [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/workenv.rec",
+                             NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */

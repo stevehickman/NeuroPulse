@@ -7,7 +7,7 @@
 # sends, with its pseudonymous ID, would then sit in the broker for a week, untouched by the erasure relay.
 #
 # log_retention_ms: 24 hours, the figure the old layout's Kafka used. No derivation: chosen so the plugin and ingestion services
-# can fall well behind without losing events, while a withdrawn person's events leave the broker within a day (UC-235).
+# can fall well behind without losing events, while a withdrawn person's events leave the broker within a day (UC-236).
 #
 # Redpanda reads this file only when the cluster is first formed: a stack whose Redpanda data volume already exists keeps its
 # old value, so set it there with `rpk cluster config set log_retention_ms 86400000`. ci/test_posthog_infra.py P17 checks this
