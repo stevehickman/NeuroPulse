@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 18
+**Revision:** 19
 **Date:** 2026-11-30  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
@@ -715,3 +715,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 16 | 2026-11-29 | NeurOne Software Engineering | **§2, §3.1, §3.2, §6, §7.3, §10, §11: the stack is PostHog's hobby compose at one pinned commit plus NeurOne's layer; new §7.3 states the pin-by-commit rule (ClickHouse and every image PostHog versions come from the commit's file; PostHog-built images by digest with a checked ancestor revision, option A), the 24.10 version guard on top of it, and the upgrade procedure; Caddy always runs and refuses PostHog's other public endpoints; the known gap of PostHog's passwordless ClickHouse default user is stated (OI-ANALYTICS-03).** |
 | 17 | 2026-11-29 | NeurOne Software Engineering | **§7.8: the read log's pipeline is built (page recorder, forwarder with its `np_readlog` user, drift-check runner, the relay's live counters, the AWS side as Terraform), not deployed or wired; email to role addresses is the alert channel (the user, 2026-11-29); the alert table says where each alert is built; the forwarder's cycle is `UC-225` (`OI-PRIV-47`).** |
 | 18 | 2026-11-30 | NeurOne Software Engineering | **§2: four networks, and PostHog's ClickHouse users admitted from analytics-internal and loopback only, so the erasure relay connects as np_erase alone and Caddy cannot reach ClickHouse (P5, P15). §7.3: reference copies of PostHog's ClickHouse files and --vendor-only. §7.5, §7.6: Redpanda keeps topics 24 hours (P17, UC-237); the system logs merged over PostHog's config (only four on, each at most 30 days, P16, UC-235); the events table confirmed; the tables beyond it, the mutation limit, PostHog's three-month query archive and the read-log columns recorded as open (OI-ANALYTICS-03). Also (OI-PRIV-46, #1153): §7.6 Known residues: container logs and ClickHouse's server log are bounded by age to the 30 days of NP-APP-TELEMETRY-001 §5. Every service logs to the host's journald, ClickHouse keeps no file log and logs to the console, and the host's journald keeps 29 days with a daily rotate-and-vacuum timer (30 days less the period, UC-236); CI P10 and P13 check it (OI-PRIV-46).** |
+| 19 | 2026-11-30 | NeurOne Software Engineering | **§7.8: the read log is wired into the stack (compose services, Caddy `forward_auth` before every PostHog route, `np_readlog` mounted); the recorder trusts only the Cognito username and sends a signed-out browser to the sign-in; A2 covers all six ClickHouse users PostHog connects as; the drift check's key is `project:read` only; the A4 row says how it is prevented; still not deployed (`OI-PRIV-47`).** |
