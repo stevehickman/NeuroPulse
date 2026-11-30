@@ -26,6 +26,7 @@ import life.neurone.core.models.ZoneModuleConfiguration
 import life.neurone.core.models.ZoneModuleFrameAssembler
 import life.neurone.core.protocol.BleTransfer
 import life.neurone.core.protocol.GattUuidStrings
+import life.neurone.core.protocol.GattSizes
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.common.UUID
 import kotlin.concurrent.Volatile
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Hub GATT connection manager — ported from the Swift `NeurOneGATTManager` of the SwiftUI iOS app, which was retired
@@ -246,6 +249,37 @@ class NeurOneGattManager(
     val stealthOnHub: StateFlow<Boolean?> = _stealthOnHub
 
     private var stealthCharPresent = false
+
+    /** The read of the upload challenge an upload is waiting on, if any; completed by its answer, a refusal or the link going down. */
+    private var challengeWaiter: CompletableDeferred<ByteArray?>? = null
+
+    /**
+     * Read the hub's one-time upload challenge on this link and wait for it (`REQ-FWHUB-97` (f), `OI-PRIV-31`). Every read makes
+     * the hub issue a fresh challenge and drop the one before, so this is called right before each upload is compiled and
+     * signed, and its answer is used for that upload only and never kept. Null, and nothing should be sent, when the link is not
+     * up, the encrypted-only read has not succeeded on it (`REQ-SW03-31`), the hub refuses the read (its random source failed,
+     * or the link is not encrypted), the link drops, or no answer of exactly 16 bytes comes within [timeoutMs] (a hub that does
+     * not publish the characteristic gives none). A second call while one waits ends the first with null: only the latest
+     * challenge is valid.
+     */
+    suspend fun readUploadChallenge(timeoutMs: Long = CHALLENGE_READ_TIMEOUT_MS): ByteArray? {
+        if (_connectionState.value != ConnectionState.CONNECTED || !_encryptedReadShown.value) return null
+        val waiter = CompletableDeferred<ByteArray?>()
+        challengeWaiter?.complete(null)
+        challengeWaiter = waiter
+        central.read(UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID))
+        return try {
+            withTimeoutOrNull(timeoutMs) { waiter.await() }
+        } finally {
+            if (challengeWaiter === waiter) challengeWaiter = null
+        }
+    }
+
+    private fun answerChallengeRead(value: ByteArray?) {
+        val waiter = challengeWaiter ?: return
+        challengeWaiter = null
+        waiter.complete(value?.takeIf { it.size == GattSizes.UPLOAD_CHALLENGE_LEN }?.copyOf())
+    }
 
     private val _stealthPublished = MutableStateFlow(false)
 
@@ -610,6 +644,7 @@ class NeurOneGattManager(
             central.read(UUID.fromString(GattUuidStrings.STEALTH_ID))
             sendStealth()
         }
+        // REQ-FWHUB-97: the one-time upload challenge is not read here: it is read right before each upload, and a read issues a new one.
         // SWR-SS-09: optional (hub firmware): why a session is held, so a halt the helmet made on its own is put to the person.
         if (UUID.fromString(GattUuidStrings.SESSION_HOLD_ID) in characteristics) {
             central.enableNotifications(UUID.fromString(GattUuidStrings.SESSION_HOLD_ID))
@@ -650,6 +685,11 @@ class NeurOneGattManager(
                     sendStealth()
                 }
             }
+            return
+        }
+        if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) {
+            // The answer to the read an upload is waiting on (the iOS central reports a read as a change). Kept nowhere else.
+            answerChallengeRead(value)
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.SHDR_UPLOAD_STATUS_ID)) {
@@ -737,6 +777,10 @@ class NeurOneGattManager(
      * the operating system's settings without reconnecting. Other refused reads are not retried.
      */
     override fun onCharacteristicReadFailed(uuid: UUID) {
+        if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) {
+            answerChallengeRead(null)   // refused (no challenge issued): the upload waiting on it sends nothing
+            return
+        }
         val serial = UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID)
         if (uuid != serial || _connectionState.value != ConnectionState.CONNECTED) return
         _pairingRequired.value = true
@@ -980,6 +1024,7 @@ class NeurOneGattManager(
         _ppxConfigPublished.value = false
         _stealthOnHub.value = null // UHDR-class: not shown once the link is gone, and the next link may be another helmet
         stealthCharPresent = false
+        answerChallengeRead(null)   // a challenge belongs to its link; the hub discards it at disconnect too (REQ-FWHUB-97 (e))
         _stealthPublished.value = false
         // Clear the inventory rather than zeroing a fixed shape: the hub sends a fresh snapshot
         // on reconnect, and a stale "present" socket would let a placement gate pass on a module
@@ -1042,11 +1087,15 @@ class NeurOneGattManager(
                 GattUuidStrings.CARDIAC_SENSITIVITY_ID,
                 GattUuidStrings.STEALTH_ID,
                 GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
+                GattUuidStrings.UPLOAD_CHALLENGE_ID, // the one-time upload challenge (REQ-FWHUB-97)
             )
         ).map(UUID::fromString)
 
         /** UC-078 (timings): unmeasured. */
         private const val SERIAL_RETRY_MS = 5_000L
+
+        /** UC-231: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
+        const val CHALLENGE_READ_TIMEOUT_MS = 5_000L
 
         /**
          * The hardware version of a helmet that states none (SWR-HV-07): version 1 is the only layout that exists. This

@@ -30,7 +30,7 @@ const zones: ReadonlyMap<string, NPZoneDefinition> = new Map(
 
 // ─── Wire layout constants (mirror np_hub_config.h / np_hub_types.h) ───────────
 
-const HEADER_LEN = 107;   // 68 bytes through the hardware version, then the 39-byte wavelength-rules stamp
+const HEADER_LEN = 123;   // 68 bytes through the hardware version, the 39-byte wavelength-rules stamp, then the 16-byte upload challenge
 const CMD_HDR_LEN = 14;
 const SIG_LEN = 64;
 const SOCKET_MASK_BYTES = 16;
@@ -150,15 +150,25 @@ function eegProtocol(): NPProtocolDefinition {
 
 // ─── Tests ─────────────────────────────────────────────────────────────────────
 
-describe('hub protocol v3 wire format', () => {
+describe('hub protocol v4 wire format', () => {
   // @verifies REQ-FWHUB-10
-  it('emits protocol version 3', () => {
-    // v3 added the wavelength-rules stamp to the header, v2 the hardware version (NP-FW-HUB-001 §4.5). Must match NP_HUB_PROTO_VERSION in
+  it('emits protocol version 4', () => {
+    // v4 added the one-time upload challenge, v3 the wavelength-rules stamp, v2 the hardware version (NP-FW-HUB-001 §4.5). Must match NP_HUB_PROTO_VERSION in
     // firmware/hub_control/include/np_hub_config.h, which np_protocol_tests.c
     // pins from the other side — the hub rejects anything else as
     // NP_HUB_ERR_BAD_VERSION before it reads a single command.
     const { blob } = compileProtocol(pbmProtocol({ zoneRefs: ['Frontal Left'] }), { zones });
-    expect(readBlob(blob).version).toBe(3);
+    expect(readBlob(blob).version).toBe(4);
+  });
+
+  // @verifies REQ-FWHUB-97#f
+  it('writes the one-time upload challenge it is given as the header\'s last 16 bytes, zeros without one, and refuses another length', () => {
+    const p = pbmProtocol({ zoneRefs: ['Frontal Left'] });
+    const challenge = Uint8Array.from({ length: 16 }, (_, i) => 0xc3 + i);
+    const withIt = compileProtocol(p, { zones, uploadChallenge: challenge }).blob;
+    expect([...withIt.slice(107, 123)]).toEqual([...challenge]);
+    expect([...compileProtocol(p, { zones }).blob.slice(107, 123)]).toEqual(new Array(16).fill(0));
+    expect(() => compileProtocol(p, { zones, uploadChallenge: new Uint8Array(15) })).toThrow(/16 bytes/);
   });
 
   // @verifies SWR-HV-08

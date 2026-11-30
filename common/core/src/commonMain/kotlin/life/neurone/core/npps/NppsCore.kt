@@ -239,6 +239,12 @@ object NppsCore {
          * the hub is meant to run it without a phone (`CLAUDE.md` §4.6). No firmware reader exists for it yet.
          */
         val autonomous: Boolean = false,
+        /**
+         * The one-time upload challenge (16 bytes) read from the hub's `UPLOAD_CHALLENGE` characteristic on this link right
+         * before this compile (`REQ-FWHUB-97`, NP-FW-HUB-001 §4.2). Written into the signed header; the hub refuses a
+         * descriptor without the challenge it issued for this upload. Null writes zeros, which no hub accepts.
+         */
+        val uploadChallenge: ByteArray? = null,
     )
 
     /**
@@ -272,6 +278,7 @@ object NppsCore {
             putJsonArray("acknowledgedCautions") { options.acknowledgedCautions.forEach { add(JsonPrimitive(it)) } }
             options.hardwareVersion?.let { put("hardwareVersion", it) }
             if (options.autonomous) put("autonomous", true)
+            options.uploadChallenge?.let { put("uploadChallengeHex", hex(it)) }
         }
         return nativeCompile(request.toString())
     }
