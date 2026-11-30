@@ -48,7 +48,7 @@
       OFF (remove="1"), whether or not an earlier file or ClickHouse's own defaults would turn it on: every other system log
       ClickHouse 24 to 26 knows. A name this ClickHouse does not know is harmless here: nothing reads it.
 
-    The TTL figures have no derivation; only the 30-day bound has one (UC-232). ci/test_posthog_infra.py P16 merges the four files
+    The TTL figures have no derivation; only the 30-day bound has one (UC-234). ci/test_posthog_infra.py P16 merges the four files
     as ClickHouse does and fails on any log that is on and not in the list above, on a TTL longer than 30 days, and on
     ttl_only_drop_parts.
 
