@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 63
-**Date:** 2026-11-30
+**Revision:** 64
+**Date:** 2026-11-29
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -1280,3 +1280,4 @@ refused WebSocket, because the device API server was not running.
 | 61 | 2026-11-27 | NeurOne Software Engineering | **§2a requirements: REQ-SIMFW-31 added. SESSION_COMPLETE is {session_id, uhdr_written} and TELEMETRY {session_id, phase, hub_temp_c}; the server relays only those fields of a display's messages. The uhdr_summary and shdr_summary (protocol, modalities, session count, dose, HRV and neurofeedback values) and the whole-snapshot TELEMETRY are removed. Where NP-API-001 §4.3 and §4.4 name fields data-architecture-detail.md §5.1 classes UHDR, the simulator leaves them out pending OI-PRIV-81 (OI-PRIV-42, privacy review PR #974 Finding S2).** |
 | 62 | 2026-11-30 | NeurOne Software Engineering | **The refusal table and the goggles' scenario name the 1 to 60 Hz zone (was 3 to 60, OI-FWHUB-38); the simulator's photic tests drive at 61 Hz instead of 2 Hz, which is now inside the zone, and a 1 Hz drive is checked refused.** |
 | 63 | 2026-11-30 | NeurOne Firmware Engineering | **§13 OI-SIMFW-24 and §22: the thermal table checked independently against the circuit its header states and regenerated from it, with its derivation beside it and a host test that recomputes it; the circuit as built still waits on the bench, so the item stays open.** |
+| 64 | 2026-11-29 | NeurOne Software Engineering | **`OI-SIMFW-71`: the hub's pairing table is built (100 §2.6, `REQ-FWHUB-94` to `-96`); the SPAKE2 pairing, the Noise IK handshake and the record layer are not.** |
