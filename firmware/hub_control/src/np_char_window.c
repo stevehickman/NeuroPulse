@@ -4,7 +4,7 @@
  */
 #include "np_char_window.h"
 
-#include "np_app_wire_constants.h"
+#include "../../common/include/np_app_wire_constants.h"   /* the relative form the hub headers use: the target build has no common/include on its path */
 #include "np_sw02_platform_hal.h"   /* np_config_read_char_enrolment */
 
 _Static_assert(NP_GATT_CHAR_WINDOW_LEN == 3U, "wire length is the generated constant: a uint16 programme id and a byte");
