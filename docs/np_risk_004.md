@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-RISK-004
-**Revision:** 6
-**Date:** 2026-11-29
+**Revision:** 7
+**Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-16
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
@@ -331,3 +331,4 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Holds the shell/routing/hub subset of the retired `NP-RISK-001` risk file per `NP-RISK-002` §3: RISK-10, -12, -13, -17, -18, -20, -21, -22, -26 carried with their original IDs, plus six new hazards under prefixed IDs (RISK-SHELL-01…04, RISK-HUB-01…03). **Problem analysis (§1) records that the interconnect stopped being a cable and became a distributed system** — 18 active controllers laminated into L1 — which deleted the cable risks (RISK-11) and created system ones, chiefly an unbudgeted continuous heat source behind ~59 % of the outward thermal resistance. **§1.2 records the pattern by which the ≥ 15 mm PBM-to-EEG separation requirement was correctly withdrawn**: 15 mm was a proxy for < 5 µVpp, the proxy became unsatisfiable, and the threshold was kept while the mechanism was replaced. **§1.3 records `RISK-SHELL-03`, the only CRITICAL entry** — `SAFE_EN[n]` polarity is inverted between `NP-DRV-SHELL-002` §6 and the safety MCU, so a power-on reset that is safe under one convention is *stimulation enabled at reset* under the other; it was found by applying a naming convention, not by review. §1.4 names two hub hazards created by their own mitigations. Raises OI-RISK4-01…05. |
 | 5 | 2026-11-24 | NeurOne Risk | **§2, §3: new `RISK-HUB-04`, stimulation restarted by an unauthorised Bluetooth central (the principal, 2026-11-23, `OI-PRIV-24` Q3). Controls: pause and resume need an encrypted link; a detector hold is never resumed. Not rated: severity and probability are Risk's to assign under `NP-RM-001` §8.2.** |
 | 6 | 2026-11-29 | NeurOne Risk | **§2, §3: new `RISK-HUB-05`, an older signed protocol uploaded again in place of the one the wearer loaded (the principal's instruction, 2026-11-29, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)). Bounding controls: the signature, the load-time limits and the fail-closed device-serial guard (`REQ-FWHUB-90`). The one-time upload challenge that refuses a re-sent copy is decided and not built; it waits for `OI-SIMFW-62`. Not rated: severity and probability are Risk's to assign under `NP-RM-001` §8.2, and Safety's acceptance is owed.** |
+| 7 | 2026-11-30 | NeurOne Risk | **§2, §3: `RISK-HUB-05`'s control, the one-time upload challenge, is built (`REQ-FWHUB-97`, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)), with its verification listed. Still not rated: severity, probability and the residual are Risk's to assign (`NP-RM-001` §8.2).** |
