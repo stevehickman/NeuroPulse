@@ -103,6 +103,7 @@ fn is_removed(issue: &Value) -> bool {
     issue["message"].as_str() == Some("PBM frequency cannot be negative.")
         || is_removed_vns(issue)
         || is_removed_vns_frequency(issue)
+        || is_removed_zone(issue)
 }
 
 /// The auricular VNS "outside hardware range 1–25 Hz" error. The 25 Hz ceiling was an equivalence bound carried over from
@@ -144,36 +145,25 @@ fn is_added(issue: &Value) -> bool {
     issue["message"]["key"].as_str().map_or(false, |k| ADDED.contains(&k)) || is_widened_zone(issue)
 }
 
-/// The photoparoxysmal zone's upper edge moved from 30 to 60 Hz (OI-FWHUB-37, the principal, 2026-11-25) and its lower edge
-/// from 3 to 1 Hz (OI-FWHUB-38, the principal, 2026-11-29). The frozen web golden holds the zone issue as "3–30 Hz" and
-/// holds none below 3 Hz or for 31 to 60 Hz. So a core zone issue outside 3–30 Hz is set aside as added (the hub refuses
-/// those, verified by its own suite for `REQ-FWHUB-65` and `-66`), and the golden's zone text is read with the new edges
-/// (`widen_zone_text`).
+/// The photoparoxysmal zone is a hardware error for photic modes, at whole hertz, from 1 to 60 Hz (`REQ-NPPS-14` (g);
+/// OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and OI-FWHUB-38). The frozen web golden holds the zone as
+/// a warning (an error only under `blockHighRiskRange`), for every mode, at 3 to 30 Hz. So zone issues are set aside on both
+/// sides, the core's here and the golden's in `is_removed_zone`, and `tests/photic_zone.rs` holds the zone on its own.
 fn is_widened_zone(issue: &Value) -> bool {
-    zone_outside_golden(&issue["message"])
+    is_zone_message(&issue["message"])
 }
 
-/// A zone message whose frequency is outside the golden's 3–30 Hz, found inside a layer's prefix message too
-/// ("[Gamma Focus] …").
-fn zone_outside_golden(m: &Value) -> bool {
+/// A zone message, found inside a layer's prefix message too ("[Gamma Focus] …").
+fn is_zone_message(m: &Value) -> bool {
     let key = m["key"].as_str().unwrap_or("");
-    let zone = key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2" || key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3";
-    let freq = m["args"][0].as_str().and_then(|a| a.parse::<f64>().ok()).unwrap_or(0.0);
-    (zone && (freq > 30.0 || freq < 3.0)) || m["args"].as_array().map_or(false, |a| a.iter().any(zone_outside_golden))
+    key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2"
+        || key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3"
+        || m["args"].as_array().map_or(false, |a| a.iter().any(is_zone_message))
 }
 
-/// The golden's zone issue, worded with the zone's new edges.
-fn widen_zone_text(issue: Value) -> Value {
-    if issue["modality"] != "visual_stimulation" || issue["parameterKey"] != "frequencyHz" {
-        return issue;
-    }
-    let mut out = issue;
-    for field in ["message", "limitValueDescription"] {
-        if let Some(t) = out[field].as_str() {
-            out[field] = Value::String(t.replace("3–30 Hz", "1–60 Hz"));
-        }
-    }
-    out
+/// The golden's zone issue, in the web validator's English (a layer prefix may precede it).
+fn is_removed_zone(issue: &Value) -> bool {
+    issue["message"].as_str().map_or(false, |m| m.contains("is in the photoparoxysmal high-risk zone"))
 }
 
 // @verifies REQ-NPPS-12
@@ -194,7 +184,7 @@ fn every_case_gives_the_issues_the_web_validator_gave() {
             got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i)).map(|i| resolve(i, &en)).collect();
         let covered = has_non_audio_block(&c["entry"]);
         let want: Vec<Value> =
-            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !(covered && is_long_session_advisory(i))).cloned().map(widen_zone_text).collect();
+            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
         if issues != want {
             failures.push(format!("{}\n  core: {}\n  web:  {}", c["name"], Value::Array(issues), Value::Array(want)));
         }
