@@ -10,8 +10,16 @@
 #
 # What this layer does, and the check that holds it (ci/test_posthog_infra.py):
 #   - Every service's container log is bounded (P10; OI-PRIV-57, OI-PRIV-46 (1)). PostHog's own bound is 50 MB x 3.
-#   - Every service sits on analytics-internal ONLY, an internal network with no route out, so no PostHog service can reach
-#     the internet (no telemetry, no GeoIP download, no AI provider). Caddy alone is also on analytics-external (P5).
+#   - Four networks, none with a route out but Caddy's (P5; OI-ANALYTICS-03 (4)):
+#       analytics-internal  every PostHog service and ClickHouse; a fixed subnet (ANALYTICS_INTERNAL_SUBNET), so ClickHouse can
+#                           admit PostHog's own users from it and from nowhere else (clickhouse/np-posthog-users.xml, P15)
+#       analytics-front     Caddy and the three services it routes to: web, capture, the erasure relay
+#       analytics-erase     the erasure relay and ClickHouse only
+#       analytics-external  Caddy only, the stack's one entrance
+#     So no PostHog service can reach the internet (no telemetry, no GeoIP download, no AI provider), the two services that
+#     face the internet (Caddy, the relay) are not on analytics-internal, Caddy cannot reach ClickHouse at all, and the relay
+#     reaches it only as np_erase: PostHog's `default` user has an empty password, and without this split any container that
+#     could reach ClickHouse could read every table as `default`.
 #   - No service publishes a port except Caddy (P4). PostHog publishes object storage, SeaweedFS and Temporal on 127.0.0.1;
 #     those are removed. Caddy publishes 80/443 for TLS and container port 8000 on 127.0.0.1 only, for plain HTTP on this
 #     machine (OI-PRIV-50).
@@ -67,6 +75,11 @@ x-posthog-env: &posthog-env
 x-internal: &internal-only
     - analytics-internal
 
+# The services Caddy routes to are on analytics-front as well (caddy/Caddyfile).
+x-internal-and-front: &internal-and-front
+    - analytics-internal
+    - analytics-front
+
 services:
 
     asyncmigrationscheck:
@@ -78,7 +91,7 @@ services:
         networks: *internal-only
     capture:
         logging: *bounded-logging
-        networks: *internal-only
+        networks: *internal-and-front
     capture-ai:
         logging: *bounded-logging
         networks: *internal-only
@@ -92,13 +105,19 @@ services:
         environment:
             ERASE_CLICKHOUSE_PASSWORD: ${ERASE_CLICKHOUSE_PASSWORD:?Set ERASE_CLICKHOUSE_PASSWORD in .env}
             RETENTION_CLICKHOUSE_PASSWORD: ${RETENTION_CLICKHOUSE_PASSWORD:?Set RETENTION_CLICKHOUSE_PASSWORD in .env}
+            # The subnet PostHog's own users (and np_retention) are admitted from: analytics-internal's, below (P15).
+            ANALYTICS_INTERNAL_SUBNET: ${ANALYTICS_INTERNAL_SUBNET:-10.213.47.0/24}
         # Added to PostHog's mounts (docker-compose.hobby.yml), which replace the image's config.xml and users.xml with
-        # PostHog's own. Whether each NeurOne file still does what it says on that base is re-checked under OI-ANALYTICS-03 (4).
+        # PostHog's own (copies in reference/, checked against by P15 and P16). config.d files merge in name order, so
+        # np-privacy.xml comes after PostHog's default.xml and hobby.xml; users.d files merge over users.xml.
         volumes:
             - ./clickhouse/np-privacy.xml:/etc/clickhouse-server/config.d/np-privacy.xml:ro
+            - ./clickhouse/np-posthog-users.xml:/etc/clickhouse-server/users.d/np-posthog-users.xml:ro
             - ./clickhouse/np-erase-user.xml:/etc/clickhouse-server/users.d/np-erase-user.xml:ro
             - ./clickhouse/np-retention-user.xml:/etc/clickhouse-server/users.d/np-retention-user.xml:ro
-        networks: *internal-only
+        networks:
+            - analytics-internal
+            - analytics-erase
     cyclotron-node-migrate:
         logging: *bounded-logging
         networks: *internal-only
@@ -142,6 +161,9 @@ services:
         networks: *internal-only
     kafka:
         logging: *bounded-logging
+        # Redpanda keeps topics 24 hours, not its seven-day default; read when the cluster is first formed (redpanda/.bootstrap.yaml, P17).
+        volumes:
+            - ./redpanda/.bootstrap.yaml:/etc/redpanda/.bootstrap.yaml:ro
         networks: *internal-only
     kafka-init:
         logging: *bounded-logging
@@ -215,8 +237,9 @@ services:
         depends_on: !override
             - web
             - capture
+        # Not on analytics-internal: Caddy faces the internet and reaches only what it routes to (P5).
         networks: !override
-            - analytics-internal
+            - analytics-front
             - analytics-external
     recording-api:
         logging: *bounded-logging
@@ -253,7 +276,7 @@ services:
     web:
         logging: *bounded-logging
         environment: *posthog-env
-        networks: *internal-only
+        networks: *internal-and-front
     worker:
         logging: *bounded-logging
         environment: *posthog-env
@@ -271,8 +294,12 @@ services:
     # apps are in use (np_analytics_001 §7.6).
     # ClickHouse admits np_erase from this service's name only (clickhouse/np-erase-user.xml, OI-PRIV-50): keep the service called
     # erase-relay and on a network ClickHouse shares, or change that file in the same change (ci/test_posthog_infra.py P11).
+    # It is on analytics-front (Caddy reaches it) and analytics-erase (it reaches ClickHouse), never on analytics-internal, so
+    # its address is outside the subnet ClickHouse admits PostHog's passwordless `default` user from (P5, P15).
     # It starts only after clickhouse_version_guard.py has read ClickHouse's version and found it at least 24.10 (§7.3).
-    # The table name (ERASE_TABLES) is the old layout's until OI-ANALYTICS-03 (4) re-checks it on PostHog's current schema.
+    # ERASE_TABLES: PostHog's events table is still posthog.sharded_events at the pinned commit (posthog/models/event/sql.py,
+    # EVENTS_DATA_TABLE). Other tables there also hold distinct_id (sharded_events_recent, events_json, session and warning tables);
+    # which exist in a hobby stack is listed on a live one (NP-MAN-OPS-001 §4 step 2, OI-PRIV-56) before any is added here.
     # NOT yet exercised against a live stack: run `docker compose run --rm --use-aliases erase-relay python /app/erase_relay.py --self-check`
     # (np_analytics_001 §7.6, OI-ANALYTICS-01) before relying on it.
     erase-relay:
@@ -300,15 +327,28 @@ services:
             - ./clickhouse_version_guard.py:/app/clickhouse_version_guard.py:ro
             - erase_queue:/var/lib/np-erase
         command: ["sh", "-c", "python -I /app/clickhouse_version_guard.py && exec python -I /app/erase_relay.py"]
-        networks: *internal-only
+        networks:
+            - analytics-front
+            - analytics-erase
 
 volumes:
     erase_queue:
 
 networks:
-    # Internal: service-to-service only. No route to the host's network or the internet.
+    # Every PostHog service and ClickHouse. No route out. A fixed subnet, so ClickHouse can admit PostHog's users from it alone;
+    # the default is a choice with no derivation (UC-231): change ANALYTICS_INTERNAL_SUBNET in .env if it collides with a
+    # network on the host, and ClickHouse follows it.
     analytics-internal:
         internal: true
-    # External: Caddy only, the stack's one entrance.
+        ipam:
+            config:
+                - subnet: ${ANALYTICS_INTERNAL_SUBNET:-10.213.47.0/24}
+    # Caddy and the services it routes to (web, capture, the erasure relay). No route out.
+    analytics-front:
+        internal: true
+    # The erasure relay and ClickHouse. No route out.
+    analytics-erase:
+        internal: true
+    # Caddy only, the stack's one entrance.
     analytics-external:
         driver: bridge

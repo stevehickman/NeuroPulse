@@ -35,7 +35,7 @@ sys.path.insert(0, str(INFRA))
 import clickhouse_version_guard as guard  # noqa: E402
 import pin_posthog  # noqa: E402
 
-PINNED = pin_posthog.VENDORED + pin_posthog.COMPOSE_SCRIPTS + ("posthog-pin.json", "docker-compose.pin.yml")
+PINNED = pin_posthog.VENDORED + pin_posthog.COMPOSE_SCRIPTS + pin_posthog.REFERENCE + ("posthog-pin.json", "docker-compose.pin.yml")
 
 
 def pinned_copy():
@@ -72,6 +72,13 @@ class Pin(unittest.TestCase):
             with open(d / "docker-compose.hobby.yml", "a") as f:
                 f.write("\n# edited\n")
         self.assertTrue(any(p.startswith("PIN2 docker-compose.hobby.yml") for p in problems_after(edit)))
+
+    # @verifies REQ-SW03-41#a
+    def test_a_reference_copy_of_posthogs_clickhouse_files_edited_by_hand_is_named(self):
+        def edit(d, _):
+            with open(d / "reference/docker/clickhouse/users.xml", "a") as f:
+                f.write("\n<!-- edited -->\n")
+        self.assertTrue(any(p.startswith("PIN2 reference/docker/clickhouse/users.xml") for p in problems_after(edit)))
 
     # @verifies REQ-SW03-41#a
     def test_a_service_with_no_pin_is_named(self):

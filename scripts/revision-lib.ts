@@ -101,7 +101,9 @@ export function readMode(root: string): Mode {
 }
 
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  // maxBuffer: Node's default is 1 MiB, and docs/status/pending-decisions.md passed that on 2026-11-30, so `git show` of it
+  // overflowed, `show` returned null and --convert-open reported the file "not in origin/main". 256 MiB, as the diff below uses.
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }

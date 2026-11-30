@@ -61,7 +61,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --apply
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --check
    ```
-   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. Do not give it PostHog's `CLICKHOUSE_PASSWORD`.)
+   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
 7. **Person retention, by hand** (`NP-ANALYTICS-001` §3.4, the note under the retention table). Nothing checks it, so record it in the change log.
 8. **Heatmaps, web analytics and the Property Filter app** (`NP-ANALYTICS-001` §3.4 and §4). Not covered by any script; do them by hand and verify the denylist as `NP-ANALYTICS-001` §4.4 says.
 
@@ -75,7 +75,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 - **Write down the result of every step** in the record of §7, including a failure. A step with no entry did not happen.
 - **Never edit a script or a check to make a step pass.** A failure means the stack or the assumption is wrong. If an assumption is wrong (a different table name, a field PostHog renamed), that is a change to the script and its tests, and a new revision of `NP-ANALYTICS-001`.
 - All commands run from `infra/posthog/`.
-- **The ClickHouse commands in steps 1 to 7 were written for the old layout**, whose ClickHouse had a `posthog` user with `CLICKHOUSE_PASSWORD`. PostHog's current layout has neither (its `users.xml` defines `default`, with an empty password, and its own service users). They are rewritten for the rebuilt stack under `OI-ANALYTICS-03` (4); until then, run them as `default` with no password and record that you did.
+- **ClickHouse is queried from inside its own container** (`docker compose exec clickhouse clickhouse-client`), as PostHog's `default` user over loopback. PostHog's layout has no `posthog` user and no `CLICKHOUSE_PASSWORD`; its users are admitted from `analytics-internal` and loopback only (`clickhouse/np-posthog-users.xml`, `NP-ANALYTICS-001` §2), so `exec` needs a shell on the host, which is the access this procedure assumes. Rewritten for PostHog's layout 2026-11-30 (`OI-ANALYTICS-03` (4)).
 
 ### Step 1 · The stack is the one you think it is
 
@@ -83,24 +83,32 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 docker compose ps                                  # every service running or healthy
 curl -fsS http://localhost:8000/_health            # {"status": "ok"}   (adjust the port to POSTHOG_PORT)
 python3 pin_posthog.py --check                     # the pin holds; posthog-pin.json names the commit
-docker compose exec clickhouse clickhouse-client --user posthog --password "$CLICKHOUSE_PASSWORD" \
-  --query "SELECT version()"
+CH="docker compose exec -T clickhouse clickhouse-client"
+$CH --query "SELECT version()"
+docker compose logs erase-relay | grep 'version guard'            # the relay's guard passed (ClickHouse 24.10 or later)
+
+# The boundary of NP-ANALYTICS-001 §2: from the relay's container, PostHog's passwordless `default` user must be refused.
+docker compose exec erase-relay wget -qO- 'http://clickhouse:8123/?user=default&query=SELECT%201'    # must FAIL (authentication)
+# Redpanda keeps topics 24 hours (redpanda/.bootstrap.yaml), not its seven-day default.
+docker compose exec kafka rpk cluster config get log_retention_ms                                    # 86400000
+# Only the system logs NP-ANALYTICS-001 §7.6 names are on.
+$CH --query "SELECT name FROM system.tables WHERE database = 'system' AND name LIKE '%\\_log' ORDER BY name"
 ```
 
-**Pass:** all services up, health `ok`, the pin holds, and ClickHouse is the version the pinned compose file names. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version. Every later result is true for that pair only.
+**Pass:** all services up, health `ok`, the pin holds, ClickHouse is the version the pinned compose file names, the guard's line is in the relay's log, the `wget` is refused, the retention reads `86400000`, and the system logs listed are `backup_log`, `crash_log`, `query_log` and `session_log` (a table that exists only from before the change, such as `query_log_0`, is recorded, not a failure). **If the `wget` answers `1`:** ClickHouse did not apply `np-posthog-users.xml`; stop, nothing below is protected. **If the retention is `604800000`:** the Redpanda volume predates the bootstrap file; set it with `docker compose exec kafka rpk cluster config set log_retention_ms 86400000` and record that. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version, and each result above. Every later result is true for that pair only.
 
 ### Step 2 · The events table is the table the scripts name
 
 The relay deletes from, and the retention script puts a TTL on, `posthog.sharded_events`. Confirm it exists and is the table events land in.
 
 ```bash
-docker compose exec clickhouse clickhouse-client --user posthog --password "$CLICKHOUSE_PASSWORD" --query \
-  "SELECT database, name, engine FROM system.tables WHERE name LIKE '%events%' AND database = 'posthog'"
-docker compose exec clickhouse clickhouse-client --user posthog --password "$CLICKHOUSE_PASSWORD" --query \
-  "SHOW CREATE TABLE posthog.sharded_events"
+$CH --query "SELECT database, name, engine FROM system.tables WHERE name LIKE '%events%' AND database = 'posthog'"
+$CH --query "SHOW CREATE TABLE posthog.sharded_events"
+# Every table that stores a distinct_id (OI-PRIV-56): the relay and the TTL reach sharded_events alone.
+$CH --query "SELECT c.database, c.table, t.engine FROM system.columns AS c JOIN system.tables AS t ON c.database = t.database AND c.table = t.name WHERE c.name = 'distinct_id' AND t.engine LIKE '%MergeTree%' ORDER BY 1, 2"
 ```
 
-**Pass:** `posthog.sharded_events` is listed, and its columns include `uuid`, `event`, `distinct_id`, `team_id` and `timestamp` (the probe in step 4 inserts exactly those). **If it is not there:** find the table the project's events are in (send one event from a test client and `SELECT count() FROM posthog.<candidate>`), and stop. The table name is then wrong in `erase_relay.py`, `apply_event_retention.py` and `ERASE_TABLES` and must be changed in all three, with their tests, before going on. **Also record:** whether PostHog's own distributed `posthog.events` table fronts it. A mutation or TTL on the distributed table alone does nothing to the data.
+**Pass:** `posthog.sharded_events` is listed, and its columns include `uuid`, `event`, `distinct_id`, `team_id` and `timestamp` (the probe in step 4 inserts exactly those). **If it is not there:** find the table the project's events are in (send one event from a test client and `SELECT count() FROM posthog.<candidate>`), and stop. The table name is then wrong in `erase_relay.py`, `apply_event_retention.py` and `ERASE_TABLES` and must be changed in all three, with their tests, before going on. **Also record:** whether PostHog's own distributed `posthog.events` table fronts it (a mutation or TTL on the distributed table alone does nothing to the data), and **the whole list from the last query, with each table's TTL from `SHOW CREATE TABLE`**. PostHog's schema at the pin defines more than one table with the ID (`sharded_events_recent`, a JSON-typed events table, session, warning and person tables; `NP-ANALYTICS-001` §7.6); this list is the data map `OI-PRIV-56` asks for, and adding any table to the relay or the TTL is decided from it, not before.
 
 ### Step 3 · Project settings take
 
@@ -121,7 +129,6 @@ Then show that ClickHouse really removes an old row. Use a throwaway ID, a times
 
 ```bash
 PROBE=$(python3 -c "import uuid; print(uuid.uuid4())")
-CH="docker compose exec -T clickhouse clickhouse-client --user posthog --password $CLICKHOUSE_PASSWORD"
 $CH --param_id "$PROBE" --query "INSERT INTO posthog.sharded_events (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_retention_probe', {id:String}, 0, now() - INTERVAL 40 DAY)"
 $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHERE distinct_id = {id:String}"   # 1 or 0, see below
 $CH --query "OPTIMIZE TABLE posthog.sharded_events FINAL"
@@ -134,13 +141,19 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHER
 
 ### Step 5 · The erasure relay deletes
 
-Set up a user that may insert and select, for this check only. The simplest is the `posthog` administrator already in `.env`:
+The check runs in the relay's container, where ClickHouse admits `np_erase` and nothing else, so it needs a user that may insert and select, admitted from the same place, for this check only. Create it, run the check, and drop it in the same sitting:
 
 ```bash
+CHECK_PW=$(python3 -c "import secrets; print(secrets.token_hex(16))")
+$CH --query "CREATE USER np_check IDENTIFIED BY '$CHECK_PW' HOST NAME 'erase-relay'"
+$CH --query "GRANT INSERT, SELECT ON posthog.sharded_events TO np_check"
 docker compose run --rm --use-aliases \
-  -e ERASE_CHECK_CLICKHOUSE_USER=posthog -e ERASE_CHECK_CLICKHOUSE_PASSWORD="$CLICKHOUSE_PASSWORD" \
+  -e ERASE_CHECK_CLICKHOUSE_USER=np_check -e ERASE_CHECK_CLICKHOUSE_PASSWORD="$CHECK_PW" \
   erase-relay python /app/erase_relay.py --self-check
+$CH --query "DROP USER np_check"
 ```
+
+(`docker compose run` replaces the relay's command, so the version guard does not run first; step 1 checked it.) **Record that `np_check` was dropped.**
 
 The check writes a probe event under a throwaway ID, erases it through the relay's own code, and reads it back.
 
@@ -195,7 +208,7 @@ None of these has a calendar interval: each is tied to an event or to something 
 | **When the project or the stack is recreated** | All of §3, then all of §4. A recreated project starts with PostHog's defaults. |
 | **When a disk alarm or `df` shows the volumes filling** | `NP-ANALYTICS-001` §7.5 has the expected usage. At 30-day retention the event storage is about a third of the 90-day figure. Check that step 4's TTL is still present before adding disk. |
 | **When a right-to-erasure request reaches you** | A person's own withdrawal needs nothing from you: the app sends the ID to the relay. For a request made another way, `NP-ANALYTICS-001` §7.2. |
-| **When a key is suspected exposed** | Rotate `SECRET_KEY`, `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD` or `ERASE_CLICKHOUSE_PASSWORD` in `.env`, then `docker compose up -d`. A rotated ClickHouse password also needs `CLICKHOUSE_PASSWORD` re-exported for the scripts. The relay's `np_erase` password is the only one the internet-facing relay holds. |
+| **When a key is suspected exposed** | Rotate the exposed value in `.env` (`POSTHOG_SECRET`, the object-storage keys, `ERASE_CLICKHOUSE_PASSWORD`, `RETENTION_CLICKHOUSE_PASSWORD`, …), then `docker compose up -d`. A rotated retention password also needs `RETENTION_CLICKHOUSE_PASSWORD` re-exported for the script. PostHog's own Postgres and ClickHouse passwords are fixed in its files and are not secrets: the network is their boundary (`NP-ANALYTICS-001` §2). The relay's `np_erase` password is the only one the internet-facing relay holds. |
 
 **Backups** (`NP-ANALYTICS-001` §7.4): both volumes, PostgreSQL by `pg_dump` and ClickHouse by `BACKUP DATABASE`. **A backup keeps what retention and the relay delete.** A restored backup brings back events older than the TTL and IDs a person had erased, so: restore only into a stack that will then run step 4's `--apply`, and keep backups no longer than the retention. Store them apart from any UHDR backup, with their own access control.
 

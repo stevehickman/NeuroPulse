@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """The PostHog stack keeps its privacy configuration (NP-ANALYTICS-001, NP-APP-TELEMETRY-001 §4; privacy review Finding 4).
 
+Run: python3 ci/test_posthog_infra.py [--self-test] [--require-docker]
+
+CI-Kind: gate
+CI-Self-Test: python3 ci/test_posthog_infra.py --self-test --require-docker
+CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, NeurOne's ClickHouse users and config files against PostHog's reference copies, and Redpanda's bootstrap file, for the privacy configuration P1-P17
+CI-Scan-Paths: infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml
+CI-Self-Test-Reads-Tree: each case copies the real compose file, Caddyfile, .env.example and ClickHouse config files and breaks the copy in one way, so the real files are the base the mutants are made from
+
 infra/posthog had no CI at all, and its compose file did not even parse (a `: ` inside an unquoted error message). This test
 renders the stack with `docker compose config` and reads the Caddyfile and .env.example, and fails if any of these no longer holds:
 
@@ -16,8 +24,10 @@ of .env.example, which is what an operator's `docker compose` reads.
   P3  PostHog's privacy switches are set on every service that runs PostHog's app or Node image: no GeoIP (DISABLE_MMDB), no
       usage telemetry to posthog.com (OPT_OUT_CAPTURE), one organisation (MULTI_ORG_ENABLED);
   P4  no service but the proxy publishes a port, and the proxy publishes 80 and 443 and its plain-HTTP port on 127.0.0.1 only;
-  P5  the internal network is internal, and every service but the proxy sits on it and on nothing else; the proxy sits on it
-      and the external network; no other network exists;
+  P5  four networks and no other: analytics-internal, analytics-front and analytics-erase are internal (no route out), and
+      analytics-external is Caddy's alone; every service is on exactly the networks NETWORK_PLAN gives it (Caddy on front and
+      external; web and capture on internal and front; the erasure relay on front and erase; ClickHouse on internal and
+      erase), and every other service on internal only;
   P6  no reverse_proxy in the Caddyfile hands its upstream (PostHog, the erasure relay) a header that can carry the client's
       address (CLIENT_ADDRESS_HEADERS, each as `header_up -NAME`, none set to a value; OI-PRIV-51), and the Caddyfile sends HSTS
       for every host except localhost;
@@ -55,17 +65,21 @@ of .env.example, which is what an operator's `docker compose` reads.
       Docker daemon the adapted configuration is read too, and each path in ROUTE_CASES must reach the handler named, in the
       order Caddy tries its routes (a matcher written but shadowed by an earlier route protects nothing).
 
+  P15 PostHog's ClickHouse users are confined (OI-ANALYTICS-03 (4)): every user in PostHog's users.xml (the reference copy at
+      the pin) is overridden in clickhouse/np-posthog-users.xml with <networks replace=...> admitting exactly the subnet
+      variable and loopback, np_retention admits the same, ClickHouse mounts the file into users.d and is given the variable as
+      analytics-internal's fixed subnet, and neither Caddy nor the erasure relay is on analytics-internal. PostHog's `default`
+      user has an empty password; without this any container that reaches ClickHouse reads every table as `default`.
+  P16 ClickHouse's system logs, merged as ClickHouse merges them (PostHog's config.xml, then its config.d default.xml and
+      hobby.xml, then np-privacy.xml): only SYSTEM_LOGS_ON is on, each with a TTL of at most 30 days and without
+      ttl_only_drop_parts, and np-privacy.xml switches every name in SYSTEM_LOGS_OFF off itself. Defining a log in a later file
+      turns it on again whatever an earlier one removed.
+  P17 Redpanda keeps topics at most 30 days (redpanda/.bootstrap.yaml's log_retention_ms) and the broker mounts that file where
+      Redpanda reads it. PostHog's Kafka-style retention variables are not read by Redpanda.
+
 `--self-test` proves each check goes red on a copy broken in exactly that way. Without Docker the compose checks are reported as
 SKIPPED (P11 among them: it reads the rendered file), and without a Docker daemon P9 is, and the run still fails if --require-docker is given (CI gives it), so a missing
 Docker never reads as a pass.
-
-Run: python3 ci/test_posthog_infra.py [--self-test] [--require-docker]
-
-CI-Kind: gate
-CI-Self-Test: python3 ci/test_posthog_infra.py --self-test --require-docker
-CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, the erasure relay's ClickHouse user file and ClickHouse's np-privacy.xml, for the privacy configuration P1-P14
-CI-Scan-Paths: infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml
-CI-Self-Test-Reads-Tree: each case copies the real compose file, Caddyfile, .env.example and ClickHouse config files and breaks the copy in one way, so the real files are the base the mutants are made from
 """
 import copy
 import json
@@ -94,6 +108,34 @@ POSTHOG_APP_IMAGE = re.compile(r"^(docker\.io/)?posthog/posthog[@:]|^ghcr\.io/po
 PROXY = "proxy"
 NEURONE_IMAGES = {PROXY: "caddy", "erase-relay": "python"}
 INTERNAL, EXTERNAL = "analytics-internal", "analytics-external"
+FRONT, ERASE = "analytics-front", "analytics-erase"
+# P5: the networks each service may be on (OI-ANALYTICS-03 (4)). A service not named here is on analytics-internal only.
+NETWORK_PLAN = {
+    PROXY: {FRONT, EXTERNAL},
+    "web": {INTERNAL, FRONT},
+    "capture": {INTERNAL, FRONT},
+    "erase-relay": {FRONT, ERASE},
+    "clickhouse": {INTERNAL, ERASE},
+}
+NO_ROUTE_OUT = (INTERNAL, FRONT, ERASE)
+# P15: PostHog's ClickHouse users are admitted from analytics-internal's subnet and loopback only.
+SUBNET_VAR = "ANALYTICS_INTERNAL_SUBNET"
+LOOPBACK_IPS = ("127.0.0.1", "::1")
+REFERENCE = INFRA / "reference" / "docker" / "clickhouse"
+POSTHOG_USERS_FILE = INFRA / "clickhouse" / "np-posthog-users.xml"
+RETENTION_USER_FILE = INFRA / "clickhouse" / "np-retention-user.xml"
+# P16: the system logs that may be on after PostHog's config files and np-privacy.xml are merged, and the ones np-privacy.xml must
+# switch off itself (every other system log ClickHouse 24 to 26 knows), so no earlier file or ClickHouse default turns one on.
+SYSTEM_LOGS_ON = ("query_log", "session_log", "crash_log", "backup_log")
+SYSTEM_LOGS_OFF = ("query_thread_log", "query_views_log", "text_log", "metric_log", "asynchronous_metric_log", "trace_log",
+                   "part_log", "opentelemetry_span_log", "asynchronous_insert_log", "processors_profile_log", "query_metric_log",
+                   "error_log", "latency_log", "zookeeper_log", "filesystem_cache_log", "filesystem_read_prefetches_log",
+                   "blob_storage_log", "s3queue_log", "azure_queue_log", "transactions_info_log", "background_schedule_pool_log",
+                   "iceberg_metadata_log", "delta_lake_metadata_log")
+POLICY_DAYS = 30  # NP-APP-TELEMETRY-001 §5: the bound every retention here sits under.
+# P17: Redpanda's topic retention, read from its bootstrap file when the cluster is first formed.
+REDPANDA_BOOTSTRAP = INFRA / "redpanda" / ".bootstrap.yaml"
+REDPANDA_BOOTSTRAP_TARGET = "/etc/redpanda/.bootstrap.yaml"
 # P14: the upstreams Caddy may proxy to, and PostHog's public endpoints it must refuse (the paths PostHog's own proxy routes to
 # its replay, AI, logs, object-storage, live-events, webhook, survey, remote-config and flag services, at the pinned commit).
 ALLOWED_UPSTREAMS = ("erase-relay:8080", "capture:3000", "web:8000")
@@ -172,13 +214,14 @@ def compose_problems(c, pin_problems=None):
             elif str(port.get("target")) not in ("80", "443") and port.get("host_ip") != "127.0.0.1":
                 out.append(f"P4 {name}: port {port.get('published')} (plain HTTP) is published on {port.get('host_ip') or 'every interface'}, not 127.0.0.1")
     nets = c.get("networks", {})
-    if not nets.get(INTERNAL, {}).get("internal"):
-        out.append(f"P5 network {INTERNAL} is not internal")
-    for extra in sorted(set(nets) - {INTERNAL, EXTERNAL}):
-        out.append(f"P5 network {extra} exists; only {INTERNAL} and {EXTERNAL} may")
+    for n in NO_ROUTE_OUT:
+        if not (nets.get(n) or {}).get("internal"):
+            out.append(f"P5 network {n} is missing or not internal (it must have no route out)")
+    for extra in sorted(set(nets) - set(NO_ROUTE_OUT) - {EXTERNAL}):
+        out.append(f"P5 network {extra} exists; only {', '.join(NO_ROUTE_OUT + (EXTERNAL,))} may")
     for name, s in sorted(services.items()):
         on = sorted(s.get("networks") or {})
-        want = sorted([INTERNAL, EXTERNAL]) if name == PROXY else [INTERNAL]
+        want = sorted(NETWORK_PLAN.get(name, {INTERNAL}))
         if on != want:
             out.append(f"P5 {name}: networks {on}, required {want}")
     return out
@@ -529,10 +572,156 @@ def read_ch():
     return (INFRA / "clickhouse" / "np-privacy.xml").read_text()
 
 
+def network_subnet(c, name):
+    cfgs = (((c.get("networks") or {}).get(name) or {}).get("ipam") or {}).get("config") or []
+    return cfgs[0].get("subnet") if cfgs else None
+
+
+def user_network_problems(label, user, require_replace):
+    """A user's <networks>: exactly the subnet variable and loopback (and `replace` when it overrides PostHog's)."""
+    out = []
+    nets = user.find("networks")
+    if nets is None:
+        return [f"P15 {label}: no <networks>, so ClickHouse admits it from anywhere"]
+    if require_replace and nets.get("replace") is None:
+        out.append(f"P15 {label}: <networks> without replace=, so PostHog's ::/0 is merged in, not replaced")
+    got = set()
+    for e in nets:
+        if e.tag != "ip":
+            out.append(f"P15 {label}: <{e.tag}> admits by name or pattern; only the subnet and loopback may")
+        elif e.get("from_env") is not None:
+            got.add("$" + e.get("from_env"))
+        else:
+            got.add((e.text or "").strip())
+    want = {"$" + SUBNET_VAR, *LOOPBACK_IPS}
+    if got != want:
+        out.append(f"P15 {label}: admitted from {sorted(got)}, required exactly {sorted(want)}")
+    return out
+
+
+def posthog_users_problems(c, users_text, retention_text, reference_users_text):
+    """P15: PostHog's ClickHouse users, and np_retention, are admitted from analytics-internal's subnet and loopback only."""
+    out = []
+    try:
+        ref = ET.fromstring(reference_users_text).find("users")
+        ours = ET.fromstring(users_text).find("users")
+        ret = ET.fromstring(retention_text).find("users")
+    except ET.ParseError as e:
+        return [f"P15 a users file does not parse: {e}"]
+    for u in (list(ref) if ref is not None else []):
+        mine = ours.find(u.tag) if ours is not None else None
+        if mine is None:
+            out.append(f"P15 PostHog's user {u.tag} (reference users.xml) is not confined by {POSTHOG_USERS_FILE.name}")
+        else:
+            out += user_network_problems(u.tag, mine, require_replace=True)
+    for u in (list(ret) if ret is not None else []):
+        out += user_network_problems(u.tag, u, require_replace=False)
+    services = c["services"]
+    ch = [n for n, s in services.items() if CLICKHOUSE_IMAGE.search(s.get("image") or "")]
+    for name in ch:
+        s = services[name]
+        if not any(str(v.get("source", "")).endswith(POSTHOG_USERS_FILE.name) and str(v.get("target", "")).startswith(USERS_D)
+                   for v in s.get("volumes") or [] if isinstance(v, dict)):
+            out.append(f"P15 {name}: does not mount {POSTHOG_USERS_FILE.name} into {USERS_D}")
+        subnet = network_subnet(c, INTERNAL)
+        if not subnet:
+            out.append(f"P15 network {INTERNAL} has no fixed subnet for ClickHouse to admit PostHog's users from")
+        elif (s.get("environment") or {}).get(SUBNET_VAR) != subnet:
+            out.append(f"P15 {name}: {SUBNET_VAR} is {(s.get('environment') or {}).get(SUBNET_VAR)!r}, not {INTERNAL}'s subnet {subnet!r}")
+    for name in (PROXY, "erase-relay"):
+        if INTERNAL in (services.get(name, {}).get("networks") or {}):
+            out.append(f"P15 {name} is on {INTERNAL}, so it could connect as PostHog's passwordless `default` user")
+    return out
+
+
+def _merge_system_logs(texts):
+    """Top-level system-log elements after merging ClickHouse config files in order: {name: {child: text}} or None if removed."""
+    state = {}
+    for text in texts:
+        for el in ET.fromstring(text):
+            if not el.tag.endswith("_log"):
+                continue
+            if el.get("remove") is not None:
+                state[el.tag] = None
+                continue
+            children = {c.tag: (c.text or "").strip() for c in el}
+            if state.get(el.tag) is None or el.get("replace") is not None:
+                state[el.tag] = children
+            else:
+                state[el.tag].update(children)
+    return state
+
+
+def _ttl_days(ttl):
+    m = re.search(r"INTERVAL\s+(\d+)\s+(DAY|WEEK|MONTH)", ttl or "", re.I) or re.search(r"toInterval(Day|Week|Month)\((\d+)\)", ttl or "", re.I)
+    if not m:
+        return None
+    if m.re.pattern.startswith("toInterval"):
+        unit, n = m.group(1), int(m.group(2))
+    else:
+        n, unit = int(m.group(1)), m.group(2)
+    return n * {"day": 1, "week": 7, "month": 31}[unit.lower()]
+
+
+def system_log_problems(reference_texts, privacy_text):
+    """P16 on PostHog's config.xml, default.xml and hobby.xml merged with np-privacy.xml, as ClickHouse merges them."""
+    out = []
+    try:
+        state = _merge_system_logs(list(reference_texts) + [privacy_text])
+        ours = {el.tag: el for el in ET.fromstring(privacy_text) if el.tag.endswith("_log")}
+    except ET.ParseError as e:
+        return [f"P16 a ClickHouse config file does not parse: {e}"]
+    for name, children in sorted(state.items()):
+        if children is None:
+            continue
+        if name not in SYSTEM_LOGS_ON:
+            out.append(f"P16 system log {name} is on after the merge; only {', '.join(SYSTEM_LOGS_ON)} may be")
+            continue
+        days = _ttl_days(children.get("ttl"))
+        if days is None:
+            out.append(f"P16 {name}: no TTL in days, weeks or months ({children.get('ttl')!r}), so it is kept for ever")
+        elif days > POLICY_DAYS:
+            out.append(f"P16 {name}: TTL {children.get('ttl')!r} is over the {POLICY_DAYS} days of NP-APP-TELEMETRY-001 §5")
+        if children.get("ttl_only_drop_parts", "").lower() in ("1", "true"):
+            out.append(f"P16 {name}: ttl_only_drop_parts keeps an expired row until its whole part expires")
+    for name in SYSTEM_LOGS_OFF:
+        el = ours.get(name)
+        if el is None or el.get("remove") is None:
+            out.append(f"P16 np-privacy.xml does not switch {name} off itself (remove=\"1\")")
+    return out
+
+
+def redpanda_problems(c, bootstrap_text):
+    """P17: Redpanda keeps topics no longer than the policy bound, from a bootstrap file the broker mounts."""
+    out = []
+    m = re.search(r"^log_retention_ms:\s*(\d+)\s*$", bootstrap_text or "", re.M)
+    if not m:
+        out.append("P17 redpanda/.bootstrap.yaml sets no log_retention_ms, so Redpanda keeps topics for its default (seven days)")
+    elif int(m.group(1)) <= 0 or int(m.group(1)) > POLICY_DAYS * 86400000:
+        out.append(f"P17 log_retention_ms {m.group(1)} is not within 1 ms and the {POLICY_DAYS} days of NP-APP-TELEMETRY-001 §5")
+    brokers = [n for n, s in c["services"].items() if "redpanda" in (s.get("image") or "")
+               and "redpanda" in " ".join(str(x) for x in (s.get("command") or [])[:1])]
+    if not brokers:
+        out.append("P17 no service runs the Redpanda broker")
+    for name in brokers:
+        if not any(str(v.get("source", "")).endswith("redpanda/.bootstrap.yaml") and v.get("target") == REDPANDA_BOOTSTRAP_TARGET
+                   for v in c["services"][name].get("volumes") or [] if isinstance(v, dict)):
+            out.append(f"P17 {name}: does not mount redpanda/.bootstrap.yaml at {REDPANDA_BOOTSTRAP_TARGET}")
+    return out
+
+
+def read_reference():
+    return {"users": (REFERENCE / "users.xml").read_text(),
+            "configs": [(REFERENCE / "config.xml").read_text(), (REFERENCE / "config.d" / "default.xml").read_text(),
+                        (REFERENCE / "config.d" / "hobby.xml").read_text()]}
+
+
 def check(require_docker):
     problems = []
     caddy, env = read()
     problems += caddy_problems(caddy) + caddy_log_problems(caddy) + caddy_route_problems(caddy) + env_problems(env) + env_url_problems(env) + clickhouse_logger_problems(read_ch())
+    ref = read_reference()
+    problems += system_log_problems(ref["configs"], read_ch())
     if shutil.which("docker") is None:
         msg = "compose checks P1-P5, P10, P11, the P13 mount check and the Caddy checks P9 and adapted P14 SKIPPED: docker is not installed"
         if require_docker:
@@ -545,6 +734,8 @@ def check(require_docker):
             problems.append(f"P1 the compose file does not render: {err.strip().splitlines()[-1] if err.strip() else code}")
         else:
             problems += compose_problems(cfg) + logging_problems(cfg) + erase_user_problems(cfg, read_erase_user()) + clickhouse_mount_problems(cfg)
+            problems += posthog_users_problems(cfg, POSTHOG_USERS_FILE.read_text(), RETENTION_USER_FILE.read_text(), ref["users"])
+            problems += redpanda_problems(cfg, REDPANDA_BOOTSTRAP.read_text())
         if docker_daemon():
             problems += caddy_adapt_problems(caddy)
             adapted, _ = caddy_adapt(caddy)
@@ -616,8 +807,18 @@ def self_test(require_docker):
     expect("a second logger", clickhouse_logger_problems(ch.replace("</clickhouse>", "<logger><level>trace</level></logger></clickhouse>")), "P13")
     if clickhouse_logger_problems(ch.replace("<count>3</count>", "<count>3</count><levels><logger><name>executeQuery</name><level>none</level></logger></levels>")):
         failures.append("self-test: P13 refused a <levels> entry that silences a logger")
+    ref = read_reference()
+    expect("query_thread_log turned back on", system_log_problems(ref["configs"], ch.replace('<query_thread_log remove="1"/>', "<query_thread_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></query_thread_log>")), "P16")
+    expect("text_log no longer switched off here", system_log_problems(ref["configs"], ch.replace('<text_log remove="1"/>', "")), "P16")
+    expect("part_log on", system_log_problems(ref["configs"], ch.replace('<part_log remove="1"/>', "<part_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></part_log>")), "P16")
+    expect("query_log kept 90 days", system_log_problems(ref["configs"], ch.replace("<ttl>event_date + INTERVAL 3 DAY DELETE</ttl>\n    <ttl_only_drop_parts>0</ttl_only_drop_parts>\n    <flush_interval_milliseconds>", "<ttl>event_date + INTERVAL 90 DAY DELETE</ttl>\n    <ttl_only_drop_parts>0</ttl_only_drop_parts>\n    <flush_interval_milliseconds>", 1)), "P16")
+    expect("query_log drops whole parts only", system_log_problems(ref["configs"], ch.replace("<ttl_only_drop_parts>0</ttl_only_drop_parts>", "", 1)), "P16")
+    expect("PostHog's own config with no NeurOne file", system_log_problems(ref["configs"], "<clickhouse/>"), "P16")
+    if system_log_problems(ref["configs"] + ["<clickhouse><session_log><ttl>event_date + INTERVAL 2 DAY DELETE</ttl></session_log></clickhouse>"], ch):
+        failures.append("self-test: P16 refused a shorter session_log TTL in an earlier file")
+    rp = REDPANDA_BOOTSTRAP.read_text()
     for label, got in (("the real Caddyfile", caddy_problems(caddy) + caddy_log_problems(caddy) + caddy_route_problems(caddy)), ("the real .env.example", env_problems(env) + env_url_problems(env)),
-                       ("the real np-privacy.xml", clickhouse_logger_problems(ch))):
+                       ("the real np-privacy.xml", clickhouse_logger_problems(ch) + system_log_problems(ref["configs"], ch))):
         if got:
             failures.append(f"self-test: {label} should be clean but raised {got}")
 
@@ -668,6 +869,36 @@ def self_test(require_docker):
             mutate("network not internal", "P5", lambda c: c["networks"]["analytics-internal"].update(internal=False))
             mutate("capture on the external network", "P5", lambda c: c["services"]["capture"]["networks"].update({"analytics-external": None}))
             mutate("PostHog's default network back", "P5", lambda c: c["networks"].update(default={"name": "x"}))
+            mutate("the proxy on the internal network", "P5", lambda c: c["services"]["proxy"]["networks"].update({"analytics-internal": None}))
+            mutate("the relay on the internal network", "P5", lambda c: c["services"]["erase-relay"]["networks"].update({"analytics-internal": None}))
+            mutate("the front network with a route out", "P5", lambda c: c["networks"]["analytics-front"].update(internal=False))
+            mutate("a worker on the front network", "P5", lambda c: c["services"]["worker"]["networks"].update({"analytics-front": None}))
+            users, retention = POSTHOG_USERS_FILE.read_text(), RETENTION_USER_FILE.read_text()
+            if posthog_users_problems(cfg, users, retention, ref["users"]):
+                failures.append(f"self-test: P15 should be clean but raised {posthog_users_problems(cfg, users, retention, ref['users'])}")
+            def mutate_users(label, users_text=users, retention_text=retention, fn=None):
+                c = copy.deepcopy(cfg)
+                if fn:
+                    fn(c)
+                expect(label, posthog_users_problems(c, users_text, retention_text, ref["users"]), "P15")
+            first = users.index("<default>"), users.index("</default>")
+            mutate_users("default left out", users_text=users[:first[0]] + users[first[1] + len("</default>"):])
+            mutate_users("default admitted from anywhere", users_text=users.replace('<ip from_env="ANALYTICS_INTERNAL_SUBNET"/>', "<ip>::/0</ip>", 1))
+            mutate_users("default merged, not replaced", users_text=users.replace(' replace="replace"', "", 1))
+            mutate_users("default admitted by a host pattern", users_text=users.replace("<ip>::1</ip>", "<ip>::1</ip><host_regexp>.*</host_regexp>", 1))
+            mutate_users("np_retention from anywhere", retention_text=retention.replace('<ip from_env="ANALYTICS_INTERNAL_SUBNET"/>', "<ip>::/0</ip>"))
+            expect("a PostHog user added at an upgrade", posthog_users_problems(cfg, users, retention, ref["users"].replace("</users>", "<newuser><password>x</password></newuser></users>")), "P15")
+            mutate_users("ClickHouse without the users file", fn=lambda c: c["services"]["clickhouse"].update(volumes=[v for v in c["services"]["clickhouse"]["volumes"] if "np-posthog-users" not in str(v.get("source"))]))
+            mutate_users("ClickHouse told another subnet", fn=lambda c: c["services"]["clickhouse"]["environment"].update(ANALYTICS_INTERNAL_SUBNET="10.0.0.0/8"))
+            mutate_users("the internal network without a fixed subnet", fn=lambda c: c["networks"]["analytics-internal"].pop("ipam"))
+            mutate_users("the relay on the internal network", fn=lambda c: c["services"]["erase-relay"]["networks"].update({"analytics-internal": None}))
+            if redpanda_problems(cfg, rp):
+                failures.append(f"self-test: P17 should be clean but raised {redpanda_problems(cfg, rp)}")
+            expect("Redpanda's seven-day default", redpanda_problems(cfg, re.sub(r"^log_retention_ms:.*$", "", rp, flags=re.M)), "P17")
+            expect("Redpanda kept 31 days", redpanda_problems(cfg, re.sub(r"^log_retention_ms:.*$", "log_retention_ms: 2678400000", rp, flags=re.M)), "P17")
+            c17 = copy.deepcopy(cfg)
+            c17["services"]["kafka"]["volumes"] = [v for v in c17["services"]["kafka"]["volumes"] if "bootstrap" not in str(v.get("source"))]
+            expect("the broker without the bootstrap file", redpanda_problems(c17, rp), "P17")
             mutate("the proxy off the external network", "P5", lambda c: c["services"]["proxy"]["networks"].pop("analytics-external"))
 
             def mutate_log(label, fn):
@@ -735,9 +966,10 @@ def main(argv):
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
     # Eight files: the three compose files, posthog-pin.json, the Caddyfile, .env.example and the two ClickHouse files.
-    print("scanned: 8 files (docker-compose.hobby.yml, docker-compose.pin.yml, docker-compose.neurone.yml, posthog-pin.json, "
-          "Caddyfile, .env.example, clickhouse/np-erase-user.xml, clickhouse/np-privacy.xml)")
-    print("posthog infra: " + (f"{len(problems)} problem(s)" if problems else "P1-P14 hold"))
+    print("scanned: 15 files (docker-compose.hobby.yml, docker-compose.pin.yml, docker-compose.neurone.yml, posthog-pin.json, "
+          "Caddyfile, .env.example, clickhouse/np-erase-user.xml, clickhouse/np-privacy.xml, clickhouse/np-posthog-users.xml, "
+          "clickhouse/np-retention-user.xml, redpanda/.bootstrap.yaml and PostHog's four reference ClickHouse files)")
+    print("posthog infra: " + (f"{len(problems)} problem(s)" if problems else "P1-P17 hold"))
     return 1 if problems else 0
 
 
