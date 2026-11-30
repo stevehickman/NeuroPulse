@@ -39,9 +39,9 @@
  *     ## LOG
  *     text: **{date} — `OI-X-01` CLOSED: what was decided (who; where).** …
  *
- * `{date}` in a history text, a LOG or CLAUDE.md entry, or an OPEN hunk's `text:` lines becomes the date assigned. `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned. They work in a
+ * `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned, and `{date}` the date assigned. They work in a
  * history text, a LOG or CLAUDE.md entry, an OPEN hunk's `text:` lines (resolved after the hunk's anchor is matched,
- * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} (date)**" callout).
+ * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} ({date})**" callout).
  *
  * Usage:
  *     bun scripts/assign-revisions.ts --mode      print the policy mode (hand | assign-at-merge)
@@ -211,7 +211,7 @@ export function assignNext(root: string, validate = true): Assigned {
   }
   for (const s of frag.sections) {
     const serial = serialFor(s.target), file = fileOf.get(serial) as string, r = revs.get(s.target) as { from: number; to: number };
-    texts.set(file, resolveTokens(setRevision(get(file), r.to, date), revs));
+    texts.set(file, resolveTokens(setRevision(get(file), r.to, date).split(DATE_TOKEN).join(date), revs));
     const hf = historyFile(root, serial, file);
     texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text.split(DATE_TOKEN).join(date), revs)} |`, r.to, hf, hf === file));
   }
@@ -451,7 +451,7 @@ function selfTest(): void {
     w("docs/np_dhf_001.md", idx(2, 2, 1));
     w("docs/reference/np-dhf-001-revision-history.md", hist([row(1, "a"), row(2, "b")]));
     w("docs/np_sw_001.md", doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")]));
-    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} (2026-11-02) — the callout.**"));
+    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} ({date}) — the callout.**"));
     w("docs/reference/np-fw-hub-001-revision-history.md", hist([row(1, "a")]));
     return r;
   };
@@ -479,7 +479,7 @@ function selfTest(): void {
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*NP-SW-001 2 → 3|\| 3 \| 2026-11-02 \| Eng A \| \*\*2 → 3, 1 → 2: first/.test(dh), "the DHF history row is appended with the tokens resolved");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*first\*\* \(now Rev 3\) \|/.test(sw), "the document's own inline history takes the row, and a token in it resolves");
     check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub, 2026-11-02 \|/.test(fh), "a document with a linked history file gets the row there, and {date} in its text becomes the date assigned");
-    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token in a bumped document's own text resolves");
+    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token and {date} in a bumped document's own text resolve");
     check(!existsSync(join(r, PENDING_DIR, "a-first.md")) && existsSync(join(r, PENDING_DIR, "b-second.md")), "the assigned fragment is deleted and the next stays");
     const two = assignNext(r, false);
     dhf = read(r, DHF_FILE); sw = read(r, "docs/np_sw_001.md");
