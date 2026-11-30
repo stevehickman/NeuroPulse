@@ -443,6 +443,16 @@ if(NP_BUILD_TESTS)
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_options(np_cardiac_sens_tests PRIVATE -Wall -Wextra -std=c11)
 
+    # REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24): the working-environment record against a simulated sensor and a
+    # one-record store stub.  -DNPTEST_HOST opens the release-gate hook; the gate as built is shut.
+    add_executable(np_work_env_tests
+        tests/np_work_env_tests.c
+        src/np_work_env.c
+    )
+    target_include_directories(np_work_env_tests PRIVATE include ../common/include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_options(np_work_env_tests PRIVATE -Wall -Wextra -std=c11 -DNPTEST_HOST)
+
     # SWR-SS-09: SESSION_HOLD, why a session is held (the characteristic; the cause is the runner's). Pure C.
     add_executable(np_session_hold_tests
         tests/np_session_hold_tests.c
@@ -820,6 +830,7 @@ set(HUB_SOURCES
     src/np_char_window.c          # REQ-FWHUB-99: CHAR_WINDOW, whether the characterisation window has ended (OI-NVRAM-26)
     src/np_ppx_config.c           # REQ-FWHUB-71: the detector's clinician switches
     src/np_cardiac_sens.c         # REQ-FWHUB-74: the cervical cutoff's sensitivity
+    src/np_work_env.c             # REQ-FWHUB-100: the working-environment record (gate shut, OI-NVRAM-24 (f))
     src/np_session_hold.c         # SWR-SS-09: why a session is held
     src/np_ramp_plan.c            # SWR-SS-05: coordinated ramp-up
     src/np_module_map.c           # Hex zone-module addressing + NVRAM map (redesign study)

@@ -139,10 +139,12 @@ export const NPHardwareLimits = {
   // continuous light
   VISUAL_HIGH_RISK_MIN_HZ: 1.0,
   // photoparoxysmal risk zone, upper edge (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced, UC-121). The
-  // European photic-stimulation method tests photosensitivity up to 60 Hz, and about 49 % of photosensitive
-  // patients respond at 50 Hz and 15 % at 60 Hz, so 40 Hz gamma driving is inside the range (OI-FWHUB-37;
-  // Kasteleijn-Nolst Trenite et al., Epilepsia 2012;53:16-24; Fisher et al., Epilepsia 2005;46:1426-41; checked by
-  // OI-FWHUB-38)
+  // European photic-stimulation method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst Trenite et al.,
+  // Epilepsia 2012;53:16-24), and the Epilepsy Foundation gives provocative flash frequencies as 3 to 60 per
+  // second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68), so 40 Hz gamma driving is inside the
+  // range (OI-FWHUB-37). Both read in full 2026-11-29 (OI-FWHUB-38 part 1); the 49 % at 50 Hz and 15 % at 60 Hz
+  // once cited from Fisher et al. 2005 were not confirmed and are withdrawn. Whether the edge should be 65 Hz is
+  // OI-FWHUB-40
   VISUAL_HIGH_RISK_MAX_HZ: 60.0,
   // Clinical tACS (T2 only)
   CLINICAL_TACS_MAX_MILLIAMPS: 4.0,
