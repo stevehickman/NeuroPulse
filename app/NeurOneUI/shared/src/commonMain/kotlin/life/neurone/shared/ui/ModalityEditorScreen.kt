@@ -297,7 +297,7 @@ private fun Visual(p: NPVisualStimParams, on: (NPVisualStimParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_frequency_hz), p.frequencyHz) { on(p.copy(frequencyHz = it)) }
     EnumDropdown(stringResource(Res.string.validate_param_mode), p.mode, NPVisualStimParams.VisualMode.entries, { it.rawValue }) { on(p.copy(mode = it)) }
     NumField(stringResource(Res.string.and_modality_emdr_cadence_hz), p.emdrCadenceHz) { on(p.copy(emdrCadenceHz = it)) }
-    ToggleRow(stringResource(Res.string.and_modality_mode_f_invisible_nir), p.enableModeF) { on(p.copy(enableModeF = it)) }
+    ToggleRow(stringResource(Res.string.and_modality_irlt_invisible_nir), p.enableIrlt) { on(p.copy(enableIrlt = it)) }
 }
 
 // ── Add-modality picker ─────────────────────────────────────────────────────

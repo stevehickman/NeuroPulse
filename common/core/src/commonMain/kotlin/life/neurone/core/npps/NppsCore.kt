@@ -124,7 +124,7 @@ object NppsCore {
     /**
      * A protocol's identity (`SWR-HV-01`): 64 lowercase hex digits. `request` is
      * `{"def":…, "hardwareVersion":n, "zonesByVersion":{…}, "clinicianSockets":[…]|null}` (or `"zones"` for one layout), the
-     * same zone and socket inputs as [compile]; the serial, rules, Mode 3 flag and cautions are not inputs.
+     * same zone and socket inputs as [compile]; the serial, rules, Autonomous flag and cautions are not inputs.
      */
     fun contentHash(request: JsonObject): String = nativeContentHash(request.toString())
 
@@ -235,7 +235,7 @@ object NppsCore {
          */
         val hardwareVersion: Int? = null,
         /**
-         * Mode 3: the descriptor's header carries the autonomous flag (`NP_PROTO_FLAG_AUTONOMOUS`, NP-FW-HUB-001 §4.1) so
+         * Autonomous: the descriptor's header carries the autonomous flag (`NP_PROTO_FLAG_AUTONOMOUS`, NP-FW-HUB-001 §4.1) so
          * the hub is meant to run it without a phone (`CLAUDE.md` §4.6). No firmware reader exists for it yet.
          */
         val autonomous: Boolean = false,

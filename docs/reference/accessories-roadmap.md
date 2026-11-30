@@ -43,7 +43,7 @@ The chiller arrives with a mains base station, so it raises both terms; the ice 
 |---|---|---|
 | Power source | mains, in a separate base station | USB-C, including a power bank |
 | Draw | 56 W at 6 tiles · 188 W at 20 | ~1–2 W (pump only) |
-| Mode 3 autonomy | not possible | **preserved** |
+| Autonomous operation | not possible | **preserved** |
 | **What it buys** | **ambient envelope + concurrency** (shorter cascades) | **ambient envelope only** |
 | Capacity | continuous | 182 g ice per 30 min at 6 tiles; a depleting budget |
 | BOM (estimate) | $33–71 | $52–107 |

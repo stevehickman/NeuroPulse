@@ -208,10 +208,10 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     }
 
     /* Safety check 2: Eye open (IR proximity) required for retinal modes.
-     * IRLT path is guarded by NP_MODE_F_REGULATORY_CLEARED — if IRLT is
-     * not cleared, mode_f_enable is ignored here and in the activation block below. */
-#if NP_MODE_F_REGULATORY_CLEARED
-    if ((p->mode == 2U || p->mode_f_enable) && !np_mod_visual_hal_ir_eye_open()) {
+     * IRLT path is guarded by NP_IRLT_REGULATORY_CLEARED — if IRLT is
+     * not cleared, irlt_enable is ignored here and in the activation block below. */
+#if NP_IRLT_REGULATORY_CLEARED
+    if ((p->mode == 2U || p->irlt_enable) && !np_mod_visual_hal_ir_eye_open()) {
 #else
     if (p->mode == 2U && !np_mod_visual_hal_ir_eye_open()) {
 #endif
@@ -232,10 +232,10 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
      * retried; the protocol is the protocol's. */
     np_hub_status_t led_rc = NP_HUB_OK;
 
-#if NP_MODE_F_REGULATORY_CLEARED
+#if NP_IRLT_REGULATORY_CLEARED
     /* IRLT: NIR retinal PBM — gated on RISK-03 Q-13 regulatory opinion.
      * 808-830nm at ≤ MPE, runs concurrently with photic; wl=1 (808nm) only. */
-    if (p->mode_f_enable) {
+    if (p->irlt_enable) {
         led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, 10U); /* CW at 10% */
     }
 #endif

@@ -42,7 +42,7 @@ research suggestion portal of §6.3, and anything the headset does. The headset 
 ## §1 — The device is not the client; the app is
 
 CLAUDE.md §4.6 gives the headset four modes, none of which is "talks to a server": connectivity is
-USB-C first with the antennas in the control hub, and Mode 3 runs a full closed loop with no phone
+USB-C first with the antennas in the control hub, and Autonomous runs a full closed loop with no phone
 present. Every consent surface — `ConsentStore`, `ConsentEngine`, the dashboards — is app-side on
 both platforms.
 

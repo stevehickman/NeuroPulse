@@ -540,8 +540,8 @@ object HubDescriptorWire {
     const val FLAG_T2_TIER: Int = 1
 }
 
-// Sizes of the BLE writes the apps make: the Mode 2 protocol upload and the OTA image. Both apps chunk to these. (The
-// START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
+// Sizes of the BLE writes the apps make: the Programming protocol upload and the OTA image. Both apps chunk to these.
+// (The START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
 object BleTransfer {
     // The BLE 5 ATT MTU write ceiling, in bytes.
     const val MAX_WRITE_SIZE: Int = 512

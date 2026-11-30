@@ -951,7 +951,7 @@
         "swift",
         "kotlin"
       ],
-      "note": "Sizes of the BLE writes the apps make: the Mode 2 protocol upload and the OTA image. Both apps chunk to these. (The START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)",
+      "note": "Sizes of the BLE writes the apps make: the Programming protocol upload and the OTA image. Both apps chunk to these. (The START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)",
       "constants": [
         {
           "name": "MAX_WRITE_SIZE",

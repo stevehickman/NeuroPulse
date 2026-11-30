@@ -76,7 +76,7 @@ fn audio(extra: Value) -> Value {
     p
 }
 fn visual(hz: Value, cadence: Value) -> Value {
-    json!({ "frequencyHz": hz, "mode": "binocular", "emdrCadenceHz": cadence, "enableModeF": false })
+    json!({ "frequencyHz": hz, "mode": "binocular", "emdrCadenceHz": cadence, "enableIrlt": false })
 }
 
 // ── (a) a value over a limit is refused, not encoded as the limit ───────────────────────────────────────────────────

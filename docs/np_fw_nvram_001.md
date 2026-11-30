@@ -266,7 +266,7 @@
 >    high-side load switch (`NP-DRV-SHELL-002` §6) — it removes the *emitter rail*, not `VCC_3V3`
 >    and not the hub, which is USB-C powered throughout (CLAUDE.md §4). So hub-side writes are not
 >    "racing a power cut by design". The real power-loss adversary is USB-C disconnect and power-bank
->    depletion in Mode 3, which is **uncorrelated with module changes and can hit any write at any
+>    depletion in Autonomous operation, which is **uncorrelated with module changes and can hit any write at any
 >    time.** That makes the atomicity requirement *stronger* than the brief's framing, not weaker: it
 >    cannot be scoped to module-change writes. §4.
 > 3. **There is no write window to commit into, and the design must not assume one.** `SEAT#` breaks
@@ -951,11 +951,11 @@ So there are two atomicity problems, with different owners and different answers
 | Write | Loses power when | Owner | Answer |
 |---|---|---|---|
 | **Map 4**, on-module EEPROM | The tile's contact breaks — every removal, by design | `U1` module firmware | **Already solved.** `NP-MOD-ID-001` §5.3: four 32-byte slots written round-robin, newest valid CRC wins, and §5.3 states explicitly that *"the four-slot rotation is not an endurance measure — endurance is a non-issue — it is a crash-safety measure"* |
-| **Map 3 + inventory**, hub Config partition | USB-C disconnect; power-bank depletion in Mode 3; brownout; watchdog reset | This HAL | §4.2 |
+| **Map 3 + inventory**, hub Config partition | USB-C disconnect; power-bank depletion in Autonomous operation; brownout; watchdog reset | This HAL | §4.2 |
 
 **The hub-side case is the harder one precisely because it is uncorrelated with anything.** A
 module-change power cut at least has a cause the firmware can see coming. A user unplugging a cable
-mid-session, or a power bank reaching its cut-off in Mode 3 (CLAUDE.md §4 gives ~38–42 min at T1 peak
+mid-session, or a power bank reaching its cut-off in Autonomous operation (CLAUDE.md §4 gives ~38–42 min at T1 peak
 on 10,000 mAh), arrives with no notice at an arbitrary instruction. Every write must therefore be
 crash-consistent at every instant, not merely flushed at tidy moments.
 
@@ -1152,7 +1152,7 @@ window**.
 
 ### 5.1 The constraint, restated from the in-force source
 
-The headset has no battery, no coin cell and no `VBAT` rail; it is USB-C powered and Mode 3 runs off a
+The headset has no battery, no coin cell and no `VBAT` rail; it is USB-C powered and Autonomous runs off a
 power bank (CLAUDE.md §4). The SNVS RTC therefore has no backup domain, **wall time is lost on every
 disconnect and re-supplied by the phone** — `np_edf_write_header(..., time_t session_ts)` takes it as
 a parameter. `NP-FW-EMMC-002` §H.3.1 states this and draws the conclusion that a calendar expiry

@@ -402,7 +402,7 @@ silently-wrong value can influence an emission.
 
 ### 5.1 Session log — UHDR and SHDR records
 
-Written by `np_log_backend.c`; read by the app on Mode 4 download and by nothing on the device.
+Written by `np_log_backend.c`; read by the app on Download and by nothing on the device.
 
 **A filesystem anomaly here loses or corrupts records. It cannot influence an emission**, because
 nothing in the stimulation path reads the log back. `NP-FW-HUB-001` §6.5 already bounds the loss to

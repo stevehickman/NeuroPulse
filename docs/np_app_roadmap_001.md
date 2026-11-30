@@ -46,8 +46,8 @@ BT 5.3 LE radio and antennas reside in the control hub only — not the headset.
 
 Core iOS app scope (not detailed in this document):
 
-- Session protocol authoring, signing, and upload to hub (Mode 2 Programming)
-- Real-time EEG/HRV/session status display (Mode 1 Connected)
+- Session protocol authoring, signing, and upload to hub (Programming)
+- Real-time EEG/HRV/session status display (Connected)
 - UHDR/SHDR partition management and nightly backup scheduling
 - Clinical consent engine (§6 CLAUDE.md)
 - Consumable inventory and reminder engine

@@ -215,12 +215,12 @@ describe('predefined NPPS library', () => {
   // the WHOLE protocol at upload when any block drives the goggles photically inside it (REQ-FWHUB-66, reason 30), so
   // the check above cannot see it. Four predefined protocols (01, 13, 14, 15) and the two composites that layer them
   // were offered as runnable and refused by the helmet until their visual blocks were removed (the principal,
-  // 2026-11-26, OI-NPPS-LIMITS-01). This holds the library to the hub's rule: modes 0 (`binocular`) and 3 (`mode_f`),
+  // 2026-11-26, OI-NPPS-LIMITS-01). This holds the library to the hub's rule: modes 0 (`binocular`) and 3 (`irlt`),
   // the frequency rounded to whole hertz as the compiler encodes it, inside the shared zone constants. Composites need
   // no check of their own: a layer names a single protocol checked here.
   // @verifies REQ-NPPS-18
   it('no shipped protocol drives the goggles photically inside the zone the helmet refuses', () => {
-    const PHOTIC_MODES = new Set(['binocular', 'mode_f']);   // hub modes 0 and 3 (compiler.rs encode_visual)
+    const PHOTIC_MODES = new Set(['binocular', 'irlt']);   // hub modes 0 and 3 (compiler.rs encode_visual)
     const inZone = (hz: number) => {
       const whole = Math.round(hz);
       return whole >= hw.VISUAL_HIGH_RISK_MIN_HZ && whole <= hw.VISUAL_HIGH_RISK_MAX_HZ;

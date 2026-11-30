@@ -85,7 +85,7 @@
 No requirement, threshold or implementation changed. Ratings approved by the Quality Lead (interim: Steve Hickman, CEO) 2026-09-23.
 
 **Rev 6 (2026-09-23): the cardiac cutoff survives power loss, is held per user, and withholds cervical VNS only; the UHDR record says which fault stopped the session (`NP-SW-FAULTMSG-001` Rev 2, principal decisions 2026-09-22).** Three changes.
-- **§5.4 step 2c now holds across a power-on reset.** It used to hold only while the device stayed powered, and the headset has no battery. In Mode 3, unplugging the power bank cleared the lockout, and `REQ-CVNS-09`'s app confirmation was skipped (`OI-FAULTMSG-01`). The safety MCU now records the cutoff in its own flash (new §5.4.1).
+- **§5.4 step 2c now holds across a power-on reset.** It used to hold only while the device stayed powered, and the headset has no battery. In Autonomous, unplugging the power bank cleared the lockout, and `REQ-CVNS-09`'s app confirmation was skipped (`OI-FAULTMSG-01`). The safety MCU now records the cutoff in its own flash (new §5.4.1).
 - **The cutoff is scoped.**
   - It withholds `NP_SAFETY_EN_CVNS` only (`NP_CARDIAC_BLOCK_MASK`). Before this revision, CARDIAC was in the all-channel cutoff mask, which stopped every modality.
   - It is held for the user who triggered it, and nobody else.
@@ -416,7 +416,7 @@ While cervical VNS is requested, the safety MCU runs this check on **every main-
 
 #### 5.4.1 Persistence and per-user scope (Rev 6)
 
-The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in Mode 3 an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
+The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in Autonomous operation an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
 
 - **Active user.** The app names the person using the device with an opaque tag, derived from the profile's random UUID. The hub forwards it (`NP_SAFETY_CMD_ACTIVE_USER`, 10-byte frame) only while no session is running. The safety MCU accepts it only when nothing is granted. The same person is assumed until the app names someone else.
 - **Record.** A cutoff is recorded against the active user.

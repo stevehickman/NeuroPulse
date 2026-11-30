@@ -159,7 +159,7 @@ The phone/tablet/computer runs the placement task: an ordered, exception-structu
 
 The "requires a phone" objection is weaker than it looks, and it is worth being explicit about why rather than waving it away:
 
-- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in Mode 3 without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
+- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in Autonomous operation without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
 - **Sighted users have no better option.** There is nothing printed on a tessellating field of identical hex tiles, and per C-2 there is nowhere to print it. A sighted user staring at socket 46 sees exactly what a blind user feels: an anonymous hexagon. The app is not an accommodation bolted onto a visual design — **it is the only channel that exists, for everyone.** That is what makes it the right primary: the accessible path and the main path are the same path, so it cannot rot from disuse, and it is exercised by every user on every setup.
 
 ### Option E — Tactile placement card (raised diagram)

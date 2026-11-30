@@ -51,7 +51,7 @@
       "b": "No non-zero enable is requested before the next heartbeat reply shows SIG_PENDING cleared; a signature still pending aborts the session"
     },
     "DI-SAFE-11": {
-      "a": "Firmware build flag NP_MODE_F_REGULATORY_CLEARED = 0 until the RISK-03 Q-13 opinion is received, and IRLT emits nothing while it is 0",
+      "a": "Firmware build flag NP_IRLT_REGULATORY_CLEARED = 0 until the RISK-03 Q-13 opinion is received, and IRLT emits nothing while it is 0",
       "b": "IRLT is default-off",
       "c": "IRLT needs a separate explicit user consent, distinct from session consent",
       "d": "The right-temple amber LED shows a triple pulse (3 x 150 ms) while IRLT is active, and it is not suppressible"

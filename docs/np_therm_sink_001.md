@@ -707,7 +707,7 @@ real and the hazard is real. The named cause is not.**
   that the fault it modelled — "external sink / fan airflow LOST" — is not a fault this architecture
   can have.
 - What **does** raise the outward resistance is a covered vault: a hood, a hat, a towel, bedding, a
-  headrest, a pillow under a supine user. Sessions run 6–30 minutes and Mode 3 is explicitly designed
+  headrest, a pillow under a supine user. Sessions run 6–30 minutes and Autonomous is explicitly designed
   for use away from a desk, so this is a **far more probable initiator than fan failure**.
 - **Fan RPM does not observe it.** CLAUDE.md §5.1 logs fan RPM to SHDR and `SR-FAN-05` raises the
   predictive-maintenance alert on it; `NP-TOOL-HUB-001` F-04 exists to let the user act on that

@@ -1198,7 +1198,7 @@ function VisualLimitsEditor({
             />
             <LimitWhitelistField
               label={t('WEB_LIM_ALLOWED_MODES')}
-              options={['binocular', 'emdr', 'retinal_pbm', 'mode_f']}
+              options={['binocular', 'emdr', 'retinal_pbm', 'irlt']}
               value={limits.visualStimulation.allowedModes}
               onChange={v => patchModality('visualStimulation', { allowedModes: v })}
               onClear={() => patchModality('visualStimulation', { allowedModes: undefined })}

@@ -374,7 +374,7 @@ class AppServices(
     )
 
     /**
-     * Mode 4: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
+     * Download: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
      * (the browser). One at a time for the whole app.
      */
     val edfDownload: life.neurone.shared.session.EdfDownloadModel? = platform.uhdrFolder?.let { folder ->
@@ -426,7 +426,7 @@ class AppServices(
             )
         }
 
-    /** Mode-2 upload: compile, sign with the platform's signer, chunk, write to the hub. */
+    /** Programming upload: compile, sign with the platform's signer, chunk, write to the hub. */
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock)
 

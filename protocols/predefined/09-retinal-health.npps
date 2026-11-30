@@ -5,13 +5,13 @@ protocol "Retinal Health" {
     author: "NeurOne"
     version: "1.0"
     readonly: true
-    tags: [retinal, pbm, nir, mode_f, ocular, maintenance]
+    tags: [retinal, pbm, nir, irlt, ocular, maintenance]
     duration: 3m
 
     visual_stimulation {
         frequency: 0Hz  # CW
-        mode: mode_f
-        enable_mode_f: true
+        mode: irlt
+        enable_irlt: true
     }
 
 }

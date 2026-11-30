@@ -53,7 +53,7 @@ import life.neurone.core.models.SessionProgress
 import life.neurone.core.models.SessionState
 import life.neurone.core.models.SessionStatus
 
-// Ported from the SessionView of the retired SwiftUI app, OI-UI-KMP-05; Mode 1 display.
+// Ported from the SessionView of the retired SwiftUI app, OI-UI-KMP-05; Connected display.
 // Pure renderer of (connectionState, session): connection banner, status card, live
 // metrics (coherence, RMSSD, impedance N/8), breathing pacer, protocol picker entry,
 // and a stop control with confirmation. Live data flows once an Android BleCentral is
@@ -87,9 +87,9 @@ fun SessionScreen(
     /** Null when the platform remembers no hub to forget. */
     onForgetHub: (() -> Unit)? = null,
     /** The phone's own HRV (SDNN, ms) for this session, read-only and for display only; null where the host has none. */
-    /** Shown under a finished session: the offer to download its recording (Mode 4), or nothing where the host keeps none. */
+    /** Shown under a finished session: the offer to download its recording (Download), or nothing where the host keeps none. */
     finishedContent: (@Composable () -> Unit)? = null,
-    /** Opens the protocol menu to program a protocol for Mode 3 (no phone needed); null hides the offer (first-run setup not finished). */
+    /** Opens the protocol menu to program a protocol for Autonomous (no phone needed); null hides the offer (first-run setup not finished). */
     onProgramAutonomous: (() -> Unit)? = null,
 ) {
     var showStopConfirm by remember { mutableStateOf(false) }
@@ -572,7 +572,7 @@ internal fun PairingRequiredCard() {
     }
 }
 
-/** Mode 3 (`CLAUDE.md` §4.6): the offer to store a protocol on the hub so it runs from any USB-C power bank with no phone. */
+/** Autonomous (`CLAUDE.md` §4.6): the offer to store a protocol on the hub so it runs from any USB-C power bank with no phone. */
 @Composable
 private fun AutonomousModeCard(onChoose: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {

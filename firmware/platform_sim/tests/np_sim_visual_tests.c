@@ -129,7 +129,7 @@ static void test_the_interlocks_refuse(void)
     check(result_code_is(0) && vis()->vis_emitting, "interlock: a photic mode does not");
     run("vis_stop");
     run("vis 0 61 50 0 63 0 0 1 0");
-    check(result_code_is(0), "interlock: the IRLT flag is ignored while NP_MODE_F_REGULATORY_CLEARED is 0, so it adds no eye check and no emission");
+    check(result_code_is(0), "interlock: the IRLT flag is ignored while NP_IRLT_REGULATORY_CLEARED is 0, so it adds no eye check and no emission");
 }
 
 /* @verifies-none A faulted sensor reads as the refusing answer; np_mod_visual.c's use of it is the hub suite's. Simulator evidence only (REQ-SIMFW-06). */

@@ -249,10 +249,14 @@ charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transi
 estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
-- **Mode 1 Connected:** Real-time streaming <1ms
-- **Mode 2 Programming:** App uploads session protocol <5s
-- **Mode 3 Autonomous:** Pre-programmed, runs from any USB-C PD power bank, full closed-loop EEG-adaptive operation without phone or app
-- **Mode 4 Download:** USB-C reconnect → EDF+ + parameter logs to app
+- **Connected:** an app holds an encrypted link; the app sees session progress (real-time streaming <1ms is the target, not built)
+- **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
+- **Autonomous:** a session runs with no phone or app linked, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation; starting one without a phone has no path yet
+- **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
+
+**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether an
+app is linked; the names overlap (a running session is Connected or Autonomous). States, transitions by party, and what is
+built: `docs/np_fw_hub_001.md` §5.1a.
 
 ### 4.7 Status indicators → `docs/reference/hardware-detail.md`
 

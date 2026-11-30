@@ -71,7 +71,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
-    // Mode 3: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
+    // Autonomous: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
 
     // On Android 12+ this asks for BLUETOOTH_SCAN/CONNECT and, on grant, starts scanning; elsewhere it refreshes.
@@ -96,11 +96,11 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 return
             }
         }
-        // Compile → sign → chunk → upload (Mode 2). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
+        // Compile → sign → chunk → upload (Programming). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
         val result = when (entry) {
             is NPProtocolEntry.Single ->
                 uploader.upload(entry.protocol, acknowledgedCautions = acknowledgedCautions, autonomous = programMode)
-            // The Mode 3 (autonomous) program path does not take a composite (OI-NPPS-COMP-01); Mode 2 compiles its layers to one descriptor.
+            // The Autonomous program path does not take a composite (OI-NPPS-COMP-01); Programming compiles its layers to one descriptor.
             is NPProtocolEntry.Composite ->
                 if (programMode) {
                     ProtocolUploader.Result.Failure(compositeUnsupported)
@@ -139,7 +139,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
                 // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
                 val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the iOS flow): every
+                // Autonomous says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the iOS flow): every
                 // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
                 if (programming) {
                     snackbar.showSnackbar(

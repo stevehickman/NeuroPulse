@@ -50,12 +50,12 @@ class HubDescriptorCompilerTests {
     }
 
     // @verifies REQ-FWHUB-08
-    @Test fun mode3SetsOnlyTheAutonomousBitInTheHeaderAndNothingElseDiffers() {
+    @Test fun autonomousSetsOnlyTheAutonomousBitInTheHeaderAndNothingElseDiffers() {
         val d = def(1200, pbm("660nm", 200.0))
         val plain = compiler.build(d, null, listOf(7, 3)).blob
         val autonomous = compiler.build(d, null, listOf(7, 3), autonomous = true).blob
-        assertEquals(0, plain[6].toInt() and 0b10, "Mode 2 leaves the autonomous bit clear")
-        assertEquals(0b10, autonomous[6].toInt() and 0b10, "Mode 3 sets bit 1 of the flags byte")
+        assertEquals(0, plain[6].toInt() and 0b10, "Programming leaves the autonomous bit clear")
+        assertEquals(0b10, autonomous[6].toInt() and 0b10, "Autonomous sets bit 1 of the flags byte")
         assertEquals(plain[6].toInt() or 0b10, autonomous[6].toInt() and 0xFF)
         assertContentEquals(plain.copyOfRange(0, 6), autonomous.copyOfRange(0, 6))
         assertContentEquals(plain.copyOfRange(7, plain.size), autonomous.copyOfRange(7, autonomous.size))

@@ -768,7 +768,7 @@
        "frequencyHz": 70,
        "mode": "binocular",
        "emdrCadenceHz": 1.5,
-       "enableModeF": false
+       "enableIrlt": false
       },
       "interval": {
        "intervalOnSeconds": 0,
@@ -1509,7 +1509,7 @@
        "frequencyHz": 101,
        "mode": "binocular",
        "emdrCadenceHz": 1.5,
-       "enableModeF": false
+       "enableIrlt": false
       },
       "interval": {
        "intervalOnSeconds": 0,
@@ -1535,7 +1535,7 @@
        "frequencyHz": 40,
        "mode": "emdr",
        "emdrCadenceHz": 25.6,
-       "enableModeF": false
+       "enableIrlt": false
       },
       "interval": {
        "intervalOnSeconds": 0,

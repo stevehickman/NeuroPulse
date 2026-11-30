@@ -36,7 +36,7 @@ wrong?
 - The safety MCU owns every stimulation enable line (`CLAUDE.md` §4.2) and enforces the 40 µC/cm² per-phase
   charge limit. It has no burst-count, spacing or duty term. The app-side zone model does bring pulse rate
   and duty in, through current density, but it is advisory.
-- Connected mode streams in real time (under 1 ms is the stated target); autonomous mode (Mode 3) runs from a
+- Connected mode streams in real time (under 1 ms is the stated target); Autonomous operation runs from a
   power bank with no phone and no app (`CLAUDE.md` §4.6).
 - A change to an accessory port lands on both tiers or neither (`REQ-UPG-03`).
 
@@ -45,7 +45,7 @@ session, a minimum spacing between bursts, or what a stuck or lost cue should do
 
 ## 3. Options for the source
 
-| | Where the cue comes from | Works in Mode 3 | What it costs |
+| | Where the cue comes from | Works in Autonomous operation | What it costs |
 |---|---|---|---|
 | **A** | The app, over Bluetooth or USB: a button, or an app-side integration with the task | No (needs the app) | The cheapest. Latency is the app link's, which is variable. The cue stops if the link drops |
 | **A2** | A wearable motion sensor, such as an Apple Watch worn on the affected arm, detecting movement onset and sending the cue to the app (or to the hub) | No (needs the app, or a hub that accepts a second Bluetooth device) | See the note below. It adds a detection algorithm, a second link and a platform dependency |
