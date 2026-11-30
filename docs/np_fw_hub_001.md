@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-HUB-001
-**Revision:** 104
+**Revision:** 105
 **Date:** 2026-11-30
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 **Effective Date:** 2026-09-23
@@ -17,7 +17,7 @@
 
 ---
 
-> **Rev {NP-FW-HUB-001 to} (2026-11-29) — the hub tells the app that a helmet's characterisation window has ended (`REQ-FWHUB-99`, §2.5; `NP-FW-NVRAM-001` `OI-NVRAM-26`).** A new characteristic, `CHAR_WINDOW` (0x0023), READ, 3 bytes, on an encrypted link only: the hub's programme id (little-endian `uint16`) and one byte, ended or not ended. Ended only for a helmet whose intact enrolment record was granted in that programme and whose record budget is spent or whose programme is built out (`np_accel_char_window_ended()`, beside the record CRC in the new `firmware/shdr/src/np_accel_char_window.c`); every doubt, an unreadable record included, reads not ended. It carries nothing of a user and is read afresh each time (no RAM, nothing written). The apps read it at every link and end the warranty owner's enrolment for that helmet once (`CharacterisationWindowWiring`), which makes prompt 1 due (`REQ-SHDR-12` (a)). The session descriptor wire format (§4) is unchanged.
+> **Rev 105 (2026-11-29) — the hub tells the app that a helmet's characterisation window has ended (`REQ-FWHUB-99`, §2.5; `NP-FW-NVRAM-001` `OI-NVRAM-26`).** A new characteristic, `CHAR_WINDOW` (0x0023), READ, 3 bytes, on an encrypted link only: the hub's programme id (little-endian `uint16`) and one byte, ended or not ended. Ended only for a helmet whose intact enrolment record was granted in that programme and whose record budget is spent or whose programme is built out (`np_accel_char_window_ended()`, beside the record CRC in the new `firmware/shdr/src/np_accel_char_window.c`); every doubt, an unreadable record included, reads not ended. It carries nothing of a user and is read afresh each time (no RAM, nothing written). The apps read it at every link and end the warranty owner's enrolment for that helmet once (`CharacterisationWindowWiring`), which makes prompt 1 due (`REQ-SHDR-12` (a)). The session descriptor wire format (§4) is unchanged.
 
 > **Rev 104 — the working-environment record is built, with its release gate shut (`REQ-FWHUB-100`; `NP-FW-NVRAM-001` §8.5.1, `OI-NVRAM-24` (e), (f)).** `np_work_env.c` counts every powered second into one of 31 bands of working temperature (5 °F, −5 to 140 °F, two saturating end bands) or a no-reading count, reads the sensor through an interface (no part is selected, so the hub binds one that never has a reading), and writes one 132 B replicated Config record hourly and after a session end. Until the worn and not-worn demonstration passes and `OI-NVRAM-24` (f) is decided, a compile-time gate keeps the counts in RAM: nothing is read from or written to Config and nothing is reported.
 
