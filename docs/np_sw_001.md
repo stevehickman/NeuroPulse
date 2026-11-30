@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 233
+**Revision:** 234
 **Date:** 2026-11-30  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -947,3 +947,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 231 | 2026-11-30 | NeurOne Software Engineering | **§6.3 `SWR-WO-01`: the owner page never shows usage; a clinic asks the wearer for a clinician grant (`CLAUDE.md` §6.1) (the principal, 2026-11-30, `OI-PRIV-60` Q1 A). Status updated; nothing more is built.** |
 | 232 | 2026-11-30 | NeurOne Software Engineering | **§5.3.1: new REQ-SW03-43 (OI-NVRAM-29): the person's PBM dose is one total per wavelength built in the shared core from their own session files, from the last readable 0x1A record per socket, a session counted once, only their own files summed; a wavelength not measured has no total and is labelled, a base tile's 1064 nm row has its own label, and the intranasal probe is always labelled as excluded.** |
 | 233 | 2026-11-30 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-44`: the BLE manager names every characteristic it reads, writes or subscribes to in its discovery request, written once (`NeurOneGattManager.DISCOVERY_IDS`). Eleven were missing (`SESSION_PAUSE`, `STEALTH`, `PAUSE_LIMIT`, `HARDWARE_VERSION`, `DEVICE_TIER`, `UPLOAD_CHECK`, `SESSION_PROGRESS`, `SESSION_HOLD`, `PPX_CONFIG`, `PPX_SENSITIVITY`, `CARDIAC_SENSITIVITY`), so on iOS and the web those reads, writes and subscriptions did nothing. Tested by `GattDiscoveryCoverageTest`.** |
+| 234 | 2026-11-30 | NeurOne Firmware Engineering | **§5.2.2 `REQ-SW02-13`: part (d) added. SANITIZE starts only when the configured SECURE_REMOVAL_TYPE (EXT_CSD[16] bits 5:4) is an erase or an overwrite the part lists as supported; a vendor-defined or unlisted type fails the reset before CMD6. Traced to JESD84-B51 §6.6.11 and §7.4.120, IEEE 2883-2022 A.3.2, §6.5.1 and §6.5.2, and the principal's approval of 2026-11-30.** |

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 27
+**Revision:** 28
 **Date:** 2026-11-30
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -154,12 +154,12 @@ R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_STAR
      then CMD13 polling until the card is in TRAN, ready for data, with no error bit
      → a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2 (the
      principal, 2026-11-30, on four conditions; the part's statement and the
-     verification are still owed, Rev {NP-FW-EMMC-002 to}) of every unmapped block: the
+     verification are still owed, Rev 28) of every unmapped block: the
      UHDR blocks R-5 erased and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
      not advertise SANITIZE (EXT_CSD[231] bit 6), its configured SECURE_REMOVAL_TYPE
      (EXT_CSD[16] bits 5:4) is vendor defined or not one it lists as supported, the card
      reports an error, or it does not finish within its bound, the reset fails here and
-     stays in progress (Rev 9; the removal type, Rev {NP-FW-EMMC-002 to})
+     stays in progress (Rev 9; the removal type, Rev 28)
 R-8  Hub generates new TRNG salt (256-bit) for future UHDR Argon2id derivation
 R-9  Hub generates new warranty token via TRNG (not pre-registered)
 R-10 Hub writes only: new TRNG salt, new warranty token, and factory firmware defaults to Config partition
@@ -341,7 +341,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`. Until it is answered, R-7a stays "meant as a
 > Purge" and no document calls the reset a Purge.
 >
-> **Rev {NP-FW-EMMC-002 to} (2026-11-30): the principal chose option A.** ERASE then SANITIZE is NeurOne's
+> **Rev 28 (2026-11-30): the principal chose option A.** ERASE then SANITIZE is NeurOne's
 > vendor-specific purge under IEEE 2883-2022 A.3.2. The approval holds on the brief's four conditions, as written:
 >
 > 1. **The part's manufacturer states in writing**, at qualification, that its SANITIZE physically removes data
@@ -1664,6 +1664,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
 | 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
 | 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
+| 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
 
 Open items created by this document:
 
