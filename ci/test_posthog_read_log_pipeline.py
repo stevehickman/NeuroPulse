@@ -507,11 +507,15 @@ class Wiring(unittest.TestCase):
             self.assertTrue(wiring_problems(broken))
 
     # @verifies REQ-SW03-42#h
-    def test_only_the_sign_in_and_the_forwarder_leave_the_internal_network(self):
-        self.assertEqual(set(infra_gate.EXTERNAL_ALLOWED), {infra_gate.PROXY, "oauth2-proxy", "read-log-forwarder"})
-        compose = COMPOSE.read_text()
-        for name in ("page-recorder", "drift-check"):
-            self.assertIn("networks: *internal-only", service_block(compose, name), name)
+    def test_only_the_sign_in_and_the_forwarder_of_the_read_log_reach_outside(self):
+        plan = infra_gate.NETWORK_PLAN
+        out = {name for name, nets in plan.items() if infra_gate.EXTERNAL in nets}
+        self.assertEqual(out, {infra_gate.PROXY, "oauth2-proxy", "read-log-forwarder"})
+        # Neither service that reaches outside is where PostHog's passwordless `default` user is admitted.
+        for name in ("oauth2-proxy", "read-log-forwarder"):
+            self.assertNotIn(infra_gate.INTERNAL, plan[name], name)
+        self.assertNotIn("page-recorder", out)
+        self.assertNotIn("drift-check", plan)  # so analytics-internal only
 
 
 SUITES = (Recorder, Forwarder, RelayCounters, Drift, AwsConfig, Wiring)
