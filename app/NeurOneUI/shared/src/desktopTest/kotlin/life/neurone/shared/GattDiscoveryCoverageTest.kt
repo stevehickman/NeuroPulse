@@ -46,11 +46,11 @@ class GattDiscoveryCoverageTest {
         return assertNotNull(d, "the repository root (the directory holding locales/en.json) was not found above ${System.getProperty("user.dir")}")
     }
 
-    /** The UUID constants the shared client code names, by file. A file that implements [BleCentral] is a central, not the client. */
+    /** The UUID constants the shared client code names, by file. A file that implements [BleCentral.discoverCharacteristics] is a central, not the client. */
     private fun referencedByClient(): Map<String, Set<String>> {
         val src = File(repoRoot(), "app/NeurOneUI/shared/src/commonMain")
         val ref = Regex("""GattUuidStrings\.([A-Z0-9_]+_ID)\b""")
-        val central = Regex(""":\s*BleCentral\b""")
+        val central = Regex("""override\s+fun\s+discoverCharacteristics\b""")
         return src.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .map { it to it.readText() }
