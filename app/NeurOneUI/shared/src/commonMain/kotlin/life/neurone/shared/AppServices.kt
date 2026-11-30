@@ -127,6 +127,9 @@ class AppServices(
         } else {
             ProtectedStorage.open(platform.keyValueStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
         }
+        // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
+        // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`).
+        .withOwnerTier(platform.keyValueStore, platform.ownerKeyStore, platform.secretKeyStore)
     }
 
     /** What turning the gate on or off came to. */
@@ -421,6 +424,7 @@ class AppServices(
             life.neurone.shared.migration.EraseDeviceModel(
                 platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
+                owner = platform.ownerKeyStore,
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {

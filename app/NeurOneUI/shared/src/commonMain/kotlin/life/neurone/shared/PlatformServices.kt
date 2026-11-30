@@ -131,6 +131,15 @@ interface PlatformServices {
     val secretKeyStore: SecretKeyStore? get() = null
 
     /**
+     * The warranty owner's own key, kept apart from [secretKeyStore] under another name in the same keystore, or null when the host has
+     * none. It seals the owner's records and the hub token ([life.neurone.core.common.EncryptedKeyValueStore.warrantyOwnerKeys]), which
+     * belong to no user: a user's clear destroys [secretKeyStore] and leaves this one, so a user's move off the device has no effect on
+     * the owner's data; an erase destroys both (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). A host that supplies
+     * [secretKeyStore] supplies this too; with null, the owner's keys are sealed under [secretKeyStore] and a user's clear removes them.
+     */
+    val ownerKeyStore: SecretKeyStore? get() = null
+
+    /**
      * The key that protects UHDR once the person's presence is established (`NP-APP-PRESENCE-001`), or null where the host has none to
      * offer. **Null until a host's binding and its migration of sealed installs are built** (`REQ-PRES-07`), so no host supplies one
      * yet and the gate does not appear. It is used only while [GatedSecretKeyStore.isEnabled]; [secretKeyStore] still holds the device tier.

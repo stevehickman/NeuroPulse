@@ -31,6 +31,8 @@ class IosPlatformServices(
     override val protocolSigner: ProtocolSigner = Ed25519ProtocolSigner(),
     override val analyticsBackend: AnalyticsBackend = NoOpAnalyticsBackend(),
     override val secretKeyStore: SecretKeyStore? = IosSecretKeyStore(),
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another Keychain item, which a user's clear leaves. */
+    override val ownerKeyStore: SecretKeyStore? = IosSecretKeyStore(service = "life.neurone.owner-key", account = "np-owner-key"),
     override val httpTransport: life.neurone.core.net.HttpTransport? = IosHttpTransport(),
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = iosAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),

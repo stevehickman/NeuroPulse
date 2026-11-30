@@ -26,6 +26,8 @@ class AndroidPlatformServices(
     override val protocolSigner: ProtocolSigner,
     override val analyticsBackend: AnalyticsBackend = NoOpAnalyticsBackend(),
     override val secretKeyStore: SecretKeyStore? = null,
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`), apart from [secretKeyStore]. */
+    override val ownerKeyStore: SecretKeyStore? = null,
     /** The app's own files for the clear to overwrite (SWR-MG-06); see [NeurOneApplication]'s `ownFiles`. */
     override val migrationFiles: FileStore? = null,
     /** The network leg of analytics and the erasure request (REQ-SW03-19, REQ-SW03-20). */

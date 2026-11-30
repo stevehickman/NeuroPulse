@@ -63,9 +63,11 @@ data class WarrantyOwnerRecord(
  * (`REQ-SHDR-10`; the principal, 2026-11-20, `OI-PRIV-04`).
  *
  * It is one value of its own ([RECORDS_KEY]), with its own salt, and shares no key with any user data. It is not an item of a user
- * migration or of the UHDR backup, so a user's data moving to a new phone never brings an owner's decision with it. Its own
- * backup, restore and transfer are separate from the user's and are not built (`OI-PRIV-20`); until they are, a record stays on
- * the install that made it.
+ * migration or of the UHDR backup, so a user's data moving to a new phone never brings an owner's decision with it. **It is sealed under
+ * the owner's own key, not a user's** ([life.neurone.core.common.ProtectedStorage.withOwnerTier]; the principal, 2026-11-30,
+ * `OI-PRIV-63`): a user's move off the phone clears the user's data and destroys the user's key, and leaves this value and the staged
+ * records readable (`REQ-SHDR-10` (e)); only an erase (`SWR-MG-17`) or the owner's own move removes them. The owner's own backup,
+ * restore and transfer are not built (`OI-PRIV-20` (1)); until they are, a record stays on the install that made it.
  *
  * A record is keyed as the device tokens are (`REQ-SHDR-05` (d)): by `SHA-256(salt ‖ identifier)`, never by the helmet's
  * identifier, which on Android is its Bluetooth hardware address. [HubTokenTable] is the table for both; this value is not the
@@ -75,9 +77,10 @@ data class WarrantyOwnerRecord(
  * attributed to a helmet, so they open nothing (ruling Q2: ask again). The four keys are removed when the store is built; a run
  * that cannot write yet leaves them in place, where nothing reads them.
  *
- * NOT READABLE WHILE LOCKED. [RECORDS_KEY] is not in the device tier (`NP-APP-PRESENCE-001` §4): a key joins that list only by a
- * ruling (`REQ-PRES-05`), and none has been given for this one. So on an install with the presence gate on, a locked run reads no
- * record, the gate is closed and nothing is uploaded until the person unlocks (`OI-PRIV-20` (4)).
+ * READABLE WHILE LOCKED. [RECORDS_KEY] is in no user tier, so the wearer's presence gate (`NP-APP-PRESENCE-001`) does not hold it: the
+ * owner is not assumed to be a wearer (`CLAUDE.md` §6.0), and the owner's records are tied to no user's data, key or presence (the
+ * principal, 2026-11-30, `OI-PRIV-63`). Until that ruling a gated install sealed it under the presence key (`OI-PRIV-20` (4)); a value
+ * sealed that way reads as absent and that helmet's owner is asked again.
  *
  * This class must never reference `ConsentStore` or `ResearchAnalyticsGate`.
  */

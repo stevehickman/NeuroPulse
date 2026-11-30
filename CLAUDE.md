@@ -349,6 +349,13 @@ carries nothing that names a study or says a wearer takes part in research (the 
   consents included, and it is the first page when a new helmet is registered. **Built:** the
   store. **Not built:** the owner's backup, restore and transfer, and the page at registration
   (`OI-PRIV-20`).
+- **A user's move has no effect on the warranty owner's data** (the principal, 2026-11-30,
+  `OI-PRIV-63`; `REQ-SHDR-10` (e) to (h)). It is sealed under the owner's own key, in no user tier
+  and outside the wearer's presence gate; only an erase or the owner's own move removes it. The
+  owner's move carries all of it; a user's move carries only that user's. An owner who is also a
+  user may move both at once, and the owner may move any subset of the device's users, all
+  included (a family). **Built:** the owner's key. **Not built:** the owner's move, and moving
+  some users out of several (`OI-PRIV-20`, `OI-PRIV-59`).
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
   by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
 

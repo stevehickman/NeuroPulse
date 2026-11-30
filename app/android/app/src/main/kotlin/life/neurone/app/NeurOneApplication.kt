@@ -98,6 +98,7 @@ class NeurOneApplication : Application() {
         services = AppServices(
             platform = AndroidPlatformServices(
                 SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
+                ownerKeyStore = AndroidSecretKeyStore(this, AndroidSecretKeyStore.OWNER),
                 migrationFiles = ownFiles(),
                 httpTransport = OkHttpTransport(),
                 authorizationLauncher = browserLauncher,
