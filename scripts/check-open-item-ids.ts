@@ -85,14 +85,6 @@ const EXCLUDED: Record<string, string> = {
  */
 type Allowance = { sites: number; why: string };
 const ALLOWED: Record<string, Allowance> = {
-  "OI-FWHUB-38": {
-    sites: 3, // the two §13 rows, and the open-items page's index line for the photic one
-    why:
-      "NOT a legitimate duplicate: two unrelated items in NP-FW-HUB-001 §13, the photic citation check " +
-      "(PR #1079) and accessory identity (PR #1054), the incident this gate was written for. Found on " +
-      "main on 2026-11-29 with no renumbering merged and none in an open PR. Remove this entry in the " +
-      "change that gives the photic row the next free number (OI-FWHUB-39)",
-  },
   "OI-UI-KMP-11": {
     sites: 2,
     why:
