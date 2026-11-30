@@ -100,8 +100,11 @@ export function readMode(root: string): Mode {
   return m;
 }
 
+// The default output buffer (1 MiB) is smaller than docs/status/pending-decisions.md (over 1 MiB from 2026-11-30): with it, `git show`
+// of that page failed, show() read the failure as "not in the base" and --convert-open stopped. The same buffer as the diff in
+// assign-revisions.ts.
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
