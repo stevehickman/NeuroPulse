@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 64
-**Date:** 2026-11-29
+**Revision:** 65
+**Date:** 2026-11-30
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -1281,3 +1281,4 @@ refused WebSocket, because the device API server was not running.
 | 62 | 2026-11-30 | NeurOne Software Engineering | **The refusal table and the goggles' scenario name the 1 to 60 Hz zone (was 3 to 60, OI-FWHUB-38); the simulator's photic tests drive at 61 Hz instead of 2 Hz, which is now inside the zone, and a 1 Hz drive is checked refused.** |
 | 63 | 2026-11-30 | NeurOne Firmware Engineering | **§13 OI-SIMFW-24 and §22: the thermal table checked independently against the circuit its header states and regenerated from it, with its derivation beside it and a host test that recomputes it; the circuit as built still waits on the bench, so the item stays open.** |
 | 64 | 2026-11-29 | NeurOne Software Engineering | **`OI-SIMFW-71`: the hub's pairing table is built (100 §2.6, `REQ-FWHUB-94` to `-96`); the SPAKE2 pairing, the Noise IK handshake and the record layer are not.** |
+| 65 | 2026-11-30 | NeurOne Firmware Engineering | **REQ-SIMFW-17 (b), §26 commands table: the twin takes the blob out as the hub's protocol task now does, np_transport_take then np_transport_release after the verdict, instead of np_hal_proto_queue_receive into a copy.** |
