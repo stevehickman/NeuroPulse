@@ -18,7 +18,13 @@
   <users>
     <np_retention>
       <password from_env="RETENTION_CLICKHOUSE_PASSWORD"/>
-      <networks><ip>::/0</ip></networks>
+      <!-- analytics-internal and loopback only, like PostHog's own users (np-posthog-users.xml, P15): run the script in a
+           container on analytics-internal or through `docker compose exec clickhouse`. -->
+      <networks>
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
       <profile>default</profile>
       <quota>default</quota>
       <grants>
