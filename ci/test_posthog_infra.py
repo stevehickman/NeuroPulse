@@ -5,8 +5,8 @@ Run: python3 ci/test_posthog_infra.py [--self-test] [--require-docker]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_infra.py --self-test --require-docker
-CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, NeurOne's ClickHouse users and config files against PostHog's reference copies, and Redpanda's bootstrap file, for the privacy configuration P1-P17
-CI-Scan-Paths: infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml
+CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, NeurOne's ClickHouse users and config files against PostHog's reference copies, and Redpanda's bootstrap file and the analytics host's journald files, for the privacy configuration P1-P17
+CI-Scan-Paths: infra/posthog/host infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml
 CI-Self-Test-Reads-Tree: each case copies the real compose file, Caddyfile, .env.example and ClickHouse config files and breaks the copy in one way, so the real files are the base the mutants are made from
 
 infra/posthog had no CI at all, and its compose file did not even parse (a `: ` inside an unquoted error message). This test
@@ -38,10 +38,14 @@ of .env.example, which is what an operator's `docker compose` reads.
       the whole request-header map, request>headers (OI-PRIV-51: deleting named headers leaves any header nobody listed);
   P9  the Caddyfile is one Caddy accepts: `caddy adapt`, run in the image the compose file names. A filter that Caddy cannot
       parse protects nothing, and P6 and P8 read the text only.
-  P10 every service's container log is bounded (OI-PRIV-57, OI-PRIV-46 (1)): its `logging:` driver is `local` or
-      `json-file` with `max-size` and `max-file` no larger than the ceilings below, or `none`. Docker's default keeps a
-      container's output with no limit, and a driver that ships logs off the host (syslog, fluentd, a cloud service)
-      moves them where no bound here reaches. A size bound is not an age bound: Docker's drivers have no age option.
+  P10 every log the stack writes is bounded in AGE to the 30 days of NP-APP-TELEMETRY-001 §5 (OI-PRIV-57, OI-PRIV-46). On the
+      rendered compose file every service's `logging:` driver is `journald` (or `none`): Docker's default keeps a container's
+      output with no limit, Docker's drivers have no age option, and a driver that ships logs off the host (syslog, fluentd,
+      a cloud service) moves them where no bound here reaches. Without Docker, the host files in infra/posthog/host/ are
+      checked together: the journald drop-in sets MaxRetentionSec; the vacuum service rotates and deletes at that same age;
+      its timer runs on a fixed calendar period with Persistent=true and AccuracySec of at most 1s; and MaxRetentionSec plus
+      the period is at most 30 days (journald deletes a file only when its oldest entry has passed MaxRetentionSec, and only
+      when something rotates or deletes, which the timer does).
   P11 the erasure relay's ClickHouse user (clickhouse/np-erase-user.xml) is admitted from the relay's container only
       (OI-PRIV-50): its <networks> holds <host> entries and nothing else, each the compose name of the service that runs
       erase_relay.py; that service shares a network with the ClickHouse service that mounts the file into users.d; and no
@@ -51,13 +55,14 @@ of .env.example, which is what an operator's `docker compose` reads.
   P12 .env.example names no plain-http URL to a host other than this machine (OI-PRIV-50): PostHog's port is published on
       127.0.0.1 only (P4), so `http://<LAN address>:8000` cannot work, and suggesting it invites rebinding PostHog to the
       LAN over plain HTTP. Another device goes through the https profile.
-  P13 ClickHouse's own server log is bounded (OI-PRIV-46 (2)). clickhouse/np-privacy.xml has one `<logger>` whose `level` and
-      `errorlog_level` are `warning` or quieter (the stock image logs at `trace`, which records query text, an erase's
-      distinct_id included), whose `size` and `count` are within the ceilings below (the stock image keeps ten files of
-      1000M), that sends nothing to syslog and raises no logger above `warning` in `<levels>`; and, on the rendered compose
-      file, every service whose image is a ClickHouse server mounts that file into a `config.d/` directory, so the override
-      is applied. The file check needs no Docker; the mount check is written for any compose layout, the rebuilt one
-      (OI-ANALYTICS-03) included.
+  P13 ClickHouse's own server log keeps no file (OI-PRIV-46). clickhouse/np-privacy.xml has one `<logger>` that removes the
+      file logs (`<log remove="1"/>`, `<errorlog remove="1"/>`), logs to the console (`<console>1</console>`), whose `level`,
+      `errorlog_level` and `console_log_level` are `warning` or quieter (the stock image logs at `trace`, which records query
+      text, an erase's distinct_id included), that sends nothing to syslog and raises no logger above `warning` in `<levels>`.
+      The console is the container's output, so P10's age bound covers it; ClickHouse's file logger has no age option. And,
+      on the rendered compose file, every service whose image is a ClickHouse server mounts that file into a `config.d/`
+      directory, so the override is applied. The file check needs no Docker; the mount check is written for any compose
+      layout, the rebuilt one (OI-ANALYTICS-03) included.
 
   P14 Caddy serves only what NeurOne uses (OI-ANALYTICS-03): its reverse proxies go to the erasure relay, PostHog's capture
       service and its web server and nowhere else; every public endpoint PostHog's own proxy exposes beyond those
@@ -155,15 +160,16 @@ ERASE_RELAY_SCRIPT = "erase_relay.py"
 USERS_D = "/etc/clickhouse-server/users.d/"
 # P12: the hosts a plain-http URL may name: this machine.
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
-# P10 ceilings, per container: the figures the compose file uses, with no derivation (UC-211). Lowering one is free;
-# raising one is a register change.
-LOG_MAX_SIZE_BYTES = 10 * 1024 * 1024
-LOG_MAX_FILES = 3
-LOG_DRIVERS_BOUNDED = ("local", "json-file")
-# P13 ceilings for ClickHouse's server log, per log file (clickhouse-server.log and .err.log): the figures np-privacy.xml
-# uses, with no derivation (UC-223). Lowering one is free; raising one is a register change.
-CH_LOG_MAX_SIZE_BYTES = 10 * 1024 * 1024
-CH_LOG_MAX_COUNT = 3
+# P10: the age bound and the host files that enforce it. 30 days is NP-APP-TELEMETRY-001 §5's promise, not a choice here; the
+# vacuum period in the timer is UC-236, and MaxRetentionSec is derived from the two.
+LOG_AGE_BOUND_S = 30 * 86400
+LOG_DRIVERS_AGE_BOUNDED = ("journald",)
+HOST = INFRA / "host"
+JOURNALD_DROPIN = HOST / "journald-np-analytics.conf"
+VACUUM_SERVICE = HOST / "np-journal-vacuum.service"
+VACUUM_TIMER = HOST / "np-journal-vacuum.timer"
+# The calendar shorthands of systemd.time(7) a fixed-period timer may use, with their periods.
+VACUUM_PERIODS_S = {"minutely": 60, "hourly": 3600, "daily": 86400, "weekly": 7 * 86400}
 # Poco's level names from `warning` down: anything here keeps no information, debug or trace line, and so no query text
 # from a query that succeeds.
 CH_LOG_QUIET_LEVELS = ("none", "fatal", "critical", "error", "warning")
@@ -227,17 +233,8 @@ def compose_problems(c, pin_problems=None):
     return out
 
 
-def log_size_bytes(value):
-    """Docker's size notation (`10m`, `512k`, `1g`, plain bytes) as bytes, or None when it is not one."""
-    import re as _re
-    m = _re.fullmatch(r"\s*(\d+)\s*([kmg]?)b?\s*", str(value), _re.I)
-    if not m:
-        return None
-    return int(m.group(1)) * {"": 1, "k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}[m.group(2).lower()]
-
-
 def logging_problems(c):
-    """P10 on the rendered compose file."""
+    """P10 on the rendered compose file: every service logs to journald, where the host bounds age."""
     out = []
     for name, s in sorted(c["services"].items()):
         lg = s.get("logging")
@@ -247,59 +244,103 @@ def logging_problems(c):
         driver = lg["driver"]
         if driver == "none":
             continue
-        if driver not in LOG_DRIVERS_BOUNDED:
-            out.append(f"P10 {name}: logging driver '{driver}' is not one this check can bound (local, json-file or none)")
-            continue
-        opts = lg.get("options") or {}
-        size = log_size_bytes(opts.get("max-size", ""))
-        if size is None or size <= 0:
-            out.append(f"P10 {name}: no usable max-size ({opts.get('max-size')!r})")
-        elif size > LOG_MAX_SIZE_BYTES:
-            out.append(f"P10 {name}: max-size {opts['max-size']} is over the {LOG_MAX_SIZE_BYTES // 1024 ** 2}m ceiling (UC-211)")
-        files = str(opts.get("max-file", "")).strip()
-        if not files.isdigit() or int(files) < 1:
-            out.append(f"P10 {name}: no usable max-file ({opts.get('max-file')!r})")
-        elif int(files) > LOG_MAX_FILES:
-            out.append(f"P10 {name}: max-file {files} is over the ceiling of {LOG_MAX_FILES} (UC-211)")
+        if driver not in LOG_DRIVERS_AGE_BOUNDED:
+            out.append(f"P10 {name}: logging driver '{driver}' is not journald (or none): Docker's drivers have no age option, "
+                       "and only the host's journald is bounded to 30 days (infra/posthog/host/)")
     return out
 
 
-def ch_log_size_bytes(value):
-    """Poco FileChannel's size rotation (`10M`, `512K`, plain bytes) as bytes, or None for anything else (a time rotation
-    such as `daily` bounds no size)."""
-    m = re.fullmatch(r"\s*(\d+)\s*([KM]?)\s*", str(value or ""), re.I)
-    if not m:
+def systemd_span_s(value):
+    """A systemd time span (`29day`, `29d`, `12h`, `3600`, `2w`) in seconds, or None. A bare number is seconds."""
+    units = {"": 1, "s": 1, "sec": 1, "m": 60, "min": 60, "h": 3600, "hr": 3600, "d": 86400, "day": 86400, "days": 86400,
+             "w": 7 * 86400, "week": 7 * 86400, "weeks": 7 * 86400}
+    m = re.fullmatch(r"\s*(\d+)\s*([a-z]*)\s*", str(value or ""))
+    if not m or m.group(2) not in units:
         return None
-    return int(m.group(1)) * {"": 1, "k": 1024, "m": 1024 ** 2}[m.group(2).lower()]
+    return int(m.group(1)) * units[m.group(2)]
+
+
+def unit_values(text, section, key):
+    """Every value of `key=` in `[section]` of a systemd unit or conf file, comments ignored."""
+    out, current = [], None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line[0] in "#;":
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            continue
+        k, sep, v = line.partition("=")
+        if sep and current == section and k.strip() == key:
+            out.append(v.strip())
+    return out
+
+
+def host_journal_problems(dropin, service, timer):
+    """P10 on the host files: journald's retention plus the vacuum period is within the 30 days."""
+    out = []
+    kept = unit_values(dropin, "Journal", "MaxRetentionSec")
+    retention = systemd_span_s(kept[-1]) if kept else None
+    if not retention:
+        out.append("P10 journald-np-analytics.conf sets no usable [Journal] MaxRetentionSec, so journald deletes nothing by age")
+    execs = unit_values(service, "Service", "ExecStart")
+    vacuum = None
+    if len(execs) != 1 or "--rotate" not in execs[0].split():
+        out.append("P10 np-journal-vacuum.service does not run one `journalctl --rotate`: the file journald is writing is never "
+                   "deleted, so without a rotation its oldest line outlives the bound")
+    m = re.search(r"--vacuum-time=(\S+)", execs[0]) if len(execs) == 1 else None
+    if m:
+        vacuum = systemd_span_s(m.group(1))
+    if not vacuum:
+        out.append("P10 np-journal-vacuum.service runs no usable --vacuum-time, so nothing deletes by age on a quiet host")
+    elif retention and vacuum != retention:
+        out.append(f"P10 the vacuum deletes at {vacuum} s but journald keeps {retention} s: the two must be one figure")
+    cal = unit_values(timer, "Timer", "OnCalendar")
+    period = VACUUM_PERIODS_S.get(cal[0].strip().lower()) if len(cal) == 1 else None
+    if period is None:
+        out.append(f"P10 np-journal-vacuum.timer's OnCalendar is {cal!r}, not one fixed period this check can bound "
+                   f"({', '.join(VACUUM_PERIODS_S)})")
+    if (unit_values(timer, "Timer", "Persistent") or [""])[-1].lower() not in ("true", "yes", "1", "on"):
+        out.append("P10 np-journal-vacuum.timer is not Persistent=true: a run missed while the host was off is skipped")
+    accuracy = systemd_span_s((unit_values(timer, "Timer", "AccuracySec") or ["60"])[-1])
+    if accuracy is None or accuracy > 1:
+        out.append("P10 np-journal-vacuum.timer's AccuracySec is over 1s (the default is a minute), so a run can start past "
+                   "the derived bound")
+    if retention and period and retention + period > LOG_AGE_BOUND_S:
+        out.append(f"P10 MaxRetentionSec ({retention // 86400} d {retention % 86400} s) plus the vacuum period ({period} s) is over "
+                   "the 30 days of NP-APP-TELEMETRY-001 §5: MaxRetentionSec must be 30 days less the period")
+    return out
+
+
+def read_host():
+    return JOURNALD_DROPIN.read_text(), VACUUM_SERVICE.read_text(), VACUUM_TIMER.read_text()
 
 
 def clickhouse_logger_problems(text):
-    """P13 on np-privacy.xml: the server's file log at `warning` or quieter, bounded in size and file count."""
+    """P13 on np-privacy.xml: no server file log, the console at `warning` or quieter."""
     try:
         root = ET.fromstring(text)
     except ET.ParseError as e:
         return [f"P13 np-privacy.xml does not parse: {e}"]
     loggers = root.findall("logger")
     if len(loggers) != 1:
-        return [f"P13 np-privacy.xml has {len(loggers)} <logger> blocks, required exactly one: without it the stock image "
-                "logs at trace, ten files of 1000M per log"]
+        return [f"P13 np-privacy.xml has {len(loggers)} <logger> blocks, required exactly one: without it PostHog's config "
+                "writes file logs, which have no age bound"]
     lg = loggers[0]
     out = []
-    for key in ("level", "errorlog_level"):
+    for key in ("level", "errorlog_level", "console_log_level"):
         v = (lg.findtext(key) or "").strip().lower()
         if v not in CH_LOG_QUIET_LEVELS:
             out.append(f"P13 <logger><{key}> is {v or 'unset'!r}, required one of {', '.join(CH_LOG_QUIET_LEVELS)}"
                        + (" (unset, errorlog_level defaults to notice, which raises the server's level)" if key == "errorlog_level" and not v else ""))
-    size = ch_log_size_bytes(lg.findtext("size"))
-    if size is None or size <= 0:
-        out.append(f"P13 <logger><size> is {lg.findtext('size')!r}, not a size bound")
-    elif size > CH_LOG_MAX_SIZE_BYTES:
-        out.append(f"P13 <logger><size> {lg.findtext('size').strip()} is over the {CH_LOG_MAX_SIZE_BYTES // 1024 ** 2}M ceiling (UC-223)")
-    count = (lg.findtext("count") or "").strip()
-    if not count.isdigit() or int(count) < 1:
-        out.append(f"P13 <logger><count> is {lg.findtext('count')!r}, not a file count")
-    elif int(count) > CH_LOG_MAX_COUNT:
-        out.append(f"P13 <logger><count> {count} is over the ceiling of {CH_LOG_MAX_COUNT} (UC-223)")
+    for key in ("log", "errorlog"):
+        el = lg.find(key)
+        if el is None or el.get("remove") is None or (el.text or "").strip():
+            out.append(f"P13 <logger><{key}> is not removed (<{key} remove=\"1\"/>): PostHog's config writes it as a file, "
+                       "which ClickHouse never deletes by age")
+    if (lg.findtext("console") or "").strip().lower() not in ("1", "true"):
+        out.append("P13 <logger><console> is not 1: with no file log and no console the server's log goes nowhere an "
+                   "operator can read, and ClickHouse would not log to the console of a daemon by itself")
     if (lg.findtext("use_syslog") or "").strip().lower() in ("1", "true", "yes"):
         out.append("P13 <logger><use_syslog> is on: syslog takes the log where no bound here reaches")
     levels = lg.find("levels")
@@ -330,7 +371,7 @@ def clickhouse_mount_problems(c):
                       for v in s.get("volumes") or [] if isinstance(v, dict))
         if not mounted:
             out.append(f"P13 {name}: does not mount clickhouse/np-privacy.xml into a config.d/ directory, so the server "
-                       "keeps the stock logger (trace, ten files of 1000M)")
+                       "keeps PostHog's file logs, which have no age bound")
     return out
 
 
@@ -720,6 +761,7 @@ def check(require_docker):
     problems = []
     caddy, env = read()
     problems += caddy_problems(caddy) + caddy_log_problems(caddy) + caddy_route_problems(caddy) + env_problems(env) + env_url_problems(env) + clickhouse_logger_problems(read_ch())
+    problems += host_journal_problems(*read_host())
     ref = read_reference()
     problems += system_log_problems(ref["configs"], read_ch())
     if shutil.which("docker") is None:
@@ -796,16 +838,29 @@ def self_test(require_docker):
     expect("the logger at trace", clickhouse_logger_problems(ch.replace("<level>warning</level>", "<level>trace</level>")), "P13")
     expect("the logger at information", clickhouse_logger_problems(ch.replace("<level>warning</level>", "<level>information</level>")), "P13")
     expect("no errorlog_level (defaults to notice)", clickhouse_logger_problems(ch.replace("<errorlog_level>warning</errorlog_level>", "")), "P13")
-    expect("the stock size", clickhouse_logger_problems(ch.replace("<size>10M</size>", "<size>1000M</size>")), "P13")
-    expect("no size", clickhouse_logger_problems(ch.replace("<size>10M</size>", "")), "P13")
-    expect("a time rotation", clickhouse_logger_problems(ch.replace("<size>10M</size>", "<size>daily</size>")), "P13")
-    expect("the stock count", clickhouse_logger_problems(ch.replace("<count>3</count>", "<count>10</count>")), "P13")
-    expect("no count", clickhouse_logger_problems(ch.replace("<count>3</count>", "")), "P13")
-    expect("syslog on", clickhouse_logger_problems(ch.replace("<count>3</count>", "<count>3</count><use_syslog>1</use_syslog>")), "P13")
-    expect("a logger raised to trace", clickhouse_logger_problems(ch.replace("<count>3</count>", "<count>3</count><levels><logger><name>executeQuery</name><level>trace</level></logger></levels>")), "P13")
+    expect("the console at debug", clickhouse_logger_problems(ch.replace("<console_log_level>warning</console_log_level>", "<console_log_level>debug</console_log_level>")), "P13")
+    expect("the file log kept", clickhouse_logger_problems(ch.replace('<log remove="1"/>', "")), "P13")
+    expect("the error log kept", clickhouse_logger_problems(ch.replace('<errorlog remove="1"/>', "")), "P13")
+    expect("the file log moved, not removed", clickhouse_logger_problems(ch.replace('<log remove="1"/>', "<log>/var/lib/clickhouse/server.log</log>")), "P13")
+    expect("no console", clickhouse_logger_problems(ch.replace("<console>1</console>", "")), "P13")
+    expect("syslog on", clickhouse_logger_problems(ch.replace("<console>1</console>", "<console>1</console><use_syslog>1</use_syslog>")), "P13")
+    expect("a logger raised to trace", clickhouse_logger_problems(ch.replace("<console>1</console>", "<console>1</console><levels><logger><name>executeQuery</name><level>trace</level></logger></levels>")), "P13")
     expect("a logger only in a comment", clickhouse_logger_problems(re.sub(r"(<logger>.*?</logger>)", r"<!-- \1 -->", ch, flags=re.S)), "P13")
     expect("a second logger", clickhouse_logger_problems(ch.replace("</clickhouse>", "<logger><level>trace</level></logger></clickhouse>")), "P13")
-    if clickhouse_logger_problems(ch.replace("<count>3</count>", "<count>3</count><levels><logger><name>executeQuery</name><level>none</level></logger></levels>")):
+    dropin, service, timer = read_host()
+    if host_journal_problems(dropin, service, timer):
+        failures.append(f"self-test: P10 host files should be clean but raised {host_journal_problems(dropin, service, timer)}")
+    expect("journald keeps everything", host_journal_problems(dropin.replace("MaxRetentionSec=29day", ""), service, timer), "P10")
+    expect("journald keeps 30 days and the vacuum adds a day", host_journal_problems(dropin.replace("MaxRetentionSec=29day", "MaxRetentionSec=30day"), service.replace("--vacuum-time=29d", "--vacuum-time=30d"), timer), "P10")
+    expect("the retention only in a comment", host_journal_problems(dropin.replace("MaxRetentionSec=29day", "# MaxRetentionSec=29day"), service, timer), "P10")
+    expect("the vacuum never rotates", host_journal_problems(dropin, service.replace("--rotate ", ""), timer), "P10")
+    expect("the vacuum deletes at another age", host_journal_problems(dropin, service.replace("--vacuum-time=29d", "--vacuum-time=20d"), timer), "P10")
+    expect("the vacuum deletes nothing by age", host_journal_problems(dropin, service.replace(" --vacuum-time=29d", ""), timer), "P10")
+    expect("the timer weekly", host_journal_problems(dropin, service, timer.replace("OnCalendar=daily", "OnCalendar=weekly")), "P10")
+    expect("the timer on no fixed period", host_journal_problems(dropin, service, timer.replace("OnCalendar=daily", "OnCalendar=Mon *-*-* 00:00:00")), "P10")
+    expect("the timer not persistent", host_journal_problems(dropin, service, timer.replace("Persistent=true", "Persistent=false")), "P10")
+    expect("the timer at the default accuracy", host_journal_problems(dropin, service, timer.replace("AccuracySec=1s", "")), "P10")
+    if clickhouse_logger_problems(ch.replace("<console>1</console>", "<console>1</console><levels><logger><name>executeQuery</name><level>none</level></logger></levels>")):
         failures.append("self-test: P13 refused a <levels> entry that silences a logger")
     ref = read_reference()
     expect("query_thread_log turned back on", system_log_problems(ref["configs"], ch.replace('<query_thread_log remove="1"/>', "<query_thread_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></query_thread_log>")), "P16")
@@ -906,11 +961,9 @@ def self_test(require_docker):
                 fn(c)
                 expect(label, logging_problems(c), "P10")
             mutate_log("the proxy logs with Docker's default", lambda c: c["services"]["proxy"].pop("logging"))
-            mutate_log("a PostHog service keeps PostHog's 50m", lambda c: c["services"]["capture"]["logging"]["options"].update({"max-size": "50m"}))
             mutate_log("the erasure relay ships logs to syslog", lambda c: c["services"]["erase-relay"].update(logging={"driver": "syslog"}))
-            mutate_log("PostHog keeps a larger file", lambda c: c["services"]["web"]["logging"]["options"].update({"max-size": "500m"}))
-            mutate_log("ClickHouse keeps more files", lambda c: c["services"]["clickhouse"]["logging"]["options"].update({"max-file": "50"}))
-            mutate_log("Kafka has no max-file", lambda c: c["services"]["kafka"]["logging"]["options"].pop("max-file"))
+            mutate_log("PostHog back on a size-only driver", lambda c: c["services"]["web"].update(logging={"driver": "local", "options": {"max-size": "10m", "max-file": "3"}}))
+            mutate_log("ClickHouse on Docker's default driver", lambda c: c["services"]["clickhouse"].update(logging={"driver": "json-file"}))
 
             xml = read_erase_user()
             if erase_user_problems(cfg, xml):
@@ -966,9 +1019,10 @@ def main(argv):
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
     # Eight files: the three compose files, posthog-pin.json, the Caddyfile, .env.example and the two ClickHouse files.
-    print("scanned: 15 files (docker-compose.hobby.yml, docker-compose.pin.yml, docker-compose.neurone.yml, posthog-pin.json, "
+    print("scanned: 18 files (docker-compose.hobby.yml, docker-compose.pin.yml, docker-compose.neurone.yml, posthog-pin.json, "
           "Caddyfile, .env.example, clickhouse/np-erase-user.xml, clickhouse/np-privacy.xml, clickhouse/np-posthog-users.xml, "
-          "clickhouse/np-retention-user.xml, redpanda/.bootstrap.yaml and PostHog's four reference ClickHouse files)")
+          "clickhouse/np-retention-user.xml, redpanda/.bootstrap.yaml, the three host/ journald files and PostHog's four reference "
+          "ClickHouse files)")
     print("posthog infra: " + (f"{len(problems)} problem(s)" if problems else "P1-P17 hold"))
     return 1 if problems else 0
 
