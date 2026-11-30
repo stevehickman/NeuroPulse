@@ -16,8 +16,9 @@ of .env.example, which is what an operator's `docker compose` reads.
   P3  PostHog's privacy switches are set on every service that runs PostHog's app or Node image: no GeoIP (DISABLE_MMDB), no
       usage telemetry to posthog.com (OPT_OUT_CAPTURE), one organisation (MULTI_ORG_ENABLED);
   P4  no service but the proxy publishes a port, and the proxy publishes 80 and 443 and its plain-HTTP port on 127.0.0.1 only;
-  P5  the internal network is internal, and every service but the proxy sits on it and on nothing else; the proxy sits on it
-      and the external network; no other network exists;
+  P5  the internal network is internal, and every service sits on it and on nothing else, except those in EXTERNAL_ALLOWED
+      (the proxy, and the read log's oauth2-proxy and forwarder, whose work is off this host), which sit on it and the external
+      network; no other network exists;
   P6  no reverse_proxy in the Caddyfile hands its upstream (PostHog, the erasure relay) a header that can carry the client's
       address (CLIENT_ADDRESS_HEADERS, each as `header_up -NAME`, none set to a value; OI-PRIV-51), and the Caddyfile sends HSTS
       for every host except localhost;
@@ -50,7 +51,8 @@ of .env.example, which is what an operator's `docker compose` reads.
       (OI-ANALYTICS-03) included.
 
   P14 Caddy serves only what NeurOne uses (OI-ANALYTICS-03): its reverse proxies go to the erasure relay, PostHog's capture
-      service and its web server and nowhere else; every public endpoint PostHog's own proxy exposes beyond those
+      service, its web server, oauth2-proxy's sign-in and the page recorder, and nowhere else; every route to the web server
+      asks the page recorder first (forward_auth), so no PostHog page is read unrecorded (the read log, NP-ANALYTICS-001 §7.8); every public endpoint PostHog's own proxy exposes beyond those
       (UNSERVED_PATHS) is in an `@unserved` matcher answered `respond 404`; both sites import the one routes snippet. With a
       Docker daemon the adapted configuration is read too, and each path in ROUTE_CASES must reach the handler named, in the
       order Caddy tries its routes (a matcher written but shadowed by an earlier route protects nothing).
@@ -63,7 +65,7 @@ Run: python3 ci/test_posthog_infra.py [--self-test] [--require-docker]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_infra.py --self-test --require-docker
-CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, the erasure relay's ClickHouse user file and ClickHouse's np-privacy.xml, for the privacy configuration P1-P14
+CI-Scans: the rendered PostHog stack (three compose files and the pin), its Caddyfile, .env.example, the erasure relay's ClickHouse user file and ClickHouse's np-privacy.xml, for the privacy configuration P1-P14, the read log's routing and networks included
 CI-Scan-Paths: infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml
 CI-Self-Test-Reads-Tree: each case copies the real compose file, Caddyfile, .env.example and ClickHouse config files and breaks the copy in one way, so the real files are the base the mutants are made from
 """
@@ -85,18 +87,31 @@ import pin_posthog  # noqa: E402  (P2 runs the pin's own offline check)
 
 COMPOSE_FILES = ("docker-compose.hobby.yml", "docker-compose.pin.yml", "docker-compose.neurone.yml")
 REQUIRED_VARIABLES = ("POSTHOG_SECRET", "ENCRYPTION_SALT_KEYS", "OBJECT_STORAGE_ACCESS_KEY_ID", "OBJECT_STORAGE_SECRET_ACCESS_KEY",
-                    "ERASE_CLICKHOUSE_PASSWORD", "RETENTION_CLICKHOUSE_PASSWORD")
+                    "ERASE_CLICKHOUSE_PASSWORD", "RETENTION_CLICKHOUSE_PASSWORD", "READLOG_CLICKHOUSE_PASSWORD",
+                    # The read log (NP-ANALYTICS-001 §7.8): the sign-in, the forwarder's bucket, topics and key, and the drift check.
+                    "OAUTH2_PROXY_CLIENT_ID", "OAUTH2_PROXY_CLIENT_SECRET", "OAUTH2_PROXY_COOKIE_SECRET", "OAUTH2_PROXY_OIDC_ISSUER_URL",
+                    "READLOG_BUCKET", "SNS_TOPIC_IMMEDIATE", "SNS_TOPIC_WEEK", "SNS_TOPIC_CEO", "READLOG_AWS_REGION",
+                    "READLOG_AWS_ACCESS_KEY_ID", "READLOG_AWS_SECRET_ACCESS_KEY", "POSTHOG_PROJECT_ID", "DRIFT_POSTHOG_API_KEY")
 ENV = {**{k: "x" for k in REQUIRED_VARIABLES}, "DOMAIN": "localhost", "REGISTRY_URL": "posthog/posthog", "POSTHOG_APP_TAG": "pinned",
        "TLS_BLOCK": "", "COMPOSE_FILE": ":".join(COMPOSE_FILES)}
 POSTHOG_SWITCHES = {"DISABLE_MMDB": "true", "OPT_OUT_CAPTURE": "true", "MULTI_ORG_ENABLED": "false"}
 # P3: the images that run PostHog's Django app or its Node services (by repository, digest or tag after it).
 POSTHOG_APP_IMAGE = re.compile(r"^(docker\.io/)?posthog/posthog[@:]|^ghcr\.io/posthog/posthog-node[@:]")
 PROXY = "proxy"
-NEURONE_IMAGES = {PROXY: "caddy", "erase-relay": "python"}
+NEURONE_IMAGES = {PROXY: "caddy", "erase-relay": "python", "oauth2-proxy": "oauth2-proxy", "page-recorder": "python",
+                  "read-log-forwarder": "python", "drift-check": "python"}
 INTERNAL, EXTERNAL = "analytics-internal", "analytics-external"
+# P5: the services that may also sit on the external network, and why. Every other service is on the internal network only.
+EXTERNAL_ALLOWED = {
+    PROXY: "the stack's one entrance",
+    "oauth2-proxy": "the sign-in asks Amazon Cognito (NP-ANALYTICS-001 §7.8)",
+    "read-log-forwarder": "the read log goes to S3 and its alerts to SNS, off this host (§7.7)",
+}
+# P14: the page recorder, which every PostHog page passes first (the read log, §7.8; REQ-SW03-42 (h)).
+RECORDER, POSTHOG_WEB = "page-recorder:4190", "web:8000"
 # P14: the upstreams Caddy may proxy to, and PostHog's public endpoints it must refuse (the paths PostHog's own proxy routes to
 # its replay, AI, logs, object-storage, live-events, webhook, survey, remote-config and flag services, at the pinned commit).
-ALLOWED_UPSTREAMS = ("erase-relay:8080", "capture:3000", "web:8000")
+ALLOWED_UPSTREAMS = ("erase-relay:8080", "capture:3000", "web:8000", "oauth2-proxy:4180", "page-recorder:4190")
 UNSERVED_PATHS = ("/s", "/s/*", "/i/v0/ai", "/i/v0/ai/*", "/i/v1/ai/events", "/i/v1/logs", "/i/v1/logs/*", "/i/v1/traces",
                   "/i/v1/traces/*", "/i/v1/metrics", "/i/v1/metrics/*", "/posthog", "/posthog/*", "/livestream", "/livestream/*",
                   "/public/webhooks", "/public/webhooks/*", "/public/m/*", "/surveys", "/api/surveys", "/array/*", "/flags",
@@ -104,8 +119,9 @@ UNSERVED_PATHS = ("/s", "/s/*", "/i/v0/ai", "/i/v0/ai/*", "/i/v1/ai/events", "/i
 # P14 on Caddy's adapted configuration: a request path and the handler it must reach first (an upstream, or 404).
 ROUTE_CASES = (("/capture/", "capture:3000"), ("/batch/", "capture:3000"), ("/e/", "capture:3000"), ("/i/v0/e/", "capture:3000"),
                ("/np/erase", "erase-relay:8080"), ("/s/", 404), ("/i/v0/ai", 404), ("/i/v0/ai/x", 404), ("/i/v1/logs", 404),
-               ("/posthog/x", 404), ("/flags/", 404), ("/livestream/x", 404), ("/array/x/config", 404), ("/", "web:8000"),
-               ("/api/projects/", "web:8000"))
+               ("/posthog/x", 404), ("/flags/", 404), ("/livestream/x", 404), ("/array/x/config", 404), ("/", RECORDER),
+               ("/api/projects/", RECORDER), ("/project/1/person/x", RECORDER), ("/static/x.js", RECORDER),
+               ("/oauth2/start", "oauth2-proxy:4180"), ("/oauth2/callback", "oauth2-proxy:4180"))
 # P11: the erasure relay's ClickHouse user, the file that defines it, and what identifies the relay's service and ClickHouse's.
 ERASE_USER = "np_erase"
 ERASE_USER_FILE = INFRA / "clickhouse" / "np-erase-user.xml"
@@ -178,7 +194,7 @@ def compose_problems(c, pin_problems=None):
         out.append(f"P5 network {extra} exists; only {INTERNAL} and {EXTERNAL} may")
     for name, s in sorted(services.items()):
         on = sorted(s.get("networks") or {})
-        want = sorted([INTERNAL, EXTERNAL]) if name == PROXY else [INTERNAL]
+        want = sorted([INTERNAL, EXTERNAL]) if name in EXTERNAL_ALLOWED else [INTERNAL]
         if on != want:
             out.append(f"P5 {name}: networks {on}, required {want}")
     return out
@@ -294,7 +310,7 @@ def clickhouse_mount_problems(c):
 def caddy_problems(text):
     out = []
     code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())  # comments do not count
-    proxies = blocks(code, r"reverse_proxy\s+\S+\s*\{")
+    proxies = blocks(code, r"(?:reverse_proxy|forward_auth)\s+\S+\s*\{")
     if not proxies:
         out.append("P6 Caddyfile has no reverse_proxy block to check")
     for n, body in enumerate(proxies, 1):
@@ -385,9 +401,17 @@ def caddy_route_problems(text):
     """P14 on the Caddyfile text."""
     out = []
     code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
-    for up in re.findall(r"reverse_proxy\s+(\S+)", code):
+    for up in re.findall(r"(?:reverse_proxy|forward_auth)\s+(\S+)", code):
         if up not in ALLOWED_UPSTREAMS:
             out.append(f"P14 Caddy proxies to {up}; only {', '.join(ALLOWED_UPSTREAMS)} are served")
+    # Every route to PostHog's web server asks the page recorder first, in the same handle block (§7.8). forward_auth runs
+    # before reverse_proxy in Caddy's directive order, wherever it is written in the block.
+    web_routes = [b for b in blocks(code, r"^\s*handle(?:\s+[^{\n]*)?\{") if re.search(rf"reverse_proxy\s+{re.escape(POSTHOG_WEB)}\b", b)]
+    if not web_routes:
+        out.append(f"P14 no handle block proxies to {POSTHOG_WEB}")
+    for body in web_routes:
+        if not re.search(rf"^\s*forward_auth\s+{re.escape(RECORDER)}\s*\{{", body, re.M):
+            out.append(f"P14 a route to {POSTHOG_WEB} does not pass the page recorder first (forward_auth {RECORDER}): its reads go unrecorded")
     m = re.search(r"^\s*@unserved\s*\{", code, re.M)
     if not m:
         return out + ["P14 Caddyfile has no @unserved matcher"]
@@ -597,6 +621,12 @@ def self_test(require_docker):
     a, b = caddy.index("  # PostHog endpoints NeurOne does not serve"), caddy.index("  # PostHog's capture endpoints go to")
     c_ = caddy.index("  # All other traffic (the PostHog UI")
     expect("@unserved after @capture", caddy_route_problems(caddy[:a] + caddy[b:c_] + caddy[a:b] + caddy[c_:]), "P14")
+    expect("a PostHog page not recorded", caddy_route_problems(re.sub(r"    forward_auth page-recorder:4190 \{.*?\n    \}\n", "", caddy, count=1, flags=re.S)), "P14")
+    expect("the recorder only in a comment", caddy_route_problems(caddy.replace("    forward_auth page-recorder:4190 {", "    # forward_auth page-recorder:4190 {")), "P14")
+    expect("a second route to PostHog without the recorder", caddy_route_problems(caddy.replace("  handle /oauth2/* {", "  handle /api/* {\n    reverse_proxy web:8000\n  }\n  handle /oauth2/* {")), "P14")
+    expect("Caddy asks another sign-in", caddy_route_problems(caddy.replace("forward_auth page-recorder:4190", "forward_auth authelia:9091")), "P14")
+    expect("the recorder gets the client's address", caddy_problems(re.sub(r"(forward_auth page-recorder:4190 \{.*?)\n\s*header_up -X-Forwarded-For\n", r"\1\n", caddy, count=1, flags=re.S)), "P6")
+    expect("oauth2-proxy gets Forwarded", caddy_problems(re.sub(r"(reverse_proxy oauth2-proxy:4180 \{.*?)\n\s*header_up -Forwarded\n", r"\1\n", caddy, count=1, flags=re.S)), "P6")
     expect("the :8000 site does not import the routes", caddy_route_problems(caddy.replace("http://:8000 {\n  import posthog_routes", "http://:8000 {\n  respond 200")), "P14")
     expect(".env.example suggests a LAN address over http", env_url_problems(env + "#   Physical device (local net): http://192.168.x.x:8000\n"), "P12")
     expect(".env.example sets SITE_URL to a LAN address over http", env_url_problems(env + "SITE_URL=http://10.0.0.5:8000\n"), "P12")
@@ -640,6 +670,7 @@ def self_test(require_docker):
                 swapped, err = caddy_adapt(caddy[:a] + caddy[b:c_] + caddy[a:b] + caddy[c_:])
                 expect("adapted: @unserved after @capture", caddy_adapted_route_problems(swapped) if swapped else [f"P14 {err}"], "P14")
                 expect("adapted: /s/ not refused", caddy_adapted_route_problems(caddy_adapt(caddy.replace("    path /s /s/ /s/*\n", ""))[0]), "P14")
+                expect("adapted: a PostHog page not recorded", caddy_adapted_route_problems(caddy_adapt(re.sub(r"    forward_auth page-recorder:4190 \{.*?\n    \}\n", "", caddy, count=1, flags=re.S))[0]), "P14")
         elif require_docker:
             failures.append("self-test: no Docker daemon answers (and --require-docker was given), so P9 was not exercised")
         else:
@@ -669,6 +700,10 @@ def self_test(require_docker):
             mutate("capture on the external network", "P5", lambda c: c["services"]["capture"]["networks"].update({"analytics-external": None}))
             mutate("PostHog's default network back", "P5", lambda c: c["networks"].update(default={"name": "x"}))
             mutate("the proxy off the external network", "P5", lambda c: c["services"]["proxy"]["networks"].pop("analytics-external"))
+            mutate("the page recorder on the external network", "P5", lambda c: c["services"]["page-recorder"]["networks"].update({"analytics-external": None}))
+            mutate("the drift check on the external network", "P5", lambda c: c["services"]["drift-check"]["networks"].update({"analytics-external": None}))
+            mutate("oauth2-proxy on latest", "P2", lambda c: c["services"]["oauth2-proxy"].update(image="quay.io/oauth2-proxy/oauth2-proxy:latest"))
+            mutate("the forwarder untagged", "P2", lambda c: c["services"]["read-log-forwarder"].update(image="python"))
 
             def mutate_log(label, fn):
                 c = copy.deepcopy(cfg)

@@ -221,9 +221,11 @@ def alert(rule: str, cause: str, who=None, privacy_lead=None) -> dict:
     return {"rule": rule, "what": what, "routing": routing, "to": ["privacy_lead"] + (["ceo"] if ceo else []), "cause": cause}
 
 
-def entry_alerts(entry: dict, approved, application_user: str, privacy_lead=()) -> list:
+def entry_alerts(entry: dict, approved, application_user, privacy_lead=()) -> list:
     """The alerts one log entry raises: A1, A2, A3, A5, A6 and A7. `approved` is every identity on the approved list (CEO-approved
-    PostHog accounts and the ClickHouse users of §7.7); `privacy_lead` the Privacy Lead's own identities."""
+    PostHog accounts and the ClickHouse users of §7.7); `application_user` PostHog's own ClickHouse user, or every one of them (a
+    collection: PostHog's current layout connects as several, OI-ANALYTICS-03); `privacy_lead` the Privacy Lead's own identities."""
+    application_users = {application_user} if isinstance(application_user, str) else set(application_user)
     e = validate(entry)
     if e["source"] == "heartbeat":
         return []
@@ -231,7 +233,7 @@ def entry_alerts(entry: dict, approved, application_user: str, privacy_lead=()) 
     cause = f"{e['source']} {who} {e['object'] or '-'} at {e['at']} (seq {e['seq']})"
     if who not in set(approved):
         out.append(alert("A1", cause, who, privacy_lead))
-    if e["source"] == "clickhouse" and who == application_user and e["origin"] != "application":
+    if e["source"] == "clickhouse" and who in application_users and e["origin"] != "application":
         out.append(alert("A2", cause, who, privacy_lead))
     if e["outcome"] == "refused":
         out.append(alert("A3", cause, who, privacy_lead))
