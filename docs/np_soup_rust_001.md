@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SOUP-RUST-001
-**Revision:** 19
-**Date:** 2026-11-29
+**Revision:** 20
+**Date:** 2026-11-30
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -202,7 +202,7 @@ The OSV-Scanner job (`dependency-scan.yml`) reads GitHub's advisory database as 
 
 **The acceptance.** `common/osv-scanner.toml` ignores the one identifier until **2027-01-27** (`UC-109`), with this reason. **Closes when** `spake2` publishes a stable release on the digest 0.11 generation (then the stack moves together), or `spake2` is replaced. Tracked by GitHub #689. Until then the job reports every other finding as before.
 
-### 6.1b An AVX-512 backend defect: `curve25519-dalek` 4.1.3, RUSTSEC-2026-0620 (Rev {NP-SOUP-RUST-001 to})
+### 6.1b An AVX-512 backend defect: `curve25519-dalek` 4.1.3, RUSTSEC-2026-0620 (Rev 20)
 
 On 2026-11-29 RustSec published **RUSTSEC-2026-0620** ("Scalar Multiplication Arithmetic Bug in AVX-512 Backend", category crypto-failure, x86_64 only) against `curve25519-dalek` 1.1.0 to 5.0.0; the patched version is **5.1.0**. The OSV-Scanner job reported it against the pinned 4.1.3 from the next scan (PR #1140). It was read from the RustSec advisory database on GitHub (`crates/curve25519-dalek/RUSTSEC-2026-0620.md`); osv.dev was not reachable where this was written.
 
@@ -271,3 +271,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 17 | 2026-11-21 | NeurOne Software Engineering | **`ed25519-dalek` row: gains a use, the signature and strict verification of a superseded notice in `current_device.rs`; no new crate and no version change (`OI-PRIV-68`, `SWR-MG-34`).** |
 | 18 | 2026-11-24 | NeurOne Software Engineering | **§4: the Windows project's remark on `--locked` is dropped with the project, and the iOS build is named as the Gradle cinterop build now that `scripts/build-npps-xcframework.sh` is deleted (`OI-UI-KMP-05`).** |
 | 19 | 2026-11-29 | NeurOne Software Engineering | **New §2a, the fleet gateway's own crates: rustls 0.23.46 (ring provider; no aws-lc-rs, no TLS 1.2) and ring 0.17.14, with rustls-webpki, rustls-pki-types, untrusted, once_cell and the build-time cc, shlex and find-msvc-tools; rcgen 0.14.10 and its tree for the tests only; none copyleft. §7 gains a rustls / ring row (OI-PRIV-49, REQ-SHDR-07 (j)).** |
+| 20 | 2026-11-30 | NeurOne Software Engineering | **§6.1b: RUSTSEC-2026-0620 (an AVX-512 backend defect in `curve25519-dalek` 1.1.0 to 5.0.0, patched in 5.1.0) is accepted until 2027-02-28 (`UC-239`), because in 4.1.3 that backend compiles only on a nightly compiler and every build here uses the pinned stable toolchain. The acceptance holds only while no build uses nightly or overrides the backend. Not upgraded: 5.x needs `spake2` past 0.4.0, the §6.1a blocker (GitHub #689).** |

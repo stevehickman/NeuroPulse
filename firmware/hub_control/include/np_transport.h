@@ -31,6 +31,7 @@
 #define NP_TRANSPORT_H
 
 #include "np_hub_types.h"
+#include "np_upload_challenge.h"
 
 /* Length prefix width, in bytes (little-endian uint32). */
 #define NP_TRANSPORT_LEN_PREFIX 4U
@@ -83,13 +84,20 @@ void np_transport_reset(void);
  *   NP_HUB_ERR_TIMEOUT      no blob within timeout_ms (or one is already lent)
  *   NP_HUB_ERR_INVALID_ARG  blob_out/len_out NULL
  *
+ * A successful take also CONSUMES the one-time upload challenge (REQ-FWHUB-97 (c),
+ * np_upload_challenge.h), in the same critical section: it is copied to
+ * *challenge_out (held = false when none was outstanding) and none is left
+ * outstanding, whatever then becomes of the blob; `challenge_out` may be NULL
+ * and it is consumed all the same.  A take that lends nothing consumes nothing.
+ *
  * np_transport_release ends the lease: the blob is zeroed (REQ-FWHUB-84 (a))
  * and the mailbox freed for the next one.  Every successful take must be
  * followed by exactly one release, whatever became of the blob.
  */
-np_hub_status_t np_transport_take(uint32_t        timeout_ms,
-                                  const uint8_t **blob_out,
-                                  size_t         *len_out);
+np_hub_status_t np_transport_take(uint32_t               timeout_ms,
+                                  const uint8_t        **blob_out,
+                                  size_t                *len_out,
+                                  np_upload_challenge_t *challenge_out);
 void np_transport_release(void);
 
 /*
@@ -99,15 +107,23 @@ void np_transport_release(void);
  * byte count to *recv_len_out.  Consuming the blob frees the mailbox for the
  * next one.
  *
+ * Taking a blob also CONSUMES the one-time upload challenge (REQ-FWHUB-97 (c),
+ * np_upload_challenge.h), in the same critical section: it is copied to
+ * *challenge_out (held = false when none was outstanding) and none is left
+ * outstanding.  It is consumed whatever happens to the blob, including a blob
+ * dropped as too long; `challenge_out` may be NULL and it is consumed all the
+ * same.  A wake with no blob consumes nothing.
+ *
  *   NP_HUB_OK                  a blob was delivered
  *   NP_HUB_ERR_TIMEOUT         no blob within timeout_ms
  *   NP_HUB_ERR_INVALID_ARG     buf/recv_len_out NULL
  *   NP_HUB_ERR_PARAMS_TOO_LONG buf_len smaller than the completed blob
  */
-np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
-                                           size_t    buf_len,
-                                           size_t   *recv_len_out,
-                                           uint32_t  timeout_ms);
+np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
+                                           size_t                 buf_len,
+                                           size_t                *recv_len_out,
+                                           uint32_t               timeout_ms,
+                                           np_upload_challenge_t *challenge_out);
 
 /* ── Platform HAL (OI-HUB-MAIN-01a..e) ────────────────────────────────────────
  *

@@ -294,6 +294,10 @@ static bool                     g_lease_held_at_cons;
 static uint32_t                 g_cons_mask;
 static np_chan_decl_t           g_unused_decl;
 
+/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-97): blob_begin stamps the same bytes. */
+static np_upload_challenge_t g_taken = {
+    true, { 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 0xD2 } };
+
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 {
     memset(buf, 0x5A, len);             /* a provisioned serial; blob_begin stamps the same bytes (the guard fails closed, REQ-FWHUB-90) */
@@ -617,7 +621,8 @@ static void blob_begin(blob_t *b, uint32_t duration_ms)
     memset(b->buf + 28, 0x5A, NP_GATT_DEVICE_SERIAL_LEN);   /* device_serial: the stub HAL's */
     memcpy(b->buf + 60, &duration_ms, 4);
     b->buf[64] = 1U;                            /* hardware_version; the rules stamp (68..106) is zero: not stated */
-    b->len = 107U;
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b->buf[107U + i] = (uint8_t)(0xC3U + i); }   /* 107..122: the challenge (v4) */
+    b->len = 123U;
 }
 
 static void blob_cmd(blob_t *b, uint8_t mod_type, uint8_t slot_id, uint32_t start_ms, uint32_t duration_ms,
@@ -717,7 +722,7 @@ static void fresh(void)
 static np_hub_status_t load_and_run(blob_t *b)
 {
     const size_t len = blob_finish(b);
-    const np_hub_status_t rc = np_runner_load(b->buf, len);
+    const np_hub_status_t rc = np_runner_load(b->buf, len, &g_taken);
     check(rc == NP_HUB_OK, "setup: the protocol loads");
     g_event_bits &= ~NP_EV_SESSION_START;
     return np_runner_run();
@@ -954,7 +959,7 @@ static void test_session_end_wipes_the_protocol_and_the_records(void)
     two_command_session(&b);
     const np_runner_ctx_t *ctx = np_runner_test_ctx();
     const size_t len = blob_finish(&b);
-    check(np_runner_load(b.buf, len) == NP_HUB_OK && ctx->desc.cmd_count == 2U,
+    check(np_runner_load(b.buf, len, &g_taken) == NP_HUB_OK && ctx->desc.cmd_count == 2U,
           "wipe: the loaded descriptor holds the protocol's commands");
     g_event_bits &= ~NP_EV_SESSION_START;
     (void)np_runner_run();
@@ -1313,7 +1318,7 @@ static void test_the_lease_is_held_for_the_whole_run_and_released_after_the_fina
     check(!np_lease_held() && np_runner_get_state() == NP_SESSION_COMPLETE, "lease: released once the final state is set");
     blob_t again;
     two_command_session(&again);
-    check(np_runner_load(again.buf, blob_finish(&again)) == NP_HUB_OK, "lease: the next protocol loads");
+    check(np_runner_load(again.buf, blob_finish(&again), &g_taken) == NP_HUB_OK, "lease: the next protocol loads");
 }
 
 /* @verifies SWR-SS-07 */
