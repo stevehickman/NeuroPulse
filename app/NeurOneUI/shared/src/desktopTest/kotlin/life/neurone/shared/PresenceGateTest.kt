@@ -91,6 +91,32 @@ class PresenceGateTest {
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
     }
 
+    // @verifies REQ-PRES-12#c
+    @Test
+    fun theUnlockScreenAlwaysSaysThatWhatIsRecordedLockedIsLostIfTheAppCloses() = runComposeUiTest {
+        val app = services(Gated(allow = false))
+        setContent {
+            strings = (used + Res.string.presence_unlock_held_notice).associateWith { stringResource(it) }
+            NeurOneApp(app)
+        }
+        waitForIdle()
+        // Nothing is held on this run: the notice is shown anyway, so its presence says nothing about what happened while locked.
+        onNodeWithText(text(Res.string.presence_unlock_held_notice)).assertExists()
+        onNodeWithText(text(Res.string.setup_title_welcome)).assertDoesNotExist()
+    }
+
+    // @verifies REQ-PRES-12#c
+    @Test
+    fun aPassphraseHostShowsTheSameNotice() = runComposeUiTest {
+        val app = passphraseApp()
+        setContent {
+            strings = (used + Res.string.presence_unlock_held_notice).associateWith { stringResource(it) }
+            NeurOneApp(app)
+        }
+        waitForIdle()
+        onNodeWithText(text(Res.string.presence_unlock_held_notice)).assertExists()
+    }
+
     // @verifies REQ-PRES-01#a
     @Test
     fun aRefusedPromptShowsNothingBehindItAndTheButtonAsksAgain() = runComposeUiTest {
