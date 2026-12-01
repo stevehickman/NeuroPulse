@@ -1,11 +1,11 @@
 # Building an installable NeurOne app, per platform
 
-How to get an installable build of the shared app (Compose Multiplatform: `:shared`, `:desktop`, `:web`, `iosApp`, and
-Android in `app/android`) without a store account. It is the "obtain the build" half of the device-run runbooks
-(`docs/user-doc/oi-ui-kmp-06-device-run-common.md` and one file per platform, listed at the end).
+**Audience: software developers.** How to produce an installable build of the shared app (Compose Multiplatform: `:shared`,
+`:desktop`, `:web`, `iosApp`, and Android in `app/android`) without a store account. **Installing a build is a different job,
+done by warranty owners and users, and is in `docs/user-doc/install-guide.md`**; this file does not tell anyone how to install.
 
 **Every build here is a test build.** None is signed with a NeurOne identity, none is notarised, and none may be handed
-to a person who is not testing. No signing key, certificate, provisioning profile or store credential is in this
+to a person who is not testing (the install guide says the same to them). No signing key, certificate, provisioning profile or store credential is in this
 repository, and none may be added: a human supplies each one at the step marked **(human supplies)**.
 
 ## At a glance
@@ -13,8 +13,8 @@ repository, and none may be added: a human supplies each one at the step marked 
 | Platform | CI artifact (Actions run → Artifacts) | One local command (from `app/android`) | Needs | Signed? |
 |----------|----------------------------------------|----------------------------------------|-------|---------|
 | Android | `neurone-android-debug-apk` (`android-ci.yml`) | `gradle :app:assembleDebug` | JDK 17, Android SDK 36, NDK 27.2.12479018, Rust + `cargo-ndk`, bun | Debug-signed by the Android toolchain's debug key only |
-| macOS (Apple Silicon) | `neurone-desktop-macos-arm64` (`desktop-package.yml`) | `gradle :desktop:packageDmg` | a Mac, JDK 17+, Rust, bun | **No** (Gatekeeper steps below) |
-| Windows x64 | `neurone-desktop-windows-x64` (`desktop-package.yml`) | `gradle :desktop:packageMsi` | a Windows PC, JDK 17+, WiX Toolset 3, Rust, bun | **No** (SmartScreen steps below) |
+| macOS (Apple Silicon) | `neurone-desktop-macos-arm64` (`desktop-package.yml`) | `gradle :desktop:packageDmg` | a Mac, JDK 17+, Rust, bun | **No** |
+| Windows x64 | `neurone-desktop-windows-x64` (`desktop-package.yml`) | `gradle :desktop:packageMsi` | a Windows PC, JDK 17+, WiX Toolset 3, Rust, bun | **No** |
 | Linux x64 (development) | **none** (not built in CI, see Linux below) | `gradle :desktop:run`, or `gradle :desktop:packageDeb` | JDK 17+, Rust, bun, `libdbus-1-dev`, `pkg-config` | No |
 | Browser | `neurone-web-wasm-dist` (`android-ci.yml`) | `gradle :web:wasmJsBrowserDistribution` | JDK 17, Rust (wasm32 target), bun, Node/yarn downloaded by Gradle | n/a (static files) |
 | iOS simulator | `neurone-ios-simulator-app` (`kotlin-ios-ci.yml`) | `xcodegen generate` then `xcodebuild … -sdk iphonesimulator` (below) | a Mac, Xcode 16.4, XcodeGen | No (simulator builds need none) |
@@ -30,7 +30,7 @@ the commit.
 
 ## What is the build id?
 
-The runbooks ask you to record a build id. Use the commit: `git rev-parse --short HEAD` for a local build, or the
+The device-run runbooks ask the tester to record a build id; say it when you hand a build over. Use the commit: `git rev-parse --short HEAD` for a local build, or the
 **Head SHA** shown on the CI run's page for a downloaded artifact. The app's own version strings are `0.1.0` (Android and iOS)
 and `1.0.0` (desktop packages) and do not change per commit, so they are not a build id.
 
@@ -52,11 +52,8 @@ gradle :app:assembleDebug
 # → app/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**Install.** On the phone enable **Developer options → USB debugging** (and, on some makers' builds, "Install via USB").
-Then `adb install -r app-debug.apk`. Or copy the file to the phone and open it; Android asks to allow installs from that
-app (a browser or Files), which you can turn off afterwards. The APK is debug-signed with the SDK's debug key, which is
-generated on the machine that built it: an APK built on another machine **cannot update** one built elsewhere, so
-uninstall first (that erases the app's data: use throwaway data only).
+The APK is debug-signed with the SDK's debug key, which is generated on the machine that built it, so an APK built on one machine
+cannot update one built on another. Installing it: `docs/user-doc/install-guide.md`.
 
 **A release bundle is not buildable, on purpose.** `:app:bundleRelease` and `:app:assembleRelease` depend on
 `checkReleaseFleetPins` (`scripts/check-release-pins.ts --release`, `REQ-SHDR-04`), which refuses the placeholder fleet
@@ -74,18 +71,7 @@ Intel Macs are not built (retired, `OI-UI-KMP-02`).
 
 **Local.** `cd app/android && gradle :desktop:packageDmg` on an Apple Silicon Mac.
 
-**Install an unsigned build.** The DMG is neither Developer-ID-signed nor notarised, so Gatekeeper will refuse the first
-launch ("NeurOne can't be opened because Apple cannot check it for malicious software", or "is damaged" for a quarantined
-download). Open the DMG, drag NeurOne to Applications, then either:
-
-1. Try to open it once, then **System Settings → Privacy & Security**, scroll to Security, and choose **Open Anyway** for
-   NeurOne (macOS 15 and later; right-click → Open no longer offers the override there); or
-2. in Terminal, `xattr -dr com.apple.quarantine /Applications/NeurOne.app`, which removes the quarantine flag that a
-   browser download sets.
-
-This is the general macOS procedure, **not yet checked against this app**: that a packaged, unsigned arm64 app launches at
-all on a current macOS is itself one of the runbook's boxes. If it will not open after both steps, that is a finding, not a
-tester error. Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
+The DMG is neither Developer-ID-signed nor notarised (installing it: `docs/user-doc/install-guide.md`). Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
 Developer account holder)** and are not set up (`OI-UI-KMP-02`).
 
 ## Windows
@@ -97,14 +83,7 @@ Developer account holder)** and are not set up (`OI-UI-KMP-02`).
 **Local.** On Windows 10 or 11 x64, with WiX Toolset 3 on `PATH` (jpackage needs it for an MSI): `cd app\android` then
 `gradle :desktop:packageMsi`.
 
-**Install an unsigned build.** The MSI is not Authenticode-signed. Double-click it. Windows SmartScreen shows "Windows
-protected your PC": choose **More info → Run anyway**. If the file came from a browser download and is blocked, right-click
-the file → **Properties → Unblock**, or in PowerShell `Unblock-File .\NeurOne-1.0.0.msi`. A work PC with application
-control or SmartScreen set to "block" cannot run it: use a personal test machine. This is the general procedure, **not yet
-checked against this app**. Signing needs a code-signing certificate **(human supplies)** and is not set up.
-
-Per-user data is under `%LOCALAPPDATA%` (`SWR-MG-14`). Uninstall from **Settings → Apps**; that does not remove the data
-folder, so delete it by hand between runs, or use the app's own erase.
+The MSI is not Authenticode-signed (installing it: `docs/user-doc/install-guide.md`). Signing needs a code-signing certificate **(human supplies)** and is not set up.
 
 ## Linux (development only)
 
@@ -131,16 +110,13 @@ so the build host needs network access to GitHub's release assets. **Not run on 
 
 This is the shared `:web` build. The React app in `app/web` is a different thing and is **not** what the runbook tests.
 
-**Serve (the serving requirements Web Bluetooth sets).**
+**Hosting requirements (what whoever serves the bundle must provide; Web Bluetooth sets them).**
 
 - **A secure context.** Web Bluetooth exists only on `https://` pages and on `http://localhost` / `http://127.0.0.1`. Opening
-  `index.html` from `file://` does not work. To test on the same computer: `cd` into the dist folder and run
-  `python3 -m http.server 8080` (or `bunx serve .`), then open `http://localhost:8080`. To test from a **phone or another
-  computer** you need real HTTPS with a certificate the browser trusts, for example a tunnel or a reverse proxy
+  `index.html` from `file://` does not work. For a local check, `python3 -m http.server 8080` in the dist folder and
+  `http://localhost:8080`. Anything reachable from another device needs real HTTPS with a certificate the browser trusts
   **(human supplies the host and certificate)**; `http://<lan-ip>:8080` is not a secure context and has no Bluetooth.
-- **A supported browser.** Web Bluetooth ships in Chromium-based browsers (Chrome and Edge on desktop; Chrome on Android;
-  not on iOS, where every browser uses WebKit, and not in Safari or Firefox). The app shows its own message when
-  `navigator.bluetooth` is missing; record the browser and version.
+- **A supported browser** is the reader's concern: see the install guide.
 - **`.wasm` served as `application/wasm`.** Python's `http.server`, `serve` and every common host do. A host that serves it
   as `text/plain` fails to compile the module.
 - **The page's own Content-Security-Policy** (a `<meta>` in `index.html`) allows only same-origin script, WebAssembly and
@@ -156,16 +132,9 @@ the runbook treats it so.
 
 **Without an Apple account: the simulator.** `kotlin-ios-ci.yml` builds `iosApp` for the simulator with code signing off,
 and launches it once as a smoke test. It also uploads the built app as `neurone-ios-simulator-app` (a zip of
-`NeurOneUI.app`, arm64 simulator; GitHub wraps it in a second zip, so unzip the download first). On a Mac with Xcode:
+`NeurOneUI.app`, arm64 simulator; GitHub wraps it in a second zip). Running it: `docs/user-doc/install-guide.md`.
 
-```bash
-unzip neurone-ios-simulator-app.zip -d /tmp/neurone-sim      # the inner zip, from the downloaded artifact
-xcrun simctl boot "iPhone 16"          # any available iPhone simulator, `xcrun simctl list devices available`
-xcrun simctl install booted /tmp/neurone-sim/NeurOneUI.app
-xcrun simctl launch booted life.neurone.app
-```
-
-Or build it yourself: `brew install xcodegen`, then
+To build it yourself: `brew install xcodegen`, then
 
 ```bash
 cd app/NeurOneUI/iosApp
@@ -186,7 +155,7 @@ Face ID, no background scheduler and no radio, so it proves launch and layout an
 | A **provisioning profile** and a **Team ID** | Xcode signs with them. The repository holds neither (`Signing.xcconfig` only includes the git-ignored `Signing.local.xcconfig`) | the same person; **(human supplies)** the Team ID in `Signing.local.xcconfig` (copy `Signing.local.xcconfig.example`) |
 | An **App Store Connect record**, an upload and a TestFlight group | TestFlight and any install by a person who does not hold the Mac | the same person |
 
-Until those exist, a device test is possible only by a tester who edits the bundle id in `project.yml` **for their own test
+Until those exist, a device test is possible only by a person who edits the bundle id in `project.yml` **for their own test
 build** to one their own Apple team can register, and sets their own Team ID. That is what the OI-PRES-07 runbook already
 allows. It is not a build to pass on. A free personal team can usually sign for a device, with a short profile lifetime and
 some capabilities unavailable; this is general knowledge, **not checked here**, and the runbook records what the tester sees.
@@ -197,13 +166,6 @@ simulator arm64 framework only). Adding it to `kotlin-ios-ci.yml` would be an un
 archive could not be installed anyway without re-signing by someone who holds a certificate. The first attempt is a local
 Mac command by the person with the Team ID.
 
-## Runbooks
+## Related
 
-Common steps and the findings table: `docs/user-doc/oi-ui-kmp-06-device-run-common.md`. Per platform:
-[Android](../../docs/user-doc/oi-ui-kmp-06-device-run-android.md) ·
-[iOS](../../docs/user-doc/oi-ui-kmp-06-device-run-ios.md) ·
-[macOS](../../docs/user-doc/oi-ui-kmp-06-device-run-macos.md) ·
-[Windows](../../docs/user-doc/oi-ui-kmp-06-device-run-windows.md) ·
-[Browser](../../docs/user-doc/oi-ui-kmp-06-device-run-web.md).
-The presence-gate boxes for the two phones keep their own runbooks
-(`docs/human-input/oi-pres-06-android-device-run.md`, `oi-pres-07-ios-device-run.md`).
+Installing: `docs/user-doc/install-guide.md`. Device-run runbooks (testers): `docs/user-doc/README.md`.

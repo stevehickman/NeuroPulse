@@ -45,9 +45,10 @@ xcodegen generate --spec app/NeurOneUI/iosApp/project.yml   # iOS (Xcode)
 
 ## Install it and run it on a device
 
-`BUILDING.md` says how to obtain an installable build per platform (the CI artifact name or one Gradle or Xcode command, the
-unsigned-installer steps for Gatekeeper and SmartScreen, how to serve the browser build for Web Bluetooth, and what is blocked on an
-Apple account). The device-run runbooks (`OI-UI-KMP-06`) are in `docs/human-input/`:
+`BUILDING.md` (for developers) says how to produce an installable build per platform: the CI artifact name or one Gradle or Xcode
+command, the hosting requirements of the browser build, and what iOS needs from an Apple account. **Installing** a build is a
+different job, for warranty owners and users: `docs/user-doc/install-guide.md` (the unsigned-installer steps for Gatekeeper and
+SmartScreen are there). The device-run runbooks (`OI-UI-KMP-06`, for testers) are in `docs/user-doc/`:
 [shared steps](../../docs/user-doc/oi-ui-kmp-06-device-run-common.md) ·
 [Android](../../docs/user-doc/oi-ui-kmp-06-device-run-android.md) ·
 [iOS](../../docs/user-doc/oi-ui-kmp-06-device-run-ios.md) ·

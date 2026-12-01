@@ -26,7 +26,7 @@ behaviour difference between platforms shows up as a different result for the sa
 | Browser | `oi-ui-kmp-06-device-run-web.md` | `WebBleCentral` (Web Bluetooth) |
 | Linux | none: development only, see `app/NeurOneUI/BUILDING.md` | |
 
-How to obtain and install each build: `app/NeurOneUI/BUILDING.md`. Every build is a test build.
+How to install each build: `docs/user-doc/install-guide.md`; how a developer produces one: `app/NeurOneUI/BUILDING.md`. Every build is a test build.
 
 ## Rules for the run
 
