@@ -61,6 +61,7 @@ Plain paths, not `@import`s: nothing below loads until it is `Read`.
 | **Which requirement a test verifies**, the tag syntax, the report of untested requirements (§21) | `scripts/req-trace.ts` (header) · `docs/status/requirement-parts.json` |
 | Is this figure / file the current one? | `docs/superseded/README.md` |
 | Questions drafted for a human reviewer (clinical, regulatory, principal); not design inputs | `docs/human-input/README.md` |
+| **Any document for a party outside NeurOne** (users, warranty owners, testers, clinicians, researchers) lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
 
 The three `docs/status/` logs are large; each opens with grep recipes. Do not read them whole.
 
@@ -251,7 +252,7 @@ specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of t
 ### 4.6 Operating modes
 - **Connected:** the helmet is connected to a device (phone, tablet or computer), over USB-C, Bluetooth or Wi-Fi alike; the device sees session progress (real-time streaming <1ms is the target, not built). Only the Bluetooth link is built
 - **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
-- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-41`): no run control, and no protocol is kept after a session
+- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-42`): no run control, and no protocol is kept after a session
 - **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
 
 **These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether a

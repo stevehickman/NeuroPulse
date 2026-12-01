@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 30
+**Revision:** 31
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -1044,6 +1044,8 @@ The function must:
 > gate's `fault_cb` and `user` parameters. The gate is now
 > `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
 > (`REQ-SW02-14`).
+> **Rev {NP-FW-EMMC-002 to} (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
 
@@ -1096,11 +1098,20 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**Not yet covered (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) remainder).** (1) The per-signal header records and the EDF+ annotation channel
-that follow the main header are not checked, and both can hold free text. (2) No caller builds research headers
-yet: the anonymisation-pipeline site that draws and keeps the per-study bytes and calls the gate is not written.
-(3) `NP-FW-ANON-001` §3.2 prohibits raw EEG waveforms in any study descriptor, so whether an EDF+ file can enter
-a research extract at all is for that document to settle; this gate is the control if one does.
+**No EDF+ file enters a research extract (Rev {NP-FW-EMMC-002 to}, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
+for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
+has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
+alike). `NP-FW-ANON-001` §3.2 prohibits the same elements, and its extract record (§7.1) is a fixed set of
+per-element values with no place for a file. So the three gaps this section listed close without being built:
+(1) the per-signal header records and the EDF+ annotation channel, which can hold free text, would need a research
+form only for a file that may enter an extract, and none may; (2) no pipeline site builds research headers or calls
+the gate, because no extract carries a file; (3) whether an EDF+ file can enter an extract is settled: it cannot.
+**The research header (§E.5) and the gate (§E.4) stay, as a fail-closed control:** a research header still carries
+no identity, exact date or linking code, and the gate still excludes any header that is not one. **A study type that
+admitted EDF+ files would first need a decision reversing `REQ-CONSENT-09` (h)**, which lowers protection and is
+the principal's (`CLAUDE.md` §5.1), **and a research form for the per-signal records and the annotation channel
+specified here before any such file is built.**
 
 ---
 
@@ -1446,6 +1457,16 @@ All three sit inside `NP-MOD-ID-001`'s 24-month intent, and the device producing
 evidence fastest stops soonest — which is the correct direction, because it is
 also the device that reaches statistical sufficiency first.
 
+> **Rev 31 (2026-12-01) — this is the one window (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43).** One characterisation opt-in now covers all the extended SHDR content: this section's
+> histogram, `NP-MOD-ID-001` §7.2's per-socket fields, the Map 3 per-channel on-time and session totals
+> (`NP-FW-HUB-001` `REQ-FWHUB-93` (j), `REQ-SHDR-13`), the 5 °F temperature band totals (`NP-FW-NVRAM-001` §8.5.1,
+> `REQ-FWHUB-100`) and `throttle_count`. Every one of them is collected only while `np_accel_char_window_open()` is true
+> for the helmet and stops when it turns false; `NP-MOD-ID-001` §7.3's own window is replaced. The budget is still spent
+> only by this section's record, one per session gap, so the other fields add nothing to it and the window stays about
+> 512 sessions per helmet. Whether 512 is enough for the `NP-MOD-ID-001` §7.4 model as well as for §H.4 is not derived
+> (UC-242).
+
 #### H.3.3 Consent (CHAR-3)
 
 The consent subject is the **warranty owner** (CLAUDE.md §6.0), and the opt-in
@@ -1486,6 +1507,17 @@ predictions *because of* what they contributed. Enrolment does not survive a
 factory reset: reset marks a change of custody and a decision by a previous
 registrant must not keep authorising collection for a new one
 (`NP-MOD-ID-001` §A.4).
+
+> **Rev 31 (2026-12-01) — one opt-in for everything (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
+> aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else
+> will be too complex for warranty owners (who likely aren't technically oriented)."* Read as one characterisation
+> opt-in: this enrolment also admits `NP-MOD-ID-001` §7.2's fields and the Map 3 extended content (§H.3.2 note), and
+> `NP-MOD-ID-001` §7 has no opt-in of its own. It stays separate from warranty registration and from general SHDR
+> consent (`REQ-SHDR-08`), affirmative and revocable. "Granular" above now means granular against those, not against
+> `NP-MOD-ID-001` §7's content (its §7.5 is superseded in part). No helmet has been enrolled (no screen offers it,
+> `OI-EMMC2-12`), so no consent given under narrower copy is widened by this. The one enrolment screen must name
+> everything the opt-in covers, in plain words (`OI-EMMC2-12`).
 
 #### H.3.4 Fail-closed expiry, enforced in three places (CHAR-2)
 
@@ -1687,6 +1719,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
 | 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
 | 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
+| 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
 
 Open items created by this document:
 
@@ -1703,6 +1736,6 @@ Open items created by this document:
 | OI-EMMC2-09 | **§G.2's two thresholds are unvalidated placeholders.** `NP_ACCEL_DROP_THRESHOLD_G = 15.0f` and `NP_ACCEL_MAINT_THRESHOLD = 3` were chosen before any hardware existed and have never been compared against a device that failed. Labelled as placeholders in this document, `firmware/shdr/include/np_accel_shdr.h` and `ci/shdr/shdr_fleet_schema.sql`. Closed only by the §H.4 review gate | §H.4 review gate; production threshold values |
 | OI-EMMC2-10 | **The rolling maintenance window's unit changed from days to session gaps.** Rev 1 specified "3 drops in any rolling 7-day window"; that is not implementable, because the headset has no clock that survives a disconnect (§H.3.1). `firmware/shdr/` counts `NP_ACCEL_MAINT_WINDOW_GAPS = 7` gaps instead, which approximates 7 days only for a once-daily user and is about half a day for a clinic. **This changes what `maintenance_alert` means.** §H.4 must resolve the unit along with the values | §H.4 review gate |
 | OI-EMMC2-11 | **§G.3's prohibition is already defeated by aggregation, independently of §H.** `shdr_accel_records` is append-per-gap with a non-unique `warranty_token`, so `count(*) FILTER (WHERE drop_detected)` per token IS the prohibited "drop count as an integer", and the `gap_index` values where it is true ARE the prohibited inter-drop timing. A column-level control cannot express a row-set-level hazard. **Principal decision required**: the obvious remedy (collapse to one upserted row per device, as `consumable_counts` does) would destroy the per-gap sequencing §H is built on, so the two must be decided together. See §H.7 | SHDR fleet DB schema freeze; decide with §H.4 |
-| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) | **BLOCKING — before any enrolment is offered** |
+| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) **Rev 31 (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one opt-in covers everything, so this is the one enrolment, withdrawal and close copy for all extended SHDR content, and it replaces a separate `NP-MOD-ID-001` Appendix A.3 screen.** Besides the above, it must name in plain words, for a warranty owner who is likely not technical: how long each emitter channel was driven and in how many sessions (which can show which areas of the head the helmet treats, and how much, `NP-MOD-ID-001` §A.3); time in temperature bands; how often the heat limiter engaged; and `NP-MOD-ID-001` §7.2's per-socket fields; and that all of it stops together when the window ends. The copy is not written | **BLOCKING — before any enrolment is offered** |
 | OI-EMMC2-13 | **RECOMMENDED, NOT ADOPTED — a general derivation-parameter provenance rule.** The §G bootstrapping defect is one instance of a class: roughly thirty derived boolean flags fleet-wide, each computed from a threshold frozen before any fleet existed, none recording its parameter's provenance or what would falsify it. CLAUDE.md §5.2's Phase 2 "fleet-trained LSTM on SHDR sensor trajectories" (the text itself is in `docs/reference/data-architecture-detail.md` §5.2) needs trajectories those flags do not carry. A standing rule — every derived SHDR field records provenance, falsifier, and the sanctioned evidence channel, or is marked explicitly unvalidatable and non-retunable — would address the class. Deliberately not adopted here: materially wider than the decision authorising §H | Principal decision |
 | OI-EMMC2-14 | **§G provenance discrepancy.** The Rev 1 front matter cited "NP-PRIV-001 Rev 2 finding MEDIUM-06" while §G.1 cited "Rev 2 HIGH-01 (originally Rev 1 HIGH-01)". Rev 2 aligns on HIGH-01, which is the finding the §H decision was taken against; whether MEDIUM-06 is a separate finding also touching §G is not established | Documentation consistency; not tooling-blocking |

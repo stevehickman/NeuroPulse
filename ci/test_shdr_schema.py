@@ -350,9 +350,11 @@ CHAR_STRUCTURAL_COLUMNS: frozenset[str] = frozenset({
 #   2. CONDITIONAL on the window's markers and on the firmware's build gate
 #      being open, read by parsing the header.  The firmware has one
 #      characterisation build gate, the §H programme's (NP_ACCEL_CHAR_*), and
-#      OI-NVRAM-26 reads it as the window these fields share.  Whether they do
-#      is docs/human-input/oi-nvram-30-map3-char-window.md Q1; if the answer
-#      is a window of their own, CHAN-01 reads that window's constants instead.
+#      it is the window these fields share: the principal ruled one
+#      characterisation opt-in and one window for all the extended content
+#      (2026-12-01, NP-FW-NVRAM-001 D-43; answering
+#      docs/human-input/oi-nvram-30-map3-char-window.md Q1).  Reading
+#      NP_ACCEL_CHAR_* here is the intended reading, not an interim one.
 #   3. SELF-REVOKING.  channel_totals_exempt_columns() is empty whenever CHAN-01
 #      found anything, so a weak marker or a closed window turns the column back
 #      into a DOSE-01 violation in the same run.

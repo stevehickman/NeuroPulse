@@ -47,7 +47,11 @@ class IosBackgroundBackupScheduler : BackgroundBackupScheduler {
  */
 object IosApp {
     private val scope: CoroutineScope = createAppScope()
-    val services: AppServices by lazy { AppServices(IosPlatformServices(), scope) }
+    val services: AppServices by lazy {
+        // Before any store is opened or key read: a reinstall's leftover Keychain items are deleted first (`SWR-MG-17` (d), `OI-PRIV-78` Q2).
+        purgeLeftoverKeychainItems()
+        AppServices(IosPlatformServices(), scope)
+    }
 
     internal fun launch(block: suspend () -> Unit) = scope.launch { block() }
 }

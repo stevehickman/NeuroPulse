@@ -38,3 +38,19 @@ allprojects {
         }
     }
 }
+
+// The user documents (docs/external-facing and the controlled documents it lists), staged once for every package that ships them:
+// the APK's assets, the desktop installers' resources, the browser bundle and (by its own script phase) the iOS app.
+// scripts/stage-user-docs.ts decides what is included; a draft controlled document is withheld.
+val userDocsRepoRoot: java.io.File = rootProject.projectDir.parentFile.parentFile
+val userDocsStageDir: Provider<Directory> = layout.buildDirectory.dir("generated/user-docs")
+val stageUserDocs by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Stages the user documents (docs/external-facing and the controlled user documents) into build/generated/user-docs/user-docs."
+    inputs.dir(java.io.File(userDocsRepoRoot, "docs/external-facing")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(java.io.File(userDocsRepoRoot, "docs")) { include("np_*.md") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(java.io.File(userDocsRepoRoot, "scripts/stage-user-docs.ts")).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(userDocsStageDir)
+    workingDir = userDocsRepoRoot
+    commandLine("bun", "scripts/stage-user-docs.ts", "--out", userDocsStageDir.get().asFile.absolutePath)
+}

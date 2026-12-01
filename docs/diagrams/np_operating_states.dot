@@ -83,7 +83,7 @@ digraph np_operating_states {
     /* ── With no device connected: the hub acts, a party presses run, reconnects or pulls the cable ── */
     n_run   -> n_end   [label="duration reached;\nsafety fault", color="#888888", fontcolor="#666666"];
     n_pause -> n_end   [label="pause limit", color="#888888", fontcolor="#666666"];
-    n_idle  -> n_run   [label="press run: the last loaded\nprotocol (ruled 2026-11-23;\nnot built, OI-FWHUB-41)", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_idle  -> n_run   [label="press run: the last loaded\nprotocol (ruled 2026-11-23;\nnot built, OI-FWHUB-42)", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
     n_idle  -> n_run   [label="press run", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
     n_end   -> n_run   [label="press run again", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
     n_end   -> n_run   [label="press run again", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
