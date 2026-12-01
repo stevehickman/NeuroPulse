@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-THERM-COOL-001
-**Revision:** 16
-**Date:** 2026-09-23
+**Revision:** 17
+**Date:** 2026-12-01
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -1514,3 +1514,11 @@ raises one term of), §12 (the prohibition D-3 invokes), §5.5 (the CEM43 exposu
 relies on) ·
 `NP-FW-POE-001` §6.1 (the hysteresis §7.5 specifies, whose anchor §7.4 makes per-protocol) ·
 `firmware/safety_mcu/src/np_thermal_interlock.c` (the 62/55 °C junction re-arm precedent)
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 17 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

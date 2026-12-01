@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-API-001
-**Revision:** 1
-**Date:** 2026-06-07
+**Revision:** 2
+**Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** 2026-06-07
 **Author:** SmartyPants / PAI
@@ -420,3 +420,4 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | Rev | Date | Author | Description |
 |-----|------|--------|-------------|
 | 1 | 2026-06-07 | SmartyPants / PAI | Initial issue — G1 gate deliverable; NP-PRIV-REM-001 STEP-15 |
+| 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change. Also, carried from #1179, whose fragment could not apply after #1178: §5.3.1 `REQ-SW03-19` (h) and §6.3.7 `SWR-MG-30` (g): on a host whose removal runs none of the app's code (iOS and Android), the Settings analytics section, while analytics is on, says to turn it off while online before removing the app, or the vendor keeps the events until its retention period ends; the cloud accounts screen, while an account is kept, says to sign out first, or the access may remain at the provider (the principal, 2026-12-01, `OI-PRIV-78` Q3). Computers and the browser show neither. Two strings, English in all eleven locales and marked for legal review.** |

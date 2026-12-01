@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-REG-CVNS-001
-**Revision:** 4
-**Date:** 2026-11-11
+**Revision:** 5
+**Date:** 2026-12-01
 **Status:** BASELINED
 **Effective Date:** 2026-05-11
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -311,3 +311,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 4 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2: a marked note that the session-duration row (60-120 s against gammaCore's 120 s) no longer describes a hardware bound after the principal's decision of 2026-11-11, and that the equivalence argument needs regulatory review. The table and the argument are not rewritten.** |
+| 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

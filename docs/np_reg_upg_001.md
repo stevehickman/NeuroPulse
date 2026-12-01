@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-REG-UPG-001
-**Revision:** 11
-**Date:** 2026-11-23
+**Revision:** 12
+**Date:** 2026-12-01
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -786,3 +786,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 9 | 2026-11-13 | NeurOne Software Engineering | **§7.9, §7.5 (REQ-UPG-04) and §9 (OI-UPG-08): the byte-level stages of the factory step that need no manufacturer exist as `tier_record.rs` in `common/npps-core` (record builder, firmware-equivalent verifier, refusals of steps 2, 3, 5 and 6, tests pinned to the firmware's signer). No key, signer, fixture or lock exists; what waits and the principal's seven decisions are in a human-input request. No decision changed.** |
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **§7: the tier report is at window bytes 24 to 30 of a 66-byte reply window (was a 42-byte reply); the offsets are unchanged.** |
 | 11 | 2026-11-23 | NeurOne Firmware Engineering | **§7.10 (new): the factory step that programs the eMMC RPMB key for the rollback floor (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960), run in the §7.9 pass before the locks; REQ-RPMBK-01 to -06. Built: np_rpmb_key.h with a failing device source, and the host model rpmb_provision.rs. Not decided: the key source, field re-provisioning, C or Rust (brief). §9 cross-references OI-PRIV-32 and OI-SEC-02. No decision changed.** |
+| 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

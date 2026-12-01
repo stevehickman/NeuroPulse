@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-005  
-**Revision:** 6
-**Date:** 2026-11-29  
+**Revision:** 7
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -210,3 +210,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-22 | NeurOne Software Engineering | **F3 and F8 marked closed with what remains (`OI-PRIV-76`; the undefined serial format); `OI-PRIV-53` and `-58` closed in §8.** |
 | 5 | 2026-11-25 | NeurOne Software Engineering | **F7 marked closed on the size bound and P10; the age bound is carried by `OI-PRIV-46`; `OI-PRIV-57` closed in §8.** |
 | 6 | 2026-11-29 | NeurOne Software Engineering | **F4: status added. The parts that need no decision are fixed in the warranty schema and gated by ci/test_warranty_schema.py (REQ-WARR-01 to -04); the retention periods, erasure and transfer remain the principal's (docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).** |
+| 7 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |

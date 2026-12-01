@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-PWR-BUDGET-001
-**Revision:** 4
-**Date:** 2026-08-21
+**Revision:** 5
+**Date:** 2026-12-01
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a derived engineering estimate with its assumption chain stated inline, not a measured or locked figure. See §7 (Decisions) and §8 (Open Items). **Does not modify CLAUDE.md §4.5** — that requires a principal decision (§7).
 **Effective Date:** —
 **Author:** NeurOne Hardware Engineering
@@ -494,3 +494,11 @@ Recorded so they can be challenged individually. None is locked; all are proposa
 ## 9. Cross-references
 
 CLAUDE.md §3 (modality stack), §4.5 (power — under interrogation here) · NP-HW-HEXTILE-001 §9 (power-derived concurrency ceiling this document reverses), §4.2/§4.3 (emitter allocation and irradiance — the inputs to §3.5), §6.4 (BOM; `OI-HEXTILE-06`, to which §3.5 and §3.6 are routed), §8.1 (VLED rail, the 25.0 W/tile figure), §8.3 (3.3 V logic budget) · NP-OPT-PSF-001 §3.3 (26.2 mm cortical resolution floor — why §3.7 says density buys irradiance, not precision) · `docs/pbm_neuro_protocols.md` (MASTER SUMMARY + dosimetry lesson 1 — the efficacy floor of §3.4) · `docs/reference/competitive-position.md` (the comparative form of §3.6/§3.7) · NP-TOOL-HUB-001 §2 (hub PCB at the occipital arch), §3 F-02 / HUB-MDR-04 (two hub port openings with tethered covers — the mechanical precedent for §4.4), FAI-HTOOL-02 (tether reach, BLOCKING) · NP-DT-001 DI-REG-01 (IEC 60601-1) and VE-11 (accredited-lab standards testing, Open) · CLAUDE.md §2.2 (charger policy — the `OI-PWR-11` discrepancy), §4.3 (Layer 5 port filters), §1 (wired-first USB-C and Autonomous, the principles §4.4 preserves) · NP-THERM-CFD-R1-001 (single-tile thermal model, BN-boss export study) · NP-THERM-CFD-001 §4 (heat-source model, η_wp, T2-peak = 1170-zone derivation) · NP-HEX-ZM-001 §6 (aggregate thermal concern, raised but not resolved) · NP-ENV-OPRANGE-001 (ambient/duty firmware gate) · `docs/neuromod_neuro_protocols.md` (TMS clinical protocol parameters used in §4.1) · NP-DT-001 DI-PERF-12/13 (TMS and 1170nm design inputs, both still Open/Partial)
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-APP-ROADMAP-001  
-**Revision:** 11
-**Date:** 2026-11-21  
+**Revision:** 12
+**Date:** 2026-12-01  
 **Status:** BASELINED  
 **Effective Date:** 2026-07-13  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -324,3 +324,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 11 | 2026-11-21 | NeurOne Software Engineering | **§ GATT characteristics: CONSUMABLE_STATUS is 16 bytes, 4 x uint32 LE, widened from 4 x uint16 so no count is held at 65535 (`OI-UINT16-01`).** |
+| 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

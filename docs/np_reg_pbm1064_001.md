@@ -3,8 +3,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-REG-PBM1064-001  
-**Revision:** 2
-**Date:** 2026-09-28  
+**Revision:** 3
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** 2026-05-13  
 **Author:** NeurOne Regulatory Affairs  
@@ -331,3 +331,4 @@ Update docs/status/pending-decisions.md §13.4 and the risk register document (`
 |---|---|---|---|
 | 1 | 2026-05-13 | NeurOne Regulatory Affairs | First issue: scope items 1–4, Q1–Q12 |
 | 2 | 2026-09-28 | NeurOne Regulatory Affairs | Adds scope item 5 (§6A, Q14–Q18): what external irradiance and temperature boundary the PBM ceilings must sit under, from `NP-BIB-PBMIRR-001` Rev 1. Adds a correction banner to §3.2: the *"already obtained"* 660/808nm IEC 62471 assessment does not exist. Q13 (Mode F) stays reserved and unwritten. §8 and §10 extended. No existing question reworded |
+| 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |

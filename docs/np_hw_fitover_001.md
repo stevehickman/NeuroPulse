@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-HW-FITOVER-001
-**Revision:** 2
-**Date:** 2026-09-26
+**Revision:** 3
+**Date:** 2026-12-01
 **Status:** DRAFT — **DEFERRED CONCEPT. Not on the development plan, not funded, not scheduled.** Specifies an assembly the programme has deliberately chosen not to build. No tooling, firmware, BOM or schedule commitment follows from this document.
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -307,3 +307,11 @@ One item **open elsewhere** at Rev 1 was cross-referenced rather than duplicated
 says why it would become load-bearing here, which strengthened an existing case rather than making a
 new one. **Rev 2:** it closed on 2026-09-26 (`NP-FW-BENCH-001` Rev 3). Its successor,
 `OI-BENCH-12` (where the Hall element and its magnet are), is the item this document now depends on.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |

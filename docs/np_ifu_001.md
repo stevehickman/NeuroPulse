@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-IFU-001
-**Revision:** 11
-**Date:** 2026-11-23
+**Revision:** 12
+**Date:** 2026-12-01
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -252,3 +252,4 @@ put the instruction in front of users.
 | 9 | 2026-11-01 | NeurOne Systems Engineering | **Three outside sources read in full** (supplied by the repository owner): the Jokinen et al. 2012 paper on plasma hydrophilization and recovery, the Electrolube EWI datasheet and the whole Talk Photography thread. **Gold-contact evidence for `IFU-29` corrected:** the datasheet's figures (gold 32 mV then 2 mV) are a vendor claim with no stated method, and the thread is one thread of 7 posts, split between abrasion and isopropanol, citing no test; the earlier "nickel then corrodes" and "forum threads" wording is removed. **`OI-IFU-10` strengthened:** a primary source shows bare PDMS recovers its native contact angle in about 50 days, with the limits on reading that across to the NeurOne window stated. The RSC supplement, the PubMed Central review, the Mount Holyoke abstract and the ISO 17664-1 listing are still unread. No statement is issued. |
 | 10 | 2026-11-03 | NeurOne Systems Engineering | **`IFU-02` corrected: the recording limit is about 34 hours, not 49.** The 49 hours counted EEG alone; each tracked socket adds one 40-byte UHDR record per second and `NP-FW-HUB-001` Rev 31 removed the 32-socket bound, so with EEG the per-session file cap is reached in 49.7 h with no socket tracked, 39.2 h with all 80 of the version 1 lattice and 34.8 h with all 128 addresses. The statement stays held behind its release gate; no statement is issued. |
 | 11 | 2026-11-23 | NeurOne Software Engineering | **`IFU-10` open point (1) met: stealth mode exists in the Compose app, set from the wearer's profile, and the owner may forbid it on their helmet (`NP-SW-001` `SWR-IND-01`, `SWR-IND-02`); the IFU sentence does not yet say so, and the row stays held.** |
+| 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

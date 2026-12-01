@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-HFE-001
-**Revision:** 1
-**Date:** 2026-07-27
+**Revision:** 2
+**Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-07-27
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -192,3 +192,11 @@ A Human Factors Engineering Report is authored on completion of summative testin
 ## 11. Change Control
 
 Any change to zone-module eject mechanism, shade system, status LED behavior, or onboarding consent flow after this plan is issued triggers re-evaluation of the affected critical task under NP-QMS-DC-001's design change process, and — if the change is significant — a re-run of the corresponding formative test before summative testing proceeds.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
