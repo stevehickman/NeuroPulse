@@ -865,6 +865,7 @@
   "PRESENCE_UNLOCK_BODY": "Confirm it is you to open it. Your fingerprint, face or device passcode will do.",
   "PRESENCE_UNLOCK_BUTTON": "Unlock",
   "PRESENCE_UNLOCK_FAILED": "It could not be unlocked. Try again.",
+  "PRESENCE_UNLOCK_HELD_NOTICE": "Anything recorded while your health data is locked, such as a session that ends, is kept only until you unlock it. If the app closes before then, it is lost.",
   "PRESENCE_UNLOCK_REASON": "Unlock your NeurOne health data",
   "PRESENCE_UNLOCK_TITLE": "Your health data is locked",
   "PROFILE_PICKER_HINT": "Select your own profile before a session. If a safety check stops cervical stimulation, the device keeps it stopped for the selected person only, so everyone else can still use it.",
