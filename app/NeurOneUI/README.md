@@ -48,12 +48,12 @@ xcodegen generate --spec app/NeurOneUI/iosApp/project.yml   # iOS (Xcode)
 `BUILDING.md` says how to obtain an installable build per platform (the CI artifact name or one Gradle or Xcode command, the
 unsigned-installer steps for Gatekeeper and SmartScreen, how to serve the browser build for Web Bluetooth, and what is blocked on an
 Apple account). The device-run runbooks (`OI-UI-KMP-06`) are in `docs/human-input/`:
-[shared steps](../../docs/human-input/oi-ui-kmp-06-device-run-common.md) ·
-[Android](../../docs/human-input/oi-ui-kmp-06-device-run-android.md) ·
-[iOS](../../docs/human-input/oi-ui-kmp-06-device-run-ios.md) ·
-[macOS](../../docs/human-input/oi-ui-kmp-06-device-run-macos.md) ·
-[Windows](../../docs/human-input/oi-ui-kmp-06-device-run-windows.md) ·
-[browser](../../docs/human-input/oi-ui-kmp-06-device-run-web.md). None has been run on a device yet.
+[shared steps](../../docs/user-doc/oi-ui-kmp-06-device-run-common.md) ·
+[Android](../../docs/user-doc/oi-ui-kmp-06-device-run-android.md) ·
+[iOS](../../docs/user-doc/oi-ui-kmp-06-device-run-ios.md) ·
+[macOS](../../docs/user-doc/oi-ui-kmp-06-device-run-macos.md) ·
+[Windows](../../docs/user-doc/oi-ui-kmp-06-device-run-windows.md) ·
+[browser](../../docs/user-doc/oi-ui-kmp-06-device-run-web.md). None has been run on a device yet.
 
 ## What is shared today, and what is not
 

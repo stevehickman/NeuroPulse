@@ -2,7 +2,7 @@
 
 How to get an installable build of the shared app (Compose Multiplatform: `:shared`, `:desktop`, `:web`, `iosApp`, and
 Android in `app/android`) without a store account. It is the "obtain the build" half of the device-run runbooks
-(`docs/human-input/oi-ui-kmp-06-device-run-common.md` and one file per platform, listed at the end).
+(`docs/user-doc/oi-ui-kmp-06-device-run-common.md` and one file per platform, listed at the end).
 
 **Every build here is a test build.** None is signed with a NeurOne identity, none is notarised, and none may be handed
 to a person who is not testing. No signing key, certificate, provisioning profile or store credential is in this
@@ -199,11 +199,11 @@ Mac command by the person with the Team ID.
 
 ## Runbooks
 
-Common steps and the findings table: `docs/human-input/oi-ui-kmp-06-device-run-common.md`. Per platform:
-[Android](../../docs/human-input/oi-ui-kmp-06-device-run-android.md) ·
-[iOS](../../docs/human-input/oi-ui-kmp-06-device-run-ios.md) ·
-[macOS](../../docs/human-input/oi-ui-kmp-06-device-run-macos.md) ·
-[Windows](../../docs/human-input/oi-ui-kmp-06-device-run-windows.md) ·
-[Browser](../../docs/human-input/oi-ui-kmp-06-device-run-web.md).
+Common steps and the findings table: `docs/user-doc/oi-ui-kmp-06-device-run-common.md`. Per platform:
+[Android](../../docs/user-doc/oi-ui-kmp-06-device-run-android.md) ·
+[iOS](../../docs/user-doc/oi-ui-kmp-06-device-run-ios.md) ·
+[macOS](../../docs/user-doc/oi-ui-kmp-06-device-run-macos.md) ·
+[Windows](../../docs/user-doc/oi-ui-kmp-06-device-run-windows.md) ·
+[Browser](../../docs/user-doc/oi-ui-kmp-06-device-run-web.md).
 The presence-gate boxes for the two phones keep their own runbooks
 (`docs/human-input/oi-pres-06-android-device-run.md`, `oi-pres-07-ios-device-run.md`).

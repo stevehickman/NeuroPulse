@@ -14,8 +14,8 @@ until its own item says otherwise, `docs/np_app_presence_001.md` §7).
 people (an iPhone, a Windows PC, a Mac, an Android phone, any Chromium browser), each needs a different install and a different
 Bluetooth stack, and a tester should open one file and not skip around. What is the same on every platform is here once, so a
 behaviour difference between platforms shows up as a different result for the same box, which is what the shared-UI rule
-(`app/NeurOneUI/README.md`) says a difference must be. The two phone presence-gate runbooks (`oi-pres-06-android-device-run.md`,
-`oi-pres-07-ios-device-run.md`) stay as they are and are referenced, not copied.
+(`app/NeurOneUI/README.md`) says a difference must be. The two phone presence-gate runbooks (`../human-input/oi-pres-06-android-device-run.md`,
+`../human-input/oi-pres-07-ios-device-run.md`) stay as they are and are referenced, not copied.
 
 | Platform | File | Hub link under test |
 |----------|------|---------------------|
@@ -87,7 +87,7 @@ launch can overwrite sealed state). **Expect the migration box to fail until it 
 
 - [ ] **Default build.** With the flag at `false` (as shipped), **Settings has no "Lock my health data" control**, and the app never
       asks for a credential at launch. This is what is shipped; record it.
-- [ ] **Phones:** run the boxes of `oi-pres-06-android-device-run.md` (Android) or `oi-pres-07-ios-device-run.md` (iOS) with a test
+- [ ] **Phones:** run the boxes of `../human-input/oi-pres-06-android-device-run.md` (Android) or `../human-input/oi-pres-07-ios-device-run.md` (iOS) with a test
       build whose flag is `true`; record their results there, not here, and say here that you did.
 - [ ] **macOS, Windows, Linux:** a test build with the flag in `DesktopPlatformServices.kt` set to `true` (never committed). The gate
       is a **passphrase** (`REQ-PRES-06`): Settings → **Lock my health data** → **Turn on** with no backup shows **Make a backup first**

@@ -207,7 +207,7 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
       # The simulator app, so a person with a Mac and Xcode but no Apple account can run it without building
-      # (app/NeurOneUI/BUILDING.md, docs/human-input/oi-ui-kmp-06-device-run-ios.md). Unsigned, arm64 simulator only: it will not
+      # (app/NeurOneUI/BUILDING.md, docs/user-doc/oi-ui-kmp-06-device-run-ios.md). Unsigned, arm64 simulator only: it will not
       # install on a phone. A device build needs the App ID and a profile, which a human supplies and this repository holds none of.
       - name: Zip the simulator app
         run: |

@@ -217,7 +217,7 @@ jobs:
             echo "ok: $abi"
           done
 
-      # The installable build for a device run (app/NeurOneUI/BUILDING.md, docs/human-input/oi-ui-kmp-06-device-run-android.md).
+      # The installable build for a device run (app/NeurOneUI/BUILDING.md, docs/user-doc/oi-ui-kmp-06-device-run-android.md).
       # Debug-signed by the SDK's debug key only: no signing identity is used or stored here. A release bundle is not built:
       # :app:bundleRelease refuses the placeholder fleet pins (checkReleaseFleetPins, REQ-SHDR-04) and must keep refusing.
       - name: Upload the debug APK
@@ -227,7 +227,7 @@ jobs:
           path: app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      # The browser build as a static bundle (OI-UI-KMP-06, docs/human-input/oi-ui-kmp-06-device-run-web.md). First run pending:
+      # The browser build as a static bundle (OI-UI-KMP-06, docs/user-doc/oi-ui-kmp-06-device-run-web.md). First run pending:
       # the step is soft-failing so that a problem in the webpack production build cannot fail this required job. The warning step
       # below says so on the run, and this is made strict once a green run is seen.
       - name: Build the browser distribution

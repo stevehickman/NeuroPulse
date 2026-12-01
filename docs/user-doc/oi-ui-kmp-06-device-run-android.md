@@ -8,7 +8,7 @@ file, and its boxes C1 to C9 are run here too. This file is what is different on
 
 **What exists.** The Android host (`app/android/app`) is the one platform with a hub link written and used before this run
 (`AndroidBleCentral`); it has still never been run against a real hub in a test that reached this repository. The presence gate on Android has
-its own runbook, `oi-pres-06-android-device-run.md` (API 29, 30 and 36); this file does not repeat it.
+its own runbook, `../human-input/oi-pres-06-android-device-run.md` (API 29, 30 and 36); this file does not repeat it.
 
 ## A1. Get the build and install it
 
