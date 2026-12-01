@@ -83,7 +83,7 @@ class IosKeychainItem(private val service: String, private val account: String) 
         return when (status) {
             errSecSuccess -> KeychainDelete.DELETED
             errSecItemNotFound -> KeychainDelete.NOT_FOUND
-            else -> KeychainDelete.FAILED.also { NSLog("%@", "NeurOne: a leftover Keychain item ($service) was not deleted (status $status)") }
+            else -> KeychainDelete.FAILED.also { log("NeurOne: a leftover Keychain item ($service) was not deleted (status $status)") }
         }
     }
 }
@@ -97,12 +97,18 @@ fun iosKeychainItems(): List<LeftoverKeychainItem> = listOf(
     IosKeychainItem(IosGatedSecretKeyStore.SERVICE, IosGatedSecretKeyStore.ACCOUNT),
 )
 
+/**
+ * One line to the system log. No variadic argument: Kotlin/Native passes a Kotlin `String` to a C variadic function as a C string, so
+ * `NSLog("%@", text)` reads it as an object and crashes. The text is the format, with any `%` escaped.
+ */
+private fun log(text: String) = NSLog(text.replace("%", "%%"))
+
 /** The launch check of `SWR-MG-17` (d) on this phone. [IosApp] runs it before it builds the services. */
 fun purgeLeftoverKeychainItems(): ReinstallCheck =
     checkReinstall(IosInstallContainer(), iosKeychainItems()).also { result ->
         when (result) {
-            is ReinstallCheck.Purged -> NSLog("%@", "NeurOne: first launch after a reinstall; deleted the leftover Keychain items ${result.deleted.joinToString()}")
-            is ReinstallCheck.Incomplete -> NSLog("%@", "NeurOne: first launch after a reinstall; could not delete ${result.failed.joinToString()}, tried again at the next launch")
+            is ReinstallCheck.Purged -> log("NeurOne: first launch after a reinstall; deleted the leftover Keychain items ${result.deleted.joinToString()}")
+            is ReinstallCheck.Incomplete -> log("NeurOne: first launch after a reinstall; could not delete ${result.failed.joinToString()}, tried again at the next launch")
             else -> Unit
         }
     }
