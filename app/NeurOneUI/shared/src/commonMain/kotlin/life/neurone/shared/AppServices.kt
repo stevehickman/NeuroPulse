@@ -19,6 +19,8 @@ import life.neurone.core.analytics.FleetUploader
 import life.neurone.core.analytics.SealedDeviceTokenStore
 import life.neurone.core.analytics.AnalyticsBackend
 import life.neurone.core.analytics.AnalyticsErasureQueue
+import life.neurone.core.analytics.CharacterisationEnrolmentGate
+import life.neurone.core.analytics.CharacterisationWindowWiring
 import life.neurone.core.analytics.GeneralShdrConsentPrompts
 import life.neurone.core.analytics.PostHogAnalyticsBackend
 import life.neurone.core.analytics.ResearchAnalyticsGate
@@ -233,6 +235,12 @@ class AppServices(
      * user's consent (`CLAUDE.md` §6.0).
      */
     val generalShdrConsentPrompts = GeneralShdrConsentPrompts(warrantyOwnerStore, warrantyAnalyticsGate)
+
+    /**
+     * The warranty owner's enrolment of each helmet in the SHDR characterisation programme (`NP-FW-EMMC-002` §H, `REQ-SHDR-09`),
+     * kept in the owner's store. The helmet's report that its window has ended reaches it here ([composeCharacterisationWindow]).
+     */
+    val characterisationEnrolmentGate = CharacterisationEnrolmentGate(warrantyOwnerStore, warrantyAnalyticsGate)
 
     /**
      * The SHDR fleet uploader, gated only by the warranty owner's consent (`REQ-SHDR-01`), on a host that can pin the relay's
@@ -544,6 +552,20 @@ class AppServices(
             }
         }
         composeFleetUpload()
+        composeCharacterisationWindow()
+    }
+
+    /**
+     * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-99`) ends that helmet's enrolment
+     * once and so makes the warranty owner's prompt 1 due on the owner's page (`REQ-SHDR-12` (a); `OI-NVRAM-26`). The helmet is the
+     * one the link names as the report arrives, from the same source as the report.
+     */
+    private fun composeCharacterisationWindow() {
+        scope.launch {
+            gattManager.characterisationWindow.collect {
+                CharacterisationWindowWiring.apply(it, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+            }
+        }
     }
 
     /**
@@ -572,7 +594,7 @@ class AppServices(
  * Adapts the GATT manager's session flow into the core ConsumableCountsProviding contract.
  * `SessionState.consumableSessionCounts` (SHDR-class device counts, not user biology) is the source.
  * A StateFlow emits its current value on subscription, which satisfies the "current value
- * synchronously on subscription" contract iOS's CurrentValueSubject has.
+ * synchronously on subscription" contract the CurrentValueSubject of the retired SwiftUI app had.
  */
 private class GattConsumableCountsProvider(
     private val session: StateFlow<SessionState>,

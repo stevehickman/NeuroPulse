@@ -13,13 +13,20 @@ use std::collections::HashMap;
 
 pub const SIG_LEN: usize = 64;
 const MAGIC: u32 = 0x4E50_4850;
-const VERSION: u16 = 3;
-/// 68 bytes through the hardware version and its three reserved bytes, then the 39-byte rules stamp. A literal, because
-/// `scripts/check-hub-wire-format.ts` reads it; the assertion below keeps it equal to its parts.
-const HEADER_LEN: usize = 107;
+const VERSION: u16 = 4;
+/// 68 bytes through the hardware version and its three reserved bytes, then the 39-byte rules stamp, then the 16-byte
+/// one-time upload challenge (v4, `REQ-FWHUB-97`). A literal, because `scripts/check-hub-wire-format.ts` reads it; the
+/// assertions below keep it equal to its parts.
+const HEADER_LEN: usize = 123;
 /// Where the wavelength-rules stamp sits in the header (inside the signed region, `NP-FW-HUB-001` §4.2).
 pub const RULES_STAMP_OFFSET: usize = 68;
-const _: () = assert!(HEADER_LEN == RULES_STAMP_OFFSET + STAMP_LEN);
+/// Where the one-time upload challenge sits: the last 16 bytes of the header, inside the signed region (`NP-FW-HUB-001` §4.2,
+/// `REQ-FWHUB-97`, `OI-PRIV-31`).
+pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;
+/// The challenge's length: `common/npps/constants.json` `GattSizes.UPLOAD_CHALLENGE_LEN`.
+pub const UPLOAD_CHALLENGE_LEN: usize = crate::constants::gatt_sizes::UPLOAD_CHALLENGE_LEN as usize;
+const _: () = assert!(UPLOAD_CHALLENGE_OFFSET == RULES_STAMP_OFFSET + STAMP_LEN);
+const _: () = assert!(HEADER_LEN == UPLOAD_CHALLENGE_OFFSET + UPLOAD_CHALLENGE_LEN);
 const CMD_HDR_LEN: usize = 14;
 const CMD_MAX: usize = 64;
 const SOCKET_MASK_BYTES: usize = 16;
@@ -98,6 +105,11 @@ pub struct CompileOptions<'a> {
     /// The ids of the cautions the author has acknowledged (`zones::Block::ack_id`). A protocol in the caution zone
     /// compiles only when every one of its cautions is here; one in the danger zone never compiles.
     pub acknowledged_cautions: &'a [String],
+    /// The one-time upload challenge the app read from the hub's `UPLOAD_CHALLENGE` characteristic on this link, right
+    /// before this compile (`REQ-FWHUB-97`, `OI-PRIV-31`). Written into the header's last 16 bytes, inside the signed
+    /// region; the hub refuses a descriptor that does not carry the challenge it issued for this upload. `None` writes
+    /// zeros, as an absent serial does: such a descriptor is for a test or a golden file and no hub accepts it.
+    pub upload_challenge: Option<[u8; UPLOAD_CHALLENGE_LEN]>,
 }
 
 pub struct Compiled {
@@ -117,7 +129,7 @@ pub fn descriptor_rules_stamp(blob: &[u8]) -> R<Stamp> {
         return Err("a descriptor is at least its header and signature".into());
     }
     if blob[0..4] != MAGIC.to_le_bytes() || blob[4..6] != VERSION.to_le_bytes() {
-        return Err("not a version 3 session descriptor".into());
+        return Err("not a version 4 session descriptor".into());
     }
     Stamp::decode(&blob[RULES_STAMP_OFFSET..RULES_STAMP_OFFSET + STAMP_LEN])
 }
@@ -574,6 +586,10 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
     blob[64] = opts.hardware_version;
     // The wavelength-rules stamp, inside the signed region, and not in the protocol's content hash (`SWR-HV-01`).
     blob[RULES_STAMP_OFFSET..RULES_STAMP_OFFSET + STAMP_LEN].copy_from_slice(&rules_stamp.encode());
+    // The one-time upload challenge (REQ-FWHUB-97), inside the signed region. Zeros when none was given.
+    if let Some(challenge) = opts.upload_challenge {
+        blob[UPLOAD_CHALLENGE_OFFSET..UPLOAD_CHALLENGE_OFFSET + UPLOAD_CHALLENGE_LEN].copy_from_slice(&challenge);
+    }
 
     let mut off = HEADER_LEN;
     for ((c, t), (start, duration)) in cmds.iter().zip(&targets).zip(&times) {

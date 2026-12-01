@@ -589,7 +589,7 @@ protocol "Retinal" {
   });
 });
 
-// These nine field names once differed between the web and iOS parsers, so a
+// These nine field names once differed between the web parser and that of the retired SwiftUI app, so a
 // file written on one platform silently lost them on the other. One canonical
 // spelling now, matching NP-NPPS-REF-001 §12; the retired spellings are gone
 // rather than kept as aliases, and fall under the ordinary unknown-key rule.

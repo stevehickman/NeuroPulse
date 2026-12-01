@@ -35,7 +35,7 @@ import life.neurone.shared.resources.*
 import life.neurone.core.protocol.NPIndividualProfile
 import life.neurone.core.protocol.NPLimitsStore
 
-// Port of the iOS LimitsSettingsView "Individual" tab's profile list: add a profile, choose which
+// Port of the LimitsSettingsView (the retired SwiftUI app) "Individual" tab's profile list: add a profile, choose which
 // one is active, delete one. The active profile names the person using the device — the
 // composition root forwards it to the hub as the active user, so a cervical VNS cardiac cutoff is
 // held for that person only (NP-SW-FAULTMSG-001 §9.2). Deactivating names nobody: the device then

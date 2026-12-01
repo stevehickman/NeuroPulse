@@ -20,7 +20,7 @@ import life.neurone.core.protocol.ConsentLimits
  *
  * The library carries **keys, not text** (CLAUDE.md §17). `:core` is a pure-JVM module by design
  * (ISC-2..4) and cannot reference `R.string` at all, so English here would be English no platform
- * could translate; the `:app` UI resolves each key at the point of render, and iOS resolves the
+ * could translate; the `:app` UI resolves each key at the point of render, and the retired SwiftUI app resolved the
  * same keys through `String(localized:)`.
  */
 data class ClinicalUseCase(
@@ -38,9 +38,9 @@ data class ClinicalUseCase(
 )
 
 /**
- * Clinical consent engine — CLAUDE.md §6.1. Peer of iOS `Consent/ConsentEngine.swift`.
+ * Clinical consent engine — CLAUDE.md §6.1. Was the peer of `Consent/ConsentEngine.swift` in the retired SwiftUI app.
  *
- * The use-case library is ported as of `OI-CONSENT-04`. It deliberately was not before: iOS
+ * The use-case library is ported as of `OI-CONSENT-04`. It deliberately was not before: the retired SwiftUI app
  * discarded its picker's selection when it built the grant, so porting the library would have
  * ported a control that decides nothing, and the Android form showed the tier's derived element
  * lists instead. Now that the selection decides the grant's elements on both platforms, the

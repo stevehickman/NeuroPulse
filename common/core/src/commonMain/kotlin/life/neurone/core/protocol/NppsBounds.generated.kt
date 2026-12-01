@@ -304,7 +304,7 @@ object NPBounds {
             )
             val maxSessionDoseJCm2 = NPBound(
                 min = NPBoundEdge(0.0, "natural", "A limit cannot be below 0."),
-                max = NPBoundEdge(500.0, "unestablished", "Form figure carried by the Compose and iOS limits editors, no source on record."),
+                max = NPBoundEdge(500.0, "unestablished", "Form figure carried by the Compose limits editor (and the editor of the retired SwiftUI app), no source on record."),
                 step = 5.0,
             )
         }

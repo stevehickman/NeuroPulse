@@ -189,6 +189,12 @@ void np_uhdr_export_receipts_clear(void);
 /* How many receipts are held. */
 uint8_t np_uhdr_export_receipt_count(void);
 
+/* INTERNAL: np_uhdr_export_finish() records a complete export's receipt here, replacing an earlier receipt for the
+ * same profile.  NP_UHDR_ERR_STATE when the table is full (nothing recorded: fail closed); NP_UHDR_ERR_INVALID for
+ * NULL.  The table and these five functions are np_uhdr_export_receipts.c, which depends on nothing else in this
+ * module, so the link layer that clears it (np_gatt_on_disconnect) links that file alone. */
+np_uhdr_status_t np_uhdr_export_receipt_record(const np_uhdr_export_receipt_t *r);
+
 /* ── Import ──────────────────────────────────────────────────────────────── */
 
 typedef struct {

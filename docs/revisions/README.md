@@ -32,6 +32,9 @@ text: **…**
   `text:` of the fragment (a history row, a `## LOG` or `## CLAUDE.md` entry, an `## OPEN` hunk's lines) and anywhere in
   a bumped document, for example a callout `> **Rev {NP-FW-HUB-001 to} (2026-11-02) — …**`. X must have a section in
   the same fragment, or the fragment is refused.
+- `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in the same places: every `text:` of
+  the fragment and anywhere in a bumped document, so a callout can be written `> **Rev {NP-FW-HUB-001 to} ({date}) — …**`
+  and take the date its revision gets.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
 - A **new** document starts at its first revision by hand, with its DHF index row.
@@ -116,7 +119,9 @@ text: - [ ] **`OI-PRIV-42`** …
   merge, the second's hunk then fails in `assign-revisions` on `main`, which emails the owner, and it is fixed by hand.
 - A revision token in a hunk's `text:` lines (`Rev {NP-FW-EMMC-002 to}`) is resolved at merge, after the hunk's
   `was:` / `after:` / `before:` lines are matched, so the page gets the number and the hash still matches. Before
-  2026-11-26 OPEN text was applied as written, and one token reached the page literally (`OI-PRIV-27`).
+  2026-11-26 OPEN text was applied as written, and one token reached the page literally (`OI-PRIV-27`). `{date}` in a
+  hunk's `text:` lines becomes the date assigned, as in a LOG entry; before 2026-11-30 it was left as written and
+  reached the page literally (`OI-PRIV-43`).
 - A fragment may hold only `## OPEN` sections. The page is not a controlled document, so they bump nothing.
 
 When the PR merges, the `assign-revisions` workflow, on `main`, takes each fragment oldest first and sets each named

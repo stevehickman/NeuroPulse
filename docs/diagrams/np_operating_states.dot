@@ -7,8 +7,8 @@
  * WHAT IT SHOWS
  *   The four "operating modes" of CLAUDE.md §4.6 (Connected, Programming, Autonomous, Download) are not states. The hub has
  *   one state machine, the session runner (IDLE, LOADING, VERIFYING, RUNNING, PAUSED, STOPPING, COMPLETE, FAULT), and,
- *   separately, whether an app is linked. A link change never changes the session state. The four names are labels on
- *   parts of that picture, and they overlap: a session can be running with an app linked ("Connected") or without one
+ *   separately, whether a device (phone, tablet, computer) is connected over USB-C, Bluetooth or Wi-Fi. A link change never changes the session state. The four names are labels on
+ *   parts of that picture, and they overlap: a session can be running with a device connected ("Connected") or without one
  *   ("Autonomous"), and "Programming" is one event (an upload), which also starts the session.
  *
  * ENCODING
@@ -21,7 +21,7 @@
  */
 digraph np_operating_states {
     graph [compound=true, rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.5, ranksep=0.7,
-           label="NeurOne hub: operating states and transitions, by party\n(purple: warranty owner  ·  blue: user  ·  grey: hub or radio  ·  dashed: no path built)\nConnecting or losing the app never changes the session state. The quoted names are CLAUDE.md §4.6's operating modes: they label parts of this picture and overlap.",
+           label="NeurOne hub: operating states and transitions, by party\n(purple: warranty owner  ·  blue: user  ·  grey: hub or radio  ·  dashed: no path built)\nConnecting or disconnecting a device never changes the session state. The quoted names are CLAUDE.md §4.6's operating modes: they label parts of this picture and overlap.",
            labelloc=t, bgcolor="white", pad=0.3];
     node  [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Helvetica", fontsize=11, color="#555555"];
     edge  [fontname="Helvetica", fontsize=9, arrowsize=0.7];
@@ -32,7 +32,7 @@ digraph np_operating_states {
         label="Powered (USB-C PD)"; style="rounded"; color="#888888"; fontsize=12;
 
         subgraph cluster_nolink {
-            label="No app linked\n(\"Autonomous\" when a session runs here)"; style="rounded,filled"; fillcolor="#fff8e6"; color="#c9a227";
+            label="No device connected\n(\"Autonomous\" when a session runs here)"; style="rounded,filled"; fillcolor="#fff8e6"; color="#c9a227";
             n_idle    [label="Idle\nno session"];
             n_run     [label="Session running\n(RUNNING)"];
             n_pause   [label="Session paused\n(PAUSED)"];
@@ -40,7 +40,7 @@ digraph np_operating_states {
         }
 
         subgraph cluster_link {
-            label="App linked over BLE, encrypted\n(\"Connected\")"; style="rounded,filled"; fillcolor="#eaf3ff"; color="#3b78c2";
+            label="Connected to a device: USB-C, Bluetooth or Wi-Fi\n(\"Connected\"; only Bluetooth is built)"; style="rounded,filled"; fillcolor="#eaf3ff"; color="#3b78c2";
             l_idle    [label="Idle\nno session"];
             l_load    [label="Uploading and verifying\n(LOADING, VERIFYING)\n\"Programming\"", fillcolor="#ffffff"];
             l_run     [label="Session running\n(RUNNING; progress notified)"];
@@ -56,14 +56,14 @@ digraph np_operating_states {
     l_end -> off   [label="pull USB-C power\n(ends everything)", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_powered];
     l_end -> off   [label="pull USB-C power\n(SWR-SS-08)", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_powered];
 
-    /* ── Link: connecting or disconnecting an app never changes the session state ── */
-    n_run -> l_run [label="connect admin app\n(owner's pairing, not built)", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_nolink, lhead=cluster_link];
-    n_run -> l_run [label="connect user app", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_nolink, lhead=cluster_link];
-    l_pause -> n_pause [label="close or walk away\nfrom admin app", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_link, lhead=cluster_nolink];
-    l_pause -> n_pause [label="close or walk away\nfrom user app", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_link, lhead=cluster_nolink];
-    l_end -> n_end [label="link lost\n(radio)", color="#888888", fontcolor="#666666", style=solid, ltail=cluster_link, lhead=cluster_nolink];
+    /* ── Connection: connecting or disconnecting a device never changes the session state ── */
+    n_run -> l_run [label="connect a device\n(admin pairing, not built)", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_nolink, lhead=cluster_link];
+    n_run -> l_run [label="connect a device", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_nolink, lhead=cluster_link];
+    l_pause -> n_pause [label="disconnect, or\ngo out of range", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_link, lhead=cluster_nolink];
+    l_pause -> n_pause [label="disconnect, or\ngo out of range", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_link, lhead=cluster_nolink];
+    l_end -> n_end [label="link lost\n(radio or cable)", color="#888888", fontcolor="#666666", style=solid, ltail=cluster_link, lhead=cluster_nolink];
 
-    /* ── With an app linked ── */
+    /* ── With a device connected ── */
     l_idle  -> l_load  [label="upload protocol\n(also starts it)", color="#2a6fd6", fontcolor="#2a6fd6"];
     l_end   -> l_load  [label="upload next protocol", color="#2a6fd6", fontcolor="#2a6fd6"];
     l_load  -> l_idle  [label="refused at admission\n(signature, limits, zone…)", color="#888888", fontcolor="#666666"];
@@ -80,9 +80,12 @@ digraph np_operating_states {
     l_dl    -> l_end   [label="done", color="#888888", fontcolor="#666666", style=dashed];
     l_idle  -> n_idle  [label="factory reset (signed;\nspecified, not built)", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
 
-    /* ── With no app linked: only the hub acts, or a party restores the link or pulls the cable ── */
+    /* ── With no device connected: the hub acts, a party presses run, reconnects or pulls the cable ── */
     n_run   -> n_end   [label="duration reached;\nsafety fault", color="#888888", fontcolor="#666666"];
     n_pause -> n_end   [label="pause limit", color="#888888", fontcolor="#666666"];
-    n_idle  -> n_run   [label="start without a phone\n(claimed by §4.6; no stored\nprotocol, no trigger: no path)", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_idle  -> n_run   [label="press run: the last loaded\nprotocol (ruled 2026-11-23;\nnot built, OI-FWHUB-41)", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_idle  -> n_run   [label="press run", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
+    n_end   -> n_run   [label="press run again", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_end   -> n_run   [label="press run again", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
 
 }

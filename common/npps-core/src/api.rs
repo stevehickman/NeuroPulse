@@ -112,7 +112,9 @@ fn request_zones(req: &Value) -> Result<Option<HashMap<String, Vec<u32>>>, Strin
 ///   "autonomous":true|false (optional, default false: sets the Autonomous header flag),
 ///   "hardwareVersion":n, "zonesByVersion":{name:{"1":[…],…}} (optional, together: the target helmet's hardware version, and
 ///   the zone lists per version, used instead of "zones"; a named zone with no list for that version is refused, SWR-HV-05).
-///   "hardwareVersion" is also the version the descriptor is stamped with (SWR-HV-08, 1 to 15, 1 when absent)}`.
+///   "hardwareVersion" is also the version the descriptor is stamped with (SWR-HV-08, 1 to 15, 1 when absent),
+///   "uploadChallengeHex":"…32 hex…"|null (the one-time upload challenge read from the hub on this link right before the
+///   compile, REQ-FWHUB-97; absent or null writes zeros, which no hub accepts; any other length is refused)}`.
 /// Returns the descriptor with a zeroed 64-byte signature slot, which the caller signs.
 /// The error is the compiler's refusal message.
 pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
@@ -121,6 +123,16 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
     let clinician = if req["clinicianSockets"].is_null() { None } else { Some(sockets(&req["clinicianSockets"])?) };
     let serial = match req["deviceSerialHex"].as_str() {
         Some(h) => Some(hex_decode(h)?),
+        None => None,
+    };
+    // REQ-FWHUB-97: exactly 16 bytes or none. A challenge of another length is refused, never cut or padded, because the hub
+    // compares all 16 bytes and a challenge made to fit is not the one it issued.
+    let upload_challenge: Option<[u8; crate::compiler::UPLOAD_CHALLENGE_LEN]> = match req["uploadChallengeHex"].as_str() {
+        Some(h) => Some(
+            hex_decode(h)?
+                .try_into()
+                .map_err(|_| "uploadChallengeHex must be 16 bytes: the challenge the hub issued, whole".to_string())?,
+        ),
         None => None,
     };
     let uuid_bytes = hex_decode(req["sessionUuidHex"].as_str().ok_or("sessionUuidHex is required")?)?;
@@ -147,6 +159,7 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
         session_uuid,
         hardware_version,
         acknowledged_cautions: &acknowledged,
+        upload_challenge,
     };
     // A composite: `{"composite":…, "members":{<protocol name>:<definition>}}` instead of `def` (`OI-NPPS-COMP-01`).
     if req["composite"].is_object() {

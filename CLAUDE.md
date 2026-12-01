@@ -1,6 +1,6 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 90 (current)  
+**Revision:** 91 (current)  
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
@@ -245,17 +245,17 @@ across that range is `docs/np_hw_eegnet_001.md`, not this section.
 ### 4.5 Power → `docs/reference/hardware-detail.md`
 
 USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** — the two figures §2.2's
-charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; NTC aging
-estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
+charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
+specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
-- **Connected:** an app holds an encrypted link; the app sees session progress (real-time streaming <1ms is the target, not built)
+- **Connected:** the helmet is connected to a device (phone, tablet or computer), over USB-C, Bluetooth or Wi-Fi alike; the device sees session progress (real-time streaming <1ms is the target, not built). Only the Bluetooth link is built
 - **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
-- **Autonomous:** a session runs with no phone or app linked, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation; starting one without a phone has no path yet
+- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-41`): no run control, and no protocol is kept after a session
 - **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
 
 **These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether an
-app is linked; the names overlap (a running session is Connected or Autonomous). States, transitions by party, and what is
+device is connected; the names overlap (a running session can be Connected or Autonomous). States, transitions by party, and what is
 built: `docs/np_fw_hub_001.md` §5.1a.
 
 ### 4.7 Status indicators → `docs/reference/hardware-detail.md`

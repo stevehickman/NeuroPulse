@@ -136,6 +136,28 @@ typedef enum {
      * (-7): the protocol is not known to be for another helmet; this helmet does not know which helmet it is.  Nothing the
      * person sends changes it.  Reason 44 in the upload-check frame. */
     NP_HUB_ERR_SERIAL_UNKNOWN       = -44,
+    /* REQ-FWHUB-97 (d); OI-PRIV-31 (NP-PRIV-ANALYSIS-004) (the principal, 2026-11-23, option A: a copy of a signed descriptor uploaded
+     * again is refused).  The descriptor does not carry the one-time upload challenge this hub consumed when it took the blob from the
+     * transport mailbox, or no challenge was outstanding then (none was read on this link, a disconnect or reboot discarded it, an
+     * earlier blob used it up, or the TRNG failed).  A re-sent copy, a stale protocol, or one signed before the last upload.  The app
+     * reads a fresh challenge and signs the protocol again; resending the same bytes never helps.  Reason 45 in the upload-check frame.
+     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7; np_reset_cmd.c, REQ-FWHUB-102 (g)). */
+    NP_HUB_ERR_CHALLENGE            = -45,
+    /* The factory-reset blob's own refusals (NP-FW-HUB-001 4.7.4; REQ-FWHUB-102; OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the
+     * principal's rulings of 2026-11-23, -24 and -26).  Each reaches the app as its reason in the upload-check frame, and
+     * none erases anything.
+     * TRANSPORT_REFUSED (step 3): the blob did not arrive over an encrypted BLE link; USB-C CDC has no encryption
+     *   (CLAUDE.md section 23, brief section 11).  Reason 46.
+     * UNKNOWN_SIGNER (step 4): `signer_key` is not the Ed25519 key in the hub's admin (warranty owner's) pairing entry,
+     *   or it is the protocol public key, or no admin is paired.  Reason 47.
+     * PROFILE_SET (step 9): the entries do not name every profile on the helmet each exactly once and no other, or the
+     *   helmet could not list its profiles.  Reason 48.
+     * EXPORT_UNCONFIRMED (step 10): an entry marked exported does not match an export the hub completed on this link.
+     *   Reason 49. */
+    NP_HUB_ERR_TRANSPORT_REFUSED    = -46,
+    NP_HUB_ERR_UNKNOWN_SIGNER       = -47,
+    NP_HUB_ERR_PROFILE_SET          = -48,
+    NP_HUB_ERR_EXPORT_UNCONFIRMED   = -49,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -166,7 +188,7 @@ typedef enum {
 } np_hub_mod_type_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
- * Protocol binary layout (NP Hub Protocol v2)
+ * Protocol binary layout (NP Hub Protocol v4; the command layout is v2's)
  *
  * Binary blob received from the app (BLE GATT / USB-C CDC).
  * Ed25519 signature covers bytes [0 .. total_len - NP_HUB_PROTO_SIG_LEN - 1].
@@ -197,11 +219,15 @@ typedef struct __attribute__((packed)) {
      * not read the windows or check the release against a list: it keeps the bytes for the session record, and
      * refuses only a stamp whose shape is wrong (np_protocol_verify_and_parse). */
     uint8_t  rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN];
+    /* v4: the one-time upload challenge the app read from this hub on this link before it signed the descriptor
+     * (REQ-FWHUB-97, OI-PRIV-31; NP-FW-HUB-001 4.2).  np_protocol_verify_and_parse() refuses the descriptor unless it
+     * equals the challenge consumed when the blob was taken from the transport mailbox. */
+    uint8_t  upload_challenge[NP_GATT_UPLOAD_CHALLENGE_LEN];
 } np_proto_header_t;
 
-/* compile-time check: header is exactly 107 bytes
- * Layout: 4+2+1+1+16+4+32+4+1+3+39 = 107 bytes (packed). */
-typedef char _np_proto_hdr_size[(sizeof(np_proto_header_t) == 107U) ? 1 : -1];
+/* compile-time check: header is exactly 123 bytes
+ * Layout: 4+2+1+1+16+4+32+4+1+3+39+16 = 123 bytes (packed). */
+typedef char _np_proto_hdr_size[(sizeof(np_proto_header_t) == 123U) ? 1 : -1];
 
 /* ── Command target kind ─────────────────────────────────────────────────────
  * How to read a command's target block. Values are wire constants: frozen once

@@ -256,7 +256,9 @@ env:
   # 72 → 73: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
   # 73 → 74: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
   # 74 → 75: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
-  NP_CLASS_B_TEST_COUNT: '75'
+  # 75 → 76: np_shdr_content_tests (REQ-FWHUB-98, the general-SHDR content gate; OI-NVRAM-28).
+  # 76 → 77: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
+  NP_CLASS_B_TEST_COUNT: '77'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
@@ -932,6 +934,10 @@ jobs:
           origin=$(arm-none-eabi-nm build/cross/application/np_application.elf | awk '$3=="__isr_vector_start"{print $1}')
           used=$(( 0x$bss_end - 0x$origin ))
           echo "STAGING region ${used}/${staging_max} B"
+          # 75% (UC-238). Raised to 80% on 2026-11-30 when the factory-reset command (+3.4 KB code, +1.2 KB .bss)
+          # tripped 75% with main at 74.7%; put back to 75% the same day (the principal, 2026-11-30) once #1157
+          # recovered 30,784 B of .bss (69.07% with the reset command, measured). Nothing derives the figure;
+          # the linker's hard limit (the 440 KiB reservation) is unchanged.
           [ "$used" -le $(( staging_max * 75 / 100 )) ] || { echo "::error::STAGING use ${used} B exceeds 75% of ${staging_max} B — .bss is crowding the reservation."; exit 1; }
 
       # NP-SW-CI-001 §4.10 (OI-SWCI-39).  The application's MSP stack is pinned

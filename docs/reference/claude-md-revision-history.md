@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 91 (2026-12-01) — §4.5: the hub NTC ageing estimate logged in SHDR is marked specified, not built (`OI-HUB-C24`). No other locked decision changed.**
+
+**What changed.** §4.5 said "NTC aging estimate logged in SHDR" as if built. It now says a hub NTC ageing estimate logged in SHDR is specified, not built, and names the open item that tracks building it.
+
+**Why.** PR #1138 (`OI-SIMFW-24`) verified that the main processor has no reading of the hub NTC: only the safety MCU reads it (`np_thermal_interlock.c`, the hub cutoff), no SPI frame carries a temperature, and no supercapacitor ageing model or SHDR record exists. It raised `OI-HUB-C24` (`NP-HW-HUB-001` §11) and corrected `docs/reference/hardware-detail.md` §4.5 to "specified, not built"; CLAUDE.md is changed only through this section, so the core file is brought into line here, on the principal's instruction (2026-12-01).
+
 **Rev 90 (2026-11-30) — §4.2: until the Oz detector exists, the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (`OI-FWHUB-38` part 2; the principal, 2026-11-30). No other locked decision changed.**
 
 **What changed.** The EEG + Visual row of the §4.2 interlock table names the refusal zone as 1–60 Hz. The edge is `VISUAL_HIGH_RISK_MIN_HZ` in `common/npps/constants.json`, generated into the firmware's `NP_VISUAL_PPX_RISK_MIN_HZ`; `REQ-FWHUB-65` and `-66` refuse every whole-hertz photic drive from 1 to 60 Hz, so only continuous light and 61 Hz and above remain. EMDR and retinal PBM are unchanged, and no predefined protocol drives the goggles photically (their 20 and 40 Hz blocks were removed under `OI-NPPS-LIMITS-01`).

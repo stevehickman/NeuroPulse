@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS LimitsSettingsView: the three limit tiers (global, per-helmet, per-individual). Each tier
+// Port of LimitsSettingsView from the retired SwiftUI app: the three limit tiers (global, per-helmet, per-individual). Each tier
 // edits the same safety-relevant dosage caps. They layer under the firmware hardware ceilings
 // (NPHardwareLimits, which can never be exceeded) and are enforced by the validator, field by field,
 // individual over helmet over global. Blank field = no configured cap for that value.

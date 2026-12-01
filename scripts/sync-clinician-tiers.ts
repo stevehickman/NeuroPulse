@@ -115,8 +115,8 @@ export function kotlin(tiers: Tier[], elements: Element[]): string {
 // ${BANNER}
 
 /**
- * Clinician use-case tiers (CLAUDE.md §6.1). The same table, from the same source, is iOS's \`ClinicianUseCaseTier\`.
- * [displayName] is iOS's persisted raw value.
+ * Clinician use-case tiers (CLAUDE.md §6.1). The same table, from the same source, was the \`ClinicianUseCaseTier\` of the retired SwiftUI app,
+ * and [displayName] was its persisted raw value.
  */
 enum class ClinicianUseCaseTier(val displayName: String, val monthlyPrice: String) {
 ${entries};

@@ -247,6 +247,13 @@ object GattIds {
     // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in
     // seconds, before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
     const val PAUSE_LIMIT_ID: Int = 0x001B
+    // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+    // OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+    // one; the app reads it on the link right before it compiles and signs each upload, and the signed
+    // descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+    // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+    // challenge.
+    const val UPLOAD_CHALLENGE_ID: Int = 0x0024
     // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
     // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
     // in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -283,6 +290,15 @@ object GattIds {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: Int = 0x001D
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: Int = 0x0023
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: Int = 0x0019
@@ -349,6 +365,13 @@ object GattUuidStrings {
     // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in
     // seconds, before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
     const val PAUSE_LIMIT_ID: String = "4E455550-001B-1000-8000-00805F9B34FB"
+    // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+    // OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+    // one; the app reads it on the link right before it compiles and signs each upload, and the signed
+    // descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+    // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+    // challenge.
+    const val UPLOAD_CHALLENGE_ID: String = "4E455550-0024-1000-8000-00805F9B34FB"
     // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
     // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
     // in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -385,6 +408,15 @@ object GattUuidStrings {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: String = "4E455550-001D-1000-8000-00805F9B34FB"
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: String = "4E455550-0023-1000-8000-00805F9B34FB"
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: String = "4E455550-0019-1000-8000-00805F9B34FB"
@@ -411,6 +443,11 @@ object GattSizes {
     // The hub's replay-guard serial (DEVICE_SERIAL characteristic, NP-FW-HUB-001 §4.2): exactly this many
     // bytes, never padded or truncated.
     const val DEVICE_SERIAL_LEN: Int = 32
+    // The one-time upload challenge (UPLOAD_CHALLENGE characteristic, and the descriptor header field that
+    // carries it, NP-FW-HUB-001 §4.2): exactly this many bytes. 128 bits: an uploader that has not read
+    // the challenge must guess it, at 2^-128 per upload, the strength NIST SP 800-57 Part 1 assigns to
+    // AES-128 (NP-FW-HUB-001 §4.7.1; the check of that citation is OI-EMMC2-02).
+    const val UPLOAD_CHALLENGE_LEN: Int = 16
     // UPLOAD_CHECK: 1 B status, 1 B reason, 32 B SHA-256 of the received bytes.
     const val UPLOAD_CHECK_LEN: Int = 34
     // PAUSE_LIMIT: a little-endian uint32 count of seconds; 0 is no limit.
@@ -441,6 +478,15 @@ object GattSizes {
     const val DEVICE_TIER_T1: Int = 1
     // DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
     const val DEVICE_TIER_T2: Int = 2
+    // CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED.
+    const val CHAR_WINDOW_LEN: Int = 3
+    // CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The
+    // app changes nothing.
+    const val CHAR_WINDOW_NOT_ENDED: Int = 0
+    // CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the
+    // programme is built out).
+    const val CHAR_WINDOW_ENDED: Int = 1
     // SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B
     // remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
     // B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian).
@@ -568,8 +614,8 @@ object CvnsPad {
     const val CVNS_ELECTRODE_COUNT: Int = 2
 }
 
-// Storage keys and tags both apps use, written once so iOS (UserDefaults) and Android (the key-value store) cannot drift
-// apart.
+// Storage keys and tags both apps use, written once so the platforms' stores cannot drift apart (the retired SwiftUI app
+// read them from UserDefaults).
 object PersistedKeys {
     // Characterisation enrolment flag. Distinct from WARRANTY_CONSENT_KEY by design: a shared key would
     // make the two consents one consent.
