@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-NOTICE-001  
-**Revision:** 4
-**Date:** 2026-08-16  
+**Revision:** 5
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-08-16  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -202,7 +202,7 @@ Your EEG brainwave recordings are **biometric information**. Some laws impose sp
 
 - **Written release.** Before your first EEG session, we ask for your explicit written release to collect and store your EEG biometric data. You may decline. If you decline, EEG recording and closed-loop adaptive (EEG-driven) stimulation are disabled — the device still functions for light (PBM), vagus-nerve, audio, and visual modalities.
 - **Retention and destruction policy.** NeurOne collects brainwave (EEG) biometric data during sessions. It is stored only on your device, encrypted under a key NeurOne does not hold. It is retained until (1) you delete your data in the app, (2) you perform a factory reset, or (3) you request account deletion — after which it is permanently erased from the device using hardware-level secure erasure (eMMC SANITIZE, NIST SP 800-88). NeurOne never receives or retains a copy of your EEG biometric data. This policy is also published at neurone.life/biometric-policy.
-- **Withdrawing your release.** You may withdraw your release at any time, in the app's Settings. Withdrawing stops EEG recording and EEG-driven stimulation from then on. It does not delete recordings already made: they stay on your device, on your headset and in any backup you made. Deleting them is a separate step, which you take in the app's Settings (under EEG recordings) whenever you choose; deleting them does not change your release. *(Added Rev {NP-PRIV-NOTICE-001 to}, {date}: the principal's ruling on `OI-PRIV-80`. To be reviewed with the rest of this section's wording, `docs/human-input/oi-priv-27-bipa-release-wording.md`.)*
+- **Withdrawing your release.** You may withdraw your release at any time, in the app's Settings. Withdrawing stops EEG recording and EEG-driven stimulation from then on. It does not delete recordings already made: they stay on your device, on your headset and in any backup you made. Deleting them is a separate step, which you take in the app's Settings (under EEG recordings) whenever you choose; deleting them does not change your release. *(Added Rev 5, 2026-12-01: the principal's ruling on `OI-PRIV-80`. To be reviewed with the rest of this section's wording, `docs/human-input/oi-priv-27-bipa-release-wording.md`.)*
 - **No profiting from biometric data.** We do not sell, lease, trade, or otherwise profit from your biometric data (see §11).
 
 ---
@@ -230,3 +230,11 @@ We will notify you in-app of any material change to this notice before it takes 
 ---
 
 *NeurOne Inc. · privacy@neurone.life*
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 5 | 2026-12-01 | NeurOne Software Engineering | **§10: new bullet, withdrawing your release: it stops EEG from then on and does not delete recordings already made, which stay on the device, the headset and any backup until the person deletes them as a separate step (the principal's ruling on `OI-PRIV-80`); for review with §10's other wording.** |

@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 239
-**Date:** 2026-11-30  
+**Revision:** 240
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -953,3 +953,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 237 | 2026-11-30 | NeurOne Firmware Engineering | **§5.2.2 `REQ-SW02-17`: part (d) added. The application's factory reset applies the whole-erase-group check at R-5 in portable code, refusing before the platform is asked to erase, and the reset stays in progress (`OI-PRIV-27` (g), NP-PRIV-ANALYSIS-004).** |
 | 238 | 2026-12-01 | NeurOne Software Engineering | **§6.3 `SWR-MG-17`, Notes only: the premise that a phone's data goes with the app is false, and the principal decided on 2026-12-01 that iOS and Android are offered the erase, with an iOS Keychain purge after a reinstall and a notice before removal (`OI-PRIV-78`). Not built; the requirement text names the phones when it is.** |
 | 239 | 2026-11-30 | NeurOne Software Engineering | **`REQ-SW03-18` (d) added: the React app writes the protocol backup and every limits download only sealed, under a recovery code or passphrase, through the shared core's bundle path; opening asks for it; a plain `.npps` file still opens; the share copy stays plain (`OI-PRIV-79`, the principal, 2026-11-30, option A).** |
+| 240 | 2026-12-01 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-37` rewritten to the principal's ruling on `OI-PRIV-80`: (a) withdrawing the EEG release deletes nothing, offers no deletion and says that recordings stay on this device, on the headset and in any backup and that deleting is a separate step; (b) deleting is its own action in Settings, offered whether or not consent is given, changing no consent; (c) the written release says withdrawing does not delete recordings already made.** |

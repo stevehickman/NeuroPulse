@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-006  
-**Revision:** 9
-**Date:** 2026-11-30  
+**Revision:** 10
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -352,7 +352,7 @@ F-12 to F-16 follow these.
 > (#946); the Windows key-material row stays with `OI-PRIV-12`; the web sign-in popup's `window.opener` is deliberate
 > (`WebAuthorizationLauncher.kt`) and is not changed.
 >
-> **Rev {NP-PRIV-ANALYSIS-006 to} ({date}).** `OI-PRIV-80` is ruled (the principal): withdrawing the EEG release acts from then on
+> **Rev 10 (2026-12-01).** `OI-PRIV-80` is ruled (the principal): withdrawing the EEG release acts from then on
 > only, and deleting recordings already made is a separate act. The withdrawal no longer offers deletion; it says what stays and
 > where deleting is done, and deleting moves to its own action in Settings. The F-16 (EEG revoke) row is updated.
 
@@ -369,7 +369,7 @@ F-12 to F-16 follow these.
 | F-16 (dev server) | The Vite dev server serves from disk only `app/web` and `common/lib`, `common/types` and `common/generated`, not the repository root (`/@fs/` to a repository file now answers 403); `protocols/` is served by its own confined middleware, as before | `REQ-SW03-39` (c) | `pageHardening.test.ts` | — |
 | F-16 (profile note) | The web profile-note hint is "Label to tell profiles apart (e.g. left chair)", not "Notes (optional)" | — (wording; `REQ-SW03-32` already limits the note to a label) | — | English in every locale until translated; no verified translation existed to go stale (there is no `_translations.json`) |
 | F-16 (condition links) | The leaving-the-app confirmation shows the whole address below the host, in the React web app and in the Compose app, which had the same gap; the address is not rewritten, so the shared link policy and its vectors are unchanged. Both apps take links only from the shipped registry today, so the gap was latent | `REQ-SW03-38`; NP-COND-LINK-001 §4 | `ConditionLinkDialog.test.ts`; `ConditionChipsTest` | — |
-| F-16 (EEG revoke) | Revoking the EEG release in Settings says that it stops EEG from then on and deletes nothing: recordings already made stay, on this device, on the headset and in any backup, and deleting them is a separate step. Deleting is its own action under EEG recordings in Settings, offered whether or not the release is given, and changes no consent; it asks first, says that the headset's and the backups' copies are not deleted, removes only files named as a hub session's recording, and reports one the folder will not delete as still there. The written release now says that withdrawing it does not delete recordings already made (the principal's ruling on `OI-PRIV-80`, {date}) | `REQ-SW03-37` | `EegRevokedDialogTest` | Deleting the headset's copies (nothing can yet erase them) and copies in a backup: `OI-PRIV-80`, narrowed. The new and changed strings are English in every locale until translated, and are marked for legal review |
+| F-16 (EEG revoke) | Revoking the EEG release in Settings says that it stops EEG from then on and deletes nothing: recordings already made stay, on this device, on the headset and in any backup, and deleting them is a separate step. Deleting is its own action under EEG recordings in Settings, offered whether or not the release is given, and changes no consent; it asks first, says that the headset's and the backups' copies are not deleted, removes only files named as a hub session's recording, and reports one the folder will not delete as still there. The written release now says that withdrawing it does not delete recordings already made (the principal's ruling on `OI-PRIV-80`, 2026-12-01) | `REQ-SW03-37` | `EegRevokedDialogTest` | Deleting the headset's copies (nothing can yet erase them) and copies in a backup: `OI-PRIV-80`, narrowed. The new and changed strings are English in every locale until translated, and are marked for legal review |
 
 ### 8.1 Findings now tracked as open items
 
@@ -403,3 +403,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-11-30 | NeurOne Software Engineering | **§8: F-04's open half decided (the owner page never shows usage, the principal, 2026-11-30), which closes `OI-PRIV-60`.** |
 | 8 | 2026-11-30 | NeurOne Software Engineering | **§8 F-12: the Android flag and the iOS cover now have automated tests (CI only); device behaviour is still unverified.** |
 | 9 | 2026-11-30 | NeurOne Software Engineering | **§8: the F-14 row records the backup and limits downloads sealed (`REQ-SW03-18` (d), `OI-PRIV-79` closed, option A).** |
+| 10 | 2026-12-01 | NeurOne Software Engineering | **§8: `OI-PRIV-80` ruled; the F-16 (EEG revoke) row updated: the withdrawal and the deletion are separate, and what remains (the headset's and the backups' copies) is `OI-PRIV-80`, narrowed.** |
