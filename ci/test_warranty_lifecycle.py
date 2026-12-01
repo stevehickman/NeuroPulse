@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""
+Warranty registry lifecycle tests, on a live PostgreSQL — OI-PRIV-54
+Requirements: REQ-WARR-05 (retention), REQ-WARR-06 (erasure), REQ-WARR-07 (transfer)
+(docs/reference/data-architecture-detail.md §5.7)
+
+The principal's ruling of 2026-11-30 on OI-PRIV-54 is carried by triggers and
+functions in ci/warranty/warranty_registration_schema.sql. A static reading of
+the DDL cannot tell whether a trigger fires, whether a cascade reaches a note, or
+whether a legal hold actually stops a delete, so each rule is tested here against
+a real PostgreSQL: every test creates a fresh database, loads the schema, and
+checks one rule by what the tables hold afterwards.
+
+  REQ-WARR-05  a registration's date is warranty expiry plus its market's period,
+               recomputed on every write; a market with no period is refused; the
+               job deletes what is past its date unless a claim is open or held; a
+               note's date follows its claim's resolution; a claim and its notes go
+               with their registration.
+  REQ-WARR-06  erasure removes the registration, its claims and their notes, except
+               a claim under hold, which keeps itself, its notes and its registration
+               until the hold ends.
+  REQ-WARR-07  a registration for a serial already registered under another token
+               marks the earlier one transferred, turns its contact off and removes
+               its identity (deferred while a claim is held); only a transferred
+               registration may lack identity.
+
+Dates that need to be in the past (a note whose period has run) are set with the
+date trigger disabled for that one statement: the test stands in for elapsed days,
+which the schema deliberately gives no way to write.
+
+Needs a server: DATABASE_URL (as CI provides, a role that may CREATE DATABASE), or
+PGHOST with PGPORT / PGUSER / PGPASSWORD. With neither, the run FAILS rather than
+skipping, because a gate that passes when it cannot run has shown nothing.
+
+Usage:
+  DATABASE_URL=postgres://np:np@127.0.0.1:5432/postgres python3 ci/test_warranty_lifecycle.py
+  ... python3 ci/test_warranty_lifecycle.py --self-test   # each test fails on a broken schema
+
+CI-Kind: gate
+CI-Self-Test: python3 ci/test_warranty_lifecycle.py --self-test
+CI-Self-Test-Reads-Tree: every mutant is the PRODUCTION warranty schema with one trigger, cascade, hold test or constraint broken, loaded into a live PostgreSQL, so each test is proven to fail on the file it guards
+CI-Scan-Probe: external — needs a live PostgreSQL server
+CI-Scans: the retention, erasure and transfer behaviour of the warranty registration schema's triggers and functions, against a live PostgreSQL
+CI-Scan-Paths: ci/warranty/warranty_registration_schema.sql
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import quote, urlsplit, urlunsplit
+
+SCHEMA_PATH = Path(__file__).parent / "warranty" / "warranty_registration_schema.sql"
+
+# The schema every test loads. --self-test swaps in a mutant.
+_schema_text: str | None = None
+
+
+def schema() -> str:
+    return _schema_text if _schema_text is not None else SCHEMA_PATH.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Server access through psql (no driver dependency)
+# ---------------------------------------------------------------------------
+
+def admin_url() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        return url
+    host = os.environ.get("PGHOST")
+    if host:
+        user = quote(os.environ.get("PGUSER", "postgres"))
+        pw = os.environ.get("PGPASSWORD")
+        cred = f"{user}:{quote(pw)}@" if pw else f"{user}@"
+        return f"postgresql://{cred}{host}:{os.environ.get('PGPORT', '5432')}/postgres"
+    raise SystemExit("ERROR: no PostgreSQL server: set DATABASE_URL, or PGHOST (with PGPORT, PGUSER, PGPASSWORD).")
+
+
+def url_for(db: str) -> str:
+    parts = urlsplit(admin_url())
+    return urlunsplit((parts.scheme, parts.netloc, "/" + db, parts.query, parts.fragment))
+
+
+def psql(url: str, sql: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["psql", "-X", "-q", "-tA", "-F", "\t", "-v", "ON_ERROR_STOP=1", url],
+        input=sql, text=True, capture_output=True,
+    )
+
+
+class Database:
+    def __init__(self, url: str):
+        self.url = url
+
+    def run(self, sql: str) -> list[list[str]]:
+        r = psql(self.url, sql)
+        if r.returncode != 0:
+            raise AssertionError(f"SQL failed: {r.stderr.strip()[:300]}\n--- in ---\n{sql.strip()[:300]}")
+        return [line.split("\t") for line in r.stdout.splitlines() if line != ""]
+
+    def one(self, sql: str) -> str:
+        rows = self.run(sql)
+        assert len(rows) == 1 and len(rows[0]) == 1, f"expected one value, got {rows!r} from: {sql.strip()[:120]}"
+        return rows[0][0]
+
+    def refuses(self, sql: str) -> bool:
+        return psql(self.url, sql).returncode != 0
+
+
+@contextmanager
+def fresh():
+    """A new database holding the schema under test, dropped afterwards."""
+    name = "np_warranty_" + uuid.uuid4().hex[:12]
+    admin = Database(admin_url())
+    admin.run(f"CREATE DATABASE {name};")
+    try:
+        db = Database(url_for(name))
+        r = psql(db.url, schema())
+        if r.returncode != 0:
+            raise AssertionError(f"schema did not load: {r.stderr.strip()[:300]}")
+        db.run(POLICY)
+        yield db
+    finally:
+        admin.run(f"DROP DATABASE IF EXISTS {name} WITH (FORCE);")
+
+
+# Test periods only: GB keeps a registration 24 months past expiry and a note 30
+# days past resolution; US 12 months and 7 days. The shipped schema has no row.
+POLICY = "INSERT INTO warranty_retention_policy VALUES ('GB', 24, 30), ('US', 12, 7);"
+
+
+def tok(n: int) -> str:
+    return f"decode('{n:064x}', 'hex')"
+
+
+def reg(n: int, serial: str = "SN-1", market: str = "GB", expires: str = "2030-01-01",
+        name: str = "'Owner'", email: str = "'owner@example.invalid'", contact: str = "TRUE") -> str:
+    return (
+        "INSERT INTO warranty_registrations (warranty_token, serial_number, device_model, registered_name, "
+        "registered_email, registered_address, market, warranty_expires, support_contact_ok) VALUES "
+        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, '1 Street', '{market}', '{expires}', {contact});"
+    )
+
+
+def claim(n: int, status: str = "OPEN", hold: str = "FALSE") -> str:
+    return (f"INSERT INTO warranty_claims (warranty_token, claim_type, claim_status, legal_hold) "
+            f"VALUES ({tok(n)}, 'PBM_MODULE', '{status}', {hold}) RETURNING id;")
+
+
+def count(db: Database, table: str, where: str = "TRUE") -> int:
+    return int(db.one(f"SELECT count(*) FROM {table} WHERE {where};"))
+
+
+# ---------------------------------------------------------------------------
+# REQ-WARR-05 — retention (Q1, Q2)
+# ---------------------------------------------------------------------------
+
+# @verifies REQ-WARR-05#a
+def test_registration_date_is_expiry_plus_market_period():
+    with fresh() as db:
+        db.run(reg(1, expires="2030-01-01", market="GB") + reg(2, serial="SN-2", expires="2030-01-01", market="US"))
+        assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2032-01-01"
+        assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(2)};") == "2031-01-01"
+        db.run(f"UPDATE warranty_registrations SET retain_until = '2099-01-01' WHERE warranty_token = {tok(1)};")
+        assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2032-01-01", \
+            "a hand-written retain_until survived"
+        db.run("UPDATE warranty_retention_policy SET registration_months_after_expiry = 36 WHERE market = 'GB';")
+        assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2033-01-01", \
+            "a change to the market's period did not reach its registrations"
+
+
+# @verifies REQ-WARR-05#b
+def test_market_without_period_is_refused():
+    with fresh() as db:
+        assert db.refuses(reg(1, market="FR")), "a registration in a market with no period was accepted"
+        assert count(db, "warranty_registrations") == 0
+        db.run(reg(1, market="GB"))
+        assert db.refuses("DELETE FROM warranty_retention_policy WHERE market = 'GB';"), \
+            "the periods of a market in use were removed"
+        assert count(db, "warranty_registrations") == 1
+
+
+# @verifies REQ-WARR-05#c
+def test_job_deletes_expired_registration_unless_claim_open_or_held():
+    with fresh() as db:
+        db.run(reg(1, serial="A", expires="2000-01-01")             # expired, no claim
+               + reg(2, serial="B", expires="2000-01-01") + claim(2, "OPEN")
+               + reg(3, serial="C", expires="2000-01-01") + claim(3, "RESOLVED", "TRUE")
+               + reg(4, serial="D", expires="2099-01-01") + claim(4, "RESOLVED"))
+        db.run("SELECT np_warranty_expire();")
+        left = {r[0] for r in db.run("SELECT serial_number FROM warranty_registrations;")}
+        assert left == {"B", "C", "D"}, f"after expiry: {sorted(left)} (expected B open, C held, D in date)"
+        db.run(f"UPDATE warranty_claims SET claim_status = 'RESOLVED' WHERE warranty_token = {tok(2)};"
+               f"UPDATE warranty_claims SET legal_hold = FALSE WHERE warranty_token = {tok(3)};"
+               "SELECT np_warranty_expire();")
+        left = {r[0] for r in db.run("SELECT serial_number FROM warranty_registrations;")}
+        assert left == {"D"}, f"after the claim closed and the hold ended: {sorted(left)}"
+        assert count(db, "warranty_claims") == 1
+
+
+# @verifies REQ-WARR-05#d
+def test_note_date_follows_claim_resolution():
+    with fresh() as db:
+        db.run(reg(1))
+        cid = db.one(claim(1, "OPEN"))
+        db.run(f"INSERT INTO warranty_claim_notes (claim_id, note, retain_until) VALUES ({cid}, 'n', '2099-01-01');")
+        assert db.one("SELECT coalesce(retain_until::text, 'none') FROM warranty_claim_notes;") == "none", \
+            "a note on an open claim has a date, or a hand-written one survived"
+        db.run(f"UPDATE warranty_claims SET claim_status = 'RESOLVED' WHERE id = {cid};")
+        assert db.one("SELECT retain_until = CURRENT_DATE + 30 FROM warranty_claim_notes;") == "t", \
+            "a note's date is not its claim's resolution day plus the market's note period"
+        db.run(f"UPDATE warranty_claims SET claim_status = 'IN_PROGRESS' WHERE id = {cid};")
+        assert db.one("SELECT coalesce(retain_until::text, 'none') FROM warranty_claim_notes;") == "none", \
+            "a reopened claim's note kept its date"
+        # The notes role writes a note on a resolved claim and gets the date without reading the claim.
+        db.run(f"UPDATE warranty_claims SET claim_status = 'DENIED' WHERE id = {cid};"
+               f"SET ROLE warranty_claim_notes_access; INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({cid}, 'm'); RESET ROLE;")
+        assert count(db, "warranty_claim_notes", "retain_until = CURRENT_DATE + 30") == 2
+
+
+# @verifies REQ-WARR-05#d
+def test_job_deletes_expired_notes_unless_claim_held():
+    with fresh() as db:
+        db.run(reg(1, serial="A") + reg(2, serial="B"))
+        open_cid = db.one(claim(1, "RESOLVED"))
+        held_cid = db.one(claim(2, "RESOLVED", "TRUE"))
+        db.run(f"INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({open_cid}, 'a'), ({held_cid}, 'b');"
+               "ALTER TABLE warranty_claim_notes DISABLE TRIGGER warranty_note_dates;"
+               "UPDATE warranty_claim_notes SET retain_until = '2000-01-01';"
+               "ALTER TABLE warranty_claim_notes ENABLE TRIGGER warranty_note_dates;"
+               "SELECT np_warranty_expire();")
+        assert [r[0] for r in db.run("SELECT note FROM warranty_claim_notes;")] == ["b"], \
+            "the job kept a note past its date, or deleted a held claim's note"
+        assert count(db, "warranty_claims") == 2, "deleting a note deleted its claim"
+
+
+# @verifies REQ-WARR-05#e
+def test_claim_and_notes_go_with_their_registration():
+    with fresh() as db:
+        db.run(reg(1) + reg(2, serial="SN-2"))
+        cid = db.one(claim(1, "RESOLVED"))
+        db.run(claim(2) + f"INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({cid}, 'n');"
+               f"DELETE FROM warranty_registrations WHERE warranty_token = {tok(1)};")
+        assert count(db, "warranty_claims") == 1 and count(db, "warranty_claim_notes") == 0, \
+            "a claim or note outlived its registration"
+
+
+# ---------------------------------------------------------------------------
+# REQ-WARR-06 — erasure (Q3)
+# ---------------------------------------------------------------------------
+
+# @verifies REQ-WARR-06#a
+def test_erasure_removes_registration_claims_and_notes():
+    with fresh() as db:
+        db.run(reg(1) + reg(2, serial="SN-2"))
+        cid = db.one(claim(1, "RESOLVED"))
+        db.run(claim(1, "OPEN") + claim(2) + f"INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({cid}, 'n');")
+        assert db.one(f"SELECT np_warranty_erase({tok(1)});") == "erased"
+        assert count(db, "warranty_registrations", f"warranty_token = {tok(1)}") == 0
+        assert count(db, "warranty_claims", f"warranty_token = {tok(1)}") == 0
+        assert count(db, "warranty_claim_notes") == 0
+        assert count(db, "warranty_registrations") == 1 and count(db, "warranty_claims") == 1, \
+            "erasing one owner touched another's registration or claim"
+
+
+# @verifies REQ-WARR-06#b
+def test_erasure_under_hold_keeps_only_what_is_held():
+    with fresh() as db:
+        db.run(reg(1))
+        held = db.one(claim(1, "IN_PROGRESS", "TRUE"))
+        free = db.one(claim(1, "RESOLVED"))
+        db.run(f"INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({held}, 'kept'), ({free}, 'gone');")
+        assert db.one(f"SELECT np_warranty_erase({tok(1)});") == "held"
+        assert [r[0] for r in db.run("SELECT id FROM warranty_claims;")] == [held], "a claim not under hold survived erasure"
+        assert [r[0] for r in db.run("SELECT note FROM warranty_claim_notes;")] == ["kept"]
+        row = db.run("SELECT registered_name IS NOT NULL, erasure_requested_on = CURRENT_DATE, support_contact_ok "
+                     "FROM warranty_registrations;")
+        assert row == [["t", "t", "f"]], f"held registration: identity kept / request recorded / contact off = {row}"
+        db.run("SELECT np_warranty_expire();")
+        assert count(db, "warranty_registrations") == 1, "the job finished an erasure while the hold stood"
+        db.run(f"UPDATE warranty_claims SET legal_hold = FALSE WHERE id = {held}; SELECT np_warranty_expire();")
+        assert (count(db, "warranty_registrations"), count(db, "warranty_claims"), count(db, "warranty_claim_notes")) == (0, 0, 0), \
+            "the erasure was not finished once the hold ended"
+
+
+# ---------------------------------------------------------------------------
+# REQ-WARR-07 — transfer (Q4)
+# ---------------------------------------------------------------------------
+
+# @verifies REQ-WARR-07#a
+def test_transfer_marks_previous_registration_and_turns_contact_off():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(3, serial="S2") + reg(2, serial="S1", name="'New owner'"))
+        rows = db.run("SELECT encode(warranty_token, 'hex'), transferred_on = CURRENT_DATE, support_contact_ok "
+                      "FROM warranty_registrations ORDER BY id;")
+        marks = {r[0][-1]: (r[1], r[2]) for r in rows}
+        assert marks["1"] == ("t", "f"), f"previous owner: transferred / contact = {marks['1']}"
+        assert marks["2"] == ("", "t"), f"new owner was marked: {marks['2']}"
+        assert marks["3"] == ("", "t"), f"another serial was marked: {marks['3']}"
+
+
+# @verifies REQ-WARR-07#b
+def test_transfer_removes_identity_unless_held():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(3, serial="S2"))
+        held = db.one(claim(3, "OPEN", "TRUE"))
+        db.run(reg(2, serial="S1") + reg(4, serial="S2"))
+        ident = dict((r[0][-1], r[1:]) for r in db.run(
+            "SELECT encode(warranty_token, 'hex'), coalesce(registered_name, '-'), coalesce(registered_email, '-'), "
+            "coalesce(registered_address, '-') FROM warranty_registrations;"))
+        assert ident["1"] == ["-", "-", "-"], f"previous owner's identity kept after transfer: {ident['1']}"
+        assert ident["3"] != ["-", "-", "-"], "identity removed while a claim of the registration was held"
+        db.run(f"UPDATE warranty_claims SET legal_hold = FALSE WHERE id = {held}; SELECT np_warranty_expire();")
+        assert db.one(f"SELECT registered_name IS NULL AND registered_email IS NULL AND registered_address IS NULL "
+                      f"FROM warranty_registrations WHERE warranty_token = {tok(3)};") == "t", \
+            "identity not removed by the job once the hold ended"
+
+
+# @verifies REQ-WARR-07#c
+def test_transferred_registration_kept_until_its_date():
+    with fresh() as db:
+        db.run(reg(1, serial="S1", expires="2099-01-01"))
+        cid = db.one(claim(1, "RESOLVED"))
+        db.run(reg(2, serial="S1") + "SELECT np_warranty_expire();")
+        row = db.run(f"SELECT serial_number, transferred_on IS NOT NULL FROM warranty_registrations WHERE warranty_token = {tok(1)};")
+        assert row == [["S1", "t"]], f"the transferred registration was not kept: {row}"
+        assert db.one(f"SELECT count(*) FROM warranty_claims WHERE id = {cid};") == "1", "its claim was not kept"
+
+
+# @verifies REQ-WARR-07#d
+def test_only_a_transferred_registration_may_lack_identity():
+    with fresh() as db:
+        assert db.refuses(reg(1, name="NULL")), "a registration with no name was accepted"
+        db.run(reg(1))
+        assert db.refuses(f"UPDATE warranty_registrations SET registered_email = NULL WHERE warranty_token = {tok(1)};"), \
+            "the identity of a registration that was never transferred was removed"
+
+
+# ---------------------------------------------------------------------------
+# Self-test: each test fails on a schema with its rule broken
+# ---------------------------------------------------------------------------
+
+# (test, [(old, new), ...]) — every edit must apply to the production schema.
+MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
+    ("test_registration_date_is_expiry_plus_market_period",
+     [("make_interval(months => months)", "make_interval(months => 0)")]),
+    ("test_market_without_period_is_refused",
+     [("REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT", ""),
+      ("RAISE EXCEPTION 'no retention period is set for market %', NEW.market;", "months := 0;")]),
+    ("test_job_deletes_expired_registration_unless_claim_open_or_held",
+     [("AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));", "AND c.claim_status IN ('OPEN', 'IN_PROGRESS'));")]),
+    ("test_note_date_follows_claim_resolution",
+     [("CREATE TRIGGER warranty_claim_notes_follow AFTER UPDATE ON warranty_claims\n"
+       "    FOR EACH ROW EXECUTE FUNCTION np_warranty_claim_notes_follow();", "")]),
+    ("test_job_deletes_expired_notes_unless_claim_held",
+     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.id = n.claim_id AND c.legal_hold);", ";")]),
+    ("test_claim_and_notes_go_with_their_registration",
+     [("REFERENCES warranty_claims(id) ON DELETE CASCADE", "REFERENCES warranty_claims(id)")]),
+    ("test_erasure_removes_registration_claims_and_notes",
+     [("REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE", "REFERENCES warranty_registrations(warranty_token)"),
+      ("    DELETE FROM warranty_claims WHERE warranty_token = p_token AND NOT legal_hold;\n", "")]),
+    ("test_erasure_under_hold_keeps_only_what_is_held",
+     [("DELETE FROM warranty_claims WHERE warranty_token = p_token AND NOT legal_hold;",
+       "DELETE FROM warranty_claims WHERE warranty_token = p_token;")]),
+    ("test_transfer_marks_previous_registration_and_turns_contact_off",
+     [("CREATE TRIGGER warranty_transfer AFTER INSERT ON warranty_registrations\n"
+       "    FOR EACH ROW EXECUTE FUNCTION np_warranty_transfer();", "")]),
+    ("test_transfer_removes_identity_unless_held",
+     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n$fn$;",
+       ";\n$fn$;")]),
+    ("test_transferred_registration_kept_until_its_date",
+     [("    PERFORM np_warranty_clear_transferred_identity();\n    RETURN NULL;",
+       "    DELETE FROM warranty_registrations WHERE transferred_on IS NOT NULL;\n    RETURN NULL;")]),
+    ("test_only_a_transferred_registration_may_lack_identity",
+     [(",\n    CONSTRAINT identity_until_transfer CHECK (transferred_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))", "")]),
+]
+
+
+def tests() -> list[tuple[str, callable]]:
+    return [(n, f) for n, f in globals().items() if n.startswith("test_") and callable(f)]
+
+
+def run_tests(selected: list[tuple[str, callable]], quiet: bool = False) -> list[tuple[str, str]]:
+    failed = []
+    for name, fn in selected:
+        try:
+            fn()
+            if not quiet:
+                print(f"  PASS  {name}")
+        except AssertionError as e:
+            failed.append((name, str(e)))
+            if not quiet:
+                print(f"  FAIL  {name}\n          <<< {e}")
+    return failed
+
+
+def self_test() -> int:
+    global _schema_text
+    production = SCHEMA_PATH.read_text(encoding="utf-8")
+    by_name = dict(tests())
+    problems = []
+    covered = {name for name, _ in MUTANTS}
+    for name in sorted(set(by_name) - covered):
+        problems.append(f"{name} has no mutant: nothing proves it can fail")
+    print("Warranty lifecycle self-test (OI-PRIV-54): each test against the schema with its rule broken\n")
+    for name, edits in MUTANTS:
+        text = production
+        for old, new in edits:
+            if old not in text:
+                problems.append(f"{name}: mutant is stale, {old[:60]!r} is not in the schema")
+                break
+            text = text.replace(old, new, 1)
+        else:
+            # A mutant that does not load would fail its test for the wrong reason.
+            probe = "np_warranty_probe_" + uuid.uuid4().hex[:8]
+            admin = Database(admin_url())
+            admin.run(f"CREATE DATABASE {probe};")
+            try:
+                loads = psql(url_for(probe), text).returncode == 0
+            finally:
+                admin.run(f"DROP DATABASE IF EXISTS {probe} WITH (FORCE);")
+            if not loads:
+                problems.append(f"{name}: its mutant schema does not load, so its failure proves nothing")
+                print(f"  FAIL  {name}: mutant does not load")
+                continue
+            _schema_text = text
+            if run_tests([(name, by_name[name])], quiet=True):
+                print(f"  PASS  {name} fails on its mutant")
+            else:
+                problems.append(f"{name} passed on a schema with its rule broken")
+                print(f"  FAIL  {name} passed on its mutant")
+    _schema_text = None
+    control = run_tests(tests(), quiet=True)
+    for name, err in control:
+        problems.append(f"control: {name} fails on the production schema: {err[:120]}")
+    print()
+    if problems:
+        print(f"SELF-TEST FAIL — {len(problems)} problem(s):")
+        for p in problems:
+            print(f"  {p}")
+        return 1
+    print(f"SELF-TEST PASS — {len(MUTANTS)} mutant(s) caught; every test passes on the production schema.")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Warranty registry lifecycle tests (OI-PRIV-54)")
+    ap.add_argument("--self-test", action="store_true", help="Prove each test fails on a schema with its rule broken")
+    args = ap.parse_args()
+    admin_url()  # fail now, not per test, when there is no server
+    if args.self_test:
+        return self_test()
+    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54 (REQ-WARR-05 to REQ-WARR-07)")
+    print(f"Schema: {SCHEMA_PATH}\n")
+    all_tests = tests()
+    failed = run_tests(all_tests)
+    print()
+    if failed:
+        print(f"RESULT: FAIL — {len(failed)} of {len(all_tests)} test(s) failed")
+        return 1
+    print(f"RESULT: PASS — {len(all_tests)} test(s) passed on a live PostgreSQL")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

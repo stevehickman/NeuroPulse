@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-MAN-OPS-001  
-**Revision:** 5
-**Date:** 2026-11-30  
+**Revision:** 6
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -69,7 +69,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --apply
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --check
    ```
-   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
+   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. The same runs set and check a 3-day row TTL on PostHog's query archive, `posthog.sharded_query_log_archive_v3`, which keeps the text of every query, the erasure relay's IDs included (`NP-ANALYTICS-001` §7.6); leave `ARCHIVE_RETENTION_DAYS` unset unless `np-privacy.xml`'s query-log TTL changes. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
 7. **Person retention, by hand** (`NP-ANALYTICS-001` §3.4, the note under the retention table). Nothing checks it, so record it in the change log.
 8. **Heatmaps, web analytics and the Property Filter app** (`NP-ANALYTICS-001` §3.4 and §4). Not covered by any script; do them by hand and verify the denylist as `NP-ANALYTICS-001` §4.4 says.
 
@@ -149,11 +149,25 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHER
 
 (The 40 days must be more than `EVENT_RETENTION_DAYS`; use a larger number if you changed it.)
 
+**Also record** the archive's row TTL: `$CH --query "SHOW CREATE TABLE posthog.sharded_query_log_archive_v3"` must end with `TTL toDateTime(initial_query_start_time) + toIntervalDay(3)` after the column list (the text columns' own three-month TTLs are not it). If the table is not there, the script exits 2: find the table PostHog's archive view writes to (`SELECT name, as_select FROM system.tables WHERE engine = 'MaterializedView' AND database = 'posthog'`) and stop, as for step 2.
+
 **Pass:** both script runs exit 0 and the last count is 0. A count of 0 *before* the merge is also fine: ClickHouse may have dropped the row at insert. **If the count stays 1 after the forced merge:** the TTL is present but not deleting (for example `ttl_only_drop_parts` is set, or the table is replicated and the merge ran on another replica). Record it and stop: retention is not a control on this stack. **Record:** the TTL text from `SHOW CREATE TABLE` after the `--apply`.
 
 ### Step 5 · The erasure relay deletes
 
-The check runs in the relay's container, where ClickHouse admits `np_erase` and nothing else, so it needs a user that may insert and select, admitted from the same place, for this check only. Create it, run the check, and drop it in the same sitting:
+First, the relay's narrow view (`NP-ANALYTICS-001` §7.6, `REQ-SW03-22` (g)): `np_erase` asks it which IDs still have events, and holds no right on the table's columns, so the relay cannot answer anything until the view exists. Create it as PostHog's administrator, in a container on `analytics-internal`, after PostHog has migrated (step 2 found the table), and check it:
+
+```bash
+VIEW="docker run --rm --network neurone-analytics_analytics-internal -v $PWD:/w:ro python:3.12-alpine python -I /w/apply_erase_view.py --url http://clickhouse:8123"
+$VIEW --apply      # exit 0
+$VIEW --check      # exit 0
+$CH --query "SHOW CREATE TABLE posthog.np_erase_present_sharded_events"
+$CH --query "SHOW GRANTS FOR np_erase_definer"
+```
+
+**Pass:** both runs exit 0; the view's definition carries `DEFINER = np_erase_definer SQL SECURITY DEFINER` and the `IN {ids:Array(String)}` query, and the definer holds exactly `GRANT SELECT(distinct_id) ON posthog.sharded_events`. **If `--check` reports the view "is not the narrow view" although the `SHOW CREATE` reads right:** ClickHouse printed the definition differently from the text the script compares (not yet seen on a live stack); record both texts and raise it against `OI-ANALYTICS-03`, do not edit the check. **Record:** the `SHOW CREATE` and `SHOW GRANTS` output.
+
+Then the relay itself. The check runs in the relay's container, where ClickHouse admits `np_erase` and nothing else, so it needs a user that may insert and select, admitted from the same place, for this check only. Create it, run the check, and drop it in the same sitting:
 
 ```bash
 CHECK_PW=$(python3 -c "import secrets; print(secrets.token_hex(16))")
@@ -169,7 +183,7 @@ $CH --query "DROP USER np_check"
 
 The check writes a probe event under a throwaway ID, erases it through the relay's own code, and reads it back.
 
-**Pass:** it prints `self-check: 1 probe event(s) written, 0 left after the erase` and exits 0. This confirms the table name, the `np_erase` user's grant and the mutation for this version. **If it fails with a permission error:** `clickhouse/np-erase-user.xml` is not loaded or does not grant `ALTER DELETE` on the table; check that ClickHouse mounted it (`docker compose exec clickhouse ls /etc/clickhouse-server/users.d/`). **If it fails with an authentication error for `np_erase`:** ClickHouse admits that user only from an address the name `erase-relay` resolves to (`OI-PRIV-50`); check that the command carries `--use-aliases`, which gives the check's container that name. **If the count after is not 0:** a mutation can lag by seconds on a loaded store; the check waits 30 seconds, so a persisting row is a real failure.
+**Pass:** it prints `self-check: 1 probe event(s) written, 0 left after the erase` and exits 0. This confirms the table name, the `np_erase` user's grants, the view (the relay's own check reads through it, with the ID passed as a query parameter into the view's parameter) and the mutation for this version. **If it fails reading the view:** `--apply` above has not run, or ClickHouse refused the query parameter inside the view's argument; record the error and stop. **If it fails with a permission error:** `clickhouse/np-erase-user.xml` is not loaded or does not grant `ALTER DELETE` on the table; check that ClickHouse mounted it (`docker compose exec clickhouse ls /etc/clickhouse-server/users.d/`). **If it fails with an authentication error for `np_erase`:** ClickHouse admits that user only from an address the name `erase-relay` resolves to (`OI-PRIV-50`); check that the command carries `--use-aliases`, which gives the check's container that name. **If the count after is not 0:** a mutation can lag by seconds on a loaded store; the check waits 30 seconds, so a persisting row is a real failure.
 
 ### Step 6 · The relay answers as the app expects, through the proxy
 
@@ -203,6 +217,15 @@ $CH --query "SELECT command, is_done, create_time FROM system.mutations WHERE ta
 ```
 
 **Record:** whether the probe ID from step 6 appears in `command`, and how long a finished mutation stays listed. `system.mutations` is a view over the table's live mutation files, so look at when the oldest finished row's `create_time` is and whether it grows without bound; run the query again after an upgrade or restart and note whether finished rows survive. This step has no pass or fail: its result is the answer to "does the list this feature exists to shorten keep the IDs, and for how long", and it goes in `NP-ANALYTICS-001` §7.6 in place of "not verified".
+
+Then confirm what the query log keeps of the relay's work (`NP-ANALYTICS-001` §7.6: ClickHouse fills query parameters into the logged text):
+
+```bash
+$CH --param_id "$PROBE" --query "SELECT count() FROM system.query_log WHERE user = 'np_erase' AND position(query, {id:String}) > 0"
+$CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_query_log_archive_v3 WHERE position(query, {id:String}) > 0"
+```
+
+**Record:** both counts. Above 0 is what the source predicts, and is why the archive has a 3-day row TTL; 0 in `system.query_log` would mean this ClickHouse logs parameters unsubstituted, and goes in `NP-ANALYTICS-001` §7.6.
 
 ### Step 8 · It all still holds after an upgrade
 
@@ -280,3 +303,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 3 | 2026-11-27 | NeurOne Software Engineering | **§3 step 6: the retention script reads `RETENTION_CLICKHOUSE_PASSWORD` and runs as `np_retention`, not with PostHog's ClickHouse password (`OI-PRIV-47`).** |
 | 4 | 2026-11-29 | NeurOne Software Engineering | **§2, §3, §4 step 1 and 8, §5, §6, §7: no release tag to set; the version is the pinned commit and moves only by the procedure of NP-ANALYTICS-001 §7.3; the version guard's failure is listed; the ClickHouse commands of §4 are marked as the old layout's until OI-ANALYTICS-03 (4) rewrites them.** |
 | 5 | 2026-11-30 | NeurOne Software Engineering | **§3, §4 steps 1, 2, 4 and 5, §5: ClickHouse is queried through docker compose exec; step 1 refuses PostHog's default user from the relay's container and reads back the Redpanda retention and the system logs; step 2 lists every table holding distinct_id (OI-PRIV-56); step 5 uses a temporary np_check user admitted from the relay's host name only; the retention script runs in a container on analytics-internal (OI-ANALYTICS-03 (4)). Also (OI-PRIV-46, #1153): §3 step 0 (new): install the host's journald drop-in and the daily vacuum timer. §4 step 1 reads back that every container logs to journald, the 29-day retention and the enabled timer; the run record's step 1 row names it (OI-PRIV-46).** |
+| 6 | 2026-12-01 | NeurOne Software Engineering | **§3 step 6: the retention script also sets the query archive's row TTL. §4 step 4 records that TTL; step 7 records whether the probe ID appears in the query log and the archive.** |

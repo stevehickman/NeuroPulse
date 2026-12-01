@@ -215,7 +215,17 @@ class EraseRelay(unittest.TestCase):
         _, params, _ = self.store.seen[0]
         self.assertEqual(params["param_ids"], f"['{GOOD_ID}']")
         self.assertNotIn(GOOD_ID, params["query"])
-        self.assertTrue(params["query"].startswith("SELECT DISTINCT distinct_id FROM posthog.sharded_events WHERE distinct_id IN {ids:Array(String)}"))
+        # Through the table's narrow view, never the table: np_erase holds no right on its columns (OI-ANALYTICS-03 (5)).
+        self.assertEqual(params["query"], "SELECT distinct_id FROM posthog.np_erase_present_sharded_events(ids = {ids:Array(String)}) FORMAT TabSeparated")
+        self.assertNotIn("FROM posthog.sharded_events", params["query"])
+
+    def test_the_relay_names_the_same_view_the_view_script_creates(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("apply_erase_view", ROOT / "infra/posthog/apply_erase_view.py")
+        aev = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(aev)
+        for table in ("posthog.sharded_events", "posthog.other_events"):
+            self.assertEqual(er.present_view(table), aev.view_name(table))
 
     def test_a_failed_batch_keeps_the_ids_queued_for_the_next(self):
         self.store.held = {GOOD_ID}
