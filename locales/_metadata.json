@@ -17,6 +17,9 @@
   "BIPA_STEP4_DECLINE_BUTTON": {
     "legal_review_required": true
   },
+  "CLOUD_ACCOUNTS_BEFORE_REMOVAL": {
+    "legal_review_required": true
+  },
   "CLOUD_SERVICE_AWS_S3": {
     "translate": false
   },
@@ -134,6 +137,9 @@
   "PROTOCOL_MENU_REFUSED_SERIAL_UNKNOWN": "This helmet could not confirm which helmet it is, so it did not accept the protocol. Restart the helmet and send the protocol again. If it happens again, the helmet needs service. Nothing will run.",
   "PROTOCOL_MENU_UPLOAD_UNMATCHED": "The helmet's answer was for a different protocol, so this one may not have reached it. Send it again.",
   "REGULATORY_FOOTER": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL": {
     "legal_review_required": true
   },
   "RESEARCH_ANALYTICS_CONSENT_BODY": {

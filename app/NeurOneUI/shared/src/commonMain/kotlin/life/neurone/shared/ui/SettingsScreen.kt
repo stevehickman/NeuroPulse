@@ -41,6 +41,9 @@ import life.neurone.core.protocol.PersistedKeys
 /** The Settings line that says cloud accounts are unavailable because nothing protected can hold the credentials. */
 const val CLOUD_UNAVAILABLE_TAG = "cloud_accounts_unavailable_unprotected"
 
+/** The analytics section's notice to turn it off before removing the app, on a host whose removal runs no code (`REQ-SW03-19` (h)). */
+const val ANALYTICS_BEFORE_REMOVAL_TAG = "research_analytics_before_removal"
+
 // Screen skeletons — structure and privacy wiring in place; visual completion
 // tracked as follow-up work in app/android/ISA.md (Out of Scope note).
 // Every stimulation-adjacent screen carries the regulatory footer (parity
@@ -368,7 +371,7 @@ private fun SettingsContent(
 
         Spacer(Modifier.height(24.dp))
 
-        ResearchAnalyticsSection(app.consentStore)
+        ResearchAnalyticsSection(app.consentStore, warnBeforeRemoval = app.platform.removalRunsNoCode)
 
         Spacer(Modifier.height(24.dp))
         Text(stringResource(Res.string.and_ui_neurone_home_0_1_0), style = MaterialTheme.typography.bodySmall)
@@ -416,9 +419,13 @@ internal fun SessionHistorySection(store: life.neurone.core.session.SessionHisto
  * The research analytics switch (`REQ-CONSENT-28`, NP-PRIV-ANALYSIS-006 F-09). Turning it on shows what is sent and asks the person to
  * confirm; the decision is the consent store's, which records the day it is turned off, so "never asked" and "said stop" stay apart.
  * The switch follows the screen's own state, so it moves when it is tapped.
+ *
+ * With [warnBeforeRemoval] (a phone, [life.neurone.shared.PlatformServices.removalRunsNoCode]) and the switch on, the section says to
+ * turn it off before removing the app: removal sends the vendor nothing, so the events stay until its retention period ends
+ * (`REQ-SW03-19` (h); the principal, 2026-12-01, `OI-PRIV-78` Q3). While it is off there is no ID in use to warn about.
  */
 @Composable
-internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore) {
+internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore, warnBeforeRemoval: Boolean = false) {
     var on by remember { mutableStateOf(store.researchAnalyticsGranted) }
     var withdrawnAt by remember { mutableStateOf(store.researchAnalyticsWithdrawnAt) }
     var asking by remember { mutableStateOf(false) }
@@ -441,6 +448,12 @@ internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentSt
         )
     }
     WithdrawnNote(withdrawnDay(on, withdrawnAt))
+    if (on && warnBeforeRemoval) {
+        Text(
+            stringResource(Res.string.research_analytics_before_removal),
+            modifier = Modifier.testTag(ANALYTICS_BEFORE_REMOVAL_TAG), style = MaterialTheme.typography.bodySmall,
+        )
+    }
     if (asking) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { asking = false },
