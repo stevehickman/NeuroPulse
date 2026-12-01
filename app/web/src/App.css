@@ -1417,3 +1417,11 @@ body {
   padding: 6px 20px;
   flex-shrink: 0;
 }
+
+/* The code or passphrase dialog for a sealed file (REQ-SW03-18 (d)). */
+.seal-body { display: flex; flex-direction: column; gap: 10px; }
+.seal-methods { display: flex; gap: 8px; flex-wrap: wrap; }
+.seal-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.seal-field input { padding: 6px 8px; font: inherit; }
+.seal-code { display: block; padding: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; font-size: 15px; letter-spacing: 0.04em; word-break: break-all; user-select: all; }
+.seal-problem { color: var(--danger, #c0392b); margin: 0; }
