@@ -39,6 +39,10 @@ np_status_t np_emmc_erase(uint32_t lba, uint32_t count);
 /* not finish within its bound.  Sequence: np_emmc_sanitize.h.               */
 np_status_t np_emmc_sanitize(void);
 
+/* Read the 512-byte EXT_CSD register (CMD8) into ext_csd.  Fails with      */
+/* NP_ERR_EMMC_INIT before np_emmc_init() has succeeded.                     */
+np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd);
+
 /* Return LBA start of the requested bank in the user area.                   */
 static inline uint32_t np_emmc_bank_lba(np_bank_t bank) {
     return (bank == NP_BANK_A) ? NP_BANK_A_LBA_START : NP_BANK_B_LBA_START;

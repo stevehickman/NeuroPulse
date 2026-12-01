@@ -394,10 +394,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > `firmware/bootloader/include/np_emmc_proto.h`, host-tested against a model of the device's state machine. The
 > model makes a command that is illegal in the current state go unanswered, so the old sequence fails there as it
 > would on silicon. The sequences are identification, CMD6 with its status check, and an erase checked at every
-> command and bounded by `ERASE_TIMEOUT_MULT`. `np_emmc.c` binds them to USDHC2. **Still open (`OI-RESET-01`):** no
-> code configures USDHC2's clock gate, clock root or pin multiplexing, and the board's eMMC pads are not chosen, so
-> the driver has not run on silicon. The application does not share this driver yet, and R-5 and R-7a still trap
-> there.
+> command and bounded by `ERASE_TIMEOUT_MULT`. `np_emmc.c` binds them to USDHC2.
+>
+> The clock was wrong as well as early. The identification divider, `SDCLKFS` 0xFF, is not an encoding the field
+> defines, and the "50 MHz" setting divided by 2, not 4: 100 MHz from a 200 MHz root that nothing set. Now the driver
+> turns on USDHC2's clock gate, routes its pads, reads the root back from the clock controller's registers and chooses
+> a divider that keeps the clock at or under 400 kHz until `HS_TIMING` is confirmed, then at or under 52 MHz, or
+> 26 MHz on a device whose `DEVICE_TYPE` does not declare 52 MHz (`REQ-SW02-19`, `np_usdhc_clock.h`). A root it cannot
+> determine fails initialisation. The pad table is a placeholder (`UC-245`), and so is the board crystal (`UC-244`).
+>
+> The application now runs R-5 and R-7a on this same driver (`firmware/platform/src/np_platform_emmc.c`), so those
+> three seams no longer trap; the decisions stay in `np_factory_reset.c` and the driver's host-tested headers.
+> **Still open (`OI-RESET-01`):** the board's eMMC pads, pad settings and crystal are not chosen; the driver takes
+> no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
+> on silicon (`FAI-RESET-01`).
 
 ### B.4 Power-loss resilience
 

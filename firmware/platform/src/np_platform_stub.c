@@ -62,7 +62,7 @@
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_warranty_token.h"   /* np_warranty_hal_*      (1) */
-#include "np_factory_reset.h"    /* np_factory_reset_hal_* (7) */
+#include "np_factory_reset.h"    /* np_factory_reset_hal_* (4) */
 #include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
@@ -846,21 +846,8 @@ np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
  * Factory reset (R-07..R-10) — np_factory_reset.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-/* R-5 is two seams (OI-PRIV-27 (g)): the erase group, and the erase of a range
- * np_factory_reset.c has already checked is whole groups.  Both trap until the
- * application has an eMMC transport (OI-RESET-01). */
-np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors)
-{
-    (void)group_sectors;
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count)
-{
-    (void)lba;
-    (void)count;
-    NP_PLATFORM_TRAP();
-}
+/* R-5's two seams and R-7a's are drivers since 2026-12-01 (OI-RESET-01):
+ * src/np_platform_emmc.c, on the bootloader's eMMC driver. */
 
 np_reset_status_t np_factory_reset_hal_zero_shdr(void)
 {
@@ -868,13 +855,6 @@ np_reset_status_t np_factory_reset_hal_zero_shdr(void)
 }
 
 np_reset_status_t np_factory_reset_hal_zero_config(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-/* R-7a eMMC SANITIZE (OI-PRIV-27, NP-PRIV-ANALYSIS-004).  A trap, never NP_RESET_OK: a
- * plausible return here would report a purge that did not happen. */
-np_reset_status_t np_factory_reset_hal_purge_unmapped(void)
 {
     NP_PLATFORM_TRAP();
 }

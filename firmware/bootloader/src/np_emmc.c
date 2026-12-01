@@ -18,6 +18,7 @@
 #include "np_emmc_erase_range.h"
 #include "np_emmc_rpmb.h"
 #include "np_emmc_proto.h"
+#include "np_usdhc_clock.h"
 #include "np_config.h"
 
 /* ── USDHC2 register map ──────────────────────────────────────────────────── */
@@ -59,6 +60,58 @@ typedef struct {
 } usdhc_regs_t;
 
 #define USDHC2 ((usdhc_regs_t *)USDHC2_BASE)
+
+/* ── USDHC2 clock and pins (OI-RESET-01, REQ-SW02-19) ────────────────────── */
+/* Register addresses and offsets from the vendored MIMXRT1062.h (CCM_BASE,   */
+/* CCM_ANALOG_BASE, XTALOSC24M_BASE and their _Type layouts), checked against  */
+/* it 2026-12-01.  The clock gate is CCM_CCGR6 CG2: MCUXpresso SDK 2.16.0     */
+/* fsl_clock.h, kCLOCK_Usdhc2 = (6U << 8U) | CCM_CCGR6_CG2_SHIFT.             */
+#define NP_CCM_BASE                 0x400FC000UL
+#define NP_CCM_CSCMR1               (*(volatile uint32_t *)(NP_CCM_BASE + 0x1CU))
+#define NP_CCM_CSCDR1               (*(volatile uint32_t *)(NP_CCM_BASE + 0x24U))
+#define NP_CCM_CCGR6                (*(volatile uint32_t *)(NP_CCM_BASE + 0x80U))
+#define NP_CCM_CCGR6_CG2            (0x3U << 4)     /* on in run and wait     */
+#define NP_CCM_ANALOG_BASE          0x400D8000UL
+#define NP_CCM_ANALOG_PLL_SYS       (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x30U))
+#define NP_CCM_ANALOG_PLL_SYS_NUM   (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x50U))
+#define NP_CCM_ANALOG_PLL_SYS_DENOM (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x60U))
+#define NP_CCM_ANALOG_PFD_528       (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x100U))
+#define NP_XTALOSC24M_LOWPWR_CTRL   (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x270U))
+
+/* The board's 24 MHz crystal, PROVISIONAL (UC-244): the RT1062 reference     */
+/* design uses 24 MHz, and the clock tree's PLL arithmetic assumes it, but no */
+/* NeurOne board exists to say so.  Used only while OSC_SEL selects the       */
+/* crystal; a wrong figure here gives a wrong root, which is why it is a row. */
+#define NP_BOARD_XTAL_HZ            24000000UL
+
+/* USDHC2's pads, PROVISIONAL (UC-245).  The RT1062 offers USDHC2 on two pad  */
+/* sets, GPIO_SD_B1 and GPIO_AD_B1 (MCUXpresso SDK 2.16.0 fsl_iomuxc.h), and   */
+/* which one the eMMC is wired to is a board decision that has not been made. */
+/* This table is the SD_B1 set, all ALT0, with the input-select (daisy)       */
+/* registers fsl_iomuxc.h gives for each.  It must also be the set the boot   */
+/* ROM boots from (eFuse BOOT_CFG), or the ROM and this driver disagree on    */
+/* the card.  Pad electrical settings (SW_PAD_CTL) are not written: they are  */
+/* the board's too, and the ROM's settings stand until it is designed.        */
+typedef struct {
+    uint32_t mux;       /* SW_MUX_CTL_PAD register                            */
+    uint32_t input;     /* SELECT_INPUT register, 0 when the pad has none     */
+    uint32_t daisy;     /* value for it                                       */
+} np_usdhc_pad_t;
+
+static const np_usdhc_pad_t NP_USDHC2_PADS[] = {
+    { 0x401F81D4UL, 0x401F85F4UL, 0x0UL },  /* GPIO_SD_B1_00  DATA3           */
+    { 0x401F81D8UL, 0x401F85F0UL, 0x0UL },  /* GPIO_SD_B1_01  DATA2           */
+    { 0x401F81DCUL, 0x401F85ECUL, 0x0UL },  /* GPIO_SD_B1_02  DATA1           */
+    { 0x401F81E0UL, 0x401F85E8UL, 0x0UL },  /* GPIO_SD_B1_03  DATA0           */
+    { 0x401F81E4UL, 0x401F85DCUL, 0x0UL },  /* GPIO_SD_B1_04  CLK             */
+    { 0x401F81E8UL, 0x401F85E4UL, 0x0UL },  /* GPIO_SD_B1_05  CMD             */
+    { 0x401F81ECUL, 0x0UL,        0x0UL },  /* GPIO_SD_B1_06  RESET_B         */
+    { 0x401F81F4UL, 0x401F85F8UL, 0x0UL },  /* GPIO_SD_B1_08  DATA4           */
+    { 0x401F81F8UL, 0x401F85FCUL, 0x0UL },  /* GPIO_SD_B1_09  DATA5           */
+    { 0x401F81FCUL, 0x401F8600UL, 0x0UL },  /* GPIO_SD_B1_10  DATA6           */
+    { 0x401F8200UL, 0x401F8604UL, 0x0UL },  /* GPIO_SD_B1_11  DATA7           */
+};
+#define NP_USDHC2_PAD_ALT0          0x0UL
 
 /* Selected USDHC register bit definitions */
 #define USDHC_SYS_CTRL_RSTA         (1U << 24)  /* software reset all       */
@@ -240,6 +293,45 @@ static const np_emmc_bus_ops_t NP_EMMC_BUS = { bus_cmd, bus_wait, NULL };
 
 static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE]);
 
+/* USDHC2's clock gate on and its pads muxed (REQ-SW02-19).  The gate and the */
+/* pads are USDHC2's alone; no other bit of CCGR6 is changed.                */
+static void usdhc2_clock_gate_and_pads(void)
+{
+    NP_CCM_CCGR6 |= NP_CCM_CCGR6_CG2;
+    for (uint32_t i = 0U; i < (uint32_t)(sizeof(NP_USDHC2_PADS) / sizeof(NP_USDHC2_PADS[0])); i++) {
+        *(volatile uint32_t *)NP_USDHC2_PADS[i].mux = NP_USDHC2_PAD_ALT0;
+        if (NP_USDHC2_PADS[i].input != 0UL) {
+            *(volatile uint32_t *)NP_USDHC2_PADS[i].input = NP_USDHC2_PADS[i].daisy;
+        }
+    }
+}
+
+/* SD clock at or under max_hz from the USDHC2 root as the clock controller  */
+/* reports it (np_usdhc_clock.h).  A root that cannot be determined, or one  */
+/* no divider brings under max_hz, is refused: the card is never clocked at  */
+/* a guessed rate (REQ-SW02-19 (c)).                                         */
+static np_status_t set_sd_clock(uint32_t max_hz)
+{
+    np_usdhc_clk_regs_t r;
+    np_usdhc_div_t      d;
+
+    r.pll_sys       = NP_CCM_ANALOG_PLL_SYS;
+    r.pll_sys_num   = NP_CCM_ANALOG_PLL_SYS_NUM;
+    r.pll_sys_denom = NP_CCM_ANALOG_PLL_SYS_DENOM;
+    r.pfd_528       = NP_CCM_ANALOG_PFD_528;
+    r.cscmr1        = NP_CCM_CSCMR1;
+    r.cscdr1        = NP_CCM_CSCDR1;
+    r.lowpwr_ctrl   = NP_XTALOSC24M_LOWPWR_CTRL;
+    if (!np_usdhc_div_select(np_usdhc2_root_hz(&r, NP_BOARD_XTAL_HZ), max_hz, &d)) {
+        return NP_ERR_EMMC_INIT;
+    }
+    USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~(NP_USDHC_SDCLKFS_MASK | NP_USDHC_DVS_MASK)) | d.sys_ctrl_bits;
+    if (!poll_until(&USDHC2->PRES_STATE, USDHC_PRES_STATE_SDSTB, USDHC_PRES_STATE_SDSTB, 1000000U)) {
+        return NP_ERR_EMMC_INIT;
+    }
+    return NP_OK;
+}
+
 /* CMD6 SWITCH, result checked by CMD13 (np_emmc_switch()).                   */
 static np_status_t extcsd_switch(uint8_t index, uint8_t value)
 {
@@ -256,16 +348,25 @@ np_status_t np_emmc_init(void)
         return NP_OK;
     }
 
+    /* Clock gate on and pads routed to USDHC2 before the controller is      */
+    /* touched (REQ-SW02-19).  Until 2026-12-01 no code did either, and the   */
+    /* driver relied on the boot ROM having done both (OI-RESET-01).          */
+    usdhc2_clock_gate_and_pads();
+
     /* Software reset all */
     USDHC2->SYS_CTRL |= USDHC_SYS_CTRL_RSTA;
     if (!poll_until(&USDHC2->SYS_CTRL, USDHC_SYS_CTRL_RSTA, 0U, 1000000U)) {
         return NP_ERR_EMMC_INIT;
     }
 
-    /* Set identification clock: ~400 kHz from 200 MHz IPG_CLK                */
-    /* SDCLKFS=0xFF (divide by 512), DVS=0 → 200MHz/512 ≈ 390 kHz             */
-    USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~0x0000FFF0U) | (0xFFU << 8U);
-    delay_cycles(100000U);
+    /* Identification clock, at or under fOD = 400 kHz from the root as      */
+    /* configured (REQ-SW02-19).  Until 2026-12-01 this wrote SDCLKFS 0xFF,   */
+    /* which is not an encoding the field defines, against a 200 MHz root     */
+    /* nothing set (OI-RESET-01).                                             */
+    ret = set_sd_clock(NP_EMMC_FOD_MAX_HZ);
+    if (ret != NP_OK) {
+        return ret;
+    }
 
     /* Identification (JESD84-B51 §6.4, REQ-SW02-18): CMD0, CMD1 until not    */
     /* busy with sector addressing, CMD2, CMD3, CMD7, then tran by CMD13.     */
@@ -293,10 +394,15 @@ np_status_t np_emmc_init(void)
         return ret;
     }
 
-    /* Bump to full-speed clock: 200 MHz / 4 = 50 MHz (HS mode).  Only after  */
-    /* HS_TIMING is confirmed: the backward-compatible timing it replaces      */
-    /* allows at most 26 MHz.  Until 2026-12-01 the clock was raised first.   */
-    USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~0x0000FFF0U) | (0x01U << 8U);
+    /* Data clock, only after HS_TIMING is confirmed (JESD84-B51 §6.6.2.1):  */
+    /* at or under 52 MHz on a device whose DEVICE_TYPE says 52 MHz, else     */
+    /* 26 MHz (REQ-SW02-19).  Until 2026-12-01 the clock was raised before    */
+    /* HS_TIMING, and the value written (SDCLKFS 1, DVS 0) divided by 2, not  */
+    /* 4: 100 MHz from the 200 MHz root it assumed (OI-RESET-01).             */
+    ret = set_sd_clock(np_emmc_fpp_max_hz(s_init_ext_csd));
+    if (ret != NP_OK) {
+        return ret;
+    }
 
     /* Use the high-capacity erase group (JESD84-B51 §7.4.72), the only group  */
     /* size this bootloader can read; np_emmc_erase() checks every range       */
@@ -513,6 +619,14 @@ np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 /* the sequence and is host-tested.  These four do nothing but issue commands. */
 
 /* CMD8 SEND_EXT_CSD: the erase range check and SANITIZE both read it.       */
+np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd)
+{
+    if (!s_emmc_initialized) {
+        return NP_ERR_EMMC_INIT;
+    }
+    return read_ext_csd(ext_csd);
+}
+
 static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
 {
     /* Word-aligned buffer for the FIFO reads, then copied out byte-wise.    */
@@ -576,6 +690,11 @@ np_status_t np_emmc_sanitize(void)
         np_emmc_sanitize_max_polls(NP_EMMC_SANITIZE_TIMEOUT_MS, NP_EMMC_SANITIZE_POLL_MS));
 }
 
+/* The application links this driver for the factory reset's R-5 and R-7a    */
+/* (OI-RESET-01) and builds it with NP_EMMC_WITHOUT_RPMB: the RPMB and the    */
+/* rollback floor in it are the bootloader's (REQ-SW02-15, -16), and the      */
+/* frame protocol's own seams (key, HMAC, entropy) are not the application's. */
+#ifndef NP_EMMC_WITHOUT_RPMB
 /* ── RPMB transport (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-SW02-16) ──────────── */
 /* The two operations np_rpmb.c needs, each moving one 512-byte frame with the  */
 /* RPMB partition selected (np_emmc_switch_partition(NP_EMMC_RPMB_ACCESS)).    */
@@ -710,3 +829,4 @@ const np_rpmb_ops_t *np_emmc_rpmb_ops(void)
     };
     return &RPMB_USDHC_OPS;
 }
+#endif /* NP_EMMC_WITHOUT_RPMB */
