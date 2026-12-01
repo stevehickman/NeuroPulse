@@ -1,121 +1,102 @@
--- NeurOne SHDR fleet ingest — reference batch writer (OI-PRIV-76, REQ-SHDR-12)
+-- NeurOne SHDR fleet ingest — batch writer (OI-PRIV-76, REQ-SHDR-12)
 -- Document: NP-INFRA-001 §3.4 (the batching is the deployment rule there)
--- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev G), into the same database.
+-- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev G), into the same database. The ingest service
+-- (infra/fleet/ingest, Rust) is its only caller; ci/test_shdr_batch_writer.py drives it directly.
 --
--- WHAT THIS REMOVES. PostgreSQL gives every row a transaction ID (xmin, assigned
--- in commit order across the whole database) and a physical position (ctid,
--- roughly insert order). An ingest that writes each upload in its own transaction
--- leaves xmin ordering every device's dockings within a month, and groups one
--- docking's rows across every table; an outside time anchor (ingest logs, WAL or
--- backup times) turns that order into roughly day-level time beside
--- warranty_token. Schema Rev G removed the sequences (REQ-SHDR-11 (c)); these
--- system columns cannot be removed, so the ingest must give them nothing to say.
+-- WHAT THIS REMOVES. PostgreSQL gives every row a transaction ID (xmin, assigned in commit order across the
+-- whole database) and a physical position (ctid, roughly insert order). An ingest that writes each upload in its
+-- own transaction leaves xmin ordering every device's dockings within a month, and groups one docking's rows
+-- across every table; an outside time anchor (ingest logs, WAL or backup times) turns that order into roughly
+-- day-level time beside warranty_token. Schema Rev G removed the sequences (REQ-SHDR-11 (c)); these system
+-- columns cannot be removed, so the ingest gives them nothing to say.
 --
--- HOW. The ingest service stages what it receives, and this writer moves one
--- closed calendar month of staged records into the SHDR tables:
---   * in ONE transaction, so every row the batch writes carries the same xmin;
---   * in RANDOM order (INSERT … SELECT … ORDER BY random()), so ctid order
---     carries nothing about which device docked first;
---   * with every month column set to the batch's month, so the batch says
---     nothing ingest_month does not already say;
---   * merging a device that docked more than once in the month by its own
---     counters, never by arrival order (the shuffle must not decide a merge);
---   * and dropping that month's staging tables in the same transaction.
+-- HOW, IN THREE PARTS.
+--   1. STAGING IS SEALED. Each upload arrives, is checked (np_batch_load into this session's temporary tables,
+--      which carry the SHDR tables' constraints), and is stored as ONE row of np_stage.sealed: the month and an
+--      AES-256-GCM ciphertext the ingest service sealed under that month's key (the shared core's sealValue,
+--      CLAUDE.md §22). The key is a file the service holds and the database never sees. np_stage.sealed is an
+--      ordinary logged table, so it survives a crash; its rows, the WAL, replicas and backups hold arrival order
+--      and arrival time of ciphertext that names no device and no table (padded to 1 KiB, the granularity the
+--      Oblivious HTTP relay already shows, NP-INFRA-001 §3.3b). When the month's batch is written the service
+--      destroys the key, and every copy of the staged records, wherever it is, is unreadable.
+--   2. THE BATCH IS A CLOSED CALENDAR MONTH, WRITTEN IN ONE TRANSACTION. The service opens every sealed row of
+--      the month, shuffles the uploads, loads them into this session's temporary tables (never written to the
+--      WAL), and calls np_batch_write(month), which writes them into the SHDR tables in random order
+--      (INSERT … SELECT … ORDER BY random()), sets every month column to the batch month, records the month in
+--      np_stage.batches and deletes the month's sealed rows. Every row the batch writes carries one xmin, and
+--      ctid order carries nothing. A batch's xmin then says exactly what ingest_month says (REQ-SHDR-11 holds
+--      nothing finer than a month); a batch closed by a count would split a month at a moment set by traffic.
+--   3. MERGES IGNORE ARRIVAL ORDER. A device that uploads more than once in a month, or whose older upload
+--      arrives after a newer one, is merged by its own counters. Every upload carries exactly one devices row,
+--      and its (session_count, usb_c_insertion_count) orders that device's uploads: both are grow-only, and a
+--      docking is a USB-C insertion, so two dockings never share the pair. For the tables that hold one row
+--      per key (the "snapshot" tables), each key takes its row from the newest upload that carries it, and an
+--      upload older than the newest one already stored for its device changes no snapshot row. Grow-only
+--      counters also merge by GREATEST, so they never move back (module_life's trigger enforces it).
 --
--- WHY A CALENDAR MONTH AND NOT A COUNT. A batch's xmin tells a reader which batch
--- a row came in. If batches are calendar months, that is exactly ingest_month,
--- which every row already carries (REQ-SHDR-11 holds no time finer than a month),
--- so xmin adds nothing. A batch closed by a count would split a month at a moment
--- set by fleet traffic, and xmin would then say "before or after that moment",
--- which is finer than a month. The batch size is therefore derived from
--- REQ-SHDR-11's granularity, not chosen: it moves if that granularity moves.
--- A count adds nothing on the other side either: all rows of one batch share one
--- xmin whatever the count, so a month with few devices is no worse than its
--- ingest_month already is.
+-- NO SUBTRANSACTIONS. Nothing below catches an exception around a write (no BEGIN … EXCEPTION, no SAVEPOINT):
+-- a subtransaction has its own xid, so rows written inside it would carry their own xmin and the single-xmin
+-- property would be gone. A record that cannot be merged is skipped by a filter and counted, never caught.
 --
--- WHAT STAGING HOLDS, AND FOR HOW LONG. One UNLOGGED table per (target, month) in
--- schema np_stage, created when the month opens and DROPPED by the transaction
--- that writes the month's batch, so the record lives in staging only until its
--- batch is written and nowhere else in the database:
---   * UNLOGGED: staged rows write no WAL, so no WAL archive, streaming replica or
---     point-in-time backup holds them in arrival order, and pg_basebackup omits
---     unlogged data. (A staging transaction still writes a commit record with its
---     time and xid; the xid survives only in the staging rows, which are dropped,
---     so what the WAL keeps is when uploads arrived, never which device sent one.)
---   * DROPPED, not DELETEd: a DELETE leaves dead tuples, still carrying the record
---     and its arrival-order xmin, in the heap until VACUUM reuses the space; a
---     dropped table's file is unlinked at commit.
---   * THE COST. An unlogged table is emptied by crash recovery, so a server crash
---     loses the open month's staged records (the uploads were already answered
---     200, so the phones do not resend). Recorded in NP-INFRA-001 §3.4 and
---     OI-PRIV-76 as the price of keeping arrival order out of the WAL; a durable
---     alternative must keep it out by another route.
---   * WHAT STAGING STILL SHOWS. While a month is open, its staging rows carry
---     per-arrival xmin and ctid: whoever can read np_stage reads that month's
---     arrival order. np_stage is therefore closed to PUBLIC here and must be
---     readable only by the ingest role (NP-INFRA-001 §3.4).
---
--- WHAT IT DOES NOT COVER (OI-PRIV-76, left open):
---   * The tables whose merge rule is not order-free yet: module_inventory,
---     socket_life, socket_part_type_wear, consumable_counts and
---     module_rotation_advice (np_batch_unsupported_tables()). Each needs a rule
---     that picks the newer of two uploads in one month by a per-device counter,
---     not by arrival. np_stage_open() creates no staging table for them, so an
---     ingest cannot stage them through this writer, and an ingest that writes
---     them directly, one upload per transaction, reopens the side channel for
---     those tables.
---   * Parsing the SHDR record into rows: the ingest service does not exist
---     (OI-FLEET-01 (e)).
---   * log_statement = none and the audited read access are deployment settings.
+-- WHAT THIS DOES NOT DO: parse the SHDR record (its wire format is not defined, OI-FLEET-02), hold or destroy
+-- keys (the service), or check the server's settings (the service, at start; NP-INFRA-001 §3.4).
 
 CREATE SCHEMA IF NOT EXISTS np_stage;
 REVOKE ALL ON SCHEMA np_stage FROM PUBLIC;
 
--- The tables this writer handles, and how. A test (ci/test_shdr_batch_writer.py)
--- requires every table in the SHDR schema to appear here or in the unsupported
--- list, so a table added to the schema cannot be silently left out.
+-- One row per staged upload: the month it arrived in and the sealed record. Nothing else: no device, no table,
+-- no size beyond the padded ciphertext length, no key.
+CREATE TABLE IF NOT EXISTS np_stage.sealed (
+    month   DATE  NOT NULL CHECK (month = DATE_TRUNC('month', month)::date),
+    sealed  BYTEA NOT NULL CHECK (octet_length(sealed) >= 28)   -- 12-byte nonce + ciphertext + 16-byte tag
+);
+CREATE INDEX IF NOT EXISTS np_stage_sealed_month ON np_stage.sealed (month);
+REVOKE ALL ON np_stage.sealed FROM PUBLIC;
+
+-- The months whose batch is written. The service destroys a month's key only once its month is here, and
+-- np_batch_write refuses a month that is.
+CREATE TABLE IF NOT EXISTS np_stage.batches (
+    month DATE PRIMARY KEY CHECK (month = DATE_TRUNC('month', month)::date)
+);
+REVOKE ALL ON np_stage.batches FROM PUBLIC;
+
+-- Every SHDR table, and how the batch writes it. ci/test_shdr_batch_writer.py requires this to name every
+-- table in the schema, so a table added to the schema cannot be silently left out.
+--   devices  : one row per device, counters by GREATEST (below).
+--   snapshot : one row per key; the newest upload carrying the key wins (keys, grow-only columns, month column).
+--   append   : one row per record; a re-delivered record that hits a UNIQUE key is skipped.
 CREATE OR REPLACE FUNCTION np_batch_tables()
-RETURNS TABLE (target TEXT, kind TEXT, write_order INT)
+RETURNS TABLE (target TEXT, kind TEXT, keys TEXT[], grow TEXT[], month_col TEXT, write_order INT)
 LANGUAGE sql IMMUTABLE AS $$
     VALUES
-        -- Merged: one row per key, written first because every other table
-        -- references devices.
-        ('devices',                     'merge',  1),
-        ('module_life',                 'merge',  2),
-        -- Appended: one row per record; a re-delivered record that hits a
-        -- UNIQUE key is skipped (ON CONFLICT DO NOTHING).
-        ('firmware_history',            'append', 3),
-        ('ota_events',                  'append', 3),
-        ('module_placement_events',     'append', 3),
-        ('pbm_module_telemetry',        'append', 3),
-        ('emf_shielding_telemetry',     'append', 3),
-        ('module_thermal_telemetry',    'append', 3),
-        ('hub_thermal_telemetry',       'append', 3),
-        ('power_telemetry',             'append', 3),
-        ('accessory_auth_log',          'append', 3),
-        ('calibration_history',         'append', 3),
-        ('eeg_impedance_trend',         'append', 3),
-        ('shdr_accel_records',          'append', 3),
-        ('shdr_accel_characterisation', 'append', 3),
-        ('mode_f_telemetry',            'append', 3),
-        ('fault_log',                   'append', 3),
-        ('storage_health',              'append', 3)
-$$;
-
-CREATE OR REPLACE FUNCTION np_batch_unsupported_tables()
-RETURNS TABLE (target TEXT, reason TEXT)
-LANGUAGE sql IMMUTABLE AS $$
-    VALUES
-        ('module_inventory',       'current occupancy: the newer of two uploads must win by placement_index; rule not written'),
-        ('socket_life',            'upserted per socket: no order-free merge rule written'),
-        ('socket_part_type_wear',  'upserted per socket and part type: no order-free merge rule written'),
-        ('consumable_counts',      'counts reset when a consumable is replaced, so GREATEST is wrong and no per-device order key exists'),
-        ('module_rotation_advice', 'outcome changes after the advice is first uploaded (PENDING to APPLIED), so append is wrong')
-$$;
-
-CREATE OR REPLACE FUNCTION np_stage_name(p_target TEXT, p_month DATE)
-RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
-    SELECT format('%I.%I', 'np_stage', p_target || '__' || to_char(p_month, 'YYYY_MM'))
+        ('devices',                     'devices',  ARRAY['warranty_token'], NULL::text[], 'last_seen_month', 1),
+        ('module_life',                 'snapshot', ARRAY['warranty_token','module_uid'],
+             ARRAY['module_session_count','module_mate_cycles_observed','distinct_socket_count'], 'last_seen_month', 2),
+        ('module_inventory',            'snapshot', ARRAY['warranty_token','socket_number'],
+             ARRAY['placement_index'], 'last_seen_month', 2),
+        ('socket_life',                 'snapshot', ARRAY['warranty_token','socket_number'],
+             ARRAY['socket_mate_cycles_observed','distinct_module_count'], 'last_seen_month', 2),
+        ('socket_part_type_wear',       'snapshot', ARRAY['warranty_token','socket_number','module_part_type'],
+             ARRAY['mate_cycles','distinct_module_count','occupancy_session_count'], 'last_seen_month', 2),
+        ('consumable_counts',           'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('module_rotation_advice',      'snapshot', ARRAY['warranty_token','module_uid','advice_index'],
+             ARRAY['snooze_count'], 'ingest_month', 2),
+        ('firmware_history',            'append',   NULL, NULL, 'ingest_month', 3),
+        ('ota_events',                  'append',   NULL, NULL, 'ingest_month', 3),
+        ('module_placement_events',     'append',   NULL, NULL, 'ingest_month', 3),
+        ('pbm_module_telemetry',        'append',   NULL, NULL, 'ingest_month', 3),
+        ('emf_shielding_telemetry',     'append',   NULL, NULL, 'ingest_month', 3),
+        ('module_thermal_telemetry',    'append',   NULL, NULL, 'ingest_month', 3),
+        ('hub_thermal_telemetry',       'append',   NULL, NULL, 'ingest_month', 3),
+        ('power_telemetry',             'append',   NULL, NULL, 'ingest_month', 3),
+        ('accessory_auth_log',          'append',   NULL, NULL, 'ingest_month', 3),
+        ('calibration_history',         'append',   NULL, NULL, 'ingest_month', 3),
+        ('eeg_impedance_trend',         'append',   NULL, NULL, 'ingest_month', 3),
+        ('shdr_accel_records',          'append',   NULL, NULL, 'ingest_month', 3),
+        ('shdr_accel_characterisation', 'append',   NULL, NULL, 'ingest_month', 3),
+        ('mode_f_telemetry',            'append',   NULL, NULL, 'ingest_month', 3),
+        ('fault_log',                   'append',   NULL, NULL, 'ingest_month', 3),
+        ('storage_health',              'append',   NULL, NULL, 'ingest_month', 3)
 $$;
 
 CREATE OR REPLACE FUNCTION np_check_month(p_month DATE)
@@ -126,26 +107,7 @@ BEGIN
     END IF;
 END $$;
 
--- Creates the month's staging tables (idempotent). The ingest stages a record by
--- inserting into np_stage_name(<target>, <the current month>); the staging table
--- carries the target's NOT NULL and CHECK constraints, so a malformed record is
--- refused when it arrives, not when its month's batch is written.
-CREATE OR REPLACE FUNCTION np_stage_open(p_month DATE)
-RETURNS VOID LANGUAGE plpgsql AS $$
-DECLARE
-    t RECORD;
-BEGIN
-    PERFORM np_check_month(p_month);
-    FOR t IN SELECT target FROM np_batch_tables() LOOP
-        EXECUTE format(
-            'CREATE UNLOGGED TABLE IF NOT EXISTS %s (LIKE public.%I INCLUDING DEFAULTS INCLUDING CONSTRAINTS)',
-            np_stage_name(t.target, p_month), t.target);
-        EXECUTE format('REVOKE ALL ON %s FROM PUBLIC', np_stage_name(t.target, p_month));
-    END LOOP;
-END $$;
-
--- The target's columns this writer copies: every column but the random key, which
--- the target draws afresh.
+-- The target's columns a record supplies: every column but the random key, which the target draws afresh.
 CREATE OR REPLACE FUNCTION np_batch_columns(p_target TEXT)
 RETURNS TEXT[] LANGUAGE sql STABLE AS $$
     SELECT array_agg(column_name::text ORDER BY ordinal_position)
@@ -153,160 +115,284 @@ RETURNS TEXT[] LANGUAGE sql STABLE AS $$
      WHERE table_schema = 'public' AND table_name = p_target AND column_name <> 'id'
 $$;
 
--- Writes one closed month's batch. Run it as its own transaction (psql -1, or
--- BEGIN … COMMIT around the call): the batch is the transaction. All or nothing:
--- if any statement fails, nothing is written and the staging tables are kept for
--- a retry. Returns one row per target table.
-CREATE OR REPLACE FUNCTION np_batch_flush(p_month DATE)
-RETURNS TABLE (target TEXT, staged BIGINT, written BIGINT, unknown_device BIGINT)
+-- This session's input tables, one per SHDR table, named pg_temp.np_in_<table>: the target's columns, defaults
+-- and CHECKs, plus np_upload (which upload a row came from). Temporary tables are never written to the WAL, are
+-- visible to this session only, and are emptied at the end of every transaction, committed or not.
+CREATE OR REPLACE FUNCTION np_batch_begin()
+RETURNS VOID LANGUAGE plpgsql AS $$
+DECLARE
+    t RECORD;
+BEGIN
+    FOR t IN SELECT target FROM np_batch_tables() LOOP
+        EXECUTE format(
+            'CREATE TEMP TABLE IF NOT EXISTS %I (LIKE public.%I INCLUDING DEFAULTS INCLUDING CONSTRAINTS, '
+            'np_upload INT NOT NULL) ON COMMIT DELETE ROWS', 'np_in_' || t.target, t.target);
+    END LOOP;
+END $$;
+
+-- A row expression of the temporary table's column defaults, in column order (NULL where a column has none).
+CREATE OR REPLACE FUNCTION np_default_row(p_temp TEXT)
+RETURNS TEXT LANGUAGE sql STABLE AS $$
+    SELECT format('ROW(%s)::pg_temp.%I',
+                  string_agg(COALESCE(pg_get_expr(d.adbin, d.adrelid), 'NULL') || '::' || format_type(a.atttypid, a.atttypmod),
+                             ', ' ORDER BY a.attnum),
+                  p_temp)
+      FROM pg_attribute a
+      LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+     WHERE a.attrelid = to_regclass('pg_temp.' || quote_ident(p_temp)) AND a.attnum > 0 AND NOT a.attisdropped
+$$;
+
+-- Loads one upload into the input tables, refusing a record that is not one well-formed upload:
+--   {"devices": [ {…} ], "<table>": [ {…}, … ], …}
+-- exactly one devices row; every row's warranty_token equal to it; no table outside np_batch_tables(); no
+-- column the table does not have; and the tables' own NOT NULL and CHECK constraints. Called once when an
+-- upload arrives (the check before it is sealed) and once per upload when its month is written.
+CREATE OR REPLACE FUNCTION np_batch_load(p_upload INT, p_record JSONB)
+RETURNS VOID LANGUAGE plpgsql AS $$
+DECLARE
+    tbl    TEXT;
+    rows_  JSONB;
+    cols   TEXT[];
+    token  TEXT;
+    bad    TEXT;
+BEGIN
+    IF jsonb_typeof(p_record) <> 'object' THEN
+        RAISE EXCEPTION 'an upload is a JSON object of tables';
+    END IF;
+    IF jsonb_typeof(p_record->'devices') <> 'array' OR jsonb_array_length(p_record->'devices') <> 1 THEN
+        RAISE EXCEPTION 'an upload carries exactly one devices row';
+    END IF;
+    token := p_record->'devices'->0->>'warranty_token';
+    IF token IS NULL THEN
+        RAISE EXCEPTION 'the devices row has no warranty_token';
+    END IF;
+    FOR tbl, rows_ IN SELECT key, value FROM jsonb_each(p_record) LOOP
+        IF NOT EXISTS (SELECT 1 FROM np_batch_tables() b WHERE b.target = tbl) THEN
+            RAISE EXCEPTION 'an upload names a table the SHDR schema does not have';
+        END IF;
+        IF jsonb_typeof(rows_) <> 'array' THEN
+            RAISE EXCEPTION 'each table in an upload is an array of rows';
+        END IF;
+        cols := np_batch_columns(tbl);
+        SELECT k INTO bad FROM jsonb_array_elements(rows_) r, jsonb_object_keys(r) k
+         WHERE k <> ALL (cols) LIMIT 1;
+        IF bad IS NOT NULL THEN
+            RAISE EXCEPTION 'an upload names a column its table does not have';
+        END IF;
+        IF EXISTS (SELECT 1 FROM jsonb_array_elements(rows_) r WHERE r->>'warranty_token' IS DISTINCT FROM token) THEN
+            RAISE EXCEPTION 'every row of an upload carries the upload''s warranty_token';
+        END IF;
+        -- A column the row leaves out takes the table's default, as an INSERT that omits it would: the base
+        -- record holds each column's default expression (NULL where there is none) and the row overrides it.
+        EXECUTE format('INSERT INTO pg_temp.%1$I (%2$s, np_upload) SELECT %3$s, $1 FROM jsonb_array_elements($2) r, '
+                       'LATERAL jsonb_populate_record(%4$s, r) x',
+                       'np_in_' || tbl,
+                       (SELECT string_agg(format('%I', c), ', ') FROM unnest(cols) c),
+                       (SELECT string_agg(format('x.%I', c), ', ') FROM unnest(cols) c),
+                       np_default_row('np_in_' || tbl))
+            USING p_upload, rows_;
+    END LOOP;
+END $$;
+
+-- Picks, for every key of a snapshot table, the row from the newest upload that carries it, and keeps it only
+-- if that upload is not older than the newest upload already stored for its device. Leaves the candidates in
+-- pg_temp.np_cand_<table>, in random order. "Newest" is the device's own (session_count,
+-- usb_c_insertion_count); a true tie is the same upload delivered twice, and np_upload (a number the service
+-- assigns after shuffling) breaks it, so the choice is never arrival order.
+CREATE OR REPLACE FUNCTION np_snapshot_candidates(p_target TEXT, p_keys TEXT[])
+RETURNS VOID LANGUAGE plpgsql AS $$
+DECLARE
+    k TEXT := (SELECT string_agg(format('c.%I', x), ', ') FROM unnest(p_keys) x);
+BEGIN
+    EXECUTE format('DROP TABLE IF EXISTS pg_temp.%I', 'np_cand_' || p_target);
+    EXECUTE format($q$
+        CREATE TEMP TABLE %1$I ON COMMIT DROP AS
+        SELECT * FROM (
+            SELECT DISTINCT ON (%2$s) c.*, u.sessions AS np_s, u.insertions AS np_i
+              FROM pg_temp.%3$I c JOIN pg_temp.np_uploads u USING (np_upload)
+             ORDER BY %2$s, u.sessions DESC, u.insertions DESC, c.np_upload
+        ) x
+        WHERE NOT EXISTS (SELECT 1 FROM pg_temp.np_prior p
+                           WHERE p.warranty_token = x.warranty_token
+                             AND (x.np_s, x.np_i) < (p.sessions, p.insertions))
+        ORDER BY random()
+    $q$, 'np_cand_' || p_target, k, 'np_in_' || p_target);
+END $$;
+
+-- Applies the candidates that pass p_filter: an existing key is updated (grow-only columns by GREATEST, the
+-- month column by GREATEST with the batch month, every other column from the candidate); an absent key is
+-- inserted. Returns the rows changed.
+CREATE OR REPLACE FUNCTION np_snapshot_apply(p_target TEXT, p_keys TEXT[], p_grow TEXT[], p_month_col TEXT,
+                                             p_month DATE, p_filter TEXT DEFAULT 'true')
+RETURNS BIGINT LANGUAGE plpgsql AS $$
+DECLARE
+    cols  TEXT[] := np_batch_columns(p_target);
+    sets  TEXT;
+    match TEXT := (SELECT string_agg(format('t.%1$I = c.%1$I', x), ' AND ') FROM unnest(p_keys) x);
+    ins   TEXT;
+    n_up  BIGINT;
+    n_in  BIGINT;
+BEGIN
+    SELECT string_agg(
+             CASE WHEN c = ANY (p_grow) THEN format('%1$I = GREATEST(t.%1$I, c.%1$I)', c)
+                  WHEN c = p_month_col  THEN format('%1$I = GREATEST(t.%1$I, $1)', c)
+                  ELSE format('%1$I = c.%1$I', c) END, ', ')
+      INTO sets FROM unnest(cols) c WHERE c <> ALL (p_keys);
+    SELECT string_agg(CASE WHEN c = p_month_col THEN '$1' ELSE format('c.%I', c) END, ', ')
+      INTO ins FROM unnest(cols) c;
+
+    IF sets IS NOT NULL THEN
+        EXECUTE format('UPDATE public.%I t SET %s FROM pg_temp.%I c WHERE %s AND (%s)',
+                       p_target, sets, 'np_cand_' || p_target, match, p_filter) USING p_month;
+        GET DIAGNOSTICS n_up = ROW_COUNT;
+    ELSE
+        n_up := 0;
+    END IF;
+    EXECUTE format($q$
+        INSERT INTO public.%1$I (%2$s)
+        SELECT %3$s FROM pg_temp.%4$I c
+         WHERE (%5$s) AND NOT EXISTS (SELECT 1 FROM public.%1$I t WHERE %6$s)
+         ORDER BY random()
+        ON CONFLICT DO NOTHING
+    $q$, p_target, (SELECT string_agg(format('%I', c), ', ') FROM unnest(cols) c), ins,
+         'np_cand_' || p_target, p_filter, match) USING p_month;
+    GET DIAGNOSTICS n_in = ROW_COUNT;
+    RETURN n_up + n_in;
+END $$;
+
+-- Writes one closed month's batch from this session's input tables. Run it in the transaction that loaded them
+-- (the batch is the transaction): all or nothing, and on failure the month's sealed rows are kept for a retry.
+-- Returns one row per table: rows loaded for it, and rows written or changed.
+CREATE OR REPLACE FUNCTION np_batch_write(p_month DATE)
+RETURNS TABLE (target TEXT, loaded BIGINT, written BIGINT)
 LANGUAGE plpgsql AS $$
 DECLARE
-    t        RECORD;
-    stage    TEXT;
-    cols     TEXT[];
-    sel      TEXT;
-    n_staged BIGINT;
-    n_known  BIGINT;
-    n_out    BIGINT;
+    t      RECORD;
+    cols   TEXT[];
+    sel    TEXT;
+    n_in   BIGINT;
+    n_out  BIGINT;
 BEGIN
     PERFORM np_check_month(p_month);
-    -- A batch is a whole calendar month: an open month is never written, so no
-    -- batch boundary falls inside a month (see the header).
+    -- A batch is a whole calendar month: an open month is never written, so no batch boundary falls inside one.
     IF p_month >= DATE_TRUNC('month', NOW())::date THEN
         RAISE EXCEPTION 'month % has not closed; a batch is written only after its month ends', p_month;
     END IF;
-    IF to_regclass(np_stage_name('devices', p_month)) IS NULL THEN
-        RAISE EXCEPTION 'no staging for month % (never opened, or already written)', p_month;
+    IF EXISTS (SELECT 1 FROM np_stage.batches b WHERE b.month = p_month) THEN
+        RAISE EXCEPTION 'the batch for month % is already written', p_month;
+    END IF;
+    IF to_regclass('pg_temp.np_in_devices') IS NULL THEN
+        RAISE EXCEPTION 'np_batch_begin() was not called in this session';
     END IF;
 
-    FOR t IN SELECT b.target, b.kind FROM np_batch_tables() b ORDER BY b.write_order, b.target LOOP
-        stage := np_stage_name(t.target, p_month);
-        EXECUTE format('SELECT count(*) FROM %s', stage) INTO n_staged;
+    -- Each upload's order key, and each device's newest upload already stored (taken before devices changes).
+    DROP TABLE IF EXISTS pg_temp.np_uploads;
+    CREATE TEMP TABLE np_uploads ON COMMIT DROP AS
+        SELECT np_upload, warranty_token, session_count AS sessions, usb_c_insertion_count AS insertions
+          FROM pg_temp.np_in_devices;
+    DROP TABLE IF EXISTS pg_temp.np_prior;
+    CREATE TEMP TABLE np_prior ON COMMIT DROP AS
+        SELECT d.warranty_token, d.session_count AS sessions, d.usb_c_insertion_count AS insertions
+          FROM public.devices d WHERE d.warranty_token IN (SELECT u.warranty_token FROM pg_temp.np_uploads u);
 
-        IF t.target = 'devices' THEN
-            -- A device that docked several times in the month: its counters are
-            -- grow-only, so the month's value is the largest staged (GREATEST, as
-            -- for module_life); device_transferred is sticky. The identity fields
-            -- are set when the row is created and not changed by a later upload.
-            -- Nothing here depends on which upload arrived first.
-            EXECUTE format($q$
-                INSERT INTO public.devices AS d
-                    (warranty_token, device_model, hw_revision, manufacture_date, factory_id,
-                     session_count, usb_c_insertion_count, supercap_cycle_count,
-                     factory_reset_count, device_transferred, last_seen_month)
-                SELECT warranty_token, min(device_model), min(hw_revision), min(manufacture_date),
-                       min(factory_id), max(session_count), max(usb_c_insertion_count),
-                       max(supercap_cycle_count), max(factory_reset_count),
-                       bool_or(device_transferred), $1
-                  FROM %s
-                 GROUP BY warranty_token
-                 ORDER BY random()
-                ON CONFLICT (warranty_token) DO UPDATE SET
-                    session_count         = GREATEST(d.session_count, EXCLUDED.session_count),
-                    usb_c_insertion_count = GREATEST(d.usb_c_insertion_count, EXCLUDED.usb_c_insertion_count),
-                    supercap_cycle_count  = GREATEST(d.supercap_cycle_count, EXCLUDED.supercap_cycle_count),
-                    factory_reset_count   = GREATEST(d.factory_reset_count, EXCLUDED.factory_reset_count),
-                    device_transferred    = d.device_transferred OR EXCLUDED.device_transferred,
-                    last_seen_month       = GREATEST(d.last_seen_month, EXCLUDED.last_seen_month)
-            $q$, stage) USING p_month;
-            GET DIAGNOSTICS n_out = ROW_COUNT;
-            n_known := n_staged;
+    FOR t IN SELECT b.* FROM np_batch_tables() b ORDER BY b.write_order, b.target LOOP
+        EXECUTE format('SELECT count(*) FROM pg_temp.%I', 'np_in_' || t.target) INTO n_in;
 
-        ELSIF t.target = 'module_life' THEN
-            -- The schema's merge rule (GREATEST on the grow-only accumulators),
-            -- applied inside the batch as well as against the stored row. The
-            -- derived fields (trends, flags, bucket) come from the newest staged
-            -- row by the module's own counters; on an exact tie the more
-            -- conservative value wins (a set flag, a lower life bucket), so the
-            -- result never depends on arrival order. Against the stored row they
-            -- are replaced only by an upload at least as new.
-            EXECUTE format($q$
-                WITH known AS (
-                    SELECT s.* FROM %1$s s
-                     WHERE EXISTS (SELECT 1 FROM public.devices d WHERE d.warranty_token = s.warranty_token)
-                ),
-                newest AS (
-                    SELECT DISTINCT ON (warranty_token, module_uid) *
-                      FROM known
-                     ORDER BY warranty_token, module_uid,
-                              module_session_count DESC, module_mate_cycles_observed DESC,
-                              distinct_socket_count DESC,
-                              retirement_flag DESC, output_derate_flag DESC, mate_cycle_limit_flag DESC,
-                              remaining_life_bucket ASC NULLS LAST,
-                              pd_ratio_trend_per_session ASC NULLS LAST,
-                              peak_ntc_trend_per_session DESC NULLS LAST,
-                              module_part_type, module_hw_revision NULLS LAST, module_manufacture_date
-                ),
-                peak AS (
-                    SELECT warranty_token, module_uid,
-                           max(module_session_count) AS msc,
-                           max(module_mate_cycles_observed) AS mmc,
-                           max(distinct_socket_count) AS dsc
-                      FROM known GROUP BY warranty_token, module_uid
-                )
-                INSERT INTO public.module_life AS m
-                    (warranty_token, module_uid, module_part_type, module_hw_revision,
-                     module_manufacture_date, module_session_count, module_mate_cycles_observed,
-                     distinct_socket_count, pd_ratio_trend_per_session, peak_ntc_trend_per_session,
-                     output_derate_flag, mate_cycle_limit_flag, retirement_flag,
-                     remaining_life_bucket, last_seen_month)
-                SELECT n.warranty_token, n.module_uid, n.module_part_type, n.module_hw_revision,
-                       n.module_manufacture_date, p.msc, p.mmc, p.dsc,
-                       n.pd_ratio_trend_per_session, n.peak_ntc_trend_per_session,
-                       n.output_derate_flag, n.mate_cycle_limit_flag, n.retirement_flag,
-                       n.remaining_life_bucket, $1
-                  FROM newest n JOIN peak p USING (warranty_token, module_uid)
-                 ORDER BY random()
-                ON CONFLICT (warranty_token, module_uid) DO UPDATE SET
-                    module_session_count        = GREATEST(m.module_session_count, EXCLUDED.module_session_count),
-                    module_mate_cycles_observed = GREATEST(m.module_mate_cycles_observed, EXCLUDED.module_mate_cycles_observed),
-                    distinct_socket_count       = GREATEST(m.distinct_socket_count, EXCLUDED.distinct_socket_count),
-                    pd_ratio_trend_per_session  = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.pd_ratio_trend_per_session ELSE m.pd_ratio_trend_per_session END,
-                    peak_ntc_trend_per_session  = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.peak_ntc_trend_per_session ELSE m.peak_ntc_trend_per_session END,
-                    output_derate_flag          = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.output_derate_flag ELSE m.output_derate_flag END,
-                    mate_cycle_limit_flag       = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.mate_cycle_limit_flag ELSE m.mate_cycle_limit_flag END,
-                    retirement_flag             = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.retirement_flag ELSE m.retirement_flag END,
-                    remaining_life_bucket       = CASE WHEN EXCLUDED.module_session_count >= m.module_session_count
-                                                       THEN EXCLUDED.remaining_life_bucket ELSE m.remaining_life_bucket END,
-                    module_hw_revision          = COALESCE(m.module_hw_revision, EXCLUDED.module_hw_revision),
-                    last_seen_month             = GREATEST(m.last_seen_month, EXCLUDED.last_seen_month)
-            $q$, stage) USING p_month;
+        IF t.kind = 'devices' THEN
+            -- Grow-only counters by GREATEST; device_transferred is sticky; the identity fields are set when the
+            -- row is created. Nothing depends on which upload arrived first.
+            INSERT INTO public.devices AS d
+                (warranty_token, device_model, hw_revision, manufacture_date, factory_id,
+                 session_count, usb_c_insertion_count, supercap_cycle_count,
+                 factory_reset_count, device_transferred, last_seen_month)
+            SELECT i.warranty_token, min(i.device_model), min(i.hw_revision), min(i.manufacture_date),
+                   min(i.factory_id), max(i.session_count), max(i.usb_c_insertion_count),
+                   max(i.supercap_cycle_count), max(i.factory_reset_count), bool_or(i.device_transferred), p_month
+              FROM pg_temp.np_in_devices i
+             GROUP BY i.warranty_token
+             ORDER BY random()
+            ON CONFLICT (warranty_token) DO UPDATE SET
+                session_count         = GREATEST(d.session_count, EXCLUDED.session_count),
+                usb_c_insertion_count = GREATEST(d.usb_c_insertion_count, EXCLUDED.usb_c_insertion_count),
+                supercap_cycle_count  = GREATEST(d.supercap_cycle_count, EXCLUDED.supercap_cycle_count),
+                factory_reset_count   = GREATEST(d.factory_reset_count, EXCLUDED.factory_reset_count),
+                device_transferred    = d.device_transferred OR EXCLUDED.device_transferred,
+                last_seen_month       = GREATEST(d.last_seen_month, EXCLUDED.last_seen_month);
             GET DIAGNOSTICS n_out = ROW_COUNT;
-            EXECUTE format(
-                'SELECT count(*) FROM %s s WHERE EXISTS (SELECT 1 FROM public.devices d WHERE d.warranty_token = s.warranty_token)',
-                stage) INTO n_known;
+
+        ELSIF t.kind = 'snapshot' THEN
+            PERFORM np_snapshot_candidates(t.target, t.keys);
+
+            IF t.target = 'module_inventory' THEN
+                -- A module sits in one socket (uq_module_inventory_one_socket_per_module), and the index is
+                -- checked row by row, so a module that moved would collide with its old socket part-way through.
+                -- First, inside the candidates: a module named in two sockets (rows from two uploads) stays in
+                -- the socket from the newer upload, then the lower placement_index loses, then the higher socket
+                -- number; the other socket is recorded empty. Then, in the stored rows of every device with a
+                -- candidate: each socket about to be written, and each socket holding a module about to land
+                -- elsewhere, is emptied first. The candidates then fill them.
+                UPDATE pg_temp.np_cand_module_inventory c
+                   SET module_uid = NULL, module_part_type = NULL, module_fw_version = NULL
+                 WHERE c.module_uid IS NOT NULL AND EXISTS (
+                       SELECT 1 FROM pg_temp.np_cand_module_inventory o
+                        WHERE o.warranty_token = c.warranty_token AND o.module_uid = c.module_uid
+                          AND o.socket_number <> c.socket_number
+                          AND (o.np_s, o.np_i, o.placement_index, -o.socket_number)
+                            > (c.np_s, c.np_i, c.placement_index, -c.socket_number));
+                UPDATE public.module_inventory m
+                   SET module_uid = NULL, module_part_type = NULL, module_fw_version = NULL
+                 WHERE m.module_uid IS NOT NULL AND EXISTS (
+                       SELECT 1 FROM pg_temp.np_cand_module_inventory c
+                        WHERE c.warranty_token = m.warranty_token
+                          AND (c.socket_number = m.socket_number OR c.module_uid = m.module_uid));
+                n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month);
+
+            ELSIF t.target = 'module_rotation_advice' THEN
+                -- At most one PENDING advice per (device, module) (uq_rotation_advice_one_pending), also checked
+                -- row by row. A PENDING candidate is dropped when another candidate for the same module is
+                -- PENDING with a higher advice_index (advice_index is the device's own counter), or when a stored
+                -- PENDING row for the module stays PENDING (no candidate changes it). Then every candidate that
+                -- leaves PENDING is applied before any candidate that enters it.
+                DELETE FROM pg_temp.np_cand_module_rotation_advice c
+                 WHERE c.outcome = 'PENDING' AND (
+                       EXISTS (SELECT 1 FROM pg_temp.np_cand_module_rotation_advice o
+                                WHERE o.warranty_token = c.warranty_token AND o.module_uid = c.module_uid
+                                  AND o.outcome = 'PENDING' AND o.advice_index > c.advice_index)
+                    OR EXISTS (SELECT 1 FROM public.module_rotation_advice s
+                                WHERE s.warranty_token = c.warranty_token AND s.module_uid = c.module_uid
+                                  AND s.outcome = 'PENDING' AND s.advice_index <> c.advice_index
+                                  AND NOT EXISTS (SELECT 1 FROM pg_temp.np_cand_module_rotation_advice o
+                                                   WHERE o.warranty_token = s.warranty_token
+                                                     AND o.module_uid = s.module_uid
+                                                     AND o.advice_index = s.advice_index
+                                                     AND o.outcome <> 'PENDING')));
+                n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month, 'c.outcome <> ''PENDING''')
+                       + np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month, 'c.outcome = ''PENDING''');
+
+            ELSE
+                n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month);
+            END IF;
 
         ELSE
+            -- Append: every record of every upload, older ones included; the month column is the batch month.
             cols := np_batch_columns(t.target);
-            -- ingest_month is the batch's month whatever the staged row says.
-            SELECT string_agg(CASE WHEN c = 'ingest_month' THEN '$1' ELSE format('s.%I', c) END, ', ')
+            SELECT string_agg(CASE WHEN c = t.month_col THEN '$1' ELSE format('s.%I', c) END, ', ')
               INTO sel FROM unnest(cols) AS c;
             EXECUTE format($q$
                 INSERT INTO public.%I (%s)
-                SELECT %s FROM %s s
-                 WHERE EXISTS (SELECT 1 FROM public.devices d WHERE d.warranty_token = s.warranty_token)
+                SELECT %s FROM pg_temp.%I s
                  ORDER BY random()
                 ON CONFLICT DO NOTHING
-            $q$, t.target,
-                 (SELECT string_agg(format('%I', c), ', ') FROM unnest(cols) AS c),
-                 sel, stage) USING p_month;
+            $q$, t.target, (SELECT string_agg(format('%I', c), ', ') FROM unnest(cols) AS c),
+                 sel, 'np_in_' || t.target) USING p_month;
             GET DIAGNOSTICS n_out = ROW_COUNT;
-            EXECUTE format(
-                'SELECT count(*) FROM %s s WHERE EXISTS (SELECT 1 FROM public.devices d WHERE d.warranty_token = s.warranty_token)',
-                stage) INTO n_known;
         END IF;
 
-        target := t.target; staged := n_staged; written := n_out; unknown_device := n_staged - n_known;
+        target := t.target; loaded := n_in; written := n_out;
         RETURN NEXT;
     END LOOP;
 
-    -- The staged records end with the transaction that wrote them.
-    FOR t IN SELECT b.target FROM np_batch_tables() b LOOP
-        EXECUTE format('DROP TABLE %s', np_stage_name(t.target, p_month));
-    END LOOP;
+    -- The month is written: record it, and the staged records end with this transaction.
+    INSERT INTO np_stage.batches (month) VALUES (p_month);
+    DELETE FROM np_stage.sealed s WHERE s.month = p_month;
 END $$;
