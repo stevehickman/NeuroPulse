@@ -131,3 +131,67 @@ fn the_validator_refuses_a_shape_that_is_missing_edited_or_does_not_fit_the_rate
     assert!(has(&issues(&long, &protocol("    shape: \"A\"\n")), "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP"));
     assert!(!has(&issues(SHAPE, &protocol("    shape: \"A\"\n")), "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP"));
 }
+
+// @verifies REQ-NPPS-35#f
+#[test]
+fn an_isochronic_tone_that_names_no_shape_is_refused_by_the_validator_and_the_compiler() {
+    use neurone_npps_core::api::compile_json;
+    let shapeless = protocol("");
+    assert!(has(&issues(SHAPE, &shapeless), "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_REQUIRED"), "the validator names the missing shape");
+    assert!(!has(&issues(SHAPE, &protocol("    shape: \"A\"\n")), "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_REQUIRED"));
+
+    let def = |params: Value| {
+        json!({
+            "def": { "timingMode": { "type": "duration", "seconds": 600.0 },
+                     "modalities": [{ "type": "audio_entrainment", "params": params, "interval": { "intervalOnSeconds": 0 } }] },
+            "clinicianSockets": [1], "nowUnix": 1, "sessionUuidHex": "00112233445566778899aabbccddeeff",
+        })
+        .to_string()
+    };
+    let base = json!({ "carrierHz": 440, "volumeDb": 60, "eegAdaptive": false, "boneConductionPacer": false, "isochronicTonesHz": 10 });
+    let e = compile_json(&def(base.clone())).expect_err("no shape is refused");
+    assert!(e.contains("names a pulse shape") && e.contains("not given a default shape"), "{e}");
+    let mut named = base.clone();
+    named["shape"] = json!("A");
+    assert!(compile_json(&def(named)).is_ok(), "naming a shape is enough for the compiler; the descriptor does not carry it yet");
+    // A binaural tone and a noise block play no isochronic tone, so they name no shape.
+    let mut binaural = base.clone();
+    binaural["isochronicTonesHz"] = Value::Null;
+    binaural["binauralBeatsHz"] = json!(10);
+    assert!(compile_json(&def(binaural)).is_ok());
+}
+
+// @verifies REQ-NPPS-35#g
+#[test]
+fn the_shipped_library_starts_with_a_sine_a_square_and_a_triangle_wave_and_the_shipped_protocols_name_them_by_their_hash() {
+    use neurone_npps_core::pulse_shape::content_hash;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../protocols/predefined");
+    let shapes = parse(&std::fs::read_to_string(root.join("00-pulse-shapes.npps")).unwrap()).unwrap();
+    let names: Vec<&str> = shapes["pulseShapes"].as_array().unwrap().iter().map(|s| s["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Sine wave", "Square wave", "Triangle wave"]);
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(root.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["pulse_shapes"], json!(["00-pulse-shapes.npps"]));
+
+    let mut files = vec![shapes.clone()];
+    let mut isochronic = Vec::new();
+    for name in manifest["protocols"].as_array().unwrap() {
+        let name = name.as_str().unwrap();
+        let text = std::fs::read_to_string(root.join(name)).unwrap();
+        if text.contains("isochronic_hz") {
+            isochronic.push(name.to_string());
+        }
+        files.push(parse(&text).unwrap());
+    }
+    let ns = namespace(files);
+    // Zones and conditions are other files; only the shape references are this test's.
+    let shape_errors: Vec<&Value> = ns["referenceErrors"].as_array().unwrap().iter().filter(|e| e.as_str().unwrap().contains("pulse shape")).collect();
+    assert!(shape_errors.is_empty(), "every shape a shipped protocol names is defined, with the hash it has: {shape_errors:?}");
+    assert_eq!(ns["errors"], json!([]));
+    assert_eq!(isochronic.len(), 5, "the five shipped isochronic protocols: {isochronic:?}");
+    // They all name the sine wave, the library's first shape (an unjustified choice, UC-229).
+    let sine = content_hash(&shapes["pulseShapes"][0]).unwrap();
+    for n in &isochronic {
+        let text = std::fs::read_to_string(root.join(n)).unwrap();
+        assert!(text.contains("shape: \"Sine wave\"") && text.contains(&format!("shape_hash: \"{sine}\"")), "{n}");
+    }
+}

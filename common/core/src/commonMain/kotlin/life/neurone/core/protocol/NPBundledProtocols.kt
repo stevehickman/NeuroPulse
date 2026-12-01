@@ -30,7 +30,7 @@ object NPBundledProtocols {
 
     /**
      * Every file `manifest.json` lists, definitions first: zones, conditions,
-     * then protocols and composites.
+     * pulse shapes, then protocols and composites.
      */
     val manifestFiles: List<String> by lazy {
         val raw = readResource("$BASE/manifest.json")
@@ -41,7 +41,7 @@ object NPBundledProtocols {
         val obj = json.parseToJsonElement(raw).jsonObject
         fun arr(key: String): List<String> =
             obj[key]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
-        arr("zones") + arr("conditions") + arr("protocols") + arr("composites")
+        arr("zones") + arr("conditions") + arr("pulse_shapes") + arr("protocols") + arr("composites")
     }
 
     /** Protocol and composite file names only — what a protocol library lists. */
@@ -50,13 +50,13 @@ object NPBundledProtocols {
         manifestFiles.filterNot { it in defs }
     }
 
-    /** Zone and condition definition file names, in load order. */
+    /** Zone, condition and pulse shape definition file names, in load order. */
     val definitionFiles: List<String> by lazy {
         val raw = readResource("$BASE/manifest.json") ?: return@lazy emptyList()
         val obj = json.parseToJsonElement(raw).jsonObject
         fun arr(key: String): List<String> =
             obj[key]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
-        arr("zones") + arr("conditions")
+        arr("zones") + arr("conditions") + arr("pulse_shapes")
     }
 
     /** Raw NPPS text of every bundled file, definitions first. */

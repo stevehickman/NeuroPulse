@@ -244,6 +244,10 @@ export interface VNSHRVParams {
 export interface AudioEntrainmentParams {
   binauralBeatsHz?: number;
   isochronicTonesHz?: number;
+  // The name of the pulse shape that gates an isochronic tone's carrier, and the hash of the shape the protocol was written
+  // against (NP-NPPS-REF-001 §7b). An isochronic tone with no shape is refused (OI-AUDIOHW-19).
+  shape?: string;
+  shapeHash?: string;
   noiseType?: 'pink' | 'brown';
   carrierHz: number;
   // Sound pressure level at the ear in dB SPL. Absolute: a 0–100 volume scale
@@ -586,10 +590,25 @@ export type NPProtocolEntry =
 // `zoneRefs` and `conditions` are validated against this namespace after all
 // files are loaded (see NP-NPPS-REF-001 §1.6).
 
+/** A pulse shape, as the core parses it (NP-NPPS-REF-001 §7b): how an isochronic tone's carrier is gated. */
+export interface NPPulseShape {
+  name: string;
+  dutyPercent: number;
+  /** Exactly one of `rampMs` and `rampPercent` is set. */
+  rampMs?: number;
+  rampPercent?: number;
+  curve: 'raised_cosine' | 'linear';
+  id?: string;
+  description?: string;
+  author?: string;
+  source?: string;
+}
+
 export interface NPNamespace {
   entries: NPProtocolEntry[];
   zones: Map<string, NPZoneDefinition>;
   conditions: Map<string, NPConditionDefinition>;
+  pulseShapes: Map<string, NPPulseShape>;
 }
 
 export function entryId(e: NPProtocolEntry): string {

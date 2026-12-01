@@ -22,6 +22,7 @@ const DIR = path.resolve(__dirname, '../../../../protocols/predefined');
 interface Manifest {
   zones?: string[];
   conditions?: string[];
+  pulse_shapes?: string[];
   protocols: string[];
   composites: string[];
 }
@@ -30,6 +31,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'ut
 const allFiles = [
   ...(manifest.zones ?? []),
   ...(manifest.conditions ?? []),
+  ...(manifest.pulse_shapes ?? []),
   ...manifest.protocols,
   ...manifest.composites,
 ];

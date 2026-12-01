@@ -18,6 +18,7 @@ interface Manifest {
   // protocol zone/condition references resolve.
   zones?: string[];
   conditions?: string[];
+  pulse_shapes?: string[];
   // PBM wavelength mapping defaults (NP-NPPS-REF-001 §7a).
   wavelength_rules?: string[];
 }
@@ -86,6 +87,7 @@ async function loadOnce(): Promise<NPProtocolEntry[]> {
   const defFiles = [
     ...(manifest.zones ?? []),
     ...(manifest.conditions ?? []),
+    ...(manifest.pulse_shapes ?? []),
     ...(manifest.wavelength_rules ?? []),
   ];
   const protoFiles = [...(manifest.protocols ?? []), ...(manifest.composites ?? [])];

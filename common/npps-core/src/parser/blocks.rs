@@ -569,7 +569,7 @@ impl Parser {
         let name = self.block_name("pulse_shape")?;
         self.open_block()?;
         let mut duty: Option<f64> = None;
-        let mut ramp: Option<f64> = None;
+        let mut ramp: Option<(f64, bool)> = None;
         let mut curve: Option<String> = None;
         let mut text: Vec<(&'static str, String)> = Vec::new();
         while !self.try_brace() {
@@ -585,10 +585,13 @@ impl Parser {
                 }
                 "ramp" => {
                     let unit = self.cur().unit;
-                    if unit != Some("ms") {
-                        return Err(ParseError::at(format!("pulse_shape \"{name}\": ramp is a time in milliseconds, e.g. ramp: 2ms (0ms is a hard edge)"), line));
+                    if unit != Some("ms") && unit != Some("%") {
+                        return Err(ParseError::at(
+                            format!("pulse_shape \"{name}\": ramp is a time in milliseconds or a percentage of the period, e.g. ramp: 2ms or ramp: 50% (0ms is a hard edge)"),
+                            line,
+                        ));
                     }
-                    ramp = Some(self.read_number()?);
+                    ramp = Some((self.read_number()?, unit == Some("%")));
                 }
                 "curve" => curve = Some(self.read_string()?),
                 "id" => text.push(("id", self.read_string()?)),
@@ -609,8 +612,8 @@ impl Parser {
         if let Some(d) = duty {
             s.insert("dutyPercent".into(), number(d));
         }
-        if let Some(r) = ramp {
-            s.insert("rampMs".into(), number(r));
+        if let Some((r, percent)) = ramp {
+            s.insert(if percent { "rampPercent" } else { "rampMs" }.into(), number(r));
         }
         if let Some(c) = curve {
             s.insert("curve".into(), json!(c));

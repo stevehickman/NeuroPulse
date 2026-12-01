@@ -427,6 +427,12 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                         s(format!("{} Hz", num_string(m))), "@maxBinauralBeatsHz", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_BINAURALBEATSHZ", vec![n(b), n(m)]));
                 }
             }
+            // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, `OI-AUDIOHW-19` (d)): no figure
+            // of how the carrier is gated has a default, so a protocol that names none does not say what to play.
+            if p["isochronicTonesHz"].as_f64().is_some() && p["binauralBeatsHz"].as_f64().is_none() && p["shape"].as_str().map_or(true, str::is_empty) {
+                out.push(Error, k, "shape", "VALIDATE_PARAM_PULSE_SHAPE", s("none".to_string()), s("a named pulse shape".to_string()), "hardware",
+                    msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_REQUIRED", vec![]));
+            }
             // An isochronic pulse rate of zero is no pulse at all, so it is refused (the principal, 2026-11-24,
             // OI-NPPS-AUDIO-01; np_npps_ref_001 `isochronic_hz`: "Above 0"). A binaural beat of 0 Hz is allowed.
             if let Some(b) = p["isochronicTonesHz"].as_f64().filter(|b| *b <= 0.0) {

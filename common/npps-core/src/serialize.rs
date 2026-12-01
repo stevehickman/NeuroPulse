@@ -481,7 +481,10 @@ fn pulse_shape(s: &Value) -> R<String> {
         lines.push(format!("{INDENT}id: {}", q(text(s, "id"))));
     }
     lines.push(format!("{INDENT}duty: {}%", num_string(s["dutyPercent"].as_f64().unwrap_or(0.0))));
-    lines.push(format!("{INDENT}ramp: {}ms", num_string(s["rampMs"].as_f64().unwrap_or(0.0))));
+    match s["rampPercent"].as_f64() {
+        Some(pct) => lines.push(format!("{INDENT}ramp: {}%", num_string(pct))),
+        None => lines.push(format!("{INDENT}ramp: {}ms", num_string(s["rampMs"].as_f64().unwrap_or(0.0)))),
+    }
     lines.push(format!("{INDENT}curve: {}", text(s, "curve")));
     for k in ["description", "author", "source"] {
         if !text(s, k).is_empty() {

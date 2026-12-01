@@ -179,6 +179,9 @@ data class NPVNSHRVParams(
 data class NPAudioEntrainmentParams(
     var binauralBeatsHz: Double? = 20.0,
     var isochronicTonesHz: Double? = null,
+    /** The pulse shape that gates an isochronic tone's carrier, by name, and the hash it had when the protocol named it (NP-NPPS-REF-001 §7b). An isochronic tone with no shape is refused. */
+    var shape: String? = null,
+    var shapeHash: String? = null,
     var noiseType: NoiseType? = NoiseType.PINK,
     var carrierHz: Double = 440.0,
     /** Sound pressure level at the ear in dB SPL (NP-NPPS-REF-001 Rev 18 §4.7). */

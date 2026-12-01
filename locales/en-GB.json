@@ -1144,6 +1144,7 @@
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_ISOCHRONICTONESHZ_2": "Isochronic tone {0} Hz must be greater than {1} Hz.",
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_EDITED": "Pulse shape \"{0}\" was edited since this protocol named it. Name it again to use its new figures.",
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP": "The edge ramp of pulse shape \"{0}\" ({1} ms) is longer than half its on-time at {2} Hz.",
+  "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_REQUIRED": "An isochronic tone needs a pulse shape.",
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_UNDEFINED": "Pulse shape \"{0}\" is not defined.",
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_TONEHZ": "Tone frequency {0} Hz (the carrier, or the carrier plus the beat or pulse rate) is above the limit of {1} Hz.",
   "VALIDATE_MSG_AUDIO_ENTRAINMENT_VOLUMEDB": "Audio level {0} dB SPL exceeds limit of {1} dB SPL.",

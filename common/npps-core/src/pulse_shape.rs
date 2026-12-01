@@ -12,27 +12,43 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-/// The one edge curve built so far. Its choice has no derivation (`UC-228`).
+/// The curve an edge follows from 0 to full level: a raised cosine, or a straight line. Their choice has no derivation (`UC-228`).
 pub const CURVE_RAISED_COSINE: &str = "raised_cosine";
+pub const CURVE_LINEAR: &str = "linear";
 /// Every curve the grammar accepts.
-pub const CURVES: [&str; 1] = [CURVE_RAISED_COSINE];
+pub const CURVES: [&str; 2] = [CURVE_RAISED_COSINE, CURVE_LINEAR];
 
 const DOMAIN: &str = "neurone.pulse_shape.v1\n";
 
 /// What is wrong with a shape's figures, one message each; empty when it can be rendered. The duty is a percentage of each
-/// period the pulse is on, above 0 and at most 100; the ramp is in milliseconds, 0 for a hard edge; the curve is one of
-/// [`CURVES`]. Whether the ramp fits at a given pulse rate is [`ramp_fits`], because it needs the rate.
+/// period the pulse is on, above 0 and at most 100. The ramp is the rise and the fall time of each edge, stated either in
+/// milliseconds (`rampMs`) or as a percentage of the period (`rampPercent`, which does not change with the pulse rate),
+/// never both, and 0 is a hard edge. The curve is one of [`CURVES`]. A ramp stated as a percentage of the period is also
+/// checked here against the duty (each edge takes at most half the on-time); one stated in milliseconds needs the pulse rate,
+/// so that check is [`ramp_fits`].
 pub fn problems(shape: &Value) -> Vec<String> {
     let mut out = Vec::new();
-    match shape["dutyPercent"].as_f64() {
+    let duty = shape["dutyPercent"].as_f64();
+    match duty {
         Some(d) if d.is_finite() && d > 0.0 && d <= 100.0 => {}
         Some(_) => out.push("duty must be above 0% and at most 100%".to_string()),
         None => out.push("duty is required".to_string()),
     }
-    match shape["rampMs"].as_f64() {
-        Some(r) if r.is_finite() && r >= 0.0 => {}
-        Some(_) => out.push("ramp must be 0 ms (a hard edge) or more".to_string()),
-        None => out.push("ramp is required".to_string()),
+    let ms = shape["rampMs"].as_f64();
+    let pct = shape["rampPercent"].as_f64();
+    match (ms, pct) {
+        (Some(_), Some(_)) => out.push("ramp is stated once, in ms or as a percentage of the period, not both".to_string()),
+        (Some(r), None) if !(r.is_finite() && r >= 0.0) => out.push("ramp must be 0 ms (a hard edge) or more".to_string()),
+        (None, Some(r)) if !(r.is_finite() && r >= 0.0) => out.push("ramp must be 0% (a hard edge) or more".to_string()),
+        (None, Some(r)) => {
+            if let Some(d) = duty.filter(|d| d.is_finite() && *d > 0.0 && *d <= 100.0) {
+                if r > d / 2.0 + 1e-12 {
+                    out.push("ramp is longer than half the on-time: each edge takes at most half the duty".to_string());
+                }
+            }
+        }
+        (Some(_), None) => {}
+        (None, None) => out.push("ramp is required".to_string()),
     }
     match shape["curve"].as_str() {
         Some(c) if CURVES.contains(&c) => {}
@@ -42,28 +58,39 @@ pub fn problems(shape: &Value) -> Vec<String> {
     out
 }
 
-/// SHA-256 of the three figures, as 64 lowercase hex digits. The figures are written in fixed units (duty in parts per
-/// million of the period, ramp in microseconds) so that two spellings of one value hash alike.
+/// SHA-256 of the three figures, as 64 lowercase hex digits. The figures are written in fixed units (duty and a percentage
+/// ramp in parts per million of the period, a millisecond ramp in microseconds) so that two spellings of one value hash alike;
+/// a hard edge is the same shape whichever unit states it.
 pub fn content_hash(shape: &Value) -> Result<String, String> {
     let p = problems(shape);
     if !p.is_empty() {
         return Err(p.join("; "));
     }
     let duty_ppm = (shape["dutyPercent"].as_f64().unwrap_or(0.0) * 10_000.0).round() as u64;
-    let ramp_us = (shape["rampMs"].as_f64().unwrap_or(0.0) * 1_000.0).round() as u64;
-    let canon = format!("{DOMAIN}duty_ppm={duty_ppm}\nramp_us={ramp_us}\ncurve={}\n", shape["curve"].as_str().unwrap_or(""));
+    let ramp = match (shape["rampMs"].as_f64(), shape["rampPercent"].as_f64()) {
+        (Some(ms), _) if ms == 0.0 => "ramp_us=0".to_string(),
+        (_, Some(pct)) if pct == 0.0 => "ramp_us=0".to_string(),
+        (Some(ms), _) => format!("ramp_us={}", (ms * 1_000.0).round() as u64),
+        (_, Some(pct)) => format!("ramp_ppm={}", (pct * 10_000.0).round() as u64),
+        _ => String::new(),
+    };
+    let canon = format!("{DOMAIN}duty_ppm={duty_ppm}\n{ramp}\ncurve={}\n", shape["curve"].as_str().unwrap_or(""));
     Ok(Sha256::digest(canon.as_bytes()).iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Whether the ramp fits at a pulse rate: each edge takes at most half the on-time, or the pulse never reaches full level.
-/// `rate_hz` is the isochronic rate in hertz.
+/// `rate_hz` is the isochronic rate in hertz. A ramp stated as a percentage of the period fits at every rate once the shape
+/// is valid ([`problems`]); one in milliseconds fits only while it is short enough for the rate.
 pub fn ramp_fits(shape: &Value, rate_hz: f64) -> bool {
-    let (Some(duty), Some(ramp_ms)) = (shape["dutyPercent"].as_f64(), shape["rampMs"].as_f64()) else { return false };
+    let Some(duty) = shape["dutyPercent"].as_f64() else { return false };
     if !(rate_hz.is_finite() && rate_hz > 0.0) {
         return false;
     }
-    let ramp_fraction = ramp_ms / 1000.0 * rate_hz;
-    ramp_fraction <= duty / 100.0 * 0.5 + 1e-12
+    if let Some(pct) = shape["rampPercent"].as_f64() {
+        return pct <= duty / 2.0 + 1e-12;
+    }
+    let Some(ramp_ms) = shape["rampMs"].as_f64() else { return false };
+    ramp_ms / 1000.0 * rate_hz <= duty / 100.0 * 0.5 + 1e-12
 }
 
 #[cfg(test)]

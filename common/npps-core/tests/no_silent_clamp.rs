@@ -73,6 +73,10 @@ fn audio(extra: Value) -> Value {
     for (k, v) in extra.as_object().unwrap() {
         p[k] = v.clone();
     }
+    // An isochronic tone names a pulse shape or the compiler refuses it (OI-AUDIOHW-19 (d)); these tests are about other values.
+    if p["isochronicTonesHz"].is_number() && p["shape"].is_null() {
+        p["shape"] = json!("Sine wave");
+    }
     p
 }
 fn visual(hz: Value, cadence: Value) -> Value {
