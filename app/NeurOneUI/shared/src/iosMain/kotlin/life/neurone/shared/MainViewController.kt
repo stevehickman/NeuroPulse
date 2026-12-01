@@ -6,6 +6,7 @@ import platform.UIKit.UIViewController
 
 /** The one entry point the Swift host calls: the whole app, as a view controller. */
 fun MainViewController(): UIViewController {
-    val services = IosApp.services
-    return ComposeUIViewController { NeurOneApp(services) }
+    // The holder, not one run: the person's erase replaces the run in place, and the screens follow it (SWR-MG-17 (d)).
+    val restartable = IosApp.restartable
+    return ComposeUIViewController { NeurOneApp(restartable) }
 }
