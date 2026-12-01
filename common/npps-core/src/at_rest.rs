@@ -128,7 +128,7 @@ fn unwrap_key(req: &Value) -> R<Value> {
     let plain = zeroize::Zeroizing::new(plain);
     let key = std::str::from_utf8(&plain).ok().and_then(|text| unhex(text, "key").ok()).map(zeroize::Zeroizing::new);
     Ok(match key {
-        Some(key) if !key.is_empty() => json!({ "ok": true, "key": crate::secret_io::answer_secret(&key) }),
+        Some(key) if !key.is_empty() => json!({ "ok": true, "key": crate::secret_io::answer_secret(&key)? }),
         _ => json!({ "ok": false, "reason": "malformed" }),
     })
 }
