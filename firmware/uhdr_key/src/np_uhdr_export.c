@@ -149,51 +149,9 @@ np_uhdr_status_t np_uhdr_export_list(np_uhdr_profile_listing_t out[NP_UHDR_PROFI
     return NP_UHDR_OK;
 }
 
-/* ── Receipts ─────────────────────────────────────────────────────────────── */
-
-static np_uhdr_export_receipt_t g_receipts[NP_UHDR_EXPORT_RECEIPTS_MAX];
-static uint8_t g_receipt_count;
-
-static np_uhdr_status_t receipt_record(const np_uhdr_export_receipt_t *r)
-{
-    for (uint8_t i = 0U; i < g_receipt_count; i++) {
-        if (memcmp(g_receipts[i].profile_id, r->profile_id, NP_UHDR_PROFILE_ID_LEN) == 0) {
-            memcpy(&g_receipts[i], r, sizeof(*r));   /* the latest export counts */
-            return NP_UHDR_OK;
-        }
-    }
-    if (g_receipt_count >= NP_UHDR_EXPORT_RECEIPTS_MAX) {
-        return NP_UHDR_ERR_STATE;            /* fail closed: no receipt, no reset */
-    }
-    memcpy(&g_receipts[g_receipt_count], r, sizeof(*r));
-    g_receipt_count++;
-    return NP_UHDR_OK;
-}
-
-bool np_uhdr_export_receipt_matches(const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],
-                                    const uint8_t sha256[NP_SHA256_SIZE])
-{
-    if (profile_id == NULL || sha256 == NULL) {
-        return false;
-    }
-    for (uint8_t i = 0U; i < g_receipt_count; i++) {
-        if (memcmp(g_receipts[i].profile_id, profile_id, NP_UHDR_PROFILE_ID_LEN) == 0) {
-            return ct_equal(g_receipts[i].sha256, sha256, NP_SHA256_SIZE);
-        }
-    }
-    return false;
-}
-
-void np_uhdr_export_receipts_clear(void)
-{
-    np_uhdr_secure_zero(g_receipts, sizeof(g_receipts));
-    g_receipt_count = 0U;
-}
-
-uint8_t np_uhdr_export_receipt_count(void)
-{
-    return g_receipt_count;
-}
+/* ── Receipts ───────────────────────────────────────────────────────────────
+ * The table is np_uhdr_export_receipts.c (REQ-FWHUB-102 (k)): the link layer clears it at disconnect, and that file
+ * depends on nothing else here, so the GATT server can be linked with it alone. */
 
 /* ── Export ───────────────────────────────────────────────────────────────── */
 
@@ -388,7 +346,7 @@ np_uhdr_status_t np_uhdr_export_finish(np_uhdr_export_t *x, np_uhdr_export_recei
            NP_UHDR_PROFILE_ID_LEN);
     np_sha256_final(&x->digest, r.sha256);
     np_uhdr_export_abort(x);
-    if (receipt_record(&r) != NP_UHDR_OK) {
+    if (np_uhdr_export_receipt_record(&r) != NP_UHDR_OK) {
         memset(&r, 0, sizeof(r));
         return NP_UHDR_ERR_STATE;
     }

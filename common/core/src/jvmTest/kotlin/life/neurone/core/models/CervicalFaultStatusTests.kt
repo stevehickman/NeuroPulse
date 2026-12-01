@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import java.util.UUID
 
-// Parity with iOS GATTParserTests (CVNS_FAULT_STATUS + ledger) — NP-SW-FAULTMSG-001 P3/P4
+// Parity with the GATTParserTests of the retired SwiftUI app (CVNS_FAULT_STATUS + ledger) — NP-SW-FAULTMSG-001 P3/P4
 // and the per-user cardiac scope.
 class CervicalFaultStatusTests {
 

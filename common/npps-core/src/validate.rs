@@ -14,12 +14,20 @@
 //! The limits a protocol is checked against are the hardware ceilings (`common/npps/constants.json`, as
 //! `constants::hardware_limits`) and the caller's resolved `NPLimitsSet`.
 
-use crate::js::num_string;
+use crate::js::{js_round, num_string};
 use crate::wavelength::{parse_pbm_wavelength, Parsed};
 use serde_json::{json, Map, Value};
 
 use crate::constants::hardware_limits as hw;
 use crate::constants::validation as threshold;
+
+/// Whether the hub permits photic driving in the zone on any helmet. It does not: the hub ships evidence level NONE for its
+/// Oz photoparoxysmal detector (`NP_PPX_EVIDENCE_IN_FORCE`, `firmware/hub_control/include/np_ppx_policy.h`), so
+/// `np_ppx_zone_permitted()` is false whatever a helmet's detector settings say, and the zone is refused outright
+/// (`REQ-FWHUB-65`, `-66`, `-70`). Fixed because that evidence level is fixed in the firmware. When a firmware raises it,
+/// whether the zone is permitted becomes a fact about each helmet (its evidence and its clinician override, `REQ-FWHUB-71`),
+/// and the validator must learn it from the helmet, not from this constant.
+const HUB_PPX_EVIDENCE_IS_NONE: bool = true;
 
 // ─── Messages ──────────────────────────────────────────────────────────────────
 
@@ -440,17 +448,26 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(), s(format!("{} Hz", num_string(hw::VISUAL_MAX_HZ))), "hardware",
                     msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ", vec![n(freq), n(hw::VISUAL_MAX_HZ)]));
             }
-            // Photoparoxysmal risk zone (1–60 Hz: OI-FWHUB-37 the upper edge, OI-FWHUB-38 the lower).
-            if freq >= hw::VISUAL_HIGH_RISK_MIN_HZ && freq <= hw::VISUAL_HIGH_RISK_MAX_HZ {
+            // Photoparoxysmal zone (REQ-NPPS-14 (g); OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and
+            // OI-FWHUB-38). The helmet refuses a protocol that drives the goggles photically inside the zone, at upload
+            // (REQ-FWHUB-66) and again at the drive (REQ-FWHUB-65), so the validator gives the same rule as a hardware
+            // error, never a warning: photic modes only (`binocular` and `irlt`, hub modes 0 and 3; EMDR and retinal PBM
+            // do not drive at this frequency), and the frequency rounded to whole hertz as the compiler encodes it
+            // (`encode_visual`).
+            let photic = matches!(p["mode"].as_str(), Some("binocular") | Some("irlt"));
+            let whole = js_round(freq);
+            if photic && whole >= hw::VISUAL_HIGH_RISK_MIN_HZ && whole <= hw::VISUAL_HIGH_RISK_MAX_HZ {
                 let (lo, hi) = (n(hw::VISUAL_HIGH_RISK_MIN_HZ), n(hw::VISUAL_HIGH_RISK_MAX_HZ));
-                if l["blockHighRiskRange"].as_bool() == Some(true) {
+                if HUB_PPX_EVIDENCE_IS_NONE {
+                    out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
+                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3_ARG1", vec![lo.clone(), hi.clone()]), "hardware",
+                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3", vec![n(freq), lo, hi]));
+                } else if l["blockHighRiskRange"].as_bool() == Some(true) {
+                    // Once validated evidence lets a helmet permit the zone, the clinician limit is the per-person refusal
+                    // of it (the principal, 2026-11-30). Unreachable while the hub ships evidence NONE.
                     out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2_ARG1", vec![lo.clone(), hi.clone()]), "@blockHighRiskRange",
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2", vec![n(freq), lo, hi]));
-                } else {
-                    out.push(Warning, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
-                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3_ARG1", vec![lo.clone(), hi.clone()]), "hardware",
-                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3", vec![n(freq), lo, hi]));
                 }
             }
             if let Some(m) = lim(l, "maxFrequencyHz").filter(|m| freq > *m) {
@@ -620,7 +637,7 @@ pub struct Context<'a> {
     /// names a zone the namespace lacks, or names only empty zones, is an error; when absent that is not checked.
     pub zones: Option<&'a Value>,
     /// Where each configured limit came from, as `{"<modalityProperty>": {"<limitField>": "global"|"helmet"|"individual"}}`
-    /// (iOS's `NPLimitSourceMap`). A limit with no entry takes the resolved set's own `level`.
+    /// (`NPLimitSourceMap` of the retired SwiftUI app). A limit with no entry takes the resolved set's own `level`.
     pub limit_sources: Option<&'a Value>,
 }
 

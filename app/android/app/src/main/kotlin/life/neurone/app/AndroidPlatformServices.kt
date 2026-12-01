@@ -41,7 +41,7 @@ class AndroidPlatformServices(
     override val folderPlaces: AndroidFolderPlaces? = null,
     /** The system job that wakes the app for the automatic backup (SWR-MG-03); see [AndroidBackgroundBackupScheduler]. */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? = null,
-    /** Where the hub's EDF+ recordings are kept (Mode 4); see [AndroidUhdrFolder]. */
+    /** Where the hub's EDF+ recordings are kept (Download); see [AndroidUhdrFolder]. */
     override val uhdrFolder: life.neurone.shared.session.UhdrFolder? = null,
     /** The consumable reminders as notifications; see [AndroidReminderNotifier]. */
     override val reminderNotifier: life.neurone.shared.ReminderNotifier? = null,
@@ -51,6 +51,11 @@ class AndroidPlatformServices(
     override val appInForeground: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     /** `FLAG_SECURE` on the app's windows while a screen asks (`REQ-SW03-36` (c)); see [AndroidScreenCaptureBlocker]. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null,
+    /**
+     * Starts the app afresh in place after the person's erase (SWR-MG-17 (d)); see [NeurOneApplication]'s `restartable`. Having it is what
+     * offers the erase on this phone.
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
     /** OkHttp with the relay's SPKI pins (REQ-SHDR-04). */
@@ -59,6 +64,9 @@ class AndroidPlatformServices(
 
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
+
+    /** Removing an Android app deletes its data and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
 
     /** A backup is a file the person saves and later opens, through the system's own dialogs (SAF). */
     @Composable

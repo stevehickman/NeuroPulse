@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +13,7 @@ import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.consent.ConsentStore
 import life.neurone.shared.resources.*
+import life.neurone.shared.ui.ANALYTICS_BEFORE_REMOVAL_TAG
 import life.neurone.shared.ui.ResearchAnalyticsSection
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -35,9 +37,38 @@ class ResearchAnalyticsSectionTest {
         return ConsentStore(kv, ResearchAnalyticsGate(kv, NoOpAnalyticsBackend()), today = { day })
     }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.show(store: ConsentStore) = setContent {
+    private fun androidx.compose.ui.test.ComposeUiTest.show(store: ConsentStore, phone: Boolean = false) = setContent {
         strings = used.associateWith { stringResource(it) }
-        ResearchAnalyticsSection(store)
+        ResearchAnalyticsSection(store, warnBeforeRemoval = phone)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.removalNoticeShown() =
+        onAllNodesWithTag(ANALYTICS_BEFORE_REMOVAL_TAG).fetchSemanticsNodes().isNotEmpty()
+
+    // @verifies REQ-SW03-19#h
+    @Test
+    fun onAPhone_whileAnalyticsIsOn_theSectionSaysToTurnItOffBeforeRemovingTheApp() = runComposeUiTest {
+        val store = store().also { it.grantResearchAnalytics() }
+        show(store, phone = true)
+        assertTrue(removalNoticeShown(), "removing a phone app sends the relay nothing, so the person is told first")
+
+        onAllNodes(isToggleable()).onFirst().performClick()
+        assertFalse(store.researchAnalyticsGranted)
+        assertFalse(removalNoticeShown(), "turned off, the ID was queued for the relay: nothing left to warn about")
+    }
+
+    // @verifies REQ-SW03-19#h
+    @Test
+    fun onAPhone_theRemovalNotice_isNotShown_whileAnalyticsIsOff() = runComposeUiTest {
+        show(store(), phone = true)
+        assertFalse(removalNoticeShown(), "never turned on: no ID in use")
+    }
+
+    // @verifies REQ-SW03-19#h
+    @Test
+    fun onAComputer_theRemovalNotice_isNotShown() = runComposeUiTest {
+        show(store().also { it.grantResearchAnalytics() }, phone = false)
+        assertFalse(removalNoticeShown(), "a computer's removal leaves the ID and its queue in the data folder, and it offers its own erase")
     }
 
     // @verifies REQ-CONSENT-28#a

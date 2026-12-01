@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-RM-001  
-**Revision:** 7
-**Date:** 2026-11-30  
+**Revision:** 8
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-05-13  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -179,7 +179,7 @@ The following hazard categories apply to NeurOne. Each category must be systemat
 | Category | Hazard sources | Primary interlock |
 |---|---|---|
 | Electrical stimulation | Excessive current/charge density; charge imbalance; electrode loss of contact | Safety MCU hardware GPIO; 40µC/cm² hardware limit; impedance monitoring |
-| Optical / photobiological | Retinal exposure (visual LEDs, Mode F NIR); skin thermal injury (PBM scalp); IEC 62471 MPE; **seizure in a photosensitive user from photic driving** (S3 transient, S4 sustained) | Hardware current limit; Hall sensor goggle lift cutoff; IR proximity; NTC thermal throttle; **photic driving refused at 1–60 Hz until the Oz detector is built and validated** (`REQ-FWHUB-65`, `-66`) |
+| Optical / photobiological | Retinal exposure (visual LEDs, Invisible Retinal Light Therapy (IRLT) NIR); skin thermal injury (PBM scalp); IEC 62471 MPE; **seizure in a photosensitive user from photic driving** (S3 transient, S4 sustained) | Hardware current limit; Hall sensor goggle lift cutoff; IR proximity; NTC thermal throttle; **photic driving refused at 1–60 Hz until the Oz detector is built and validated** (`REQ-FWHUB-65`, `-66`) |
 | Thermal | Scalp burn from PBM zone; battery / supercapacitor thermal runaway | NTC per zone → hardware current throttle at 62°C junction; IEC 60601-1 42°C limit |
 | Electromagnetic | EMF exposure from device operation; interference with external pacemakers/ICDs | 4-layer passive + active Helmholtz shielding (Layer 4 absorber deleted 2026-09-23, `REQ-CAV-04` — no ELF/RF attenuation claim rested on it); contraindication labelling |
 | Mechanical | Zone module ejection during use; Boa dial failure; eye goggle impact | Snap-fit detent on eject lever; Boa 50,000-cycle rating; clamshell case |
@@ -348,5 +348,6 @@ A Risk Management Report (per ISO 14971:2019 §9) shall be authored and approved
 | 5 | 2026-11-26 | NeurOne Risk | **§ hazard categories: seizure in a photosensitive user from photic driving added to the optical row, with the 3–60 Hz refusal as its control. §10.1: the refusal is 3–60 Hz, and the photosensitivity literature and HOPE Phase 3 are recorded as hazard inputs (OI-FWHUB-37). No risk score changed.** |
 | 6 | 2026-11-30 | NeurOne Risk | **§ hazard categories and §10.1: the photic refusal is 1 to 60 Hz (OI-FWHUB-38 part 2, the principal, 2026-11-29). Hazard input (3) records the evidence below 3 Hz (Harding and Jeavons 1994; Kasteleijn-Nolst Trenité et al. 2025; CLN2 and adult low-frequency responses) and why the 3 per second broadcast rule does not fit a full-field red goggle. Input (1) now quotes the abstract of Fisher et al. 2005, a range of 1 to 65 Hz and a peak at 15 to 25 Hz (it read 2 to 60 Hz and 15 to 20 Hz). No risk score changes.** |
 | 7 | 2026-11-30 | NeurOne Firmware Engineering | **Photosensitive-seizure hazard input (1) re-cited to text read in full (Fisher et al. 2022, Harding et al. 2005, Kasteleijn-Nolst Trenité et al. 2012); the 2005 review's 49 %/15 % figures withdrawn; the upper edge is `OI-FWHUB-40`.** |
+| 8 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | A (in-doc note) | 2026-07-31 | Interim Quality (CEO) | §7 usability hazard row and §8.1 updated for **NP-HFE-002 Rev 1**: RISK-15's accessible position-identification gap is closed by the layered design (tactile landmark grid, module-type tactile marking, companion-app guided placement) with `np_module_map_check_placement()` as the primary control. Severity re-rating to S2 is **recommended and flagged, not applied** — it requires a change order per §8.2 / NP-QMS-DC-001 §8.1. No rating in the risk file has been changed by this note. |
 | B (in-doc note) | 2026-09-20 | Interim Quality (CEO) | §8's *"Gap surfaced by the re-baseline"* note is updated: `OI-RISK2-02` is **unblocked** — A11, A12 and A13 gained owning hardware specifications on 2026-09-20 (GitHub #332), so the stated blocker (*"those artifacts have no specification to analyse"*) no longer holds, and the item is extended to A15. **The gap itself is unchanged: no hazard analysis has been performed for any of them**, and no risk is added, removed, re-scored or re-classified by this note. File of record for the change is `NP-RISK-002` Rev 3 §4.1. |

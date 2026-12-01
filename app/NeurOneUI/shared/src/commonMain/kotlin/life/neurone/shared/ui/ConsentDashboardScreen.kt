@@ -62,15 +62,15 @@ import life.neurone.core.common.UUID
 // waivers in scripts/check-consent-reachability.ts came out when this screen landed; that
 // gate fails if a waiver outlives the gap it records, so they could not have been left.
 //
-// TWO DELIBERATE DIFFERENCES FROM iOS, both noted rather than silently absorbed:
-//  1. L3 posture is a switch here, not iOS's one-way "Stop pre-approving studies" button.
+// TWO DELIBERATE DIFFERENCES FROM THE RETIRED SWIFTUI APP, both noted rather than silently absorbed:
+//  1. L3 posture is a switch here, not the one-way "Stop pre-approving studies" button.
 //     Android could already re-grant blanket consent from this tab and losing that would be
-//     a regression; turning it OFF now goes through the same confirmation iOS shows, and
+//     a regression; turning it OFF now goes through the confirmation the retired SwiftUI app showed, and
 //     through the same named withdrawBlanketResearchConsent() path (§6.2.5), so the
 //     analytics teardown is explicit at the call site as well as guarded at the store.
 //  2. The grant form shows the tier's derived UHDR elements (can-see / cannot-see, §6.1
-//     minimum necessary) where iOS shows a use-case picker. iOS discards that picker's
-//     selection when it builds the grant — approvedElements comes from the tier either way
+//     minimum necessary) where the retired SwiftUI app showed a use-case picker. It discarded that picker's
+//     selection when it built the grant — approvedElements comes from the tier either way
 //     — so porting the picker would port a control that decides nothing.
 //
 // Consent element, category and tier labels come from :core's `displayName`, which is
@@ -94,7 +94,7 @@ fun ConsentDashboardScreen(app: AppServices, modifier: Modifier = Modifier) {
     KeepOffScreenCapture()
     val store = app.consentStore
     var route by remember { mutableStateOf<DashboardRoute>(DashboardRoute.Dashboard) }
-    // ConsentStore is not observable (parity with iOS's @Published is a follow-up); bump to
+    // ConsentStore is not observable (the @Published observation of the retired SwiftUI app was not carried over); bump to
     // re-read it after a mutation, as ResearchPortalScreen does.
     var version by remember { mutableIntStateOf(0) }
 
@@ -675,7 +675,7 @@ private fun StudyParticipationCard(
 }
 
 /**
- * Study invitation detail — port of iOS StudyInvitationView.
+ * Study invitation detail — port of StudyInvitationView from the retired SwiftUI app.
  *
  * Both postures render from the same invitation, and the screen says which one it is rather than
  * leaving it to be inferred from the buttons. §6.2 locks that an L3 user "still receives per-study
@@ -686,7 +686,7 @@ private fun StudyParticipationCard(
  * on the device — `cannotLearn` is the complement of the approved elements and the notice is a
  * locale key. Neither travels with the descriptor: the party asking for access supplies the
  * study's facts, not the sentences describing them. Accepting goes through a confirmation that
- * repeats the notice (iOS ISC-79); declining a consent request does not, because declining is the
+ * repeats the notice (ISC-79 of the retired SwiftUI app); declining a consent request does not, because declining is the
  * reversible direction, while *leaving* a study under L3 does, because it is not.
  */
 @Composable
@@ -851,7 +851,7 @@ private fun StudyInvitationScreen(
 }
 
 /**
- * §6.1's access-expansion review — port of iOS ClinicianExpansionRequestView.
+ * §6.1's access-expansion review — port of ClinicianExpansionRequestView from the retired SwiftUI app.
  *
  * The decisions are on separate steps, not two controls on one screen. §6.1 requires retroactive
  * and prospective access to be "presented as separate consent decisions even if made
@@ -1052,7 +1052,7 @@ private fun ElementListBlock(heading: String, elements: Set<UHDRElement>) {
 }
 
 /**
- * New clinician grant — port of iOS NewClinicianGrantView.
+ * New clinician grant — port of NewClinicianGrantView from the retired SwiftUI app.
  *
  * §6.1's initial-grant flow, in two steps for the same reason the expansion flow is in two:
  * *retroactive and prospective access are always presented as separate decisions*.
@@ -1061,7 +1061,7 @@ private fun ElementListBlock(heading: String, elements: Set<UHDRElement>) {
  * user consents to a use case and the system derives the minimum necessary UHDR elements, so the
  * picker decides the grant (`OI-CONSENT-04`) and the can-see / cannot-see lists below it are the
  * live consequence of the selection. This screen previously showed those lists derived from the
- * **tier**, because iOS collected a use-case selection and dropped it; with the selection
+ * **tier**, because the retired SwiftUI app collected a use-case selection and dropped it; with the selection
  * load-bearing on both platforms, the library is ported and the lists follow it.
  *
  * **Step 2 — how far back.** The history question, asked afterwards and on its own, with both
@@ -1340,7 +1340,7 @@ private fun useCaseDescription(id: String): String = when (id) {
     else -> id
 }
 
-/** Sorted, comma-joined element names — the same shape iOS's DASHBOARD_ACCESS_FORMAT takes. */
+/** Sorted, comma-joined element names — the same shape the DASHBOARD_ACCESS_FORMAT key of the retired SwiftUI app took. */
 private fun elementList(elements: Set<UHDRElement>): String =
     elements.map { it.displayName }.sorted().joinToString(", ")
 

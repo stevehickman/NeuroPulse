@@ -207,7 +207,7 @@ object NPPSParser {
             mode = NPVisualStimParams.VisualMode.entries.firstOrNull { it.rawValue == p.optStr("mode") }
                 ?: NPVisualStimParams.VisualMode.BINOCULAR,
             emdrCadenceHz = p.dbl("emdrCadenceHz", 1.0),
-            enableModeF = p.bool("enableModeF", false),
+            enableIrlt = p.bool("enableIrlt", false),
         ))
         "qeeg_21ch" -> NPModalityParams.Qeeg21ch(NPqEEG21chParams(
             montage = NPqEEG21chParams.Montage.entries.firstOrNull { it.rawValue == p.optStr("montage") }

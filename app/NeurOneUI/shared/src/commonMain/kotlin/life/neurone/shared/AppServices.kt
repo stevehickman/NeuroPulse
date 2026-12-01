@@ -382,7 +382,7 @@ class AppServices(
     )
 
     /**
-     * Mode 4: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
+     * Download: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
      * (the browser). One at a time for the whole app.
      */
     val edfDownload: life.neurone.shared.session.EdfDownloadModel? = platform.uhdrFolder?.let { folder ->
@@ -412,12 +412,13 @@ class AppServices(
     }
 
     /**
-     * The person's "erase this device" (SWR-MG-17), or null on a host that does not offer it ([PlatformServices.endRunAfterErase]).
+     * The person's "erase the data on this device" (SWR-MG-17), or null on a host that does not offer it: one that can neither end its
+     * run ([PlatformServices.endRunAfterErase], a computer) nor start afresh in place ([PlatformServices.restartAfterErase], a phone).
      * It works against the host's raw store and the keystore as they are, not through [keyValueStore], so it also works on a run
      * that is locked or unsealed.
      */
     val eraseDevice: life.neurone.shared.migration.EraseDeviceModel? =
-        platform.endRunAfterErase?.let {
+        (platform.endRunAfterErase ?: platform.restartAfterErase)?.let {
             life.neurone.shared.migration.EraseDeviceModel(
                 platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
@@ -434,7 +435,7 @@ class AppServices(
             )
         }
 
-    /** Mode-2 upload: compile, sign with the platform's signer, chunk, write to the hub. */
+    /** Programming upload: compile, sign with the platform's signer, chunk, write to the hub. */
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock)
 
@@ -594,7 +595,7 @@ class AppServices(
  * Adapts the GATT manager's session flow into the core ConsumableCountsProviding contract.
  * `SessionState.consumableSessionCounts` (SHDR-class device counts, not user biology) is the source.
  * A StateFlow emits its current value on subscription, which satisfies the "current value
- * synchronously on subscription" contract iOS's CurrentValueSubject has.
+ * synchronously on subscription" contract the CurrentValueSubject of the retired SwiftUI app had.
  */
 private class GattConsumableCountsProvider(
     private val session: StateFlow<SessionState>,

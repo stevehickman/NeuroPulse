@@ -105,7 +105,7 @@ interface PlatformServices {
     val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? get() = null
 
     /**
-     * Where the EDF+ recordings fetched from the hub are kept (Mode 4), or null where the host has no such folder (the browser). The
+     * Where the EDF+ recordings fetched from the hub are kept (Download), or null where the host has no such folder (the browser). The
      * folder is inside what the clear overwrites, and the host protects each file that lands in it.
      */
     val uhdrFolder: life.neurone.shared.session.UhdrFolder? get() = null
@@ -183,19 +183,39 @@ interface PlatformServices {
     /**
      * Erases everything this host keeps for the app and starts it afresh, or null when the host has no such action to offer.
      * The browser has one: its storage is a page's, readable by any script on it, so the person is given a way to empty it
-     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the system's own
-     * "delete app data". The host does its own restart (the browser reloads the page); the shared screen only asks, after
+     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the erase of
+     * SWR-MG-17 ([endRunAfterErase], [restartAfterErase]). The host does its own restart (the browser reloads the page); the shared screen only asks, after
      * the person has said they understand it cannot be undone.
      */
     val eraseLocalData: (() -> Unit)? get() = null
 
     /**
-     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it is what
-     * offers the person "erase this device" (SWR-MG-17): the erase deletes the files and the stored keys, and the run still holds
-     * the old state in memory, so the app must end and be started again rather than carry on and write it back. Null for a host
-     * that is not asked to (the browser has [eraseLocalData]; a phone's data goes with the app).
+     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
+     * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
+     * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
+     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
+     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
+     * no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
+
+    /**
+     * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
+     * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
+     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
+     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     */
+    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
+
+    /**
+     * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then
+     * sends no analytics ID to the erasure relay (`REQ-SW03-19` (d)) and revokes no cloud grant (`SWR-MG-30` (d)), so the analytics
+     * and cloud-account screens tell the person to turn analytics off, and sign out, before removing it (`REQ-SW03-19` (h),
+     * `SWR-MG-30` (g); the principal, 2026-12-01, `OI-PRIV-78` Q3). False on a computer, whose removal leaves the data folder and so
+     * the ID and its queue for a reinstall, and which offers its own erase (`SWR-MG-17`), and on the browser, which sends no analytics.
+     */
+    val removalRunsNoCode: Boolean get() = false
 
     /**
      * The host's switch for keeping the window out of screenshots, screen recording and the app switcher's thumbnail while a screen

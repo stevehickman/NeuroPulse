@@ -7,7 +7,7 @@ import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.protocol.PersistedKeys
 
 /**
- * The replacement reset for CONSUMABLE_STATUS (OI-ACC-08, GitHub #381). Port of iOS
+ * The replacement reset for CONSUMABLE_STATUS (OI-ACC-08, GitHub #381). Port of the retired SwiftUI app's
  * ConsumableReset.swift.
  *
  * The hub owns the counts, and each is "sessions since this part was replaced". Mark replaced
@@ -17,7 +17,7 @@ import life.neurone.core.protocol.PersistedKeys
  *
  * A replacement marked while no hub is connected is queued here, persisted, and written at
  * the next connect. It is removed from the queue when the write is issued. Known limit: a
- * Mode 3 session run between the replacement and that connect is zeroed with the old part's
+ * Autonomous session run between the replacement and that connect is zeroed with the old part's
  * count — an undercount of the new part by the offline sessions.
  */
 object ConsumableResetWire {

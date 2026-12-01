@@ -40,7 +40,7 @@ Found by comparing every `@verifies` tag in `app/ios/NeurOneTests` with the tags
 
 | Requirement part | Swift test | Proposed |
 |------------------|------------|----------|
-| `DI-SAFE-09`, `REQ-CVNS-09#f` | cervical gate in `SessionProtocolUploaderTests`, `ProtocolUploadScreenTests` | **Retagged 2026-11-03.** The Kotlin tests in `UploadRefusalTest` (cervical refused while a cutoff is unread, another person's cutoff needs one confirmation, Mode 3 too) verify them; they are tagged `REQ-SW03-03` only |
+| `DI-SAFE-09`, `REQ-CVNS-09#f` | cervical gate in `SessionProtocolUploaderTests`, `ProtocolUploadScreenTests` | **Retagged 2026-11-03.** The Kotlin tests in `UploadRefusalTest` (cervical refused while a cutoff is unread, another person's cutoff needs one confirmation, Autonomous too) verify them; they are tagged `REQ-SW03-03` only |
 | `DI-SAFE-06` | `testSignAndUpload` | **Retagged 2026-11-03** (`UploadRefusalTest` and the signature case of `HubDescriptorCompilerTests`). `UploadRefusalTest` signs with Ed25519 and writes the chunks |
 | `REQ-SW03-08` | `UHDRKeyManagerTests` (7) | **Retire in place with the app** (your ruling, `OI-PRES-05`): the Swift key manager's `authenticate()` has no caller, so the requirement describes code that never ran; the presence gate (`REQ-PRES-01` to `-09`) replaces it |
 | `REQ-SW03-18#a` | `ProtectedDefaultsTests` | **Retire in place with the app** (your ruling, 2026-10-21) |

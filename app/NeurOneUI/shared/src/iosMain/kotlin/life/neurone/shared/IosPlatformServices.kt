@@ -35,6 +35,12 @@ class IosPlatformServices(
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = iosAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.IOS,
+    /**
+     * Starts the app afresh in place after the person's erase, since an iOS app is not to quit itself (SWR-MG-17 (d)); [IosApp] passes its
+     * [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The erase also deletes the data key and, when the
+     * gate is offered, the gated key from the Keychain, which removing the app would leave behind (`OI-PRIV-78`).
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
     private val foreground = IosAppForeground()
@@ -66,10 +72,13 @@ class IosPlatformServices(
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
 
+    /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
+
     /** iOS wakes the app for the backup through `BGTaskScheduler` ([registerBackgroundBackup] is called by the host at launch). */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler = IosBackgroundBackupScheduler()
 
-    /** Mode 4: the hub's EDF+ recordings in `Documents/UHDR`, protected as the Swift app protects them. */
+    /** Download: the hub's EDF+ recordings in `Documents/UHDR`, protected as the Swift app protects them. */
     override val uhdrFolder: life.neurone.shared.session.UhdrFolder by lazy {
         val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
         IosUhdrFolder("$documents/UHDR")

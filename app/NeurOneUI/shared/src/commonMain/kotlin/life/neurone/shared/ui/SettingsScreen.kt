@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -41,10 +42,13 @@ import life.neurone.core.protocol.PersistedKeys
 /** The Settings line that says cloud accounts are unavailable because nothing protected can hold the credentials. */
 const val CLOUD_UNAVAILABLE_TAG = "cloud_accounts_unavailable_unprotected"
 
+/** The analytics section's notice to turn it off before removing the app, on a host whose removal runs no code (`REQ-SW03-19` (h)). */
+const val ANALYTICS_BEFORE_REMOVAL_TAG = "research_analytics_before_removal"
+
 // Screen skeletons — structure and privacy wiring in place; visual completion
 // tracked as follow-up work in app/android/ISA.md (Out of Scope note).
 // Every stimulation-adjacent screen carries the regulatory footer (parity
-// with iOS App Store constraint).
+// with an App Store constraint the retired SwiftUI app followed).
 
 // SessionScreen lives in SessionScreen.kt (full renderer of connection + live session
 // state). ProtocolMenuScreen lives in ProtocolMenuScreen.kt.
@@ -79,6 +83,7 @@ fun SettingsScreen(
     var showCloud by remember { mutableStateOf(false) }
     // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
     var eegRevoked by remember { mutableStateOf(false) }
+    var deletingRecordings by remember { mutableStateOf(false) }
     var eegGranted by remember {
         mutableStateOf(app.keyValueStore.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
@@ -150,7 +155,7 @@ fun SettingsScreen(
             onBack = { showOta = false },
             modifier = modifier,
         )
-        // Re-present the biometric written release (parity with iOS "Manage EEG data consent").
+        // Re-present the biometric written release (parity with "Manage EEG data consent" in the retired SwiftUI app).
         showBipa -> BipaConsentScreen(
             onAccepted = {
                 app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
@@ -174,11 +179,14 @@ fun SettingsScreen(
             onComplete = { showResearch = false },
         )
         else -> {
-            if (eegRevoked) EegRevokedDialog(app.platform.uhdrFolder, onDismiss = { eegRevoked = false })
+            if (eegRevoked) EegRevokedDialog(onDismiss = { eegRevoked = false })
+            val folder = app.platform.uhdrFolder
+            if (deletingRecordings && folder != null) EegRecordingsDeleteDialog(folder, onDismiss = { deletingRecordings = false })
             SettingsContent(
                 app = app,
                 eegGranted = eegGranted,
                 onManageEeg = { showBipa = true },
+                onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
                 onRevokeEeg = {
                     app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
                     app.protocolLibrary.updateEEGConsent(false)
@@ -211,6 +219,7 @@ private fun SettingsContent(
     eegGranted: Boolean,
     onManageEeg: () -> Unit,
     onRevokeEeg: () -> Unit,
+    onDeleteRecordings: (() -> Unit)?,
     onManageResearch: () -> Unit,
     onManageFirmware: () -> Unit,
     onDeviceSetup: () -> Unit,
@@ -245,6 +254,16 @@ private fun SettingsContent(
             } else {
                 OutlinedButton(onClick = onRevokeEeg) { Text(stringResource(Res.string.dashboard_revoke_button)) }
             }
+        }
+
+        // EEG recordings: deleting them is its own act, apart from the consent above (REQ-SW03-37 (b), OI-PRIV-80). Offered on a host
+        // that keeps recordings, whether or not consent is given.
+        if (onDeleteRecordings != null) {
+            Spacer(Modifier.height(24.dp))
+            Text(stringResource(Res.string.eeg_recordings_heading), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.eeg_recordings_summary), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onDeleteRecordings) { Text(stringResource(Res.string.eeg_recordings_delete_button)) }
         }
 
         Spacer(Modifier.height(24.dp))
@@ -358,17 +377,23 @@ private fun SettingsContent(
             EraseLocalDataSection(erase)
         }
 
-        // Erase this computer's copy of everything the app keeps, where the host can end the run afterwards (SWR-MG-17).
+        // Erase this device's copy of everything the app keeps (SWR-MG-17): a computer ends the run afterwards (c), a phone starts
+        // afresh in place (d). A host with neither has no erase model.
         app.eraseDevice?.let { model ->
-            app.platform.endRunAfterErase?.let { endRun ->
+            val endRun = app.platform.endRunAfterErase
+            val restart = app.platform.restartAfterErase
+            if (endRun != null) {
                 Spacer(Modifier.height(24.dp))
-                EraseDeviceSection(model, endRun)
+                EraseDeviceSection(model, ERASE_COMPUTER_TEXT) { endRun() }
+            } else if (restart != null) {
+                Spacer(Modifier.height(24.dp))
+                EraseDeviceSection(model, ERASE_PHONE_TEXT, restartAfterErase = restart)
             }
         }
 
         Spacer(Modifier.height(24.dp))
 
-        ResearchAnalyticsSection(app.consentStore)
+        ResearchAnalyticsSection(app.consentStore, warnBeforeRemoval = app.platform.removalRunsNoCode)
 
         Spacer(Modifier.height(24.dp))
         Text(stringResource(Res.string.and_ui_neurone_home_0_1_0), style = MaterialTheme.typography.bodySmall)
@@ -416,9 +441,13 @@ internal fun SessionHistorySection(store: life.neurone.core.session.SessionHisto
  * The research analytics switch (`REQ-CONSENT-28`, NP-PRIV-ANALYSIS-006 F-09). Turning it on shows what is sent and asks the person to
  * confirm; the decision is the consent store's, which records the day it is turned off, so "never asked" and "said stop" stay apart.
  * The switch follows the screen's own state, so it moves when it is tapped.
+ *
+ * With [warnBeforeRemoval] (a phone, [life.neurone.shared.PlatformServices.removalRunsNoCode]) and the switch on, the section says to
+ * turn it off before removing the app: removal sends the vendor nothing, so the events stay until its retention period ends
+ * (`REQ-SW03-19` (h); the principal, 2026-12-01, `OI-PRIV-78` Q3). While it is off there is no ID in use to warn about.
  */
 @Composable
-internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore) {
+internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore, warnBeforeRemoval: Boolean = false) {
     var on by remember { mutableStateOf(store.researchAnalyticsGranted) }
     var withdrawnAt by remember { mutableStateOf(store.researchAnalyticsWithdrawnAt) }
     var asking by remember { mutableStateOf(false) }
@@ -441,6 +470,12 @@ internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentSt
         )
     }
     WithdrawnNote(withdrawnDay(on, withdrawnAt))
+    if (on && warnBeforeRemoval) {
+        Text(
+            stringResource(Res.string.research_analytics_before_removal),
+            modifier = Modifier.testTag(ANALYTICS_BEFORE_REMOVAL_TAG), style = MaterialTheme.typography.bodySmall,
+        )
+    }
     if (asking) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { asking = false },
@@ -484,31 +519,68 @@ internal fun EraseLocalDataSection(erase: () -> Unit) {
 }
 
 /**
+ * The words of the erase section, which differ by the kind of device the app runs on: a computer's say "this computer" and close the
+ * app afterwards (SWR-MG-17 (c)); a phone's say "this phone" and the app starts afresh by itself (SWR-MG-17 (d)).
+ */
+internal class EraseTexts(
+    val title: StringResource,
+    val body: StringResource,
+    val button: StringResource,
+    val done: StringResource,
+    val failed: StringResource,
+    val keyKept: StringResource,
+    val analyticsKept: StringResource,
+    val analyticsLocked: StringResource,
+    val cloudKept: StringResource,
+)
+
+internal val ERASE_COMPUTER_TEXT = EraseTexts(
+    Res.string.settings_erase_device_title, Res.string.settings_erase_device_body, Res.string.settings_erase_device_button,
+    Res.string.settings_erase_device_done, Res.string.settings_erase_device_failed, Res.string.settings_erase_device_key_kept,
+    Res.string.settings_erase_device_analytics_kept, Res.string.settings_erase_device_analytics_locked, Res.string.settings_erase_device_cloud_kept,
+)
+
+internal val ERASE_PHONE_TEXT = EraseTexts(
+    Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_body, Res.string.settings_erase_phone_button,
+    Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_key_kept,
+    Res.string.settings_erase_phone_analytics_kept, Res.string.settings_erase_phone_analytics_locked, Res.string.settings_erase_phone_cloud_kept,
+)
+
+/**
  * Erase this device's copy of everything the app keeps (SWR-MG-17). It cannot be undone, so the button stays disabled until the
- * person has said they understand that. When it has finished the person closes the app, which the host does ([endRun]): the run
- * still holds the old state in memory and must not carry on and write it back.
+ * person has said they understand that. The run still holds the old state in memory and must not carry on and write it back, so:
+ * on a computer ([endRun]), when it has finished the person closes the app, which the host does (SWR-MG-17 (c)); on a phone
+ * ([restartAfterErase]), the host drops the run and starts a fresh one the moment the erase is done, and the fresh run says what the
+ * erase reported ([ErasedNotice], SWR-MG-17 (d)). A failed erase restarts nothing: it stops at the step and the person tries again.
  */
 @Composable
-internal fun EraseDeviceSection(model: EraseDeviceModel, endRun: () -> Unit) {
+internal fun EraseDeviceSection(
+    model: EraseDeviceModel,
+    text: EraseTexts,
+    restartAfterErase: ((EraseStep.Done) -> Unit)? = null,
+    endRun: (() -> Unit)? = null,
+) {
     var understood by remember { mutableStateOf(false) }
     val step by model.step.collectAsState()
     val scope = rememberCoroutineScope()
-    Text(stringResource(Res.string.settings_erase_device_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(Res.string.settings_erase_device_body), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(text.body), style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
     when (val s = step) {
         is EraseStep.Done -> {
-            Text(stringResource(Res.string.settings_erase_device_done))
-            if (s.keyKept) Text(stringResource(Res.string.settings_erase_device_key_kept), style = MaterialTheme.typography.bodySmall)
-            if (s.analyticsIdsNotErased > 0) Text(stringResource(Res.string.settings_erase_device_analytics_kept), style = MaterialTheme.typography.bodySmall)
-            if (s.cloudAccessMayRemain) Text(stringResource(Res.string.settings_erase_device_cloud_kept), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+            Text(stringResource(text.done))
+            if (s.keyKept) Text(stringResource(text.keyKept), style = MaterialTheme.typography.bodySmall)
+            if (s.analyticsIdsNotErased > 0) Text(stringResource(text.analyticsKept), style = MaterialTheme.typography.bodySmall)
+            if (s.cloudAccessMayRemain) Text(stringResource(text.cloudKept), style = MaterialTheme.typography.bodySmall)
+            if (endRun != null) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+            }
         }
         else -> {
-            if (s is EraseStep.Failed) Text(stringResource(Res.string.settings_erase_device_failed), color = MaterialTheme.colorScheme.error)
+            if (s is EraseStep.Failed) Text(stringResource(text.failed), color = MaterialTheme.colorScheme.error)
             if (s !is EraseStep.Running && model.analyticsUnreadable > 0) {
-                Text(stringResource(Res.string.settings_erase_device_analytics_locked), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(text.analyticsLocked), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -518,8 +590,42 @@ internal fun EraseDeviceSection(model: EraseDeviceModel, endRun: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 enabled = understood && s !is EraseStep.Running,
-                onClick = { scope.launch { model.erase() } },
-            ) { Text(stringResource(Res.string.settings_erase_device_button)) }
+                onClick = { scope.launch { eraseThenRestart(model, restartAfterErase) } },
+            ) { Text(stringResource(text.button)) }
         }
     }
+}
+
+/**
+ * Runs the erase and, when it finished, hands the run to [restart] straight away, in the same coroutine, so nothing of the old run gets a
+ * turn to write between the wipe and the restart (SWR-MG-17 (d)). A failed erase restarts nothing: it stopped at a step, and the person
+ * tries again (SWR-MG-08). A host with no [restart] (a computer) only erases.
+ */
+internal suspend fun eraseThenRestart(model: EraseDeviceModel, restart: ((EraseStep.Done) -> Unit)?) {
+    model.erase()
+    (model.step.value as? EraseStep.Done)?.let { done -> restart?.invoke(done) }
+}
+
+/**
+ * What the erase reported, shown by the fresh run a phone starts after it (SWR-MG-17 (d)): the screen that made the erase went with the
+ * old run, so this is where the person learns it finished and what it could not do (a key the system kept, analytics IDs the relay did
+ * not take, a cloud provider that did not confirm). Dismissed by the person.
+ */
+@Composable
+internal fun ErasedNotice(done: EraseStep.Done, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.settings_erase_phone_done_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.settings_erase_phone_done))
+                if (done.keyKept) Text(stringResource(Res.string.settings_erase_phone_key_kept), style = MaterialTheme.typography.bodySmall)
+                if (done.analyticsIdsNotErased > 0) {
+                    Text(stringResource(Res.string.settings_erase_phone_analytics_kept), style = MaterialTheme.typography.bodySmall)
+                }
+                if (done.cloudAccessMayRemain) Text(stringResource(Res.string.settings_erase_phone_cloud_kept), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_ok)) } },
+    )
 }

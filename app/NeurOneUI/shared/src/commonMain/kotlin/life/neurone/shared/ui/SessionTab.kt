@@ -27,8 +27,8 @@ import life.neurone.shared.session.shouldShowSessionDownload
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors iOS,
- * where ProtocolMenuView is presented from SessionView. Everything the screens read comes from [AppServices]
+ * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors the retired SwiftUI app,
+ * where ProtocolMenuView was presented from SessionView. Everything the screens read comes from [AppServices]
  * (the hub link and the protocol library), and the two platform actions, asking the operating system for
  * Bluetooth access and signing a protocol, go through `PlatformServices`.
  */
@@ -71,7 +71,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
-    // Mode 3: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
+    // Autonomous: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
 
     // On Android 12+ this asks for BLUETOOTH_SCAN/CONNECT and, on grant, starts scanning; elsewhere it refreshes.
@@ -101,11 +101,11 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
         // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
-            // Compile → sign → chunk → upload (Mode 2). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
+            // Compile → sign → chunk → upload (Programming). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
             val result = when (entry) {
                 is NPProtocolEntry.Single ->
                     uploader.upload(entry.protocol, acknowledgedCautions = acknowledgedCautions, autonomous = programming)
-                // The Mode 3 (autonomous) program path does not take a composite (OI-NPPS-COMP-01); Mode 2 compiles its layers to one descriptor.
+                // The Autonomous program path does not take a composite (OI-NPPS-COMP-01); Programming compiles its layers to one descriptor.
                 is NPProtocolEntry.Composite ->
                     if (programming) {
                         ProtocolUploader.Result.Failure(compositeUnsupported)
@@ -144,7 +144,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                     // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
                     // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
                     val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                    // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the iOS flow): every
+                    // Autonomous says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the flow of the retired SwiftUI app did): every
                     // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
                     if (programming) {
                         snackbar.showSnackbar(
@@ -224,7 +224,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             } else null,
             onConnect = requestConnect,
             onChooseProtocol = { showMenu = true },
-            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the iOS card appears on its complete step.
+            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the card of the retired SwiftUI app appeared on its complete step.
             onProgramAutonomous = { programMode = true; showMenu = true },
             onStop = { gatt.requestSessionStop() },
             progress = progress,

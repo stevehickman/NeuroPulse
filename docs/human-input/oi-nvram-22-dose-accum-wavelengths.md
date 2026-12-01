@@ -160,7 +160,7 @@ With dose moved off Config, emitter use alone needs 24 − 4 = **20 B against 19
 | Tile (T1-C) | 3 (660, 808 and 1064 nm; `NP-HW-HEXTILE-001` §4.2) | 24 |
 | Intranasal probe | 4 (two sides, 660 and 808 nm on each; `REQ-NASAL-04`, `cur_660` and `cur_808`) | 32 |
 | 1170 nm deep PBM unit (T2) | 1 | 8 |
-| Visual goggles | Not known. The 12-bit zone mask times 660 and 808 nm would be up to 24, but what the bits mean is open (`OI-FWHUB-35`), and Mode F adds an NIR walk | up to 192 |
+| Visual goggles | Not known. The 12-bit zone mask times 660 and 808 nm would be up to 24, but what the bits mean is open (`OI-FWHUB-35`), and Invisible Retinal Light Therapy (IRLT) adds an NIR walk | up to 192 |
 
 The record leaves 19 B per row, and dropping `dose_accum` from Config frees 4 B. A row sized for the intranasal probe therefore needs 32 − 4 = **28 B against 19**. A row sized for the goggles' worst case needs 188 B. Each per-module temperature band adds 4 B. At 147 rows, a 4-channel row makes the record 147 × (64 − 4 + 32) + 4 = 13,528 B, which is already past 12,288. **Nothing fits.** Nothing is resized here. `OI-NVRAM-23` decides the layout, for example a separate record for the 19 port rows, or rows that differ in length by kind.
 

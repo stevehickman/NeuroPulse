@@ -1,0 +1,58 @@
+# External-facing documents
+
+**Every document that goes to a party outside NeurOne lives here**, or, if it is a controlled document, is listed here: users
+and warranty owners, testers who hold hardware, clinicians and researchers. The documents in this directory are **not**
+controlled documents (no serial, not in `NP-DHF-001`) and **not** requests for a ruling: nothing in development waits on
+them. A document that asks someone for an answer development needs belongs in `docs/human-input/`. (This directory was
+`docs/user-doc/` until 2026-12-01; it was renamed because its readers are more than users.)
+
+## What is in every installation package
+
+**Every document listed on this page is included in the installation package for each platform** (the Android APK, the Mac and
+Windows installers, the browser bundle and the iPhone app), so a person who has installed the app has these documents without
+a network. `scripts/stage-user-docs.ts` collects them from this directory and from the controlled documents linked below, and each
+platform build ships the result in a folder called `user-docs` (with a `MANIFEST.txt` that lists what went in). **Adding a document
+here, or a link to a controlled document in the table below, adds it to every package.**
+
+**A controlled document that is still a DRAFT is withheld** until its status changes, because a package is shown to a user (today
+that is `NP-IFU-001`, which says nothing in it may be shown to a user before its release gate; the manifest names it as withheld).
+
+## Install
+
+| Document | For |
+|----------|-----|
+| `install-guide.md` | Warranty owners and users: installing the app on Android, Mac, Windows or a browser, what the unsigned-build warnings mean, what is blocked on iPhone, and removing it. Building an app is a developer job: `app/NeurOneUI/BUILDING.md`. |
+
+## Reference documents for warranty owners and users
+
+These are controlled documents. They stay where they are (they are in the `NP-DHF-001` index) and are listed here so a reader can find them.
+
+| Document | What it is | Status |
+|----------|------------|--------|
+| [`NP-NPPS-REF-001`](../np_npps_ref_001.md) | The NPPS protocol language reference (the `.npps` grammar and what each command does) | ACTIVE |
+| [`NP-IFU-001`](../np_ifu_001.md) | Instructions for Use, working text | DRAFT: not released, and nothing in it may be shown to a user until its release gate is met |
+| [`NP-PRIV-NOTICE-001`](../np_priv_notice_001.md) | The privacy notice: what NeurOne holds, what it never accesses, and your choices | ACTIVE |
+
+## For clinicians and researchers
+
+What each can receive of a person's data, what they cannot, and why. Each guide points at the documents whose rules it
+summarises; where they disagree, those documents are right.
+
+| Document | For |
+|----------|-----|
+| `clinician-data-guide.md` | Clinicians, and clinics that own headsets: how a patient grants access, the use cases and what each shows, every data element and its level, what each kind of protocol records and which use case shows it, and what a clinician never gets. |
+| `research-data-guide.md` | Researchers planning a study: how data reaches a study, element by element what a study can receive and in what form, what it never gets, what a study request must state, and the open items that could change it. |
+
+## Device-run runbooks (for testers who hold hardware)
+
+| Document | For |
+|----------|-----|
+| `oi-ui-kmp-06-device-run-common.md` | The rules, the record table, the findings table and the steps every platform's device run shares. Start here. |
+| `oi-ui-kmp-06-device-run-android.md` | An Android phone (debug APK, `AndroidBleCentral`). |
+| `oi-ui-kmp-06-device-run-ios.md` | A Mac and an iPhone; the simulator app without an Apple account; the signed build is blocked on the App ID. |
+| `oi-ui-kmp-06-device-run-macos.md` | An Apple Silicon Mac (unsigned DMG, Gatekeeper, btleplug). |
+| `oi-ui-kmp-06-device-run-windows.md` | A Windows 10/11 x64 PC (unsigned MSI, SmartScreen, btleplug). |
+| `oi-ui-kmp-06-device-run-web.md` | A Chromium browser (static wasm bundle, Web Bluetooth). |
+
+How to install a build: `install-guide.md`. Presence-gate runbooks for the phones stay in `docs/human-input/`
+(`oi-pres-06-android-device-run.md`, `oi-pres-07-ios-device-run.md`), because their results close open items.

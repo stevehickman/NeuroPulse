@@ -119,12 +119,12 @@ Q1 A, Q2 A (optionally C later), Q3 A. Q2 A and Q3 A change no firmware behaviou
 **Q1: the UHDR session order is per person, not per helmet; option A of the follow-up below.** The principal did not take this brief's
 option A (a separate per-helmet UHDR counter). In their words: UHDR should have a user-specific session count, because in a clinic a person
 may use several helmets over time and a per-helmet value collides; and a user-specific count also stops SHDR and UHDR being joined on it.
-Mode 3 runs sessions with no phone, so the helmet cannot ask for the person's next number. Two designs were put to the principal in chat:
+Autonomous runs sessions with no phone, so the helmet cannot ask for the person's next number. Two designs were put to the principal in chat:
 
 - **A (chosen).** The helmet names each UHDR session with a random 128-bit ID drawn at session start (no collision across helmets, joins to
   nothing), and the app assigns the person's own sequence number when the session reaches it, counting across every helmet.
-- B (not chosen). The app hands the helmet the person's next number with the active user, and the helmet counts on from it in Mode 3. It
-  collides when one person runs Mode 3 on two helmets between syncs.
+- B (not chosen). The app hands the helmet the person's next number with the active user, and the helmet counts on from it in Autonomous operation. It
+  collides when one person runs Autonomous on two helmets between syncs.
 
 The device session count stays SHDR only. The cervical fault summary's ordering and the apps' acknowledgement ledger follow the same rule.
 Not built; the work stays under `OI-PRIV-41`, alongside `OI-PRIV-34`'s per-person sealing on a shared helmet.

@@ -10,9 +10,9 @@ import kotlin.coroutines.coroutineContext
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.models.SessionStatus
 
-// Mode 4: the EDF+ recording of a finished session, fetched from the hub (CLAUDE.md §4.6). The recording is raw EEG and HRV waveform
+// Download: the EDF+ recording of a finished session, fetched from the hub (CLAUDE.md §4.6). The recording is raw EEG and HRV waveform
 // (UHDR, CLAUDE.md §5.1), so it is kept where only the app can reach it, on a path the clear overwrites, and it is never read, rewritten
-// or sent anywhere: the app is a passthrough (iOS ISC-55) and the hub's own anonymity gate has already made the header anonymous
+// or sent anywhere: the app is a passthrough (ISC-55 of the retired SwiftUI app) and the hub's own anonymity gate has already made the header anonymous
 // (REQ-SW02-02). Common to every host that has a place to keep it.
 
 /** The folder on this device where downloaded recordings are kept, and what the host does to a file that lands in it. */

@@ -36,9 +36,10 @@ What it keeps: the queue file (pending IDs only, mode 0600) and a few counters i
 to any log (`log_message` is silent). Caddy removes the client address before it forwards (np_analytics_001 §3.4), so the rate
 limit is one bucket for the whole service, not per caller.
 
-The ClickHouse user may delete from the events tables and read their distinct_id column, and nothing else
-(clickhouse/np-erase-user.xml). Reading the column is what lets a later ask be answered without a list of erased IDs; it also lets
-whoever holds this user's password list the pseudonymous IDs the store holds (OI-PRIV-48).
+The ClickHouse user may delete from the events tables and read one view per table, and nothing else
+(clickhouse/np-erase-user.xml). The view (apply_erase_view.py, OI-ANALYTICS-03 (5)) answers only "which of these IDs still have
+events": it runs with its definer's right to read distinct_id (SQL SECURITY DEFINER), so the relay's user holds no right on the
+table's columns and cannot list the pseudonymous IDs the store holds (OI-PRIV-48); an ID is found only by naming it.
 
 NOT YET EXERCISED AGAINST A REAL POSTHOG STACK (OI-ANALYTICS-01 (2)): the table name (`posthog.sharded_events`), the grant and the
 mutation must be checked against the PostHog commit pinned in posthog-pin.json before this is relied on. `--self-check` does it against a live
@@ -108,6 +109,13 @@ class TokenBucket:
             return False
 
 
+def present_view(table):
+    """The view that answers for `table` (the same name apply_erase_view.py creates): posthog.sharded_events ->
+    posthog.np_erase_present_sharded_events."""
+    database, name = table.split(".")
+    return f"{database}.np_erase_present_{name}"
+
+
 class ClickHouseEraser:
     """Reads which IDs the configured ClickHouse tables hold events under, and deletes a batch of IDs from them. The IDs are a
     bound parameter, never spliced into the query, and the credentials travel in headers, never in the URL."""
@@ -134,13 +142,13 @@ class ClickHouseEraser:
             raise EraseFailed(f"the store could not be reached ({type(error).__name__})") from None
 
     def present(self, ids):
-        """The subset of `ids` that any table still holds events under."""
+        """The subset of `ids` that any table still holds events under, asked through each table's narrow view."""
         ids = list(ids)
         if not ids:
             return set()
         found = set()
         for table in self.tables:
-            query = f"SELECT DISTINCT distinct_id FROM {table} WHERE distinct_id IN {{ids:Array(String)}} FORMAT TabSeparated"
+            query = f"SELECT distinct_id FROM {present_view(table)}(ids = {{ids:Array(String)}}) FORMAT TabSeparated"
             text = self._post({"query": query, "param_ids": _id_array(ids)}, TIMEOUT_SECONDS)
             found.update(line for line in text.splitlines() if line in ids)
         return found

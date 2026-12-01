@@ -141,8 +141,23 @@ typedef enum {
      * transport mailbox, or no challenge was outstanding then (none was read on this link, a disconnect or reboot discarded it, an
      * earlier blob used it up, or the TRNG failed).  A re-sent copy, a stale protocol, or one signed before the last upload.  The app
      * reads a fresh challenge and signs the protocol again; resending the same bytes never helps.  Reason 45 in the upload-check frame.
-     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7), which is not built. */
+     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7; np_reset_cmd.c, REQ-FWHUB-102 (g)). */
     NP_HUB_ERR_CHALLENGE            = -45,
+    /* The factory-reset blob's own refusals (NP-FW-HUB-001 4.7.4; REQ-FWHUB-102; OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the
+     * principal's rulings of 2026-11-23, -24 and -26).  Each reaches the app as its reason in the upload-check frame, and
+     * none erases anything.
+     * TRANSPORT_REFUSED (step 3): the blob did not arrive over an encrypted BLE link; USB-C CDC has no encryption
+     *   (CLAUDE.md section 23, brief section 11).  Reason 46.
+     * UNKNOWN_SIGNER (step 4): `signer_key` is not the Ed25519 key in the hub's admin (warranty owner's) pairing entry,
+     *   or it is the protocol public key, or no admin is paired.  Reason 47.
+     * PROFILE_SET (step 9): the entries do not name every profile on the helmet each exactly once and no other, or the
+     *   helmet could not list its profiles.  Reason 48.
+     * EXPORT_UNCONFIRMED (step 10): an entry marked exported does not match an export the hub completed on this link.
+     *   Reason 49. */
+    NP_HUB_ERR_TRANSPORT_REFUSED    = -46,
+    NP_HUB_ERR_UNKNOWN_SIGNER       = -47,
+    NP_HUB_ERR_PROFILE_SET          = -48,
+    NP_HUB_ERR_EXPORT_UNCONFIRMED   = -49,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -438,7 +453,7 @@ typedef struct __attribute__((packed)) {
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
     uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
-    uint8_t  mode_f_enable;  /* 1=Mode F (NIR retinal walk, 808-830nm) */
+    uint8_t  irlt_enable;  /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;
 

@@ -107,6 +107,7 @@
 #                             → np_gatt_server_tests      (OI-WA-03 GATT server + warranty token)
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
+#                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
@@ -609,9 +610,18 @@ if(NP_BUILD_TESTS)
         COMMAND np_module_usage_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-98: the general-SHDR content gate.
+    add_test(NAME np_shdr_content_tests
+        COMMAND np_shdr_content_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
+    add_test(NAME np_reset_cmd_tests
+        COMMAND np_reset_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
@@ -680,8 +690,8 @@ if(NP_BUILD_TESTS)
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-RESET-01, REQ-SW02-18.  The eMMC command protocol: identification, CMD6 with
-    # its status check, and erase (np_emmc_proto.h).  Moves the Class B count 75 -> 76
-    # and the repo total 86 -> 87.
+    # its status check, and erase (np_emmc_proto.h).  Moves the Class B count 77 -> 78
+    # and the repo total 88 -> 89.
     add_test(NAME np_bootloader_emmc_proto_tests
         COMMAND np_bootloader_emmc_proto_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

@@ -43,6 +43,19 @@ gradle :app:assembleDebug                        # Android (SDK + NDK)
 xcodegen generate --spec app/NeurOneUI/iosApp/project.yml   # iOS (Xcode)
 ```
 
+## Install it and run it on a device
+
+`BUILDING.md` (for developers) says how to produce an installable build per platform: the CI artifact name or one Gradle or Xcode
+command, the hosting requirements of the browser build, and what iOS needs from an Apple account. **Installing** a build is a
+different job, for warranty owners and users: `docs/external-facing/install-guide.md` (the unsigned-installer steps for Gatekeeper and
+SmartScreen are there). The device-run runbooks (`OI-UI-KMP-06`, for testers) are in `docs/external-facing/`:
+[shared steps](../../docs/external-facing/oi-ui-kmp-06-device-run-common.md) ·
+[Android](../../docs/external-facing/oi-ui-kmp-06-device-run-android.md) ·
+[iOS](../../docs/external-facing/oi-ui-kmp-06-device-run-ios.md) ·
+[macOS](../../docs/external-facing/oi-ui-kmp-06-device-run-macos.md) ·
+[Windows](../../docs/external-facing/oi-ui-kmp-06-device-run-windows.md) ·
+[browser](../../docs/external-facing/oi-ui-kmp-06-device-run-web.md). None has been run on a device yet.
+
 ## What is shared today, and what is not
 
 **Every screen is shared, and identical on every platform:** the onboarding gates (age gate → biometric release →

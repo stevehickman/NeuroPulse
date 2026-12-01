@@ -70,6 +70,16 @@ val stageNativeLibs by tasks.registering(Copy::class) {
     }
 }
 
+// Every user document ships in each installer: under the app's common resources, which Compose copies for every OS
+// (<app resources>/common/user-docs/). Staged by the root project's stageUserDocs.
+val stageUserDocsForPackage by tasks.registering(Copy::class) {
+    group = "build"
+    description = "Copies the staged user documents into the app resources every installer carries."
+    dependsOn(rootProject.tasks.named("stageUserDocs"))
+    from(rootProject.layout.buildDirectory.dir("generated/user-docs/user-docs"))
+    into(File(nativeStage, "common/user-docs"))
+}
+
 compose.desktop {
     application {
         mainClass = "life.neurone.desktop.MainKt"
@@ -93,7 +103,7 @@ compose.desktop {
 tasks.matching { it.name == "run" }.configureEach { dependsOn(buildNppsCoreHost, buildBtleJni) }
 // Every packaging and bundling task reads the staged libraries.
 tasks.matching { it.name.startsWith("package") || it.name.startsWith("prepareAppResources") || it.name.startsWith("createDistributable") }
-    .configureEach { dependsOn(stageNativeLibs) }
+    .configureEach { dependsOn(stageNativeLibs, stageUserDocsForPackage) }
 
 tasks.test {
     useJUnitPlatform()
