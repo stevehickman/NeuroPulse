@@ -69,7 +69,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --apply
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --check
    ```
-   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
+   (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. The same runs set and check a 3-day row TTL on PostHog's query archive, `posthog.sharded_query_log_archive_v3`, which keeps the text of every query, the erasure relay's IDs included (`NP-ANALYTICS-001` §7.6); leave `ARCHIVE_RETENTION_DAYS` unset unless `np-privacy.xml`'s query-log TTL changes. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
 7. **Person retention, by hand** (`NP-ANALYTICS-001` §3.4, the note under the retention table). Nothing checks it, so record it in the change log.
 8. **Heatmaps, web analytics and the Property Filter app** (`NP-ANALYTICS-001` §3.4 and §4). Not covered by any script; do them by hand and verify the denylist as `NP-ANALYTICS-001` §4.4 says.
 
@@ -149,6 +149,8 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHER
 
 (The 40 days must be more than `EVENT_RETENTION_DAYS`; use a larger number if you changed it.)
 
+**Also record** the archive's row TTL: `$CH --query "SHOW CREATE TABLE posthog.sharded_query_log_archive_v3"` must end with `TTL toDateTime(initial_query_start_time) + toIntervalDay(3)` after the column list (the text columns' own three-month TTLs are not it). If the table is not there, the script exits 2: find the table PostHog's archive view writes to (`SELECT name, as_select FROM system.tables WHERE engine = 'MaterializedView' AND database = 'posthog'`) and stop, as for step 2.
+
 **Pass:** both script runs exit 0 and the last count is 0. A count of 0 *before* the merge is also fine: ClickHouse may have dropped the row at insert. **If the count stays 1 after the forced merge:** the TTL is present but not deleting (for example `ttl_only_drop_parts` is set, or the table is replicated and the merge ran on another replica). Record it and stop: retention is not a control on this stack. **Record:** the TTL text from `SHOW CREATE TABLE` after the `--apply`.
 
 ### Step 5 · The erasure relay deletes
@@ -203,6 +205,15 @@ $CH --query "SELECT command, is_done, create_time FROM system.mutations WHERE ta
 ```
 
 **Record:** whether the probe ID from step 6 appears in `command`, and how long a finished mutation stays listed. `system.mutations` is a view over the table's live mutation files, so look at when the oldest finished row's `create_time` is and whether it grows without bound; run the query again after an upgrade or restart and note whether finished rows survive. This step has no pass or fail: its result is the answer to "does the list this feature exists to shorten keep the IDs, and for how long", and it goes in `NP-ANALYTICS-001` §7.6 in place of "not verified".
+
+Then confirm what the query log keeps of the relay's work (`NP-ANALYTICS-001` §7.6: ClickHouse fills query parameters into the logged text):
+
+```bash
+$CH --param_id "$PROBE" --query "SELECT count() FROM system.query_log WHERE user = 'np_erase' AND position(query, {id:String}) > 0"
+$CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_query_log_archive_v3 WHERE position(query, {id:String}) > 0"
+```
+
+**Record:** both counts. Above 0 is what the source predicts, and is why the archive has a 3-day row TTL; 0 in `system.query_log` would mean this ClickHouse logs parameters unsubstituted, and goes in `NP-ANALYTICS-001` §7.6.
 
 ### Step 8 · It all still holds after an upgrade
 

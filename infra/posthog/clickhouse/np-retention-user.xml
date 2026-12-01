@@ -9,6 +9,10 @@
   a read of every installation's timeline. The separate-users rule of NP-ANALYTICS-001 §7.7 forbids that; the script now refuses
   to run as `posthog`.
 
+  It also sets the row TTL of PostHog's query archive, posthog.sharded_query_log_archive_v3 (REQ-SW03-34 (f), NP-ANALYTICS-001
+  §7.6): that table keeps the text of every finished query, the erasure relay's included, and ClickHouse fills the IDs the relay
+  passes as parameters into that text. One more right, ALTER MODIFY TTL on that table, and still no right to read a row of it.
+
   The password comes from the container's environment (RETENTION_CLICKHOUSE_PASSWORD, set in .env, required by the compose file
   so the user never exists with an empty password). The table name must match the script's tables option and the pinned PostHog commit's
   schema. NOT YET EXERCISED AGAINST A REAL STACK (OI-ANALYTICS-01 (2)): whether MODIFY TTL, which by default also materialises the
@@ -30,6 +34,7 @@
       <grants>
         <query>GRANT SELECT(database, name, create_table_query) ON system.tables</query>
         <query>GRANT ALTER MODIFY TTL ON posthog.sharded_events</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3</query>
       </grants>
     </np_retention>
   </users>
