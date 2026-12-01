@@ -561,6 +561,71 @@ impl Parser {
         Ok(Value::Object(c))
     }
 
+    /// `pulse_shape "name" { duty: 50%  ramp: 2ms  curve: raised_cosine }` (`OI-AUDIOHW-19`, `REQ-NPPS-34`). The duty, the ramp
+    /// and the curve have no defaults and are each required; `id`, `description`, `author` and `source` are the sender's words
+    /// and are optional. A key that is not one of these is refused, because a misspelt `duty` would otherwise be a missing one.
+    pub(super) fn parse_pulse_shape_block(&mut self) -> R<Value> {
+        let start_line = self.cur().line;
+        let name = self.block_name("pulse_shape")?;
+        self.open_block()?;
+        let mut duty: Option<f64> = None;
+        let mut ramp: Option<f64> = None;
+        let mut curve: Option<String> = None;
+        let mut text: Vec<(&'static str, String)> = Vec::new();
+        while !self.try_brace() {
+            let key = self.read_key_value()?;
+            let line = self.cur().line;
+            match key.as_str() {
+                "duty" => {
+                    let unit = self.cur().unit;
+                    if unit != Some("%") {
+                        return Err(ParseError::at(format!("pulse_shape \"{name}\": duty is a percentage of each period, e.g. duty: 50%"), line));
+                    }
+                    duty = Some(self.read_number()?);
+                }
+                "ramp" => {
+                    let unit = self.cur().unit;
+                    if unit != Some("ms") {
+                        return Err(ParseError::at(format!("pulse_shape \"{name}\": ramp is a time in milliseconds, e.g. ramp: 2ms (0ms is a hard edge)"), line));
+                    }
+                    ramp = Some(self.read_number()?);
+                }
+                "curve" => curve = Some(self.read_string()?),
+                "id" => text.push(("id", self.read_string()?)),
+                "description" => text.push(("description", self.read_string()?)),
+                "author" => text.push(("author", self.read_string()?)),
+                "source" => text.push(("source", self.read_string()?)),
+                other => {
+                    return Err(ParseError::at(
+                        format!("pulse_shape \"{name}\": unknown field '{other}' (the fields are duty, ramp, curve, id, description, author, source)"),
+                        line,
+                    ))
+                }
+            }
+            self.skip_newlines();
+        }
+        let mut s = Map::new();
+        s.insert("name".into(), json!(name));
+        if let Some(d) = duty {
+            s.insert("dutyPercent".into(), number(d));
+        }
+        if let Some(r) = ramp {
+            s.insert("rampMs".into(), number(r));
+        }
+        if let Some(c) = curve {
+            s.insert("curve".into(), json!(c));
+        }
+        for (k, v) in text {
+            s.insert(k.into(), json!(v));
+        }
+        let shape = Value::Object(s);
+        let problems = crate::pulse_shape::problems(&shape);
+        if !problems.is_empty() {
+            return Err(ParseError::at(format!("pulse_shape \"{name}\": {}", problems.join("; ")), start_line));
+        }
+        Ok(shape)
+    }
+
     pub(super) fn parse_wavelength_rules_block(&mut self) -> R<Value> {
         let start_line = self.cur().line;
         let name = self.block_name("wavelength_rules")?;

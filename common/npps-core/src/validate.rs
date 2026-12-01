@@ -609,6 +609,34 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
 // ─── Protocol ──────────────────────────────────────────────────────────────────
 
 /// The locale key of a modality's display name, as `MODALITY_<ID>_NAME` (CLAUDE.md §17).
+/// A named pulse shape is a defined one, with the figures the protocol pinned, and its edges fit at this rate (`REQ-NPPS-35`).
+/// Refused, never reshaped: a ramp is not shortened to fit. Not checked when the caller supplied no shapes.
+fn pulse_shape_reference(out: &mut Issues, kind: &str, p: &Value, shapes: Option<&Value>) {
+    use Sev::Error;
+    if let (Some(name), Some(shapes)) = (p["shape"].as_str(), shapes.and_then(Value::as_array)) {
+        match shapes.iter().find(|x| x["name"].as_str() == Some(name)) {
+            None => out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(name.to_string()), s("a defined pulse shape".to_string()),
+                "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_UNDEFINED", vec![s(name.to_string())])),
+            Some(shape) => {
+                if let (Some(want), Ok(have)) = (p["shapeHash"].as_str(), crate::pulse_shape::content_hash(shape)) {
+                    if want != have {
+                        out.push(Error, Some(kind), "shapeHash", "VALIDATE_PARAM_PULSE_SHAPE", s(want.to_string()), s(have),
+                            "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_EDITED", vec![s(name.to_string())]));
+                    }
+                }
+                if let Some(rate) = p["isochronicTonesHz"].as_f64().filter(|r| *r > 0.0) {
+                    if !crate::pulse_shape::ramp_fits(shape, rate) {
+                        let ramp = shape["rampMs"].as_f64().unwrap_or(0.0);
+                        out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(format!("{} ms", num_string(ramp))),
+                            s("at most half the on-time".to_string()), "hardware",
+                            msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP", vec![s(name.to_string()), n(ramp), n(rate)]));
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn modality_name_key(kind: &str) -> String {
     format!("MODALITY_{}_NAME", kind.to_ascii_uppercase())
 }
@@ -622,6 +650,10 @@ pub struct Context<'a> {
     /// Where each configured limit came from, as `{"<modalityProperty>": {"<limitField>": "global"|"helmet"|"individual"}}`
     /// (iOS's `NPLimitSourceMap`). A limit with no entry takes the resolved set's own `level`.
     pub limit_sources: Option<&'a Value>,
+    /// The pulse shapes of the namespace, as the parser gives them (`OI-AUDIOHW-19`). When present, an audio block that names a
+    /// shape the list lacks, names it by a hash the shape no longer has, or whose edge ramp does not fit at its pulse rate, is an
+    /// error; when absent a named shape is not looked up.
+    pub pulse_shapes: Option<&'a Value>,
 }
 
 /// The tier a configured limit is attributed to: its entry in the source map, else the resolved set's level.
@@ -790,6 +822,9 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         let kind = kind_of(m);
         if let (Some(zones), "pbm_transcranial") = (ctx.zones, kind.as_str()) {
             zone_target(&mut out, &m["params"], zones);
+        }
+        if kind == "audio_entrainment" {
+            pulse_shape_reference(&mut out, &kind, &m["params"], ctx.pulse_shapes);
         }
         modality(&kind, &m["params"], &m["interval"], duration, limits, &mut out);
     }

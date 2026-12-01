@@ -7177,7 +7177,7 @@
   },
   "bad_top_level": {
    "source": "banana \"T\" {}\n",
-   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', or 'wavelength_rules', got 'banana'"
+   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', 'pulse_shape', or 'wavelength_rules', got 'banana'"
   },
   "zone_bad_sockets": {
    "source": "zone \"Z\" {\n  sockets: [0, 99, \"x\", 2.5, true, 3]\n}\n",

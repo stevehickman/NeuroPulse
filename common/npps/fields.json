@@ -98,7 +98,9 @@
         { "key": "bone_conduction_pacer", "json": "boneConductionPacer", "kind": "bool", "default": false },
         { "key": "binaural_beats_hz", "json": "binauralBeatsHz", "kind": "optional_number" },
         { "key": "isochronic_tones_hz", "json": "isochronicTonesHz", "kind": "optional_number" },
-        { "key": "noise_type", "json": "noiseType", "kind": "optional_string" }
+        { "key": "noise_type", "json": "noiseType", "kind": "optional_string" },
+        { "key": "shape", "json": "shape", "kind": "optional_string" },
+        { "key": "shape_hash", "json": "shapeHash", "kind": "optional_string" }
       ]
     },
     "visual_stimulation": {
