@@ -19,9 +19,11 @@ data class GeneralShdrContentSet(val version: Int, val fields: List<String>)
  * The review gate's result arrives as a new entry in [history] in an app update, together with the plain words for each item it
  * adds (in `locales/<bcp47>.json`, `CLAUDE.md` §17). Until the gate rules, the only set is the baseline.
  *
- * NOT BUILT HERE: the helmet's side. The device must also know the set and send no field above the version its owner agreed to
- * (`OI-NVRAM-28` (1), (3)), and how it learns the version is not designed. The app records the version ([WarrantyOwnerRecord.contentLevel])
- * and never raises it without the owner's yes.
+ * THE HELMET'S SIDE is `NP-FW-HUB-001` `REQ-FWHUB-98` (§6.11.1; `NP-FW-NVRAM-001` D-42): the hub decides per field
+ * (`firmware/hub_control/src/np_shdr_content.c`) and puts no field above the owner's version into an SHDR record. It names the same sets:
+ * `NP_SC_VERSION_SHIPPED` is [shipped]'s version, and a set added here is added there in the same release. Not built yet: the helmet's
+ * stored copy of the owner's version and the encrypted path that writes it (`OI-NVRAM-28` (1)). The app records the version
+ * ([WarrantyOwnerRecord.contentLevel]) and never raises it without the owner's yes.
  */
 object GeneralShdrContent {
 
