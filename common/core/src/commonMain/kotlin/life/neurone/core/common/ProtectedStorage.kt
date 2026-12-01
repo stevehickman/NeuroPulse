@@ -57,8 +57,9 @@ class ProtectedStorage private constructor(
      * This storage with the warranty owner's keys ([EncryptedKeyValueStore.warrantyOwnerKeys]) taken out of the user tiers and sealed under
      * the owner's own key, [owner] (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). The owner's records belong to no user, so
      * they are sealed under no user's key: a user's clear destroys the user's data key (and the presence key) and leaves this one, so a
-     * user's move off the phone has no effect on them; an erase destroys it with the rest (`SWR-MG-17`). They are not gated by a wearer's
-     * presence either: the owner is not assumed to be a wearer (`CLAUDE.md` §6.0), so they read while the app is locked.
+     * user's move off the phone has no effect on them; an erase destroys it with the rest (`SWR-MG-17`). **They open only when the owner
+     * has logged in** (`REQ-SHDR-10` (i); the principal, 2026-12-01): on a run with the presence gate, which is the owner's login until the
+     * app has one per person (`OI-PRIV-85`), they read as absent and refuse writes while the gate is locked ([OwnerLoginGateKeyValueStore]).
      *
      * Values this install sealed earlier under the data key ([legacy]: the device key on a gated install, the one key on an ungated one) are
      * read under it and sealed again under [owner]. A value an earlier gated install sealed under the presence key reads as absent, and that
@@ -91,7 +92,7 @@ class ProtectedStorage private constructor(
 
     private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean): ProtectedStorage =
         ProtectedStorage(
-            KeyRoutingKeyValueStore(store, ownerStore, keys),
+            KeyRoutingKeyValueStore(store, presenceLock?.let { OwnerLoginGateKeyValueStore(ownerStore, it) } ?: ownerStore, keys),
             state,
             sealing,
             this.keptFromTheClear,

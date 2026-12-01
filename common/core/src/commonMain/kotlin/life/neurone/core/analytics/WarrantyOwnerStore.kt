@@ -77,10 +77,11 @@ data class WarrantyOwnerRecord(
  * attributed to a helmet, so they open nothing (ruling Q2: ask again). The four keys are removed when the store is built; a run
  * that cannot write yet leaves them in place, where nothing reads them.
  *
- * READABLE WHILE LOCKED. [RECORDS_KEY] is in no user tier, so the wearer's presence gate (`NP-APP-PRESENCE-001`) does not hold it: the
- * owner is not assumed to be a wearer (`CLAUDE.md` §6.0), and the owner's records are tied to no user's data, key or presence (the
- * principal, 2026-11-30, `OI-PRIV-63`). Until that ruling a gated install sealed it under the presence key (`OI-PRIV-20` (4)); a value
- * sealed that way reads as absent and that helmet's owner is asked again.
+ * OPEN ONLY WHEN THE OWNER HAS LOGGED IN (`REQ-SHDR-10` (i); the principal, 2026-12-01, `OI-PRIV-63`). One login opens every role its
+ * person holds (`REQ-SHDR-10` (j)). The app has no login per person yet (`OI-PRIV-85`), so on a run with the presence gate the gate is the
+ * owner's login: locked, [RECORDS_KEY] reads as absent, the fleet gate is closed and nothing is uploaded until someone unlocks
+ * ([life.neurone.core.common.OwnerLoginGateKeyValueStore]). With no gate on, there is no login, and the records are as readable as every
+ * other value on the device. A value an earlier gated install sealed under the presence key reads as absent and its owner is asked again.
  *
  * This class must never reference `ConsentStore` or `ResearchAnalyticsGate`.
  */

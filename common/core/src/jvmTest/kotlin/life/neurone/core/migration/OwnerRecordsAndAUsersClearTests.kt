@@ -10,6 +10,9 @@ import kotlinx.serialization.json.put
 import life.neurone.core.analytics.FileShdrStaging
 import life.neurone.core.analytics.WarrantyOwnerStore
 import life.neurone.core.common.EncryptedKeyValueStore
+import life.neurone.core.common.GatedSecretKeyStore
+import life.neurone.core.common.PresenceLock
+import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.KeyValueStore
@@ -21,6 +24,7 @@ import life.neurone.core.data.BundleSecretResult
 import life.neurone.core.data.RandomSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -167,6 +171,68 @@ class OwnerRecordsAndAUsersClearTests {
     @Test
     fun theStagedFileNamesCarryThePrefixTheCoreLeavesOnAUsersClear() {
         assertTrue(FileShdrStaging.fileName("ab".repeat(32)).startsWith(EncryptedKeyValueStore.ownerFilePrefix()))
+    }
+
+    /** A presence key the "platform" releases only after [unlock]: the device's gate, which is the owner's login for now (`OI-PRIV-85`). */
+    private class Gate : GatedSecretKeyStore {
+        private val real = InMemorySecretKeyStore()
+        override var isUnlocked = false
+            private set
+        override val isEnabled = true
+        override suspend fun unlock(reason: String): Boolean { isUnlocked = true; return true }
+        override fun lock() { isUnlocked = false }
+        override suspend fun enable(reason: String): Boolean = true
+        override fun load(): ByteArray? { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); return real.load() }
+        override fun store(key: ByteArray) { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); real.store(key) }
+        override fun destroy() = real.destroy()
+    }
+
+    private class GatedInstall {
+        val host = InMemoryKeyValueStore()
+        val device = InMemorySecretKeyStore()
+        val owner = InMemorySecretKeyStore()
+        val gate = Gate()
+        val lock = PresenceLock(gate, { 0L })
+        fun open(): ProtectedStorage = ProtectedStorage.openGated(
+            host, device, gate, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() },
+        ).withOwnerTier(host, owner, device)
+        fun logIn() = kotlinx.coroutines.runBlocking { lock.unlock("Log in") }
+    }
+
+    // @verifies REQ-SHDR-10#i
+    @Test
+    fun theOwnersRecordsAreClosedUntilTheOwnerLogsIn() {
+        val install = GatedInstall()
+        val storage = install.open()
+        val owner = WarrantyOwnerStore(storage.store)
+        assertFailsWith<SecretKeyUnavailableException>("no write before the login") { owner.update(hub) { it.copy(fleetConsent = true) } }
+        assertNull(install.host.getString(WarrantyOwnerStore.RECORDS_KEY), "nothing was written")
+        install.logIn()
+        owner.update(hub) { it.copy(fleetConsent = true, fleetDecided = true) }
+        val sealed = install.host.getString(WarrantyOwnerStore.RECORDS_KEY)
+        install.lock.lock()
+        assertNull(owner.record(hub), "logged out, the record reads as absent, never as its value")
+        assertNull(storage.store.getString(EncryptedKeyValueStore.SHDR_DEVICE_TOKEN_KEY))
+        assertFailsWith<SecretKeyUnavailableException> { owner.update(hub) { it.copy(stealthForbidden = true) } }
+        assertEquals(sealed, install.host.getString(WarrantyOwnerStore.RECORDS_KEY), "a refused write changes nothing on disk")
+        install.logIn()
+        assertTrue(owner.record(hub)!!.fleetConsent, "logged in again, it opens")
+    }
+
+    // @verifies REQ-SHDR-10#j
+    @Test
+    fun oneLoginOpensBothTheOwnersRecordsAndThePersonsOwnData() {
+        val install = GatedInstall()
+        val storage = install.open()
+        install.logIn()
+        storage.store.putString(history, "ten sessions")
+        WarrantyOwnerStore(storage.store).update(hub) { it.copy(fleetConsent = true, fleetDecided = true) }
+        install.lock.lock()
+        assertNull(storage.store.getString(history))
+        assertNull(WarrantyOwnerStore(storage.store).record(hub))
+        install.logIn()
+        assertEquals("ten sessions", storage.store.getString(history), "the user's data")
+        assertNotNull(WarrantyOwnerStore(storage.store).record(hub), "and the owner's records, from the one login")
     }
 
     /** The app's own folder as a [FileStore], as the JVM hosts list it for the clear. */

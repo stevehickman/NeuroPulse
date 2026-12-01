@@ -166,11 +166,28 @@ And, in the same session:
 **What was built (2026-11-30):** the owner's key of §6 "If Q1 B": the owner's keys are a list of their own (`warrantyOwner` in
 `common/npps/migration-keys.json`), sealed under a second keystore key on every host (`PlatformServices.ownerKeyStore`,
 `ProtectedStorage.withOwnerTier`); a user's clear forgets none of them and leaves the staged SHDR records; an erase destroys the
-owner's key and forgets them. The owner's records are no longer held by the wearer's presence gate (`NP-APP-PRESENCE-001` §3).
+owner's key and forgets them. (The owner's records were then made readable while locked; §8.1 reverses that.)
 `SWR-MG-09`, `SWR-MG-17` and `REQ-SHDR-10` (e) to (h) record the ruling.
 
 **Not built:** the owner's own transfer (`REQ-SHDR-10` (f), `OI-PRIV-20` (1)); a move of one user out of several on a device
 (`REQ-SHDR-10` (g), `OI-PRIV-59`); the combined owner-and-user move and the move of a subset of users (`REQ-SHDR-10` (h)). One
-question the ruling leaves for the design, recorded under `OI-PRIV-59`: each user's data is UHDR, sealed to that user and readable only
-in their presence (`CLAUDE.md` §5.1), so when the warranty owner moves another user's data it has to move without the owner reading it,
-and whether that user must be present, or told, is not yet decided.
+question the ruling left for the design, recorded under `OI-PRIV-59`: whether a user must be present, or told, when the owner moves their
+data. Answered in §8.1.
+
+### 8.1 Added by the principal, 2026-12-01
+
+> The owner's records should only be accessible when the owner logs into the app. Since a single person can have both a warranty owner
+> role and a user role, a single login for that person should allow them to act in both capacities.
+
+> When an owner moves another person's data (e.g., a family member), the other party does not need to be present. Obviously, that person
+> should be told, but that is outside the scope of these applications.
+
+> The same presence gate can be used for the owner and users. The assumption should be that the first use of the presence gate with a
+> device is by the warranty owner: that first user will be assigned the warranty owner role by default (they can decline it and take just
+> a user role). As long as the warranty owner role has not been accepted for a helmet, every use of the presence gate by a new party will
+> assign the warranty owner role by default.
+
+These replace the line of §8 that had the owner's records read while the app is locked: they are closed while the gate is locked
+(`OwnerLoginGateKeyValueStore`, `REQ-SHDR-10` (i)). Telling parties apart at the gate, the role record and a key bound to the owner's
+login are `OI-PRIV-85`. One question asked on 2026-12-01 was not answered: whether the fleet upload may read the owner's consent and the
+hub token while the owner is logged out. The stricter reading, the ruling's words, is built (no upload while locked).

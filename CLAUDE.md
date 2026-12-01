@@ -350,12 +350,17 @@ carries nothing that names a study or says a wearer takes part in research (the 
   store. **Not built:** the owner's backup, restore and transfer, and the page at registration
   (`OI-PRIV-20`).
 - **A user's move has no effect on the warranty owner's data** (the principal, 2026-11-30,
-  `OI-PRIV-63`; `REQ-SHDR-10` (e) to (h)). It is sealed under the owner's own key, in no user tier
-  and outside the wearer's presence gate; only an erase or the owner's own move removes it. The
-  owner's move carries all of it; a user's move carries only that user's. An owner who is also a
-  user may move both at once, and the owner may move any subset of the device's users, all
-  included (a family). **Built:** the owner's key. **Not built:** the owner's move, and moving
-  some users out of several (`OI-PRIV-20`, `OI-PRIV-59`).
+  `OI-PRIV-63`; `REQ-SHDR-10` (e) to (k)). It is sealed under the owner's own key, in no user
+  tier; only an erase or the owner's own move removes it. The owner's move carries all of it; a
+  user's move carries only that user's. An owner who is also a user may move both at once, and the
+  owner may move any subset of the device's users, all included (a family), without them present.
+- **The owner's records open only when the owner logs in** (the principal, 2026-12-01). The
+  login is the presence gate, the same for owners and users, and one login opens every role its
+  person holds. The first party at the gate with a helmet is its warranty owner by default and may
+  decline; until someone accepts, each new party is offered the role. **Built:** the owner's key,
+  and the records closed while the gate is locked. **Not built:** the owner's move, moving some
+  users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
+  `OI-PRIV-85`).
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
   by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
 
