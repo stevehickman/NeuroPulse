@@ -3,15 +3,15 @@
  * stage-user-docs.ts — collect every user document into one folder, so each platform's installation package carries them.
  *
  * What counts as a user document (the principal, 2026-12-01): a document a warranty owner or a user may need to read. They live in
- * docs/user-doc/. Controlled documents that are user documents stay where they are and are LISTED in docs/user-doc/README.md as
+ * docs/external-facing/. Controlled documents that are user documents stay where they are and are LISTED in docs/external-facing/README.md as
  * relative links of the form `../np_<name>.md`; this script reads those links, so adding a link there adds the document to every
  * package and there is no second list to keep in step.
  *
  * A controlled document whose **Status:** says DRAFT is NOT packaged. NP-IFU-001 says nothing in it may be shown to a user until its
  * release gate is met, and a package is shown to a user. It is listed in MANIFEST.txt as excluded, with the reason, and joins the
- * package the build after its status stops saying DRAFT. Documents in docs/user-doc/ itself are not controlled and are always packaged.
+ * package the build after its status stops saying DRAFT. Documents in docs/external-facing/ itself are not controlled and are always packaged.
  *
- * Output: <out>/user-docs/docs/user-doc/**, <out>/user-docs/docs/<controlled>.md and <out>/user-docs/MANIFEST.txt. The tree mirrors
+ * Output: <out>/user-docs/docs/external-facing/**, <out>/user-docs/docs/<controlled>.md and <out>/user-docs/MANIFEST.txt. The tree mirrors
  * docs/, so the relative links between the documents still resolve. Every platform build calls this script and ships <out>/user-docs:
  *   Android  app/android/app/build.gradle.kts   assets/user-docs/
  *   Desktop  app/NeurOneUI/desktop/build.gradle.kts   <app resources>/common/user-docs/ (macOS, Windows and Linux packages)
@@ -27,7 +27,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, resolve } from "path";
 
 const root = resolve(dirname(import.meta.path), "..");
-const userDoc = join(root, "docs/user-doc");
+const userDoc = join(root, "docs/external-facing");
 const readme = join(userDoc, "README.md");
 
 export type Controlled = { file: string; status: string; included: boolean };
@@ -61,7 +61,7 @@ export function collect(): { userDocs: string[]; controlled: Controlled[] } {
   const userDocs = walk(userDoc).filter((p) => p.endsWith(".md")).sort();
   const controlled = linkedControlled(readFileSync(readme, "utf8")).map((file) => {
     const p = join(root, "docs", file);
-    if (!existsSync(p)) throw new Error(`docs/user-doc/README.md links ../${file}, which does not exist`);
+    if (!existsSync(p)) throw new Error(`docs/external-facing/README.md links ../${file}, which does not exist`);
     const status = statusOf(readFileSync(p, "utf8"));
     return { file, status, included: isPackaged(status) };
   });
@@ -82,13 +82,13 @@ function main() {
   }
   const dest = join(resolve(args[i + 1]), "user-docs");
   rmSync(dest, { recursive: true, force: true });
-  mkdirSync(join(dest, "docs/user-doc"), { recursive: true });
+  mkdirSync(join(dest, "docs/external-facing"), { recursive: true });
   const lines = ["NeurOne user documents (staged by scripts/stage-user-docs.ts)", ""];
   for (const p of userDocs) {
     const rel = relative(userDoc, p);
-    mkdirSync(dirname(join(dest, "docs/user-doc", rel)), { recursive: true });
-    cpSync(p, join(dest, "docs/user-doc", rel));
-    lines.push(`included  docs/user-doc/${rel}`);
+    mkdirSync(dirname(join(dest, "docs/external-facing", rel)), { recursive: true });
+    cpSync(p, join(dest, "docs/external-facing", rel));
+    lines.push(`included  docs/external-facing/${rel}`);
   }
   for (const c of controlled) {
     if (c.included) {

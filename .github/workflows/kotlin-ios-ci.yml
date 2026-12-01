@@ -65,8 +65,8 @@ jobs:
         common/npps-ffi/**
         protocols/predefined/**
         locales/**
-        # The user documents every package ships (scripts/stage-user-docs.ts): docs/user-doc and the controlled ones it links.
-        docs/user-doc/**
+        # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
+        docs/external-facing/**
         docs/np_npps_ref_001.md
         docs/np_ifu_001.md
         docs/np_priv_notice_001.md
@@ -213,7 +213,7 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
       # The simulator app, so a person with a Mac and Xcode but no Apple account can run it without building
-      # (app/NeurOneUI/BUILDING.md, docs/user-doc/oi-ui-kmp-06-device-run-ios.md). Unsigned, arm64 simulator only: it will not
+      # (app/NeurOneUI/BUILDING.md, docs/external-facing/oi-ui-kmp-06-device-run-ios.md). Unsigned, arm64 simulator only: it will not
       # install on a phone. A device build needs the App ID and a profile, which a human supplies and this repository holds none of.
       - name: Zip the simulator app
         run: |
@@ -222,7 +222,7 @@ jobs:
           test -d "$app"
           # Every user document ships in the app (user-docs/, scripts/stage-user-docs.ts).
           test -f "$app/user-docs/MANIFEST.txt"
-          test -f "$app/user-docs/docs/user-doc/install-guide.md"
+          test -f "$app/user-docs/docs/external-facing/install-guide.md"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/neurone-ios-simulator-app.zip"
 
       - name: Upload the simulator app

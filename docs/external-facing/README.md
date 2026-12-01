@@ -1,8 +1,10 @@
-# User documents
+# External-facing documents
 
-Runbooks and how-tos for people who hold hardware or install builds. They are **not** controlled documents (no serial, not in
-`NP-DHF-001`) and **not** requests for a ruling: nothing in development waits on them. A document that asks someone for an
-answer development needs belongs in `docs/human-input/`.
+**Every document that goes to a party outside NeurOne lives here**, or, if it is a controlled document, is listed here: users
+and warranty owners, testers who hold hardware, clinicians and researchers. The documents in this directory are **not**
+controlled documents (no serial, not in `NP-DHF-001`) and **not** requests for a ruling: nothing in development waits on
+them. A document that asks someone for an answer development needs belongs in `docs/human-input/`. (This directory was
+`docs/user-doc/` until 2026-12-01; it was renamed because its readers are more than users.)
 
 ## What is in every installation package
 
@@ -30,6 +32,16 @@ These are controlled documents. They stay where they are (they are in the `NP-DH
 | [`NP-NPPS-REF-001`](../np_npps_ref_001.md) | The NPPS protocol language reference (the `.npps` grammar and what each command does) | ACTIVE |
 | [`NP-IFU-001`](../np_ifu_001.md) | Instructions for Use, working text | DRAFT: not released, and nothing in it may be shown to a user until its release gate is met |
 | [`NP-PRIV-NOTICE-001`](../np_priv_notice_001.md) | The privacy notice: what NeurOne holds, what it never accesses, and your choices | ACTIVE |
+
+## For clinicians and researchers
+
+What each can receive of a person's data, what they cannot, and why. Each guide points at the documents whose rules it
+summarises; where they disagree, those documents are right.
+
+| Document | For |
+|----------|-----|
+| `clinician-data-guide.md` | Clinicians, and clinics that own headsets: how a patient grants access, the use cases and what each shows, every data element and its level, what each kind of protocol records and which use case shows it, and what a clinician never gets. |
+| `research-data-guide.md` | Researchers planning a study: how data reaches a study, element by element what a study can receive and in what form, what it never gets, what a study request must state, and the open items that could change it. |
 
 ## Device-run runbooks (for testers who hold hardware)
 

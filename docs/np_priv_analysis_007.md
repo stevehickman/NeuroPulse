@@ -118,6 +118,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Issue:** `ELEMENTS_NO_EXTRACT_MAY_CARRY` holds EEG waveforms, the PPG optical signal and the HRV time series, on the reasoning that a recorded signal is one the person alone has. The same holds for `CLOSED_LOOP_EVENTS` (trigger sequences with session offsets), `EYE_STATE_LOGS`, per-zone `PBM_DOSE_LOGS` (the montage implies the indication) and `SESSION_TIMESTAMPS` sequences. A study may ask for any of them today. The risk depends on whether the extractor, not yet built (`OI-CONSENT-07`), sends series or aggregates.
 **Reference:** `CLAUDE.md` §5.3; Re-identification via Join (Netflix Prize).
 **Remediation:** A ruling by the principal with a privacy adviser on these elements, or a required extractor output shape per element before any of them is admitted.
+**Status, 2026-12-01: fixed in part (`OI-CONSENT-07` (a); `REQ-CONSENT-09` (h)).** `CLOSED_LOOP_EVENTS` and `EYE_STATE_LOGS` now join the refusal set, because `NP-FW-ANON-001` §3.2 already prohibited both and the app now refuses what the anonymisation engine would. Per-zone `PBM_DOSE_LOGS` and `SESSION_TIMESTAMPS` sequences remain for the ruling.
 
 #### M8 — The consent quarantine keeps an erased contact address for good · GAP (`REQ-CONSENT-23` (c)) · checked
 

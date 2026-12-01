@@ -51,8 +51,8 @@ jobs:
         common/cloudauth/**
         common/btle-jni/**
         locales/**
-        # The user documents every package ships (scripts/stage-user-docs.ts): docs/user-doc and the controlled ones it links.
-        docs/user-doc/**
+        # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
+        docs/external-facing/**
         docs/np_npps_ref_001.md
         docs/np_ifu_001.md
         docs/np_priv_notice_001.md
@@ -166,7 +166,7 @@ jobs:
         run: |
           d="../NeurOneUI/desktop/build/native-resources/common/user-docs"
           test -f "$d/MANIFEST.txt"
-          test -f "$d/docs/user-doc/install-guide.md"
+          test -f "$d/docs/external-facing/install-guide.md"
           test -f "$d/docs/np_npps_ref_001.md"
       - uses: actions/upload-artifact@v4
         with:

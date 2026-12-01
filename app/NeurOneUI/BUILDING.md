@@ -2,7 +2,7 @@
 
 **Audience: software developers.** How to produce an installable build of the shared app (Compose Multiplatform: `:shared`,
 `:desktop`, `:web`, `iosApp`, and Android in `app/android`) without a store account. **Installing a build is a different job,
-done by warranty owners and users, and is in `docs/user-doc/install-guide.md`**; this file does not tell anyone how to install.
+done by warranty owners and users, and is in `docs/external-facing/install-guide.md`**; this file does not tell anyone how to install.
 
 **Every build here is a test build.** None is signed with a NeurOne identity, none is notarised, and none may be handed
 to a person who is not testing (the install guide says the same to them). No signing key, certificate, provisioning profile or store credential is in this
@@ -53,7 +53,7 @@ gradle :app:assembleDebug
 ```
 
 The APK is debug-signed with the SDK's debug key, which is generated on the machine that built it, so an APK built on one machine
-cannot update one built on another. Installing it: `docs/user-doc/install-guide.md`.
+cannot update one built on another. Installing it: `docs/external-facing/install-guide.md`.
 
 **A release bundle is not buildable, on purpose.** `:app:bundleRelease` and `:app:assembleRelease` depend on
 `checkReleaseFleetPins` (`scripts/check-release-pins.ts --release`, `REQ-SHDR-04`), which refuses the placeholder fleet
@@ -71,7 +71,7 @@ Intel Macs are not built (retired, `OI-UI-KMP-02`).
 
 **Local.** `cd app/android && gradle :desktop:packageDmg` on an Apple Silicon Mac.
 
-The DMG is neither Developer-ID-signed nor notarised (installing it: `docs/user-doc/install-guide.md`). Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
+The DMG is neither Developer-ID-signed nor notarised (installing it: `docs/external-facing/install-guide.md`). Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
 Developer account holder)** and are not set up (`OI-UI-KMP-02`).
 
 ## Windows
@@ -83,7 +83,7 @@ Developer account holder)** and are not set up (`OI-UI-KMP-02`).
 **Local.** On Windows 10 or 11 x64, with WiX Toolset 3 on `PATH` (jpackage needs it for an MSI): `cd app\android` then
 `gradle :desktop:packageMsi`.
 
-The MSI is not Authenticode-signed (installing it: `docs/user-doc/install-guide.md`). Signing needs a code-signing certificate **(human supplies)** and is not set up.
+The MSI is not Authenticode-signed (installing it: `docs/external-facing/install-guide.md`). Signing needs a code-signing certificate **(human supplies)** and is not set up.
 
 ## Linux (development only)
 
@@ -132,7 +132,7 @@ the runbook treats it so.
 
 **Without an Apple account: the simulator.** `kotlin-ios-ci.yml` builds `iosApp` for the simulator with code signing off,
 and launches it once as a smoke test. It also uploads the built app as `neurone-ios-simulator-app` (a zip of
-`NeurOneUI.app`, arm64 simulator; GitHub wraps it in a second zip). Running it: `docs/user-doc/install-guide.md`.
+`NeurOneUI.app`, arm64 simulator; GitHub wraps it in a second zip). Running it: `docs/external-facing/install-guide.md`.
 
 To build it yourself: `brew install xcodegen`, then
 
@@ -168,7 +168,7 @@ Mac command by the person with the Team ID.
 
 ## The user documents ship in every package
 
-Every package carries the user documents (`docs/user-doc/` and the controlled documents its README links, minus any still marked DRAFT):
+Every package carries the user documents (`docs/external-facing/` and the controlled documents its README links, minus any still marked DRAFT):
 `scripts/stage-user-docs.ts` collects them, the root Gradle task `stageUserDocs` runs it, and each target ships the result as a
 `user-docs` folder: Android `assets/user-docs/` (`:app`), desktop `<app resources>/common/user-docs/` (`:desktop:stageUserDocsForPackage`),
 the browser's site root (`:web`), and iOS a folder reference in `iosApp/project.yml` fed by a pre-build script. **A new platform target must
@@ -177,4 +177,4 @@ where this was written (no macOS), so its first CI run is the first check of it.
 
 ## Related
 
-Installing: `docs/user-doc/install-guide.md`. Device-run runbooks (testers): `docs/user-doc/README.md`.
+Installing: `docs/external-facing/install-guide.md`. Device-run runbooks (testers): `docs/external-facing/README.md`.

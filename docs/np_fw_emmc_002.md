@@ -1044,6 +1044,8 @@ The function must:
 > gate's `fault_cb` and `user` parameters. The gate is now
 > `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
 > (`REQ-SW02-14`).
+> **Rev {NP-FW-EMMC-002 to} (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
 
@@ -1096,11 +1098,20 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**Not yet covered (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) remainder).** (1) The per-signal header records and the EDF+ annotation channel
-that follow the main header are not checked, and both can hold free text. (2) No caller builds research headers
-yet: the anonymisation-pipeline site that draws and keeps the per-study bytes and calls the gate is not written.
-(3) `NP-FW-ANON-001` §3.2 prohibits raw EEG waveforms in any study descriptor, so whether an EDF+ file can enter
-a research extract at all is for that document to settle; this gate is the control if one does.
+**No EDF+ file enters a research extract (Rev {NP-FW-EMMC-002 to}, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
+for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
+has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
+alike). `NP-FW-ANON-001` §3.2 prohibits the same elements, and its extract record (§7.1) is a fixed set of
+per-element values with no place for a file. So the three gaps this section listed close without being built:
+(1) the per-signal header records and the EDF+ annotation channel, which can hold free text, would need a research
+form only for a file that may enter an extract, and none may; (2) no pipeline site builds research headers or calls
+the gate, because no extract carries a file; (3) whether an EDF+ file can enter an extract is settled: it cannot.
+**The research header (§E.5) and the gate (§E.4) stay, as a fail-closed control:** a research header still carries
+no identity, exact date or linking code, and the gate still excludes any header that is not one. **A study type that
+admitted EDF+ files would first need a decision reversing `REQ-CONSENT-09` (h)**, which lowers protection and is
+the principal's (`CLAUDE.md` §5.1), **and a research form for the per-signal records and the annotation channel
+specified here before any such file is built.**
 
 ---
 
