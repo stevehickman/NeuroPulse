@@ -255,9 +255,9 @@ export interface AudioEntrainmentParams {
 
 export interface VisualStimParams {
   frequencyHz: number;
-  mode: 'binocular' | 'emdr' | 'retinal_pbm' | 'mode_f';
+  mode: 'binocular' | 'emdr' | 'retinal_pbm' | 'irlt';
   emdrCadenceHz: number;
-  enableModeF: boolean;
+  enableIrlt: boolean;
 }
 
 export interface QEEG21chParams {
@@ -387,7 +387,7 @@ export function defaultParams<T extends NPModalityTypeId>(type: T): ModalityPara
       frequencyHz: 40,
       mode: 'binocular',
       emdrCadenceHz: 1,
-      enableModeF: false,
+      enableIrlt: false,
     },
     qeeg_21ch: {
       montage: 'standard_1020',

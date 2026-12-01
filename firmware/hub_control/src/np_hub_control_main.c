@@ -654,7 +654,7 @@ void np_hub_control_app_main(void)
     /* OI-WA-03 (#381): publish the GATT service.  After np_cvfs_init(), so the
      * first CVNS_FAULT_STATUS read serves the persisted summary rather than an
      * empty one; before the scheduler, so no central is served by a half-built
-     * hub.  A failed registration leaves the hub without BLE — Mode 3 and USB-C
+     * hub.  A failed registration leaves the hub without BLE — Autonomous and USB-C
      * need none of it — so it is not fatal. */
     (void)np_gatt_init();
 

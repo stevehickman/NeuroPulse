@@ -498,11 +498,11 @@ SELECT must_reject('shdr_accel_characterisation: day-granular ingest_month rejec
 SELECT must_accept('shdr_accel_characterisation: month-truncated ingest_month accepted',
   format('INSERT INTO shdr_accel_characterisation (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, char_record_seq, gap_index, ingest_month) VALUES (%L, 1, TRUE, 1, 400, 900, DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
-SELECT must_reject('mode_f_telemetry: day-granular ingest_month rejected',
-  format('INSERT INTO mode_f_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-11'')', decode(:'hexA','hex')));
+SELECT must_reject('irlt_telemetry: day-granular ingest_month rejected',
+  format('INSERT INTO irlt_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-11'')', decode(:'hexA','hex')));
 
-SELECT must_accept('mode_f_telemetry: month-truncated ingest_month accepted',
-  format('INSERT INTO mode_f_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-01'')', decode(:'hexA','hex')));
+SELECT must_accept('irlt_telemetry: month-truncated ingest_month accepted',
+  format('INSERT INTO irlt_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
 SELECT must_reject('fault_log: day-granular ingest_month rejected',
   format('INSERT INTO fault_log (warranty_token, fault_type, fault_source, session_index, ingest_month) VALUES (%L, ''WATCHDOG_TIMEOUT'', ''SAFETY_MCU'', 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));

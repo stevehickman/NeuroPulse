@@ -287,13 +287,13 @@ class NPVisualModeTests {
         assertEquals(NPVisualStimParams.VisualMode.BINOCULAR, modeOf("binocular"))
         assertEquals(NPVisualStimParams.VisualMode.EMDR, modeOf("emdr"))
         assertEquals(NPVisualStimParams.VisualMode.RETINAL_PBM, modeOf("retinal_pbm"))
-        assertEquals(NPVisualStimParams.VisualMode.MODE_F, modeOf("mode_f"))
+        assertEquals(NPVisualStimParams.VisualMode.IRLT, modeOf("irlt"))
     }
 
     // @verifies REQ-NPPS-11
     @Test
     fun everyModeSurvivesSerializeThenParse() {
-        // The bug: RETINAL_PBM and MODE_F serialized as `retinalPBM` / `modeF`,
+        // The bug: RETINAL_PBM and IRLT serialized as `retinalPBM` / `modeF`,
         // which the parser does not accept, so a round-trip silently reset them
         // to the default mode.
         for (mode in NPVisualStimParams.VisualMode.entries) {
@@ -320,12 +320,12 @@ class NPVisualModeTests {
     @Test
     fun sessionWireNameIsSeparateFromTheNppsToken() {
         // The session descriptor's vocabulary is binocular / emdr / retinalPBM.
-        // Mode F rides the retinalPBM path with the NIR flag, as the Windows
+        // IRLT rides the retinalPBM path with the NIR flag, as the Windows
         // compiler already mapped it; "modeF" was never legal in that field.
         assertEquals("binocular", NPVisualStimParams.VisualMode.BINOCULAR.sessionWireName)
         assertEquals("emdr", NPVisualStimParams.VisualMode.EMDR.sessionWireName)
         assertEquals("retinalPBM", NPVisualStimParams.VisualMode.RETINAL_PBM.sessionWireName)
-        assertEquals("retinalPBM", NPVisualStimParams.VisualMode.MODE_F.sessionWireName)
+        assertEquals("retinalPBM", NPVisualStimParams.VisualMode.IRLT.sessionWireName)
     }
 }
 

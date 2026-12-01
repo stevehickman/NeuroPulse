@@ -6,6 +6,8 @@
 **To:** regulatory and legal review; the principal for Q2
 **Response needed:** a ruling on Q1 to Q3 (§7), and a view on Q4.
 
+**Added 2026-12-01 (`OI-PRIV-80`, the principal's ruling):** the shipping release now carries one more sentence, `AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS` ("Withdrawing this release stops new recordings. It does not delete recordings already made; deleting them is a separate step in Settings."), and `NP-PRIV-NOTICE-001` §10 a matching bullet. Both are for this same review.
+
 **Nothing here has shipped.** No locale file is changed by the change that wrote this brief. The approved wording goes into all eleven locales (`CLAUDE.md` §17) only after review, and the published policy and the two documents that hold its text change in the same later change.
 
 ## 1. Why this brief exists
@@ -100,7 +102,7 @@ The first paragraph, the two "NeurOne will not" bullets and the first two bullet
 | 5 | "An export stays encrypted, and the warranty owner cannot read it" | The export carries sealed files and the recovery wrap only; the owner holds nothing that opens them | `NP-FW-EMMC-002` §C.8.4, `REQ-EMMC2-04`; brief §8 |
 | 6 | "eMMC SANITIZE" (and NIST SP 800-88) removed from the person's erasure | Profile deletion destroys the profile's key record and deletes its files (a cryptographic erase); it is not a SANITIZE. SANITIZE belongs to the reset (R-7a, `REQ-SW02-13`), is host-tested only, and its target HALs trap (`OI-RESET-01`). The JEDEC check and the NIST citation are open (`OI-PRIV-27` (c), (e)) | `NP-FW-EMMC-002` §B.3, §C.8.4; `pending-decisions.md` `OI-PRIV-27` |
 | 7 | "account deletion" removed from the policy | NeurOne has no account that holds EEG data, and no account-deletion path exists in the app | `grep` over `locales/en.json` and `app/NeurOneUI/` |
-| 8 | "device" becomes "helmet" in the retention sentences; the app's copy is named | Recordings are on the helmet and, after a download (Mode 4), in the app; "device" did not say which, and the app's erase reaches only its own copy | `CLAUDE.md` §4.6; `SETTINGS_ERASE_DEVICE_BODY` |
+| 8 | "device" becomes "helmet" in the retention sentences; the app's copy is named | Recordings are on the helmet and, after a Download, in the app; "device" did not say which, and the app's erase reaches only its own copy | `CLAUDE.md` §4.6; `SETTINGS_ERASE_DEVICE_BODY` |
 | 9 | The revocation path "Settings → Privacy → Manage EEG Data Consent" (Draft 2) becomes "the app's settings" | That path named the retired SwiftUI app's screens; the shared app's names differ (`AND_UI_BRAINWAVE_EEG_DATA_CONSENT`) | #946 |
 
 **Kept unchanged in meaning:** what is recorded and why, that it is biometric information, that it is encrypted under a key NeurOne does not hold, that NeurOne cannot read it, the written release and its purposes, the link to the published policy, and the two absolute limits.

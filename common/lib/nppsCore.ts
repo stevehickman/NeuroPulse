@@ -248,7 +248,7 @@ export function nppsResolveLimits(tiers: { global?: object | null; helmet?: obje
 /**
  * A protocol's identity (neurone_npps_core::api::content_hash_json, SWR-HV-01): 64 lowercase hex digits. The request is
  * `{def, hardwareVersion, zonesByVersion, clinicianSockets}` (or `zones` for one layout), the same zone and socket
- * inputs as a compile; the serial, rules, Mode 3 flag and cautions are not inputs.
+ * inputs as a compile; the serial, rules, Autonomous flag and cautions are not inputs.
  */
 export function nppsContentHash(request: object): string {
   return new TextDecoder().decode(call('npps_content_hash_json', JSON.stringify(request)));

@@ -187,7 +187,7 @@
 --   UNIQUE (warranty_token) constraint so ON CONFLICT upsert has a valid arbiter
 --   and duplicate per-device rows cannot accumulate. Removed the now-redundant
 --   idx_consumable_token (the UNIQUE constraint provides the lookup index).
---   mode_f_telemetry was reviewed in the same pass and intentionally LEFT
+--   irlt_telemetry was reviewed in the same pass and intentionally LEFT
 --   append-per-upload (audit trail for predictive maintenance) — no UNIQUE
 --   constraint; its BIGSERIAL id PK is correct and warranty_token stays
 --   non-unique. No privacy-surface change; both CI gates (OI-EMMC2-07 schema,
@@ -1373,31 +1373,31 @@ CREATE TABLE shdr_accel_characterisation (
 );
 
 -- ---------------------------------------------------------------------------
--- Table: mode_f_telemetry
--- Mode F (retinal NIR PBM) device-side metrics.
--- Per NP-FW-EMMC-002 §F.3: mode_f_enabled_flag (bool) → SHDR; dose → UHDR.
+-- Table: irlt_telemetry
+-- IRLT (retinal NIR PBM) device-side metrics.
+-- Per NP-FW-EMMC-002 §F.3: irlt_enabled_flag (bool) → SHDR; dose → UHDR.
 --
 -- Cardinality: APPEND-PER-UPLOAD (audit trail), NOT one-row-per-device. Each
--- row is an immutable snapshot of Mode F device state (enabled flag,
+-- row is an immutable snapshot of IRLT device state (enabled flag,
 -- regulatory-clearance flag, cumulative session count) captured at upload. The
 -- history of state changes feeds predictive maintenance, so BIGSERIAL id is the
 -- correct PK and warranty_token is intentionally NON-unique. Do NOT add a
 -- UNIQUE (warranty_token) constraint here — contrast consumable_counts, which
 -- IS upsert-in-place. Reviewed for schema freeze 2026-07-14 (Rev C).
 -- ---------------------------------------------------------------------------
-CREATE TABLE mode_f_telemetry (
+CREATE TABLE irlt_telemetry (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    mode_f_enabled          BOOLEAN      NOT NULL DEFAULT FALSE,
-    mode_f_session_count    INTEGER      NOT NULL DEFAULT 0 CHECK (mode_f_session_count >= 0),
+    irlt_enabled          BOOLEAN      NOT NULL DEFAULT FALSE,
+    irlt_session_count    INTEGER      NOT NULL DEFAULT 0 CHECK (irlt_session_count >= 0),
 
-    -- Regulatory gate status (reflects NP_MODE_F_REGULATORY_CLEARED build flag)
+    -- Regulatory gate status (reflects NP_IRLT_REGULATORY_CLEARED build flag)
     regulatory_cleared      BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Month-granular retention anchor only (ordering via mode_f_session_count)
+    -- Month-granular retention anchor only (ordering via irlt_session_count)
     ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_mode_f_telemetry_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT ck_irlt_telemetry_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
 );
 
 -- ---------------------------------------------------------------------------
@@ -1484,6 +1484,6 @@ CREATE INDEX idx_accessory_auth_token      ON accessory_auth_log(warranty_token)
 CREATE INDEX idx_calibration_token         ON calibration_history(warranty_token, sensor_id);
 CREATE INDEX idx_eeg_impedance_token       ON eeg_impedance_trend(warranty_token, electrode_id);
 CREATE INDEX idx_accel_records_token       ON shdr_accel_records(warranty_token);
-CREATE INDEX idx_mode_f_token              ON mode_f_telemetry(warranty_token);
+CREATE INDEX idx_irlt_token              ON irlt_telemetry(warranty_token);
 CREATE INDEX idx_fault_log_token           ON fault_log(warranty_token, fault_type);
 CREATE INDEX idx_storage_health_token      ON storage_health(warranty_token);

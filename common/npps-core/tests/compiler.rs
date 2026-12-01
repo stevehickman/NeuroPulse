@@ -146,7 +146,7 @@ fn every_refusal_reads_as_the_web_compilers_does() {
 
 // @verifies REQ-FWHUB-08
 #[test]
-fn autonomous_sets_only_the_mode_3_flag() {
+fn autonomous_sets_only_the_autonomous_flag() {
     let cases = data("hub-descriptor-cases.json");
     let c = ctx(&cases);
     let case = &cases["cases"]["bes"];

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 30
+**Revision:** 33
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -620,7 +620,7 @@ that; it is in the reviewer's scope (brief §3).
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
 > files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
-> and the Mode 3 write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
+> and the Autonomous write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
 
 #### C.8.1 What the rulings require
 
@@ -663,7 +663,7 @@ that; it is in the reviewer's scope (brief §3).
 - **The hub mediates every access.** No app lists the partition. An app is served only the files of the profile its
   credential opened.
 - **A UHDR write needs an open profile.** How a session run with no profile open is logged is open: for example, a
-  Mode 3 session after a power cycle, before anyone has unlocked. Today such a session cannot write UHDR at all
+  Autonomous session after a power cycle, before anyone has unlocked. Today such a session cannot write UHDR at all
   (`np_log_backend.h`: UHDR is first opened after an unlock). One construction is a per-session key sealed to a public
   key of the profile last opened, so the hub can write a profile it cannot read. The choice belongs to `OI-EMMC2-02`.
 
@@ -691,7 +691,7 @@ that; it is in the reviewer's scope (brief §3).
 | The KDF and its cost | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
-| How a Mode 3 session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
+| How an Autonomous session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
 | The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
@@ -702,7 +702,7 @@ that; it is in the reviewer's scope (brief §3).
 > **Rev 14 (2026-11-23).** The first increment of this design is built and host-tested:
 > `firmware/uhdr_key/src/np_uhdr_profile.c` (`np_uhdr_profile.h`), tests in `np_uhdr_profile_tests`. It is
 > the key store only. **Not built:** sealing files under a profile key, the file export and import and its
-> size buckets, the helmet store key and the change to the UHDR mount, and the Mode 3 write (§C.8.3). Until
+> size buckets, the helmet store key and the change to the UHDR mount, and the Autonomous write (§C.8.3). Until
 > those land, UHDR files are still written under the §C.3 key, and nothing calls this module.
 
 **What it does.** One Config record per profile (`np_uhdr_profile_record_t`, 216 bytes since §C.8.7's change, at most
@@ -739,7 +739,7 @@ id travels in every export, so it names one person across helmets: UHDR-class (`
 > `np_uhdr_seal_tests`. **It has no caller yet.** The log backend starts sealing in increment 3, with the
 > helmet store key and the change to the UHDR mount, because a sealed write needs an open profile and nothing
 > on the helmet opens one yet. **Not built:** that wiring, the file export and import with their size
-> buckets, and the Mode 3 write (§C.8.3, still open).
+> buckets, and the Autonomous write (§C.8.3, still open).
 
 **Format.** A sealed file is a 32-byte clear header (magic, format, the file's random 16-byte id, the chunk
 size) followed by chunks. On the medium each chunk is `NP_UHDR_SEAL_BLOCK_BYTES` (512), one log staging block
@@ -828,7 +828,7 @@ slot with files is refused until it has.
 1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
    person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
    a key the helmet holds with no one present and that only the person's helmet can later use, and no built
-   construction provides one. It is the same family of construction as the open Mode 3 question (§C.8.3), for example
+   construction provides one. It is the same family of construction as the open Autonomous question (§C.8.3), for example
    a public key per profile. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
    wire command exists.
 2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
@@ -837,7 +837,7 @@ slot with files is refused until it has.
 
 **Not built, and why.**
 
-- **The log backend sealing UHDR files under the open profile (§C.8.3).** Two things stop it, and neither is the Mode 3
+- **The log backend sealing UHDR files under the open profile (§C.8.3).** Two things stop it, and neither is the Autonomous
   question. (a) The §C.8.7 format ends a file only with a short final chunk, so the backend cannot make a partial chunk
   durable at a flush without ending the file, and `REQ-FWHUB-40` needs the UHDR start record durable before the first
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
@@ -849,7 +849,7 @@ slot with files is refused until it has.
 - **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
   (§C.8.5), and its binding to the fused key is a construction for `OI-EMMC2-02`. The change also retires the §C.3
   record and the credential unlock that mounts UHDR today, on which the §C.7 limit and the reset's R-8 salt depend. And
-  a partition the helmet mounts with no one present changes what a Mode 3 session could write, which is the
+  a partition the helmet mounts with no one present changes what an Autonomous session could write, which is the
   principal's open question.
 
 | ID | Requirement | Traced to |
@@ -1044,6 +1044,8 @@ The function must:
 > gate's `fault_cb` and `user` parameters. The gate is now
 > `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
 > (`REQ-SW02-14`).
+> **Rev 32 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
 
@@ -1096,59 +1098,68 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**Not yet covered (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) remainder).** (1) The per-signal header records and the EDF+ annotation channel
-that follow the main header are not checked, and both can hold free text. (2) No caller builds research headers
-yet: the anonymisation-pipeline site that draws and keeps the per-study bytes and calls the gate is not written.
-(3) `NP-FW-ANON-001` §3.2 prohibits raw EEG waveforms in any study descriptor, so whether an EDF+ file can enter
-a research extract at all is for that document to settle; this gate is the control if one does.
+**No EDF+ file enters a research extract (Rev 32, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
+for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
+has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
+alike). `NP-FW-ANON-001` §3.2 prohibits the same elements, and its extract record (§7.1) is a fixed set of
+per-element values with no place for a file. So the three gaps this section listed close without being built:
+(1) the per-signal header records and the EDF+ annotation channel, which can hold free text, would need a research
+form only for a file that may enter an extract, and none may; (2) no pipeline site builds research headers or calls
+the gate, because no extract carries a file; (3) whether an EDF+ file can enter an extract is settled: it cannot.
+**The research header (§E.5) and the gate (§E.4) stay, as a fail-closed control:** a research header still carries
+no identity, exact date or linking code, and the gate still excludes any header that is not one. **A study type that
+admitted EDF+ files would first need a decision reversing `REQ-CONSENT-09` (h)**, which lowers protection and is
+the principal's (`CLAUDE.md` §5.1), **and a research form for the per-signal records and the annotation channel
+specified here before any such file is built.**
 
 ---
 
-## §F — Mode F: Consent and Safety Specification
+## §F — Invisible Retinal Light Therapy (IRLT): Consent and Safety Specification
 
 ### F.1 Locked decisions (per NP-PRIV-REM-001 STEP-06)
 
-The following are locked design decisions for Mode F (808-830nm bilateral retinal PBM during normal-looking wear):
+The following are locked design decisions for IRLT (808-830nm bilateral retinal PBM during normal-looking wear):
 
-1. **Default state:** Mode F is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
-2. **Consent requirement:** Mode F is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
-3. **App toggle:** A dedicated per-device Mode F toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
-4. **Ambient indicator — hardware:** When Mode F is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
-5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for Mode F must be calculated as **cumulative daily dose across all Mode F wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for Mode F (`mode_f_daily_joules_per_cm2`) resets at midnight UTC and prevents Mode F operation beyond the daily IEC 62471 limit.
-6. **Regulatory gate:** Mode F must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_MODE_F_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
+1. **Default state:** IRLT is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
+2. **Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
+3. **App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
+4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
+5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
+6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
 
 ### F.2 Firmware constants
 
 ```c
-/* firmware/visual/np_mode_f.h */
+/* firmware/visual/np_irlt.h */
 
 /* Build-time gate — set to 1 only after RISK-03 opinion letter received */
-#define NP_MODE_F_REGULATORY_CLEARED    0
+#define NP_IRLT_REGULATORY_CLEARED    0
 
 /* Ambient indicator pattern (triple-pulse) */
-#define NP_MODE_F_LED_ON_MS             150
-#define NP_MODE_F_LED_OFF_MS            150
-#define NP_MODE_F_LED_PULSES            3
-#define NP_MODE_F_LED_PAUSE_MS          2000
+#define NP_IRLT_LED_ON_MS             150
+#define NP_IRLT_LED_OFF_MS            150
+#define NP_IRLT_LED_PULSES            3
+#define NP_IRLT_LED_PAUSE_MS          2000
 
 /* Daily cumulative dose limit (J/cm²) — to be set by RISK-03 opinion */
 /* PLACEHOLDER — must not be used in production firmware until cleared */
-#define NP_MODE_F_DAILY_DOSE_LIMIT_J_CM2    0.0f  /* 0 = always blocked until cleared */
+#define NP_IRLT_DAILY_DOSE_LIMIT_J_CM2    0.0f  /* 0 = always blocked until cleared */
 
 /* UHDR session classification */
-/* Mode F active status is logged to UHDR: eye_open_during_mode_f: bool per 1-min interval */
-/* Daily cumulative dose counter is logged to UHDR: mode_f_daily_dose_j_cm2 */
-/* No Mode F data goes to SHDR */
+/* IRLT active status is logged to UHDR: eye_open_during_irlt: bool per 1-min interval */
+/* Daily cumulative dose counter is logged to UHDR: irlt_daily_dose_j_cm2 */
+/* No IRLT data goes to SHDR */
 ```
 
-### F.3 UHDR/SHDR classification for Mode F data
+### F.3 UHDR/SHDR classification for IRLT data
 
 | Data element | Classification | Rationale |
 |---|---|---|
-| Eye-open/closed state during Mode F | UHDR | Reveals when user is wearing the device during daily activity |
-| Mode F daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
-| Mode F enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
-| Mode F session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
+| Eye-open/closed state during IRLT | UHDR | Reveals when user is wearing the device during daily activity |
+| IRLT daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
+| IRLT enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
+| IRLT session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
 
 ---
 
@@ -1214,7 +1225,7 @@ Default thresholds (factory firmware, configurable via signed OTA):
 record.** Rev 1 specified `NP_ACCEL_MAINT_THRESHOLD` as *"3 drops in any rolling
 **7-day** window"*. That is not implementable on this device, for the same reason
 §H.3's expiry cannot be a calendar: the headset has no battery, coin cell or
-`VBAT` rail (CLAUDE.md §4.5 — it is USB-C powered and Mode 3 runs off a power
+`VBAT` rail (CLAUDE.md §4.5 — it is USB-C powered and Autonomous runs off a power
 bank), so the i.MX RT1062 SNVS RTC has no backup domain and wall time is lost on
 every disconnect. `firmware/shdr/` therefore counts the window in **session
 gaps** (`NP_ACCEL_MAINT_WINDOW_GAPS = 7`). Seven gaps approximates seven days
@@ -1409,7 +1420,7 @@ between this data and the schema.
 `NP-MOD-ID-001` §7.3 bounds its window at *"24 months from first fleet upload"*.
 **That is not implementable on this device.** No battery, no coin cell and no
 `VBAT` rail appears anywhere in the design set; the headset is USB-C powered and
-Mode 3 runs off a power bank (CLAUDE.md §4.5). The i.MX RT1062 SNVS RTC
+Autonomous runs off a power bank (CLAUDE.md §4.5). The i.MX RT1062 SNVS RTC
 therefore has no backup domain: wall time is **lost on every disconnect** and
 re-supplied by the phone — `np_edf_write_header(..., time_t session_ts)` takes it
 as a parameter (§E.3). A device-side calendar expiry would be both losable and
@@ -1445,6 +1456,16 @@ Calendar duration then falls out in proportion to usage:
 All three sit inside `NP-MOD-ID-001`'s 24-month intent, and the device producing
 evidence fastest stops soonest — which is the correct direction, because it is
 also the device that reaches statistical sufficiency first.
+
+> **Rev 31 (2026-12-01) — this is the one window (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43).** One characterisation opt-in now covers all the extended SHDR content: this section's
+> histogram, `NP-MOD-ID-001` §7.2's per-socket fields, the Map 3 per-channel on-time and session totals
+> (`NP-FW-HUB-001` `REQ-FWHUB-93` (j), `REQ-SHDR-13`), the 5 °F temperature band totals (`NP-FW-NVRAM-001` §8.5.1,
+> `REQ-FWHUB-100`) and `throttle_count`. Every one of them is collected only while `np_accel_char_window_open()` is true
+> for the helmet and stops when it turns false; `NP-MOD-ID-001` §7.3's own window is replaced. The budget is still spent
+> only by this section's record, one per session gap, so the other fields add nothing to it and the window stays about
+> 512 sessions per helmet. Whether 512 is enough for the `NP-MOD-ID-001` §7.4 model as well as for §H.4 is not derived
+> (UC-242).
 
 #### H.3.3 Consent (CHAR-3)
 
@@ -1486,6 +1507,17 @@ predictions *because of* what they contributed. Enrolment does not survive a
 factory reset: reset marks a change of custody and a decision by a previous
 registrant must not keep authorising collection for a new one
 (`NP-MOD-ID-001` §A.4).
+
+> **Rev 31 (2026-12-01) — one opt-in for everything (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
+> aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else
+> will be too complex for warranty owners (who likely aren't technically oriented)."* Read as one characterisation
+> opt-in: this enrolment also admits `NP-MOD-ID-001` §7.2's fields and the Map 3 extended content (§H.3.2 note), and
+> `NP-MOD-ID-001` §7 has no opt-in of its own. It stays separate from warranty registration and from general SHDR
+> consent (`REQ-SHDR-08`), affirmative and revocable. "Granular" above now means granular against those, not against
+> `NP-MOD-ID-001` §7's content (its §7.5 is superseded in part). No helmet has been enrolled (no screen offers it,
+> `OI-EMMC2-12`), so no consent given under narrower copy is widened by this. The one enrolment screen must name
+> everything the opt-in covers, in plain words (`OI-EMMC2-12`).
 
 #### H.3.4 Fail-closed expiry, enforced in three places (CHAR-2)
 
@@ -1687,6 +1719,9 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
 | 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
 | 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
+| 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
+| 32 | 2026-12-01 | **§E.4, §E.5: no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the per-signal records, the annotation channel and a pipeline caller need no research form; the research header and the gate stay as a fail-closed control (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
+| 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 
 Open items created by this document:
 
@@ -1695,7 +1730,7 @@ Open items created by this document:
 | OI-EMMC2-01 | Factory reset UI/UX design — two-step confirmation flow, copy reviewed by legal counsel | STEP-02 completion |
 | OI-EMMC2-02 | Argon2id implementation review by qualified cryptography reviewer | STEP-03 completion |
 | OI-EMMC2-03 | SANITIZE timing characterisation on target eMMC (time to complete SANITIZE on 6.9 GiB UHDR partition) | FAI-RESET-01 |
-| OI-EMMC2-04 | Mode F regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
+| OI-EMMC2-04 | IRLT regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
 | ~~OI-EMMC2-05~~ | ✅ **CLOSED 2026-07-14 (commit `81f5bf5`; status recorded here 2026-09-26).** `firmware/edf/tests/np_edf_tests.c` `test_write_100_headers()` generates 100 EDF+ headers from 100 distinct UHDR tokens with `np_edf_write_header()` and asserts each passes `np_edf_validate_privacy_header()`. It runs as ctest `np_edf_tests` (host-test partition B, `firmware-cross-build.yml`), and it passed 100/100 on 2026-09-26. ~~EDF+ writer unit test: generate 100 EDF+ files and confirm all pass header validator~~ | — (closed) |
 | OI-EMMC2-06 | No-join CI test: confirm warranty_db × shdr_db join fails with authorisation error. **Rev 24 (2026-11-29, `OI-PRIV-55`):** the live join test is not required, because the join is allowed for a stated purpose (§A.5 note). What stands is the static gate `ci/test_warranty_nojoin.py` (no cross-schema reference, no personal-data column in SHDR) | STEP-01 completion |
 | ~~OI-EMMC2-07~~ | ✅ **CLOSED 2026-06-05 (GitHub #100; PRs #102, #103, #110, #111; status recorded here 2026-09-26).** `ci/test_shdr_schema.py` parses `ci/shdr/shdr_fleet_schema.sql` and is run by `shdr-schema-ci.yml`. It has grown well past §G.5's sketch: on 2026-09-26 it ran 15 checks over 227 columns in 23 tables with 0 violations. `ci/test_shdr_schema_selftest.py` (5/5) proves the no-raw-accelerometer assertion can fail (#201). **Closing this item does not clear the schema freeze.** `OI-EMMC2-08` and `OI-EMMC2-11` still block it, and neither is detectable by this gate, which matches names and types. ~~SHDR schema CI test: confirm no prohibited accelerometer column types or names in fleet DB schema~~ | — (closed; the freeze is still blocked by `OI-EMMC2-08`, `-11`) |
@@ -1703,6 +1738,6 @@ Open items created by this document:
 | OI-EMMC2-09 | **§G.2's two thresholds are unvalidated placeholders.** `NP_ACCEL_DROP_THRESHOLD_G = 15.0f` and `NP_ACCEL_MAINT_THRESHOLD = 3` were chosen before any hardware existed and have never been compared against a device that failed. Labelled as placeholders in this document, `firmware/shdr/include/np_accel_shdr.h` and `ci/shdr/shdr_fleet_schema.sql`. Closed only by the §H.4 review gate | §H.4 review gate; production threshold values |
 | OI-EMMC2-10 | **The rolling maintenance window's unit changed from days to session gaps.** Rev 1 specified "3 drops in any rolling 7-day window"; that is not implementable, because the headset has no clock that survives a disconnect (§H.3.1). `firmware/shdr/` counts `NP_ACCEL_MAINT_WINDOW_GAPS = 7` gaps instead, which approximates 7 days only for a once-daily user and is about half a day for a clinic. **This changes what `maintenance_alert` means.** §H.4 must resolve the unit along with the values | §H.4 review gate |
 | OI-EMMC2-11 | **§G.3's prohibition is already defeated by aggregation, independently of §H.** `shdr_accel_records` is append-per-gap with a non-unique `warranty_token`, so `count(*) FILTER (WHERE drop_detected)` per token IS the prohibited "drop count as an integer", and the `gap_index` values where it is true ARE the prohibited inter-drop timing. A column-level control cannot express a row-set-level hazard. **Principal decision required**: the obvious remedy (collapse to one upserted row per device, as `consumable_counts` does) would destroy the per-gap sequencing §H is built on, so the two must be decided together. See §H.7 | SHDR fleet DB schema freeze; decide with §H.4 |
-| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) | **BLOCKING — before any enrolment is offered** |
+| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) **Rev 31 (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one opt-in covers everything, so this is the one enrolment, withdrawal and close copy for all extended SHDR content, and it replaces a separate `NP-MOD-ID-001` Appendix A.3 screen.** Besides the above, it must name in plain words, for a warranty owner who is likely not technical: how long each emitter channel was driven and in how many sessions (which can show which areas of the head the helmet treats, and how much, `NP-MOD-ID-001` §A.3); time in temperature bands; how often the heat limiter engaged; and `NP-MOD-ID-001` §7.2's per-socket fields; and that all of it stops together when the window ends. The copy is not written | **BLOCKING — before any enrolment is offered** |
 | OI-EMMC2-13 | **RECOMMENDED, NOT ADOPTED — a general derivation-parameter provenance rule.** The §G bootstrapping defect is one instance of a class: roughly thirty derived boolean flags fleet-wide, each computed from a threshold frozen before any fleet existed, none recording its parameter's provenance or what would falsify it. CLAUDE.md §5.2's Phase 2 "fleet-trained LSTM on SHDR sensor trajectories" (the text itself is in `docs/reference/data-architecture-detail.md` §5.2) needs trajectories those flags do not carry. A standing rule — every derived SHDR field records provenance, falsifier, and the sanctioned evidence channel, or is marked explicitly unvalidatable and non-retunable — would address the class. Deliberately not adopted here: materially wider than the decision authorising §H | Principal decision |
 | OI-EMMC2-14 | **§G provenance discrepancy.** The Rev 1 front matter cited "NP-PRIV-001 Rev 2 finding MEDIUM-06" while §G.1 cited "Rev 2 HIGH-01 (originally Rev 1 HIGH-01)". Rev 2 aligns on HIGH-01, which is the finding the §H decision was taken against; whether MEDIUM-06 is a separate finding also touching §G is not established | Documentation consistency; not tooling-blocking |

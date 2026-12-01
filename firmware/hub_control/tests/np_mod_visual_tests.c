@@ -280,19 +280,19 @@ static void test_telemetry_backstop(void)
     check(!emitting(), "backstop: telemetry still cuts a missed edge");
 }
 
-/* REQ-FWHUB-22 / DI-SAFE-11: Mode F is compiled out while
- * NP_MODE_F_REGULATORY_CLEARED is 0, so a command asking for it is run as the
+/* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while
+ * NP_IRLT_REGULATORY_CLEARED is 0, so a command asking for it is run as the
  * plain photic command it also is, and nothing extra is emitted. */
 /* @verifies REQ-FWHUB-22 */
 /* @verifies DI-SAFE-11#a */
-static void test_mode_f_is_compiled_out(void)
+static void test_irlt_is_compiled_out(void)
 {
-    check(NP_MODE_F_REGULATORY_CLEARED == 0, "mode F: the build flag is 0");
+    check(NP_IRLT_REGULATORY_CLEARED == 0, "mode F: the build flag is 0");
 
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     np_mod_visual_params_t p = photic();
-    p.mode_f_enable = 1U;
+    p.irlt_enable = 1U;
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
           "mode F: a photic command that also asks for mode F is admitted as photic");
     check(g_led_sets == 1,
@@ -304,7 +304,7 @@ static void test_mode_f_is_compiled_out(void)
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     g_eye_open = false;
     p = photic();
-    p.mode_f_enable = 1U;
+    p.irlt_enable = 1U;
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
           "mode F: the flag alone does not invoke the retinal eye-open check");
 
@@ -590,7 +590,7 @@ int main(void)
     test_edge_inside_control_window();
     test_reseat_does_not_resume();
     test_telemetry_backstop();
-    test_mode_f_is_compiled_out();
+    test_irlt_is_compiled_out();
     test_the_photoparoxysmal_zone_is_never_driven();
     test_the_zone_is_driven_only_where_the_evidence_and_the_override_allow_it();
     test_the_zone_is_not_started_when_the_detector_cannot_see();
