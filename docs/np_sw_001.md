@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 237
-**Date:** 2026-11-30  
+**Revision:** 238
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -951,3 +951,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 235 | 2026-11-30 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-42` (a) names the reader by the immutable username only and redirects a signed-out browser to the sign-in, (b) A2 covers every PostHog ClickHouse user, and new part (h) wires the pipeline into the stack (`OI-PRIV-47`).** |
 | 236 | 2026-11-30 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36`: (c) is tested by `SecureWindowsTest` (`:app` JVM unit tests) and (d) by `AppSwitcherCoverTests` (the iosApp XCTest bundle, simulator, CI); the row says what neither test reaches (the platform's capture behaviour on a device).** |
 | 237 | 2026-11-30 | NeurOne Firmware Engineering | **§5.2.2 `REQ-SW02-17`: part (d) added. The application's factory reset applies the whole-erase-group check at R-5 in portable code, refusing before the platform is asked to erase, and the reset stays in progress (`OI-PRIV-27` (g), NP-PRIV-ANALYSIS-004).** |
+| 238 | 2026-12-01 | NeurOne Software Engineering | **§6.3 `SWR-MG-17`, Notes only: the premise that a phone's data goes with the app is false, and the principal decided on 2026-12-01 that iOS and Android are offered the erase, with an iOS Keychain purge after a reinstall and a notice before removal (`OI-PRIV-78`). Not built; the requirement text names the phones when it is.** |
