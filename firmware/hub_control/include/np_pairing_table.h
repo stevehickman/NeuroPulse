@@ -64,7 +64,7 @@
  *
  * ── Concurrency ──────────────────────────────────────────────────────────────
  * Not reentrant.  Every call is made from one task: the one that runs the reset verifier
- * (task_protocol_rx: np_reset_cmd.c calls np_pairing_is_admin_signing_key(), REQ-FWHUB-98 (d))
+ * (task_protocol_rx: np_reset_cmd.c calls np_pairing_is_admin_signing_key(), REQ-FWHUB-102 (d))
  * and will run the secure channel, which is not built.  Bring-up calls np_pairing_load()
  * before the scheduler starts.  When the channel is built in another task, the two need a
  * lock.  Pure C, host-testable (np_pairing_table_tests).

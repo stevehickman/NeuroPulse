@@ -1793,7 +1793,7 @@ static void test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards
     check(!np_upload_challenge_test_outstanding(), "boot: none is outstanding after bring-up");
 }
 
-/* @verifies REQ-FWHUB-98#c */
+/* @verifies REQ-FWHUB-102#c */
 static void test_an_upload_written_over_the_encrypted_link_is_recorded_as_such(void)
 {
     size_t got = 0U;
@@ -1811,7 +1811,7 @@ static void test_an_upload_written_over_the_encrypted_link_is_recorded_as_such(v
     link_one_encrypted();
 }
 
-/* @verifies REQ-FWHUB-98#k */
+/* @verifies REQ-FWHUB-102#k */
 static void test_a_disconnect_ends_the_export_receipts(void)
 {
     reset_world();

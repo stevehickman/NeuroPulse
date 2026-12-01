@@ -57,6 +57,7 @@ np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346
 np_module_usage_tests 408
+np_shdr_content_tests 124
 np_pairing_table_tests 444
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_crypto_tests 700

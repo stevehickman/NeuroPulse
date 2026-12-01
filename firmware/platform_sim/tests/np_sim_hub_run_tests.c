@@ -693,7 +693,7 @@ static void gatt_upload(const char *hex)
     free(stream);
 }
 
-/* @verifies REQ-FWHUB-98#a,c */
+/* @verifies REQ-FWHUB-102#a,c */
 static void test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic(void)
 {
     hardware();

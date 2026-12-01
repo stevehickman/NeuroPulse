@@ -694,10 +694,10 @@ if(NP_BUILD_TESTS)
         src/np_cvns_fault_summary.c
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-98 (k): cleared at disconnect
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
     )
     target_include_directories(np_gatt_server_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-98 (k))
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         include
         ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}  # np_sw02_platform_hal.h (OI-AND-WIRE-02: the serial seam)
@@ -733,10 +733,10 @@ if(NP_BUILD_TESTS)
         src/np_cvns_fault_summary.c
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-98 (k): cleared at disconnect
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
     )
     target_include_directories(np_consumables_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-98 (k))
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         include
         ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}  # np_gatt_server.c includes np_sw02_platform_hal.h (OI-AND-WIRE-02)
@@ -764,7 +764,7 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
-    # REQ-FWHUB-98, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
+    # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
     # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
     # serial rule, the Ed25519 check (np_crypto's vendored Monocypher), the lease, the upload check, the mailbox and its
     # challenge, the receipt table.  Doubles: the admin-key lookup, the profile list, np_factory_reset_execute, the HAL seams.
@@ -810,6 +810,17 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_module_usage_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-98: the general-SHDR content gate (NP-FW-NVRAM-001 D-39, D-42;
+    # REQ-SHDR-12 (d)) — which fields an SHDR record may carry for the owner's
+    # agreed content level and the characterisation window.
+    add_executable(np_shdr_content_tests
+        tests/np_shdr_content_tests.c
+        src/np_shdr_content.c
+    )
+    target_include_directories(np_shdr_content_tests PRIVATE include)
+    target_compile_options(np_shdr_content_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)
@@ -850,7 +861,7 @@ set(HUB_SOURCES
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
-    src/np_reset_cmd.c            # REQ-FWHUB-98, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
+    src/np_reset_cmd.c            # REQ-FWHUB-102, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager
@@ -865,6 +876,7 @@ set(HUB_SOURCES
     src/np_warranty_token.c       # OI-WA-03: NP-FW-EMMC-002 §A warranty token
     src/np_consumables.c          # OI-ACC-08: CONSUMABLE_STATUS session counts
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
+    src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)
@@ -915,7 +927,7 @@ target_include_directories(np_hub_control
             ${NP_BOOTLOADER_INCLUDE_DIR}   # np_config.h: partition sizes (np_log_backend.c)
             ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include  # np_reset_marker.c: the HAL it implements
             ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher  # np_proto_verify.c: crypto_ed25519_check (the SOUP np_crypto links)
-            ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h: the profile list and export receipts (REQ-FWHUB-98)
+            ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h: the profile list and export receipts (REQ-FWHUB-102)
             ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include    # np_crypto.h, via np_uhdr_export.h
 )
 

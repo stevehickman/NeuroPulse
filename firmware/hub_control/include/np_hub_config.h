@@ -10,7 +10,7 @@
 /* ── Protocol binary format ───────────────────────────────────────────────────── */
 
 #define NP_HUB_PROTO_MAGIC          0x4E504850UL   /* "NPHP" — NeurOne Hub Protocol */
-/* "NPHR" — the factory-reset blob, the second blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.7.1, REQ-FWHUB-98).  Encoded
+/* "NPHR" — the factory-reset blob, the second blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.7.1, REQ-FWHUB-102).  Encoded
  * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
  * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
 #define NP_HUB_RESET_MAGIC          0x4E504852UL

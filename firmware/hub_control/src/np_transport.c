@@ -28,7 +28,7 @@ static size_t  s_complete_len;                /* latched blob length            
 static bool    s_leased;                      /* the latched blob is lent to the consumer (np_transport_take):
                                                * s_complete stays true while it is, so the producer is refused
                                                * as it is while the blob waits; the single slot is the lent buffer */
-static np_transport_src_t s_frame_src;        /* who sent the frame being collected (REQ-FWHUB-98 (c)) */
+static np_transport_src_t s_frame_src;        /* who sent the frame being collected (REQ-FWHUB-102 (c)) */
 static np_transport_src_t s_complete_src;     /* who sent the latched blob          */
 
 /* ── Non-elidable zeroing (OI-PRIV-39, REQ-FWHUB-84) ─────────────────────────────
@@ -95,7 +95,7 @@ np_hub_status_t np_transport_feed(np_transport_src_t src, const uint8_t *data, s
     np_hub_status_t rc = NP_HUB_OK;
     bool signal = false;
 
-    /* REQ-FWHUB-98 (c), NP-FW-HUB-001 4.7.4 step 3: record who sent the frame.  The first bytes of a frame name its
+    /* REQ-FWHUB-102 (c), NP-FW-HUB-001 4.7.4 step 3: record who sent the frame.  The first bytes of a frame name its
      * source; bytes from any other source make it MIXED, which nothing treats as encrypted. */
     if (s_hdr_got == 0U && s_received == 0U) {
         s_frame_src = src;
@@ -197,7 +197,7 @@ np_hub_status_t np_transport_take(uint32_t               timeout_ms,
      * caller that passes NULL still consumes it. */
     np_upload_challenge_take_locked(challenge_out);
     if (source_out != NULL) {
-        *source_out = s_complete_src;   /* REQ-FWHUB-98 (c): taken with the blob, in the same critical section */
+        *source_out = s_complete_src;   /* REQ-FWHUB-102 (c): taken with the blob, in the same critical section */
     }
     s_leased  = true;
     *blob_out = s_blob;

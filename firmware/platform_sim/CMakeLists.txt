@@ -57,7 +57,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_transport.c   # built WITHOUT -DNPTEST_HOST (below): the device's own FreeRTOS semaphore branch, over the twin's kernel (np_sim_kernel.c)
     ../hub_control/src/np_upload_check.c
     ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
-    ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-98: the factory-reset command, routed by magic from the same mailbox
+    ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
@@ -132,8 +132,8 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_adaptation_log.c     # np_session_log.c flushes the adaptation ring
     ../hub_control/src/np_pbm_cal_bridge.c     # np_hub_control_app_main installs it before any session
     ../factory_reset/src/np_factory_reset.c     # built with -DNPTEST_HOST: its own host model of the marker and the wipe steps (np_reset_marker.c defines the same seams on the device, so it is not linked)
-    ../uhdr_key/src/np_uhdr_export_receipts.c   # REQ-FWHUB-98 (k): the export receipts, cleared at disconnect
-    # REQ-FWHUB-98 (i): the profile list a reset is checked against.  Built with -DNPTEST_HOST: the profile store's and the profile files'
+    ../uhdr_key/src/np_uhdr_export_receipts.c   # REQ-FWHUB-102 (k): the export receipts, cleared at disconnect
+    # REQ-FWHUB-102 (i): the profile list a reset is checked against.  Built with -DNPTEST_HOST: the profile store's and the profile files'
     # own host models (a RAM slot table and RAM files), so the simulated helmet holds no profile until something creates one
     ../uhdr_key/src/np_uhdr_profile.c
     ../uhdr_key/src/np_uhdr_seal.c

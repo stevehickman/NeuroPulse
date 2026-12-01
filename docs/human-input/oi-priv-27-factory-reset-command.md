@@ -223,7 +223,7 @@ The principal was asked Q7 and Q8 of §12 in plain words, with the options, the 
 
 ## 16. Built (2026-11-29)
 
-The hub side of §13 is built: `NP-FW-HUB-001` §4.7, `REQ-FWHUB-98` and `REQ-FWHUB-101`. The control task routes a blob with the reset magic to its own
+The hub side of §13 is built: `NP-FW-HUB-001` §4.7, `REQ-FWHUB-102` and `REQ-FWHUB-101`. The control task routes a blob with the reset magic to its own
 verifier, which runs the ten checks of §4.7.4 in order and, on acceptance, reports it and calls `np_factory_reset_execute()`. The four new refusals are
 reasons 46 (not over encrypted BLE), 47 (not the owner's key), 48 (the profile list is not the helmet's) and 49 (an export not confirmed on this link),
 each with its message in all eleven locales. The export receipts end with the link. The blob is built and signed once in the shared Rust core, and the

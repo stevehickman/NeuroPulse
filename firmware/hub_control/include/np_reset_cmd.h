@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-98, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
+ * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-102, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.7 (the reset blob, its verification and hand-off); NP-FW-EMMC-002 §B.2, §B.3 R-1, R-2;
  *           docs/human-input/oi-priv-27-factory-reset-command.md §8, §11, §13 to §15; GitHub #955
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
@@ -85,7 +85,7 @@
 #define NP_RESET_BLOB_MAX           NP_RESET_BLOB_LEN(NP_RESET_ENTRY_MAX)   /* 1,328 */
 
 /*
- * The dispatch rule (§4.7.2 point 1, REQ-FWHUB-98 (a)): true when the blob's first four bytes are NP_HUB_RESET_MAGIC,
+ * The dispatch rule (§4.7.2 point 1, REQ-FWHUB-102 (a)): true when the blob's first four bytes are NP_HUB_RESET_MAGIC,
  * read as NP_HUB_PROTO_MAGIC is.  The caller sends such a blob to np_reset_cmd_handle() and every other blob to the
  * descriptor path, whose verifier refuses anything but "NPHP" as BAD_MAGIC.
  */

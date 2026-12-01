@@ -1,5 +1,5 @@
 /*
- * np_reset_cmd_tests — the factory-reset command (REQ-FWHUB-98; REQ-FWHUB-101 (c); NP-FW-HUB-001 §4.7; OI-PRIV-27)
+ * np_reset_cmd_tests — the factory-reset command (REQ-FWHUB-102; REQ-FWHUB-101 (c); NP-FW-HUB-001 §4.7; OI-PRIV-27)
  *
  * Linked for real: np_reset_cmd.c, np_protocol.c (the serial rule and the descriptor verifier's magic check),
  * np_proto_verify.c (the vendored Ed25519 check, REQ-FWHUB-76), np_session_lease.c, np_upload_check.c,
@@ -283,7 +283,7 @@ static const char *const VECTORS[] = {
     "destroy_with_digest", "bad_disposition",
 };
 
-// @verifies REQ-FWHUB-98#b,e,f,g,i,j REQ-FWHUB-101#c
+// @verifies REQ-FWHUB-102#b,e,f,g,i,j REQ-FWHUB-101#c
 static void test_golden_vectors(void)
 {
     for (size_t i = 0U; i < sizeof VECTORS / sizeof VECTORS[0]; i++) {
@@ -302,7 +302,7 @@ static void test_golden_vectors(void)
     }
 }
 
-// @verifies REQ-FWHUB-98#a
+// @verifies REQ-FWHUB-102#a
 static void test_dispatch_by_magic(void)
 {
     fixture();
@@ -332,7 +332,7 @@ static size_t frame(const uint8_t *b, size_t n, uint8_t *out)
 static uint8_t g_framed[NP_RESET_BLOB_MAX + 8U];
 static uint8_t g_rx[NP_HUB_PROTO_BLOB_MAX];
 
-// @verifies REQ-FWHUB-98#c
+// @verifies REQ-FWHUB-102#c
 static void test_transport(void)
 {
     fixture();
@@ -378,7 +378,7 @@ static void test_transport(void)
           src == NP_TRANSPORT_SRC_BLE_ENCRYPTED, "transport: a reset frame's source does not leak into the next");
 }
 
-// @verifies REQ-FWHUB-98#d
+// @verifies REQ-FWHUB-102#d
 static void test_signer(void)
 {
     fixture();
@@ -397,7 +397,7 @@ static void test_signer(void)
     check(-(int)NP_HUB_ERR_UNKNOWN_SIGNER == 47, "signer: UNKNOWN_SIGNER is reason 47");
 }
 
-// @verifies REQ-FWHUB-98#f
+// @verifies REQ-FWHUB-102#f
 static void test_serial(void)
 {
     fixture();
@@ -409,7 +409,7 @@ static void test_serial(void)
     check(verify(len) == NP_HUB_ERR_SERIAL_UNKNOWN, "serial: an all-zero serial refuses (REQ-FWHUB-90 (c))");
 }
 
-// @verifies REQ-FWHUB-98#g
+// @verifies REQ-FWHUB-102#g
 static void test_challenge(void)
 {
     fixture();
@@ -444,7 +444,7 @@ static void test_challenge(void)
     }
 }
 
-// @verifies REQ-FWHUB-98#h
+// @verifies REQ-FWHUB-102#h
 static void test_session_lease(void)
 {
     fixture();
@@ -468,7 +468,7 @@ static void test_session_lease(void)
           "lease: so does a refusal at step 10");
 }
 
-// @verifies REQ-FWHUB-98#i
+// @verifies REQ-FWHUB-102#i
 static void test_profile_set(void)
 {
     fixture();
@@ -489,12 +489,12 @@ static void test_profile_set(void)
     load_profiles();
 }
 
-// @verifies REQ-FWHUB-98#j
+// @verifies REQ-FWHUB-102#j
 static void test_exports(void)
 {
     fixture();
     size_t len = blob("valid");
-    np_uhdr_export_receipts_clear();   /* what a disconnect does (REQ-FWHUB-98 (k)) */
+    np_uhdr_export_receipts_clear();   /* what a disconnect does (REQ-FWHUB-102 (k)) */
     check(verify(len) == NP_HUB_ERR_EXPORT_UNCONFIRMED, "exports: an export on an earlier link does not count");
     check(-(int)NP_HUB_ERR_EXPORT_UNCONFIRMED == 49, "exports: EXPORT_UNCONFIRMED is reason 49");
     fixture();
@@ -504,7 +504,7 @@ static void test_exports(void)
     check(verify(nlen) == NP_HUB_OK, "exports: with no profile there is nothing to confirm");
 }
 
-// @verifies REQ-FWHUB-98#l
+// @verifies REQ-FWHUB-102#l
 static void test_order(void)
 {
     fixture();
@@ -545,7 +545,7 @@ static void test_order(void)
           "order: 25 entries at their exact length are refused at step 2, before the transport");
 }
 
-// @verifies REQ-FWHUB-98#m
+// @verifies REQ-FWHUB-102#m
 static void test_handle(void)
 {
     fixture();
@@ -577,7 +577,7 @@ static void test_handle(void)
 
 int main(void)
 {
-    printf("── np_reset_cmd_tests (REQ-FWHUB-98, NP-FW-HUB-001 4.7) ──\n");
+    printf("── np_reset_cmd_tests (REQ-FWHUB-102, NP-FW-HUB-001 4.7) ──\n");
     load_golden();
     load_profiles();
     check(g_profile_count == 3U, "golden: three profiles");

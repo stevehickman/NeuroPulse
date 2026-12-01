@@ -203,7 +203,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > is refused unless every exported profile's digest matches an export the hub sent on the same link, so the hub itself
 > holds §B.2's rule that a failed export erases nothing. Built with §C.8 or after it.
 >
-> **Rev {NP-FW-EMMC-002 to} (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-98`, `REQ-FWHUB-101`; `OI-PRIV-27`
+> **Rev {NP-FW-EMMC-002 to} (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`, `REQ-FWHUB-101`; `OI-PRIV-27`
 > (NP-PRIV-ANALYSIS-004)), and no reset is accepted yet.** The hub's control task routes the reset blob to its own verifier, which runs
 > `NP-FW-HUB-001` §4.7.4 in order (structure, encrypted BLE only, the warranty owner's admin-pairing key, the signature, the serial, the one-time
 > challenge, the session lease, the profile set from §C.8.8's list, every exported profile's receipt) and on acceptance publishes the verdict and

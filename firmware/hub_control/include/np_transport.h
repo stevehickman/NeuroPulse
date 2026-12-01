@@ -37,7 +37,7 @@
 #define NP_TRANSPORT_LEN_PREFIX 4U
 
 /*
- * Which transport delivered a blob (NP-FW-HUB-001 4.7.4 step 3, REQ-FWHUB-98 (c)).  The mailbox records it with the
+ * Which transport delivered a blob (NP-FW-HUB-001 4.7.4 step 3, REQ-FWHUB-102 (c)).  The mailbox records it with the
  * blob, so a verifier that must know how a blob arrived does not have to trust anything the blob says.
  *
  *   NONE           no blob, or a source nobody stated
@@ -68,7 +68,7 @@ void np_transport_init(void);
  * transport the bytes came from (np_transport_src_t): the BLE handler passes
  * NP_TRANSPORT_SRC_BLE_ENCRYPTED only on an encrypted link, and a CDC caller
  * passes NP_TRANSPORT_SRC_CDC.  A frame whose bytes come from two sources is
- * recorded as NP_TRANSPORT_SRC_MIXED (REQ-FWHUB-98 (c)).  When a whole blob
+ * recorded as NP_TRANSPORT_SRC_MIXED (REQ-FWHUB-102 (c)).  When a whole blob
  * has arrived it is latched into the mailbox and the consumer is signalled.
  *
  *   NP_HUB_OK               bytes accepted (blob may or may not be complete)
@@ -116,7 +116,7 @@ void np_transport_reset(void);
  *
  * The transport that delivered the blob (np_transport_src_t, recorded by
  * np_transport_feed) is copied to *source_out in the same critical section
- * (REQ-FWHUB-98 (c)); NONE on every return but NP_HUB_OK.  `source_out` may be
+ * (REQ-FWHUB-102 (c)); NONE on every return but NP_HUB_OK.  `source_out` may be
  * NULL.
  *
  * np_transport_release ends the lease: the blob is zeroed (REQ-FWHUB-84 (a))

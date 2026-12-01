@@ -150,7 +150,7 @@ np_uhdr_status_t np_uhdr_export_list(np_uhdr_profile_listing_t out[NP_UHDR_PROFI
 }
 
 /* ── Receipts ───────────────────────────────────────────────────────────────
- * The table is np_uhdr_export_receipts.c (REQ-FWHUB-98 (k)): the link layer clears it at disconnect, and that file
+ * The table is np_uhdr_export_receipts.c (REQ-FWHUB-102 (k)): the link layer clears it at disconnect, and that file
  * depends on nothing else here, so the GATT server can be linked with it alone. */
 
 /* ── Export ───────────────────────────────────────────────────────────────── */

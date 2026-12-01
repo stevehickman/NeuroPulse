@@ -141,9 +141,9 @@ typedef enum {
      * transport mailbox, or no challenge was outstanding then (none was read on this link, a disconnect or reboot discarded it, an
      * earlier blob used it up, or the TRNG failed).  A re-sent copy, a stale protocol, or one signed before the last upload.  The app
      * reads a fresh challenge and signs the protocol again; resending the same bytes never helps.  Reason 45 in the upload-check frame.
-     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7; np_reset_cmd.c, REQ-FWHUB-98 (g)). */
+     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7; np_reset_cmd.c, REQ-FWHUB-102 (g)). */
     NP_HUB_ERR_CHALLENGE            = -45,
-    /* The factory-reset blob's own refusals (NP-FW-HUB-001 4.7.4; REQ-FWHUB-98; OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the
+    /* The factory-reset blob's own refusals (NP-FW-HUB-001 4.7.4; REQ-FWHUB-102; OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the
      * principal's rulings of 2026-11-23, -24 and -26).  Each reaches the app as its reason in the upload-check frame, and
      * none erases anything.
      * TRANSPORT_REFUSED (step 3): the blob did not arrive over an encrypted BLE link; USB-C CDC has no encryption

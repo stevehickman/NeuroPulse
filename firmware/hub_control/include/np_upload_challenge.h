@@ -8,7 +8,7 @@
  * (the UPLOAD_CHALLENGE GATT characteristic, encrypted link only), puts it in the signed descriptor header, and the hub
  * accepts the descriptor only if it carries the challenge that was outstanding when the hub took the blob.
  *
- * The properties, which the factory-reset blob (NP-FW-HUB-001 §4.7.4 steps 0 and 7; np_reset_cmd.c, REQ-FWHUB-98 (g)) relies on unchanged:
+ * The properties, which the factory-reset blob (NP-FW-HUB-001 §4.7.4 steps 0 and 7; np_reset_cmd.c, REQ-FWHUB-102 (g)) relies on unchanged:
  *
  *   - ONE outstanding.  A read issues a fresh challenge and replaces any earlier one.
  *   - USED ONCE.  Taking ANY blob from the transport mailbox consumes the current challenge, whatever the blob's kind and

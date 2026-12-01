@@ -25,7 +25,7 @@
 #include "np_transport.h"
 #include "np_upload_check.h"
 #include "np_upload_challenge.h"
-#include "np_uhdr_export.h"       /* REQ-FWHUB-98 (k): the export receipts end with the link */
+#include "np_uhdr_export.h"       /* REQ-FWHUB-102 (k): the export receipts end with the link */
 #include "np_sw02_platform_hal.h"
 #include "np_warranty_token.h"
 
@@ -109,7 +109,7 @@ static np_hub_status_t read_device_tier(uint8_t *buf, size_t cap, size_t *len_ou
  * the last blob still waiting to be taken (REQ-FWHUB-80). */
 static np_hub_status_t write_protocol_upload(const uint8_t *data, size_t len)
 {
-    /* REQ-FWHUB-98 (c): the bytes are recorded as delivered over an encrypted BLE link only when they are.  The row is
+    /* REQ-FWHUB-102 (c): the bytes are recorded as delivered over an encrypted BLE link only when they are.  The row is
      * NP_GATT_PROP_ENC, so np_gatt_on_write reaches here only on such a link; the flag is read again so that a call by
      * any other route is not recorded as encrypted. */
     const np_transport_src_t src = (s_link_encrypted && s_links == 1U) ? NP_TRANSPORT_SRC_BLE_ENCRYPTED
@@ -385,7 +385,7 @@ void np_gatt_on_disconnect(void)
     np_transport_reset();
     /* REQ-FWHUB-97 (e): a challenge belongs to the link it was read on; the next link reads its own. */
     np_upload_challenge_clear();
-    /* REQ-FWHUB-98 (k), NP-FW-HUB-001 4.7.4 "What the hub keeps": an export counts for a reset only on the link that
+    /* REQ-FWHUB-102 (k), NP-FW-HUB-001 4.7.4 "What the hub keeps": an export counts for a reset only on the link that
      * carried it, so the receipts end with the link. */
     np_uhdr_export_receipts_clear();
 }

@@ -378,7 +378,7 @@ static void test_lease_take_consumes_challenge(void)
     np_upload_challenge_wipe(&taken);
 }
 
-/* @verifies REQ-FWHUB-98#c */
+/* @verifies REQ-FWHUB-102#c */
 static void test_lease_take_reports_source(void)
 {
     np_transport_init();

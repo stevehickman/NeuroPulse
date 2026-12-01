@@ -78,7 +78,7 @@
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
-#include "np_reset_cmd.h"       /* REQ-FWHUB-98: the factory-reset command (OI-PRIV-27) */
+#include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -387,7 +387,7 @@ static void task_protocol_rx(void *arg)
         /* REQ-FWHUB-97 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
          * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
         np_upload_challenge_t taken;
-        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-98 (c): who delivered the blob */
+        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-102 (c): who delivered the blob */
         memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
         np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len, &taken, &src);
         if (rc != NP_HUB_OK) {
@@ -402,7 +402,7 @@ static void task_protocol_rx(void *arg)
          * under the hash or the verifier (NP-FW-HUB-001 §2.3). */
         np_upload_check_received(blob, blob_len);
         if (np_reset_cmd_is_reset(blob, blob_len)) {
-            /* REQ-FWHUB-98 (a), NP-FW-HUB-001 4.7: the factory-reset blob ("NPHR") has a verifier of its own and never
+            /* REQ-FWHUB-102 (a), NP-FW-HUB-001 4.7: the factory-reset blob ("NPHR") has a verifier of its own and never
              * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
              * if it returns, the lease it holds keeps every session out until the reboot. */
             (void)np_reset_cmd_handle(blob, blob_len, &taken, src);

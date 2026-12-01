@@ -202,25 +202,25 @@ enum class HelmetRefusalCause(val rule: String) {
 
     /**
      * A factory reset was refused because it did not arrive over a secure Bluetooth connection (`NP_HUB_ERR_TRANSPORT_REFUSED`,
-     * reason 46; `REQ-FWHUB-98` (c)). Nothing was erased.
+     * reason 46; `REQ-FWHUB-102` (c)). Nothing was erased.
      */
     TRANSPORT_REFUSED("transport_refused"),
 
     /**
      * A factory reset was refused because it was not signed by the key of the app paired as the helmet's owner
-     * (`NP_HUB_ERR_UNKNOWN_SIGNER`, reason 47; `REQ-FWHUB-98` (d)). Nothing was erased.
+     * (`NP_HUB_ERR_UNKNOWN_SIGNER`, reason 47; `REQ-FWHUB-102` (d)). Nothing was erased.
      */
     UNKNOWN_SIGNER("unknown_signer"),
 
     /**
      * A factory reset was refused because its list of profiles is not the helmet's (`NP_HUB_ERR_PROFILE_SET`, reason 48;
-     * `REQ-FWHUB-98` (i)). Nothing was erased.
+     * `REQ-FWHUB-102` (i)). Nothing was erased.
      */
     PROFILE_SET("profile_set"),
 
     /**
      * A factory reset was refused because an export it names was not completed on this link (`NP_HUB_ERR_EXPORT_UNCONFIRMED`,
-     * reason 49; `REQ-FWHUB-98` (j)). Nothing was erased.
+     * reason 49; `REQ-FWHUB-102` (j)). Nothing was erased.
      */
     EXPORT_UNCONFIRMED("export_unconfirmed"),
     OTHER("other"),

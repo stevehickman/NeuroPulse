@@ -223,7 +223,7 @@ fn a_refusal_before_sending_or_for_hardware_clone_or_tier_marks_nothing() {
     }
 }
 
-// @verifies SWR-UP-02 REQ-FWHUB-98#n
+// @verifies SWR-UP-02 REQ-FWHUB-102#n
 #[test]
 fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
     let cause = |reason: u64| {
@@ -248,7 +248,7 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         (44, "serial_unknown"),
         // 45 is NP_HUB_ERR_CHALLENGE: the protocol does not carry the one-time challenge issued for this upload (REQ-FWHUB-97 (d)).
         (45, "challenge"),
-        // 46 to 49 are the factory-reset blob's refusals (REQ-FWHUB-98 (c), (d), (i), (j)), each with a cause of its own.
+        // 46 to 49 are the factory-reset blob's refusals (REQ-FWHUB-102 (c), (d), (i), (j)), each with a cause of its own.
         (46, "transport_refused"), (47, "unknown_signer"), (48, "profile_set"), (49, "export_unconfirmed"),
         (255, "other"), (99, "other"),
     ] {

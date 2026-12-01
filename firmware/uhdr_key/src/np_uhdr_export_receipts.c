@@ -6,7 +6,7 @@
  * The receipt table of np_uhdr_export.h, in a file of its own: {profile id, SHA-256} of each export completed on this
  * link, at most NP_UHDR_EXPORT_RECEIPTS_MAX, RAM only.  The exporter records into it (np_uhdr_export_finish), the
  * factory-reset verifier reads it (np_reset_cmd.c, step 10), and the link layer clears it at disconnect
- * (np_gatt_on_disconnect, REQ-FWHUB-98 (k)).  Moved out of np_uhdr_export.c unchanged in behaviour so the GATT server,
+ * (np_gatt_on_disconnect, REQ-FWHUB-102 (k)).  Moved out of np_uhdr_export.c unchanged in behaviour so the GATT server,
  * which clears it, does not have to link the exporter, the key store and the sealing it depends on.
  */
 

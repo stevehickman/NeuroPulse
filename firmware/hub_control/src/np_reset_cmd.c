@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-98, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
+ * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-102, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.7; NP-FW-EMMC-002 §B.3 R-1, R-2
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  *

@@ -319,7 +319,7 @@ const REASON_SERIAL_UNKNOWN: u64 = 44;
 /// upload. Not `signature` or `damaged`: the bytes are intact and signed, and the fix is to send it again from the app, which reads
 /// a fresh challenge and signs the protocol afresh.
 const REASON_CHALLENGE: u64 = 45;
-/// The factory-reset blob's refusals (REQ-FWHUB-98, `NP-FW-HUB-001` §4.7.4; `OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). They reach the owner's
+/// The factory-reset blob's refusals (REQ-FWHUB-102, `NP-FW-HUB-001` §4.7.4; `OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). They reach the owner's
 /// app on the same upload-check frame as a descriptor's verdict. Each erased nothing, and each has a cause of its own because the
 /// owner does something different next: connect over Bluetooth (46); reset from the app paired as the owner (47); read the list of
 /// profiles again (48); export the selected profiles again on this link (49).

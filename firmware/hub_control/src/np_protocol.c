@@ -124,7 +124,7 @@ static np_hub_status_t measure_cmd_body(const uint8_t *body, size_t body_len,
 /* ── Public API ───────────────────────────────────────────────────────────────── */
 
 /* The device-serial replay guard's rule, one definition for both blob kinds (REQ-FWHUB-90; the factory-reset blob's
- * step 6, NP-FW-HUB-001 4.7.4, REQ-FWHUB-98 (f)). */
+ * step 6, NP-FW-HUB-001 4.7.4, REQ-FWHUB-102 (f)). */
 np_hub_status_t np_protocol_check_serial(const uint8_t carried[NP_GATT_DEVICE_SERIAL_LEN])
 {
     if (carried == NULL) {
