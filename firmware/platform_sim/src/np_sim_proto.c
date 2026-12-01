@@ -191,6 +191,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
         transport_init_once();
         np_upload_challenge_t taken;   /* REQ-FWHUB-97 (c): the take consumes the challenge, as task_protocol_rx's does */
         np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-98 (c): who delivered it */
+        memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
         np_hub_status_t rc = np_transport_take(0U, &blob, &len, &taken, &src);
         if (rc != NP_HUB_OK) {
             np_upload_challenge_wipe(&taken);

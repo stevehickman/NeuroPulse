@@ -388,6 +388,7 @@ static void task_protocol_rx(void *arg)
          * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
         np_upload_challenge_t taken;
         np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-98 (c): who delivered the blob */
+        memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
         np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len, &taken, &src);
         if (rc != NP_HUB_OK) {
             np_upload_challenge_wipe(&taken);

@@ -26,7 +26,7 @@
 #include "../include/np_transport.h"
 
 /* np_transport.c consumes the one-time upload challenge at the take (REQ-FWHUB-97), so np_upload_challenge.c is linked and
- * needs the hub's TRNG seam.  Nothing here reads a challenge; the GATT server tests cover it. */
+ * needs the hub's TRNG seam.  The lease tests below check that the take consumes it; the GATT server tests cover the read. */
 #include "np_warranty_token.h"
 np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
 {
@@ -348,6 +348,60 @@ static void test_wipe_after_release(void)
     check(blob_all_zero(), "wipe-lease: the buffer is zero once the lease is released");
 }
 
+/* The take is where task_protocol_rx consumes the one-time upload challenge and learns who sent the blob: both in the
+ * take's critical section, whatever then becomes of the blob, and a take that finds no blob consumes nothing. */
+/* @verifies REQ-FWHUB-97#c */
+static void test_lease_take_consumes_challenge(void)
+{
+    np_transport_init();
+    np_upload_challenge_init();
+    uint8_t issued[NP_UPLOAD_CHALLENGE_LEN];
+    check(np_upload_challenge_issue(issued) == NP_HUB_OK && np_upload_challenge_test_outstanding(),
+          "lease-chal: a challenge is outstanding");
+
+    const uint8_t        *blob  = NULL;
+    size_t                len   = 0U;
+    np_upload_challenge_t taken;
+    memset(&taken, 0, sizeof taken);
+    check(np_transport_take(0U, &blob, &len, &taken, NULL) == NP_HUB_ERR_TIMEOUT && !taken.held &&
+          np_upload_challenge_test_outstanding(), "lease-chal: a take with no blob consumes nothing");
+
+    uint8_t framed[4 + 50];
+    size_t  n = frame(framed, 50U);
+    (void)np_transport_feed(NP_TRANSPORT_SRC_CDC, framed, n);
+    check(np_transport_take(10U, &blob, &len, &taken, NULL) == NP_HUB_OK && len == 50U,
+          "lease-chal: the blob is lent");
+    check(taken.held && memcmp(taken.value, issued, sizeof issued) == 0,
+          "lease-chal: the take hands over the challenge that was outstanding");
+    check(!np_upload_challenge_test_outstanding(), "lease-chal: and none is left outstanding");
+    np_transport_release();
+    np_upload_challenge_wipe(&taken);
+}
+
+/* @verifies REQ-FWHUB-98#c */
+static void test_lease_take_reports_source(void)
+{
+    np_transport_init();
+    uint8_t framed[4 + 40];
+    size_t  n = frame(framed, 40U);
+    const uint8_t     *blob = NULL;
+    size_t             len  = 0U;
+    np_transport_src_t src  = NP_TRANSPORT_SRC_MIXED;
+
+    check(np_transport_take(0U, &blob, &len, NULL, &src) == NP_HUB_ERR_TIMEOUT && src == NP_TRANSPORT_SRC_NONE,
+          "lease-src: no blob reports no source");
+    (void)np_transport_feed(NP_TRANSPORT_SRC_BLE_ENCRYPTED, framed, n);
+    check(np_transport_take(10U, &blob, &len, NULL, &src) == NP_HUB_OK && src == NP_TRANSPORT_SRC_BLE_ENCRYPTED,
+          "lease-src: the take reports the encrypted-BLE source");
+    np_transport_release();
+
+    (void)np_transport_feed(NP_TRANSPORT_SRC_BLE_ENCRYPTED, framed, 10U);
+    (void)np_transport_feed(NP_TRANSPORT_SRC_CDC, framed + 10, n - 10U);
+    check(np_transport_take(10U, &blob, &len, NULL, &src) == NP_HUB_OK && src == NP_TRANSPORT_SRC_MIXED,
+          "lease-src: a frame from two transports is reported MIXED");
+    np_transport_release();
+}
+
 int main(void)
 {
     printf("── np_transport_tests (OI-HUB-MAIN-01) ──\n");
@@ -368,6 +422,8 @@ int main(void)
     test_lease_holds_the_slot();
     test_lease_timeout_and_args();
     test_wipe_after_release();
+    test_lease_take_consumes_challenge();
+    test_lease_take_reports_source();
 
     if (g_failures == 0) {
         printf("ALL TESTS PASSED\n");
