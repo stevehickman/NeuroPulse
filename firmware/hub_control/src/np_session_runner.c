@@ -847,7 +847,8 @@ void np_runner_progress(uint8_t out[NP_PROGRESS_LEN])
     taskEXIT_CRITICAL();
 }
 
-np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
+np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
+                               const np_upload_challenge_t *challenge)
 {
     if (proto_buf == NULL || proto_len == 0U) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -878,7 +879,7 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
     s_ctx.state = NP_SESSION_LOADING;
 
     s_ctx.state = NP_SESSION_VERIFYING;
-    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len,
+    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len, challenge,
                                                        &s_ctx.desc);
     if (rc != NP_HUB_OK) {
         /* REQ-FWHUB-84 (b): a refused blob may have been parsed part-way. */

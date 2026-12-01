@@ -645,6 +645,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_transport_tests
         tests/np_transport_tests.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-97: the take consumes the upload challenge
     )
     target_include_directories(np_transport_tests PRIVATE include)
     target_compile_options(np_transport_tests PRIVATE
@@ -657,6 +658,7 @@ if(NP_BUILD_TESTS)
         tests/np_cvns_fault_summary_tests.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-97: np_transport.c consumes the upload challenge at the take
     )
     target_include_directories(np_cvns_fault_summary_tests PRIVATE
         include
@@ -691,6 +693,7 @@ if(NP_BUILD_TESTS)
         src/np_ppx_policy.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
     )
     target_include_directories(np_gatt_server_tests PRIVATE
         include
@@ -726,6 +729,7 @@ if(NP_BUILD_TESTS)
         src/np_warranty_token.c
         src/np_cvns_fault_summary.c
         src/np_transport.c
+        src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
     )
     target_include_directories(np_consumables_tests PRIVATE
         include
@@ -771,6 +775,17 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_module_usage_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-98: the general-SHDR content gate (NP-FW-NVRAM-001 D-39, D-42;
+    # REQ-SHDR-12 (d)) — which fields an SHDR record may carry for the owner's
+    # agreed content level and the characterisation window.
+    add_executable(np_shdr_content_tests
+        tests/np_shdr_content_tests.c
+        src/np_shdr_content.c
+    )
+    target_include_directories(np_shdr_content_tests PRIVATE include)
+    target_compile_options(np_shdr_content_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)
@@ -810,6 +825,7 @@ set(HUB_SOURCES
     src/np_session_log.c
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
+    src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager
@@ -824,6 +840,7 @@ set(HUB_SOURCES
     src/np_warranty_token.c       # OI-WA-03: NP-FW-EMMC-002 §A warranty token
     src/np_consumables.c          # OI-ACC-08: CONSUMABLE_STATUS session counts
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
+    src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)

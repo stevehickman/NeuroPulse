@@ -11,6 +11,7 @@
 #define NP_PROTOCOL_H
 
 #include "np_hub_types.h"
+#include "np_upload_challenge.h"
 
 /* ── API ─────────────────────────────────────────────────────────────────────── */
 
@@ -24,6 +25,13 @@
  * Also validates:
  *   - magic word and version
  *   - device serial matches the stored serial in Config partition
+ *   - the header's upload_challenge equals `challenge`, the one-time upload
+ *     challenge the control task consumed when it took this blob from the
+ *     transport mailbox (REQ-FWHUB-97 (d)).  NULL, or held == false (none was
+ *     outstanding), refuses every descriptor with NP_HUB_ERR_CHALLENGE.  Checked
+ *     after the signature and the serial, so a forged or foreign blob is refused
+ *     for that first.  This is an UPLOAD check: a repeat run of the stored
+ *     protocol (not built) must never reach it (OI-PRIV-31 brief §1a).
  *   - cmd_count ≤ NP_HUB_PROTO_CMD_MAX
  *   - each command's params_len ≤ NP_HUB_PROTO_PARAMS_MAX
  *   - each command's target_kind is a known np_proto_target_kind_t, and its
@@ -41,9 +49,10 @@
  * Returns NP_HUB_OK on success.  desc_out is only valid on NP_HUB_OK.
  * Any failure leaves desc_out in an undefined state — caller must not use it.
  */
-np_hub_status_t np_protocol_verify_and_parse(const uint8_t   *buf,
-                                              size_t           len,
-                                              np_session_desc_t *desc_out);
+np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
+                                              size_t                       len,
+                                              const np_upload_challenge_t *challenge,
+                                              np_session_desc_t           *desc_out);
 
 /* ── Socket-target accessors ──────────────────────────────────────────────────
  * These read the parsed socket bitmap of a NP_PROTO_TARGET_SOCKET_MASK command.

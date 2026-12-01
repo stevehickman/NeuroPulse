@@ -246,6 +246,8 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         (41, "cervical_block_too_short"), (42, "cervical_block_too_long"),
         // 44 is NP_HUB_ERR_SERIAL_UNKNOWN: the helmet cannot read its own serial, or it is all zero (REQ-FWHUB-90 (b), (c)).
         (44, "serial_unknown"),
+        // 45 is NP_HUB_ERR_CHALLENGE: the protocol does not carry the one-time challenge issued for this upload (REQ-FWHUB-97 (d)).
+        (45, "challenge"),
         (255, "other"), (99, "other"),
     ] {
         assert_eq!(cause(reason).as_deref(), Some(want), "reason {reason}");

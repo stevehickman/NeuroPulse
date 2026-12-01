@@ -7,7 +7,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Parsing the `zones:` field. The bug these guard (iOS `NPPBMTargetScriptingTests`): a parser that mapped every selector it did not
+ * Parsing the `zones:` field. The bug these guard (`NPPBMTargetScriptingTests` of the retired SwiftUI app): a parser that mapped every selector it did not
  * recognise onto "every module", so `zones: ["Frontal Right (excl. midline)"]` silently became a whole-vault session with no error.
  * A target the parser does not understand must stop the file, not become a second way to express a target (wrong-site stimulation).
  */

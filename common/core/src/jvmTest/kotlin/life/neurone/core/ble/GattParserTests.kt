@@ -164,7 +164,7 @@ class GattParserTests {
     // @verifies REQ-SW03-01
     @Test
     fun parseOtaStatusDecodesEveryPhaseByte() {
-        // Same bytes as iOS GATTParserTests.testParseOTAStatus: 0x02 is TRANSFERRING, and a
+        // Same bytes as GATTParserTests.testParseOTAStatus of the retired SwiftUI app: 0x02 is TRANSFERRING, and a
         // 0x05 packet carrying error 0x0102 is APPLYING.
         val expected = mapOf(
             0x00 to OtaPhase.IDLE, 0x01 to OtaPhase.PREPARING, 0x02 to OtaPhase.TRANSFERRING,
@@ -440,6 +440,7 @@ class GattParserTests {
         assertEquals(HelmetRefusalCause.SIGNATURE, cause(6))
         assertEquals(HelmetRefusalCause.WRONG_DEVICE, cause(7))
         assertEquals(HelmetRefusalCause.SERIAL_UNKNOWN, cause(44))   // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know its serial
+        assertEquals(HelmetRefusalCause.CHALLENGE, cause(45))        // NP_HUB_ERR_CHALLENGE: not signed for this upload (REQ-FWHUB-97)
         assertEquals(HelmetRefusalCause.FORMAT_VERSION, cause(5))
         assertEquals(HelmetRefusalCause.DAMAGED, cause(4))
         for (reason in listOf(2, 9)) assertEquals(HelmetRefusalCause.MALFORMED, cause(reason))

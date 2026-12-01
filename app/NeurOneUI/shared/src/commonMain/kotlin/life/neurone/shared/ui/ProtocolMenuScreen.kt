@@ -55,7 +55,7 @@ import life.neurone.shared.resources.*
 // ISC-90/ISC-45) and validation badges. Selecting an available protocol invokes [onSelect]
 // (the caller uploads it via GATT once a session is wired). EEG-adaptive protocols are
 // visibly disabled with the localized "brainwave data consent" message when consent is
-// declined — every selection path funnels through library.availability(), exactly as iOS
+// declined — every selection path funnels through library.availability(), exactly as the retired SwiftUI app did
 // routes them through NPProtocolLibrary.availability(for:).
 
 private sealed interface ProtocolEditor {
@@ -404,7 +404,7 @@ private fun Badge(text: String, color: Color) {
 }
 
 
-/** UI-side mapping of ProtocolAvailability → display reason (parity with iOS unavailableReason). */
+/** UI-side mapping of ProtocolAvailability → display reason (parity with unavailableReason in the retired SwiftUI app). */
 @Composable
 private fun unavailableReason(availability: ProtocolAvailability, eegUnavailableMessage: String): String? {
     return when (availability) {

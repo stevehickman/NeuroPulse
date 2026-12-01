@@ -37,9 +37,12 @@ set(FR_SOURCES
 if(CMAKE_CROSSCOMPILING)
     add_library(np_factory_reset STATIC ${FR_SOURCES})
 
+    # ../bootloader/include: np_config.h (the partition map) and
+    # np_emmc_erase_range.h (the erase-group check R-5 applies), as
+    # hub_control and anon already include it (OI-PRIV-27 (g)).
     target_include_directories(np_factory_reset
         PUBLIC  include
-        PRIVATE ${NP_PLATFORM_INCLUDE_DIRS}
+        PRIVATE ${NP_PLATFORM_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include
     )
 
     set(CPU_FLAGS
@@ -74,7 +77,7 @@ if(NP_BUILD_TESTS)
         tests/np_factory_reset_tests.c
         src/np_factory_reset.c
     )
-    target_include_directories(np_factory_reset_tests PRIVATE include)
+    target_include_directories(np_factory_reset_tests PRIVATE include ../bootloader/include)
     target_compile_options(np_factory_reset_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
     )

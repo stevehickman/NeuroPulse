@@ -56,6 +56,7 @@ set(NP_SIM_PBM_FIRMWARE
     # the app's upload path: the transport that reassembles the framed bytes and the upload check that hashes them (OI-SIMFW-38)
     ../hub_control/src/np_transport.c   # built WITHOUT -DNPTEST_HOST (below): the device's own FreeRTOS semaphore branch, over the twin's kernel (np_sim_kernel.c)
     ../hub_control/src/np_upload_check.c
+    ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
@@ -194,6 +195,10 @@ set_source_files_properties(src/np_sim_proto.c PROPERTIES
 
 # np_log_backend.c names the bootloader's partition sizes (np_config.h).
 set_source_files_properties(../hub_control/src/np_log_backend.c ../hub_control/src/np_lfs_log_instance.c PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
+# np_factory_reset.c checks R-5's UHDR range against the erase group with the bootloader's
+# np_emmc_erase_range.h and partition map (OI-PRIV-27 (g)).
+set_source_files_properties(../factory_reset/src/np_factory_reset.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
 # np_log_backend.c's host branch (NPTEST_HOST) is a RAM model of the file layer and its test hooks; the twin's file layer is np_sim_storage.c,
 # over the partitions' files, so this one file is built without the flag (as np_transport.c is).

@@ -94,8 +94,8 @@ import life.neurone.core.models.UHDRElement
 // ${BANNER}
 
 /**
- * All available clinical use cases (CLAUDE.md §6.1). The same table, from the same source, is iOS's \`USE_CASE_LIBRARY\`: a
- * grant records the IDs it was made from and the platforms read each other's grants.
+ * All available clinical use cases (CLAUDE.md §6.1). The same table, from the same source, was the \`USE_CASE_LIBRARY\` of the retired SwiftUI app: a
+ * grant records the IDs it was made from, so every platform reads the same grants.
  */
 val USE_CASE_LIBRARY: List<ClinicalUseCase> = listOf(
 ${rows}
