@@ -30,7 +30,7 @@ Sorted by open item.
 
 | Item | Document | Asks | Status |
 |------|----------|------|--------|
-| `NP-ACC-PRIORITY-001` | `np-acc-priority-001-signoff.md` | Principal + product: sign off the ranking criterion (§3), the one flagged placement (rank 16=) and the mastoid-boss provision (§7). No open-item ID. | DRAFT, ready to send |
+| `NP-ACC-PRIORITY-001` | `np-acc-priority-001-signoff.md` | Principal + product: sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3), the one flagged placement (rank 16=) and the mastoid-boss provision (its §7, already made). No open-item ID. | DRAFT, ready to send |
 | `NP-QMS-DC-001` | `np-qms-dc-001-revision-assignment.md` | Principal: assign revision numbers at merge by a script (A), from a counter (B), or keep hand numbering plus the renumber tool (C)? Needs to know whether a workflow may push to `main`. No open-item ID. | ANSWERED 2026-11-02 (option A built; switch pending) |
 | `OI-ANALYTICS-03` | `oi-analytics-03-pin-mechanism.md` | Principal: PostHog rebuilds each of its images only when that service changes, so no commit has a full image set. Pin by commit plus digests with a checked ancestor revision (A), only commits that rebuilt everything (B), or build from source (C)? | ANSWERED 2026-11-27: A |
 | `OI-CHARGE-06` | `oi-charge-06-dc-charge-ceiling.md` | Regulatory: is the 150 mC/cm² DC ceiling acceptable for T1 wellness tDCS, does it hold for T2 HD-tDCS (it does not fit the 3.5 mm electrode as declared), and should a current-density criterion sit beside it? | DRAFT, ready to send |
