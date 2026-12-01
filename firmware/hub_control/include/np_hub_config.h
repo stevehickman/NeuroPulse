@@ -10,6 +10,10 @@
 /* ── Protocol binary format ───────────────────────────────────────────────────── */
 
 #define NP_HUB_PROTO_MAGIC          0x4E504850UL   /* "NPHP" — NeurOne Hub Protocol */
+/* "NPHR" — the factory-reset blob, the second blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.7.1, REQ-FWHUB-102).  Encoded
+ * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
+ * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
+#define NP_HUB_RESET_MAGIC          0x4E504852UL
 /* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
@@ -356,11 +360,11 @@
     ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
-/* ── Mode F regulatory gate ───────────────────────────────────────────────────── */
+/* ── IRLT regulatory gate ───────────────────────────────────────────────────── */
 
-/* Mode F (NIR retinal walk, 808-830nm daily retinal PBM) must be gated by this
+/* Invisible Retinal Light Therapy (IRLT; NIR retinal walk, 808-830nm daily retinal PBM) must be gated by this
  * compile-time flag. Must remain 0 until the RISK-03 Q-13 regulatory opinion
  * letter is received. See NP-FW-EMMC-002 Rev 1 §F and NP-REG-PBM1064-001 Q-13. */
-#define NP_MODE_F_REGULATORY_CLEARED  0
+#define NP_IRLT_REGULATORY_CLEARED  0
 
 #endif /* NP_HUB_CONFIG_H */

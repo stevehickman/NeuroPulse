@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Port of iOS NPProtocolLibraryTests (ISC-39) plus availability + EEG-consent integration.
+ * Port of NPProtocolLibraryTests from the retired SwiftUI app (ISC-39) plus availability + EEG-consent integration.
  * Verifies every bundled NPPS template parses, is read-only, and that availability honors
  * device tier and the BIPA consent gate.
  */

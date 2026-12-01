@@ -73,7 +73,7 @@ void np_runner_init(EventGroupHandle_t hub_events);
  * at once; module detection does not probe while it is held.
  *
  * `challenge` is the one-time upload challenge the control task consumed when
- * it took this blob from the transport mailbox (np_hal_proto_queue_receive,
+ * it took this blob from the transport mailbox (np_transport_take,
  * REQ-FWHUB-97); np_protocol_verify_and_parse() refuses the blob with
  * NP_HUB_ERR_CHALLENGE unless the header carries it.  NULL, or held == false,
  * refuses every blob.  This is the UPLOAD path: a repeat run of the stored

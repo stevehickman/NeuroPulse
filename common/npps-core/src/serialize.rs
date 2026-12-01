@@ -215,7 +215,7 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             format!("frequency: {}", p.hz("frequencyHz")?),
             format!("mode: {}", p.s("mode")?),
             format!("emdr_cadence: {}", p.hz("emdrCadenceHz")?),
-            format!("enable_mode_f: {}", p.b("enableModeF")?),
+            format!("enable_irlt: {}", p.b("enableIrlt")?),
         ],
         "qeeg_21ch" => vec![
             format!("montage: {}", p.s("montage")?),

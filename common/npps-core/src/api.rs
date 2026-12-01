@@ -110,7 +110,7 @@ fn request_zones(req: &Value) -> Result<Option<HashMap<String, Vec<u32>>>, Strin
 /// `{"def":{timingMode,modalities}, "zones":{name:[socket…]}, "clinicianSockets":[…]|null,
 ///   "deviceSerialHex":"…"|null, "nowUnix":n, "sessionUuidHex":"…32 hex…",
 ///   "wavelengthRules":{name,channels:[{element,nominalNm,minNm,maxNm}]}|null,
-///   "autonomous":true|false (optional, default false: sets the Mode 3 header flag),
+///   "autonomous":true|false (optional, default false: sets the Autonomous header flag),
 ///   "hardwareVersion":n, "zonesByVersion":{name:{"1":[…],…}} (optional, together: the target helmet's hardware version, and
 ///   the zone lists per version, used instead of "zones"; a named zone with no list for that version is refused, SWR-HV-05).
 ///   "hardwareVersion" is also the version the descriptor is stamped with (SWR-HV-08, 1 to 15, 1 when absent),
@@ -354,7 +354,7 @@ pub fn resolve_limits_json(request: &str) -> Result<String, String> {
 
 /// A protocol's identity: the hash of its compiled content (`SWR-HV-01`; the form and what it leaves out are in
 /// `identity`). `request` is `{"def":…, "zones" | "hardwareVersion" + "zonesByVersion", "clinicianSockets":[…]|null}`, the same zone and socket
-/// inputs as `compile_json`; the serial, rules, Mode 3 flag, cautions, time and session id are not inputs. Returns 64
+/// inputs as `compile_json`; the serial, rules, Autonomous flag, cautions, time and session id are not inputs. Returns 64
 /// lowercase hex digits.
 pub fn content_hash_json(request: &str) -> Result<String, String> {
     let req: Value = serde_json::from_str(request).map_err(|e| format!("content hash request is not JSON: {e}"))?;

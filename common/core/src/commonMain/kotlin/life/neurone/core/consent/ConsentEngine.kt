@@ -20,7 +20,7 @@ import life.neurone.core.protocol.ConsentLimits
  *
  * The library carries **keys, not text** (CLAUDE.md §17). `:core` is a pure-JVM module by design
  * (ISC-2..4) and cannot reference `R.string` at all, so English here would be English no platform
- * could translate; the `:app` UI resolves each key at the point of render, and iOS resolves the
+ * could translate; the `:app` UI resolves each key at the point of render, and the retired SwiftUI app resolved the
  * same keys through `String(localized:)`.
  */
 data class ClinicalUseCase(
@@ -38,9 +38,9 @@ data class ClinicalUseCase(
 )
 
 /**
- * Clinical consent engine — CLAUDE.md §6.1. Peer of iOS `Consent/ConsentEngine.swift`.
+ * Clinical consent engine — CLAUDE.md §6.1. Was the peer of `Consent/ConsentEngine.swift` in the retired SwiftUI app.
  *
- * The use-case library is ported as of `OI-CONSENT-04`. It deliberately was not before: iOS
+ * The use-case library is ported as of `OI-CONSENT-04`. It deliberately was not before: the retired SwiftUI app
  * discarded its picker's selection when it built the grant, so porting the library would have
  * ported a control that decides nothing, and the Android form showed the tier's derived element
  * lists instead. Now that the selection decides the grant's elements on both platforms, the
@@ -214,6 +214,12 @@ object ConsentEngine {
      * **The three recorded signals are handled alike** (the principal, 2026-11-18: a person expects EEG, PPG and
      * HRV data to be treated the same way). The argument above was made for EEG waveforms and holds for the PPG
      * optical signal and the HRV time series, so all three are here. A signal element added later joins them.
+     *
+     * **The eye-state log and the closed-loop adaptation events are here too** (`REQ-CONSENT-09` (h); `OI-CONSENT-07`
+     * (a), `NP-PRIV-ANALYSIS-007` M7). Both are per-session series derived from the person's EEG (when the eyes
+     * closed, when the loop changed the stimulus and why), so the argument above holds for them, and
+     * `NP-FW-ANON-001` §3.2 already prohibits them in any study descriptor. Holding them here makes the app refuse
+     * what the anonymisation engine would refuse, so the person is never asked about a study that could not run.
      */
     /** [day] is a real calendar day written "yyyy-MM-dd", the only form that orders as text. */
     fun isIsoDay(day: String): Boolean =
@@ -228,6 +234,7 @@ object ConsentEngine {
 
     val ELEMENTS_NO_EXTRACT_MAY_CARRY: Set<UHDRElement> = setOf(
         UHDRElement.EEG_WAVEFORMS, UHDRElement.PPG_OPTICAL_SIGNAL, UHDRElement.HRV_TIME_SERIES,
+        UHDRElement.EYE_STATE_LOGS, UHDRElement.CLOSED_LOOP_EVENTS,
     )
 
     /**

@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ModalityEditorView — the deep per-modality parameter editor. Each enabled
+// Port of ModalityEditorView from the retired SwiftUI app — the deep per-modality parameter editor. Each enabled
 // modality is an expandable card with an enable toggle and typed controls; T1 modalities have
 // full widget editing here (T2/accessory show a note to edit via the script editor). Add a
 // modality from the picker, tune params, Save writes the updated protocol to the library.
@@ -297,7 +297,7 @@ private fun Visual(p: NPVisualStimParams, on: (NPVisualStimParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_frequency_hz), p.frequencyHz) { on(p.copy(frequencyHz = it)) }
     EnumDropdown(stringResource(Res.string.validate_param_mode), p.mode, NPVisualStimParams.VisualMode.entries, { it.rawValue }) { on(p.copy(mode = it)) }
     NumField(stringResource(Res.string.and_modality_emdr_cadence_hz), p.emdrCadenceHz) { on(p.copy(emdrCadenceHz = it)) }
-    ToggleRow(stringResource(Res.string.and_modality_mode_f_invisible_nir), p.enableModeF) { on(p.copy(enableModeF = it)) }
+    ToggleRow(stringResource(Res.string.and_modality_irlt_invisible_nir), p.enableIrlt) { on(p.copy(enableIrlt = it)) }
 }
 
 // ── Add-modality picker ─────────────────────────────────────────────────────

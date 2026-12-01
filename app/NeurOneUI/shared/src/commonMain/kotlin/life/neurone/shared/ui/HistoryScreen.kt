@@ -33,16 +33,16 @@ import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS SessionHistoryView + AdaptiveAdjustmentsCard. Day-granularity list of completed
+// Port of SessionHistoryView + AdaptiveAdjustmentsCard from the retired SwiftUI app. Day-granularity list of completed
 // sessions (exact timestamps are UHDR-class and never stored); tapping opens a detail with the
 // session metrics and the Adaptive Adjustments card. Adaptation events are not persisted (they
-// live in UHDR), so the history-opened card shows its empty state — parity with iOS.
+// live in UHDR), so the history-opened card shows its empty state — as in the retired SwiftUI app.
 
 @Composable
 fun HistoryScreen(
     store: SessionHistoryStore,
     modifier: Modifier = Modifier,
-    /** Mode 4: the recording download, or null where the host keeps none. */
+    /** Download: the recording download, or null where the host keeps none. */
     edfDownload: life.neurone.shared.session.EdfDownloadModel? = null,
     fileTransfer: life.neurone.shared.migration.FileTransfer? = null,
 ) {
@@ -116,7 +116,7 @@ private fun SessionDetail(
 }
 
 /**
- * Port of iOS AdaptiveAdjustmentsCard. Shows up to 5 closed-loop adjustments inline (plain
+ * Port of AdaptiveAdjustmentsCard from the retired SwiftUI app. Shows up to 5 closed-loop adjustments inline (plain
  * language, no raw biometrics), with "View all N" to expand; empty state when none were
  * recorded. GDPR Art. 13(2)(f) transparency surface.
  */

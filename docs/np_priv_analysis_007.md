@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-PRIV-ANALYSIS-007
-**Revision:** 3
-**Date:** 2026-11-22
+**Revision:** 4
+**Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering (read-only code review)
@@ -118,6 +118,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Issue:** `ELEMENTS_NO_EXTRACT_MAY_CARRY` holds EEG waveforms, the PPG optical signal and the HRV time series, on the reasoning that a recorded signal is one the person alone has. The same holds for `CLOSED_LOOP_EVENTS` (trigger sequences with session offsets), `EYE_STATE_LOGS`, per-zone `PBM_DOSE_LOGS` (the montage implies the indication) and `SESSION_TIMESTAMPS` sequences. A study may ask for any of them today. The risk depends on whether the extractor, not yet built (`OI-CONSENT-07`), sends series or aggregates.
 **Reference:** `CLAUDE.md` §5.3; Re-identification via Join (Netflix Prize).
 **Remediation:** A ruling by the principal with a privacy adviser on these elements, or a required extractor output shape per element before any of them is admitted.
+**Status, 2026-12-01: fixed in part (`OI-CONSENT-07` (a); `REQ-CONSENT-09` (h)).** `CLOSED_LOOP_EVENTS` and `EYE_STATE_LOGS` now join the refusal set, because `NP-FW-ANON-001` §3.2 already prohibited both and the app now refuses what the anonymisation engine would. Per-zone `PBM_DOSE_LOGS` and `SESSION_TIMESTAMPS` sequences remain for the ruling.
 
 #### M8 — The consent quarantine keeps an erased contact address for good · GAP (`REQ-CONSENT-23` (c)) · checked
 
@@ -273,3 +274,4 @@ About fifteen further Low items are in §3.3.
 | 1 | 2026-11-21 | NeurOne Software Engineering | New document. Second read-only privacy review of `common/` at `201b992`, compared with every privacy item already raised, including the firmware, CI and companion-app reviews of the same day: 2 High, 13 Medium, 22 Low; raises `OI-PRIV-62` to `OI-PRIV-66` and adds the rest to existing items. |
 | 2 | 2026-11-22 | NeurOne Software Engineering | **M5 marked fixed; M6 and M8 fixed in part, with what remains; L10, L11 and L15 marked fixed (`OI-PRIV-64`).** |
 | 3 | 2026-11-22 | NeurOne Software Engineering | **§3.2 M1 and M4 marked fixed with what remains; §3.3 L17 marked checked and not fixed (the clear destroys the key that seals the records first, and `SWR-MG-09`), both under `OI-PRIV-63`.** |
+| 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |

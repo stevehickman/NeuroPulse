@@ -75,6 +75,12 @@ jobs:
         protocols/predefined/**
         npps/fixtures/**
         locales/**
+        # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
+        docs/external-facing/**
+        docs/np_npps_ref_001.md
+        docs/np_ifu_001.md
+        docs/np_priv_notice_001.md
+        scripts/stage-user-docs.ts
         scripts/sync-locales.ts
         .github/workflows/android-ci.yml
         .github/toolchain.json
@@ -216,6 +222,49 @@ jobs:
               || { echo "::error::$apk has no lib/$abi/libneurone_npps_jni.so"; exit 1; }
             echo "ok: $abi"
           done
+          # Every user document ships in the APK (scripts/stage-user-docs.ts).
+          for f in assets/user-docs/MANIFEST.txt assets/user-docs/docs/external-facing/install-guide.md assets/user-docs/docs/np_npps_ref_001.md; do
+            unzip -l "$apk" | grep -q "$f" || { echo "::error::$apk has no $f"; exit 1; }
+            echo "ok: $f"
+          done
+
+      # The installable build for a device run (app/NeurOneUI/BUILDING.md, docs/external-facing/oi-ui-kmp-06-device-run-android.md).
+      # Debug-signed by the SDK's debug key only: no signing identity is used or stored here. A release bundle is not built:
+      # :app:bundleRelease refuses the placeholder fleet pins (checkReleaseFleetPins, REQ-SHDR-04) and must keep refusing.
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: neurone-android-debug-apk
+          path: app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # The browser build as a static bundle (OI-UI-KMP-06, docs/external-facing/oi-ui-kmp-06-device-run-web.md). First run pending:
+      # the step is soft-failing so that a problem in the webpack production build cannot fail this required job. The warning step
+      # below says so on the run, and this is made strict once a green run is seen.
+      - name: Build the browser distribution
+        id: web_dist
+        continue-on-error: true
+        run: |
+          gradle :web:wasmJsBrowserDistribution --stacktrace
+          d=../NeurOneUI/web/build/dist/wasmJs/productionExecutable
+          ls "$d"
+          test -f "$d/index.html"
+          test -f "$d/neurone-web.js"
+          ls "$d" | grep -q '\.wasm$'
+          test -f "$d/user-docs/MANIFEST.txt"
+          test -f "$d/user-docs/docs/external-facing/install-guide.md"
+
+      - name: The browser distribution did not build
+        if: ${{ steps.web_dist.outcome == 'failure' }}
+        run: echo "::warning::gradle :web:wasmJsBrowserDistribution failed or its output is incomplete; no neurone-web-wasm-dist artifact (OI-UI-KMP-06)"
+
+      - name: Upload the browser distribution
+        if: ${{ steps.web_dist.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: neurone-web-wasm-dist
+          path: app/NeurOneUI/web/build/dist/wasmJs/productionExecutable/
+          if-no-files-found: error
 
       - name: Upload test reports
         if: ${{ always() }}

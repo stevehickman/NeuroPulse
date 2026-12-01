@@ -22,7 +22,7 @@
  * NP-MOD-ID-001 §7.3 bounds its own characterisation window at "24 months from
  * first fleet upload".  That is not implementable here.  The headset has no
  * battery, no coin cell and no VBAT rail (CLAUDE.md §4.5 — it is USB-C powered,
- * and Mode 3 runs off a power bank), so the i.MX RT1062 SNVS RTC has no backup
+ * and Autonomous runs off a power bank), so the i.MX RT1062 SNVS RTC has no backup
  * domain: wall time is LOST on every disconnect and is re-supplied by the phone
  * as a parameter (see np_edf_write_header()'s time_t argument, §E.3).  A
  * calendar expiry on this device is therefore both losable and settable

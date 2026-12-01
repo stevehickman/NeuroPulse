@@ -105,7 +105,7 @@ interface PlatformServices {
     val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? get() = null
 
     /**
-     * Where the EDF+ recordings fetched from the hub are kept (Mode 4), or null where the host has no such folder (the browser). The
+     * Where the EDF+ recordings fetched from the hub are kept (Download), or null where the host has no such folder (the browser). The
      * folder is inside what the clear overwrites, and the host protects each file that lands in it.
      */
     val uhdrFolder: life.neurone.shared.session.UhdrFolder? get() = null
@@ -196,6 +196,15 @@ interface PlatformServices {
      * that is not asked to (the browser has [eraseLocalData]; a phone's data goes with the app).
      */
     val endRunAfterErase: (() -> Unit)? get() = null
+
+    /**
+     * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then
+     * sends no analytics ID to the erasure relay (`REQ-SW03-19` (d)) and revokes no cloud grant (`SWR-MG-30` (d)), so the analytics
+     * and cloud-account screens tell the person to turn analytics off, and sign out, before removing it (`REQ-SW03-19` (h),
+     * `SWR-MG-30` (g); the principal, 2026-12-01, `OI-PRIV-78` Q3). False on a computer, whose removal leaves the data folder and so
+     * the ID and its queue for a reinstall, and which offers its own erase (`SWR-MG-17`), and on the browser, which sends no analytics.
+     */
+    val removalRunsNoCode: Boolean get() = false
 
     /**
      * The host's switch for keeping the window out of screenshots, screen recording and the app switcher's thumbnail while a screen

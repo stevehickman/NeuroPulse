@@ -16,7 +16,7 @@ import life.neurone.core.protocol.ProfileTagState
 // Cervical VNS faults that happened while the app was not connected, and the hub's re-enable
 // state — the hub's CVNS_FAULT_STATUS characteristic (NP-SW-FAULTMSG-001 P3/P4).
 //
-// In Mode 3 the only fault signal is the red status LED (CLAUDE.md §4.7). When the phone next
+// In Autonomous the only fault signal is the red status LED (CLAUDE.md §4.7). When the phone next
 // connects, this is what tells the wearer which fault it was and what to do — before the app
 // offers another cervical session. It gates only what the app offers: the safety MCU owns the
 // enable line and keeps a cardiac cutoff latched across power cycles on its own (P1, CLAUDE.md

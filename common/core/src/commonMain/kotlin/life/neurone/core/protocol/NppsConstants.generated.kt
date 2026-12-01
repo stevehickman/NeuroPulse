@@ -586,8 +586,8 @@ object HubDescriptorWire {
     const val FLAG_T2_TIER: Int = 1
 }
 
-// Sizes of the BLE writes the apps make: the Mode 2 protocol upload and the OTA image. Both apps chunk to these. (The
-// START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
+// Sizes of the BLE writes the apps make: the Programming protocol upload and the OTA image. Both apps chunk to these.
+// (The START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
 object BleTransfer {
     // The BLE 5 ATT MTU write ceiling, in bytes.
     const val MAX_WRITE_SIZE: Int = 512
@@ -614,8 +614,8 @@ object CvnsPad {
     const val CVNS_ELECTRODE_COUNT: Int = 2
 }
 
-// Storage keys and tags both apps use, written once so iOS (UserDefaults) and Android (the key-value store) cannot drift
-// apart.
+// Storage keys and tags both apps use, written once so the platforms' stores cannot drift apart (the retired SwiftUI app
+// read them from UserDefaults).
 object PersistedKeys {
     // Characterisation enrolment flag. Distinct from WARRANTY_CONSENT_KEY by design: a shared key would
     // make the two consents one consent.

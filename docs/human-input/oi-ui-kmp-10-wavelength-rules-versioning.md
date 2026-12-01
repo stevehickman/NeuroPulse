@@ -123,7 +123,7 @@ descriptor**. The rules were applied when it was compiled, so the descriptor sta
 under, and that statement travels with it.
 
 - **Each upload compiles under the rules in force at that moment.** There is no stored compilation to migrate.
-- **A descriptor already on the helmet** (Mode 3) keeps running under the set it was compiled with, and each session
+- **A descriptor already on the helmet** (Autonomous) keeps running under the set it was compiled with, and each session
   records that set. This is true: the channels in the descriptor were chosen by that set.
 - **The app compares.** When the rules in force differ from the set a stored descriptor states, the app says so. When
   the difference changes this protocol (one of its wavelengths now maps to another channel, or is refused), the app

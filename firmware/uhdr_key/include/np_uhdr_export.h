@@ -32,7 +32,7 @@
  * the bucket.  Hiding them needs a key that the helmet holds with no one
  * present and that only the person's helmet can later use, which no built
  * construction provides; it is the same family of construction as the open
- * Mode 3 question (§C.8.3) and belongs to OI-EMMC2-02.  Likewise the set of
+ * Autonomous question (§C.8.3) and belongs to OI-EMMC2-02.  Likewise the set of
  * files is not authenticated under the person's key: a holder can drop a whole
  * file undetected (each file still authenticates itself, §C.8.7).
  *
@@ -188,6 +188,12 @@ void np_uhdr_export_receipts_clear(void);
 
 /* How many receipts are held. */
 uint8_t np_uhdr_export_receipt_count(void);
+
+/* INTERNAL: np_uhdr_export_finish() records a complete export's receipt here, replacing an earlier receipt for the
+ * same profile.  NP_UHDR_ERR_STATE when the table is full (nothing recorded: fail closed); NP_UHDR_ERR_INVALID for
+ * NULL.  The table and these five functions are np_uhdr_export_receipts.c, which depends on nothing else in this
+ * module, so the link layer that clears it (np_gatt_on_disconnect) links that file alone. */
+np_uhdr_status_t np_uhdr_export_receipt_record(const np_uhdr_export_receipt_t *r);
 
 /* ── Import ──────────────────────────────────────────────────────────────── */
 

@@ -119,7 +119,7 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
         put("frequencyHz", params.frequencyHz)
         put("mode", params.mode.rawValue)
         put("emdrCadenceHz", params.emdrCadenceHz)
-        put("enableModeF", params.enableModeF)
+        put("enableIrlt", params.enableIrlt)
     }
     is NPModalityParams.Qeeg21ch -> "qeeg_21ch" to buildJsonObject {
         put("montage", params.montage.rawValue)

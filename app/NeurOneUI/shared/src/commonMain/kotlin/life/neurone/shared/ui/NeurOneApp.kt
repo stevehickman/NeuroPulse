@@ -176,7 +176,7 @@ private fun Root(services: AppServices) {
 
 @Composable
 private fun MainScaffold(services: AppServices) {
-    // Parity with iOS MainTabView: until hardware setup has finished once, the Session tab cannot be
+    // Parity with MainTabView of the retired SwiftUI app: until hardware setup has finished once, the Session tab cannot be
     // reached and the app opens on Settings, where the setup wizard is shown.
     val flow = remember { SetupFlow(services.keyValueStore) }
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }

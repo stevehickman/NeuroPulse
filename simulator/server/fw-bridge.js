@@ -309,7 +309,7 @@ function visCommandLines(msg) {
   switch (msg.cmd) {
     case 'vis':
       return [`vis ${u8(msg.mode, 'mode')} ${u8(msg.freq_hz, 'freq_hz')} ${u8(msg.duty_pct, 'duty_pct')} ${u8(msg.wl, 'wl')} ` +
-              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.mode_f, 'mode_f')} ${u8(msg.shade, 'shade')}`];
+              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.irlt, 'irlt')} ${u8(msg.shade, 'shade')}`];
     case 'vis_init': case 'vis_detect': case 'vis_stop': case 'vis_shutdown': case 'vis_sample': case 'vis_lift':
     case 'vis_lift_silent': case 'vis_lift_during_command': case 'vis_lower': case 'vis_ppx':
       return [msg.cmd];                       // a member of the whitelist, never the client's string

@@ -137,7 +137,7 @@ class ConsentStoreTests {
     // ── Study descriptor ingestion (§6.3 / OI-CONSENT-03) ────────────────
     //
     // The gate the old `addInvitation` did not have. Each refusal below is a decision that
-    // method took silently and took in the affirmative. Peer of iOS ConsentStoreTests.
+    // method took silently and took in the affirmative. Peer of the ConsentStoreTests of the retired SwiftUI app.
 
     private fun verifying(hash: String) =
         StudyDescriptorVerifier { StudyDescriptorVerification.Verified(hash) }

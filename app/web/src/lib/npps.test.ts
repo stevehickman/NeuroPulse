@@ -113,7 +113,7 @@ protocol "All T1 Modalities" {
         frequency: 40Hz
         mode: binocular
         emdr_cadence: 1Hz
-        enable_mode_f: false
+        enable_irlt: false
     }
 }
 `.trim();
@@ -550,13 +550,13 @@ describe('round-trip', () => {
   });
 });
 
-describe('Mode F field name', () => {
-  const modeFSource = (key: string) => `
+describe('IRLT field name', () => {
+  const irltSource = (key: string) => `
 protocol "Retinal" {
     duration: 3m
     visual_stimulation {
         frequency: 0Hz
-        mode: mode_f
+        mode: irlt
         ${key}: true
     }
 }
@@ -569,27 +569,27 @@ protocol "Retinal" {
   };
 
   // @verifies REQ-NPPS-16
-  it('parses the canonical enable_mode_f key', () => {
-    const v = visualOf(modeFSource('enable_mode_f'));
-    expect((v.modalityParams.params as { enableModeF: boolean }).enableModeF).toBe(true);
+  it('parses the canonical enable_irlt key', () => {
+    const v = visualOf(irltSource('enable_irlt'));
+    expect((v.modalityParams.params as { enableIrlt: boolean }).enableIrlt).toBe(true);
   });
 
   // @verifies REQ-NPPS-16
-  it('does not confuse the mode_f VALUE with a field key', () => {
-    const v = visualOf(modeFSource('enable_mode_f'));
-    expect((v.modalityParams.params as { mode: string }).mode).toBe('mode_f');
+  it('does not confuse the irlt VALUE with a field key', () => {
+    const v = visualOf(irltSource('enable_irlt'));
+    expect((v.modalityParams.params as { mode: string }).mode).toBe('irlt');
   });
 
   // @verifies REQ-NPPS-11
   it('serializes the canonical key', () => {
-    const [entry] = parseNPPS(modeFSource('enable_mode_f'));
+    const [entry] = parseNPPS(irltSource('enable_irlt'));
     const serialized = serializeProtocol(entry);
-    expect(serialized).toContain('enable_mode_f: true');
-    expect(serialized).not.toMatch(/^\s*mode_f:/m);
+    expect(serialized).toContain('enable_irlt: true');
+    expect(serialized).not.toMatch(/^\s*irlt:/m);
   });
 });
 
-// These nine field names once differed between the web and iOS parsers, so a
+// These nine field names once differed between the web parser and that of the retired SwiftUI app, so a
 // file written on one platform silently lost them on the other. One canonical
 // spelling now, matching NP-NPPS-REF-001 §12; the retired spellings are gone
 // rather than kept as aliases, and fall under the ordinary unknown-key rule.
