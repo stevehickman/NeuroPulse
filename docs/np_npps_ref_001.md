@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-NPPS-REF-001  
-**Revision:** 48
-**Date:** 2026-11-29  
+**Revision:** 49
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-17  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -2030,3 +2030,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 46 | 2026-11-26 | NeurOne Software Engineering | **§1.6, §14: new `REQ-NPPS-34`, the predefined library loads whole or not at all.** "The whole tree loads before resolution" now says what a runtime does when a file does not load: it reports the load as failed, naming each file, offers nothing from that attempt, and starts again on the next attempt; it never reads the file as one that defines nothing, and it parses nothing before its parser is loaded. Found in the web app on 2026-11-25: in about one load in three `00-zones.npps` and `00-conditions.npps` were parsed before the WebAssembly core had loaded, the parse threw, the loader read the throw as an empty file, and the library was offered with every zone and condition unbound. The web loader (`app/web/src/lib/predefinedProtocols.ts`) now awaits the core, refuses a response that is not a success, fails the whole load on any file and caches nothing from it, and the protocol menu says the library did not load and offers to try again; `main.tsx` imports the app only after the core is loaded. Tested in `app/web/src/lib/predefinedProtocols.test.ts`. No grammar, range or limit changes. |
 | 47 | 2026-11-29 | NeurOne Software Engineering | **Callout numbers corrected, no content change. Two callouts at the top of the document were both numbered Rev 38, and the Rev 38 row is a third change (TMS `pulse_count`). The `UC-082` defaults callout is Rev 42, matching its row; the `wavelength_rules` `version` callout is Rev 39, matching its row. Each keeps its own date.** |
 | 48 | 2026-11-29 | NeurOne Software Engineering | **§14 REQ-NPPS-18: no shipped protocol drives the goggles photically (binocular or mode_f) at a whole-hertz frequency inside the zone the helmet refuses at upload (3 to 60 Hz, REQ-FWHUB-65 and -66). Hardware validation gives the zone as a warning (OI-NPPS-PHOTIC-01), so four predefined protocols and two composites were offered as runnable and refused whole by the helmet; tested in npps-predefined.test.ts. §3 and §12 `conditions`: the conditions under which the app may suggest a protocol, not a claim of effect (the principal, 2026-11-29).** |
+| 49 | 2026-12-01 | NeurOne Software Engineering | **§14 REQ-NPPS-14 (g): a binocular or mode_f block whose whole-hertz frequency is inside the photic zone (1 to 60 Hz) is an error with source hardware while the hub ships detector evidence NONE, never a warning; emdr and retinal_pbm are not checked; the message names the range and what to do and no unlock; the compiler does not refuse it, the helmet does at upload (REQ-FWHUB-66). §7 and §12 block_high_risk_range: no effect while the hardware refuses the zone, kept for when a helmet may permit it. Tested in photic_zone.rs.** |
