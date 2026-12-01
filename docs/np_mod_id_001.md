@@ -450,6 +450,17 @@ asymmetry is the reason the window is bounded at adoption rather than reviewed
 > (`NP-FW-NVRAM-001` D-39, `OI-NVRAM-28`). *(Replaced the same day: the Rev 4 form of this note said these Map 3 fields
 > flowed past the window's end under either consent; the principal said general consent covers only what predictive
 > maintenance needs, which this programme's data has to show.)*
+>
+> **Rev {NP-MOD-ID-001 to} ({date}), the principal's ruling on `OI-NVRAM-30`: one opt-in and one window for everything
+> (`NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The window above, N devices × M
+> sessions or 24 months, is **replaced**. This programme has no window of its own: the extended content of §7.2 and of
+> Map 3 is collected inside the accelerometer programme's window (`NP-FW-EMMC-002` §H.3.2, §H.3.4): the build gate
+> `NP_ACCEL_CHAR_WINDOW_ENABLED` and programme `NP_ACCEL_CHAR_PROGRAMME_ID` bound the programme, and
+> `NP_ACCEL_CHAR_RECORD_BUDGET` (512 records per helmet, one per session gap) bounds each helmet. Collection of every
+> extended field opens with `np_accel_char_window_open()` and stops with it; the end the app is told of is
+> `np_accel_char_window_ended()`. The firmware stop above stands, and is that window's. §H.3.1 had already shown that
+> the calendar bound in (b) cannot be enforced on a helmet with no clock. Whether 512 records per helmet is enough for
+> the §7.4 model is not derived (`OI-MODID-05`, UC-242).
 
 ### 7.4 The review gate and its decision rule
 
@@ -509,6 +520,19 @@ the same reasoning asks for.
 > maintenance needs on an ongoing basis. The §7.4 review gate sets that, and the owner is asked before it grows
 > (the principal, 2026-11-26). *(Replaced the same day: the Rev 4 form of this note recorded this argument as superseded
 > for those Map 3 fields, on a reading that either consent admitted them; the principal's refinement restored it.)*
+>
+> **Rev {NP-MOD-ID-001 to} ({date}) — the argument above is SUPERSEDED IN PART (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
+> aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else will be
+> too complex for warranty owners (who likely aren't technically oriented)."* Read as one *characterisation* opt-in:
+> one enrolment, one window and one consent screen cover the accelerometer programme (`NP-FW-EMMC-002` §H), §7.2's
+> list, Map 3's per-channel totals and temperature bands, and `throttle_count`. **What is superseded:** that this
+> programme's content needs an opt-in of its own, granular against the accelerometer programme's, and that folding the
+> duty map into that other grant would be bundled consent. The principal judged one choice clearer for warranty owners
+> than two. **What stands:** the opt-in is still separate from warranty registration and from general SHDR consent
+> (`REQ-SHDR-08`), affirmative and revocable, so the bundled-consent concern about registration above still holds; and
+> the one screen must name everything the opt-in covers, duty map included, in plain words (`NP-FW-EMMC-002`
+> `OI-EMMC2-12`, Appendix A.3 note).
 
 The reciprocity is genuine rather than decorative, and it should be described as
 the honest exchange it is: the fleet model cannot personalise for a device whose
@@ -693,14 +717,14 @@ item is unaffected and remains a live judgment.
 
 | OI | Description | Blocking for |
 |---|---|---|
-| **OI-MODID-01** | Opt-in enrolment and withdrawal text. **DRAFTED — Appendix A.** One ungated enrolment screen for all registrants, withdrawal, and programme-close copy. Remaining to close: legal review, and OI-MODID-08 first (consent text cannot contradict the standing privacy notice) | **BLOCKING — before any characterisation-window collection** |
+| **OI-MODID-01** | Opt-in enrolment and withdrawal text. **DRAFTED — Appendix A.** One ungated enrolment screen for all registrants, withdrawal, and programme-close copy. Remaining to close: legal review, and OI-MODID-08 first (consent text cannot contradict the standing privacy notice). **Rev {NP-MOD-ID-001 to} (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43):** one characterisation opt-in covers this programme and `NP-FW-EMMC-002` §H, so the enrolment, withdrawal and close copy is one set, written under `NP-FW-EMMC-002` `OI-EMMC2-12`, naming everything the opt-in covers in plain words; Appendix A is input to it | **BLOCKING — before any characterisation-window collection** |
 | **OI-MODID-08** | **NP-PRIV-NOTICE-001 Rev 3 §2 conflict.** The notice states SHDR *"contains no user biology and cannot identify you — it describes your device's condition only."* True of the standard set; **false for an opted-in single-user device**, where per-socket drive time is a record of which areas of that user's head are treated. Scope the §2 claim to non-participating devices and cross-reference the enrolment disclosure | **BLOCKING — must land BEFORE enrolment copy ships** |
 | **OI-MODID-07** | **ELEVATED — now the sole guarantor of the consent model.** Extend `PII-01` to reject a per-session subject tag (`session_tag`, `anon_session_tag`, and the T2 anonymized-session-tag concept generally). §7.5.1 rests entirely on no wearer identifier ever entering SHDR; this check is what enforces it, and the T2 tag is designed with the *clinic* holding the mapping. Without it the registrant-scoped consent argument fails in every configuration, not just some | **BLOCKING for schema Rev 5** |
 | **OI-MODID-06** | Cohort-vs-fleet skew analysis plan (§7.6) — which comparison variables, and the statement of assumption required before generalising a positive socket result beyond the cohort | Review gate (§7.4) |
 | **OI-MODID-02** | Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures | Schema Rev 5 |
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
-| **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule | Programme start |
+| **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev {NP-MOD-ID-001 to}:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
 | **OI-MODID-09** | *(added 2026-09-28, found while closing NP-FW-NVRAM-001 OI-NVRAM-18)* **`distinct_socket_count` has no specified computation.** §5.2 carries it as a uint8, but the odometer holds net totals only, never history. So `U1` has no socket list to tell a new socket from a revisited one, and it cannot see its socket number at all unless the hub tells it. Specify who computes the count and from what, or retire the field under CLAUDE.md §18 if nothing requires it. Keep D-20 in view: a per-socket list would be a placement history | Module firmware release |
 
 ## 10. Verification
@@ -798,6 +822,13 @@ holding the mapping, and is not currently caught by `PII-01`. Its exclusion is
 now load-bearing for the consent model, not merely tidy.
 
 ### A.3 Enrolment — one screen, all registrants
+
+> **Rev {NP-MOD-ID-001 to} ({date}) — this is no longer a screen of its own (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43).** One characterisation opt-in covers everything, so there is one enrolment screen, the one
+> `NP-FW-EMMC-002` §H's enrolment copy needs (`OI-EMMC2-12`). It must name, in plain words, everything the opt-in
+> covers: the drop and impact histogram, how long each emitter channel was driven and in how many sessions, time in
+> temperature bands, how often the heat limiter engaged, and §7.2's per-socket fields. The draft below stays as input
+> to that one screen, and its "Maintenance study" setting becomes that opt-in's. No copy is written here.
 
 > **Help us learn what actually wears your modules out**
 >
