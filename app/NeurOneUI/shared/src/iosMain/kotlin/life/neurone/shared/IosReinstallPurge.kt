@@ -25,7 +25,7 @@ import platform.Security.kSecAttrService
 import platform.Security.kSecClass
 import platform.Security.kSecClassGenericPassword
 
-/** The marker [checkReinstall] keeps in `NSUserDefaults`, which goes with the app. Not a key of the core's lists: no clear removes it. */
+/** The marker [checkReinstall] keeps in `NSUserDefaults`, which goes with the app. Sorted as `perInstall` (SWR-MG-01); only its presence counts, so a store that seals it or a clear that forgets it does no harm (the next launch checks again, and deletes only beside an empty container). */
 internal const val INSTALL_MARKER = "np.install.checked"
 
 /**
