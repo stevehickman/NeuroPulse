@@ -25,6 +25,7 @@
 #include "../include/np_upload_check.h"
 #include "../include/np_transport.h"
 #include "../include/np_char_window.h"
+#include "np_uhdr_export.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -1294,7 +1295,7 @@ static void test_upload_reassembles_at_every_write_size(void)
                 all_ok = false;
             }
             size_t got = 0U;
-            np_hub_status_t rc = np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL);
+            np_hub_status_t rc = np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL);
             if (rc != NP_HUB_OK || got != SIZES[si] || memcmp(g_got, g_blob, SIZES[si]) != 0) {
                 all_equal = false;
             }
@@ -1319,7 +1320,7 @@ static void test_upload_write_lengths(void)
     check(total == NP_GATT_STREAM_WRITE_MAX && np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, total) == NP_ATT_OK,
           "upload: a write of exactly 512 bytes is accepted");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 508U, "upload: and it was the whole blob");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 508U, "upload: and it was the whole blob");
 }
 
 /* @verifies REQ-FWHUB-80#b */
@@ -1337,16 +1338,16 @@ static void test_upload_refusals_say_which(void)
     size_t total = make_stream(300U);
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: a good blob right after a malformed prefix is taken: reassembly restarted");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 300U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 300U &&
           memcmp(g_got, g_blob, 300U) == 0, "upload: and it is the good blob, not a mix");
 
     /* A second blob while the first has not been taken: BUSY, the bytes dropped; after the first is taken the stream is accepted. */
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: the first blob completes into the mailbox");
     check(np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, 10U) == NP_ATT_APP_BUSY,
           "upload: a write while the last blob waits to be taken says BUSY, not refused");
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 300U, "upload: the waiting blob is taken");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 300U, "upload: the waiting blob is taken");
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: and the stream is accepted again from its start");
-    (void)np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL);
+    (void)np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL);
 }
 
 /* @verifies REQ-FWHUB-80#c */
@@ -1364,14 +1365,14 @@ static void test_disconnect_drops_a_partial_blob_and_keeps_a_complete_one(void)
     const size_t total2 = make_stream(200U);
     check(write_stream(0U, total2, 512U) == NP_ATT_OK, "disconnect: the next link's blob is accepted from its start");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 200U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 200U &&
           memcmp(g_got, g_blob, 200U) == 0, "disconnect: the consumer gets the next blob, whole, and nothing of the half");
 
     /* A blob that completed and was not yet taken survives the link going down. */
     check(write_stream(0U, total2, 512U) == NP_ATT_OK, "disconnect: a blob completes");
     np_gatt_on_disconnect();
     link_one_encrypted();   /* a disconnect clears the link state; the next link is encrypted again */
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 200U,
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 200U,
           "disconnect: a completed blob that was not yet taken is kept");
 }
 
@@ -1541,10 +1542,10 @@ static void test_encrypted_reads_work_and_the_protocol_upload_takes_a_stream(voi
     np_gatt_set_link_encrypted(false);
     check(write_stream(0U, total, 512U) == NP_ATT_INSUFFICIENT_ENCRYPTION, "link: an unencrypted upload is refused");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_ERR_TIMEOUT, "link: and nothing reached the transport");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_ERR_TIMEOUT, "link: and nothing reached the transport");
     np_gatt_set_link_encrypted(true);
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "link: the same upload on an encrypted link is accepted");
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL) == NP_HUB_OK && got == 100U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 100U &&
           memcmp(g_got, g_blob, 100U) == 0, "link: and it arrives whole");
 }
 
@@ -1711,7 +1712,7 @@ static void test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves
     upload_blob(200U);
     np_upload_challenge_t taken;
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_OK && taken.held &&
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && taken.held &&
           memcmp(taken.value, b, 16U) == 0 && memcmp(taken.value, a, 16U) != 0,
           "challenge: a read replaces the earlier challenge; the take finds only the latest");
 
@@ -1729,7 +1730,7 @@ static void test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves
           "challenge: a draw whose bytes are all the same (a stuck source, all zero here) is refused the same way");
     g_trng_stuck = false;
     upload_blob(100U);
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_OK && !taken.held,
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && !taken.held,
           "challenge: after a failed draw a blob is taken with no challenge, so the verifier refuses it");
 
     check(np_gatt_on_write(NP_GATT_UPLOAD_CHALLENGE_ID, a, 16U) == NP_ATT_WRITE_NOT_PERMITTED,
@@ -1754,28 +1755,28 @@ static void test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards
     /* Used once: the first blob takes it, the second (a resend of the same bytes) finds none. */
     (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
     upload_blob(300U);
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_OK && taken.held &&
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && taken.held &&
           memcmp(taken.value, c, 16U) == 0 && !np_upload_challenge_test_outstanding(),
           "take: the blob takes the outstanding challenge and none is left");
     upload_blob(300U);
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_OK && !taken.held,
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && !taken.held,
           "take: a second blob with no read between finds none: a refused or resent upload cannot reuse it");
 
     /* Whatever the blob: one dropped as too long for the consumer's buffer uses it up as well. */
     (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
     upload_blob(300U);
     uint8_t small[16];
-    check(np_hal_proto_queue_receive(small, sizeof small, &got, 0U, &taken) == NP_HUB_ERR_PARAMS_TOO_LONG && taken.held &&
+    check(np_hal_proto_queue_receive(small, sizeof small, &got, 0U, &taken, NULL) == NP_HUB_ERR_PARAMS_TOO_LONG && taken.held &&
           !np_upload_challenge_test_outstanding(),
           "take: a blob dropped at the take still consumes the challenge");
     /* A caller that does not want the value consumes it all the same. */
     (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
     upload_blob(50U);
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, NULL) == NP_HUB_OK && !np_upload_challenge_test_outstanding(),
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, NULL, NULL) == NP_HUB_OK && !np_upload_challenge_test_outstanding(),
           "take: a take that passes no place for the challenge consumes it too");
     /* No blob, nothing taken: a wake with an empty mailbox leaves the challenge for the upload that is coming. */
     (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_ERR_TIMEOUT &&
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_ERR_TIMEOUT &&
           np_upload_challenge_test_outstanding(),
           "take: an empty mailbox consumes nothing");
 
@@ -1784,12 +1785,44 @@ static void test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards
     np_gatt_on_disconnect();
     link_one_encrypted();
     check(!np_upload_challenge_test_outstanding(), "disconnect: the outstanding challenge is discarded");
-    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken) == NP_HUB_OK && got == 120U && !taken.held,
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && got == 120U && !taken.held,
           "disconnect: the blob kept across the disconnect is taken with no challenge, so it is refused");
     /* At boot there is none. */
     (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
     np_upload_challenge_init();
     check(!np_upload_challenge_test_outstanding(), "boot: none is outstanding after bring-up");
+}
+
+/* @verifies REQ-FWHUB-102#c */
+static void test_an_upload_written_over_the_encrypted_link_is_recorded_as_such(void)
+{
+    size_t got = 0U;
+    np_transport_src_t src = NP_TRANSPORT_SRC_NONE;
+    reset_world();
+    np_transport_init();
+    upload_blob(200U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, NULL, &src) == NP_HUB_OK && got == 200U &&
+          src == NP_TRANSPORT_SRC_BLE_ENCRYPTED,
+          "source: a blob written to PROTOCOL_UPLOAD on the one encrypted link is taken as BLE_ENCRYPTED");
+    np_gatt_set_link_encrypted(false);
+    make_blob(64U);
+    check(np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, make_stream(64U)) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "source: on a link that is not encrypted nothing reaches the transport");
+    link_one_encrypted();
+}
+
+/* @verifies REQ-FWHUB-102#k */
+static void test_a_disconnect_ends_the_export_receipts(void)
+{
+    reset_world();
+    np_uhdr_export_receipt_t r;
+    memset(&r, 0x3C, sizeof r);
+    check(np_uhdr_export_receipt_record(&r) == NP_UHDR_OK && np_uhdr_export_receipt_matches(r.profile_id, r.sha256),
+          "receipts: an export completed on this link counts");
+    np_gatt_on_disconnect();
+    link_one_encrypted();
+    check(np_uhdr_export_receipt_count() == 0U && !np_uhdr_export_receipt_matches(r.profile_id, r.sha256),
+          "receipts: the link went down, and with it every receipt (an export on an earlier link never counts)");
 }
 
 int main(void)
@@ -1838,6 +1871,8 @@ int main(void)
     test_a_pause_or_resume_needs_an_encrypted_link_whatever_holds_the_session();
     test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves_none();
     test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it();
+    test_an_upload_written_over_the_encrypted_link_is_recorded_as_such();
+    test_a_disconnect_ends_the_export_receipts();
 
     if (g_failures != 0) {
         printf("\n%d FAILURE(S)\n", g_failures);

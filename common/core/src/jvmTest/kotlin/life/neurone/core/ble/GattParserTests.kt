@@ -429,7 +429,7 @@ class GattParserTests {
         assertEquals(false, UploadVerdict.of(null).helmetNotReady)
     }
 
-    // @verifies SWR-UP-02
+    // @verifies SWR-UP-02 REQ-FWHUB-102#n
     @Test
     fun everyReasonTheHelmetCanRefuseAProtocolForHasACauseAScreenCanSay() {
         fun cause(reason: Int) = UploadVerdict.of(GattParser.parseUploadCheck(uploadFrame(2, reason, ByteArray(32)))).refusalCause
@@ -441,6 +441,10 @@ class GattParserTests {
         assertEquals(HelmetRefusalCause.WRONG_DEVICE, cause(7))
         assertEquals(HelmetRefusalCause.SERIAL_UNKNOWN, cause(44))   // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know its serial
         assertEquals(HelmetRefusalCause.CHALLENGE, cause(45))        // NP_HUB_ERR_CHALLENGE: not signed for this upload (REQ-FWHUB-97)
+        assertEquals(HelmetRefusalCause.TRANSPORT_REFUSED, cause(46))   // the factory reset's refusals (REQ-FWHUB-102)
+        assertEquals(HelmetRefusalCause.UNKNOWN_SIGNER, cause(47))
+        assertEquals(HelmetRefusalCause.PROFILE_SET, cause(48))
+        assertEquals(HelmetRefusalCause.EXPORT_UNCONFIRMED, cause(49))
         assertEquals(HelmetRefusalCause.FORMAT_VERSION, cause(5))
         assertEquals(HelmetRefusalCause.DAMAGED, cause(4))
         for (reason in listOf(2, 9)) assertEquals(HelmetRefusalCause.MALFORMED, cause(reason))

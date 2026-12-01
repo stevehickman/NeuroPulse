@@ -35,6 +35,7 @@ set(UHDR_KEY_SOURCES
     src/np_uhdr_profile.c   # NP-FW-EMMC-002 §C.8: per-person key store
     src/np_uhdr_seal.c      # NP-FW-EMMC-002 §C.8.7: per-file sealing
     src/np_uhdr_export.c    # NP-FW-EMMC-002 §C.8.8: export, import, list
+    src/np_uhdr_export_receipts.c  # the export receipts (NP-FW-HUB-001 §4.7.4 step 10), cleared by the link layer
 )
 
 # ── Cross-compiled static library (target firmware) ─────────────────────────────
@@ -138,6 +139,7 @@ if(NP_BUILD_TESTS)
         src/np_uhdr_profile.c
         src/np_uhdr_seal.c
         src/np_uhdr_export.c
+        src/np_uhdr_export_receipts.c
     )
     target_include_directories(np_uhdr_export_tests PRIVATE
         include
