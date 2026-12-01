@@ -8,11 +8,11 @@
  * (the UPLOAD_CHALLENGE GATT characteristic, encrypted link only), puts it in the signed descriptor header, and the hub
  * accepts the descriptor only if it carries the challenge that was outstanding when the hub took the blob.
  *
- * The properties, which the factory-reset blob (NP-FW-HUB-001 §4.7.4 steps 0 and 7, not built) relies on unchanged:
+ * The properties, which the factory-reset blob (NP-FW-HUB-001 §4.7.4 steps 0 and 7; np_reset_cmd.c, REQ-FWHUB-102 (g)) relies on unchanged:
  *
  *   - ONE outstanding.  A read issues a fresh challenge and replaces any earlier one.
  *   - USED ONCE.  Taking ANY blob from the transport mailbox consumes the current challenge, whatever the blob's kind and
- *     whatever its verification then decides (np_upload_challenge_take_locked, called by np_hal_proto_queue_receive under
+ *     whatever its verification then decides (np_upload_challenge_take_locked, called by np_transport_take under
  *     the mailbox's critical section).  So a refused upload cannot be retried with the same challenge, and one challenge
  *     never serves two blobs.
  *   - RAM ONLY.  Nothing is written to storage: no flash wear, and no record of when the person uploaded (CLAUDE.md §5).
@@ -64,7 +64,7 @@ np_hub_status_t np_upload_challenge_issue(uint8_t out[NP_UPLOAD_CHALLENGE_LEN]);
 /*
  * Consume the outstanding challenge into `out` (held = false when there was none) and leave none outstanding.  `out`
  * may be NULL: the challenge is consumed all the same.  The CALLER HOLDS the transport's critical section: it is called
- * only by np_hal_proto_queue_receive() as it takes a blob, so the take and the consumption are one step.
+ * only by np_transport_take() as it takes a blob, so the take and the consumption are one step.
  */
 void np_upload_challenge_take_locked(np_upload_challenge_t *out);
 

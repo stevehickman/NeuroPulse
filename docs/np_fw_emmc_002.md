@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 29
-**Date:** 2026-11-30
+**Revision:** 30
+**Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -202,6 +202,15 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > challenge of `OI-PRIV-31` (NP-PRIV-ANALYSIS-004), carries one signed entry per profile marked exported or destroy, and
 > is refused unless every exported profile's digest matches an export the hub sent on the same link, so the hub itself
 > holds §B.2's rule that a failed export erases nothing. Built with §C.8 or after it.
+>
+> **Rev 30 (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`, `REQ-FWHUB-101`; `OI-PRIV-27`
+> (NP-PRIV-ANALYSIS-004)), and no reset is accepted yet.** The hub's control task routes the reset blob to its own verifier, which runs
+> `NP-FW-HUB-001` §4.7.4 in order (structure, encrypted BLE only, the warranty owner's admin-pairing key, the signature, the serial, the one-time
+> challenge, the session lease, the profile set from §C.8.8's list, every exported profile's receipt) and on acceptance publishes the verdict and
+> calls `np_factory_reset_execute()`, which runs R-3 to R-12 as before. R-4 is now real by exclusion: the verifier claims the session lease and
+> never releases it after acceptance. **What still stops every reset on a device:** the `OI-SIMFW-71` secure channel that would fill the admin
+> pairing entry is not built, so the verifier refuses every blob at its signer check; the export's wire command and the owner's screens are not
+> built either. `np_factory_reset.c` is unchanged: its R-1 and R-2 comments describe the hub layer that now exists.
 >
 > **Rev 21 (2026-11-26): the sources read, `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) parts (c) to (e).**
 > **NIST SP 800-88 Rev 1 is withdrawn, and the citation is now Rev 2. Rev 2 names no eMMC technique.** The CSRC
@@ -1677,6 +1686,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
 | 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
 | 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
+| 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
 
 Open items created by this document:
 

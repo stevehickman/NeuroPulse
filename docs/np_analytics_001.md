@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 19
-**Date:** 2026-11-30  
+**Revision:** 20
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -124,7 +124,7 @@ docker compose logs -f web
 
 Three of these settings are scripted (Rev 3, privacy review Finding 4): `infra/posthog/apply_project_settings.py --check` reads the project's `anonymize_ips`, `session_recording_opt_in` and `autocapture_opt_out` and exits non-zero if one differs, and `--apply` sets them and reads them back (`POSTHOG_PERSONAL_API_KEY` from the environment). **The script has not been run against a real PostHog instance** (`OI-ANALYTICS-02`); run `--check` against yours before relying on it. Heatmaps, web analytics, event and person retention, and the Property Filter transformation are not covered and stay manual. They are not configurable via environment variables. Complete them immediately after project creation.
 
-**The network address (Rev 5; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** The principal decided on 2026-11-19 that analytics events are to reach this host through an Oblivious HTTP relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
+**The network address (Rev 7; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** The principal decided on 2026-11-19 that analytics events are to reach this host through an Oblivious HTTP relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
 
 **Navigate to: Project Settings → Privacy**
 
@@ -271,7 +271,7 @@ The SDK must not be initialized until after the user completes the consent flow.
 
 **Permitted events:**
 
-Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the list is enforced in the shared core (`events` in `common/npps/analytics-properties.json`, `REQ-SW03-07`; Rev 5, `OI-PRIV-05`). That section is the authority; this table repeats it:
+Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the list is enforced in the shared core (`events` in `common/npps/analytics-properties.json`, `REQ-SW03-07`; Rev 6, `OI-PRIV-05`). That section is the authority; this table repeats it:
 
 | Event name | When fired | Permitted properties |
 |------------|-----------|---------------------|
@@ -282,7 +282,7 @@ Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the lis
 | `error_reported` | One of the app failures of §3.4 | `error_code` and any other of §3 |
 | `app_crashed` | On next launch after crash | Any of §3 (no stack trace — crash traces are local-only) |
 
-**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 4): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
+**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
 
 **Prohibited in all events:** any property in the NP-APP-TELEMETRY-001 prohibited list. The iOS SDK's `PostHogSDK.shared.capture()` must never be called with these properties. The server-side Property Filter (§4) is a backstop, not the primary control.
 
@@ -596,7 +596,7 @@ step_name                onboarding step identifier (string enum)
 feature_name             non-health feature name (string enum)
 ```
 
-**This list is out of date and is not the authority** (Rev 5): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
+**This list is out of date and is not the authority** (Rev 6): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
 
 `engagement_tier` is the only property permitted to describe app usage intensity. It is defined as:
 - `"new"` — 1–5 app launches
@@ -716,3 +716,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 17 | 2026-11-29 | NeurOne Software Engineering | **§7.8: the read log's pipeline is built (page recorder, forwarder with its `np_readlog` user, drift-check runner, the relay's live counters, the AWS side as Terraform), not deployed or wired; email to role addresses is the alert channel (the user, 2026-11-29); the alert table says where each alert is built; the forwarder's cycle is `UC-225` (`OI-PRIV-47`).** |
 | 18 | 2026-11-30 | NeurOne Software Engineering | **§2: four networks, and PostHog's ClickHouse users admitted from analytics-internal and loopback only, so the erasure relay connects as np_erase alone and Caddy cannot reach ClickHouse (P5, P15). §7.3: reference copies of PostHog's ClickHouse files and --vendor-only. §7.5, §7.6: Redpanda keeps topics 24 hours (P17, UC-237); the system logs merged over PostHog's config (only four on, each at most 30 days, P16, UC-235); the events table confirmed; the tables beyond it, the mutation limit, PostHog's three-month query archive and the read-log columns recorded as open (OI-ANALYTICS-03). Also (OI-PRIV-46, #1153): §7.6 Known residues: container logs and ClickHouse's server log are bounded by age to the 30 days of NP-APP-TELEMETRY-001 §5. Every service logs to the host's journald, ClickHouse keeps no file log and logs to the console, and the host's journald keeps 29 days with a daily rotate-and-vacuum timer (30 days less the period, UC-236); CI P10 and P13 check it (OI-PRIV-46).** |
 | 19 | 2026-11-30 | NeurOne Software Engineering | **§7.8: the read log is wired into the stack (compose services, Caddy `forward_auth` before every PostHog route, `np_readlog` mounted); the recorder trusts only the Cognito username and sends a signed-out browser to the sign-in; A2 covers all six ClickHouse users PostHog connects as; the drift check's key is `project:read` only; the A4 row says how it is prevented; still not deployed (`OI-PRIV-47`).** |
+| 20 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the network-address note is Rev 7 (was 5); the permitted-events note, the out-of-date §8.1 note and the literal-list note are Rev 6 (were 5); "listed here through Rev 5" (was 4). Each was written as a token by its own pull request and resolved by another fragment's assignment (#1165).** |
