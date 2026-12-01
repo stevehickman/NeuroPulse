@@ -60,3 +60,5 @@ its own runbook, `../human-input/oi-pres-06-android-device-run.md` (API 29, 30 a
 The C0 table (device, Android version, build id) and the findings table of the common file, and for any Bluetooth finding the
 `adb logcat` lines for the failure (`adb logcat | grep -i "neurone\|bluetooth"`) after you have read them for health data (there
 should be none). Attach nothing from a screen that shows consent or session values.
+
+**Where the user documents are (box C1):** On the phone: the APK's `assets/user-docs/` (for example `unzip -l app-debug.apk | grep user-docs`, or from the build machine's `app/android/app/build/outputs/apk/debug/`). Android's file manager does not show app assets.

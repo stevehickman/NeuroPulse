@@ -4,6 +4,17 @@ Runbooks and how-tos for people who hold hardware or install builds. They are **
 `NP-DHF-001`) and **not** requests for a ruling: nothing in development waits on them. A document that asks someone for an
 answer development needs belongs in `docs/human-input/`.
 
+## What is in every installation package
+
+**Every document listed on this page is included in the installation package for each platform** (the Android APK, the Mac and
+Windows installers, the browser bundle and the iPhone app), so a person who has installed the app has these documents without
+a network. `scripts/stage-user-docs.ts` collects them from this directory and from the controlled documents linked below, and each
+platform build ships the result in a folder called `user-docs` (with a `MANIFEST.txt` that lists what went in). **Adding a document
+here, or a link to a controlled document in the table below, adds it to every package.**
+
+**A controlled document that is still a DRAFT is withheld** until its status changes, because a package is shown to a user (today
+that is `NP-IFU-001`, which says nothing in it may be shown to a user before its release gate; the manifest names it as withheld).
+
 ## Install
 
 | Document | For |

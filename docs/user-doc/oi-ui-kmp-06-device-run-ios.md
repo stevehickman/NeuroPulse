@@ -66,3 +66,5 @@ has them, a TestFlight run repeats I2 on the shipping id.
 
 C0 with the Xcode version, iOS version, device model, whether the bundle id was the shipping one, and Console.app lines filtered on
 `NeurOne` for any Keychain or CoreBluetooth error (`errSec…`, `CBError`), read for health data first (there should be none).
+
+**Where the user documents are (box C1):** In the app bundle: `NeurOneUI.app/user-docs/` (on the simulator: `xcrun simctl get_app_container booted life.neurone.app`).

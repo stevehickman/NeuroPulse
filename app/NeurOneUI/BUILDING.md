@@ -166,6 +166,15 @@ simulator arm64 framework only). Adding it to `kotlin-ios-ci.yml` would be an un
 archive could not be installed anyway without re-signing by someone who holds a certificate. The first attempt is a local
 Mac command by the person with the Team ID.
 
+## The user documents ship in every package
+
+Every package carries the user documents (`docs/user-doc/` and the controlled documents its README links, minus any still marked DRAFT):
+`scripts/stage-user-docs.ts` collects them, the root Gradle task `stageUserDocs` runs it, and each target ships the result as a
+`user-docs` folder: Android `assets/user-docs/` (`:app`), desktop `<app resources>/common/user-docs/` (`:desktop:stageUserDocsForPackage`),
+the browser's site root (`:web`), and iOS a folder reference in `iosApp/project.yml` fed by a pre-build script. **A new platform target must
+ship it too**, and CI checks it per platform (`android-ci.yml`, `desktop-package.yml`, `kotlin-ios-ci.yml`). The iOS part could not be run
+where this was written (no macOS), so its first CI run is the first check of it.
+
 ## Related
 
 Installing: `docs/user-doc/install-guide.md`. Device-run runbooks (testers): `docs/user-doc/README.md`.

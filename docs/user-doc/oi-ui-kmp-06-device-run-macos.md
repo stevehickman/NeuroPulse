@@ -53,3 +53,5 @@ built** (retired). macOS 14 or later is the expected floor; record yours.
 ## M4. Record
 
 C0 with the macOS version, Mac model (chip), build id, whether Gatekeeper needed the override and which one, and the findings table.
+
+**Where the user documents are (box C1):** Inside the app: `/Applications/NeurOne.app/Contents/app/resources/user-docs/` (Show Package Contents), or the `resources` folder Compose places.

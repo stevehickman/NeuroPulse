@@ -49,3 +49,5 @@ ARM64 Windows is not built.
 ## W4. Record
 
 C0 with Windows edition and build (`winver`), PC model, Bluetooth adapter, build id, what SmartScreen needed, and the findings table.
+
+**Where the user documents are (box C1):** In the install folder: `…\NeurOne\app\resources\user-docs\`.

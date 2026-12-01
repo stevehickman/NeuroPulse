@@ -41,6 +41,8 @@ kotlin {
     sourceSets {
         wasmJsMain {
             resources.srcDir(nppsWasmDir)
+            // Every user document is served beside the page (user-docs/), staged by the root project's stageUserDocs.
+            resources.srcDir(rootProject.layout.buildDirectory.dir("generated/user-docs"))
         }
         wasmJsMain.dependencies {
             implementation(project(":shared"))
@@ -54,4 +56,4 @@ kotlin {
     }
 }
 
-tasks.matching { it.name == "wasmJsProcessResources" }.configureEach { dependsOn(copyNppsWasm) }
+tasks.matching { it.name == "wasmJsProcessResources" }.configureEach { dependsOn(copyNppsWasm, rootProject.tasks.named("stageUserDocs")) }

@@ -8,6 +8,10 @@ come from the person who gives them to you. They are **not signed by NeurOne**, 
 steps below say what to expect. If a step does not work as written, tell the person who gave you the build what you saw (in
 words; never send health data). Do not install a copy from anywhere else.
 
+**The documents are in the app.** The documents listed in `README.md` (this guide, the NPPS language reference, the privacy notice
+and the others) come inside every installation package, in a folder called `user-docs`: in the Android app's files, in the Mac and
+Windows app's resources, beside the page in the browser and in the iPhone app. A `MANIFEST.txt` beside them says what is there.
+
 **Before you start.**
 - Make a **backup** if you already use NeurOne, and keep its recovery code or passphrase (Settings, backup). Some steps
   below remove the app, and removing it can remove its data.
