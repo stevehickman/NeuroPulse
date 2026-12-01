@@ -318,7 +318,7 @@ fn generate_key(req: &Value) -> R<Value> {
     }
     let key_id = u8::try_from(req["keyId"].as_u64().ok_or("keyId is required")?).map_err(|_| "keyId is 0 to 255".to_string())?;
     let (sk, pk) = Kem::derive_keypair(&seed);
-    Ok(json!({ "keyConfig": hex(&key_config(key_id, &pk.to_bytes())), "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec())) }))
+    Ok(json!({ "keyConfig": hex(&key_config(key_id, &pk.to_bytes())), "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec()))? }))
 }
 
 fn seal(req: &Value) -> R<Value> {
@@ -354,7 +354,7 @@ fn seal(req: &Value) -> R<Value> {
 /// and otherwise a secret of the answer (bytes beside it through the secret entry point, hex through the plain one).
 fn secret_out(req: &Value, secret: &[u8; NK]) -> R<Value> {
     match &req["keep"] {
-        Value::Null | Value::Bool(false) => Ok(crate::secret_io::answer_secret(secret)),
+        Value::Null | Value::Bool(false) => crate::secret_io::answer_secret(secret),
         Value::Bool(true) => {
             let mut copy = Zeroizing::new(Vec::with_capacity(NK));
             copy.extend_from_slice(secret);

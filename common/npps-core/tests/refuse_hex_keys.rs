@@ -106,6 +106,25 @@ fn the_values_that_are_not_secrets_stay_hex() {
 
 // @verifies SWR-MG-32#h
 #[test]
+fn an_answer_that_holds_a_secret_is_not_made_text_on_the_plain_entry_point() {
+    // A kept key is the one secret the plain entry point can be given. An operation that answers a key from it has nowhere to
+    // put the bytes beside the answer, and does not answer them as hex: it is refused by name.
+    let wrapping = beside(json!({ "op": "keyImport", "purpose": "data", "key": { "$secret": 0 } }), &[0x5au8; 32]).unwrap()["key"].clone();
+    let mut framed = 32u32.to_be_bytes().to_vec();
+    framed.extend_from_slice(&[7u8; 32]);
+    let (wrapped, _) = migration_secret_json(&json!({ "op": "wrapKey", "key": wrapping, "nonce": NONCE, "name": "np.w", "data": { "$secret": 0 } }).to_string(), &framed).unwrap();
+    let sealed = serde_json::from_str::<Value>(&wrapped).unwrap()["sealed"].clone();
+    let plain = ask(json!({ "op": "unwrapKey", "key": wrapping, "name": "np.w", "sealed": sealed }));
+    assert!(refused(&plain), "{plain:?}");
+    // Through the byte entry point the same request answers, with the key beside the answer.
+    let (answer, secrets) = migration_secret_json(&json!({ "op": "unwrapKey", "key": wrapping, "name": "np.w", "sealed": sealed }).to_string(), &[]).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&answer).unwrap()["key"], json!({ "$secret": 0 }));
+    assert!(!secrets.is_empty());
+    ask(json!({ "op": "keyReleaseAll" })).unwrap();
+}
+
+// @verifies SWR-MG-32#h
+#[test]
 fn there_is_no_way_back_to_reading_hex() {
     // No Cargo feature, no `cfg(feature)` in the secret boundary and no run-time flag: the refusal is a fact of the code. A
     // build that offered one would be a way for a later change to read hex again without anyone deciding to.

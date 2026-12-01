@@ -246,16 +246,17 @@ pub(crate) fn secret_text(req: &Value, field: &str, purposes: &[&str]) -> R<Zero
     Ok(Zeroizing::new(text))
 }
 
-/// A secret for the answer: beside it as bytes when the call came through [`migration_secret_json`], hex otherwise.
-pub(crate) fn answer_secret(bytes: &[u8]) -> Value {
+/// A secret for the answer: beside it as bytes, when the call came through [`migration_secret_json`]. On the plain entry point
+/// there is no beside, and the secret is not made text instead: the call is refused (`hex_key_refused`, `SWR-MG-32` (h)).
+pub(crate) fn answer_secret(bytes: &[u8]) -> R<Value> {
     CALL.with(|c| match c.borrow_mut().as_mut() {
         Some(call) => {
             let mut copy = Zeroizing::new(Vec::with_capacity(bytes.len()));
             copy.extend_from_slice(bytes);
             call.answered.push(copy);
-            json!({ "$secret": call.answered.len() - 1 })
+            Ok(json!({ "$secret": call.answered.len() - 1 }))
         }
-        None => json!(hex(bytes)),
+        None => Err("hex_key_refused: this answer holds a secret, which comes back beside the answer (migration_secret_json), not as text".to_string()),
     })
 }
 
