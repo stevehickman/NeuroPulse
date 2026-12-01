@@ -114,6 +114,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_session_stop.c
     ../hub_control/src/np_warranty_token.c
     ../hub_control/src/np_pairing_table.c
+    ../hub_control/src/np_pairing_reset.c        # REQ-FWHUB-103: task_protocol_rx polls it; the sim binds no toggle, so it never clears
     # the storage they keep their settings in: the store over LittleFS, in the device's own Config-instance geometry (np_sim_gatt.c)
     ../hub_control/src/np_cfg_store.c
     ../hub_control/src/np_lfs_instance.c
