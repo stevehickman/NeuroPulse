@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-HW-AUDIO-001
-**Revision:** 24
-**Date:** 2026-11-29
+**Revision:** 25
+**Date:** 2026-11-30
 **Status:** DRAFT — **requirements-grade. Every geometric and acoustic value an FAI would inspect is absent, and §8 says which, rather than supplying a placeholder.**
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -1296,3 +1296,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 22 | 2026-11-25 | NeurOne Firmware Engineering | **§5.3 requirements table: new `REQ-AUDIO-28` (an isochronic command reaches the output stage with its carrier and its pulse rate). §9: new `OI-AUDIOHW-17`, fixed in the same change.** |
 | 23 | 2026-11-25 | NeurOne Firmware Engineering | **§5.3 requirements table: new `REQ-AUDIO-29` (the isochronic synthesis renders a carrier gated at the pulse rate from stated figures only). §9: new `OI-AUDIOHW-18` (the pulse shape and the codec are undecided, so the synthesis is not yet wired into the driver) and `OI-AUDIOHW-19` (pulse shapes as standalone records a protocol references).** |
 | 24 | 2026-11-29 | NeurOne Firmware Engineering | **§9 `OI-AUDIOHW-19`: four decisions of 2026-11-29 recorded (only the clinician role is supported; shape definitions can be exported and transferred; each user can use the shapes they hold; an isochronic protocol with no shape is refused), the four consequences (trust, hash, privacy, transfer paths) confirmed, and the decisions still owed. No requirement row written: nothing is built.** |
+| 25 | 2026-11-30 | NeurOne Firmware Engineering | **§9 `OI-AUDIOHW-19`: the trust model for creator keys decided (a trusted-keys contact list, an "unverified creator" label that never blocks use, an unsigned shape refused on import, the creator key in the platform keystore and the migration bundle, signing in `common/npps-core`), and new `OI-AUDIOHW-20` for key rotation and revocation. Also: three readings confirmed (a protocol already naming an inactive shape keeps working and can be signed again; an unused shape can be deleted; an owner's withdrawal acts as an inactivation for that helmet), and two decisions added (an inactive shape can be re-enabled; a draft protocol whose shape is inactivated is flagged erroneous).** |
