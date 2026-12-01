@@ -47,17 +47,17 @@ import kotlinx.coroutines.withTimeoutOrNull
  * (OI-UI-KMP-05); this Kotlin class is now the manager every host uses, iOS included.
  *
  * Behavior parity:
- *  - Auto-scan when the adapter turns on, no manual user action (iOS ISC-11).
- *  - 2-second reconnect delay after disconnect (iOS ISC-12).
+ *  - Auto-scan when the adapter turns on, no manual user action (ISC-11 of the retired SwiftUI app).
+ *  - 2-second reconnect delay after disconnect (ISC-12 of the retired SwiftUI app).
  *  - allCharacteristicsResolved requires all 14 of GattUuidStrings.REQUIRED_IDS;
- *    warrantyToken and firmwareVersion are optional (iOS ISC-13).
+ *    warrantyToken and firmwareVersion are optional (ISC-13 of the retired SwiftUI app).
  *  - On any adapter state other than ON, session state is cleared —
- *    stale UHDR display data must not survive a BLE reset (iOS privacy fix).
+ *    stale UHDR display data must not survive a BLE reset (a privacy fix in the retired SwiftUI app).
  *
  * UHDR/SHDR boundary (structural, not conventional): SHDR-class
  * characteristics (warrantyToken, shdrUploadStatus) are handled by
  * early-return guards BEFORE any session-state mutation, so SHDR payloads
- * can never flow into UHDR display state — mirrors the iOS guard ordering.
+ * can never flow into UHDR display state — mirrors the guard ordering of the retired SwiftUI app.
  */
 class NeurOneGattManager(
     private val central: BleCentral,
@@ -443,7 +443,7 @@ class NeurOneGattManager(
 
     /**
      * The hub's offline cervical-fault summary and re-enable state (NP-SW-FAULTMSG-001 P3/P4).
-     * UHDR-class, held in memory, cleared on disconnect. Mirrors iOS cervicalFaultStatus.
+     * UHDR-class, held in memory, cleared on disconnect. Mirrors cervicalFaultStatus in the retired SwiftUI app.
      */
     private val _cervicalFaultStatus = MutableStateFlow<CervicalFaultStatus?>(null)
     val cervicalFaultStatus: StateFlow<CervicalFaultStatus?> = _cervicalFaultStatus
@@ -544,7 +544,7 @@ class NeurOneGattManager(
             }
             else -> {
                 // Clear stale UHDR display state on any non-ON adapter state
-                // (parallel of iOS applyStateUpdate default branch fix).
+                // (parallel of the applyStateUpdate default-branch fix in the retired SwiftUI app).
                 applyDisconnection()
                 _bluetoothUnavailable.value = true
             }
@@ -582,7 +582,7 @@ class NeurOneGattManager(
         if (UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID))
         if (UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
         // Inventory is read, not only awaited: the hub notifies on change, and nothing may have
-        // changed since the last link (iOS parity).
+        // changed since the last link (as the retired SwiftUI app did).
         if (UUID.fromString(GattUuidStrings.ZONE_MODULE_STATUS_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.ZONE_MODULE_STATUS_ID))
         // Optional — hub firmware not yet shipped (OI-WA-03). Read once at link; subscribed so a
         // lattice-changing OTA can re-publish.
@@ -1046,12 +1046,12 @@ class NeurOneGattManager(
         activeUserCharPresent = false
         consumableCharPresent = false
         // Reset the SHDR upload trigger — it is tied to a live connection; the hub
-        // re-signals 0x01 on reconnect (retry on next USB-C session, iOS parity).
+        // re-signals 0x01 on reconnect (retry on next USB-C session, as the retired SwiftUI app did).
         _shdrUploadPending.value = false
     }
 
     private fun applyWarrantyToken(value: ByteArray) {
-        // Reject short payloads; truncate long ones to 32 bytes (iOS parity).
+        // Reject short payloads; truncate long ones to 32 bytes (as the retired SwiftUI app did).
         if (value.size < 32) return
         _warrantyToken.value = value.copyOf(32)
     }

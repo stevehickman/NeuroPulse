@@ -164,7 +164,7 @@ class GattParserTests {
     // @verifies REQ-SW03-01
     @Test
     fun parseOtaStatusDecodesEveryPhaseByte() {
-        // Same bytes as iOS GATTParserTests.testParseOTAStatus: 0x02 is TRANSFERRING, and a
+        // Same bytes as GATTParserTests.testParseOTAStatus of the retired SwiftUI app: 0x02 is TRANSFERRING, and a
         // 0x05 packet carrying error 0x0102 is APPLYING.
         val expected = mapOf(
             0x00 to OtaPhase.IDLE, 0x01 to OtaPhase.PREPARING, 0x02 to OtaPhase.TRANSFERRING,

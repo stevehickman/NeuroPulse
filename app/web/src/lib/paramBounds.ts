@@ -3,7 +3,7 @@
  *
  * Every range any app applies to a parameter, a clinician limit or a timing field is in ONE file,
  * common/npps/bounds.json, and scripts/sync-constants.ts writes it into common/lib/bounds.generated.ts (this
- * app), NppsBounds.generated.kt (Compose, Android) and NppsBounds.generated.swift (iOS). To find or change a
+ * app), NppsBounds.generated.kt (Compose: Android, iOS, desktop and browser). To find or change a
  * bound, edit that JSON and run `bun scripts/sync-constants.ts`; `--check` fails CI if an output is stale.
  * This file re-exports the generated table under the names the controls use and holds the logic that turns a
  * bound into a control (controlKind, fineRange) and a check (inBounds, limitsOutOfRange).

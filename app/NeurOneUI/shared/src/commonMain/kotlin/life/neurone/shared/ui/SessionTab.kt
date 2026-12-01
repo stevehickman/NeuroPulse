@@ -27,8 +27,8 @@ import life.neurone.shared.session.shouldShowSessionDownload
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors iOS,
- * where ProtocolMenuView is presented from SessionView. Everything the screens read comes from [AppServices]
+ * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors the retired SwiftUI app,
+ * where ProtocolMenuView was presented from SessionView. Everything the screens read comes from [AppServices]
  * (the hub link and the protocol library), and the two platform actions, asking the operating system for
  * Bluetooth access and signing a protocol, go through `PlatformServices`.
  */
@@ -144,7 +144,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                     // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
                     // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
                     val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                    // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the iOS flow): every
+                    // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the flow of the retired SwiftUI app did): every
                     // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
                     if (programming) {
                         snackbar.showSnackbar(
@@ -224,7 +224,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             } else null,
             onConnect = requestConnect,
             onChooseProtocol = { showMenu = true },
-            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the iOS card appears on its complete step.
+            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the card of the retired SwiftUI app appeared on its complete step.
             onProgramAutonomous = { programMode = true; showMenu = true },
             onStop = { gatt.requestSessionStop() },
             progress = progress,
