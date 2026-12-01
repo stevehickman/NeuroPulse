@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-HFE-001
-**Revision:** 1
-**Date:** 2026-07-27
+**Revision:** 2
+**Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-07-27
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -71,7 +71,7 @@ Full device description: CLAUDE.md §1–§4. HFE-relevant physical and software
 | Clinician (neurologist, psychiatrist, TMS clinic staff) | T2 | Assumed trained on T2 scripting API and clinical protocols; not a naive user — training material is in scope, not a use-error mitigant of first resort |
 | Patient under clinician supervision | T2 | May have the condition being treated (e.g., depression, PTSD) — cognitive/motor considerations per indication; device is applied or supervised by clinician for T2-only modalities (TMS, clinical tACS, HD-tDCS) |
 
-**Use environments:** home (T1, primary), clinic/office (T2, primary), and travel/mobile via power bank (Mode 3 autonomous, both tiers). No use in the shower or submerged (IPX4 rating covers incidental splash only).
+**Use environments:** home (T1, primary), clinic/office (T2, primary), and travel/mobile via power bank (Autonomous, both tiers). No use in the shower or submerged (IPX4 rating covers incidental splash only).
 
 **Training:** T1 has zero mandatory training — the in-app setup wizard and onboarding consent flow are the entire training intervention, consistent with FDA general wellness expectations. T2 clinician training is a service-network responsibility (see `docs/reference/service-network.md`) and is out of scope for this plan except where it defines the "trained user" assumption for T2-only critical tasks.
 
@@ -192,3 +192,11 @@ A Human Factors Engineering Report is authored on completion of summative testin
 ## 11. Change Control
 
 Any change to zone-module eject mechanism, shade system, status LED behavior, or onboarding consent flow after this plan is issued triggers re-evaluation of the affected critical task under NP-QMS-DC-001's design change process, and — if the change is significant — a re-run of the corresponding formative test before summative testing proceeds.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

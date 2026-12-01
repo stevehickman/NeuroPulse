@@ -60,6 +60,6 @@ protocol "All T1 Modalities" {
         frequency: 40Hz
         mode: binocular
         emdr_cadence: 1Hz
-        enable_mode_f: false
+        enable_irlt: false
     }
 }

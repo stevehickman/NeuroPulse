@@ -19,6 +19,18 @@
 
 ## Current revision
 
+**Rev 93 (2026-12-01) — §3 and §4.6: "Mode F" is renamed Invisible Retinal Light Therapy (IRLT); the operating modes are named, not numbered, defined as built, and recorded as not mutually exclusive. No other locked decision changed.**
+
+**What changed.** §3's modality ⑧ says Invisible Retinal Light Therapy (IRLT) where it said Mode F; the rename runs through the documents, identifiers, NPPS tokens (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`), the shipped protocol, the goggle firmware's field and gate (`irlt_enable`, `NP_IRLT_REGULATORY_CLEARED`), the SHDR schema and the user-facing strings. §4.6 names the four operating modes (Connected, Programming, Autonomous, Download) without numbers. **Connected** is any connection to a device, over USB-C, Bluetooth or Wi-Fi alike (only Bluetooth is built). **Autonomous** is the helmet running with no device connected, started from a run control on the helmet that runs the last loaded protocol (the principal's ruling of 2026-11-23, `OI-PRIV-31` §1a; not built, `OI-FWHUB-42`). The four are not mutually exclusive states (NP-FW-HUB-001 §5.1a).
+
+**Why.** "Mode F" and "Mode 1" to "Mode 4" say nothing about what they name (the user, 2026-11-30); Invisible Retinal Light Therapy is the name NP-FW-EMMC-002 §F.1 already required on the consent screen. The word "mode" implied a state machine of four exclusive states; the code has none: the hub has one state machine (the session runner) and, separately, whether a device is connected. The user defined Connected and Autonomous on 2026-12-01; Autonomous start was already ruled (2026-11-23) and the firmware has no path for it, so it is recorded as not built.
+
+**Rev 92 (2026-12-01) — Document map: any document for a party outside NeurOne lives in `docs/external-facing/` (formerly `docs/user-doc/`), or is listed in its README if controlled. No other locked decision changed.**
+
+**What changed.** One row in the subject-documents table: documents for users, warranty owners, testers, clinicians and researchers live in `docs/external-facing/`, and every one ships in each installation package (`scripts/stage-user-docs.ts`). The directory was `docs/user-doc/`.
+
+**Why.** The user asked for clinician and researcher data guides and set the rule that every document going to a party outside NeurOne belongs in one directory, renamed because its readers are more than users. Recording it in the document map makes the next author put an external document there.
+
 **Rev 91 (2026-12-01) — §4.5: the hub NTC ageing estimate logged in SHDR is marked specified, not built (`OI-HUB-C24`). No other locked decision changed.**
 
 **What changed.** §4.5 said "NTC aging estimate logged in SHDR" as if built. It now says a hub NTC ageing estimate logged in SHDR is specified, not built, and names the open item that tracks building it.

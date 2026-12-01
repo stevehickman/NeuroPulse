@@ -217,11 +217,11 @@ describe('predefined NPPS library', () => {
   // OI-NPPS-LIMITS-01), because the validator then gave the zone as a warning. It is a hardware error now (REQ-NPPS-14 (g),
   // OI-NPPS-PHOTIC-01), so the hardware-validation test above also catches it; this one states the hub's rule on its own,
   // from the shared constants, so the library is held to the helmet even if the validator drifts: modes 0 (`binocular`)
-  // and 3 (`mode_f`), the frequency rounded to whole hertz as the compiler encodes it. Composites need no check of their
+  // and 3 (`irlt`), the frequency rounded to whole hertz as the compiler encodes it. Composites need no check of their
   // own: a layer names a single protocol checked here.
   // @verifies REQ-NPPS-18
   it('no shipped protocol drives the goggles photically inside the zone the helmet refuses', () => {
-    const PHOTIC_MODES = new Set(['binocular', 'mode_f']);   // hub modes 0 and 3 (compiler.rs encode_visual)
+    const PHOTIC_MODES = new Set(['binocular', 'irlt']);   // hub modes 0 and 3 (compiler.rs encode_visual)
     const inZone = (hz: number) => {
       const whole = Math.round(hz);
       return whole >= hw.VISUAL_HIGH_RISK_MIN_HZ && whole <= hw.VISUAL_HIGH_RISK_MAX_HZ;
@@ -239,7 +239,7 @@ describe('predefined NPPS library', () => {
         }
       }
     }
-    // The library still has visual blocks outside the zone (EMDR at 1 Hz, Mode F at 0 Hz), so the check is not vacuous.
+    // The library still has visual blocks outside the zone (EMDR at 1 Hz, IRLT at 0 Hz), so the check is not vacuous.
     expect(visualBlocks).toBeGreaterThan(0);
     expect(refused, `shipped protocols the helmet refuses at upload:\n  ${refused.join('\n  ')}`).toEqual([]);
   });
