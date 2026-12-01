@@ -125,7 +125,7 @@ LANGUAGE sql IMMUTABLE AS $$
         ('eeg_impedance_trend',         'append',   NULL, NULL, 'ingest_month', 3),
         ('shdr_accel_records',          'append',   NULL, NULL, 'ingest_month', 3),
         ('shdr_accel_characterisation', 'append',   NULL, NULL, 'ingest_month', 3),
-        ('mode_f_telemetry',            'append',   NULL, NULL, 'ingest_month', 3),
+        ('irlt_telemetry',              'append',   NULL, NULL, 'ingest_month', 3),
         ('fault_log',                   'append',   NULL, NULL, 'ingest_month', 3),
         ('storage_health',              'append',   NULL, NULL, 'ingest_month', 3)
 $$;
