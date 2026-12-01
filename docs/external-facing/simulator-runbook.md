@@ -4,7 +4,7 @@
 app developers who need something to connect to instead of a helmet. The full manual is `simulator/HOWTO.md`; this is the short
 procedure, with what to observe and what to write down.
 
-**Status:** DRAFT, written from the simulator manual on 2026-12-01.
+**Status:** DRAFT, awaiting review by the principal (CEO); written from the simulator manual on 2026-12-01.
 
 ## What the simulator is, and is not
 

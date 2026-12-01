@@ -1,6 +1,6 @@
 # Service tier A: optical centers
 
-**Status:** DRAFT, written from the service network design on 2026-12-01 and not yet reviewed by NeurOne Service. The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. It is still to be confirmed by the service owner before partners rely on it.
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
 
 **For:** opticians and optical centers who fit NeurOne's prescription clips and lenses. Read `service-network-overview.md` first for the
 rules every tier follows.

@@ -3,7 +3,7 @@
 **For:** partner developers, test laboratories and auditors who need to reproduce NeurOne's automated tests. It says what each set of
 tests covers, the commands that run it, how to read the result, and what a result does and does not prove.
 
-**Status:** DRAFT, written from the project's continuous-integration set-up on 2026-12-01. Commands are copied from the build
+**Status:** DRAFT, awaiting review by the principal (CEO); written from the project's continuous-integration set-up on 2026-12-01. Commands are copied from the build
 definitions; check them against the project's current workflow files if a command fails.
 
 ## What the harness is

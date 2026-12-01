@@ -3,7 +3,7 @@
 **For:** everyone who fits modules into a NeurOne helmet: wearers, clinicians and their staff, researchers who prepare helmets for a
 study, and maintenance workers who swap a module. It is written so that **no step needs vision**.
 
-**Status:** DRAFT, written from the accessible-placement design on 2026-12-01 and not yet reviewed by NeurOne's human-factors owner. It describes a design that is not all built.
+**Status:** DRAFT, written from the accessible-placement design on 2026-12-01 and awaiting review by the human-factors reviewer, who is the principal (CEO). It describes a design that is not all built.
 
 **Read this first: what exists today.** This guide describes the placement method NeurOne is built around. Not all of it is built, and
 no helmet hardware is committed yet. Each part below says which it is.
