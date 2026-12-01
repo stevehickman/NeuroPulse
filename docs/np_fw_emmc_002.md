@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 33
+**Revision:** 34
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -84,6 +84,8 @@ Production application code must not JOIN the warranty registration database and
 
 On factory reset (see §B below), the warranty token is cleared from the Config partition and a new TRNG token is generated. The new token is not pre-registered — the new owner must register. The SHDR fleet database record for the old token is archived (not deleted — needed for warranty history) and flagged `device_transferred: true`. No new SHDR records are written under the old token after the factory reset.
 
+
+> **The warranty registry on transfer (the principal, 2026-11-30, `OI-PRIV-54` Q4; `REQ-WARR-07`).** When the new owner registers the new token for the same serial number, the previous owner's registration is marked transferred, its support contact is turned off and its name, email and address are removed; the rest of it (token, serial, dates, claims) is kept until its own retention date, as the SHDR record is archived rather than deleted. A claim of it under legal hold defers the removal until the hold ends. Built as a trigger in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`.
 ---
 
 ## §B — Device Factory Reset Procedure
@@ -1722,6 +1724,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
 | 32 | 2026-12-01 | **§E.4, §E.5: no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the per-signal records, the annotation channel and a pipeline caller need no research form; the research header and the gate stay as a fail-closed control (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 | 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
 
 Open items created by this document:
 
