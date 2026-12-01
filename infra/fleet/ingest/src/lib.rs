@@ -16,8 +16,8 @@
 //!
 //! **The record parser is a seam that refuses every record.** The binary format of the SHDR record the hub stages and
 //! the phone uploads is not defined anywhere (`OI-FLEET-02`), and inventing it here would be firmware design done in
-//! the wrong place. [`UndefinedFormat`] answers every upload `503`, which the phone treats as "try at the next
-//! connection", so nothing is lost while the format is written. Everything after the parser is built and tested
+//! the wrong place. [`UndefinedFormat`] answers every upload `503`; the phone deletes its staged record only on a
+//! `2xx`, so it keeps the record and nothing is lost while the format is written. Everything after the parser is built and tested
 //! against a real PostgreSQL with a test parser (`tests/ingest.rs`).
 //!
 //! **What it logs:** nothing per request. Counts, and one line per month written.
@@ -44,10 +44,12 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 /// Why a record was not turned into rows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Refusal {
-    /// The record is not a well-formed SHDR record: answered 400, and the phone does not resend it.
+    /// The record is not a well-formed SHDR record: answered 400.
     Malformed,
-    /// The service cannot read records yet: answered 503, and the phone keeps the record for its next connection.
+    /// The service cannot read records yet: answered 503.
     FormatUndefined,
+    // Either way the phone keeps the record: it deletes its staged record only on a 2xx (`FleetUploader.uploadStaged`)
+    // and sends it again at its next connection.
 }
 
 /// Turns one SHDR record into rows: `{"devices": [{…}], "<table>": [{…}, …], …}`, the SHDR schema's column names,
