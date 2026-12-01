@@ -117,6 +117,7 @@ fun BipaConsentScreen(onAccepted: () -> Unit, onDeclined: () -> Unit) {
                 stringResource(Res.string.age_biometric_information_your_recordings_are_en) +
                 stringResource(Res.string.age_only_you_hold_neurone_cannot_read_them_ever) +
                 stringResource(Res.string.age_retention_your_recordings_stay_on_your_devic) +
+                stringResource(Res.string.age_withdrawing_this_release_stops_new_recordings) +
                 stringResource(Res.string.age_neurone_s_biometric_data_retention_and_destr) +
                 stringResource(Res.string.age_neurone_life_biometric_policy) +
                 stringResource(Res.string.age_by_continuing_you_provide_written_release_fo) +

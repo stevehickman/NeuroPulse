@@ -37,12 +37,12 @@
  *     the upload (REQ-SHDR-01 (b), REQ-SHDR-08); this file only bounds what an
  *     upload the app is allowed to make can carry.
  *   - Whether the characterisation window is open.  The caller supplies it.
- *     Which enrolment record and which window decide it for these fields is
- *     the principal's question (docs/human-input/oi-nvram-30-map3-char-window.md
- *     Q1): the accelerometer programme's (np_accel_char_window_open(),
- *     NP-FW-EMMC-002 §H.3.4), or a window of NP-MOD-ID-001 §7's own.  Until it
- *     is answered nothing calls this with true, because nothing calls it: the
- *     hub side of the fleet upload is not built (NP-FW-HUB-001 §2.5).
+ *     Which window it is was ruled by the principal (2026-12-01,
+ *     NP-FW-NVRAM-001 D-43): one characterisation opt-in and one window for
+ *     all the extended content, so the caller passes
+ *     np_accel_char_window_open() on the helmet's enrolment record
+ *     (NP-FW-EMMC-002 §H.3.4).  Nothing calls this yet: the hub side of the
+ *     fleet upload is not built (NP-FW-HUB-001 §2.5).
  *
  * THE OWNER'S LEVEL ON THE HELMET.  np_sc_grant_t is the record the hub will
  * keep in Config for its owner's level (NP-FW-HUB-001 §6.11.1): SHDR class,
