@@ -39,7 +39,8 @@ spec.loader.exec_module(rl)
 APPLICATION_USER = "posthog"
 # Every ClickHouse user a user file may define, and exactly the grants it may hold (NP-ANALYTICS-001 §7.6, §7.7).
 GRANTS = {
-    "np_erase": {"GRANT ALTER DELETE ON posthog.sharded_events", "GRANT SELECT(distinct_id) ON posthog.sharded_events"},
+    # Since 2026-12-01 (OI-ANALYTICS-03 (5)) the relay reads through the narrow view, and holds no right on the table's columns.
+    "np_erase": {"GRANT ALTER DELETE ON posthog.sharded_events", "GRANT SELECT ON posthog.np_erase_present_sharded_events"},
     "np_retention": {"GRANT SELECT(database, name, create_table_query) ON system.tables",
                      "GRANT ALTER MODIFY TTL ON posthog.sharded_events"},
     "np_readlog": {"GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, "
