@@ -7,12 +7,12 @@ import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.protocol.PersistedKeys
 
 /**
- * Source of consumable session counts. Port of iOS ConsumableCountsProviding.
+ * Source of consumable session counts. Port of ConsumableCountsProviding from the retired SwiftUI app.
  * The production implementation adapts the GATT manager's CONSUMABLE_STATUS
  * notifications; tests provide a synchronous fake.
  *
  * Contract: [observe] delivers the CURRENT value synchronously on
- * subscription (matching iOS CurrentValueSubject semantics), then every
+ * subscription (the CurrentValueSubject semantics of the retired SwiftUI app, OI-UI-KMP-05), then every
  * subsequent distinct update.
  */
 fun interface ConsumableCountsProviding {
@@ -20,7 +20,7 @@ fun interface ConsumableCountsProviding {
 }
 
 /**
- * Measurement-triggered consumable reminder engine. Port of iOS
+ * Measurement-triggered consumable reminder engine. Port of the retired SwiftUI app's
  * ConsumableTracker.swift. Per CLAUDE.md §5.2: all reminders are
  * measurement-triggered, not calendar-triggered. Reminder levels:
  * safety-blocking (cannot dismiss), performance-critical (snooze ≤3×),
@@ -84,7 +84,7 @@ class ConsumableTracker(
         // Snooze state MUST load before count observation begins — the provider
         // delivers its current value synchronously on subscription, which
         // persists snooze; loading first ensures snooze counts survive restart.
-        // (iOS init-order bug fix preserved — NP-PRIV-ANALYSIS-003 session.)
+        // (the init-order bug fix in the retired SwiftUI app preserved — NP-PRIV-ANALYSIS-003 session.)
         if (lock == null || lock.isUnlocked) {
             loadPersistedSnooze()
             snoozeLoaded = true

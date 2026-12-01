@@ -15,6 +15,7 @@
 
 #include "np_emmc.h"
 #include "np_emmc_sanitize.h"
+#include "np_emmc_erase_range.h"
 #include "np_emmc_rpmb.h"
 #include "np_config.h"
 
@@ -253,6 +254,14 @@ np_status_t np_emmc_init(void)
         return ret;
     }
 
+    /* Use the high-capacity erase group (JESD84-B51 §7.4.72), the only group  */
+    /* size this bootloader can read; np_emmc_erase() checks every range       */
+    /* against it and refuses all erases if this did not take (OI-PRIV-27 (g)). */
+    ret = extcsd_switch((uint8_t)NP_EMMC_EXTCSD_ERASE_GROUP_DEF, NP_EMMC_ERASE_GROUP_DEF_ENABLE);
+    if (ret != NP_OK) {
+        return ret;
+    }
+
     /* Set block length to 512 bytes */
     ret = send_cmd(CMD16_SET_BLOCKLEN, NP_EMMC_SECTOR_SIZE, USDHC_CMD_XFR_TYP_RSPTYP_48, NULL);
     if (ret != NP_OK) {
@@ -436,9 +445,23 @@ np_status_t np_emmc_write_verify(uint32_t lba, const void *buf, uint32_t count)
     return NP_OK;
 }
 
+static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE]);
+
 np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 {
     np_status_t ret;
+
+    /* The device rounds an erase out to whole erase groups (JESD84-B51       */
+    /* §6.6.9), which would reach into the neighbouring partition.  Refuse,   */
+    /* before CMD35, any range that is not whole groups (OI-PRIV-27 (g)).     */
+    {
+        static uint8_t s_erase_ext_csd[NP_EMMC_EXT_CSD_SIZE];
+        ret = read_ext_csd(s_erase_ext_csd);
+        if (ret != NP_OK) return ret;
+        ret = np_emmc_erase_range_check(lba, count,
+                                        np_emmc_erase_group_sectors(s_erase_ext_csd));
+        if (ret != NP_OK) return ret;
+    }
 
     ret = send_cmd(CMD35_ERASE_START, lba, USDHC_CMD_XFR_TYP_RSPTYP_48, NULL);
     if (ret != NP_OK) return ret;
@@ -468,9 +491,9 @@ np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 /* The transport for np_emmc_sanitize_run() (np_emmc_sanitize.h), which holds  */
 /* the sequence and is host-tested.  These four do nothing but issue commands. */
 
-static np_status_t sanitize_read_ext_csd(void *ctx, uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
+/* CMD8 SEND_EXT_CSD: the erase range check and SANITIZE both read it.       */
+static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
 {
-    (void)ctx;
     /* Word-aligned buffer for the FIFO reads, then copied out byte-wise.    */
     static uint32_t s_ext_csd_words[NP_EMMC_EXT_CSD_SIZE / 4U];
     np_status_t ret = read_one_block(CMD8_SEND_EXT_CSD, 0U, s_ext_csd_words);
@@ -482,6 +505,12 @@ static np_status_t sanitize_read_ext_csd(void *ctx, uint8_t ext_csd[NP_EMMC_EXT_
         ext_csd[b] = src[b];
     }
     return NP_OK;
+}
+
+static np_status_t sanitize_read_ext_csd(void *ctx, uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
+{
+    (void)ctx;
+    return read_ext_csd(ext_csd);
 }
 
 static np_status_t sanitize_switch(void *ctx, uint32_t cmd6_arg)

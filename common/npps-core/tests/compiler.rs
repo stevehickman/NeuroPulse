@@ -59,6 +59,7 @@ fn opts<'a>(c: &'a Ctx, with_clinician: bool) -> CompileOptions<'a> {
         session_uuid: c.uuid,
         hardware_version: 1,
         acknowledged_cautions: &[],
+        upload_challenge: None,
     }
 }
 
@@ -82,6 +83,36 @@ fn every_definition_compiles_to_the_web_compilers_bytes() {
         }
     }
     assert!(failures.is_empty(), "{} divergence(s):\n{}", failures.len(), failures.join("\n"));
+}
+
+// @verifies REQ-FWHUB-97#f
+#[test]
+fn the_upload_challenge_is_written_whole_into_the_signed_header_and_a_challenge_of_another_length_is_refused() {
+    let req = |challenge: Option<&str>| {
+        let mut r = serde_json::json!({
+            "def": { "timingMode": { "type": "duration", "seconds": 600 },
+                     "modalities": [{ "type": "eeg_neurofeedback", "enabled": true, "interval": { "intervalOnSeconds": 0 },
+                                     "params": { "channels": "all", "band": "alpha", "closedLoopEnabled": false } }] },
+            "nowUnix": 1, "sessionUuidHex": "00112233445566778899aabbccddeeff",
+        });
+        if let Some(c) = challenge {
+            r["uploadChallengeHex"] = serde_json::Value::String(c.into());
+        }
+        neurone_npps_core::api::compile_json(&r.to_string())
+    };
+    let challenge = "c3c4c5c6c7c8c9cacbcccdcecfd0d1d2";
+    let blob = req(Some(challenge)).expect("compiles");
+    // The header's last 16 bytes (107..123), before the commands and inside the region the signature covers.
+    assert_eq!(hex(&blob[107..123]), challenge, "the challenge read from the hub is in the header, whole");
+    assert_eq!(u16::from_le_bytes([blob[4], blob[5]]), 4, "the descriptor is version 4");
+    assert!(blob.len() > 123 + 64, "the commands and the signature slot follow it");
+    // Without one, zeros: a descriptor no hub accepts (the hub holds no all-zero challenge, REQ-FWHUB-97 (a)).
+    assert_eq!(&req(None).expect("compiles")[107..123], &[0u8; 16]);
+    // A challenge of another length is refused, never cut or padded to fit.
+    for bad in ["c3c4c5c6c7c8c9cacbcccdcecfd0d1", "c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3", ""] {
+        let e = req(Some(bad)).expect_err("a challenge that is not 16 bytes is refused");
+        assert!(e.contains("16 bytes") || e.contains("hex"), "{e}");
+    }
 }
 
 // @verifies REQ-NPPS-12

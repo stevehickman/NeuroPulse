@@ -4,8 +4,8 @@ package life.neurone.core.models
 // DO NOT EDIT: change the JSON and re-run it.
 
 /**
- * Clinician use-case tiers (CLAUDE.md §6.1). The same table, from the same source, is iOS's `ClinicianUseCaseTier`.
- * [displayName] is iOS's persisted raw value.
+ * Clinician use-case tiers (CLAUDE.md §6.1). The same table, from the same source, was the `ClinicianUseCaseTier` of the retired SwiftUI app,
+ * and [displayName] was its persisted raw value.
  */
 enum class ClinicianUseCaseTier(val displayName: String, val monthlyPrice: String) {
     MONITOR("Monitor", "$49/month/patient"),

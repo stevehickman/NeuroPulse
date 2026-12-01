@@ -53,7 +53,7 @@ import life.neurone.core.models.SessionProgress
 import life.neurone.core.models.SessionState
 import life.neurone.core.models.SessionStatus
 
-// Port of iOS SessionView (app/ios/NeurOne/Views/SessionView.swift), Mode 1 display.
+// Ported from the SessionView of the retired SwiftUI app, OI-UI-KMP-05; Mode 1 display.
 // Pure renderer of (connectionState, session): connection banner, status card, live
 // metrics (coherence, RMSSD, impedance N/8), breathing pacer, protocol picker entry,
 // and a stop control with confirmation. Live data flows once an Android BleCentral is
@@ -269,8 +269,8 @@ private fun cervicalFaultMessage(fault: CervicalFaultRecord): String = when (fau
 /**
  * Shown while the hub is waiting for the wearer to confirm resuming cervical stimulation after
  * a cardiac cutoff. Confirming sends the confirmation the hub requires (REQ-CVNS-09); the hub
- * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors iOS
- * CervicalResumeCard.
+ * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors the
+ * CervicalResumeCard of the retired SwiftUI app.
  */
 @Composable
 private fun CervicalResumeCard(onConfirm: () -> Boolean) {
@@ -330,7 +330,7 @@ private fun cervicalPadMessage(status: CervicalPadStatus): String? = when (statu
  * is on the left of the screen. Each side is labelled in words as well, so the diagram never
  * depends on the reader guessing the view. One pad marker per side; a side lights when the hub
  * reports a failing pad there. The pads sit on the neck module, not in a helmet socket.
- * Mirrors iOS NeckPadDiagram. Decorative for TalkBack — the message names the side in words.
+ * Mirrors NeckPadDiagram of the retired SwiftUI app. Decorative for TalkBack — the message names the side in words.
  */
 @Composable
 private fun NeckPadDiagram(failingSides: Set<CervicalPadStatus.NeckSide>) {

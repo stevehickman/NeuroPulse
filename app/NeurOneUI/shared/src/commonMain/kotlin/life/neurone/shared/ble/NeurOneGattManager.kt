@@ -26,6 +26,7 @@ import life.neurone.core.models.ZoneModuleConfiguration
 import life.neurone.core.models.ZoneModuleFrameAssembler
 import life.neurone.core.protocol.BleTransfer
 import life.neurone.core.protocol.GattUuidStrings
+import life.neurone.core.protocol.GattSizes
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.common.UUID
 import kotlin.concurrent.Volatile
@@ -38,22 +39,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Hub GATT connection manager — port of iOS NeurOneGATTManager.swift.
+ * Hub GATT connection manager — ported from the Swift `NeurOneGATTManager` of the SwiftUI iOS app, which was retired
+ * (OI-UI-KMP-05); this Kotlin class is now the manager every host uses, iOS included.
  *
  * Behavior parity:
- *  - Auto-scan when the adapter turns on, no manual user action (iOS ISC-11).
- *  - 2-second reconnect delay after disconnect (iOS ISC-12).
+ *  - Auto-scan when the adapter turns on, no manual user action (ISC-11 of the retired SwiftUI app).
+ *  - 2-second reconnect delay after disconnect (ISC-12 of the retired SwiftUI app).
  *  - allCharacteristicsResolved requires all 14 of GattUuidStrings.REQUIRED_IDS;
- *    warrantyToken and firmwareVersion are optional (iOS ISC-13).
+ *    warrantyToken and firmwareVersion are optional (ISC-13 of the retired SwiftUI app).
  *  - On any adapter state other than ON, session state is cleared —
- *    stale UHDR display data must not survive a BLE reset (iOS privacy fix).
+ *    stale UHDR display data must not survive a BLE reset (a privacy fix in the retired SwiftUI app).
  *
  * UHDR/SHDR boundary (structural, not conventional): SHDR-class
  * characteristics (warrantyToken, shdrUploadStatus) are handled by
  * early-return guards BEFORE any session-state mutation, so SHDR payloads
- * can never flow into UHDR display state — mirrors the iOS guard ordering.
+ * can never flow into UHDR display state — mirrors the guard ordering of the retired SwiftUI app.
  */
 class NeurOneGattManager(
     private val central: BleCentral,
@@ -246,6 +250,37 @@ class NeurOneGattManager(
 
     private var stealthCharPresent = false
 
+    /** The read of the upload challenge an upload is waiting on, if any; completed by its answer, a refusal or the link going down. */
+    private var challengeWaiter: CompletableDeferred<ByteArray?>? = null
+
+    /**
+     * Read the hub's one-time upload challenge on this link and wait for it (`REQ-FWHUB-97` (f), `OI-PRIV-31`). Every read makes
+     * the hub issue a fresh challenge and drop the one before, so this is called right before each upload is compiled and
+     * signed, and its answer is used for that upload only and never kept. Null, and nothing should be sent, when the link is not
+     * up, the encrypted-only read has not succeeded on it (`REQ-SW03-31`), the hub refuses the read (its random source failed,
+     * or the link is not encrypted), the link drops, or no answer of exactly 16 bytes comes within [timeoutMs] (a hub that does
+     * not publish the characteristic gives none). A second call while one waits ends the first with null: only the latest
+     * challenge is valid.
+     */
+    suspend fun readUploadChallenge(timeoutMs: Long = CHALLENGE_READ_TIMEOUT_MS): ByteArray? {
+        if (_connectionState.value != ConnectionState.CONNECTED || !_encryptedReadShown.value) return null
+        val waiter = CompletableDeferred<ByteArray?>()
+        challengeWaiter?.complete(null)
+        challengeWaiter = waiter
+        central.read(UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID))
+        return try {
+            withTimeoutOrNull(timeoutMs) { waiter.await() }
+        } finally {
+            if (challengeWaiter === waiter) challengeWaiter = null
+        }
+    }
+
+    private fun answerChallengeRead(value: ByteArray?) {
+        val waiter = challengeWaiter ?: return
+        challengeWaiter = null
+        waiter.complete(value?.takeIf { it.size == GattSizes.UPLOAD_CHALLENGE_LEN }?.copyOf())
+    }
+
     private val _stealthPublished = MutableStateFlow(false)
 
     /** True when this helmet publishes STEALTH, so a screen can offer the switch. */
@@ -351,6 +386,15 @@ class NeurOneGattManager(
     private val _hubFirmwareVersion = MutableStateFlow<String?>(null)
     override val hubFirmwareVersion: StateFlow<String?> = _hubFirmwareVersion
 
+    /**
+     * What the helmet says of its characterisation window (CHAR_WINDOW, REQ-FWHUB-99; `OI-NVRAM-26`): the hub's programme and
+     * whether this helmet's window in it has ended. SHDR-class and the warranty owner's, never mixed into session state. Null until
+     * read, for a hub whose firmware does not publish it, and after a disconnect. The composition root hands it to
+     * [life.neurone.core.analytics.CharacterisationWindowWiring], which ends the owner's enrolment for this helmet once.
+     */
+    private val _characterisationWindow = MutableStateFlow<life.neurone.core.ble.CharWindowReport?>(null)
+    val characterisationWindow: StateFlow<life.neurone.core.ble.CharWindowReport?> = _characterisationWindow
+
     /** SHDR-class opaque warranty token (NP-FW-EMMC-002 §A). Never mixed into session state. */
     private val _warrantyToken = MutableStateFlow<ByteArray?>(null)
     val warrantyToken: StateFlow<ByteArray?> = _warrantyToken
@@ -373,8 +417,8 @@ class NeurOneGattManager(
     /**
      * Fires true when the hub signals a pending SHDR upload (SHDR_UPLOAD_STATUS
      * notifies 0x01). SHDR-class trigger only — carries no user biology and never
-     * touches session state. Mirrors iOS NeurOneGATTManager.$shdrUploadPending
-     * (SHDRUploadTriggering). The SHDR upload pipeline observes this in the
+     * touches session state. Carried over from the Swift `shdrUploadPending`
+     * (SHDRUploadTriggering) of the retired SwiftUI app, OI-UI-KMP-05. The SHDR upload pipeline observes this in the
      * composition root (NeurOneApplication).
      */
     private val _shdrUploadPending = MutableStateFlow(false)
@@ -392,14 +436,14 @@ class NeurOneGattManager(
      * A cervical VNS gel pad failure the wearer has not yet acknowledged (OI-ACC-07).
      * Set from CVNS_PAD_STATUS; cleared when the hub reports both pads passing, when the
      * wearer acknowledges it, or on disconnect. UHDR-class — display only, never persisted.
-     * Mirrors iOS NeurOneGATTManager.cervicalPadAlert.
+     * Carried over from the Swift `cervicalPadAlert` of the retired SwiftUI app, OI-UI-KMP-05.
      */
     private val _cervicalPadAlert = MutableStateFlow<CervicalPadStatus?>(null)
     val cervicalPadAlert: StateFlow<CervicalPadStatus?> = _cervicalPadAlert
 
     /**
      * The hub's offline cervical-fault summary and re-enable state (NP-SW-FAULTMSG-001 P3/P4).
-     * UHDR-class, held in memory, cleared on disconnect. Mirrors iOS cervicalFaultStatus.
+     * UHDR-class, held in memory, cleared on disconnect. Mirrors cervicalFaultStatus in the retired SwiftUI app.
      */
     private val _cervicalFaultStatus = MutableStateFlow<CervicalFaultStatus?>(null)
     val cervicalFaultStatus: StateFlow<CervicalFaultStatus?> = _cervicalFaultStatus
@@ -500,7 +544,7 @@ class NeurOneGattManager(
             }
             else -> {
                 // Clear stale UHDR display state on any non-ON adapter state
-                // (parallel of iOS applyStateUpdate default branch fix).
+                // (parallel of the applyStateUpdate default-branch fix in the retired SwiftUI app).
                 applyDisconnection()
                 _bluetoothUnavailable.value = true
             }
@@ -516,14 +560,7 @@ class NeurOneGattManager(
     override fun onConnected(deviceId: String) {
         _connectionState.value = ConnectionState.CONNECTED
         _hubIdentifier.value = deviceId
-        central.discoverCharacteristics(
-            UUID.fromString(GattUuidStrings.SERVICE_ID),
-            GattUuidStrings.REQUIRED_IDS.map(UUID::fromString) + listOf(
-                UUID.fromString(GattUuidStrings.WARRANTY_TOKEN_ID), UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID), UUID.fromString(GattUuidStrings.SOCKET_MAP_ID), UUID.fromString(GattUuidStrings.CVNS_PAD_STATUS_ID),
-                UUID.fromString(GattUuidStrings.CVNS_FAULT_STATUS_ID), UUID.fromString(GattUuidStrings.CVNS_REENABLE_CONFIRM_ID), UUID.fromString(GattUuidStrings.ACTIVE_USER_ID),
-                UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID),
-            ),
-        )
+        central.discoverCharacteristics(UUID.fromString(GattUuidStrings.SERVICE_ID), DISCOVERY_IDS)
     }
 
     override fun onDisconnected(deviceId: String) {
@@ -545,7 +582,7 @@ class NeurOneGattManager(
         if (UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.FIRMWARE_VERSION_ID))
         if (UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
         // Inventory is read, not only awaited: the hub notifies on change, and nothing may have
-        // changed since the last link (iOS parity).
+        // changed since the last link (as the retired SwiftUI app did).
         if (UUID.fromString(GattUuidStrings.ZONE_MODULE_STATUS_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.ZONE_MODULE_STATUS_ID))
         // Optional — hub firmware not yet shipped (OI-WA-03). Read once at link; subscribed so a
         // lattice-changing OTA can re-publish.
@@ -572,6 +609,11 @@ class NeurOneGattManager(
         // OI-HWFIT-01: optional (hub firmware); read once at link. The tier never changes in the field.
         if (UUID.fromString(GattUuidStrings.DEVICE_TIER_ID) in characteristics) {
             central.read(UUID.fromString(GattUuidStrings.DEVICE_TIER_ID))
+        }
+        // REQ-FWHUB-99 (OI-NVRAM-26): optional (hub firmware); encrypted, so the read is refused until the helmet is paired. Read at
+        // every link: the window ends at a session gap, so the next link after it carries the end.
+        if (UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID) in characteristics) {
+            central.read(UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID))
         }
         // SWR-UP-01: optional (hub firmware); read at link and notified, and read again after each upload.
         uploadCheckCharPresent = UUID.fromString(GattUuidStrings.UPLOAD_CHECK_ID) in characteristics
@@ -602,6 +644,7 @@ class NeurOneGattManager(
             central.read(UUID.fromString(GattUuidStrings.STEALTH_ID))
             sendStealth()
         }
+        // REQ-FWHUB-97: the one-time upload challenge is not read here: it is read right before each upload, and a read issues a new one.
         // SWR-SS-09: optional (hub firmware): why a session is held, so a halt the helmet made on its own is put to the person.
         if (UUID.fromString(GattUuidStrings.SESSION_HOLD_ID) in characteristics) {
             central.enableNotifications(UUID.fromString(GattUuidStrings.SESSION_HOLD_ID))
@@ -644,12 +687,23 @@ class NeurOneGattManager(
             }
             return
         }
+        if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) {
+            // The answer to the read an upload is waiting on (the iOS central reports a read as a change). Kept nowhere else.
+            answerChallengeRead(value)
+            return
+        }
         if (uuid == UUID.fromString(GattUuidStrings.SHDR_UPLOAD_STATUS_ID)) {
             // SHDR upload bookkeeping only; never touches session state. Publish the
             // pending trigger (0x01 = upload pending) for the SHDR upload pipeline.
             val pending = value.isNotEmpty() && value[0] == 0x01.toByte()
             _shdrUploadPending.value = pending
             if (pending) _shdrUploadSignal.tryEmit(Unit)
+            return
+        }
+        if (uuid == UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID)) {
+            // The warranty owner's characterisation window (REQ-FWHUB-99): SHDR-class, never session state. A value the parser
+            // refuses is not the hub's answer and leaves what was read before.
+            GattParser.parseCharWindow(value)?.let { _characterisationWindow.value = it }
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.SOCKET_MAP_ID)) {
@@ -723,6 +777,10 @@ class NeurOneGattManager(
      * the operating system's settings without reconnecting. Other refused reads are not retried.
      */
     override fun onCharacteristicReadFailed(uuid: UUID) {
+        if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) {
+            answerChallengeRead(null)   // refused (no challenge issued): the upload waiting on it sends nothing
+            return
+        }
         val serial = UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID)
         if (uuid != serial || _connectionState.value != ConnectionState.CONNECTED) return
         _pairingRequired.value = true
@@ -966,6 +1024,7 @@ class NeurOneGattManager(
         _ppxConfigPublished.value = false
         _stealthOnHub.value = null // UHDR-class: not shown once the link is gone, and the next link may be another helmet
         stealthCharPresent = false
+        answerChallengeRead(null)   // a challenge belongs to its link; the hub discards it at disconnect too (REQ-FWHUB-97 (e))
         _stealthPublished.value = false
         // Clear the inventory rather than zeroing a fixed shape: the hub sends a fresh snapshot
         // on reconnect, and a stale "present" socket would let a placement gate pass on a module
@@ -976,6 +1035,7 @@ class NeurOneGattManager(
         socketMapAssembler.reset()
         _hubFirmwareVersion.value = null
         _warrantyToken.value = null
+        _characterisationWindow.value = null // the next link may be another helmet
         _hubIdentifier.value = null
         deviceSerial = null
         activeUserTag = null   // the next link may be another helmet, with another tag
@@ -986,25 +1046,62 @@ class NeurOneGattManager(
         activeUserCharPresent = false
         consumableCharPresent = false
         // Reset the SHDR upload trigger — it is tied to a live connection; the hub
-        // re-signals 0x01 on reconnect (retry on next USB-C session, iOS parity).
+        // re-signals 0x01 on reconnect (retry on next USB-C session, as the retired SwiftUI app did).
         _shdrUploadPending.value = false
     }
 
     private fun applyWarrantyToken(value: ByteArray) {
-        // Reject short payloads; truncate long ones to 32 bytes (iOS parity).
+        // Reject short payloads; truncate long ones to 32 bytes (as the retired SwiftUI app did).
         if (value.size < 32) return
         _warrantyToken.value = value.copyOf(32)
     }
 
-    private companion object {
+    internal companion object {
+        /**
+         * Every characteristic this manager reads, writes or subscribes to, named once and handed to discovery at connect
+         * (`REQ-SW03-44`). A central that discovers only what it is asked for (CoreBluetooth on iOS, Web Bluetooth in the
+         * browser) never resolves a characteristic left off this list, so a read, a write or a subscription to it does
+         * nothing there, silently, while Android and the desktop, which discover everything, work. A characteristic the
+         * hub does not publish is simply not found; asking for it costs nothing. Add a characteristic here in the change
+         * that first uses it: `GattDiscoveryCoverageTest` fails until it is.
+         */
+        internal val DISCOVERY_IDS: List<UUID> = (
+            GattUuidStrings.REQUIRED_IDS + listOf(
+                GattUuidStrings.WARRANTY_TOKEN_ID,
+                GattUuidStrings.FIRMWARE_VERSION_ID,
+                GattUuidStrings.SOCKET_MAP_ID,
+                GattUuidStrings.CVNS_PAD_STATUS_ID,
+                GattUuidStrings.CVNS_FAULT_STATUS_ID,
+                GattUuidStrings.CVNS_REENABLE_CONFIRM_ID,
+                GattUuidStrings.ACTIVE_USER_ID,
+                GattUuidStrings.DEVICE_SERIAL_ID,
+                GattUuidStrings.UPLOAD_CHECK_ID,
+                GattUuidStrings.SESSION_PROGRESS_ID,
+                GattUuidStrings.SESSION_PAUSE_ID,
+                GattUuidStrings.PAUSE_LIMIT_ID,
+                GattUuidStrings.HARDWARE_VERSION_ID,
+                GattUuidStrings.DEVICE_TIER_ID,
+                GattUuidStrings.PPX_CONFIG_ID,
+                GattUuidStrings.SESSION_HOLD_ID,
+                GattUuidStrings.PPX_SENSITIVITY_ID,
+                GattUuidStrings.CARDIAC_SENSITIVITY_ID,
+                GattUuidStrings.STEALTH_ID,
+                GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
+                GattUuidStrings.UPLOAD_CHALLENGE_ID, // the one-time upload challenge (REQ-FWHUB-97)
+            )
+        ).map(UUID::fromString)
+
         /** UC-078 (timings): unmeasured. */
-        const val SERIAL_RETRY_MS = 5_000L
+        private const val SERIAL_RETRY_MS = 5_000L
+
+        /** UC-240: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
+        const val CHALLENGE_READ_TIMEOUT_MS = 5_000L
 
         /**
          * The hardware version of a helmet that states none (SWR-HV-07): version 1 is the only layout that exists. This
          * default is removed in the same change that adds hardware version 2 (a checked item on the increment record,
          * `np_spi_wire_types.h`).
          */
-        const val DEFAULT_HARDWARE_VERSION = 1
+        private const val DEFAULT_HARDWARE_VERSION = 1
     }
 }

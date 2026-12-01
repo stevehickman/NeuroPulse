@@ -1,4 +1,4 @@
-//! The month keys, and sealing a staged upload under them (`NP-INFRA-001` §3.4, `REQ-SHDR-12` (e)).
+//! The month keys, and sealing a staged upload under them (`NP-INFRA-001` §3.4, `REQ-SHDR-14` (e)).
 //!
 //! **What a key does.** Every upload staged in a month is sealed under that month's key before it reaches the
 //! database, so the database, its WAL, its replicas and its backups hold ciphertext. When the month's batch is written

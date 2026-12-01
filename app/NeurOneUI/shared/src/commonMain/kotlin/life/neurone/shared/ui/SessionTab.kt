@@ -27,8 +27,8 @@ import life.neurone.shared.session.shouldShowSessionDownload
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors iOS,
- * where ProtocolMenuView is presented from SessionView. Everything the screens read comes from [AppServices]
+ * Session tab: the live session view, or the protocol menu when the user taps "Browse Protocols". Mirrors the retired SwiftUI app,
+ * where ProtocolMenuView was presented from SessionView. Everything the screens read comes from [AppServices]
  * (the hub link and the protocol library), and the two platform actions, asking the operating system for
  * Bluetooth access and signing a protocol, go through `PlatformServices`.
  */
@@ -44,6 +44,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
 
     // Live BLE state from the app-scoped GATT manager.
     val connectionState by gatt.connectionState.collectAsState()
+    val helmet by gatt.hubIdentifier.collectAsState()
     val session by gatt.session.collectAsState()
     val progress by gatt.progress.collectAsState()
     val holdCause by gatt.holdCause.collectAsState()
@@ -70,7 +71,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
-    // Mode 3: the next protocol chosen is programmed for use without a phone (the iOS `programAutonomous`).
+    // Mode 3: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
 
     // On Android 12+ this asks for BLUETOOTH_SCAN/CONNECT and, on grant, starts scanning; elsewhere it refreshes.
@@ -84,6 +85,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     val linkNotEncrypted = stringResource(Res.string.ble_pairing_required_body)
     val differentPersonBody = stringResource(Res.string.cvns_different_person_body)
     val compositeUnsupported = stringResource(Res.string.and_ui_composite_protocol_upload_is_not_yet_support)
+    val challengeUnavailable = stringResource(Res.string.protocol_menu_challenge_unavailable)
 
     fun uploadAndReport(entry: NPProtocolEntry, acknowledgedCautions: List<String> = emptyList()) {
         // A protocol in the caution zone runs only after its author acknowledges each caution
@@ -95,66 +97,71 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 return
             }
         }
-        // Compile → sign → chunk → upload (Mode 2). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
-        val result = when (entry) {
-            is NPProtocolEntry.Single ->
-                uploader.upload(entry.protocol, acknowledgedCautions = acknowledgedCautions, autonomous = programMode)
-            // The Mode 3 (autonomous) program path does not take a composite (OI-NPPS-COMP-01); Mode 2 compiles its layers to one descriptor.
-            is NPProtocolEntry.Composite ->
-                if (programMode) {
-                    ProtocolUploader.Result.Failure(compositeUnsupported)
-                } else {
-                    // A layer naming a protocol the library lacks leaves it out, and the compiler says which.
-                    val members = services.protocolLibrary.compositeMembers(entry) ?: emptyList()
-                    uploader.uploadComposite(entry.composite, members, acknowledgedCautions = acknowledgedCautions)
-                }
-            else -> ProtocolUploader.Result.Failure(compositeUnsupported)
-        }
-        if (result is ProtocolUploader.Result.DifferentPersonConfirmationRequired && entry is NPProtocolEntry.Single) {
-            awaitingDifferentPerson = entry
-            return
-        }
         val programming = programMode
-        val message = when (result) {
-            is ProtocolUploader.Result.Success -> sentToHub
-            is ProtocolUploader.Result.Failure -> result.message
-            is ProtocolUploader.Result.CervicalRestartBlocked -> cervicalBlocked
-            is ProtocolUploader.Result.LinkNotEncrypted -> linkNotEncrypted
-            is ProtocolUploader.Result.DifferentPersonConfirmationRequired -> differentPersonBody
-        }
-        // SWR-UP-01/-02: the upload is not over when the last chunk is written. The helmet's report decides whether it
-        // holds the protocol, and the library marks the family used for a confirmed or an unknown outcome, never for a
-        // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
-        // marks nothing.
-        if (result is ProtocolUploader.Result.Success) {
-            scope.launch {
-                val verdict = uploader.verify(result.sentHash)
-                services.protocolLibrary.recordUploadResult(
-                    entry, result.sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal,
-                )
-                // The "sent" message above was true when it was shown; this says what the helmet then decided, whatever its
-                // reason. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3).
-                // A final answer for other bytes says nothing about this upload: the helmet may hold something else.
-                // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
-                // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
-                val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the iOS flow): every
-                // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
-                if (programming) {
-                    snackbar.showSnackbar(
-                        when (val outcome = ProgrammingOutcome.of(cause)) {
-                            is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
-                            ProgrammingOutcome.Stored -> storedOnHub
-                        },
+        // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
+        // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
+        scope.launch {
+            // Compile → sign → chunk → upload (Mode 2). A composite compiles its layers to one descriptor (OI-NPPS-COMP-01).
+            val result = when (entry) {
+                is NPProtocolEntry.Single ->
+                    uploader.upload(entry.protocol, acknowledgedCautions = acknowledgedCautions, autonomous = programming)
+                // The Mode 3 (autonomous) program path does not take a composite (OI-NPPS-COMP-01); Mode 2 compiles its layers to one descriptor.
+                is NPProtocolEntry.Composite ->
+                    if (programming) {
+                        ProtocolUploader.Result.Failure(compositeUnsupported)
+                    } else {
+                        // A layer naming a protocol the library lacks leaves it out, and the compiler says which.
+                        val members = services.protocolLibrary.compositeMembers(entry) ?: emptyList()
+                        uploader.uploadComposite(entry.composite, members, acknowledgedCautions = acknowledgedCautions)
+                    }
+                else -> ProtocolUploader.Result.Failure(compositeUnsupported)
+            }
+            if (result is ProtocolUploader.Result.DifferentPersonConfirmationRequired && entry is NPProtocolEntry.Single) {
+                awaitingDifferentPerson = entry
+                return@launch
+            }
+            val message = when (result) {
+                is ProtocolUploader.Result.Success -> sentToHub
+                is ProtocolUploader.Result.Failure -> result.message
+                is ProtocolUploader.Result.CervicalRestartBlocked -> cervicalBlocked
+                is ProtocolUploader.Result.LinkNotEncrypted -> linkNotEncrypted
+                is ProtocolUploader.Result.DifferentPersonConfirmationRequired -> differentPersonBody
+                is ProtocolUploader.Result.ChallengeUnavailable -> challengeUnavailable
+            }
+            // SWR-UP-01/-02: the upload is not over when the last chunk is written. The helmet's report decides whether it
+            // holds the protocol, and the library marks the family used for a confirmed or an unknown outcome, never for a
+            // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
+            // marks nothing.
+            if (result is ProtocolUploader.Result.Success) {
+                scope.launch {
+                    val verdict = uploader.verify(result.sentHash)
+                    services.protocolLibrary.recordUploadResult(
+                        entry, result.sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal,
                     )
-                } else {
-                    cause?.let { snackbar.showSnackbar(refusalText.getValue(it)) }
+                    // The "sent" message above was true when it was shown; this says what the helmet then decided, whatever its
+                    // reason. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3).
+                    // A final answer for other bytes says nothing about this upload: the helmet may hold something else.
+                    // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
+                    // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
+                    val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
+                    // Mode 3 says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the flow of the retired SwiftUI app did): every
+                    // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
+                    if (programming) {
+                        snackbar.showSnackbar(
+                            when (val outcome = ProgrammingOutcome.of(cause)) {
+                                is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
+                                ProgrammingOutcome.Stored -> storedOnHub
+                            },
+                        )
+                    } else {
+                        cause?.let { snackbar.showSnackbar(refusalText.getValue(it)) }
+                    }
                 }
             }
+            showMenu = false
+            programMode = false
+            if (!(programming && result is ProtocolUploader.Result.Success)) snackbar.showSnackbar(message)
         }
-        if (!(programming && result is ProtocolUploader.Result.Success)) scope.launch { snackbar.showSnackbar(message) }
-        showMenu = false
-        programMode = false
     }
 
     awaitingCautions?.let { (held, cautions) ->
@@ -203,6 +210,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             onBack = { showMenu = false; programMode = false },
             helmetHardwareVersion = hardwareVersion,
             fileTransfer = fileTransfer,
+            helmet = helmet,
             modifier = modifier,
         )
     } else {
@@ -216,7 +224,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             } else null,
             onConnect = requestConnect,
             onChooseProtocol = { showMenu = true },
-            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the iOS card appears on its complete step.
+            // The Session tab opens only once first-run setup has finished (the first-setup gate), as the card of the retired SwiftUI app appeared on its complete step.
             onProgramAutonomous = { programMode = true; showMenu = true },
             onStop = { gatt.requestSessionStop() },
             progress = progress,

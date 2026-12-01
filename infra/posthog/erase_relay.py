@@ -41,7 +41,7 @@ The ClickHouse user may delete from the events tables and read their distinct_id
 whoever holds this user's password list the pseudonymous IDs the store holds (OI-PRIV-48).
 
 NOT YET EXERCISED AGAINST A REAL POSTHOG STACK (OI-ANALYTICS-01 (2)): the table name (`posthog.sharded_events`), the grant and the
-mutation must be checked against the version in POSTHOG_VERSION before this is relied on. `--self-check` does it against a live
+mutation must be checked against the PostHog commit pinned in posthog-pin.json before this is relied on. `--self-check` does it against a live
 stack: it writes a test event under a throwaway ID, erases it through this code and reads it back.
 
 Configuration is from the environment: CLICKHOUSE_URL (http://clickhouse:8123), ERASE_CLICKHOUSE_USER, ERASE_CLICKHOUSE_PASSWORD,
@@ -229,6 +229,23 @@ class Counters:
 
     def __init__(self):
         self.gone = self.queued = self.erased = self.refused = self.limited = self.failed = 0
+        self.started = int(time.time())
+
+    def snapshot(self) -> dict:
+        return {"started": self.started, "gone": self.gone, "queued": self.queued, "erased": self.erased,
+                "refused": self.refused, "limited": self.limited, "failed": self.failed}
+
+
+def write_counters(counters, path):
+    """Write the counters, and nothing else, to `path` for the read-log forwarder (A11, NP-ANALYTICS-001 §7.8; REQ-SW03-42 (e)).
+    Written to a temporary file and renamed, so a reader never sees half a file. `started` changes when the relay restarts, which
+    is how a reader tells a reset (counts in between lost) from no failures."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(counters.snapshot(), f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def run_batch(eraser, queue, counters, limit=DEFAULT_BATCH_MAX):
@@ -247,17 +264,26 @@ def run_batch(eraser, queue, counters, limit=DEFAULT_BATCH_MAX):
 
 
 class BatchWorker(threading.Thread):
-    def __init__(self, eraser, queue, counters, every, limit):
+    def __init__(self, eraser, queue, counters, every, limit, metrics_path=None):
         super().__init__(daemon=True)
         self.eraser, self.queue, self.counters, self.every, self.limit = eraser, queue, counters, every, limit
+        self.metrics_path = metrics_path
         self.stopped = threading.Event()
+
+    def tick(self):
+        try:
+            run_batch(self.eraser, self.queue, self.counters, self.limit)
+        except OSError:  # the queue could not be rewritten: the IDs stay queued, and the next batch deletes nothing and removes them
+            self.counters.failed += 1
+        if self.metrics_path:
+            try:
+                write_counters(self.counters, self.metrics_path)
+            except OSError:
+                print("could not write the counters file", file=sys.stderr, flush=True)
 
     def run(self):
         while not self.stopped.wait(self.every):
-            try:
-                run_batch(self.eraser, self.queue, self.counters, self.limit)
-            except OSError:  # the queue could not be rewritten: the IDs stay queued, and the next batch deletes nothing and removes them
-                self.counters.failed += 1
+            self.tick()
 
 
 def parse_request(raw):
@@ -403,7 +429,8 @@ def main(argv):
     address, eraser, bucket, settings = from_environment()
     queue = EraseQueue(settings["queue_path"])
     server = make_server(address, eraser, bucket, queue)
-    worker = BatchWorker(eraser, queue, server.counters, settings["batch_seconds"], settings["batch_max"])
+    worker = BatchWorker(eraser, queue, server.counters, settings["batch_seconds"], settings["batch_max"],
+                         os.environ.get("ERASE_METRICS_PATH") or None)
     worker.start()
     print(f"erasure relay listening on {address[0]}:{address[1]}", file=sys.stderr, flush=True)
     try:

@@ -55,7 +55,7 @@ jobs:
         ci/test_shdr_schema_selftest.py
         ci/test_shdr_char_gate_selftest.py
         ci/run_shdr_constraint_tests.sh
-        # The batch writer runs on the schema, so a schema change can break it (OI-PRIV-76, REQ-SHDR-12).
+        # The batch writer runs on the schema, so a schema change can break it (OI-PRIV-76, REQ-SHDR-14).
         infra/fleet/ingest/shdr_batch_writer.sql
         ci/test_shdr_batch_writer.py
         # CHAR-01 reads the firmware constants out of this header and requires the

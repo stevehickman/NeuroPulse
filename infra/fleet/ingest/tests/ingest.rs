@@ -1,5 +1,5 @@
 //! The ingest service against a real PostgreSQL: sealed staging that survives a crash and holds no plaintext, the
-//! month's batch, key destruction, the HTTP path, and the start-up settings check (`REQ-SHDR-12`, `REQ-SHDR-13`).
+//! month's batch, key destruction, the HTTP path, and the start-up settings check (`REQ-SHDR-14`, `REQ-SHDR-15`).
 //!
 //! Each test starts its own throwaway cluster from the PostgreSQL binaries on PATH or under
 //! `/usr/lib/postgresql/<v>/bin`, listening on a Unix socket in its own directory only. `initdb` refuses to run as
@@ -160,7 +160,7 @@ fn found_in_wal(pg: &mut Pg, needle: &str) -> bool {
     )) == "true"
 }
 
-// @verifies REQ-SHDR-12#e REQ-SHDR-13#c
+// @verifies REQ-SHDR-14#e REQ-SHDR-15#c
 #[test]
 fn staged_uploads_survive_a_crash_and_are_written_by_their_month_batch() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -187,7 +187,7 @@ fn staged_uploads_survive_a_crash_and_are_written_by_their_month_batch() {
     assert!(!Path::new(&format!("{keys}/2026-10.key")).exists(), "the month's key outlived its batch");
 }
 
-// @verifies REQ-SHDR-12#e
+// @verifies REQ-SHDR-14#e
 #[test]
 fn staging_and_its_wal_hold_no_plaintext() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -207,7 +207,7 @@ fn staging_and_its_wal_hold_no_plaintext() {
     assert!(found_in_wal(&mut pg, &raw), "the search cannot see a token that is in the WAL");
 }
 
-// @verifies REQ-SHDR-12#c
+// @verifies REQ-SHDR-14#c
 #[test]
 fn an_open_month_stays_staged() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -236,7 +236,7 @@ fn post(addr: std::net::SocketAddr, token: Option<&str>, content_type: &str, bod
     answer.split(' ').nth(1).unwrap().parse().unwrap()
 }
 
-// @verifies REQ-SHDR-13#c,d
+// @verifies REQ-SHDR-15#c,d
 #[test]
 fn the_http_path_answers_only_what_it_has_kept() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -264,7 +264,7 @@ fn the_http_path_answers_only_what_it_has_kept() {
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2");
 }
 
-// @verifies REQ-SHDR-13#d
+// @verifies REQ-SHDR-15#d
 #[test]
 fn every_row_is_filed_under_the_header_token() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -277,7 +277,7 @@ fn every_row_is_filed_under_the_header_token() {
     assert_eq!(one(&mut pg, "SELECT string_agg(DISTINCT encode(warranty_token, 'hex'), ',') FROM hub_thermal_telemetry"), token(4));
 }
 
-// @verifies REQ-SHDR-13#a,b
+// @verifies REQ-SHDR-15#a,b
 #[test]
 fn the_service_refuses_a_misconfigured_server() {
     // PostgreSQL's defaults log a refused row in full.
@@ -309,7 +309,7 @@ fn the_service_refuses_a_misconfigured_server() {
     assert!(e.contains("curious"), "{e}");
 }
 
-// @verifies REQ-SHDR-12#e
+// @verifies REQ-SHDR-14#e
 #[test]
 fn keys_that_open_nothing_are_removed_at_start() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -330,7 +330,7 @@ fn keys_that_open_nothing_are_removed_at_start() {
     assert_eq!(left, vec!["2026-08.key".to_string(), format!("{current}.key")]);
 }
 
-// @verifies REQ-SHDR-12#e
+// @verifies REQ-SHDR-14#e
 #[test]
 fn a_sealed_row_that_does_not_open_stops_its_month() {
     let c = Cluster::start(REFERENCE_CONF);
@@ -348,7 +348,7 @@ fn a_sealed_row_that_does_not_open_stops_its_month() {
     assert!(Path::new(&format!("{keys}/2026-10.key")).exists(), "a month that did not write lost its key");
 }
 
-// @verifies REQ-SHDR-13#b
+// @verifies REQ-SHDR-15#b
 #[test]
 fn the_reference_roles_let_the_ingest_run_and_keep_readers_out_of_staging() {
     let c = Cluster::start(REFERENCE_CONF);

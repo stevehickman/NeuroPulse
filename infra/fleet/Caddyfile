@@ -10,8 +10,15 @@
 # access log below drops it and every request header, the upstream never gets it (header_up), and error logs, which Caddy
 # writes with the address, go to the default logger configured here with the same filter.
 #
-# Run, with FLEET_HOST set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}).
-#   FLEET_HOST=fleet.neurone.internal FLEET_UPSTREAM=ingest:8080 caddy run --config infra/fleet/Caddyfile
+# Only the Oblivious HTTP gateway posts here (NP-INFRA-001 §3.3b), and it does so over mutual TLS (OI-PRIV-49, the principal
+# 2026-11-26; REQ-SHDR-07 (j)): the record and its permanent token never cross the internal network in the clear, and a client
+# without a certificate the fleet's internal CA issued to a gateway is refused at the handshake, before any request is read.
+#
+# Run, with FLEET_HOST set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}), the edge's own
+# certificate and key (issued by the internal CA for FLEET_HOST), and the CA that issues gateway client certificates.
+#   FLEET_HOST=fleet.neurone.internal FLEET_UPSTREAM=ingest:8080 \
+#   FLEET_TLS_CERT=/etc/np/fleet.crt FLEET_TLS_KEY=/etc/np/fleet.key FLEET_CLIENT_CA=/etc/np/gateway-ca.crt \
+#   caddy run --config infra/fleet/Caddyfile
 #
 # Check it: python3 ci/test_fleet_ingest_config.py   (CI: fleet-infra-ci.yml)
 
@@ -36,6 +43,16 @@
 }
 
 {$FLEET_HOST} {
+	# Mutual TLS 1.3 only: the edge's certificate from the internal CA, and a client certificate from the gateway CA required
+	# and verified (REQ-SHDR-07 (j); ci/test_fleet_ingest_config.py F6).
+	tls {$FLEET_TLS_CERT} {$FLEET_TLS_KEY} {
+		protocols tls1.3
+		client_auth {
+			mode require_and_verify
+			trust_pool file {$FLEET_CLIENT_CA}
+		}
+	}
+
 	# Only the SHDR ingest route is served.
 	@ingest path /v1/shdr
 	handle @ingest {

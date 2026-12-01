@@ -19,8 +19,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * How the BLE manager scans, reconnects and forgets (`REQ-SW03-16`). Ported from the SwiftUI app's `NeurOneGATTManagerTests`, which drove a
- * mock central; the Kotlin manager takes the same seam, so the cases carry over.
+ * How the BLE manager scans, reconnects and forgets (`REQ-SW03-16`). Ported from the
+ * `NeurOneGATTManagerTests` of the retired SwiftUI app (OI-UI-KMP-05), which drove a mock central; the Kotlin manager takes
+ * the same seam, so the cases carry over.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GattConnectionTest {

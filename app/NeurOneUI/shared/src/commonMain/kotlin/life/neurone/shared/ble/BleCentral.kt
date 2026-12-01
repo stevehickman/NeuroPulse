@@ -3,9 +3,9 @@ package life.neurone.shared.ble
 import life.neurone.core.common.UUID
 import life.neurone.core.protocol.BleTransfer
 
-// BLE central abstraction — port of iOS BLECentral.swift. Decouples
+// BLE central abstraction — port of BLECentral.swift from the retired SwiftUI app. Decouples
 // NeurOneGattManager from every platform Bluetooth API (android.bluetooth, CoreBluetooth, Web Bluetooth) so connection logic is
-// unit-testable without hardware (parity with the iOS BLECentralManager
+// unit-testable without hardware (parity with the BLECentralManager of the retired SwiftUI app
 // protocol + MockBLECentral pattern).
 
 enum class AdapterState { UNKNOWN, OFF, UNAUTHORIZED, ON }

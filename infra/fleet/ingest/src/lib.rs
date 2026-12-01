@@ -1,4 +1,4 @@
-//! The SHDR fleet ingest (`NP-INFRA-001` §3.2–§3.4; `REQ-SHDR-12`, `REQ-SHDR-13`; `OI-PRIV-76`, `OI-FLEET-01` (e)).
+//! The SHDR fleet ingest (`NP-INFRA-001` §3.2–§3.4; `REQ-SHDR-14`, `REQ-SHDR-15`; `OI-PRIV-76`, `OI-FLEET-01` (e)).
 //!
 //! It sits behind the Oblivious HTTP gateway (`infra/fleet/gateway`), which passes it `POST /v1/shdr` with the device
 //! token header and the record. It writes nothing to the SHDR tables when an upload arrives. Instead:

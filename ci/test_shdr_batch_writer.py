@@ -2,7 +2,7 @@
 """
 ci/test_shdr_batch_writer.py — the SHDR batch writer leaves no docking order in xmin or ctid.
 
-Document: NP-INFRA-001 §3.4; OI-PRIV-76; REQ-SHDR-12 (docs/reference/data-architecture-detail.md).
+Document: NP-INFRA-001 §3.4; OI-PRIV-76; REQ-SHDR-14 (docs/reference/data-architecture-detail.md).
 
 This is the SQL layer. It loads ci/shdr/shdr_fleet_schema.sql and infra/fleet/ingest/shdr_batch_writer.sql into a
 REAL PostgreSQL, loads a month of uploads from many devices into the session's input tables IN ARRIVAL ORDER (the
@@ -337,7 +337,7 @@ def uid(n: int) -> str:
     return f"{n:016x}"
 
 
-# @verifies REQ-SHDR-12#a,b
+# @verifies REQ-SHDR-14#a,b
 def test_batch_leaves_no_docking_order(srv: Server, tmpl: str) -> None:
     """One xmin for the whole batch; ctid order says nothing about which device docked first."""
     db = Db(srv, tmpl)
@@ -350,7 +350,7 @@ def test_batch_leaves_no_docking_order(srv: Server, tmpl: str) -> None:
         db.drop()
 
 
-# @verifies REQ-SHDR-12#a
+# @verifies REQ-SHDR-14#a
 def test_each_month_is_one_transaction(srv: Server, tmpl: str) -> None:
     """Two months written as two batches: one xmin per month, two in all."""
     db = Db(srv, tmpl)
@@ -366,7 +366,7 @@ def test_each_month_is_one_transaction(srv: Server, tmpl: str) -> None:
         db.drop()
 
 
-# @verifies REQ-SHDR-12#c
+# @verifies REQ-SHDR-14#c
 def test_open_or_written_month_is_refused(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
@@ -382,7 +382,7 @@ def test_open_or_written_month_is_refused(srv: Server, tmpl: str) -> None:
         db.drop()
 
 
-# @verifies REQ-SHDR-12#c
+# @verifies REQ-SHDR-14#c
 def test_month_columns_are_the_batch_month(srv: Server, tmpl: str) -> None:
     """A loaded row's own month (here its default, the month the test runs in) is replaced by the batch's."""
     db = Db(srv, tmpl)
@@ -414,7 +414,7 @@ def _both_orders(srv: Server, tmpl: str, older: Upload, newer: Upload, query: st
     return results[0]
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_devices_and_module_life_merge_by_the_devices_counters(srv: Server, tmpl: str) -> None:
     got = _both_orders(srv, tmpl, Upload(tok(0xA1), 10, modules=[uid(0xB1)]), Upload(tok(0xA1), 20, modules=[uid(0xB1)]),
                        "SELECT d.session_count, d.usb_c_insertion_count, m.module_session_count,"
@@ -425,7 +425,7 @@ def test_devices_and_module_life_merge_by_the_devices_counters(srv: Server, tmpl
     assert abs(float(trend) - (-0.020)) < 1e-6, trend
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_consumable_counts_take_the_newest_upload_even_when_lower(srv: Server, tmpl: str) -> None:
     """A count resets when a consumable is replaced, so the newest upload wins, not the largest count."""
     def u(s: int, tips: int) -> Upload:
@@ -434,7 +434,7 @@ def test_consumable_counts_take_the_newest_upload_even_when_lower(srv: Server, t
     assert got == [["2"]], got
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_module_inventory_follows_a_module_that_moved(srv: Server, tmpl: str) -> None:
     """A module that moved from socket 3 to socket 5 ends in socket 5 whatever the arrival order, and the
     one-socket-per-module index never fires part-way through."""
@@ -451,7 +451,7 @@ def test_module_inventory_follows_a_module_that_moved(srv: Server, tmpl: str) ->
     assert got == [["3", "", "5"], ["5", uid(0xC1), "5"]], got
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_socket_tables_grow_and_take_derived_values_from_the_newest(srv: Server, tmpl: str) -> None:
     def u(s: int, cycles: int, trend: float, flag: bool) -> Upload:
         return Upload(tok(0xA6), s, extra={
@@ -466,7 +466,7 @@ def test_socket_tables_grow_and_take_derived_values_from_the_newest(srv: Server,
     assert got == [["9", "0.1", "f", "9", "31"]], got
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_rotation_advice_leaves_pending_before_new_advice_enters_it(srv: Server, tmpl: str) -> None:
     """Advice 5 goes PENDING -> SUPERSEDED and advice 6 arrives PENDING, in either order, without breaking the
     one-pending-per-module index; a PENDING advice that would collide with a stored one is skipped, not fatal."""
@@ -487,7 +487,7 @@ def test_rotation_advice_leaves_pending_before_new_advice_enters_it(srv: Server,
     assert got == [["5", "PENDING"]], got
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_an_older_upload_arriving_late_changes_no_snapshot_row(srv: Server, tmpl: str) -> None:
     """A newer upload is stored in September; an older one (another phone held it) arrives in October."""
     db = Db(srv, tmpl)
@@ -507,7 +507,7 @@ def test_an_older_upload_arriving_late_changes_no_snapshot_row(srv: Server, tmpl
         db.drop()
 
 
-# @verifies REQ-SHDR-12#d
+# @verifies REQ-SHDR-14#d
 def test_redelivered_upload_is_written_once(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
@@ -520,7 +520,7 @@ def test_redelivered_upload_is_written_once(srv: Server, tmpl: str) -> None:
         db.drop()
 
 
-# @verifies REQ-SHDR-12#g
+# @verifies REQ-SHDR-14#g
 def test_malformed_upload_is_refused_when_loaded(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
@@ -548,7 +548,7 @@ def test_malformed_upload_is_refused_when_loaded(srv: Server, tmpl: str) -> None
         db.drop()
 
 
-# @verifies REQ-SHDR-12#e
+# @verifies REQ-SHDR-14#e
 def test_sealed_staging_is_logged_closed_and_emptied_by_its_batch(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
@@ -569,7 +569,7 @@ def test_sealed_staging_is_logged_closed_and_emptied_by_its_batch(srv: Server, t
         db.drop()
 
 
-# @verifies REQ-SHDR-12#e
+# @verifies REQ-SHDR-14#e
 def test_batch_refuses_unless_every_sealed_row_is_loaded(srv: Server, tmpl: str) -> None:
     """The month's sealed rows are deleted by the batch, so a batch that loaded fewer uploads than are sealed (a
     row committed after it read them, or one it skipped) writes nothing; and staging into a written month fails."""
@@ -589,7 +589,7 @@ def test_batch_refuses_unless_every_sealed_row_is_loaded(srv: Server, tmpl: str)
         db.drop()
 
 
-# @verifies REQ-SHDR-12#e
+# @verifies REQ-SHDR-14#e
 def test_failed_batch_writes_nothing_and_keeps_staging(srv: Server, tmpl: str) -> None:
     """A failure late in the batch (the last table written) leaves every SHDR table untouched and staging whole."""
     db = Db(srv, tmpl)
@@ -613,7 +613,7 @@ def test_failed_batch_writes_nothing_and_keeps_staging(srv: Server, tmpl: str) -
         db.drop()
 
 
-# @verifies REQ-SHDR-12#f
+# @verifies REQ-SHDR-14#f
 def test_every_shdr_table_is_written_by_the_batch(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:

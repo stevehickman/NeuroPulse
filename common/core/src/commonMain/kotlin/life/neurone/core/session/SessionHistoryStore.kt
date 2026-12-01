@@ -22,7 +22,7 @@ import kotlinx.serialization.json.Json
 import kotlin.math.floor
 import kotlin.math.round
 
-// Local, display-only record of completed sessions. Port of iOS
+// Local, display-only record of completed sessions. Port of the retired SwiftUI app's
 // SessionHistoryStore.swift.
 //
 // PRIVACY (UHDR boundary): this store NEVER persists raw EEG/HRV waveform

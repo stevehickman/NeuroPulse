@@ -1,6 +1,6 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 88 (current)  
+**Revision:** 91 (current)  
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
@@ -61,6 +61,7 @@ Plain paths, not `@import`s: nothing below loads until it is `Read`.
 | **Which requirement a test verifies**, the tag syntax, the report of untested requirements (§21) | `scripts/req-trace.ts` (header) · `docs/status/requirement-parts.json` |
 | Is this figure / file the current one? | `docs/superseded/README.md` |
 | Questions drafted for a human reviewer (clinical, regulatory, principal); not design inputs | `docs/human-input/README.md` |
+| **Any document for a party outside NeurOne** (users, warranty owners, testers, clinicians, researchers) lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
 
 The three `docs/status/` logs are large; each opens with grep recipes. Do not read them whole.
 
@@ -205,7 +206,7 @@ Versions, clocks, memory sizes, CPU headroom, BOM delta and cycle counts: `docs/
 **Modality-specific interlocks:**
 | Modality | Interlock | Implementation |
 |----------|-----------|----------------|
-| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 3–30 Hz outright** (`REQ-FWHUB-65`); no clinician unlock exists yet |
+| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 1–60 Hz outright** (`REQ-FWHUB-65`; the 40 Hz gamma protocols included, `OI-FWHUB-37`; from 1 Hz, not 3, `OI-FWHUB-38`); no clinician unlock exists yet |
 | BES / tDCS / VNS / cVNS | Waveform-aware commanded-charge ceiling: **150 mC/cm² per session** (DC) · **40 µC/cm² per phase** (charge-balanced) | Safety MCU hardware — app cannot override. Fail-closed: an electrical channel whose waveform class was not declared is never granted |
 | Visual / retinal | IEC 62471 MPE ceiling | IR proximity + Hall sensor + hardware current limit (3 independent layers) |
 | PBM scalp | IEC 60601 42°C limit | NTC per zone → hardware current throttle at 62°C junction |
@@ -245,8 +246,8 @@ across that range is `docs/np_hw_eegnet_001.md`, not this section.
 ### 4.5 Power → `docs/reference/hardware-detail.md`
 
 USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** — the two figures §2.2's
-charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; NTC aging
-estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
+charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
+specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
 - **Mode 1 Connected:** Real-time streaming <1ms

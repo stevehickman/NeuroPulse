@@ -43,6 +43,7 @@ import life.neurone.core.setup.SetupFlow
 import life.neurone.core.common.StorageProtection
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
+import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.resources.*
 import life.neurone.shared.text.installValidationText
 import org.jetbrains.compose.resources.StringResource
@@ -83,10 +84,12 @@ fun NeurOneApp(services: AppServices) {
     // The validator's messages are locale keys until their text is read (asynchronously, once).
     LaunchedEffect(Unit) { installValidationText() }
     MaterialTheme {
-        Column {
-            SimulatedHubNotice(services)
-            StorageNotice(services)
-            PresenceGate(services) { Root(services) }
+        CompositionLocalProvider(LocalScreenCaptureGuard provides services.screenCaptureGuard) {
+            Column {
+                SimulatedHubNotice(services)
+                StorageNotice(services)
+                PresenceGate(services) { Root(services) }
+            }
         }
     }
 }
@@ -173,7 +176,7 @@ private fun Root(services: AppServices) {
 
 @Composable
 private fun MainScaffold(services: AppServices) {
-    // Parity with iOS MainTabView: until hardware setup has finished once, the Session tab cannot be
+    // Parity with MainTabView of the retired SwiftUI app: until hardware setup has finished once, the Session tab cannot be
     // reached and the app opens on Settings, where the setup wizard is shown.
     val flow = remember { SetupFlow(services.keyValueStore) }
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }

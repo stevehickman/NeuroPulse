@@ -65,6 +65,15 @@
  */
 #define NP_GATT_PAUSE_LIMIT_ID 0x001Bu
 /*
+ * READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+ * OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+ * one; the app reads it on the link right before it compiles and signs each upload, and the signed
+ * descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+ * or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+ * challenge.
+ */
+#define NP_GATT_UPLOAD_CHALLENGE_ID 0x0024u
+/*
  * READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
  * the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
  * in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -74,7 +83,7 @@
  * READ 2 B / WRITE 1 B, encrypted link only: the photoparoxysmal detector's clinician settings
  * (REQ-FWHUB-71). Read: flags, then the evidence level the detector has (0 none, 1 bench, 2 clinical;
  * REQ-FWHUB-70). Write: flags only. Flags: bit 0 stop on an occipital-only discharge (on by default),
- * bit 1 manual override of the 3 to 30 Hz refusal (off by default; it lifts the refusal only where the
+ * bit 1 manual override of the 1 to 60 Hz refusal (off by default; it lifts the refusal only where the
  * evidence level is 1). Any other bit set is refused. Set by the hardware owner.
  */
 #define NP_GATT_PPX_CONFIG_ID 0x001Eu
@@ -115,6 +124,17 @@
  */
 #define NP_GATT_DEVICE_TIER_ID 0x001Du
 /*
+ * READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+ * (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+ * little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+ * CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+ * programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+ * withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+ * ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+ * (REQ-SHDR-12 (a)). Nothing in the field writes it.
+ */
+#define NP_GATT_CHAR_WINDOW_ID 0x0023u
+/*
  * READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
  * (SWR-SS-07).
  */
@@ -125,6 +145,13 @@
  * bytes, never padded or truncated.
  */
 #define NP_GATT_DEVICE_SERIAL_LEN 32U
+/*
+ * The one-time upload challenge (UPLOAD_CHALLENGE characteristic, and the descriptor header field that
+ * carries it, NP-FW-HUB-001 §4.2): exactly this many bytes. 128 bits: an uploader that has not read
+ * the challenge must guess it, at 2^-128 per upload, the strength NIST SP 800-57 Part 1 assigns to
+ * AES-128 (NP-FW-HUB-001 §4.7.1; the check of that citation is OI-EMMC2-02).
+ */
+#define NP_GATT_UPLOAD_CHALLENGE_LEN 16U
 /*
  * UPLOAD_CHECK: 1 B status, 1 B reason, 32 B SHA-256 of the received bytes.
  */
@@ -185,6 +212,21 @@
  * DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
  */
 #define NP_GATT_DEVICE_TIER_T2 2U
+/*
+ * CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or
+ * CHAR_WINDOW_ENDED.
+ */
+#define NP_GATT_CHAR_WINDOW_LEN 3U
+/*
+ * CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The
+ * app changes nothing.
+ */
+#define NP_GATT_CHAR_WINDOW_NOT_ENDED 0U
+/*
+ * CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the
+ * programme is built out).
+ */
+#define NP_GATT_CHAR_WINDOW_ENDED 1U
 /*
  * SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B
  * remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
@@ -295,5 +337,30 @@
  * Pads checked every session: the bilateral gel-pad assembly, left and right.
  */
 #define NP_CVNS_ELECTRODE_COUNT 2U
+
+/*
+ * VISUAL_HIGH_RISK_MIN_HZ in common/npps/constants.json: photoparoxysmal risk zone, lower edge
+ * (inclusive), 1 Hz since 2026-11-29 (was 3; the principal, OI-FWHUB-38 part 2): photic driving from
+ * here to VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz detector is built and validated
+ * (REQ-FWHUB-65, -66). The broadcast rule of 3 flashes per second is not a break in the data: about 2
+ * % of photosensitive patients respond at 1 Hz, 2 % at 2 Hz and 3 % at 3 Hz (Harding and Jeavons,
+ * Photosensitive Epilepsy, 1994, as replotted by Jordan and Vanderheiden, ACM TACCESS 2024;17(3),
+ * PMC11872230); 4 of 48 untreated patients responded at 2 Hz, the lowest frequency tested
+ * (Kasteleijn-Nolst Trenite et al., Drugs Real World Outcomes 2025;12:503-20, PMC12381318); the
+ * reported range is 1-65 Hz (Fisher et al., Epilepsia 2005;46:1426-41, abstract). The wire carries
+ * whole hertz, so 1 Hz refuses every photic drive below 61 Hz but continuous light
+ */
+#define NP_VISUAL_PPX_RISK_MIN_HZ 1U
+/*
+ * VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json: photoparoxysmal risk zone, upper edge
+ * (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced, UC-121). The European photic-stimulation
+ * method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst Trenite et al., Epilepsia
+ * 2012;53:16-24), and the Epilepsy Foundation gives provocative flash frequencies as 3 to 60 per
+ * second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68), so 40 Hz gamma driving is
+ * inside the range (OI-FWHUB-37). Both read in full 2026-11-29 (OI-FWHUB-38 part 1); the 49 % at 50 Hz
+ * and 15 % at 60 Hz once cited from Fisher et al. 2005 were not confirmed and are withdrawn. Whether
+ * the edge should be 65 Hz is OI-FWHUB-40
+ */
+#define NP_VISUAL_PPX_RISK_MAX_HZ 60U
 
 #endif /* NP_APP_WIRE_CONSTANTS_H */

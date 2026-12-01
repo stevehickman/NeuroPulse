@@ -18,8 +18,8 @@ describe('a limits set given to someone else names no helmet and no person', () 
   // @verifies SWR-WO-07#g
   it('names the downloaded file for the level, whatever the set is called', () => {
     const set = { ...newLimitsSet('individual'), name: 'Alex Example NP-SERIAL-0042' };
-    expect(limitsFileName(set)).toBe('individual-limits.npps');
-    expect(limitsFileName(newLimitsSet('helmet'))).toBe('helmet-limits.npps');
-    expect(limitsFileName(newLimitsSet('global'))).toBe('global-limits.npps');
+    expect(limitsFileName(set)).toBe('individual-limits.npbk');
+    expect(limitsFileName(newLimitsSet('helmet'))).toBe('helmet-limits.npbk');
+    expect(limitsFileName(newLimitsSet('global'))).toBe('global-limits.npbk');
   });
 });

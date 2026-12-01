@@ -32,6 +32,12 @@ from NP-FW-EMMC-002 §G.3 and §A.4:
      nextval(), and every UUID default is gen_random_uuid(): a sequence numbers
      rows in insert order across the fleet, a clock by another name, and a
      version 1 or 7 UUID embeds the time (OI-PRIV-53, REQ-SHDR-11 (c)).
+ 11. Per-channel emitter on-time only inside the characterisation window
+     (CHAN-01, REQ-SHDR-13; NP-FW-NVRAM-001 D-39, OI-NVRAM-30). DOSE-01 still
+     rejects every on-time column except the one enumerated column of the one
+     registered table, and only while that table carries the window's markers
+     and the firmware's window is open; dose, energy, irradiance and duty are
+     never exempted anywhere.
 
 Usage:
   python3 ci/test_shdr_schema.py                  # exits 0 on PASS, 1 on FAIL
@@ -325,6 +331,70 @@ CHAR_STRUCTURAL_COLUMNS: frozenset[str] = frozenset({
     "char_record_seq",
 })
 
+# ---------------------------------------------------------------------------
+# CHAN-01 — the per-channel totals, inside the characterisation window only
+# ---------------------------------------------------------------------------
+#
+# NP-FW-NVRAM-001 D-39 (the principal, 2026-11-26) and OI-NVRAM-30: the hub's
+# running on-time and session count per emitter drive channel reach the fleet
+# only from helmets opted in to the characterisation programme, within its
+# window, until the NP-MOD-ID-001 §7.4 review gate rules.  The on-time column
+# matches DOSE-01's on-time patterns, which exist because a duty figure per
+# position reconstructs treatment geography.  It is admitted the way CHAR-01
+# admits the §H histogram, and for the same three reasons:
+#
+#   1. ONE registered table, a fixed list of columns.  The column keeps a name
+#      DOSE-01 matches (channel_emitter_seconds), so the exemption is visible in
+#      a diff; renaming it to slip past the pattern makes it an unenumerated
+#      column here.
+#   2. CONDITIONAL on the window's markers and on the firmware's build gate
+#      being open, read by parsing the header.  The firmware has one
+#      characterisation build gate, the §H programme's (NP_ACCEL_CHAR_*), and
+#      it is the window these fields share: the principal ruled one
+#      characterisation opt-in and one window for all the extended content
+#      (2026-12-01, NP-FW-NVRAM-001 D-43; answering
+#      docs/human-input/oi-nvram-30-map3-char-window.md Q1).  Reading
+#      NP_ACCEL_CHAR_* here is the intended reading, not an interim one.
+#   3. SELF-REVOKING.  channel_totals_exempt_columns() is empty whenever CHAN-01
+#      found anything, so a weak marker or a closed window turns the column back
+#      into a DOSE-01 violation in the same run.
+#
+# Narrower than CHAR-01 in one way: DOSE-01 is narrowed only by its on-time
+# patterns, and only for the enumerated column.  Every dose, energy,
+# irradiance and duty pattern applies to it still (check_prohibited_dose_columns).
+#
+# The production schema does not carry the table yet: the hub side of the
+# upload is not built (NP-FW-HUB-001 §2.5), and the tile key, module_ref, is
+# NP-MOD-ID-001 §8.1's schema change, not yet made.  Until it does, CHAN-01
+# passes on nothing and DOSE-01 holds in full.
+
+CHAN_TABLE = "shdr_module_channel_totals"
+
+# The tables a char_* marker may appear in.  CHAR-01 fails a marker anywhere
+# else, so the markers cannot be pasted onto a third table.
+CHAR_MARKER_TABLES: frozenset[str] = frozenset({CHAR_TABLE, CHAN_TABLE})
+
+# The window's markers for the totals.  No char_record_seq: a row is a snapshot
+# of running totals under the upload's month anchor, not a record that spends
+# the §H budget (NP-FW-NVRAM-001 §8.5, D-18).
+CHAN_MARKERS: list[tuple[str, str, str]] = [m for m in CHAR_MARKERS if m[0] != "char_record_seq"]
+
+# The one column DOSE-01 is narrowed for, and the only patterns it is narrowed by.
+CHAN_EXEMPT_COLUMNS: frozenset[str] = frozenset({"channel_emitter_seconds"})
+CHAN_EXEMPTIBLE_DOSE_PATTERNS: frozenset[str] = frozenset({r"on_time", r"emitter_second"})
+
+# The table's content: the on-time above and the session count per channel.
+CHAN_CONTENT_COLUMNS: frozenset[str] = CHAN_EXEMPT_COLUMNS | {"channel_session_count"}
+
+# Structural columns.  The key is a tile's module_ref (MODID-1, 16 bytes) or a
+# port's slot and module type, never the raw module_uid (NP-FW-NVRAM-001 §8.5).
+CHAN_STRUCTURAL_COLUMNS: frozenset[str] = frozenset({
+    "id", "warranty_token", "ingest_month",
+    "module_ref", "port_slot", "port_module_type", "channel",
+    *(m[0] for m in CHAN_MARKERS),
+})
+CHAN_MODULE_REF_CHECK = re.compile(r"octet_length\s*\(\s*module_ref\s*\)\s*=\s*16", re.IGNORECASE)
+
 # Tables containing 'accel' in their name must not have numeric data columns.
 NUMERIC_TYPE_PATTERN = re.compile(
     r"\b(REAL|FLOAT|DOUBLE|NUMERIC|DECIMAL|INTEGER|INT|BIGINT|SMALLINT)\b",
@@ -513,13 +583,14 @@ def check_characterisation_window(sql: str, columns: list[ColumnDef]) -> list[Fa
     # The marker must not appear anywhere but the registered table.  Without
     # this, the exemption's own signal could be pasted onto another table.
     for col in columns:
-        if col.column.startswith("char_") and col.table != CHAR_TABLE:
+        if col.column.startswith("char_") and col.table not in CHAR_MARKER_TABLES:
             failures.append(Failure(
                 check_id="CHAR-01",
                 description=(
                     f"characterisation marker '{col.column}' appears in "
-                    f"'{col.table}' — the §H exception is scoped to the single "
-                    f"registered table '{CHAR_TABLE}' and nowhere else"
+                    f"'{col.table}' — the characterisation exceptions are scoped "
+                    f"to their registered tables {sorted(CHAR_MARKER_TABLES)} "
+                    f"and nowhere else"
                 ),
                 location=f"{col.table}.{col.column}:{col.line_no}",
             ))
@@ -637,6 +708,131 @@ def characterisation_exempt_columns(
         (CHAR_TABLE, c.column)
         for c in columns
         if c.table == CHAR_TABLE and c.column in CHAR_EXTENDED_COLUMNS
+    }
+
+
+def check_channel_totals_window(sql: str, columns: list[ColumnDef]) -> list[Failure]:
+    """
+    CHAN-01 — the per-channel totals' table is bounded and consented
+    (REQ-SHDR-13; NP-FW-NVRAM-001 D-39, OI-NVRAM-30).
+
+      * No table      → PASS: nothing to permit, and DOSE-01 stands unqualified.
+      * Table present → the firmware window open, every marker with its CHECK,
+                        the exempt column present, module_ref length-checked,
+                        and no column outside the list.
+    """
+    failures: list[Failure] = []
+    chan_cols = [c for c in columns if c.table == CHAN_TABLE]
+    if not chan_cols:
+        return failures
+
+    consts, reason = parse_firmware_constants()
+    if consts is None:
+        return [Failure(
+            check_id="CHAN-01",
+            description=(
+                f"{CHAN_TABLE} exists but the characterisation build gate could "
+                f"not be read: {reason}. The on-time column may not outlive a "
+                f"window no firmware build declares open"
+            ),
+            location=str(FIRMWARE_ACCEL_HEADER),
+        )]
+
+    if consts["window_enabled"] == 0:
+        failures.append(Failure(
+            check_id="CHAN-01",
+            description=(
+                f"the characterisation window is CLOSED "
+                f"(NP_ACCEL_CHAR_WINDOW_ENABLED is 0) but '{CHAN_TABLE}' is "
+                f"still in the schema. The per-channel totals flow only within "
+                f"the window until the §7.4 gate rules (D-39); the table goes "
+                f"with the window"
+            ),
+            location=CHAN_TABLE,
+        ))
+
+    by_name = {c.column: c for c in chan_cols}
+    for name, check_tpl, why in CHAN_MARKERS:
+        col = by_name.get(name)
+        if col is None:
+            failures.append(Failure(
+                check_id="CHAN-01",
+                description=f"'{CHAN_TABLE}' is missing required marker '{name}' — {why}",
+                location=CHAN_TABLE,
+            ))
+            continue
+        if "NOT NULL" not in col.raw_line.upper():
+            failures.append(Failure(
+                check_id="CHAN-01",
+                description=f"marker '{name}' is not NOT NULL — {why}",
+                location=f"{CHAN_TABLE}.{name}:{col.line_no}",
+            ))
+        pattern = check_tpl.format(programme_id=consts["programme_id"], budget=consts["budget"])
+        if not re.search(pattern, col.raw_line, re.IGNORECASE):
+            failures.append(Failure(
+                check_id="CHAN-01",
+                description=(
+                    f"marker '{name}' lacks the required CHECK agreeing with the "
+                    f"firmware (programme_id={consts['programme_id']}) — {why}"
+                ),
+                location=f"{CHAN_TABLE}.{name}:{col.line_no}",
+            ))
+
+    if not ({c.column for c in chan_cols} & CHAN_EXEMPT_COLUMNS):
+        failures.append(Failure(
+            check_id="CHAN-01",
+            description=(
+                f"'{CHAN_TABLE}' exists but carries no "
+                f"{sorted(CHAN_EXEMPT_COLUMNS)}. Either it is vestigial, or the "
+                f"on-time column was renamed out from under DOSE-01"
+            ),
+            location=CHAN_TABLE,
+        ))
+
+    ref = by_name.get("module_ref")
+    if ref is not None and not (
+        ref.col_type.upper().startswith("BYTEA") and CHAN_MODULE_REF_CHECK.search(ref.raw_line)
+    ):
+        failures.append(Failure(
+            check_id="CHAN-01",
+            description=(
+                "module_ref must be BYTEA with CHECK (octet_length(module_ref) = 16): "
+                "a tile is named by its fleet-scoped reference (MODID-1), never by "
+                "a value that could be its raw UID"
+            ),
+            location=f"{CHAN_TABLE}.module_ref:{ref.line_no}",
+        ))
+
+    for col in chan_cols:
+        if col.column in CHAN_CONTENT_COLUMNS or col.column in CHAN_STRUCTURAL_COLUMNS:
+            continue
+        failures.append(Failure(
+            check_id="CHAN-01",
+            description=(
+                f"unenumerated column '{col.column}' in '{CHAN_TABLE}'. The "
+                f"exemption covers a fixed list (NP-FW-NVRAM-001 OI-NVRAM-30); "
+                f"a raw module_uid, a renamed on-time or any new field is not on it"
+            ),
+            location=f"{CHAN_TABLE}.{col.column}:{col.line_no}",
+        ))
+    return failures
+
+
+def channel_totals_exempt_columns(
+    sql: str, columns: list[ColumnDef]
+) -> set[tuple[str, str]]:
+    """
+    The (table, column) pairs DOSE-01 narrows its on-time patterns for —
+    DERIVED from CHAN-01, never declared.  Empty whenever CHAN-01 found
+    anything, so a weak marker or a closed window withdraws the exemption in
+    the same run.
+    """
+    if check_channel_totals_window(sql, columns):
+        return set()
+    return {
+        (CHAN_TABLE, c.column)
+        for c in columns
+        if c.table == CHAN_TABLE and c.column in CHAN_EXEMPT_COLUMNS
     }
 
 
@@ -885,11 +1081,23 @@ def check_prohibited_zone_columns(columns: list[ColumnDef]) -> list[Failure]:
     return failures
 
 
-def check_prohibited_dose_columns(columns: list[ColumnDef]) -> list[Failure]:
-    """DOSE-01 — no per-position dose / energy / irradiance / duty in SHDR."""
+def check_prohibited_dose_columns(
+    columns: list[ColumnDef], exempt: set[tuple[str, str]] | None = None
+) -> list[Failure]:
+    """DOSE-01 — no per-position dose / energy / irradiance / duty in SHDR.
+
+    `exempt` is CHAN-01's derived set (channel_totals_exempt_columns()).  An
+    exempt (table, column) skips ONLY the on-time patterns in
+    CHAN_EXEMPTIBLE_DOSE_PATTERNS; every other pattern still applies to it, so
+    no exemption can ever admit a dose, energy, irradiance or duty column.
+    """
+    exempt = exempt or set()
     failures: list[Failure] = []
     for col in columns:
+        is_exempt = (col.table, col.column) in exempt
         for pattern, reason in PROHIBITED_DOSE_COLUMN_PATTERNS:
+            if is_exempt and pattern in CHAN_EXEMPTIBLE_DOSE_PATTERNS:
+                continue
             if re.search(pattern, col.column, re.IGNORECASE):
                 failures.append(Failure(
                     check_id="DOSE-01",
@@ -1137,9 +1345,13 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
     # exemption is the output of the check, not a constant beside it — so a
     # CHAR-01 failure withdraws the permission in the same run.
     exempt = characterisation_exempt_columns(sql, columns)
+    # CHAN-01's verdict is DOSE-01's exemption, the same way.
+    chan_exempt = channel_totals_exempt_columns(sql, columns)
 
     run("CHAR-01: §H characterisation window is bounded and consented",
         check_characterisation_window, sql, columns)
+    run("CHAN-01: per-channel totals only inside the characterisation window",
+        check_channel_totals_window, sql, columns)
     run("ACCEL-01: no prohibited accelerometer columns",
         check_prohibited_accel_columns, columns, exempt)
     run("ACCEL-02: no numeric types in accel tables",
@@ -1163,7 +1375,7 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
     run("ZONE-01:  no retired fixed-zone columns",
         check_prohibited_zone_columns, columns)
     run("DOSE-01:  no per-position dose/energy/duty columns",
-        check_prohibited_dose_columns, columns)
+        check_prohibited_dose_columns, columns, chan_exempt)
     run("SOCKET-01: socket_number is SMALLINT CHECK 1..128",
         check_socket_number_domain, columns)
     run("MODUID-01: module_uid is BYTEA, length-checked to 8",

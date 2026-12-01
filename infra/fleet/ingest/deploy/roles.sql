@@ -1,4 +1,4 @@
--- NeurOne SHDR fleet database: roles (NP-INFRA-001 §3.4, REQ-SHDR-13).
+-- NeurOne SHDR fleet database: roles (NP-INFRA-001 §3.4, REQ-SHDR-15).
 -- Run as the database owner, after ci/shdr/shdr_fleet_schema.sql and infra/fleet/ingest/shdr_batch_writer.sql.
 --
 -- np_ingest      the ingest service. Logs in over the local Unix socket with peer authentication, so it has no

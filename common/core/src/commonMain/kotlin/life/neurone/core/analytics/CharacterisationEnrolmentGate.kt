@@ -4,7 +4,7 @@ import life.neurone.core.protocol.PersistedKeys
 
 /**
  * Consent gate for the SHDR accelerometer characterisation programme
- * (NP-FW-EMMC-002 Rev 2 §H). Port of iOS CharacterisationEnrolmentGate.
+ * (NP-FW-EMMC-002 Rev 2 §H). Port of CharacterisationEnrolmentGate from the retired SwiftUI app.
  *
  * During a time-boxed characterisation window an enrolled device additionally
  * emits a coarsened per-gap impact histogram — counts per fixed g-bin, never a
@@ -18,6 +18,13 @@ import life.neurone.core.protocol.PersistedKeys
  * folding it into that one-time grant would be consent for a purpose the
  * registrant never contemplated (NP-MOD-ID-001 §7.5). §H requires the opt-in to
  * be separate, affirmative, granular and revocable.
+ *
+ * ONE OPT-IN FOR EVERYTHING (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43).
+ * This enrolment is the only characterisation opt-in. It also admits the module
+ * data (NP-MOD-ID-001 §7.2, the Map 3 per-channel totals, the temperature bands
+ * and throttle_count), within the same window; NP-MOD-ID-001 §7 has no opt-in
+ * of its own. It stays separate from warranty consent. The screen that offers it
+ * must name everything it covers (OI-EMMC2-12).
  *
  * CONSENT SUBJECT is the WARRANTY OWNER (CLAUDE.md §6.0), which may be a clinic
  * or institution and is not assumed to be the person wearing the device.
@@ -87,10 +94,39 @@ class CharacterisationEnrolmentGate(
      * @return the new consent epoch, or null if refused.
      */
     fun grant(hub: String?): Int? {
-        if (hub == null || !warrantyGate.isOpen(hub)) return null
+        if (hub == null || !warrantyGate.isOpen(hub) || windowEnded(hub)) return null
         val epoch = consentEpoch(hub) + 1
-        records.update(hub) { it.copy(enrolled = true, consentEpoch = epoch, programmeId = PersistedKeys.CURRENT_PROGRAMME_ID) }
+        records.update(hub) {
+            it.copy(
+                enrolled = true, consentEpoch = epoch, programmeId = PersistedKeys.CURRENT_PROGRAMME_ID,
+                windowEnded = false, windowAsked = false,
+            )
+        }
         return epoch
+    }
+
+    /**
+     * True when this helmet's window in the current programme has ended (`REQ-SHDR-12` (e)). The programme is over for this
+     * helmet, so it is never enrolled in it again (`REQ-SHDR-09`, `REQ-SHDR-12` (f)); a later programme has a new id and a window of
+     * its own.
+     */
+    fun windowEnded(hub: String?): Boolean =
+        hub?.let { records.record(it) }?.let { it.windowEnded && it.programmeId == PersistedKeys.CURRENT_PROGRAMME_ID } == true
+
+    /**
+     * Record that this helmet's characterisation window has closed (`NP-MOD-ID-001` §7.3; `NP-FW-EMMC-002` §H.3.4): the opt-in
+     * turns from yes to no, as its own state, and the owner's general consent is left exactly as it was (`REQ-SHDR-12` (a), (e)).
+     * Only an enrolment in the current programme can end; anything else changes nothing. Returns true when this call recorded the
+     * end, which is what makes prompt 1 due ([GeneralShdrConsentPrompts]).
+     *
+     * Called by [CharacterisationWindowWiring] when the helmet reports the end (CHAR_WINDOW, `REQ-FWHUB-99`): the hub decides it in
+     * firmware (`np_accel_char_window_ended`: the record budget spent, or the programme built out) and reports it per programme.
+     */
+    fun endWindow(hub: String?): Boolean {
+        val r = hub?.let { records.record(it) } ?: return false
+        if (!r.enrolled || r.programmeId != PersistedKeys.CURRENT_PROGRAMME_ID) return false
+        records.update(hub) { it.copy(enrolled = false, windowEnded = true, windowAsked = false) }
+        return true
     }
 
     /**

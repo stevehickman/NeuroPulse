@@ -1,4 +1,4 @@
--- NeurOne SHDR fleet ingest — batch writer (OI-PRIV-76, REQ-SHDR-12)
+-- NeurOne SHDR fleet ingest — batch writer (OI-PRIV-76, REQ-SHDR-14)
 -- Document: NP-INFRA-001 §3.4 (the batching is the deployment rule there)
 -- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev G), into the same database. The ingest service
 -- (infra/fleet/ingest, Rust) is its only caller; ci/test_shdr_batch_writer.py drives it directly.

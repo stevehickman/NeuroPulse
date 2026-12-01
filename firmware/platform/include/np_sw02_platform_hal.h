@@ -146,8 +146,21 @@ extern "C" {
  * NP-PRIV-ANALYSIS-004): np_uhdr_hal_file_kdf(), declared in np_uhdr_seal.h,
  * the KDF that derives each sealed UHDR file's key from its owner's profile
  * key and the file's random id.
+ *
+ * 128 → 132 on 2026-11-29 (NP-FW-EMMC-002 §C.8.8, OI-PRIV-34 of
+ * NP-PRIV-ANALYSIS-004): np_uhdr_hal_pfile_list(), _pfile_read(),
+ * _pfile_write() and _pfile_remove(), declared in np_uhdr_export.h: a
+ * profile's sealed files on the UHDR partition, which the export, the import
+ * and the profile list read and write.
+ *
+ * 132 → 133 on 2026-11-30 (OI-PRIV-27 (g), NP-PRIV-ANALYSIS-004;
+ * REQ-SW02-17 (d)): np_factory_reset_hal_sanitize_uhdr() is replaced by
+ * np_factory_reset_hal_erase_group_sectors() and
+ * np_factory_reset_hal_erase_range().  R-5's decision, whether the UHDR range
+ * is whole erase groups, moved into np_factory_reset.c, where it is host-tested
+ * and no transport can skip it; the platform only reports the group and erases.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   128
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   133
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

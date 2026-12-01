@@ -1,5 +1,5 @@
 //! The deployment settings the ingest checks for itself before it accepts an upload (`NP-INFRA-001` §3.4,
-//! `REQ-SHDR-13`).
+//! `REQ-SHDR-15`).
 //!
 //! A document that says "set `log_statement = none`" cannot see the server it describes. These are the settings that
 //! would undo the batching, or lose an upload the phone was told was kept, and that a connected session can read, so

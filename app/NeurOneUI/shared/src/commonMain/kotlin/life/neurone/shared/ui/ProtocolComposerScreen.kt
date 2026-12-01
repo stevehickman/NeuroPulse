@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ProtocolComposerView. Builds a composite protocol from ordered layers, each
+// Port of ProtocolComposerView from the retired SwiftUI app. Builds a composite protocol from ordered layers, each
 // referencing an existing single protocol with a start offset. Saved via library.save().
 // Deep per-layer duration/intensity tuning beyond start offset is a follow-up.
 

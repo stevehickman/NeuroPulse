@@ -49,6 +49,8 @@ class AndroidPlatformServices(
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? = null,
     /** Whether an activity is on screen, for the presence lock's background timeout; see [AndroidAppForeground]. */
     override val appInForeground: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
+    /** `FLAG_SECURE` on the app's windows while a screen asks (`REQ-SW03-36` (c)); see [AndroidScreenCaptureBlocker]. */
+    override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null,
 ) : PlatformServices {
 
     /** OkHttp with the relay's SPKI pins (REQ-SHDR-04). */
@@ -57,6 +59,9 @@ class AndroidPlatformServices(
 
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
+
+    /** Removing an Android app deletes its data and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
 
     /** A backup is a file the person saves and later opens, through the system's own dialogs (SAF). */
     @Composable
