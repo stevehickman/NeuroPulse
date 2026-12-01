@@ -1,6 +1,6 @@
 # OI-PRIV-79: should the React web app's backup file be sealed?
 
-**Status:** DRAFT, not sent
+**Status:** ANSWERED (the principal, 2026-11-30): option A, seal both
 **GitHub issue:** [stevehickman/NeuroPulse#1068](https://github.com/stevehickman/NeuroPulse/issues/1068)
 **From:** NeurOne Software Engineering (raised while repairing `NP-PRIV-ANALYSIS-006` F-14)
 **To:** the principal
@@ -42,3 +42,12 @@ No option is assumed. Nothing in the repository acts on an answer until it is re
 ## What to send back
 
 The option (or another), a sentence of rationale, anything that would reopen it, and your name and the date.
+
+## Answer
+
+**Option A: seal both** (the principal, 2026-11-30). No further rationale was given beyond the brief; nothing was named that
+would reopen it. Built in the React app under `REQ-SW03-18` (d) (NP-SW-001): *Save my protocols* and every limits download
+are written only sealed, under a recovery code shown once or a passphrase the person chooses, through the shared core's
+bundle path (`common/lib/bundleKey.ts`, the core's `sealBundle` and `openBundle`); opening a sealed file asks for the code
+or passphrase, and a plain `.npps` file (a share copy, or a file an earlier build wrote) still opens with no code. The share
+copy (`SWR-WO-07`) stays plain: it is the person's deliberate copy for someone else, and was not part of the question.
