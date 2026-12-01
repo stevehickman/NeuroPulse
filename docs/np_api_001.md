@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-API-001
-**Revision:** 1
-**Date:** 2026-06-07
+**Revision:** 2
+**Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** 2026-06-07
 **Author:** SmartyPants / PAI
@@ -288,7 +288,7 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 ### 4.5 Connection Lifecycle
 
 - **Heartbeat:** 30-second server → client ping; client must pong within 10 s or connection is closed
-- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in Mode 3 (autonomous) regardless of WebSocket connectivity
+- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in Autonomous operation (autonomous) regardless of WebSocket connectivity
 - **Session persistence:** hub runs session to completion even if all WebSocket connections drop; UHDR is written on-device
 
 ---
@@ -420,3 +420,4 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | Rev | Date | Author | Description |
 |-----|------|--------|-------------|
 | 1 | 2026-06-07 | SmartyPants / PAI | Initial issue — G1 gate deliverable; NP-PRIV-REM-001 STEP-15 |
+| 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change. Also, carried from #1179, whose fragment could not apply after #1178: §5.3.1 `REQ-SW03-19` (h) and §6.3.7 `SWR-MG-30` (g): on a host whose removal runs none of the app's code (iOS and Android), the Settings analytics section, while analytics is on, says to turn it off while online before removing the app, or the vendor keeps the events until its retention period ends; the cloud accounts screen, while an account is kept, says to sign out first, or the access may remain at the provider (the principal, 2026-12-01, `OI-PRIV-78` Q3). Computers and the browser show neither. Two strings, English in all eleven locales and marked for legal review.** |

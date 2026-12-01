@@ -107,7 +107,7 @@
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 40 },
         { "key": "mode", "json": "mode", "kind": "string", "default": "binocular" },
         { "key": "emdr_cadence_hz", "json": "emdrCadenceHz", "kind": "number", "default": 1 },
-        { "key": "enable_mode_f", "json": "enableModeF", "kind": "bool", "default": false }
+        { "key": "enable_irlt", "json": "enableIrlt", "kind": "bool", "default": false }
       ]
     },
     "qeeg_21ch": {

@@ -181,7 +181,7 @@ The same Rust code runs on both ends in the simulator, as the hub's own sources 
 | BLE protocol upload (0x0008) | link encryption required (`REQ-FWHUB-81`) | link encryption plus the record layer | nothing, once built |
 | BLE reads and notifications (data characteristics) | link encryption required | link encryption; a value that is user or session data is carried in a record, the rest (device serial, sensitivities) stays link-encrypted only until you decide | the low-value reads are covered by the link only |
 | USB-C CDC | **none** | the record layer is the only protection | everything until stage 3 is built |
-| Mode 4 download (EDF+ and logs) | does not exist | through the record layer | not built |
+| Download (EDF+ and logs) | does not exist | through the record layer | not built |
 | OTA firmware and the bootloader | does not exist | a transfer through the record layer; the image's secrecy at rest and the bootloader's own signature check are a separate design | not designed here |
 | SHDR upload | hub to app leg is a download over the channel; the app to cloud leg is the existing path | the hub to app leg through the record layer | the app to cloud leg is not in this design |
 | Stop and panic writes (`OI-SIMFW-73`; pause left this row on 2026-11-23) | not encrypted on purpose (`REQ-FWHUB-81` (c)); answered uniformly on an unencrypted link (`REQ-FWHUB-81` (f)) | unchanged: one command byte, no data, can only reduce or end stimulation | an exception to §23, ruled to stand (the principal, 2026-11-23, `OI-PRIV-24` Q1) |

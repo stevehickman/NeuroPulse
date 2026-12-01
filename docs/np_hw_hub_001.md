@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-HW-HUB-001
-**Revision:** 10
-**Date:** 2026-11-30
+**Revision:** 11
+**Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Hardware Engineering
@@ -1575,7 +1575,7 @@ decoupling, per SHELL-002 §9.2; the vault *average* stays under the CLAUDE.md �
 20 V/5 A (100 W EPR), so a 20 V rail needs no conversion stage at all — where 24 V needs a boost and
 12 V a buck. String fit is comparable: 9 × 660 nm = 18.9 V (5.5 % overhead), 12 × 808 nm = 19.2 V
 (4 %) — both inside HEXTILE's ≤7 % target, and contact current 0.625 A still derates 1.6×.
-**I do not recommend it, for a specific reason:** autonomous Mode 3 runs from any USB-C PD source or
+**I do not recommend it, for a specific reason:** Autonomous runs from any USB-C PD source or
 power bank, and CLAUDE.md §4.5 shows Standard T1 operating from 15 V/2 A. A rail riding PD directly
 would lose its string at 15 V or 9 V. The vault rail must be *regulated and independent of what PD
 negotiated* — which puts a conversion stage back regardless, and once you are converting, the string
@@ -2216,3 +2216,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
+| 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

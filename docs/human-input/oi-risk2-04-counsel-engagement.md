@@ -49,7 +49,7 @@ is a draft only.
 
 ## 4. Known gaps in what counsel would receive
 
-- **Q13 is reserved and unwritten.** It would cover Mode F retinal PBM (808–830 nm bilateral). The
+- **Q13 is reserved and unwritten.** It would cover Invisible Retinal Light Therapy (IRLT) retinal PBM (808–830 nm bilateral). The
   DHF index notes a further revision is still needed (`docs/np_dhf_001.md`). Decide whether to write it
   before sending, or send without it and accept a second round.
 - **The C_A constants are unverified** (`OI-BIBPBM-01`), so the average term is not final even if
@@ -65,7 +65,7 @@ is a draft only.
 
 1. **Commission counsel now?** Yes, no, or not until the items in section 4 are closed. Waiting keeps
    the ceilings unreviewed. Sending early risks a second round.
-2. **Q13 (Mode F):** write it first, or defer to a second round?
+2. **Q13 (IRLT):** write it first, or defer to a second round?
 3. **Intranasal scope:** add it to this engagement, or leave it to `OI-NASAL-02`?
 4. **Who is the contact for counsel**, and does the CEO or Regulatory Affairs sign the instruction
    letter?

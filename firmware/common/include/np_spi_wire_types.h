@@ -546,7 +546,7 @@ typedef char _np_spi_imp_report_fits_check[
  * wired into the apps).  The MCU treats it as an opaque value either way and
  * never interprets it.  The MCU persists the
  * current tag in flash (np_nv_state.c), so the same user is assumed across
- * sessions and power cycles until the app says otherwise — including in Mode 3.
+ * sessions and power cycles until the app says otherwise — including in Autonomous operation.
  *
  * Accepted only between sessions (no session active, nothing granted); a frame
  * that arrives mid-session is ignored.  Checksum: additive sum of bytes [0..7].

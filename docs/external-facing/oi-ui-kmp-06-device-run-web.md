@@ -52,7 +52,7 @@ been exercised in headless browsers and against a **mocked** `navigator.bluetoot
       closed. Record what you saw. After a **reload**, the chooser is needed again (nothing is remembered).
 - [ ] Bluetooth switched off in the OS: the app says so in plain words.
 - [ ] **A site permission blocked** (Chrome's site settings → Bluetooth → Block): the app says the browser blocked it and does not crash.
-- [ ] Then C4 live values, C5 and C6. **Mode 3 upload** from the browser: record exactly what the hub answered. **Session download**
+- [ ] Then C4 live values, C5 and C6. **Autonomous upload** from the browser: record exactly what the hub answered. **Session download**
       comes over this link only (no USB-C from a page): record the transport the app names.
 - [ ] Web Bluetooth does not give the page a way to confirm the link is encrypted. Record what the app shows about it, if anything: that is the `CLAUDE.md` §23 question for this transport, to be answered by the owner, not by you.
 
