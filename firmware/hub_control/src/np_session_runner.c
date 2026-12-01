@@ -51,6 +51,7 @@
 #include "np_sw02_platform_hal.h"
 #include "np_module_map.h"
 #include "np_module_usage.h"
+#include "np_work_env.h"      /* REQ-FWHUB-100: the working-environment record is written after a session end */
 
 /*
  * Cervical VNS scheduler wiring (OI-CVNS-HUB-07).  The module driver exposes no
@@ -310,6 +311,21 @@ static void process_stops(uint32_t now_ms)
 }
 
 /*
+ * REQ-FWHUB-93 (j): the emitter channels an accessory port is driving now, in np_module_usage.h's port numbering.
+ * The intranasal probe's driver says which of its four it lit.  The 1170 nm unit is counted as one channel (UC-220: no hardware document gives its count), driven whenever the
+ * slot is.  Every other accessory counts no channel: it is not an emitter, or (the goggles) what its zone bits drive
+ * is not yet known (NP-FW-HUB-001 OI-FWHUB-35; NP-FW-NVRAM-001 OI-NVRAM-31), and a channel map is not invented here.
+ */
+static uint8_t port_lit_channels(np_hub_mod_type_t type)
+{
+    switch (type) {
+    case NP_MOD_INTRANASAL: return np_mod_intranasal_lit_channels();
+    case NP_MOD_PBM_1170NM: return 0x01U;
+    default:                return 0U;
+    }
+}
+
+/*
  * dispatch_tracked — dispatch command `idx` and keep the slot tracker in step with what the module now does (a
  * drive accepted: this command drives the slot; a stop accepted: nothing does).  The one place a slot command is
  * dispatched, by the run loop and by a resume alike, so a resume re-dispatches exactly what a pause found running.
@@ -321,7 +337,7 @@ static bool dispatch_tracked(uint16_t idx, uint32_t now_ms, bool *accepted)
     if (*accepted && cmd->target_kind == NP_PROTO_TARGET_SLOT) {
         if (cmd->params_len > 0U) {
             np_slot_track_started(&s_ctx.slots, cmd->slot_id, idx);
-            np_mu_slot_on(cmd->slot_id, cmd->mod_type, now_ms);    /* REQ-FWHUB-93: drive time starts */
+            np_mu_slot_on(cmd->slot_id, cmd->mod_type, port_lit_channels(cmd->mod_type), now_ms);   /* REQ-FWHUB-93 */
         } else {
             np_slot_track_stopped(&s_ctx.slots, cmd->slot_id);
             np_mu_slot_off(cmd->slot_id, now_ms);
@@ -358,9 +374,13 @@ static void mark_fitted_modules(void)
 
 /*
  * REQ-FWHUB-93: close the session's totals.  Each tile the dose meter tracked
- * adds the time it was driven, keyed by the UID in its socket now; then every
- * open accessory interval closes at `total_ms` and the table is written once.
- * Nothing here reaches the SHDR log (np_module_usage.h).
+ * adds the time it was driven, the time each of its channels was lit (one
+ * session for each channel lit at all) and one throttle if its thermal
+ * throttle tripped, keyed by the UID in its socket now; then every open
+ * accessory interval closes at `total_ms` and the tables are written once.
+ * Nothing here reaches the SHDR log (np_module_usage.h).  No dose: delivered
+ * dose is UHDR and stays in the UHDR session file's socket records (F2); Config
+ * may not hold it (NP-FW-NVRAM-001 D-3, OI-NVRAM-23).
  */
 static void commit_module_usage(uint32_t total_ms)
 {
@@ -368,13 +388,23 @@ static void commit_module_usage(uint32_t total_ms)
         uint16_t socket_id;
         uint32_t on_ms;
         np_module_uid_t uid;
-        if (np_pst_usage(i, &socket_id, &on_ms) && on_ms > 0U &&
-            np_module_map_socket_uid(socket_id, &uid) == NP_HUB_OK && !np_module_uid_is_zero(&uid)) {
-            const np_mu_key_t k = np_mu_key_uid(uid.b);
-            np_mu_add_used(&k, on_ms);
+        if (!np_pst_usage(i, &socket_id, &on_ms) ||
+            np_module_map_socket_uid(socket_id, &uid) != NP_HUB_OK || np_module_uid_is_zero(&uid)) {
+            continue;
+        }
+        const np_mu_key_t k = np_mu_key_uid(uid.b);
+        if (on_ms > 0U) { np_mu_add_used(&k, on_ms); }
+        for (uint8_t w = 0U; w < NP_MU_TILE_CH; w++) {
+            uint32_t ch_ms;
+            if (np_pst_channel_usage(i, w, &ch_ms) && ch_ms > 0U) { np_mu_add_channel_used(&k, w, ch_ms); }
+        }
+        np_pst_socket_record_t rec;
+        if (np_pst_get_record(socket_id, &rec) && (rec.flags & NP_PST_FLAG_THROTTLED) != 0U) {
+            np_mu_note_throttle(&k);
         }
     }
     (void)np_mu_session_end(total_ms);
+    np_wenv_request_commit();   /* REQ-FWHUB-100 (d): the heartbeat's next poll writes the band totals; nothing is read back */
 }
 
 
@@ -817,7 +847,8 @@ void np_runner_progress(uint8_t out[NP_PROGRESS_LEN])
     taskEXIT_CRITICAL();
 }
 
-np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
+np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
+                               const np_upload_challenge_t *challenge)
 {
     if (proto_buf == NULL || proto_len == 0U) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -848,7 +879,7 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
     s_ctx.state = NP_SESSION_LOADING;
 
     s_ctx.state = NP_SESSION_VERIFYING;
-    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len,
+    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len, challenge,
                                                        &s_ctx.desc);
     if (rc != NP_HUB_OK) {
         /* REQ-FWHUB-84 (b): a refused blob may have been parsed part-way. */

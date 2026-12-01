@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,9 @@ private fun serviceName(service: CloudService): StringResource = when (service) 
     CloudService.AZURE_BLOB_SAS -> Res.string.cloud_service_azure_blob_sas
 }
 
+/** The notice to sign out before removing the app, on a host whose removal runs no code (`SWR-MG-30` (g)). */
+const val CLOUD_BEFORE_REMOVAL_TAG = "cloud_accounts_before_removal"
+
 @Composable
 fun CloudAccountsScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val model = app.cloudAccounts
@@ -85,6 +89,16 @@ fun CloudAccountsScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                 TextButton(onClick = { model.dismissNotice() }) { Text(stringResource(Res.string.common_close)) }
             }
             Spacer(Modifier.height(8.dp))
+        }
+
+        // On a phone, removing the app revokes nothing at the provider, so while any account is kept the person is told to sign out
+        // first (SWR-MG-30 (g); the principal, 2026-12-01, OI-PRIV-78 Q3). Signing out is what revokes or forgets it (SWR-MG-30 (d)).
+        if (app.platform.removalRunsNoCode && rows.any { it.account != null }) {
+            Text(
+                stringResource(Res.string.cloud_accounts_before_removal),
+                modifier = Modifier.testTag(CLOUD_BEFORE_REMOVAL_TAG), style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(12.dp))
         }
 
         rows.forEach { row ->

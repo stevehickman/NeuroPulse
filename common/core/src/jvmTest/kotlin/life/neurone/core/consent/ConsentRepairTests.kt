@@ -474,6 +474,33 @@ class ConsentRepairTests {
 
     // @verifies REQ-CONSENT-09#h
     @Test
+    fun aStudyAskingForTheEyeStateLogOrTheClosedLoopEventsIsRefusedWhateverKItDeclares() {
+        val (store, _) = storeWith(blanket)
+        // Both are per-session series derived from the person's EEG; NP-FW-ANON-001 §3.2 prohibits them too.
+        for (series in listOf(UHDRElement.EYE_STATE_LOGS, UHDRElement.CLOSED_LOOP_EVENTS)) {
+            val asks = study("S-${series.name}", ResearchCategory.DEPRESSION).copy(
+                requestedElements = setOf(UHDRElement.SESSION_DURATION, series),
+                kAnonymity = 1000,
+            )
+            assertEquals(
+                StudyDescriptorAdmission.Refused(StudyDescriptorAdmission.Reason.REQUESTS_ELEMENT_NO_EXTRACT_MAY_CARRY),
+                store.ingestStudyDescriptor(asks),
+                series.name,
+            )
+        }
+        assertTrue(store.pendingInvitations.isEmpty())
+        assertEquals(
+            setOf(
+                UHDRElement.EEG_WAVEFORMS, UHDRElement.PPG_OPTICAL_SIGNAL, UHDRElement.HRV_TIME_SERIES,
+                UHDRElement.EYE_STATE_LOGS, UHDRElement.CLOSED_LOOP_EVENTS,
+            ),
+            ConsentEngine.ELEMENTS_NO_EXTRACT_MAY_CARRY,
+            "the app refuses exactly what NP-FW-ANON-001 §3.2 prohibits among the shared elements",
+        )
+    }
+
+    // @verifies REQ-CONSENT-09#h
+    @Test
     fun aStudyAskingForARecordedSignalIsRefusedWhateverKItDeclares() {
         val (store, _) = storeWith(blanket)
         // EEG, PPG and HRV alike: the three recorded signals are handled the same way.

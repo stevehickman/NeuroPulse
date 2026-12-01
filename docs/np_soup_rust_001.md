@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SOUP-RUST-001
-**Revision:** 18
-**Date:** 2026-11-24
+**Revision:** 20
+**Date:** 2026-11-30
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -56,6 +56,21 @@ The core (`common/npps-core/Cargo.toml`) names fourteen crates. The FFI crate ad
 
 The JNI crate (`common/npps-jni`) also links `jni` 0.21.1 (MIT / Apache-2.0), the JNI surface. The first-party core contains
 no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, as that is what they are.
+
+### 2a. The fleet gateway's own crates (Rev 19, `OI-PRIV-49`)
+
+`neurone-fleet-gateway` (`infra/fleet/gateway`) is server infrastructure with its own lock file (`infra/fleet/gateway/Cargo.lock`), not a member of the apps' tree, so nothing below ships in an app. It depends on the core by path and on `serde_json`, both above. **Since `OI-PRIV-49` (the principal, 2026-11-26: mutual TLS) it also reaches the ingest over TLS 1.3 with a client certificate** (`REQ-SHDR-07` (j), `NP-INFRA-001` §3.3b), which is cryptographic work and so is Rust, once (`CLAUDE.md` §22); no TLS existed in the core to reuse.
+
+| Crate | Version | Features | Role in the gateway | Licence |
+|-------|---------|----------|---------------------|---------|
+| rustls | 0.23.46 | `ring`, `std`; default features **off** (no `aws-lc-rs`, no `tls12`, no `logging`) | The TLS 1.3 client to the ingest (`IngestTls`, `forward()` in `src/lib.rs`): only the given CA is trusted (no public roots), the ingest's name is checked, and the gateway's certificate is presented. TLS 1.2 is not compiled in, so it cannot be negotiated | Apache-2.0 OR ISC OR MIT |
+| ring (through rustls) | 0.17.14 | as rustls sets them | The cryptographic provider: key exchange, AEAD, signatures, and webpki's certificate checks. Chosen over rustls's default `aws-lc-rs`, which needs CMake and carries OpenSSL-licensed code. It compiles C and assembly, so the build needs a C compiler | Apache-2.0 AND ISC |
+
+**Pulled in with them** (normal and build dependencies, `cargo tree` on 2026-11-27): `rustls-webpki` 0.103.17 (ISC; certificate path validation), `rustls-pki-types` 1.16.0 (MIT OR Apache-2.0; the certificate and key types and the PEM reader), `untrusted` 0.9.0 (ISC), `once_cell` 1.21.4 (MIT OR Apache-2.0), and at build time only `cc` 1.12.0, `shlex` 2.0.1 and `find-msvc-tools` 0.1.16 (MIT OR Apache-2.0). `subtle`, `zeroize`, `getrandom` 0.2, `libc` and `cfg-if` were already in the gateway's tree. `windows-sys` 0.52 and its target crates are in the lock file for Windows targets only and are not built for Linux.
+
+**Test only, never shipped:** `rcgen` 0.14.10 (MIT OR Apache-2.0; default features off, `ring` and `pem`) makes the test CA and certificates in `tests/gateway.rs`, with `pem` 4.0.0 (MIT), `base64` 0.23.1, `yasna` 0.6.0, `time` 0.3.55, `time-core`, `deranged`, `num-conv` and `powerfmt` (MIT OR Apache-2.0). Cargo's lock file is resolved for every feature, so it also lists `x509-parser` and its parsers (`asn1-rs`, `der-parser`, `nom` and others); no enabled feature builds them. Beside `ohttp` 0.7.2 (Rev 10), also test only.
+
+**No crate here is copyleft.** `ring`'s notice obligations (ISC, and the BoringSSL-derived parts under ISC) apply to a distribution of the gateway binary. The RustSec scan for these crates is §6.1's (Rev 19 entry).
 
 ## 3. Class
 
@@ -165,6 +180,8 @@ RustSec has published: it is an absence of reports.
 
 **Rev 10:** the scan above is Rev 4's. It was re-run on 2026-10-20 (see the Change Summary): 0 vulnerabilities and 0 warnings on both lock files, and the three crates below with database entries that Rev 9 added (`rand_core` 0.9.5, `chacha20` 0.9.1, `zeroize_derive` 1.5.0) are past their patched versions (`RUSTSEC-2019-0035` and `RUSTSEC-2021-0023`, patched at 0.4.2 and 0.6.2; `RUSTSEC-2019-0029`, 0.2.3; `RUSTSEC-2021-0115`, 1.1.1). It is an absence of reports only.
 
+**Rev 19 (the gateway's TLS crates, §2a):** `cargo audit` (built 2026-11-27) against the advisory database at commit `3eebb903b` (2026-11-28, 1,571 advisories) scanned `infra/fleet/gateway/Cargo.lock` (139 packages, the test-only and Windows-only entries included): **0 vulnerabilities and 0 warnings.** `common/Cargo.lock` was not changed and was not re-scanned.
+
 Three advisories exist for crates the core uses, and none applies to the pinned versions:
 
 | Advisory | Crate | Affected | Pinned | Reading |
@@ -184,6 +201,18 @@ The OSV-Scanner job (`dependency-scan.yml`) reads GitHub's advisory database as 
 **Why it is not upgraded.** `block-buffer` 0.10.4 is pulled in through `digest` 0.10 by `argon2` 0.5.3 (via `blake2`), `ed25519-dalek` 2.2.0, `hmac`, `hkdf`, `sha2`, `hpke` 0.13 and `spake2` 0.4.0 (via `curve25519-dalek` 4.1.3). Every one has a stable release on the next generation (`argon2` 0.6.0, `ed25519-dalek` 3.0.0, `hmac` and `hkdf` 0.13.0, `sha2` 0.11.1, `hpke` 0.15.0, read on crates.io 2026-10-27) **except `spake2`**: its only stable release is 0.4.0, and 0.5.0-pre.0 is a pre-release. Moving the rest and leaving `spake2` would not remove `block-buffer` 0.10.4 from the lock file, and taking the pre-release is against `NP-SOUP-KOTLIN-001` §2a rule 2. The principal chose to accept the finding (2026-10-27).
 
 **The acceptance.** `common/osv-scanner.toml` ignores the one identifier until **2027-01-27** (`UC-109`), with this reason. **Closes when** `spake2` publishes a stable release on the digest 0.11 generation (then the stack moves together), or `spake2` is replaced. Tracked by GitHub #689. Until then the job reports every other finding as before.
+
+### 6.1b An AVX-512 backend defect: `curve25519-dalek` 4.1.3, RUSTSEC-2026-0620 (Rev 20)
+
+On 2026-11-29 RustSec published **RUSTSEC-2026-0620** ("Scalar Multiplication Arithmetic Bug in AVX-512 Backend", category crypto-failure, x86_64 only) against `curve25519-dalek` 1.1.0 to 5.0.0; the patched version is **5.1.0**. The OSV-Scanner job reported it against the pinned 4.1.3 from the next scan (PR #1140). It was read from the RustSec advisory database on GitHub (`crates/curve25519-dalek/RUSTSEC-2026-0620.md`); osv.dev was not reachable where this was written.
+
+**What the defect is.** On the AVX-512 backend, Edwards or Ristretto scalar multiplication with an attacker-chosen point can give a wrong result. The advisory states that x-only multiplication (`x25519-dalek`) is unaffected and that for `ed25519-dalek` the worst case is a valid signature under an attacker-chosen public key reading as invalid.
+
+**Why this core does not compile the affected backend.** For 4.0.0 to 4.1.3 the advisory says the AVX-512 backend needs a nightly compiler and a CPU with `avx512ifma` and `avx512vl`. The crate's source agrees: `build.rs` sets `cfg(nightly)` only when `rustc_version` reports the nightly channel, and `backend::get_selected_backend()` returns `Avx512` only under `cfg(all(curve25519_dalek_backend = "simd", nightly))`. Every build of the core uses the exact stable toolchain pinned in `.github/toolchain.json` (installed by `.github/actions/setup-toolchain`), the repository has no `rust-toolchain` file and no `.cargo/config`, and nothing in it sets `RUSTC_BOOTSTRAP`, `+nightly`, `curve25519_dalek_backend` or `target-cpu` (searched 2026-11-30). On x86_64 the core therefore runs the AVX2 or the serial backend. This was read from source; it was not tested on an AVX-512 host.
+
+**Why it is not upgraded.** 5.1.0 is a major step: `ed25519-dalek` and `x25519-dalek` would move to 3.x, and `spake2` 0.4.0 depends on `curve25519-dalek` 4. `spake2` has no stable release past 0.4.0, which is the same blocker as §6.1a (GitHub #689), and a pre-release is against `NP-SOUP-KOTLIN-001` §2a rule 2. The principal chose to accept the finding (2026-11-30).
+
+**The acceptance.** `common/osv-scanner.toml` ignores the one identifier until **2027-02-28** (`UC-239`), with this reason. **It holds only while no build of the core uses a nightly compiler or overrides the backend**; a change to either reopens it. **Closes when** the stack moves to `curve25519-dalek` 5.1.0 or later (with §6.1a's move, once `spake2` publishes a stable release on it), or `spake2` is replaced.
 
 ### 6.2 What was not done
 
@@ -216,6 +245,7 @@ The OSV-Scanner job (`dependency-scan.yml`) reads GitHub's advisory database as 
 | spake2 | A password-authenticated exchange that leaks the password, or accepts a wrong one | A bystander on the same network pairs with the old phone and is sent the (encrypted) bundle and the claim, or learns the code offline | Both phones check the other's MAC over the two messages before any bundle byte moves; the session cost a try whatever happens; the bundle is still sealed under the person's own secret, so a paired bystander holds ciphertext only; the construction is not independently reviewed (§6.2) |
 | hmac / hkdf | A wrong MAC or a key derived the same for both directions | A proof that does not prove, or a sealed link whose two directions share a keystream | The MAC is verified in constant time (`verify_slice`); the two directions use distinct HKDF labels and distinct keys, tested by the link tests |
 | hpke | A wrong key schedule, or a request that opens for a party that does not hold the gateway's key | A helmet's SHDR record, with its device token, is readable by the relay or a bystander, or a gateway refuses a good record; the sender's address is no longer hidden from the party that reads the record | The sealing is tested end to end against the same core's gateway side (`ohttp.rs`, `FleetOhttpTests`, `infra/fleet/gateway`): a wrong key, a tampered request and a tampered answer all fail to open. Also checked against RFC 9180 and RFC 9458 vectors and an independent implementation, with the limits in §6.2 (Rev 10) |
+| rustls / ring (gateway, §2a) | Accepts an ingest certificate the CA did not issue or that names another host, negotiates a weaker protocol, or sends data before the handshake completes | Every SHDR record with its permanent device token is readable on the internal network, or delivered to a party posing as the ingest; or the gateway is refused and records are not stored (a 502 sealed to the phone, which keeps the record) | TLS 1.3 only (1.2 not compiled in); one trusted CA; the handshake completes before the first byte of the request is written; tests in `infra/fleet/gateway/tests/gateway.rs` (a stranger CA, a wrong name, an imposter client certificate, a peer that does not speak TLS: each a 502 with nothing received) |
 | ed25519-dalek | Accepts a forged or malleable signature, or signs wrongly | A study descriptor from a forged source is trusted and admitted (`ConsentEngine.admit()` re-checks consent but not the source); a hub rejects a good protocol | `verify_strict` refuses a malleable signature and a small-order key; the RFC 8032 test 1 vector (`primitives.rs`); the Kotlin parity tests against the JDK's Ed25519 on random inputs |
 | the rest (§5) | A fault in a support crate | As the crate that depends on it | RustSec (§6.1) |
 
@@ -240,3 +270,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 16 | 2026-11-19 | NeurOne Software Engineering | **`zeroize` 1.9.1 becomes a direct dependency of `common/npps-jni` (it wipes the secrets read from a Java array, `SWR-MG-32`), and the allocator the two binding libraries install uses it (`SWR-MG-28` (g)); no new crate and no version change.** |
 | 17 | 2026-11-21 | NeurOne Software Engineering | **`ed25519-dalek` row: gains a use, the signature and strict verification of a superseded notice in `current_device.rs`; no new crate and no version change (`OI-PRIV-68`, `SWR-MG-34`).** |
 | 18 | 2026-11-24 | NeurOne Software Engineering | **§4: the Windows project's remark on `--locked` is dropped with the project, and the iOS build is named as the Gradle cinterop build now that `scripts/build-npps-xcframework.sh` is deleted (`OI-UI-KMP-05`).** |
+| 19 | 2026-11-29 | NeurOne Software Engineering | **New §2a, the fleet gateway's own crates: rustls 0.23.46 (ring provider; no aws-lc-rs, no TLS 1.2) and ring 0.17.14, with rustls-webpki, rustls-pki-types, untrusted, once_cell and the build-time cc, shlex and find-msvc-tools; rcgen 0.14.10 and its tree for the tests only; none copyleft. §7 gains a rustls / ring row (OI-PRIV-49, REQ-SHDR-07 (j)).** |
+| 20 | 2026-11-30 | NeurOne Software Engineering | **§6.1b: RUSTSEC-2026-0620 (an AVX-512 backend defect in `curve25519-dalek` 1.1.0 to 5.0.0, patched in 5.1.0) is accepted until 2027-02-28 (`UC-239`), because in 4.1.3 that backend compiles only on a nightly compiler and every build here uses the pinned stable toolchain. The acceptance holds only while no build uses nightly or overrides the backend. Not upgraded: 5.x needs `spake2` past 0.4.0, the §6.1a blocker (GitHub #689).** |

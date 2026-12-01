@@ -41,10 +41,13 @@ import life.neurone.core.protocol.PersistedKeys
 /** The Settings line that says cloud accounts are unavailable because nothing protected can hold the credentials. */
 const val CLOUD_UNAVAILABLE_TAG = "cloud_accounts_unavailable_unprotected"
 
+/** The analytics section's notice to turn it off before removing the app, on a host whose removal runs no code (`REQ-SW03-19` (h)). */
+const val ANALYTICS_BEFORE_REMOVAL_TAG = "research_analytics_before_removal"
+
 // Screen skeletons — structure and privacy wiring in place; visual completion
 // tracked as follow-up work in app/android/ISA.md (Out of Scope note).
 // Every stimulation-adjacent screen carries the regulatory footer (parity
-// with iOS App Store constraint).
+// with an App Store constraint the retired SwiftUI app followed).
 
 // SessionScreen lives in SessionScreen.kt (full renderer of connection + live session
 // state). ProtocolMenuScreen lives in ProtocolMenuScreen.kt.
@@ -77,6 +80,9 @@ fun SettingsScreen(
     var showLinkSend by remember { mutableStateOf(false) }
     var showLinkReceive by remember { mutableStateOf(false) }
     var showCloud by remember { mutableStateOf(false) }
+    // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
+    var eegRevoked by remember { mutableStateOf(false) }
+    var deletingRecordings by remember { mutableStateOf(false) }
     var eegGranted by remember {
         mutableStateOf(app.keyValueStore.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
@@ -148,7 +154,7 @@ fun SettingsScreen(
             onBack = { showOta = false },
             modifier = modifier,
         )
-        // Re-present the biometric written release (parity with iOS "Manage EEG data consent").
+        // Re-present the biometric written release (parity with "Manage EEG data consent" in the retired SwiftUI app).
         showBipa -> BipaConsentScreen(
             onAccepted = {
                 app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
@@ -171,31 +177,38 @@ fun SettingsScreen(
             store = app.consentStore,
             onComplete = { showResearch = false },
         )
-        else -> SettingsContent(
-            app = app,
-            eegGranted = eegGranted,
-            onManageEeg = { showBipa = true },
-            onRevokeEeg = {
-                app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
-                app.protocolLibrary.updateEEGConsent(false)
-                eegGranted = false
-            },
-            onManageResearch = { showResearch = true },
-            onManageFirmware = { showOta = true },
-            onDeviceSetup = { showSetup = true },
-            onManageLimits = { showLimits = true },
-            onManageWavelengthRules = { showWavelengthRules = true },
-            onManageZones = { showZones = true },
-            onManageProfiles = { showProfiles = true },
-            onManageOwner = { showOwner = true },
-            onManageMigration = { showMigration = true },
-            onRestore = { showRestore = true },
-            onClear = { showClear = true },
-            onLinkSend = { showLinkSend = true },
-            onLinkReceive = { showLinkReceive = true },
-            onManageCloud = { showCloud = true },
-            modifier = modifier,
-        )
+        else -> {
+            if (eegRevoked) EegRevokedDialog(onDismiss = { eegRevoked = false })
+            val folder = app.platform.uhdrFolder
+            if (deletingRecordings && folder != null) EegRecordingsDeleteDialog(folder, onDismiss = { deletingRecordings = false })
+            SettingsContent(
+                app = app,
+                eegGranted = eegGranted,
+                onManageEeg = { showBipa = true },
+                onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
+                onRevokeEeg = {
+                    app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
+                    app.protocolLibrary.updateEEGConsent(false)
+                    eegGranted = false
+                    eegRevoked = true
+                },
+                onManageResearch = { showResearch = true },
+                onManageFirmware = { showOta = true },
+                onDeviceSetup = { showSetup = true },
+                onManageLimits = { showLimits = true },
+                onManageWavelengthRules = { showWavelengthRules = true },
+                onManageZones = { showZones = true },
+                onManageProfiles = { showProfiles = true },
+                onManageOwner = { showOwner = true },
+                onManageMigration = { showMigration = true },
+                onRestore = { showRestore = true },
+                onClear = { showClear = true },
+                onLinkSend = { showLinkSend = true },
+                onLinkReceive = { showLinkReceive = true },
+                onManageCloud = { showCloud = true },
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -205,6 +218,7 @@ private fun SettingsContent(
     eegGranted: Boolean,
     onManageEeg: () -> Unit,
     onRevokeEeg: () -> Unit,
+    onDeleteRecordings: (() -> Unit)?,
     onManageResearch: () -> Unit,
     onManageFirmware: () -> Unit,
     onDeviceSetup: () -> Unit,
@@ -239,6 +253,16 @@ private fun SettingsContent(
             } else {
                 OutlinedButton(onClick = onRevokeEeg) { Text(stringResource(Res.string.dashboard_revoke_button)) }
             }
+        }
+
+        // EEG recordings: deleting them is its own act, apart from the consent above (REQ-SW03-37 (b), OI-PRIV-80). Offered on a host
+        // that keeps recordings, whether or not consent is given.
+        if (onDeleteRecordings != null) {
+            Spacer(Modifier.height(24.dp))
+            Text(stringResource(Res.string.eeg_recordings_heading), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.eeg_recordings_summary), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onDeleteRecordings) { Text(stringResource(Res.string.eeg_recordings_delete_button)) }
         }
 
         Spacer(Modifier.height(24.dp))
@@ -362,7 +386,7 @@ private fun SettingsContent(
 
         Spacer(Modifier.height(24.dp))
 
-        ResearchAnalyticsSection(app.consentStore)
+        ResearchAnalyticsSection(app.consentStore, warnBeforeRemoval = app.platform.removalRunsNoCode)
 
         Spacer(Modifier.height(24.dp))
         Text(stringResource(Res.string.and_ui_neurone_home_0_1_0), style = MaterialTheme.typography.bodySmall)
@@ -410,9 +434,13 @@ internal fun SessionHistorySection(store: life.neurone.core.session.SessionHisto
  * The research analytics switch (`REQ-CONSENT-28`, NP-PRIV-ANALYSIS-006 F-09). Turning it on shows what is sent and asks the person to
  * confirm; the decision is the consent store's, which records the day it is turned off, so "never asked" and "said stop" stay apart.
  * The switch follows the screen's own state, so it moves when it is tapped.
+ *
+ * With [warnBeforeRemoval] (a phone, [life.neurone.shared.PlatformServices.removalRunsNoCode]) and the switch on, the section says to
+ * turn it off before removing the app: removal sends the vendor nothing, so the events stay until its retention period ends
+ * (`REQ-SW03-19` (h); the principal, 2026-12-01, `OI-PRIV-78` Q3). While it is off there is no ID in use to warn about.
  */
 @Composable
-internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore) {
+internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore, warnBeforeRemoval: Boolean = false) {
     var on by remember { mutableStateOf(store.researchAnalyticsGranted) }
     var withdrawnAt by remember { mutableStateOf(store.researchAnalyticsWithdrawnAt) }
     var asking by remember { mutableStateOf(false) }
@@ -435,6 +463,12 @@ internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentSt
         )
     }
     WithdrawnNote(withdrawnDay(on, withdrawnAt))
+    if (on && warnBeforeRemoval) {
+        Text(
+            stringResource(Res.string.research_analytics_before_removal),
+            modifier = Modifier.testTag(ANALYTICS_BEFORE_REMOVAL_TAG), style = MaterialTheme.typography.bodySmall,
+        )
+    }
     if (asking) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { asking = false },

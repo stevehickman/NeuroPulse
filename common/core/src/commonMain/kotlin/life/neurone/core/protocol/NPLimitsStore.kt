@@ -17,8 +17,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import life.neurone.core.common.UUID
 
-// Port of iOS NPLimitsStore + NPLimitsSet.resolve (app/ios/NeurOne/Protocol/NPLimitsStore.swift,
-// NPDosageLimits.swift). Manages dosage limit tiers — global / per-helmet / per-individual —
+// Ported from NPLimitsStore + NPLimitsSet.resolve (NPLimitsStore.swift, NPDosageLimits.swift) of the
+// retired SwiftUI app, OI-UI-KMP-05. Manages dosage limit tiers — global / per-helmet / per-individual —
 // and resolves them field-by-field (individual > helmet > global) into the effective NPLimitsSet
 // the validator enforces, and the tier each value came from, which the validator names in an issue. The resolution
 // is the shared NPPS core's; see resolveLimits below.
@@ -68,8 +68,8 @@ data class ProfileTagState(
  * Field-by-field resolution of the three tiers into one effective NPLimitsSet: individual ?? helmet ?? global.
  * A modality block is null (unlimited) only when all three tiers omit it.
  *
- * The rule is the shared NPPS core's (common/npps-core/src/resolve.rs, OI-NPPS-CORE-01), the same one the web and iOS
- * call; this maps the models to its shape and back.
+ * The rule is the shared NPPS core's (common/npps-core/src/resolve.rs, OI-NPPS-CORE-01), the same one the web app
+ * calls; this maps the models to its shape and back.
  */
 fun resolveLimits(global: NPLimitsSet?, helmet: NPLimitsSet?, individual: NPLimitsSet?): NPLimitsSet =
     resolveLimitsWithSources(global, helmet, individual).first
@@ -133,7 +133,7 @@ class NPLimitsStore(
 
     /**
      * Observes the active individual profile — the composition root forwards it to the hub as
-     * the device's active user (per-user cardiac scope, NP-SW-FAULTMSG-001). iOS observes
+     * the device's active user (per-user cardiac scope, NP-SW-FAULTMSG-001). The retired SwiftUI app observed
      * NPLimitsStore.activeProfileId the same way.
      */
     var onActiveProfileChanged: ((String?) -> Unit)? = null
@@ -315,7 +315,7 @@ class NPLimitsStore(
     }
 
     /**
-     * Choose who is using the device (iOS NPLimitsStore.setActiveProfile parity). null =
+     * Choose who is using the device (parity with NPLimitsStore.setActiveProfile of the retired SwiftUI app). null =
      * nobody named: the device then keeps assuming whoever it last knew. An id that is not a
      * saved profile is ignored.
      */

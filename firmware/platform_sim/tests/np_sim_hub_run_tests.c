@@ -29,7 +29,7 @@
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
 #include "np_hexmap_inventory.h"
-#include "np_map3_record.h"
+#include "np_module_usage.h"
 #include "np_module_map.h"
 #include "np_safety_spi.h"
 #include "np_session_count.h"
@@ -120,6 +120,13 @@ static void upload(const char *unsigned_hex, int flip_a_bit)
     if (strlen(unsigned_hex) >= 120U) {
         for (size_t i = 0U; i < 64U; i += 2U) { cmd[11U + 56U + i] = '5'; cmd[11U + 56U + i + 1U] = 'a'; }
     }
+    /* REQ-FWHUB-97 (f): the app reads the one-time upload challenge (UPLOAD_CHALLENGE, 36) on the link right before it signs, and stamps it
+     * into the header's last 16 bytes (107 to 122); the goldens carry none.  The hub's own GATT server answers the read. */
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    const char *rd = strstr(last_with("\"ev\":\"gatt_read\""), "\"hex\":\"");
+    if (rd != NULL && strlen(rd + 7) >= 32U && strlen(unsigned_hex) >= 246U) { memcpy(cmd + 11U + 214U, rd + 7, 32U); }
+    else { printf("FAIL: the hub gave no upload challenge\n"); g_failures++; }
     g_cap_n = 0;
     runl(cmd);
     free(cmd);
@@ -522,33 +529,30 @@ static void test_a_medium_that_cannot_be_made_refuses_the_boot(void)
     check(strstr(last_with("\"ev\":\"error\""), "not running") != NULL, "and no hub runs");
 }
 
-static bool count_row(const np_map3_row_t *row, void *ctx) { (void)row; (*(unsigned *)ctx)++; return true; }
-
 /* @verifies REQ-SIMFW-25#e */
-static void test_map3_rows_round_trip_and_a_damaged_row_ends_the_valid_prefix(void)
+static void test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole(void)
 {
-    uint8_t journal[3U * NP_MAP3_ROW_BYTES];
+    /* Map 3 is the per-module running-total record (NP-FW-NVRAM-001 §8.5); its
+     * integrity is the store's envelope, so the codec's own refusal is of a header
+     * it cannot read, and it refuses the record whole. */
+    static uint8_t rec[NP_MU_TILE_TABLE_BYTES];
+    np_mu_row_t in[3];
+    memset(in, 0, sizeof in);
     for (unsigned i = 0U; i < 3U; i++) {
-        np_map3_rec_t r;
-        memset(&r, 0, sizeof r);
-        r.uid[0] = 0xA5U;
-        r.seq = i + 1U;
-        r.ordinal = i;
-        r.session_count = 1U;
-        r.dose_accum = 1000U * (i + 1U);
-        check(np_map3_encode(&r, &journal[i * NP_MAP3_ROW_BYTES], NP_MAP3_ROW_BYTES) == NP_MAP3_ROW_BYTES, "a row encodes to the row length");
+        uint8_t uid[NP_MU_ID_LEN] = { 0xA5U, (uint8_t)i, 0, 0, 0, 0, 0, 0 };
+        in[i].key = np_mu_key_uid(uid);
+        in[i].sessions_present = i + 1U;
+        in[i].ch_on_s[2] = 1000U * (i + 1U);            /* a per-channel total (OI-NVRAM-23) */
     }
-    np_map3_scan_t sc;
-    unsigned seen = 0U;
-    np_map3_scan(journal, sizeof journal, count_row, &seen, &sc);
-    check(seen == 3U && sc.rows == 3U && sc.end == NP_MAP3_END_CLEAN, "three rows scan back, and the scan ends clean");
-    journal[NP_MAP3_ROW_BYTES + 5U] ^= 0x01U;           /* a bit of the second row */
-    seen = 0U;
-    np_map3_scan(journal, sizeof journal, count_row, &seen, &sc);
-    check(seen == 1U && sc.end == NP_MAP3_END_BAD_CRC, "a damaged second row ends the valid prefix at the first: nothing after it is trusted");
-    seen = 0U;
-    np_map3_scan(journal, NP_MAP3_ROW_BYTES - 4U, count_row, &seen, &sc);
-    check(seen == 0U && sc.end == NP_MAP3_END_TORN, "a journal cut short in its first row is a torn tail");
+    np_mu_encode(NP_MU_TABLE_TILES, in, 3U, rec);
+    np_mu_row_t out[NP_MU_MAX_ROWS];
+    size_t n = 0U;
+    check(np_mu_decode(NP_MU_TABLE_TILES, rec, out, NP_MU_MAX_ROWS, &n) && n == 3U && out[2].ch_on_s[2] == 3000U
+          && out[1].sessions_present == 2U, "three module rows decode back, every total intact");
+    rec[1] = 1U;                                        /* a row length no version has */
+    n = 0U;
+    check(!np_mu_decode(NP_MU_TABLE_TILES, rec, out, NP_MU_MAX_ROWS, &n) && n == 0U,
+          "a damaged header is refused whole: nothing is misread");
 }
 
 /* @verifies REQ-SIMFW-25#e */
@@ -651,6 +655,81 @@ static void test_no_event_carries_a_key_and_the_record_never_holds_it_plain(void
     check(leaked == 0, "no event carries any four bytes of the key, in hex");
 }
 
+/* The shared Rust core's golden reset blob, by its vector name (common/testdata/reset-blob-golden.json, REQ-FWHUB-101 (c)). */
+static char g_reset_hex[4096];
+static const char *reset_golden(const char *name)
+{
+    static char buf[1 << 16];
+    FILE *f = fopen(NP_SIM_RESET_GOLDEN_JSON, "r");
+    if (f == NULL) { return NULL; }
+    const size_t n = fread(buf, 1U, sizeof buf - 1U, f);
+    fclose(f);
+    buf[n] = '\0';
+    char key[64];
+    (void)snprintf(key, sizeof key, "\"%s\": {", name);
+    const char *at = strstr(buf, key);
+    if (at == NULL || (at = strstr(at, "\"hex\": \"")) == NULL) { return NULL; }
+    at += strlen("\"hex\": \"");
+    const char *end = strchr(at, '"');
+    if (end == NULL || (size_t)(end - at) >= sizeof g_reset_hex) { return NULL; }
+    memcpy(g_reset_hex, at, (size_t)(end - at));
+    g_reset_hex[end - at] = '\0';
+    return g_reset_hex;
+}
+
+/* Write a framed blob to PROTOCOL_UPLOAD (8) over the GATT server, as the owner's app would, in writes of at most 200 bytes. */
+static void gatt_upload(const char *hex)
+{
+    const size_t nbytes = strlen(hex) / 2U;
+    char *stream = malloc(strlen(hex) + 9U);
+    (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+    const size_t total = strlen(stream);
+    for (size_t i = 0U; i < total; i += 400U) {
+        char w[512];
+        const size_t take = (total - i) < 400U ? (total - i) : 400U;
+        (void)snprintf(w, sizeof w, "gatt_write 8 %.*s", (int)take, stream + i);
+        runl(w);
+    }
+    free(stream);
+}
+
+/* @verifies REQ-FWHUB-102#a,c */
+static void test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic(void)
+{
+    hardware();
+    run("hub_boot");
+    const char *valid = reset_golden("valid");
+    check(valid != NULL, "the shared core's golden reset blob is there");
+    if (valid == NULL) { return; }
+    char *hex = strdup(valid);
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    gatt_upload(hex);
+    hub_run_ms(200);
+    int st, why;
+    check_frame(&st, &why);
+    check(st == 2 && why == 47, "over encrypted BLE the device's own task_protocol_rx sends NPHR to the reset verifier, which refuses it at "
+                                "step 4: no admin pairing exists (UNKNOWN_SIGNER, reason 47), not the descriptor path's BAD_MAGIC (4)");
+    check(runner_is("idle"), "nothing reached the runner");
+    g_cap_n = 0;
+    {
+        const size_t nbytes = strlen(hex) / 2U;
+        char *stream = malloc(strlen(hex) + 9U);
+        (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+        const size_t total = strlen(stream);
+        for (size_t i = 0U; i < total; i += 40U) {   /* proto_feed: the CDC path, 20 bytes a read */
+            char w[96];
+            (void)snprintf(w, sizeof w, "proto_feed %.*s", (int)((total - i) < 40U ? (total - i) : 40U), stream + i);
+            runl(w);
+        }
+        free(stream);
+    }
+    hub_run_ms(200);
+    check_frame(&st, &why);
+    check(st == 2 && why == 46, "the same blob over CDC is refused at step 3 (TRANSPORT_REFUSED, reason 46)");
+    free(hex);
+}
+
 /* @verifies REQ-SIMFW-26#e */
 static void test_a_bad_command_is_refused_and_changes_nothing(void)
 {
@@ -682,13 +761,14 @@ int main(void)
     in_child(test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows);
     in_child(test_the_session_count_and_the_module_map_are_kept_in_the_config_file);
     in_child(test_a_medium_that_cannot_be_made_refuses_the_boot);
-    in_child(test_map3_rows_round_trip_and_a_damaged_row_ends_the_valid_prefix);
+    in_child(test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole);
     in_child(test_a_socket_poll_stops_at_the_unrouted_register_tunnel_and_fails_closed);
     in_child(test_the_key_lifecycle_runs_from_the_devices_own_source_on_synthetic_credentials);
     in_child(test_a_wrong_credential_is_refused_and_mounts_nothing);
     in_child(test_a_changed_credential_wraps_the_same_key_again);
     in_child(test_no_event_carries_a_key_and_the_record_never_holds_it_plain);
     in_child(test_a_bad_command_is_refused_and_changes_nothing);
+    in_child(test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic);
     if (g_failures == 0) { printf("ALL PASS (0 failures)\n"); return 0; }
     printf("%d FAILURES\n", g_failures);
     return 1;

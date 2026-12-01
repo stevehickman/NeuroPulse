@@ -118,9 +118,16 @@ jobs:
       - name: Reference Caddyfile invariants
         run: python3 ci/test_fleet_ingest_config.py
       # The only check that asks Caddy itself whether the file is valid (the log filter syntax is Caddy's, not Python's).
+      # The edge is mutual TLS (REQ-SHDR-07 (j)), and validating loads the certificate, its key and the client CA, so a
+      # throwaway self-signed pair made here stands in for all three.
       - name: Caddyfile is valid Caddy
         run: |
+          mkdir -p "$RUNNER_TEMP/tls"
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$RUNNER_TEMP/tls/key.pem" -out "$RUNNER_TEMP/tls/cert.pem" 2>/dev/null
           docker run --rm -e FLEET_HOST=localhost -e FLEET_UPSTREAM=ingest:8080 \
+            -e FLEET_TLS_CERT=/tls/cert.pem -e FLEET_TLS_KEY=/tls/key.pem -e FLEET_CLIENT_CA=/tls/cert.pem \
+            -v "$RUNNER_TEMP/tls:/tls:ro" \
             -v "$PWD/infra/fleet/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 

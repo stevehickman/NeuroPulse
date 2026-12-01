@@ -11,7 +11,7 @@ import life.neurone.core.npps.NppsCore
 import life.neurone.core.protocol.CvfsWire
 import life.neurone.core.protocol.ProfileTagState
 
-// Port of iOS CervicalFaultStatus (app/ios/NeurOne/Models/CervicalFaultStatus.swift).
+// Ported from the CervicalFaultStatus of the retired SwiftUI app, OI-UI-KMP-05.
 //
 // Cervical VNS faults that happened while the app was not connected, and the hub's re-enable
 // state — the hub's CVNS_FAULT_STATUS characteristic (NP-SW-FAULTMSG-001 P3/P4).

@@ -14,6 +14,15 @@
 
 #include "../include/np_cvns_fault_summary.h"
 
+/* np_transport.c consumes the one-time upload challenge at the take (REQ-FWHUB-97), so np_upload_challenge.c is linked and
+ * needs the hub's TRNG seam.  Nothing here reads a challenge; the GATT server tests cover it. */
+#include "np_warranty_token.h"
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    for (size_t i = 0U; i < len; i++) { buf[i] = (uint8_t)(i * 37U + 1U); }
+    return NP_HUB_OK;
+}
+
 static int g_failures = 0;
 
 static void check(int cond, const char *name)

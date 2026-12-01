@@ -19,11 +19,11 @@ import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreItem
 
-// Port of iOS NPProtocolLibrary (app/ios/NeurOne/Protocol/NPProtocolLibrary.swift).
+// Ported from the NPProtocolLibrary of the retired SwiftUI app, OI-UI-KMP-05.
 // Pure-JVM: bundled + user protocol store, device-tier/EEG-consent availability, and
 // validation integration. On iOS this is an @MainActor ObservableObject; on Android the
 // UI layer observes it (a ViewModel wraps it). Persistence is via KeyValueStore using the
-// NPPS text format (round-tripped through the existing serializer/parser) instead of iOS's
+// NPPS text format (round-tripped through the existing serializer/parser) instead of the format of the retired SwiftUI app
 // JSON file — the on-device format is an implementation detail, behavior is identical.
 
 // MARK: - Modality tier helpers (port of NPModalityType.tier / t1Set / t2Set) -----------
@@ -114,7 +114,7 @@ fun deviceTierFor(connected: Boolean, hub: life.neurone.core.ble.HubTier?): Devi
     else -> DeviceTier.T1
 }
 
-/** Port of iOS ProtocolAvailability, incl. the ISC-90 `.eegConsentRequired` case. */
+/** Port of ProtocolAvailability from the retired SwiftUI app, incl. the ISC-90 `.eegConsentRequired` case. */
 sealed class ProtocolAvailability {
     object Available : ProtocolAvailability()
     data class Unavailable(val missingModalities: List<NPModalityType>) : ProtocolAvailability()
@@ -136,6 +136,13 @@ class NPProtocolLibrary(
      * sealed ones. Used from one thread.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The families the warranty owner does not offer on the connected helmet (`SWR-WO-01`), asked each time it is needed. They are
+     * the owner's, kept in `WarrantyOwnerStore` per helmet, and this library never stores them: the person's own archive
+     * ([ARCHIVED_FAMILIES_KEY]) travels with the person's protocols and the owner's choices never do (`REQ-SHDR-10`, `OI-PRIV-60`).
+     * None by default, and none with no helmet connected.
+     */
+    private val ownerWithdrawn: () -> Set<String> = { emptySet() },
 ) {
     companion object {
         const val USER_PROTOCOLS_KEY = "np.user-protocols.npps"
@@ -144,7 +151,10 @@ class NPProtocolLibrary(
         /** The families that have been used (SWR-WO-02): a list of `{"familyId"}` records, the family id and nothing else. */
         const val USED_FAMILIES_KEY = "np.used-families"
 
-        /** The families the warranty owner has archived (SWR-WO-01): a list of family ids. A list state, never a deletion. */
+        /**
+         * The families the person has archived from their own list (SWR-FM-05): a list of family ids. A list state, never a deletion.
+         * The person's, carried with their protocols; the warranty owner's offered set is not kept here (`OI-PRIV-60`).
+         */
         const val ARCHIVED_FAMILIES_KEY = "np.archived-families"
 
         /** Clone entry id → the entry it was cloned from, for the unmodified-clone check at upload (SWR-PL-06). */
@@ -247,7 +257,7 @@ class NPProtocolLibrary(
     // MARK: Availability
 
     fun availability(entry: NPProtocolEntry): ProtocolAvailability {
-        // BIPA gate (ISC-90) runs before hardware/tier — parity with iOS.
+        // BIPA gate (ISC-90) runs before hardware/tier — as in the retired SwiftUI app.
         if (!eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)) {
             return ProtocolAvailability.EegConsentRequired
         }
@@ -301,7 +311,7 @@ class NPProtocolLibrary(
         }
     }
 
-    /** Push the BIPA consent state from onboarding (ISC-90), parity with iOS updateEEGConsent. */
+    /** Push the BIPA consent state from onboarding (ISC-90), parity with updateEEGConsent of the retired SwiftUI app. */
     fun updateEEGConsent(granted: Boolean) {
         eegConsentGranted = granted
     }
@@ -569,7 +579,7 @@ class NPProtocolLibrary(
 
     // MARK: Archive and the offered list (SWR-WO-01, SWR-FM-05)
 
-    /** Archive the family of [entry]: it drops out of the offered list and every variant is kept. */
+    /** Archive the family of [entry] from the person's own list: it drops out of the offered list and every variant is kept. */
     fun archiveFamily(entry: NPProtocolEntry) {
         if (!loaded) { held += { archiveFamily(entry) }; return }
         if (archivedFamilies.add(entry.familyKey())) saveFamilyState()
@@ -580,12 +590,19 @@ class NPProtocolLibrary(
         if (archivedFamilies.remove(entry.familyKey())) saveFamilyState()
     }
 
+    /** Whether the person has archived [entry]'s family from their own list. Says nothing about the owner's choice ([isOffered]). */
     fun isArchived(entry: NPProtocolEntry): Boolean = entry.familyKey() in archivedFamilies
 
-    /** The warranty owner's set: every protocol whose family is not archived. */
+    /**
+     * Whether the warranty owner offers [entry]'s family on the connected helmet (`SWR-WO-01`). The owner's choice, asked of the
+     * owner's store, and independent of the person's archive: neither side's choice changes the other's (`OI-PRIV-60`).
+     */
+    fun isOffered(entry: NPProtocolEntry): Boolean = entry.familyKey() !in ownerWithdrawn()
+
+    /** The protocols the person is offered: those whose family the owner offers on the connected helmet and the person has not archived. */
     val offeredProtocols: List<NPProtocolEntry>
         get() {
-            val offered = NPLibraryRules.offered(familySummaries(withVersions = false), archivedFamilies).toSet()
+            val offered = NPLibraryRules.offered(familySummaries(withVersions = false), archivedFamilies + ownerWithdrawn()).toSet()
             return allProtocols.filter { !it.isRunnable || it.id.toString() in offered }
         }
 

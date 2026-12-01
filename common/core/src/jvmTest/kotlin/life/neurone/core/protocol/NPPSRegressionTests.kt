@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * NPPS engine regression tests — Kotlin port of the four iOS tests
+ * NPPS engine regression tests — Kotlin port of the four tests of the retired SwiftUI app
  * (NPProtocolLibraryTests) that lock in the five NPPS lexer/serializer bug
  * fixes (project docs/status/completed-decisions.md), plus additional round-trip coverage.
  */
@@ -36,7 +36,7 @@ class NPPSRegressionTests {
         return params.params
     }
 
-    // MARK: - Mirrors of the four iOS tests -----------------------------------
+    // MARK: - Mirrors of the four tests of the retired SwiftUI app -----------------------------------
 
     /**
      * Wavelengths are quoted values (NP-NPPS-REF-001 §2, Rev 6).

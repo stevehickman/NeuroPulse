@@ -15,7 +15,7 @@
  * A generated file under version control is a second source of truth whether or
  * not anyone means it to be, and this tree has already paid for that: 26 keys
  * once existed only in the committed String Catalog, 18 of them referenced by
- * iOS source, and the NP-HFE-002 rewording of two setup strings was applied to
+ * the source of the retired SwiftUI app, and the NP-HFE-002 rewording of two setup strings was applied to
  * the catalogue alone — regenerating would have reverted live copy to
  * describing retired hardware. A `--check` job caught staleness after the fact;
  * it could not stop the edit from being made in the wrong file, because the

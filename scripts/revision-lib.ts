@@ -87,7 +87,7 @@ export function applyOpen(text: string, hunks: Hunk[], where: string): string {
   return lines.join("\n");
 }
 
-/** `{date}` in a LOG entry becomes the date the fragment is assigned (its `date:` line, else the merge date). */
+/** `{date}` in any `text:` of a fragment, or in a bumped document's own text, becomes the date the fragment is assigned (its `date:` line, else the merge date). */
 export const DATE_TOKEN = "{date}";
 
 export type Mode = "hand" | "assign-at-merge";
@@ -100,8 +100,10 @@ export function readMode(root: string): Mode {
   return m;
 }
 
+// `maxBuffer` is raised from Node's 1 MiB default: `pending-decisions.md` passed 1 MiB on 2026-11-30, `git show` of it then
+// failed with ENOBUFS, `show` read the page as absent, and `--convert-open` refused ("is not in origin/main").
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
 }
 export function show(cwd: string, ref: string, path: string): string | null {
   try { return git(cwd, "show", `${ref}:${path}`); } catch { return null; }
@@ -251,6 +253,7 @@ export function parseFragment(path: string, text: string): Fragment | string {
     ...frag.sections.map((s) => ({ where: s.target, text: s.text })),
     ...frag.log.map((text) => ({ where: "LOG", text })),
     ...frag.claude.map((text) => ({ where: CLAUDE_TARGET, text })),
+    ...frag.open.flatMap((h) => h.lines.map((text) => ({ where: `OPEN ${h.label}`, text }))),
   ];
   for (const s of texts) {
     for (const m of s.text.matchAll(TOKEN)) {

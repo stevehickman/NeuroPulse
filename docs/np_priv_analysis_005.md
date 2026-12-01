@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-005  
-**Revision:** 5
-**Date:** 2026-11-25  
+**Revision:** 6
+**Date:** 2026-11-29  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -87,6 +87,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** Opt-out Default; Permanent Storage; GDPR Art. 5(1)(c) and (e), Art. 9, Art. 17; CCPA §1798.105.
 - **Remediation:** Default `support_contact_ok` to `FALSE`. Replace free text with an enumerated `claim_type` and, if notes are needed, a separate notes table with its own access role and a retention column. Use `DATE` for the two timestamps. Add a retention rule per table and a delete-by-token path, decided by the principal. Extend the no-join gate, or add a warranty gate, that holds these.
 - **Existing coverage:** New. GitHub #565 and #888 cover warranty consent, not the registry's columns.
+- **Status, 2026-11-25: the parts that need no decision are fixed; `OI-PRIV-54` stays open on retention.** `support_contact_ok` defaults to `FALSE` (`UC-199` retired); `claim_description` is removed, `claim_type` is a fixed list the database enforces (`UC-229`, a placeholder list), and free-text notes are in `warranty_claim_notes`, which holds no identity field or token and is reached only through its own role; `created_at` and `updated_at` are removed from registrations (`registration_date` suffices) and a claim's is `opened_on DATE`; every table carries `retain_until DATE`, with no default. `ci/test_warranty_schema.py` checks each (`REQ-WARR-01` to `REQ-WARR-04`, `docs/reference/data-architecture-detail.md` §5.7) and runs in the warranty no-join workflow. **What remains** is the principal's: the retention periods, what erasure removes and the rule on transfer (`docs/human-input/oi-priv-54-warranty-retention-and-erasure.md`).
 
 ### F5. MEDIUM: the raw warranty token is in both databases, so the no-join rule is enforced by IAM and policy alone (`OI-PRIV-55`)
 
@@ -208,3 +209,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-11-21 | NeurOne Software Engineering | **F1 and F2 marked fixed with what remains; F2's count corrected from 12 of 21 to 13 of 22 (`emf_shielding_telemetry`, found by the new TIME-02 check); `OI-PRIV-51` and `-52` closed in §8.** |
 | 4 | 2026-11-22 | NeurOne Software Engineering | **F3 and F8 marked closed with what remains (`OI-PRIV-76`; the undefined serial format); `OI-PRIV-53` and `-58` closed in §8.** |
 | 5 | 2026-11-25 | NeurOne Software Engineering | **F7 marked closed on the size bound and P10; the age bound is carried by `OI-PRIV-46`; `OI-PRIV-57` closed in §8.** |
+| 6 | 2026-11-29 | NeurOne Software Engineering | **F4: status added. The parts that need no decision are fixed in the warranty schema and gated by ci/test_warranty_schema.py (REQ-WARR-01 to -04); the retention periods, erasure and transfer remain the principal's (docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).** |

@@ -35,45 +35,8 @@ const float NP_ACCEL_CHAR_G_BIN_EDGES[NP_ACCEL_CHAR_G_BIN_COUNT] = {
     2.0f, 3.0f, 4.5f, 6.5f, 9.5f, 14.0f, 21.0f, 31.0f
 };
 
-/* ── CRC-32 (IEEE 802.3, reflected) ─────────────────────────────────────────
- * Local and bit-wise: the enrolment record is 16 bytes checked once per gap, so
- * a table would cost more flash than it saves. */
-static uint32_t np_shdr_crc32(const uint8_t *data, size_t len)
-{
-    uint32_t crc = 0xFFFFFFFFu;
-    for (size_t i = 0; i < len; i++) {
-        crc ^= data[i];
-        for (int b = 0; b < 8; b++) {
-            crc = (crc >> 1) ^ (0xEDB88320u & (uint32_t)(-(int32_t)(crc & 1u)));
-        }
-    }
-    return crc ^ 0xFFFFFFFFu;
-}
-
-uint32_t np_accel_char_enrolment_crc(const np_accel_char_enrolment_t *enr)
-{
-    if (enr == NULL) {
-        return 0u;
-    }
-    /* Serialised explicitly rather than CRC'd over the struct: struct padding is
-     * indeterminate, so hashing the raw bytes would make the CRC depend on the
-     * compiler and a record written by one build could fail validation under
-     * another.  Fail-closed makes that failure invisible — the device would
-     * simply stop collecting and nothing would say why. */
-    uint8_t buf[11];
-    buf[0]  = enr->enrolled ? 1u : 0u;
-    buf[1]  = (uint8_t)(enr->programme_id & 0xFFu);
-    buf[2]  = (uint8_t)(enr->programme_id >> 8);
-    buf[3]  = (uint8_t)(enr->consent_epoch & 0xFFu);
-    buf[4]  = (uint8_t)((enr->consent_epoch >> 8) & 0xFFu);
-    buf[5]  = (uint8_t)((enr->consent_epoch >> 16) & 0xFFu);
-    buf[6]  = (uint8_t)((enr->consent_epoch >> 24) & 0xFFu);
-    buf[7]  = (uint8_t)(enr->records_emitted & 0xFFu);
-    buf[8]  = (uint8_t)((enr->records_emitted >> 8) & 0xFFu);
-    buf[9]  = (uint8_t)((enr->records_emitted >> 16) & 0xFFu);
-    buf[10] = (uint8_t)((enr->records_emitted >> 24) & 0xFFu);
-    return np_shdr_crc32(buf, sizeof buf);
-}
+/* np_accel_char_enrolment_crc() is in np_accel_char_window.c, beside the
+ * decision the hub reports to the app (np_accel_char_window_ended, OI-NVRAM-26). */
 
 /* ── The build gate ─────────────────────────────────────────────────────────
  *
@@ -82,11 +45,9 @@ uint32_t np_accel_char_enrolment_crc(const np_accel_char_enrolment_t *enr)
  * Under NPTEST_HOST it is writable, so ONE test source exercises both
  * configurations and neither the "suppressed" nor the "emitted" assertion can
  * pass vacuously — each is the other's control. */
-#ifdef NPTEST_HOST
-bool NP_ACCEL_CHAR_BUILD_GATE = (NP_ACCEL_CHAR_WINDOW_ENABLED != 0);
-#else
+#ifndef NPTEST_HOST
 static const bool NP_ACCEL_CHAR_BUILD_GATE = (NP_ACCEL_CHAR_WINDOW_ENABLED != 0);
-#endif
+#endif  /* NPTEST_HOST: the one writable copy is in np_accel_char_window.c */
 
 /* ── The fail-closed decision point (§H.3) ───────────────────────────────────
  *

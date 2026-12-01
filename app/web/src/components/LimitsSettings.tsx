@@ -11,6 +11,9 @@ import { NPHardwareLimits, ProfileLimits } from '../../../../common/lib/constant
 import { LIMIT_BOUNDS, limitsOutOfRange } from '../lib/paramBounds';
 import type { ParamBound } from '../lib/paramBounds';
 import { RangeEditor } from './ParamInputs';
+import { SealDialog } from './SealDialog';
+import { openSealedFile, sealedFileMethod } from '../lib/sealedFile';
+import type { BundleKeyMethod } from '../../../../common/lib/bundleKey';
 
 // ─── Props ─────────────────────────────────────────────────────────────────────
 
@@ -52,6 +55,10 @@ export function LimitsSettings({ onClose }: LimitsSettingsProps) {
   // New helmet state
   const [showNewHelmet, setShowNewHelmet] = useState(false);
   const [newHelmetSerial, setNewHelmetSerial] = useState('');
+
+  // A limits download is sealed under a code or passphrase, and a sealed file asks for it when opened (REQ-SW03-18 (d)).
+  const [sealingLimits, setSealingLimits] = useState<NPLimitsSet | null>(null);
+  const [openingLimits, setOpeningLimits] = useState<{ text: string; method: BundleKeyMethod } | null>(null);
 
   // Delete confirmation
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -132,6 +139,46 @@ export function LimitsSettings({ onClose }: LimitsSettingsProps) {
 
   const chain = limitsStore.resolutionChainDescription;
 
+  // An imported limits set replaces the global limits, once its values are inside the hardware bounds.
+  function importGlobal(npps: string) {
+    try {
+      const imported = limitsStore.importLimitsFromNPPS(npps);
+      const bad = limitsOutOfRange(imported);
+      if (bad.length > 0) {
+        alert(t('WEB_IMPORT_FAILED', { 0: t('WEB_LIMITS_OUT_OF_RANGE_LIST', { 0: bad.join(', ') }) }));
+        return;
+      }
+      limitsStore.saveGlobalLimits(imported);
+    } catch (e) {
+      alert(t('WEB_IMPORT_FAILED', { 0: (e as Error).message }));
+    }
+  }
+
+  const sealDialogs = (
+    <>
+      {sealingLimits && (
+        <SealDialog
+          mode="seal"
+          onSeal={(secret, method) => limitsStore.downloadSealedLimitsFile(sealingLimits, secret, method)}
+          onClose={() => setSealingLimits(null)}
+        />
+      )}
+      {openingLimits && (
+        <SealDialog
+          mode="open"
+          method={openingLimits.method}
+          onOpen={(secret) => {
+            const r = openSealedFile('limitsProfiles', openingLimits.text, secret);
+            if (!r.ok) return r.reason;
+            importGlobal(r.npps);
+            return null;
+          }}
+          onClose={() => setOpeningLimits(null)}
+        />
+      )}
+    </>
+  );
+
   // If editing, show the editor
   if (editingLimits && editingContext) {
     return (
@@ -149,9 +196,10 @@ export function LimitsSettings({ onClose }: LimitsSettingsProps) {
             initial={editingLimits}
             onSave={saveEditing}
             onCancel={() => { setEditingLimits(null); setEditingContext(null); }}
-            onExport={l => limitsStore.downloadLimitsFile(l)}
+            onExport={l => setSealingLimits(l)}
           />
         </div>
+        {sealDialogs}
       </div>
     );
   }
@@ -215,28 +263,22 @@ export function LimitsSettings({ onClose }: LimitsSettingsProps) {
               onImport={() => {
                 const input = document.createElement('input');
                 input.type = 'file';
-                input.accept = '.npps,.txt';
+                input.accept = '.npbk,.npps,.txt';
                 input.onchange = async () => {
                   const file = input.files?.[0];
                   if (!file) return;
                   const text = await file.text();
-                  try {
-                    const imported = limitsStore.importLimitsFromNPPS(text);
-                    const bad = limitsOutOfRange(imported);
-                    if (bad.length > 0) {
-                      alert(t('WEB_IMPORT_FAILED', { 0: t('WEB_LIMITS_OUT_OF_RANGE_LIST', { 0: bad.join(', ') }) }));
-                      return;
-                    }
-                    limitsStore.saveGlobalLimits(imported);
-                  } catch (e) {
-                    alert(t('WEB_IMPORT_FAILED', { 0: (e as Error).message }));
-                  }
+                  const sealed = sealedFileMethod(text);
+                  // A plain .npps file (one written by hand, or an earlier build's download) opens as before.
+                  if (sealed === null) importGlobal(text);
+                  else if ('refused' in sealed) alert(t(sealed.refused === 'newer_version' ? 'WEB_SEALED_NEWER_VERSION' : 'WEB_SEALED_UNREADABLE'));
+                  else setOpeningLimits({ text, method: sealed.method });
                 };
                 input.click();
               }}
               onExport={() => {
                 const g = limitsStore.globalLimits;
-                if (g) limitsStore.downloadLimitsFile(g);
+                if (g) setSealingLimits(g);
               }}
               onClear={() => limitsStore.clearGlobalLimits()}
             />
@@ -277,6 +319,8 @@ export function LimitsSettings({ onClose }: LimitsSettingsProps) {
             />
           )}
         </div>
+
+        {sealDialogs}
 
         {confirmDelete && (
           <div className="modal-overlay" onClick={() => setConfirmDelete(null)}>
@@ -1193,7 +1237,7 @@ function VisualLimitsEditor({
             <LimitBoolField
               label={t('WEB_LIM_BLOCK_HIGH_RISK')}
               value={limits.visualStimulation.blockHighRiskRange ?? false}
-              hint="Treat 3–30 Hz as an error instead of a warning (photoparoxysmal zone)"
+              hint={t('WEB_LIM_HINT_BLOCK_HIGH_RISK', { 0: hw.VISUAL_HIGH_RISK_MIN_HZ, 1: hw.VISUAL_HIGH_RISK_MAX_HZ })}
               onChange={v => patchModality('visualStimulation', { blockHighRiskRange: v })}
             />
             <LimitWhitelistField

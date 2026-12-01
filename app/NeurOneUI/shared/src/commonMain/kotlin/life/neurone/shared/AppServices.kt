@@ -19,6 +19,9 @@ import life.neurone.core.analytics.FleetUploader
 import life.neurone.core.analytics.SealedDeviceTokenStore
 import life.neurone.core.analytics.AnalyticsBackend
 import life.neurone.core.analytics.AnalyticsErasureQueue
+import life.neurone.core.analytics.CharacterisationEnrolmentGate
+import life.neurone.core.analytics.CharacterisationWindowWiring
+import life.neurone.core.analytics.GeneralShdrConsentPrompts
 import life.neurone.core.analytics.PostHogAnalyticsBackend
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
@@ -83,6 +86,9 @@ class AppServices(
      * SWR-MG-13): it holds those keys in memory for the run and writes nothing to them on disk, so the sealed data is neither
      * read as ciphertext nor overwritten with plaintext. [storageProtection] says which of the three states this run is in.
      */
+    /** Keeps the window out of capture while a screen that asks is on show (REQ-SW03-36 (b)); the screens reach it through [LocalScreenCaptureGuard]. */
+    val screenCaptureGuard = ScreenCaptureGuard(platform.screenCaptureBlocker)
+
     /**
      * The person's presence for UHDR (`NP-APP-PRESENCE-001`), or null when the gate is not on: no host supplies [PlatformServices.gatedKeyStore]
      * yet, and a host that does answers [GatedSecretKeyStore.isEnabled] false until the person turns it on, so this is null and storage opens as before.
@@ -224,6 +230,17 @@ class AppServices(
     /** The warranty owner's records, one per helmet, apart from every user's data (`REQ-SHDR-10`). */
     val warrantyOwnerStore = WarrantyOwnerStore(keyValueStore, staging = platform.shdrStaging)
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
+    /**
+     * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
+     * user's consent (`CLAUDE.md` §6.0).
+     */
+    val generalShdrConsentPrompts = GeneralShdrConsentPrompts(warrantyOwnerStore, warrantyAnalyticsGate)
+
+    /**
+     * The warranty owner's enrolment of each helmet in the SHDR characterisation programme (`NP-FW-EMMC-002` §H, `REQ-SHDR-09`),
+     * kept in the owner's store. The helmet's report that its window has ended reaches it here ([composeCharacterisationWindow]).
+     */
+    val characterisationEnrolmentGate = CharacterisationEnrolmentGate(warrantyOwnerStore, warrantyAnalyticsGate)
 
     /**
      * The SHDR fleet uploader, gated only by the warranty owner's consent (`REQ-SHDR-01`), on a host that can pin the relay's
@@ -292,6 +309,9 @@ class AppServices(
             storageProtection == StorageProtection.SEALED &&
                 protectedStorage.keepsFromTheClear(life.neurone.shared.migration.ScheduledBackup.SECRET_KEY)
         },
+        // The kept backup key is sealed under the key of the tier `np.backup.auto-secret` is in (`OI-PRIV-65` (2)); a run whose
+        // storage is not sealed has no sealer and keeps nothing.
+        sealer = encrypted,
     )
 
     /**
@@ -472,7 +492,10 @@ class AppServices(
      * target without that binding wired yet (OI-UI-KMP-01) cannot do. Screens that do not list
      * protocols never pay for it, or fail on it.
      */
-    val protocolLibrary: NPProtocolLibrary by lazy { NPProtocolLibrary(keyValueStore, lock = presenceLock) }
+    val protocolLibrary: NPProtocolLibrary by lazy {
+        // The owner's offered set is the owner's, per helmet, and the library asks for it (SWR-WO-01, OI-PRIV-60); it stores none of it.
+        NPProtocolLibrary(keyValueStore, lock = presenceLock, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) })
+    }
 
     /**
      * What the protocol menu offers protocols for (OI-HWFIT-01): the connected helmet's tier from the hub, and whether a 1064 nm
@@ -529,6 +552,20 @@ class AppServices(
             }
         }
         composeFleetUpload()
+        composeCharacterisationWindow()
+    }
+
+    /**
+     * The helmet's report that its characterisation window has ended (CHAR_WINDOW, `REQ-FWHUB-99`) ends that helmet's enrolment
+     * once and so makes the warranty owner's prompt 1 due on the owner's page (`REQ-SHDR-12` (a); `OI-NVRAM-26`). The helmet is the
+     * one the link names as the report arrives, from the same source as the report.
+     */
+    private fun composeCharacterisationWindow() {
+        scope.launch {
+            gattManager.characterisationWindow.collect {
+                CharacterisationWindowWiring.apply(it, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+            }
+        }
     }
 
     /**
@@ -557,7 +594,7 @@ class AppServices(
  * Adapts the GATT manager's session flow into the core ConsumableCountsProviding contract.
  * `SessionState.consumableSessionCounts` (SHDR-class device counts, not user biology) is the source.
  * A StateFlow emits its current value on subscription, which satisfies the "current value
- * synchronously on subscription" contract iOS's CurrentValueSubject has.
+ * synchronously on subscription" contract the CurrentValueSubject of the retired SwiftUI app had.
  */
 private class GattConsumableCountsProvider(
     private val session: StateFlow<SessionState>,
