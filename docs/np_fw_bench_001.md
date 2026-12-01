@@ -302,7 +302,7 @@ images that the fleet cannot distinguish: `ci/shdr/shdr_fleet_schema.sql`'s `fir
 records a version, not a build configuration, so a device shipped with the bypass compiled in is
 indistinguishable in telemetry from one without. It generates no entry event, so §8's annunciation
 and audit requirements have nothing to fire on. And it cannot be revoked after the unit leaves the
-building. The repository does contain a compile-time gate — `NP_MODE_F_REGULATORY_CLEARED` in
+building. The repository does contain a compile-time gate — `NP_IRLT_REGULATORY_CLEARED` in
 `np_mod_visual.c` — and it is the *inverse* case: it **removes** capability from the shipped build
 pending clearance. A flag that **adds** a bypass in the field is not the same pattern wearing a
 different sign. A build-time flag remains legitimate for an engineering image that is never shipped,
@@ -331,7 +331,7 @@ Each clause earns its place:
 - **The window is denominated in ticks and sessions, never in wall-clock time.** This is not a
   preference; it is forced by the same fact `NP-FW-EMMC-002` §H had to design around. The device has
   no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is USB-C powered throughout, with
-  Mode 3 running from a power bank — so the RT1062's SNVS RTC has no backup domain and wall time is
+  Autonomous running from a power bank — so the RT1062's SNVS RTC has no backup domain and wall time is
   re-supplied by the phone. A calendar expiry would be **both losable and settable backwards**
   (completed-decisions, 2026-08-12). The window is therefore `np_hal_get_tick_ms()` elapsed since
   redemption, plus a session budget, plus a per-session duration cap.

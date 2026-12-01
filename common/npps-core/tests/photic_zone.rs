@@ -29,7 +29,7 @@ fn issues(params: Value, limits: Value) -> Vec<Value> {
 }
 
 fn visual(mode: &str, hz: f64) -> Value {
-    json!({ "frequencyHz": hz, "mode": mode, "emdrCadenceHz": 1, "enableModeF": false })
+    json!({ "frequencyHz": hz, "mode": mode, "emdrCadenceHz": 1, "enableIrlt": false })
 }
 
 /// The zone issues: either message key, whatever its severity.
@@ -46,7 +46,7 @@ fn zone(i: &[Value]) -> Vec<Value> {
 // @verifies REQ-NPPS-14#g
 #[test]
 fn photic_driving_inside_the_zone_is_a_hardware_error_naming_the_zone() {
-    for mode in ["binocular", "mode_f"] {
+    for mode in ["binocular", "irlt"] {
         let z = zone(&issues(visual(mode, 40.0), json!({})));
         assert_eq!(z.len(), 1, "{mode}: one zone issue");
         assert_eq!(z[0]["severity"], "error", "{mode}: an error, not a warning");

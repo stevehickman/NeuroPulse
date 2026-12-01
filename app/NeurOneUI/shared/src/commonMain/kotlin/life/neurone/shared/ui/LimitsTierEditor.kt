@@ -104,7 +104,7 @@ private val hrvProtocols = listOf(
 )
 private val visualModes = listOf(
     NPVisualStimParams.VisualMode.BINOCULAR.rawValue to Res.string.visual_mode_binocular, NPVisualStimParams.VisualMode.EMDR.rawValue to Res.string.visual_mode_emdr,
-    NPVisualStimParams.VisualMode.RETINAL_PBM.rawValue to Res.string.visual_mode_retinalpbm, NPVisualStimParams.VisualMode.MODE_F.rawValue to Res.string.visual_mode_modef,
+    NPVisualStimParams.VisualMode.RETINAL_PBM.rawValue to Res.string.visual_mode_retinalpbm, NPVisualStimParams.VisualMode.IRLT.rawValue to Res.string.visual_mode_irlt,
 )
 private val hdMontages = listOf(
     NPHDTdcsParams.Montage.RING_4X1.rawValue to Res.string.hdtdcs_montage_ring4x1, NPHDTdcsParams.Montage.BILATERAL_4X1.rawValue to Res.string.hdtdcs_montage_bilateral4x1,

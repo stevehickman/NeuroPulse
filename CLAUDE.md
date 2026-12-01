@@ -143,7 +143,7 @@ metering, 1064 nm smart-module upgrade) · ② PBM intranasal (bilateral Y-probe
 · ③ EEG neurofeedback (8-ch semi-dry, 500 Hz, ADS1299) · ④ BES / tACS *(consumer name: Brainwave
 Entrainment Stimulation)* · ⑤ tDCS *(consumer name: Cortical Priming Stimulation)* · ⑥ VNS + HRV +
 HRV biofeedback (auricular clip, PPG, 4 protocols) · ⑦ neural audio entrainment (planar magnetic +
-bone conduction, EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Mode F NIR
+bone conduction, EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Invisible Retinal Light Therapy (IRLT) NIR
 retinal walk, snap-on shade system, EC lens option).
 
 **T2 adds:** 21-ch qEEG wet gel · focal figure-8 TMS (0.1–0.5 T) · 1170 nm deep PBM (35–40 mm) ·
@@ -250,10 +250,14 @@ charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transi
 specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
-- **Mode 1 Connected:** Real-time streaming <1ms
-- **Mode 2 Programming:** App uploads session protocol <5s
-- **Mode 3 Autonomous:** Pre-programmed, runs from any USB-C PD power bank, full closed-loop EEG-adaptive operation without phone or app
-- **Mode 4 Download:** USB-C reconnect → EDF+ + parameter logs to app
+- **Connected:** the helmet is connected to a device (phone, tablet or computer), over USB-C, Bluetooth or Wi-Fi alike; the device sees session progress (real-time streaming <1ms is the target, not built). Only the Bluetooth link is built
+- **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
+- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-42`): no run control, and no protocol is kept after a session
+- **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
+
+**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether a
+device is connected; the names overlap (a running session can be Connected or Autonomous). States, transitions by party, and what is
+built: `docs/np_fw_hub_001.md` §5.1a.
 
 ### 4.7 Status indicators → `docs/reference/hardware-detail.md`
 

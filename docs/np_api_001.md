@@ -288,7 +288,7 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 ### 4.5 Connection Lifecycle
 
 - **Heartbeat:** 30-second server → client ping; client must pong within 10 s or connection is closed
-- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in Mode 3 (autonomous) regardless of WebSocket connectivity
+- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in Autonomous operation (autonomous) regardless of WebSocket connectivity
 - **Session persistence:** hub runs session to completion even if all WebSocket connections drop; UHDR is written on-device
 
 ---

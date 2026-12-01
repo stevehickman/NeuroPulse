@@ -66,7 +66,7 @@ class HubDescriptorCompiler(
      *   in the caution zone is refused without them.
      * @param hardwareVersion the helmet's hardware version (1 to 15), stamped in the signed header so the helmet can
      *   refuse a protocol compiled for another layout (`SWR-HV-08`); null stamps the default, 1 (`SWR-HV-07`).
-     * @param autonomous Mode 3: sets the autonomous flag in the signed header, so the hub is meant to run it without a phone.
+     * @param autonomous For Autonomous operation: sets the autonomous flag in the signed header, so the hub is meant to run it without a phone.
      * @param uploadChallenge the 16-byte one-time challenge read from the hub on this link right before this compile
      *   (`REQ-FWHUB-97`); the hub refuses a descriptor that does not carry the one it issued for this upload. Null only for
      *   bench use and the golden files: no hub accepts it.

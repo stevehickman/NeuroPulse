@@ -1575,7 +1575,7 @@ decoupling, per SHELL-002 §9.2; the vault *average* stays under the CLAUDE.md �
 20 V/5 A (100 W EPR), so a 20 V rail needs no conversion stage at all — where 24 V needs a boost and
 12 V a buck. String fit is comparable: 9 × 660 nm = 18.9 V (5.5 % overhead), 12 × 808 nm = 19.2 V
 (4 %) — both inside HEXTILE's ≤7 % target, and contact current 0.625 A still derates 1.6×.
-**I do not recommend it, for a specific reason:** autonomous Mode 3 runs from any USB-C PD source or
+**I do not recommend it, for a specific reason:** Autonomous runs from any USB-C PD source or
 power bank, and CLAUDE.md §4.5 shows Standard T1 operating from 15 V/2 A. A rail riding PD directly
 would lose its string at 15 V or 9 V. The vault rail must be *regulated and independent of what PD
 negotiated* — which puts a conversion stage back regardless, and once you are converting, the string

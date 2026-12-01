@@ -8,7 +8,7 @@
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
 **Approved By:** — (pending design review)
-**References:** NP-THERM-SINK-001 Rev 1 (§2 the terminus, §3 the two recoveries, §4 `SPEC-SINK-01…04`, §7 the spreader trade, §8 the ceiling, §8.2 `SINK-D-1`, §11 the occlusion fault case, `SINK-D-1…6`, `OI-SINK-01…08` — the input this whole document is built on); NP-THERM-CFD-N1-001 Rev 1 (§3 the N = ∞ boundary condition, §4a/§5 the `R_sink` sweep, §6 authored montage sizes, §6a the per-protocol table, §6b the per-tile drive wall, §11 the `OI-PWR-01` disposition, `N1-D-1…7`, `OI-N1-01…08`); NP-THERM-CFD-R1-001 Rev 1 (§2 `R_OUT_BASE`, §5 the BN-boss export study and its "perfect sink", `OI-R1-01/02`); NP-THERM-COOL-001 Rev 11 (the Rev 11 withdrawal, §7.4.3 the clamp, §7.4.4 the Class B refusal, §7.5.1 the Δ derivation, D-4, `OI-THCOOL-16/17/19`, `OI-POE-09`); NP-FW-POE-001 (§3 the POE block, §4 step 4, §6.1 the hysteresis latch, §8 Mode 3, `OI-POE-06`, `OI-POE-09`); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall in watts, §4.3 the stacked-not-coincident argument, §4.4 the one place watts bind, §7.0 coverage 2/23, §12.4, §13 the proposed power table, §14 the charger-policy impact, D-1/D-2, `OI-PWRSRC-10/11/12/15/16/22`); NP-PWR-BUDGET-001 Rev 3 (§3.2 the aggregate estimate, §3.4 the efficacy floor, §4.1 the TMS scaling estimate, §4.2 the field-target finding, §4.4 the second inlet, §4.4.2 the §2.2 discrepancy, §4.4.4, D-4, `OI-PWR-01/02/03/04/08/10/11/12/13`); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, the library floor and ceiling, §4 cascading, D-1); NP-HW-HEXTILE-001 Rev 8 (§9.1 overhead, §9.2 concurrency, R-4/R-5, `OI-HEXTILE-02/06/09/20/21`); NP-ENV-OPRANGE-001 (§1 the derate definition, §2 the ambient/duty envelope); NP-ENV-001 §4 (the hybrid class rule); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-PERF-12/13, DI-SAFE-13, VE-11); NP-REQ-FANHEALTH-001 (Path B1, SR-FAN-05); NP-TOOL-HUB-001 Rev 1 (§2 the occipital-arch placement, §3 F-02/F-04, HUB-MDR-04, FAI-HTOOL-02); NP-COST-001 Rev 2 (`OI-COST-10`); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); `docs/neuromod_neuro_protocols.md` (the TMS clinical protocol parameters); `cad/CAD_PARTS_LIST.md` (TMS-COIL-HOUSING, TMS-WINDOW); CLAUDE.md §1 (wired-first USB-C, Mode 3), §2.1 (margin-negative T1), §2.2 (charger policy, LOCKED), §3 (modality ceilings, the 0.1–0.5 T range), §4.2 (the 42 °C interlocks and the TMS EMF gate), §4.3 (the 4-layer stack, the non-conductive CFRP window), §4.5 (power), §4.6 (Mode 3); IEC 60601-1 (42 °C applied part); IEC 62304 §4.3 (segregation); `scripts/check-power-envelope.ts`; `scripts/check-thermal-sink.ts`; `scripts/check-thermal-multitile.ts`; `scripts/check-pbm-power.ts`
+**References:** NP-THERM-SINK-001 Rev 1 (§2 the terminus, §3 the two recoveries, §4 `SPEC-SINK-01…04`, §7 the spreader trade, §8 the ceiling, §8.2 `SINK-D-1`, §11 the occlusion fault case, `SINK-D-1…6`, `OI-SINK-01…08` — the input this whole document is built on); NP-THERM-CFD-N1-001 Rev 1 (§3 the N = ∞ boundary condition, §4a/§5 the `R_sink` sweep, §6 authored montage sizes, §6a the per-protocol table, §6b the per-tile drive wall, §11 the `OI-PWR-01` disposition, `N1-D-1…7`, `OI-N1-01…08`); NP-THERM-CFD-R1-001 Rev 1 (§2 `R_OUT_BASE`, §5 the BN-boss export study and its "perfect sink", `OI-R1-01/02`); NP-THERM-COOL-001 Rev 11 (the Rev 11 withdrawal, §7.4.3 the clamp, §7.4.4 the Class B refusal, §7.5.1 the Δ derivation, D-4, `OI-THCOOL-16/17/19`, `OI-POE-09`); NP-FW-POE-001 (§3 the POE block, §4 step 4, §6.1 the hysteresis latch, §8 Autonomous, `OI-POE-06`, `OI-POE-09`); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall in watts, §4.3 the stacked-not-coincident argument, §4.4 the one place watts bind, §7.0 coverage 2/23, §12.4, §13 the proposed power table, §14 the charger-policy impact, D-1/D-2, `OI-PWRSRC-10/11/12/15/16/22`); NP-PWR-BUDGET-001 Rev 3 (§3.2 the aggregate estimate, §3.4 the efficacy floor, §4.1 the TMS scaling estimate, §4.2 the field-target finding, §4.4 the second inlet, §4.4.2 the §2.2 discrepancy, §4.4.4, D-4, `OI-PWR-01/02/03/04/08/10/11/12/13`); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, the library floor and ceiling, §4 cascading, D-1); NP-HW-HEXTILE-001 Rev 8 (§9.1 overhead, §9.2 concurrency, R-4/R-5, `OI-HEXTILE-02/06/09/20/21`); NP-ENV-OPRANGE-001 (§1 the derate definition, §2 the ambient/duty envelope); NP-ENV-001 §4 (the hybrid class rule); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-PERF-12/13, DI-SAFE-13, VE-11); NP-REQ-FANHEALTH-001 (Path B1, SR-FAN-05); NP-TOOL-HUB-001 Rev 1 (§2 the occipital-arch placement, §3 F-02/F-04, HUB-MDR-04, FAI-HTOOL-02); NP-COST-001 Rev 2 (`OI-COST-10`); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); `docs/neuromod_neuro_protocols.md` (the TMS clinical protocol parameters); `cad/CAD_PARTS_LIST.md` (TMS-COIL-HOUSING, TMS-WINDOW); CLAUDE.md §1 (wired-first USB-C, Autonomous), §2.1 (margin-negative T1), §2.2 (charger policy, LOCKED), §3 (modality ceilings, the 0.1–0.5 T range), §4.2 (the 42 °C interlocks and the TMS EMF gate), §4.3 (the 4-layer stack, the non-conductive CFRP window), §4.5 (power), §4.6 (Autonomous); IEC 60601-1 (42 °C applied part); IEC 62304 §4.3 (segregation); `scripts/check-power-envelope.ts`; `scripts/check-thermal-sink.ts`; `scripts/check-thermal-multitile.ts`; `scripts/check-pbm-power.ts`
 **Related Issues:** #336 (all five threads), #335 (the tile-ceiling consumer), #332 (artifact A15, the TMS coil)
 **Gate:** No gate. Closes `OI-PWR-01` and `OI-SINK-02`/`OI-SINK-05`, answers `OI-PWR-11` and `OI-POE-09`, narrows `OI-PWR-02`/`OI-PWR-03`/`OI-PWR-04`, and raises `OI-PWRTH-01…09` of which two are BLOCKING.
 **IEC 62304 Class:** — (analysis document; no code ships from it). §10 argues the class of the one firmware change it recommends.
@@ -78,7 +78,7 @@
    `NP-PWR-BUDGET-001` §4.2 does not charge it for at all, and not the peak-field comparison §4.2
    does make. Closing it by field alone needs 2.06 T → 613 J/pulse → **2,886 W**.
 9. **`OI-PWR-04`'s option (c) is assessed and declined for an option (d) (§11).** A second PD sink
-   on the head-worn hub was the lead candidate and its whole case was *scoping the Mode 3 loss*.
+   on the head-worn hub was the lead candidate and its whole case was *scoping the Autonomous loss*.
    At 176 W nothing scopes it — no power bank sources 176 W — so the case evaporates while
    `OI-PWR-12`'s cost (a 5 A switched aggressor inside the measured-shielding assembly) stays.
    **Put the inlet on the TMS driver, where the bank and the 33 W already are.**
@@ -518,7 +518,7 @@ be made without the qualification. `OI-PWRTH-05`, routed to
 **§4.5 is not edited by this document.** `docs/reference/hardware-detail.md` §4.5 is the owning file
 and `OI-PWRTH-06` routes the edit; what follows is what the table has to become.
 
-| Mode | Draw | Min contract | **Thermal bound** | Mode 3 |
+| Mode | Draw | Min contract | **Thermal bound** | Autonomous |
 |---|---|---|---|---|
 | Standby | 1 W | 5 V/0.5 A | n/a | yes |
 | EEG only | 2.5 W | 5 V/1 A | n/a | yes |
@@ -647,13 +647,13 @@ conditional per §7).
 | | capacity | verdict |
 |---|---|---|
 | **(a)** shared rail, one inlet | 240 W EPR covers 176 W | **feasible now, and was not before.** The reason §4.3 rejected it — "a purpose-built capacitor bank and a contract likely well above 100 W EPR" — was an unbounded requirement, not a large one. The bank is `SPEC-TMS-02` and is 28 µF |
-| **(b)** mains-tethered | unbounded | NeurOne owns an IEC 60601-1 isolation barrier on a device with conductive applied parts, with `VE-11` open; costs Mode 3 **device-wide** |
+| **(b)** mains-tethered | unbounded | NeurOne owns an IEC 60601-1 isolation barrier on a device with conductive applied parts, with `VE-11` open; costs Autonomous **device-wide** |
 | **(c)** second PD sink on the hub | 2 × 100 W = 200 W | 13 % margin. `OI-PWR-12`'s EMF bench is still owed, **inside** the assembly whose measured shielding is the primary claim |
 | **(d)** inlet on the TMS driver | 176 W where the load is | **no second inlet on the head-worn hub at all** |
 
-**(c)'s whole case was scoping**, and the case is stated in §4.4 precisely: it *"scopes the Mode 3
+**(c)'s whole case was scoping**, and the case is stated in §4.4 precisely: it *"scopes the Autonomous
 loss to the modality that forces it"*, where (b) excludes the whole device. **With 176 W in hand
-that case evaporates.** No power bank sources 176 W; TMS is outside Mode 3 by arithmetic, whatever
+that case evaporates.** No power bank sources 176 W; TMS is outside Autonomous by arithmetic, whatever
 the inlet count is. What (c) still costs is unchanged and real: `OI-PWR-12` puts a 5 A switched
 aggressor at or adjacent to the occipital arch, and `NP-PWR-BUDGET-001` §4.4.3 is right that it
 cannot be closed on paper.
@@ -663,7 +663,7 @@ regardless of where the inlet is, and `cad/CAD_PARTS_LIST.md` already describes 
 *"a dedicated applicator, not a socket-mounted module"*. Putting the inlet where the energy store and
 the heat already are:
 
-- keeps the head-worn hub **single-inlet**, so CLAUDE.md §1's wired-first USB-C and T1 Mode 3 are
+- keeps the head-worn hub **single-inlet**, so CLAUDE.md §1's wired-first USB-C and T1 Autonomous are
   untouched and `OI-PWR-12` does not arise;
 - stays **SELV behind a certified brick**, so `OI-PWRSRC-10`'s open question about *which* standard
   certified it is not made worse — (b) is the option that changes that answer;
@@ -673,7 +673,7 @@ the heat already are:
 
 > **PWRTH-D-7 (principal): `OI-PWR-04` resolves to (d) — the TMS drive assembly carries its own PD
 > inlet, on its own enclosure.** (a) is the fallback if the applicator must be passive, and is
-> feasible; (c) is declined because its only advantage over (a) was a Mode 3 scoping that 176 W
+> feasible; (c) is declined because its only advantage over (a) was an Autonomous scoping that 176 W
 > removes, while its `OI-PWR-12` cost stands; (b) is declined for the isolation ownership §4.4.1
 > already priced. **`OI-PWR-04` is NARROWED to "(d), or (a) if `OI-PWRTH-07` finds the applicator
 > must be passive", and it is no longer blocked on `OI-PWR-11`** — §12 answers that item and the
@@ -776,7 +776,7 @@ not.** `OI-PWRTH-08`.
 | **OI-PWRTH-03** | **`CLAUDE.md` §2.2 (LOCKED): decide between §12's readings 1 and 3** — is the second Pro Full brick a spare, or the 1170 nm applicator's supply? Reading 2 is refuted. Commercial question, not a power one. Route with `OI-PWRSRC-15` | Principal + Commercial |
 | **OI-PWRTH-04** | **No marketing or positioning copy may read §2.2's charger ladder as a capability ladder.** §3b: at T1 the 65 W rung is above the thermal ceiling twice over, so "more watts, more protocols" is false. §2.2 itself scopes it correctly as a T2 *intent* signal | Marketing |
 | **OI-PWRTH-05** | **The active-shielding claim is unqualified for TMS.** CLAUDE.md §4.2's gate puts Helmholtz cancellation off for 55 % of a 10 Hz train, continuously above 18.2 Hz, and for the whole of every iTBS burst. The passive stack is unaffected. Qualify the claim where it is made | Marketing + Regulatory |
-| **OI-PWRTH-06** | **Apply §9's table to `docs/reference/hardware-detail.md` §4.5** — add the thermal-bound and Mode 3 columns and the conditional T2 + TMS row. §4.5 is a locked section; this is the edit `NP-PWRSRC-001` §13 proposed, now with the TMS row it could not supply | Principal |
+| **OI-PWRTH-06** | **Apply §9's table to `docs/reference/hardware-detail.md` §4.5** — add the thermal-bound and Autonomous columns and the conditional T2 + TMS row. §4.5 is a locked section; this is the edit `NP-PWRSRC-001` §13 proposed, now with the TMS row it could not supply | Principal |
 | **OI-PWRTH-07** | **Is the TMS applicator passive or active?** §8.4's 33 W and `SPEC-TMS-02`'s 28 µF/1,600 V bank push toward siting the driver in the applicator; head-worn mass pushes back. **This decides PWRTH-D-7's (d) vs its (a) fallback** | ME + EE |
 | **OI-PWRTH-08** | **§3's `P_thermal(N, ambient, spreader)` is the form #335's governor needs; its constants are not available.** `OI-SINK-01` (spreader) and `OI-HEXTILE-02` (no emitter selected, so `TILE_W` and η_wp are provisional) both enter multiplicatively. Specify the governor's **interface** now and its constants when they land | FW + Thermal |
 | **OI-PWRTH-09** | **`SPEC-TMS-01`'s geometry is chosen here, not specified by ME.** Wing radius is the single largest lever — it sets depth falloff (§7), L, the ring period and the energy. A returned coil envelope re-runs everything downstream through one script. Co-decide with `OI-PWR-02`; `#332` records that artifact A15 has no owning document either | ME + Thermal |

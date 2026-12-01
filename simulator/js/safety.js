@@ -260,7 +260,7 @@ const HUB_MODULES = Object.freeze({
     on: [fw('audio', { mode: 0, carrier_hz: 200, beat_mhz: 10000, level_half_db: 80, bone: 0, adaptive: 0 })], off: [fw('audio_stop')] },
   visual: { label: 'Visual goggles (EMDR)',
     place: [{ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } }, fw('vis_init')],
-    on: [fw('vis', { mode: 1, freq_hz: 0, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, mode_f: 0, shade: 0 })], off: [fw('vis_stop')] },
+    on: [fw('vis', { mode: 1, freq_hz: 0, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, irlt: 0, shade: 0 })], off: [fw('vis_stop')] },
   intranasal: { label: 'Intranasal probe',
     place: [{ type: 'MODULE_SET', kind: 'intranasal', patch: { add: { auth: true, contact: true } } }, fw('ins_init')],
     on: [fw('ins', { side: 0, freq_code: 1, duty: 20, cur_660: 10, cur_808: 10 })], off: [fw('ins_stop')] },

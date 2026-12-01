@@ -71,7 +71,7 @@ Full device description: CLAUDE.md §1–§4. HFE-relevant physical and software
 | Clinician (neurologist, psychiatrist, TMS clinic staff) | T2 | Assumed trained on T2 scripting API and clinical protocols; not a naive user — training material is in scope, not a use-error mitigant of first resort |
 | Patient under clinician supervision | T2 | May have the condition being treated (e.g., depression, PTSD) — cognitive/motor considerations per indication; device is applied or supervised by clinician for T2-only modalities (TMS, clinical tACS, HD-tDCS) |
 
-**Use environments:** home (T1, primary), clinic/office (T2, primary), and travel/mobile via power bank (Mode 3 autonomous, both tiers). No use in the shower or submerged (IPX4 rating covers incidental splash only).
+**Use environments:** home (T1, primary), clinic/office (T2, primary), and travel/mobile via power bank (Autonomous, both tiers). No use in the shower or submerged (IPX4 rating covers incidental splash only).
 
 **Training:** T1 has zero mandatory training — the in-app setup wizard and onboarding consent flow are the entire training intervention, consistent with FDA general wellness expectations. T2 clinician training is a service-network responsibility (see `docs/reference/service-network.md`) and is out of scope for this plan except where it defines the "trained user" assumption for T2-only critical tasks.
 

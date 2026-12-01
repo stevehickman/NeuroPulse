@@ -170,7 +170,7 @@ read as coverage. Corrected in `NP-ART-001` Rev 3.
 
 **A stated mitigation held only while the device stayed powered.** The row above lists the 30 s
 re-enable lockout and app confirmation (`REQ-CVNS-09`) as mitigations. Both were RAM state. The
-headset has no battery, so in Mode 3 an unplug and re-plug of the power bank cleared them. Cervical
+headset has no battery, so in Autonomous operation an unplug and re-plug of the power bank cleared them. Cervical
 stimulation could then restart after a cardiac cutoff with no confirmation (`NP-SW-FAULTMSG-001` F1,
 `OI-FAULTMSG-01`).
 
@@ -248,7 +248,7 @@ P1 is the target once those four close. The rating stays **ALARP** either way, b
 | C3 | 30 s re-enable lockout, then app confirmation and repeat impedance (`REQ-CVNS-09`) | 2 | Implemented |
 | C4 | **C3 persisted across power loss**, per user, failing closed (`NP-FW-CVNS-001` §5.4.1; SW01-M09) | 2 | Implemented, host-tested (12 fault-injection tests). **Not run on silicon** |
 | C5 | A cutoff withholds cervical VNS for the triggering user until re-enabled. Other users are scoped out by the named profile | 2 | Implemented |
-| C6 | Blanket warning to every profile, and a one-shot "is this your profile?" confirmation before a cervical upload, in Mode 2 and Mode 3 | 3 | Implemented (iOS, Android); the hub side is owed (`OI-FAULTMSG-03`) |
+| C6 | Blanket warning to every profile, and a one-shot "is this your profile?" confirmation before a cervical upload, in Programming and Autonomous | 3 | Implemented (iOS, Android); the hub side is owed (`OI-FAULTMSG-03`) |
 | C7 | Offline-fault explanation, and an unread-cutoff upload gate | 3 | Implemented (apps); the hub side is owed |
 | C8 | Stimulation limits (`REQ-CVNS-04`), per-phase charge ceiling 40 µC/cm² | 2 | Implemented; electrode area PROVISIONAL (`OI-CHARGE-07`). *(Rev 17: `REQ-CVNS-04`'s session-length part is retired, 2026-11-11; the frequency, current and pulse-width parts stand. See hazard 25-f, `OI-RISK2-11`.)* |
 | C9 | IFU contraindications and warnings (`NP-REG-CVNS-001` §7.3–§7.4) | 3 | Proposed text |
@@ -267,7 +267,7 @@ P1 is the target once those four close. The rating stays **ALARP** either way, b
 #### 4.3.4 ALARP justification (`NP-RM-001` §4.4)
 
 1. **Options considered.**
-   - Remove cervical VNS from Mode 3 (P1b).
+   - Remove cervical VNS from Autonomous (P1b).
    - Persist the lockout in safety-MCU flash (P1, taken).
    - A device-wide lockout rather than per user.
    - Dedicated cardiac sensing on A14, rather than A13's PPG (`OI-CVNSHW-03`).

@@ -206,7 +206,7 @@ that document's §2–§5. The ones this item turns on:
 
 ### 6A.2 Questions for Counsel
 
-Q13 is reserved for Mode F retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
+Q13 is reserved for Invisible Retinal Light Therapy (IRLT) retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
 revision; the numbering below leaves it in place.
 
 1. **(Q14) Wellness eligibility and "non-heating".** Does the FDA 2023 draft guidance's definition
@@ -270,7 +270,7 @@ The expanded opinion letter should address the following questions (consolidated
 | Q10 | FTC substantiation: "deeper penetration at 1064nm" depth claim | §6 |
 | Q11 | FTC substantiation: "three independent penetration depths" system performance claim | §6 |
 | Q12 | Implied clinical outcome risk in depth-tier marketing language | §6 |
-| Q13 | *Reserved* — Mode F retinal PBM (`NP-FW-EMMC-002` Rev 1 §F); not yet written | — |
+| Q13 | *Reserved* — IRLT retinal PBM (`NP-FW-EMMC-002` Rev 1 §F); not yet written | — |
 | Q14 | FDA "non-heating" PBM definition and 2026 General Wellness exclusion applied to the T1 LED array | §6A |
 | Q15 | Governing exposure framework for an LED array worn > 10 s (IEC 62471, laser skin limit, IEC 60601-2-57) | §6A |
 | Q16 | 660nm CW ceiling at zero margin to the skin limit; `07-vascular-baseline` if no CW clamp exists | §6A |

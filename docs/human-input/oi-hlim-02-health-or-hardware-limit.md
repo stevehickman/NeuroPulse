@@ -49,7 +49,7 @@ The full table, with where each figure is stated and enforced, is `docs/referenc
 | B5 | tDCS | A3 | Covered by A3 | None enforced. A risk-management line mentions a "3-session daily limit" with no source (`UC-171`) |
 | B6 | Auricular VNS, with HRV biofeedback | A4, and a 40 mA stop-gap | None found | None found |
 | B7 | Visual stimulation (photic, EMDR, retinal PBM mode) | "IEC 62471 MPE at 50 % of exempt-group threshold"; no exposure time stated | None found | None found |
-| B8 | Mode F (NIR retinal, during ordinary wear) | Blocked; the daily limit is a zero placeholder awaiting the RISK-03 opinion (Q-13) | Not applicable | To be set |
+| B8 | Invisible Retinal Light Therapy (IRLT) (NIR retinal, during ordinary wear) | Blocked; the daily limit is a zero placeholder awaiting the RISK-03 opinion (Q-13) | Not applicable | To be set |
 | B9 | TMS | Nothing patient-facing (`OI-TMS-03`) | None | None |
 | B10 | 1170 nm deep PBM | A2 | As A2 | None found |
 | B11 | HD-tDCS | A3, which a normal session cannot meet on the declared electrode (`OI-CHARGE-06` Q2, `OI-TCAP-01`) | Unresolved | None found |

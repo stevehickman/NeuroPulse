@@ -6,7 +6,7 @@
  *
  * What the hub tells the app, when it connects, about cervical VNS faults that
  * happened while no phone was connected — and the two writes the app answers
- * with.  In Mode 3 the device's only fault signal is the red LED (CLAUDE.md
+ * with.  In Autonomous the device's only fault signal is the red LED (CLAUDE.md
  * §4.7); this is what turns that into "your heart rate changed" or "the left
  * gel pad lost contact" when the phone next connects.
  *
@@ -14,7 +14,7 @@
  *   - A small persisted list of the most recent cervical fault stops, each
  *     tagged with the user who was named when it happened (np_cvfs_record_fault).
  *   - The hub's copy of the active user tag, persisted with it, so a fault in a
- *     Mode 3 session after a power cycle is still attributed to someone.
+ *     Autonomous session after a power cycle is still attributed to someone.
  *   - The CVNS_FAULT_STATUS frame builder (np_cvfs_build_frame) — byte-for-byte
  *     the frame the apps parse (CervicalFaultStatus.swift / .kt).
  *   - The ATT write handlers for 0x0015 and 0x0016.
