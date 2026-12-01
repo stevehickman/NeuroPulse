@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-005  
-**Revision:** 6
-**Date:** 2026-11-29  
+**Revision:** 8
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** —  
 **Author:** NeurOne Software Engineering  
@@ -56,7 +56,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 
 ### F2. MEDIUM: 13 of the 22 SHDR month anchors were month-granular by DEFAULT only (`OI-PRIV-52`)
 
-- **Where:** `ci/shdr/shdr_fleet_schema.sql`: `devices.last_seen_month`, and `ingest_month` in `firmware_history`, `ota_events`, `power_telemetry`, `accessory_auth_log`, `calibration_history`, `eeg_impedance_trend`, `shdr_accel_records`, `shdr_accel_characterisation`, `mode_f_telemetry`, `fault_log` and `storage_health`. Checked by `ci/test_shdr_schema.py` (`PROHIBITED_TIME_TYPE_PATTERNS`).
+- **Where:** `ci/shdr/shdr_fleet_schema.sql`: `devices.last_seen_month`, and `ingest_month` in `firmware_history`, `ota_events`, `power_telemetry`, `accessory_auth_log`, `calibration_history`, `eeg_impedance_trend`, `shdr_accel_records`, `shdr_accel_characterisation`, `irlt_telemetry`, `fault_log` and `storage_health`. Checked by `ci/test_shdr_schema.py` (`PROHIBITED_TIME_TYPE_PATTERNS`).
 - **Category:** Privacy failure.
 - **Issue:** A DEFAULT applies only when an insert leaves the column out. An ingest service that writes `CURRENT_DATE` stores the day of each docking, keyed to `warranty_token`: the docking-time side channel that TIME-01 and schema Rev B exist to remove. Shown live (§1): `devices` and `fault_log` accept `2026-08-11`; `module_inventory`, which has the CHECK, refuses it. The other nine anchors carry a `DATE_TRUNC` CHECK; the constraint tests probe one of them. The static gate rejects only the `TIMESTAMP`, `TIMESTAMPTZ` and `TIME` types, so a `BIGINT uploaded_epoch` or an `INTERVAL` column passes it.
 - **Reference:** GDPR Art. 25; LINDDUN Detectability; `CLAUDE.md` §5.1 ("no timestamps in SHDR", as the schema header cites it); `NP-FW-EMMC-002` §G.
@@ -88,6 +88,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Remediation:** Default `support_contact_ok` to `FALSE`. Replace free text with an enumerated `claim_type` and, if notes are needed, a separate notes table with its own access role and a retention column. Use `DATE` for the two timestamps. Add a retention rule per table and a delete-by-token path, decided by the principal. Extend the no-join gate, or add a warranty gate, that holds these.
 - **Existing coverage:** New. GitHub #565 and #888 cover warranty consent, not the registry's columns.
 - **Status, 2026-11-25: the parts that need no decision are fixed; `OI-PRIV-54` stays open on retention.** `support_contact_ok` defaults to `FALSE` (`UC-199` retired); `claim_description` is removed, `claim_type` is a fixed list the database enforces (`UC-229`, a placeholder list), and free-text notes are in `warranty_claim_notes`, which holds no identity field or token and is reached only through its own role; `created_at` and `updated_at` are removed from registrations (`registration_date` suffices) and a claim's is `opened_on DATE`; every table carries `retain_until DATE`, with no default. `ci/test_warranty_schema.py` checks each (`REQ-WARR-01` to `REQ-WARR-04`, `docs/reference/data-architecture-detail.md` §5.7) and runs in the warranty no-join workflow. **What remains** is the principal's: the retention periods, what erasure removes and the rule on transfer (`docs/human-input/oi-priv-54-warranty-retention-and-erasure.md`).
+- **Status, 2026-11-30: fixed (`OI-PRIV-54` closed).** The principal accepted every recommendation of the brief: a registration is kept until its warranty expires plus its market's period and longer while a claim is open or held; a note until its claim's resolution plus a period, a claim as long as its registration; erasure removes the registration, its claims and notes except a claim under legal hold; on transfer the previous owner's identity is removed and the rest kept until its date; notes are kept. The schema computes every date and carries the erasure function, the deletion job and the transfer trigger (`REQ-WARR-05` to `REQ-WARR-07`), and `ci/test_warranty_lifecycle.py` tests them on a live PostgreSQL. **What remains** is the periods themselves, counsel's per market (`OI-PRIV-85`): the policy table ships empty, so no registration is accepted until they are set.
 
 ### F5. MEDIUM: the raw warranty token is in both databases, so the no-join rule is enforced by IAM and policy alone (`OI-PRIV-55`)
 
@@ -210,3 +211,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-22 | NeurOne Software Engineering | **F3 and F8 marked closed with what remains (`OI-PRIV-76`; the undefined serial format); `OI-PRIV-53` and `-58` closed in §8.** |
 | 5 | 2026-11-25 | NeurOne Software Engineering | **F7 marked closed on the size bound and P10; the age bound is carried by `OI-PRIV-46`; `OI-PRIV-57` closed in §8.** |
 | 6 | 2026-11-29 | NeurOne Software Engineering | **F4: status added. The parts that need no decision are fixed in the warranty schema and gated by ci/test_warranty_schema.py (REQ-WARR-01 to -04); the retention periods, erasure and transfer remain the principal's (docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).** |
+| 7 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 8 | 2026-12-01 | NeurOne Software Engineering | **F4: status 2026-11-30, fixed. OI-PRIV-54 closed on the principal's ruling; retention, erasure and transfer built and tested live (REQ-WARR-05 to -07); the periods remain counsel's (OI-PRIV-85).** |

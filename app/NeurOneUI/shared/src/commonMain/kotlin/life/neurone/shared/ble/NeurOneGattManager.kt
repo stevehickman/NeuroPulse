@@ -838,7 +838,7 @@ class NeurOneGattManager(
     }
 
     /**
-     * Mode 2 protocol upload: one write of the stream, at most [writeLength] bytes (the caller cuts it, `ProtocolChunker`).
+     * Programming protocol upload: one write of the stream, at most [writeLength] bytes (the caller cuts it, `ProtocolChunker`).
      * False, with nothing written, until the encrypted-only read has succeeded on this link ([encryptedReadShown]).
      */
     fun writeProtocolChunk(chunk: ByteArray): Boolean {
@@ -871,7 +871,7 @@ class NeurOneGattManager(
     fun requestSessionResume() = central.write(UUID.fromString(GattUuidStrings.SESSION_PAUSE_ID), byteArrayOf(0x02))
 
     /**
-     * Mode 4: trigger EDF+ download for the given hub session ID (LE uint32). False, with nothing written, until the encrypted-only
+     * Download: trigger EDF+ download for the given hub session ID (LE uint32). False, with nothing written, until the encrypted-only
      * read has succeeded on this link: the session ID is the session's start time (`REQ-SW03-31` (d), NP-PRIV-ANALYSIS-006 F-11).
      */
     fun requestEdfDownload(sessionId: Long): Boolean {

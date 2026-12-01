@@ -42,7 +42,7 @@ import life.neurone.shared.resources.*
 fun HistoryScreen(
     store: SessionHistoryStore,
     modifier: Modifier = Modifier,
-    /** Mode 4: the recording download, or null where the host keeps none. */
+    /** Download: the recording download, or null where the host keeps none. */
     edfDownload: life.neurone.shared.session.EdfDownloadModel? = null,
     fileTransfer: life.neurone.shared.migration.FileTransfer? = null,
 ) {

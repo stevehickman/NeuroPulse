@@ -32,7 +32,7 @@
  * the bucket.  Hiding them needs a key that the helmet holds with no one
  * present and that only the person's helmet can later use, which no built
  * construction provides; it is the same family of construction as the open
- * Mode 3 question (§C.8.3) and belongs to OI-EMMC2-02.  Likewise the set of
+ * Autonomous question (§C.8.3) and belongs to OI-EMMC2-02.  Likewise the set of
  * files is not authenticated under the person's key: a holder can drop a whole
  * file undetected (each file still authenticates itself, §C.8.7).
  *

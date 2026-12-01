@@ -44,6 +44,8 @@ jobs:
         ci/test_posthog_event_retention.py
         ci/test_posthog_read_access.py
         ci/test_posthog_read_log_pipeline.py
+        ci/test_posthog_pin.py
+        ci/test_posthog_erase_view.py
         infra/read-log-aws/**
         .github/workflows/posthog-infra-ci.yml
         .github/toolchain.json
@@ -130,6 +132,10 @@ jobs:
         run: python3 ci/test_posthog_pin.py --self-test
       - name: PostHog pin holds and the ClickHouse version guard refuses an old server
         run: python3 ci/test_posthog_pin.py
+      - name: Erasure-view self-test (prove the suite goes red on a broken view script)
+        run: python3 ci/test_posthog_erase_view.py --self-test
+      - name: Erasure relay's narrow view against a fake ClickHouse
+        run: python3 ci/test_posthog_erase_view.py
       - name: Erasure-relay self-test (prove the suite goes red on a broken relay)
         run: python3 ci/test_posthog_erase_relay.py --self-test
       - name: Erasure relay against a fake ClickHouse

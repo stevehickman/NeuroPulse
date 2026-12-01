@@ -27,7 +27,7 @@
  * (NP_GATT_PROP_ENC, REQ-FWHUB-81).  The hub cannot tell who holds the bonded link; which person the app lets set it is
  * the app's (OI-PRIV-37).
  *
- * Indicators this module does not yet drive, and which stealth must not suppress when they are built: the Mode F
+ * Indicators this module does not yet drive, and which stealth must not suppress when they are built: the IRLT
  * triple pulse (NP-FW-EMMC-002 §F), the bench-mode state (NP-FW-BENCH-001 D-8) and the gated-protocol annunciator
  * (NP-PWRSRC-001 §6.12).  The amber pulse that mirrors session frequency (hardware-detail.md §4.7) is not built either;
  * when it is, it is a SESSION indicator and stealth suppresses it.

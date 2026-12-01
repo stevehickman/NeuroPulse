@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-APP-PRESENCE-001
-**Revision:** 20
+**Revision:** 21
 **Date:** 2026-12-01
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 **Effective Date:** —
@@ -135,3 +135,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 18 | 2026-11-25 | NeurOne Software Engineering | **§2, §3, §7: new `REQ-PRES-11` (`OI-PRIV-62`, `NP-PRIV-ANALYSIS-007` H1, H2, M9, M10). (a) The gate's own records (`np.presence.enabled`, `np.presence.passphrase-wrap`) are `hostPlain`: in neither tier and never sealed by the tiered stores (the passphrase record keeps its own device-key seal, `REQ-PRES-10`). (b) On a gate host a protected value sealed under a key other than the device key means the gate is on, and an ungated store over it holds the run in memory. (c) The background timeout is measured on a monotonic clock with the wall clock as a second witness, and a negative elapsed time is expired. (d) Key copies the stores load are wiped, and the re-seal runs once per unlock. §3 records that held writes are memory-only (`OI-PRIV-62` (5), a decision brief).** |
 | 19 | 2026-11-29 | NeurOne Software Engineering | **§2, §3: new `REQ-PRES-12` (`OI-PRIV-62` (5); the principal, 2026-11-29, accepting the recommendations of `docs/human-input/oi-priv-62-held-writes.md`). (a) Each change held while locked is also written to the host store, sealed to a public key whose private half is sealed under the gated key, and replayed once at the next unlock. (b) The record has one fixed size and is always present. (c) Until (a) and (b) are built, the person is told as they make a held change that it is lost if the app closes before they unlock. §3 records the ruling; none of it is built.** |
 | 20 | 2026-12-01 | NeurOne Software Engineering | **Revision reference corrected, no content change: the Change Summary's REQ-PRES-01 (d) entry is Rev 11 (was 10), as the history row records. Resolved by another fragment's assignment (#1165).** |
+| 21 | 2026-12-01 | NeurOne Software Engineering | **§2, §3: `REQ-PRES-12` (c) reworded and built. No screen takes a change while locked (the content is not composed), so the notice is on the unlock screen, shown every time whether or not anything is held, so it shows nothing about what happened while locked (`CLAUDE.md` §5.1 rule 2; the principal, 2026-12-01). (a) and (b) are not built.** |
