@@ -40,7 +40,17 @@ class ProtectedStorage private constructor(
     private val ownerKeys: Set<String> = emptySet(),
     /** Whether the owner's tier keeps [ownerKeys] off the disk in the clear (sealed under the owner's key, or held in memory), whatever [state] is. */
     private val ownerKeysKept: Boolean = false,
+    private val uploadView: KeyValueStore? = null,
 ) {
+    /**
+     * The store the SHDR fleet upload reads and writes through (`REQ-SHDR-10` (l); the principal, 2026-12-01, `OI-PRIV-63`): [store], except
+     * that the warranty owner's keys are not closed by the owner's login. **If the owner consented in the past, SHDR uploads on connection
+     * even when the owner is not present**, so the upload reads the owner's consent, the hub token and the staged record while the gate is
+     * locked. Only the upload pipeline is given it ([life.neurone.core.analytics.FleetUploader], its token store and its own
+     * [life.neurone.core.analytics.WarrantyAnalyticsGate]); every screen reads the owner's records through [store], which the login closes.
+     */
+    val fleetUploadStore: KeyValueStore get() = uploadView ?: store
+
     /** Whether the person's sealed values can be read now: true when there is no gate, or the gate is open. */
     val isReadable: Boolean get() = presenceLock?.isUnlocked != false
 
@@ -99,6 +109,7 @@ class ProtectedStorage private constructor(
             presenceLock,
             ownerKeys = keys,
             ownerKeysKept = keptFromTheClear,
+            uploadView = KeyRoutingKeyValueStore(store, ownerStore, keys),
         )
 
     companion object {

@@ -10,6 +10,9 @@ package life.neurone.core.common
  * [SecretKeyUnavailableException], as a store over a key it cannot ask for refuses one, so nothing is replaced. A removal is allowed: it
  * reads nothing and discloses nothing, as the user tier's removal (`TieredKeyValueStore.remove`).
  *
+ * **The SHDR upload is outside it** (`REQ-SHDR-10` (l)): if the owner consented in the past, the helmet's record uploads on connection with
+ * the owner absent, so the upload pipeline reads through [ProtectedStorage.fleetUploadStore], which this store does not wrap.
+ *
  * This is access control in the app over a key the device releases ([ProtectedStorage.withOwnerTier] seals under the owner's own key, which
  * a user's clear leaves, `REQ-SHDR-10` (e)). A key bound to the owner's own credential comes with the owner's login (`OI-PRIV-85`).
  */

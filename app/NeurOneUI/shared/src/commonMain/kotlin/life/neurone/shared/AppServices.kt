@@ -251,7 +251,14 @@ class AppServices(
      */
     val fleetUploader: FleetUploader? =
         platform.fleetTransport(FleetConfig.RELAY_HOST, FleetConfig.PINNED_SPKI_HASHES)?.let {
-            FleetUploader(SealedDeviceTokenStore(keyValueStore), warrantyAnalyticsGate, it)
+            // The upload's own view of the owner's records: a past consent uploads on connection even when the owner has not logged in
+            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). The screens keep [warrantyOwnerStore], which the login closes.
+            val uploadStore = protectedStorage.fleetUploadStore
+            FleetUploader(
+                SealedDeviceTokenStore(uploadStore),
+                WarrantyAnalyticsGate(WarrantyOwnerStore(uploadStore, staging = platform.shdrStaging)),
+                it,
+            )
         }
     val consentStore: ConsentStore = ConsentStore(
         keyValueStore,

@@ -362,8 +362,10 @@ carries nothing that names a study or says a wearer takes part in research (the 
 - **The owner's records open only when the owner logs in** (the principal, 2026-12-01). The
   login is the presence gate, the same for owners and users, and one login opens every role its
   person holds. The first party at the gate with a helmet is its warranty owner by default and may
-  decline; until someone accepts, each new party is offered the role. **Built:** the owner's key,
-  and the records closed while the gate is locked. **Not built:** the owner's move, moving some
+  decline; until someone accepts, each new party is offered the role. **One exception:** if the
+  owner consented in the past, SHDR uploads on connection with the owner absent (the principal,
+  2026-12-01). **Built:** the owner's key, the records closed while the gate is locked, and the
+  upload's exception. **Not built:** the owner's move, moving some
   users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
   `OI-PRIV-85`).
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set

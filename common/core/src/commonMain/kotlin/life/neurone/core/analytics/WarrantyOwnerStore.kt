@@ -79,8 +79,9 @@ data class WarrantyOwnerRecord(
  *
  * OPEN ONLY WHEN THE OWNER HAS LOGGED IN (`REQ-SHDR-10` (i); the principal, 2026-12-01, `OI-PRIV-63`). One login opens every role its
  * person holds (`REQ-SHDR-10` (j)). The app has no login per person yet (`OI-PRIV-85`), so on a run with the presence gate the gate is the
- * owner's login: locked, [RECORDS_KEY] reads as absent, the fleet gate is closed and nothing is uploaded until someone unlocks
- * ([life.neurone.core.common.OwnerLoginGateKeyValueStore]). With no gate on, there is no login, and the records are as readable as every
+ * owner's login: locked, [RECORDS_KEY] reads as absent to every screen ([life.neurone.core.common.OwnerLoginGateKeyValueStore]). The one
+ * exception is the SHDR upload: a past consent uploads on connection with the owner absent (`REQ-SHDR-10` (l); the principal, 2026-12-01),
+ * so the upload pipeline builds its own store over [life.neurone.core.common.ProtectedStorage.fleetUploadStore]. With no gate on, there is no login, and the records are as readable as every
  * other value on the device. A value an earlier gated install sealed under the presence key reads as absent and its owner is asked again.
  *
  * This class must never reference `ConsentStore` or `ResearchAnalyticsGate`.

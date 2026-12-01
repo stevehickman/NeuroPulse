@@ -235,6 +235,30 @@ class OwnerRecordsAndAUsersClearTests {
         assertNotNull(WarrantyOwnerStore(storage.store).record(hub), "and the owner's records, from the one login")
     }
 
+    // @verifies REQ-SHDR-10#l
+    @Test
+    fun aPastConsentUploadsWithTheOwnerLoggedOutWhileTheScreensStayClosed() {
+        val install = GatedInstall()
+        val storage = install.open()
+        val folder = kotlin.io.path.createTempDirectory("owner-staging").toFile()
+        val staging = FileShdrStaging(folder)
+        install.logIn()
+        val screens = WarrantyOwnerStore(storage.store, staging = staging)
+        life.neurone.core.analytics.WarrantyAnalyticsGate(screens).grant(hub)
+        assertTrue(screens.stage(hub, byteArrayOf(4, 2)))
+        life.neurone.core.analytics.SealedDeviceTokenStore(storage.store).saveHubToken(hub, "ab".repeat(32))
+        install.lock.lock()
+
+        assertNull(screens.record(hub), "the owner page reads nothing while the owner is logged out")
+        val upload = life.neurone.core.analytics.WarrantyAnalyticsGate(WarrantyOwnerStore(storage.fleetUploadStore, staging = staging))
+        assertTrue(upload.isOpen(hub), "the upload sees the owner's past consent")
+        assertTrue(upload.stagedRecord(hub)!!.contentEquals(byteArrayOf(4, 2)), "and the staged record")
+        assertEquals("ab".repeat(32), life.neurone.core.analytics.SealedDeviceTokenStore(storage.fleetUploadStore).loadHubToken(hub), "and the token")
+        assertFalse(upload.isOpen("11:22:33:44:55:66"), "a helmet whose owner never consented sends nothing")
+        assertNull(upload.stagedRecord("11:22:33:44:55:66"))
+        folder.deleteRecursively()
+    }
+
     /** The app's own folder as a [FileStore], as the JVM hosts list it for the clear. */
     private class DirectoryFileStore(private val folder: java.io.File) : FileStore {
         override suspend fun list(): List<StoredFile> = folder.listFiles().orEmpty().filter { it.isFile }.map { StoredFile(it.path, it.length()) }
