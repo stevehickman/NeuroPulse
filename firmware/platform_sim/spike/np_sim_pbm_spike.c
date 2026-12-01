@@ -28,7 +28,7 @@
  * Intranasal (np_sim_intranasal_harness.c) and the T2 stubs (np_sim_stubs_harness.c: stub <name> <op>):
  *   ins_add <auth> <contact> | ins <side> <freq> <duty> <cur660> <cur808> | ins_stop | ins_sample
  * Visual goggles (np_sim_visual_harness.c lists them all):
- *   vis_add <seated> <eye> <mpe> | vis <mode> <freq> <duty> <wl> <zlo> <zhi> <emdr> <mode_f> <shade> | vis_lift | vis_ppx
+ *   vis_add <seated> <eye> <mpe> | vis <mode> <freq> <duty> <wl> <zlo> <zhi> <emdr> <irlt> <shade> | vis_lift | vis_ppx
  * Audio (np_sim_audio_harness.c lists them all):
  *   audio_add <mesh_ohm> | audio <mode> <carrier_hz> <beat_mhz> <level_half_db> <bone> <adaptive> | audio_stop | audio_eeg_freq <mhz>
  * EEG front end (np_sim_eeg_harness.c lists them all):

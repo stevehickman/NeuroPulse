@@ -252,7 +252,7 @@ before §A.6) and in the decisions log; `OI-PRIV-55` is closed.
   every use is logged, so who used the helmet and how much is unreliable unless a user keeps complete records. That
   strengthens the point above for SHDR (`OI-PRIV-82`). Its wider consequences, for UHDR, per-person safety controls and
   what clinicians and researchers can infer, are `OI-PRIV-83`.
-- **Use with no app connected (also the principal, the same day).** The helmet runs without the app (Mode 3,
+- **Use with no app connected (also the principal, the same day).** The helmet runs without the app (Autonomous,
   `CLAUDE.md` §4.6), and then nobody can know who uses it. This is also `OI-PRIV-83`.
 
 **What would reopen it:** a regulator or counsel finding that a fleet record linked to a named owner is health data about

@@ -43,7 +43,7 @@ The chiller arrives with a mains base station, so it raises both terms; the ice 
 |---|---|---|
 | Power source | mains, in a separate base station | USB-C, including a power bank |
 | Draw | 56 W at 6 tiles · 188 W at 20 | ~1–2 W (pump only) |
-| Mode 3 autonomy | not possible | **preserved** |
+| Autonomous operation | not possible | **preserved** |
 | **What it buys** | **ambient envelope + concurrency** (shorter cascades) | **ambient envelope only** |
 | Capacity | continuous | 182 g ice per 30 min at 6 tiles; a depleting budget |
 | BOM (estimate) | $33–71 | $52–107 |
@@ -115,9 +115,9 @@ what it would cost in currently-locked constraints: `docs/np_hw_fitover_001.md`
   rather than sizing. A user-supplied spectacle lens sits **inside** the 940 nm IR eye-open interlock
   path — where a snap-on shade never does, because shades mount outboard and the sensor looks inboard
   — so an unknown coating could read as a **false eye-open**, the permissive direction on a Class C
-  interlock. And Mode F meters a retinal NIR dose through an optic whose 808–830 nm transmission is
+  interlock. And Invisible Retinal Light Therapy (IRLT) meters a retinal NIR dose through an optic whose 808–830 nm transmission is
   undisclosed and uncharacterised, which is a metered *emission*, not a metered dose;
-  `NP-HW-FITOVER-001` §5.2 recommends **withdrawing Mode F** on such an assembly. The deferred
+  `NP-HW-FITOVER-001` §5.2 recommends **withdrawing IRLT** on such an assembly. The deferred
   alternative is therefore **capability-negative** against the committed one.
 - **It forecloses nothing by waiting** — a separate assembly needs no first-cut provision, unlike the
   mastoid-pad anchor boss above. Deferring costs nothing that cannot be recovered.

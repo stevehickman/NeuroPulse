@@ -82,7 +82,7 @@ NPPS source fields are snake_case shorthand. The expected JSON uses camelCase re
 | `ramp: 30s` | `rampSeconds`: 30 |
 | `breathing_rate: 6` | `breathingRateBPM`: 6 |
 | `hrv_protocol: standalone` | `hrvProtocol`: "standalone" |
-| `enable_mode_f: false` | `enableModeF`: false |
+| `enable_irlt: false` | `enableIrlt`: false |
 | `eeg_adaptive: false` | `eegAdaptive`: false |
 | `bone_conduction_pacer: false` | `boneConductionPacer`: false |
 

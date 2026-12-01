@@ -74,7 +74,7 @@ key, as the session's UHDR log already is.
   the watermarks, the version rule.
 - *Costs:* `NP-FW-NVRAM-001` §3.1 is rewritten (reasons 1 and 2 move with it: the UHDR partition's mount and erase
   semantics must be checked to match). Sync needs the person's key, which Map 2's handling already assumes. **To be
-  confirmed before choosing:** that the UHDR partition is writable at every session close, including Mode 3 with no
+  confirmed before choosing:** that the UHDR partition is writable at every session close, including Autonomous with no
   phone; and what a helmet with several users does (one journal per user, so a module's history is split by person).
   Engineering estimate, not costed: a few days of specification and the codec unchanged.
 

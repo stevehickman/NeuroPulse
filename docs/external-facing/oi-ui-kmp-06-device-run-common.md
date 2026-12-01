@@ -119,12 +119,12 @@ No hub: mark every box *not run*, and say so once.
 - [ ] Radio off or permission denied: turn Bluetooth off in the OS (or deny the permission). The app says what is wrong in plain
       words and does not crash.
 
-## C5. Device setup and the Mode 3 programming path (needs a hub)
+## C5. Device setup and the Autonomous programming path (needs a hub)
 
 - [ ] **Device setup** wizard (`SETUP_TITLE_WELCOME` → `SETUP_TITLE_COMPLETE`): each step can be reached, the safety acknowledgement
       is required before it continues, and the failure messages (`SETUP_ERROR_NOT_CONNECTED`, `…ZONE_MISSING`) read sensibly if you
       cause them (hub unplugged, module not seated).
-- [ ] **Autonomous Mode (Mode 3)** (`SETUP_AUTONOMOUS_TITLE`): **Choose Protocol**, pick a stored protocol, upload. Record exactly what
+- [ ] **Autonomous** (`SETUP_AUTONOMOUS_TITLE`): **Choose Protocol**, pick a stored protocol, upload. Record exactly what
       the hub answered: stored ("Protocol stored. Hub will run session without phone.") **or** a refusal, with the refusal text.
       Protocol signing keys are ephemeral per process (`OI-AND-SIGN-01`), so a refusal after restarting the app is a possible
       finding to report, not a failure of your install.
@@ -133,7 +133,7 @@ No hub: mark every box *not run*, and say so once.
 - [ ] After upload, disconnect the app and power the hub from a USB-C PD power bank **with no person wearing it**. Whether the
       hub then starts, and what its LEDs show, is for the hardware team (rule 5): record only what you can see, or *not run*.
 
-## C6. Session data download (Mode 4) (needs a hub with a session on it)
+## C6. Session data download (Download) (needs a hub with a session on it)
 
 - [ ] Reconnect after a hub-side session: the app offers or performs the download. Record the transport (BLE or USB-C) and whether
       the app named it. **USB-C CDC payload encryption is a known gap** (`CLAUDE.md` §23, `OI-SIMFW-62`): note it, do not fix it.

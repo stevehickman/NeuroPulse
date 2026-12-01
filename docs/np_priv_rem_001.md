@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-REM-001  
-**Revision:** 7
-**Date:** 2026-11-25  
+**Revision:** 9
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-08-12  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -50,7 +50,7 @@ The following table records the chosen option for every finding that presented a
 | EU transfer mechanism | DPF self-certification vs. SCCs vs. EU data residency | **DPF + EU data residency for T2 clinical data** | DPF covers all consumer SHDR and warranty flows (fastest path, lowest cost). EU data residency for T2 clinical cloud eliminates the transfer question for the most sensitive data class and is a competitive differentiator with EU clinical buyers. |
 | Clinician access revocation | At next billing cycle vs. immediate API-level token invalidation | **Immediate invalidation** | GDPR Art. 7(3) requires withdrawal to be as easy and immediate as granting consent. Billing dispute is handled separately from access rights. |
 | HealthKit data residency | Document existing Apple policy vs. add binding engineering constraint prohibiting transmission | **Binding spec constraint** | Policy documents can be overridden by future feature requests. A spec constraint in NP-APP-ROADMAP-001 requires a formal design change order and legal review before any HealthKit transmission is ever proposed. |
-| Mode F consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + IEC 62471 cumulative dose calculation** | Retinal NIR PBM during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
+| Invisible Retinal Light Therapy (IRLT) consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + IEC 62471 cumulative dose calculation** | Retinal NIR PBM during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
 | FHIR R4 scope | Ad-hoc field selection vs. formal ImplementationGuide | **Formal ImplementationGuide (NP-INT-FHIR-001)** | An IG is machine-validatable; ad-hoc selection drifts. IG creates a versioned, auditable specification that feeds 510(k) software documentation. |
 
 ---
@@ -138,16 +138,16 @@ These steps must be complete before any external engagement (beta users, warrant
 
 ---
 
-#### STEP-06 — Mode F: default-off + separate consent + ambient indicator spec
+#### STEP-06 — IRLT: default-off + separate consent + ambient indicator spec
 **Document:** docs/status/completed-decisions.md (locked decision), NP-FW-EMMC-002 Rev 1 §F  
-**Finding:** HIGH-04 (Mode F autonomous retinal PBM — consent capture undefined)  
-**Trigger:** Before any app UI or firmware code references Mode F as an enabled feature.  
+**Finding:** HIGH-04 (IRLT autonomous retinal PBM — consent capture undefined)  
+**Trigger:** Before any app UI or firmware code references IRLT as an enabled feature.  
 **Status:** DIRECT REMEDIATION COMPLETE → CLAUDE.md updated; `docs/np_fw_emmc_002.md §F`  
-**Deliverable:** Locked decisions: (a) Mode F is default-off; (b) Mode F requires a separately named, separately consented feature toggle in app onboarding; (c) when Mode F is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all Mode F wear time per calendar day, not just per session; (e) Mode F is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions.  
+**Deliverable:** Locked decisions: (a) IRLT is default-off; (b) IRLT requires a separately named, separately consented feature toggle in app onboarding; (c) when IRLT is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all IRLT wear time per calendar day, not just per session; (e) IRLT is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions.  
 **Performer:** Firmware engineer + UX designer + regulatory counsel  
-**Authority required:** Regulatory counsel sign-off required before Mode F is enabled in any shipping firmware (same RISK-03 engagement).  
+**Authority required:** Regulatory counsel sign-off required before IRLT is enabled in any shipping firmware (same RISK-03 engagement).  
 **Automation:** Default-off is a firmware constant. Ambient indicator is a firmware state machine. Both automatable.  
-**External party:** Regulatory counsel (existing RISK-03 engagement — add Mode F as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
+**External party:** Regulatory counsel (existing RISK-03 engagement — add IRLT as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
 
 ---
 
@@ -437,13 +437,13 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 ---
 
-#### STEP-18 — Mode F: add Q-13 to RISK-03 regulatory counsel scope
+#### STEP-18 — IRLT: add Q-13 to RISK-03 regulatory counsel scope
 **Document:** NP-REG-PBM1064-001 Rev 2 (update to existing counsel engagement brief)  
-**Finding:** HIGH-04 (Mode F retinal PBM consent and safety)  
+**Finding:** HIGH-04 (IRLT retinal PBM consent and safety)  
 **Trigger:** When RISK-03 regulatory counsel engagement is initiated or next time counsel is contacted.  
 **Target milestone:** Month 3 (RISK-03 is already a pre-existing blocking item)  
 **Status:** OPEN — dependent on RISK-03 counsel engagement initiation.  
-**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For Mode F (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether Mode F requires separate user consent disclosure distinct from session-based PBM consent; (d) FDA general wellness pathway applicability for continuous ambient retinal exposure."  
+**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For IRLT (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether IRLT requires separate user consent disclosure distinct from session-based PBM consent; (d) FDA general wellness pathway applicability for continuous ambient retinal exposure."  
 **Performer:** Regulatory counsel (external, existing RISK-03 engagement)  
 **Authority required:** CEO instruction to counsel to expand scope.  
 **Automation:** No.  
@@ -1035,7 +1035,7 @@ The following documents were authored as part of this remediation programme.
 
 | Document | Document number | File | Steps addressed |
 |---|---|---|---|
-| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, Mode F spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
+| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, IRLT spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
 | Breach Response Plan | NP-SEC-BR-001 Rev 1 | `docs/np_sec_br_001.md` | STEP-07 |
 | POA Upload Procedure | NP-PROC-POA-001 Rev 1 | `docs/np_proc_poa_001.md` | STEP-08 |
 | App Telemetry Policy | NP-APP-TELEMETRY-001 Rev 1 | `docs/np_app_telemetry_001.md` | STEP-09 |
@@ -1117,3 +1117,5 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 6 | 2026-11-21 | NeurOne Quality | **STEP-05 marked reopened in part: the research gate passed exact dates, the recording ID and a linking code; the repair is NP-FW-EMMC-002 §E.5 and the remainder is in OI-PRIV-26 (NP-PRIV-ANALYSIS-004) (GitHub #954).** |
 | 7 | 2026-11-25 | Quality Lead (interim: Steve Hickman, CEO) | **NP-CLIN-001's executive summary cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
+| 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
+| 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |

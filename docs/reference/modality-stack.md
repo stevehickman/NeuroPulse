@@ -94,7 +94,7 @@
 - Hall sensor: goggle lift = instant LED cutoff
 - IEC 62471 hardware MPE limit (50% of exempt group threshold)
 - Photoparoxysmal EEG detection at Oz → goggle halt <200ms
-- **Mode F (invisible NIR retinal walk):** 808–830nm daily retinal PBM during normal-looking wear
+- **Invisible Retinal Light Therapy (IRLT) (invisible NIR retinal walk):** 808–830nm daily retinal PBM during normal-looking wear
 - EMDR L/R alternation · photic driving 0.5–100Hz
 
 **Snap-on shade system:**
