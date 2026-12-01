@@ -43,6 +43,24 @@ summarises; where they disagree, those documents are right.
 | `clinician-data-guide.md` | Clinicians, and clinics that own headsets: how a patient grants access, the use cases and what each shows, every data element and its level, what each kind of protocol records and which use case shows it, and what a clinician never gets. |
 | `research-data-guide.md` | Researchers planning a study: how data reaches a study, element by element what a study can receive and in what form, what it never gets, what a study request must state, and the open items that could change it. |
 
+## Placing and servicing a helmet
+
+| Document | For |
+|----------|-----|
+| `zone-module-placement-guide.md` | Wearers, clinicians, researchers and maintenance workers: how to identify a zone module and find its socket without sight, what is built today and what is designed, and what to do when the helmet refuses a protocol |
+| `service-network-overview.md` | Warranty owners, clinics and partners: which service tier handles which problem, and the rules that hold in every tier |
+| `service-tier-a-optical-centers.md` | Optical centers: prescription clips, lenses, secondary calibration |
+| `service-tier-b-electronics-repair.md` | Electronics repair: module swap, failed-update recovery, storage recovery, impact inspection, magnetometer calibration |
+| `service-tier-c-retail-triage.md` | Retail desks: warranty intake, routing, consumable sales (no repairs) |
+| `service-depot.md` | Owners and partners sending a helmet to NeurOne |
+
+## Simulator and test harness
+
+| Document | For |
+|----------|-----|
+| `simulator-runbook.md` | Trainers, clinicians, researchers and app developers: starting the simulator, running and building a protocol, connecting an app, and what its numbers do and do not mean (the full manual is `simulator/HOWTO.md`) |
+| `test-harness-runbook.md` | Partner developers, test laboratories and auditors: the firmware host tests, the simulator suites, the app tests and the repository checks, the commands, and how to read a result |
+
 ## Device-run runbooks (for testers who hold hardware)
 
 | Document | For |
