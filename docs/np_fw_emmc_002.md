@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 31
+**Revision:** 32
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -1044,7 +1044,7 @@ The function must:
 > gate's `fault_cb` and `user` parameters. The gate is now
 > `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
 > (`REQ-SW02-14`).
-> **Rev {NP-FW-EMMC-002 to} (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> **Rev 32 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
 > (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
@@ -1098,7 +1098,7 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**No EDF+ file enters a research extract (Rev {NP-FW-EMMC-002 to}, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+**No EDF+ file enters a research extract (Rev 32, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
 EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
 for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
 has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
@@ -1720,6 +1720,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
 | 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
 | 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
+| 32 | 2026-12-01 | **§E.4, §E.5: no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the per-signal records, the annotation channel and a pipeline caller need no research form; the research header and the gate stay as a fail-closed control (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 
 Open items created by this document:
 

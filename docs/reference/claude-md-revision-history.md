@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 92 (2026-12-01) — Document map: any document for a party outside NeurOne lives in `docs/external-facing/` (formerly `docs/user-doc/`), or is listed in its README if controlled. No other locked decision changed.**
+
+**What changed.** One row in the subject-documents table: documents for users, warranty owners, testers, clinicians and researchers live in `docs/external-facing/`, and every one ships in each installation package (`scripts/stage-user-docs.ts`). The directory was `docs/user-doc/`.
+
+**Why.** The user asked for clinician and researcher data guides and set the rule that every document going to a party outside NeurOne belongs in one directory, renamed because its readers are more than users. Recording it in the document map makes the next author put an external document there.
+
 **Rev 91 (2026-12-01) — §4.5: the hub NTC ageing estimate logged in SHDR is marked specified, not built (`OI-HUB-C24`). No other locked decision changed.**
 
 **What changed.** §4.5 said "NTC aging estimate logged in SHDR" as if built. It now says a hub NTC ageing estimate logged in SHDR is specified, not built, and names the open item that tracks building it.
