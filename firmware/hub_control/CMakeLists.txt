@@ -694,8 +694,11 @@ if(NP_BUILD_TESTS)
         src/np_cvns_fault_summary.c
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
     )
     target_include_directories(np_gatt_server_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         include
         ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}  # np_sw02_platform_hal.h (OI-AND-WIRE-02: the serial seam)
         ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns/include
@@ -730,8 +733,11 @@ if(NP_BUILD_TESTS)
         src/np_cvns_fault_summary.c
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
     )
     target_include_directories(np_consumables_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         include
         ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}  # np_gatt_server.c includes np_sw02_platform_hal.h (OI-AND-WIRE-02)
         ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns/include
@@ -757,6 +763,35 @@ if(NP_BUILD_TESTS)
     )
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
+    # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
+    # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
+    # serial rule, the Ed25519 check (np_crypto's vendored Monocypher), the lease, the upload check, the mailbox and its
+    # challenge, the receipt table.  Doubles: the admin-key lookup, the profile list, np_factory_reset_execute, the HAL seams.
+    add_executable(np_reset_cmd_tests
+        tests/np_reset_cmd_tests.c
+        src/np_reset_cmd.c
+        src/np_protocol.c
+        src/np_proto_verify.c
+        src/np_session_lease.c
+        src/np_upload_check.c
+        src/np_transport.c
+        src/np_upload_challenge.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c
+    )
+    target_include_directories(np_reset_cmd_tests PRIVATE
+        include
+        ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+    )
+    target_compile_definitions(np_reset_cmd_tests PRIVATE
+        NP_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
+    target_compile_options(np_reset_cmd_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_reset_cmd_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-93: the per-module running totals (Map 3, NP-FW-NVRAM-001 §8.5) —
     # presence and use with their time, faults per code, mates, dose, throttles,
@@ -826,6 +861,7 @@ set(HUB_SOURCES
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
+    src/np_reset_cmd.c            # REQ-FWHUB-102, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager
@@ -891,6 +927,8 @@ target_include_directories(np_hub_control
             ${NP_BOOTLOADER_INCLUDE_DIR}   # np_config.h: partition sizes (np_log_backend.c)
             ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include  # np_reset_marker.c: the HAL it implements
             ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher  # np_proto_verify.c: crypto_ed25519_check (the SOUP np_crypto links)
+            ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h: the profile list and export receipts (REQ-FWHUB-102)
+            ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include    # np_crypto.h, via np_uhdr_export.h
 )
 
 # ── Compiler flags ─────────────────────────────────────────────────────────────

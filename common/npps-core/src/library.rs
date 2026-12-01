@@ -319,6 +319,14 @@ const REASON_SERIAL_UNKNOWN: u64 = 44;
 /// upload. Not `signature` or `damaged`: the bytes are intact and signed, and the fix is to send it again from the app, which reads
 /// a fresh challenge and signs the protocol afresh.
 const REASON_CHALLENGE: u64 = 45;
+/// The factory-reset blob's refusals (REQ-FWHUB-102, `NP-FW-HUB-001` §4.7.4; `OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). They reach the owner's
+/// app on the same upload-check frame as a descriptor's verdict. Each erased nothing, and each has a cause of its own because the
+/// owner does something different next: connect over Bluetooth (46); reset from the app paired as the owner (47); read the list of
+/// profiles again (48); export the selected profiles again on this link (49).
+const REASON_TRANSPORT_REFUSED: u64 = 46;
+const REASON_UNKNOWN_SIGNER: u64 = 47;
+const REASON_PROFILE_SET: u64 = 48;
+const REASON_EXPORT_UNCONFIRMED: u64 = 49;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -351,6 +359,10 @@ fn helmet_cause(req: &Value) -> R<Value> {
         7 => "wrong_device",    // NP_HUB_ERR_WRONG_DEVICE
         REASON_SERIAL_UNKNOWN => "serial_unknown", // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know which helmet it is
         REASON_CHALLENGE => "challenge", // NP_HUB_ERR_CHALLENGE: not signed for this upload (a copy sent again, or out of date)
+        REASON_TRANSPORT_REFUSED => "transport_refused", // NP_HUB_ERR_TRANSPORT_REFUSED: a reset over anything but encrypted BLE
+        REASON_UNKNOWN_SIGNER => "unknown_signer",       // NP_HUB_ERR_UNKNOWN_SIGNER: a reset not signed by the owner's paired key
+        REASON_PROFILE_SET => "profile_set",             // NP_HUB_ERR_PROFILE_SET: the reset's list is not the helmet's profiles
+        REASON_EXPORT_UNCONFIRMED => "export_unconfirmed", // NP_HUB_ERR_EXPORT_UNCONFIRMED: an export the hub did not send on this link
         5 => "format_version",  // NP_HUB_ERR_BAD_VERSION
         4 => "damaged",         // NP_HUB_ERR_BAD_MAGIC (or shorter than a header and signature)
         2 | 9 => "malformed",   // INVALID_ARG, PARAMS_TOO_LONG: a descriptor the app built wrongly

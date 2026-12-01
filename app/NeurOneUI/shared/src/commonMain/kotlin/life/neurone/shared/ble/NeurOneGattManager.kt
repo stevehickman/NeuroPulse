@@ -1094,7 +1094,7 @@ class NeurOneGattManager(
         /** UC-078 (timings): unmeasured. */
         private const val SERIAL_RETRY_MS = 5_000L
 
-        /** UC-231: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
+        /** UC-240: unmeasured. How long an upload waits for the hub's answer to the challenge read before sending nothing. */
         const val CHALLENGE_READ_TIMEOUT_MS = 5_000L
 
         /**
