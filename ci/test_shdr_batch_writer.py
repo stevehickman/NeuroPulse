@@ -222,8 +222,14 @@ def load_sql(uploads: list[Upload]) -> str:
                      for i, u in enumerate(uploads))
 
 
-def write_batch(db: Db, uploads: list[Upload], month: str, *, check: bool = True) -> subprocess.CompletedProcess:
-    """One transaction: the input tables, the uploads in the order given, the batch."""
+def write_batch(db: Db, uploads: list[Upload], month: str, *, check: bool = True,
+                seal: bool = True) -> subprocess.CompletedProcess:
+    """One transaction: the input tables, the uploads in the order given, the batch.
+
+    With `seal`, one stand-in sealed row per upload is staged first (committed, as the service's would be), so the
+    batch's check that it loaded every sealed row of its month holds."""
+    if seal:
+        seal_placeholders(db, month, len(uploads))
     return psql(db.url, f"BEGIN;\nSELECT np_batch_begin();\n{load_sql(uploads)}\n"
                         f"SELECT * FROM np_batch_write('{month}');\nCOMMIT;", check=check)
 
@@ -370,7 +376,7 @@ def test_open_or_written_month_is_refused(srv: Server, tmpl: str) -> None:
         write_batch(db, fleet(3, seed=9), MONTH)
         r = write_batch(db, fleet(3, seed=10), MONTH, check=False)
         assert r.returncode != 0 and "already written" in r.stderr, r.stderr
-        r = write_batch(db, fleet(3, seed=9), "2026-10-15", check=False)
+        r = write_batch(db, fleet(3, seed=9), "2026-10-15", check=False, seal=False)
         assert r.returncode != 0 and "first of a month" in r.stderr, r.stderr
     finally:
         db.drop()
@@ -555,11 +561,30 @@ def test_sealed_staging_is_logged_closed_and_emptied_by_its_batch(srv: Server, t
                      " has_table_privilege('np_reader', 'np_stage.sealed', 'SELECT');")
         assert got == [["f", "f"]], f"staging readable by a role the ingest did not grant: {got}"
         seal_placeholders(db, EARLIER, 4)
-        seal_placeholders(db, MONTH, 6)
         write_batch(db, fleet(6, seed=5), MONTH)
         got = db.sql("SELECT month::text, count(*) FROM np_stage.sealed GROUP BY 1 ORDER BY 1;")
         assert got == [[EARLIER, "4"]], f"the batch must delete its own month's sealed rows and no other: {got}"
         assert db.sql("SELECT month::text FROM np_stage.batches;") == [[MONTH]]
+    finally:
+        db.drop()
+
+
+# @verifies REQ-SHDR-12#e
+def test_batch_refuses_unless_every_sealed_row_is_loaded(srv: Server, tmpl: str) -> None:
+    """The month's sealed rows are deleted by the batch, so a batch that loaded fewer uploads than are sealed (a
+    row committed after it read them, or one it skipped) writes nothing; and staging into a written month fails."""
+    db = Db(srv, tmpl)
+    try:
+        seal_placeholders(db, MONTH, 1)
+        r = write_batch(db, fleet(4, seed=7), MONTH, check=False)
+        assert r.returncode != 0 and "nothing written" in r.stderr, r.stderr
+        assert db.sql("SELECT count(*) FROM devices;") == [["0"]]
+        db.sql("DELETE FROM np_stage.sealed;")
+        write_batch(db, fleet(4, seed=7), MONTH)
+        r = psql(db.url, f"BEGIN; SELECT np_stage_begin('{MONTH}'); COMMIT;", check=False)
+        assert r.returncode != 0 and "already written" in r.stderr, r.stderr
+        r = psql(db.url, f"BEGIN; SELECT np_stage_begin('{EARLIER}'); COMMIT;", check=False)
+        assert r.returncode == 0, r.stderr
     finally:
         db.drop()
 
@@ -575,14 +600,14 @@ def test_failed_batch_writes_nothing_and_keeps_staging(srv: Server, tmpl: str) -
                " $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$;"
                " CREATE TRIGGER np_test_fail BEFORE INSERT ON storage_health"
                " FOR EACH ROW EXECUTE FUNCTION np_test_fail();")
-        r = write_batch(db, arrivals, MONTH, check=False)
+        r = write_batch(db, arrivals, MONTH, check=False, seal=False)
         assert r.returncode != 0 and "injected failure" in r.stderr, r.stderr
         written = db.sql("SELECT (SELECT count(*) FROM devices) + (SELECT count(*) FROM module_life)"
                          " + (SELECT count(*) FROM hub_thermal_telemetry) + (SELECT count(*) FROM np_stage.batches);")
         assert written == [["0"]], f"a failed batch wrote rows: {written}"
         assert db.sql("SELECT count(*) FROM np_stage.sealed;") == [[str(len(arrivals))]]
         db.sql("DROP TRIGGER np_test_fail ON storage_health;")
-        write_batch(db, arrivals, MONTH)
+        write_batch(db, arrivals, MONTH, seal=False)
         assert distinct_xmins(db, MONTH) == 1
     finally:
         db.drop()
@@ -614,6 +639,7 @@ GATE_TESTS = [
     test_redelivered_upload_is_written_once,
     test_malformed_upload_is_refused_when_loaded,
     test_sealed_staging_is_logged_closed_and_emptied_by_its_batch,
+    test_batch_refuses_unless_every_sealed_row_is_loaded,
     test_failed_batch_writes_nothing_and_keeps_staging,
     test_every_shdr_table_is_written_by_the_batch,
 ]

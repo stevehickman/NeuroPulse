@@ -60,6 +60,37 @@ CREATE TABLE IF NOT EXISTS np_stage.batches (
 );
 REVOKE ALL ON np_stage.batches FROM PUBLIC;
 
+-- THE MONTH BOUNDARY. A staging transaction holds a shared lock on its month; the batch for a month takes it
+-- exclusively before reading the month's sealed rows. A staging transaction that began before midnight therefore
+-- finishes before its month's batch reads, and one that would stage into a month already written is refused
+-- (the phone keeps its record and sends it at its next connection, into an open month). Without this, a sealed
+-- row committed after the batch read would be deleted unread, or left under a key already destroyed.
+CREATE OR REPLACE FUNCTION np_month_lock_key(p_month DATE)
+RETURNS INT LANGUAGE sql IMMUTABLE AS $$ SELECT to_char(p_month, 'YYYYMM')::int $$;
+
+-- Called first in every staging transaction, with the month the upload arrived in (the service passes the
+-- database's own current month). Returns the month to seal under.
+CREATE OR REPLACE FUNCTION np_stage_begin(p_month DATE)
+RETURNS DATE LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM np_check_month(p_month);
+    PERFORM pg_advisory_xact_lock_shared(hashtext('np_stage'), np_month_lock_key(p_month));
+    IF EXISTS (SELECT 1 FROM np_stage.batches b WHERE b.month = p_month) THEN
+        RAISE EXCEPTION 'the batch for month % is already written; staging into it is refused', p_month;
+    END IF;
+    RETURN p_month;
+END $$;
+
+-- Called first in the batch's transaction: takes the month exclusively and returns its sealed rows. The rows
+-- come back in physical order, which is arrival order; the service shuffles them before loading.
+CREATE OR REPLACE FUNCTION np_batch_open(p_month DATE)
+RETURNS SETOF BYTEA LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM np_check_month(p_month);
+    PERFORM pg_advisory_xact_lock(hashtext('np_stage'), np_month_lock_key(p_month));
+    RETURN QUERY SELECT s.sealed FROM np_stage.sealed s WHERE s.month = p_month;
+END $$;
+
 -- Every SHDR table, and how the batch writes it. ci/test_shdr_batch_writer.py requires this to name every
 -- table in the schema, so a table added to the schema cannot be silently left out.
 --   devices  : one row per device, counters by GREATEST (below).
@@ -283,6 +314,15 @@ BEGIN
     END IF;
     IF to_regclass('pg_temp.np_in_devices') IS NULL THEN
         RAISE EXCEPTION 'np_batch_begin() was not called in this session';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('np_stage'), np_month_lock_key(p_month));
+    -- Every sealed row of the month is one upload, and every upload carries one devices row: the batch must have
+    -- loaded them all, because the month's sealed rows are deleted below whether they were loaded or not.
+    IF (SELECT count(*) FROM pg_temp.np_in_devices)
+       <> (SELECT count(*) FROM np_stage.sealed s WHERE s.month = p_month) THEN
+        RAISE EXCEPTION 'the batch for month % loaded % uploads but % are sealed; nothing written',
+            p_month, (SELECT count(*) FROM pg_temp.np_in_devices),
+            (SELECT count(*) FROM np_stage.sealed s WHERE s.month = p_month);
     END IF;
 
     -- Each upload's order key, and each device's newest upload already stored (taken before devices changes).
