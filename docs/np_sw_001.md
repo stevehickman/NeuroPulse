@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 240
+**Revision:** 241
 **Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -955,3 +955,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 238 | 2026-12-01 | NeurOne Software Engineering | **§6.3 `SWR-MG-17`, Notes only: the premise that a phone's data goes with the app is false, and the principal decided on 2026-12-01 that iOS and Android are offered the erase, with an iOS Keychain purge after a reinstall and a notice before removal (`OI-PRIV-78`). Not built; the requirement text names the phones when it is.** |
 | 239 | 2026-11-30 | NeurOne Software Engineering | **`REQ-SW03-18` (d) added: the React app writes the protocol backup and every limits download only sealed, under a recovery code or passphrase, through the shared core's bundle path; opening asks for it; a plain `.npps` file still opens; the share copy stays plain (`OI-PRIV-79`, the principal, 2026-11-30, option A).** |
 | 240 | 2026-12-01 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-37` rewritten to the principal's ruling on `OI-PRIV-80`: (a) withdrawing the EEG release deletes nothing, offers no deletion and says that recordings stay on this device, on the headset and in any backup and that deleting is a separate step; (b) deleting is its own action in Settings, offered whether or not consent is given, changing no consent; (c) the written release says withdrawing does not delete recordings already made.** |
+| 241 | 2026-12-01 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-36` (new, built): on iOS, at launch and before any store opens, the app deletes the data key and the presence gate's key when the container holds no marker and nothing of the app's, then writes the marker; a container holding state with no marker (an upgrade from a build that wrote none, or a restored backup) keeps its keys; a failed delete leaves the marker unwritten for the next launch; the delete asks for no presence (`OI-PRIV-78` Q2, `OI-PRES-10`). Decision in common code with JVM tests; the iOS half not compiled in the session (no Mac) and checked by box 1k of the `OI-PRES-07` runbook. `SWR-MG-17` Notes point to it.** |
