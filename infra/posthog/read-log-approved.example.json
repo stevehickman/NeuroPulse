@@ -1,0 +1,19 @@
+{
+  "_comment": "The read log's approved list (NP-ANALYTICS-001 §7.7, §7.8). Copy to read-log-approved.json (git-ignored) and replace the examples. identities: every CEO-approved Cognito account, exactly as oauth2-proxy returns it in X-Auth-Request-User, plus every ClickHouse user that may read the store: NeurOne's script users and PostHog's own users at the pinned commit (re-read at every upgrade). Anyone else raises A1. privacy_lead: the Privacy Lead's own identities; an alert one of them causes is copied to the CEO.",
+  "identities": [
+    "privacy.lead.example",
+    "analytics.lead.example",
+    "np_erase",
+    "np_retention",
+    "np_readlog",
+    "default",
+    "api",
+    "app",
+    "billing",
+    "dict_reader",
+    "signals"
+  ],
+  "privacy_lead": [
+    "privacy.lead.example"
+  ]
+}

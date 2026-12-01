@@ -42,9 +42,10 @@
  * negotiation are complete.
  *
  * HAL stubs:
- *   OI-HUB-MAIN-01: np_transport_take(timeout_ms, &blob, &len) / np_transport_release()
+ *   OI-HUB-MAIN-01: np_transport_take(timeout_ms, &blob, &len, &challenge, &src) / np_transport_release()
  *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport,
- *     and lends it in place until released.
+ *     lends it in place until released, and consumes the one-time upload
+ *     challenge as it takes it (REQ-FWHUB-97).
  *   OI-HUB-MAIN-02: np_hal_status_led_set(state) — left-temple power LED, driven only through np_status_led.c.
  *   OI-HUB-MAIN-03: RETIRED 2026-09-24 (OI-LFS-12) — the device session count
  *                   is np_session_count_load() from the Config partition.
@@ -77,6 +78,7 @@
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
+#include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -382,18 +384,33 @@ static void task_protocol_rx(void *arg)
     for (;;) {
         const uint8_t  *blob     = NULL;
         size_t          blob_len = 0U;
-        np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len);
+        /* REQ-FWHUB-97 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
+         * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
+        np_upload_challenge_t taken;
+        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-102 (c): who delivered the blob */
+        memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
+        np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len, &taken, &src);
         if (rc != NP_HUB_OK) {
+            np_upload_challenge_wipe(&taken);
             continue;
         }
 
         /* SWR-UP-01: hash the bytes exactly as they arrived, BEFORE anything parses or verifies them,
          * then report the hash with the verdict so the app can compare it with what it sent.
-         * np_runner_load verifies the signature and refuses a bad blob; the verdict is its result.
-         * The mailbox stays occupied while the blob is lent, so no byte of it changes under the hash
-         * or the verifier (NP-FW-HUB-001 §2.3). */
+         * np_runner_load verifies the signature, the serial and the challenge, and refuses a bad blob; the
+         * verdict is its result.  The mailbox stays occupied while the blob is lent, so no byte of it changes
+         * under the hash or the verifier (NP-FW-HUB-001 §2.3). */
         np_upload_check_received(blob, blob_len);
-        np_upload_check_result(np_runner_load(blob, blob_len));
+        if (np_reset_cmd_is_reset(blob, blob_len)) {
+            /* REQ-FWHUB-102 (a), NP-FW-HUB-001 4.7: the factory-reset blob ("NPHR") has a verifier of its own and never
+             * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
+             * if it returns, the lease it holds keeps every session out until the reboot. */
+            (void)np_reset_cmd_handle(blob, blob_len, &taken, src);
+        } else {
+            /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
+            np_upload_check_result(np_runner_load(blob, blob_len, &taken));
+        }
+        np_upload_challenge_wipe(&taken);
 
         /* REQ-FWHUB-84 (a): zero the blob and free the mailbox for the next one. */
         np_transport_release();
@@ -563,6 +580,7 @@ void np_hub_control_app_main(void)
 
     np_cvns_reenable_init();   /* OI-CVNS-HUB-01: re-enable manager starts IDLE */
     np_transport_init();       /* OI-HUB-MAIN-01: protocol mailbox + wait primitive */
+    np_upload_challenge_init();/* REQ-FWHUB-97: no upload challenge outstanding at boot; before the GATT service */
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.

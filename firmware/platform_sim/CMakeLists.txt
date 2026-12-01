@@ -56,6 +56,8 @@ set(NP_SIM_PBM_FIRMWARE
     # the app's upload path: the transport that reassembles the framed bytes and the upload check that hashes them (OI-SIMFW-38)
     ../hub_control/src/np_transport.c   # built WITHOUT -DNPTEST_HOST (below): the device's own FreeRTOS semaphore branch, over the twin's kernel (np_sim_kernel.c)
     ../hub_control/src/np_upload_check.c
+    ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
+    ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
@@ -130,6 +132,12 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_adaptation_log.c     # np_session_log.c flushes the adaptation ring
     ../hub_control/src/np_pbm_cal_bridge.c     # np_hub_control_app_main installs it before any session
     ../factory_reset/src/np_factory_reset.c     # built with -DNPTEST_HOST: its own host model of the marker and the wipe steps (np_reset_marker.c defines the same seams on the device, so it is not linked)
+    ../uhdr_key/src/np_uhdr_export_receipts.c   # REQ-FWHUB-102 (k): the export receipts, cleared at disconnect
+    # REQ-FWHUB-102 (i): the profile list a reset is checked against.  Built with -DNPTEST_HOST: the profile store's and the profile files'
+    # own host models (a RAM slot table and RAM files), so the simulated helmet holds no profile until something creates one
+    ../uhdr_key/src/np_uhdr_profile.c
+    ../uhdr_key/src/np_uhdr_seal.c
+    ../uhdr_key/src/np_uhdr_export.c
     ../uhdr_key/src/np_uhdr_key.c               # built with -DNPTEST_HOST: its own host model of the TRNG, KDF, AEAD, Config record and mount, NOT cryptography (np_sim_uhdr_key.c, OI-SIMFW-52)
     ../pbm/src/np_pbm_detect.c
     ../pbm/src/np_pbm_drive.c
@@ -194,6 +202,10 @@ set_source_files_properties(src/np_sim_proto.c PROPERTIES
 
 # np_log_backend.c names the bootloader's partition sizes (np_config.h).
 set_source_files_properties(../hub_control/src/np_log_backend.c ../hub_control/src/np_lfs_log_instance.c PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
+# np_factory_reset.c checks R-5's UHDR range against the erase group with the bootloader's
+# np_emmc_erase_range.h and partition map (OI-PRIV-27 (g)).
+set_source_files_properties(../factory_reset/src/np_factory_reset.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
 # np_log_backend.c's host branch (NPTEST_HOST) is a RAM model of the file layer and its test hooks; the twin's file layer is np_sim_storage.c,
 # over the partitions' files, so this one file is built without the flag (as np_transport.c is).
@@ -295,6 +307,8 @@ target_link_libraries(np_sim_hub_run_tests PRIVATE np_sim_pbm)
 target_compile_options(np_sim_hub_run_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
 # The app compiler's own golden descriptors: one file in common/testdata, read by every consumer (CLAUDE.md §20), never copied here.
 target_compile_definitions(np_sim_hub_run_tests PRIVATE NP_SIM_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/hub-descriptor-golden.json")
+# The shared Rust core's factory-reset blob vectors (REQ-FWHUB-101 (c)), read here as the hub's own tests read them.
+target_compile_definitions(np_sim_hub_run_tests PRIVATE NP_SIM_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
 add_executable(np_sim_hrv_tests tests/np_sim_hrv_tests.c)
 target_link_libraries(np_sim_hrv_tests PRIVATE np_sim_pbm)
 target_compile_options(np_sim_hrv_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)

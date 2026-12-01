@@ -8,7 +8,9 @@ belongs to a signed-in Cognito account (`GET /oauth2/auth`). Then:
 
     signed in    -> append ONE read-log entry, built by read_log.from_proxy(), to the spool; answer 200 with X-Auth-Request-User,
                     and Caddy proxies the request to PostHog.
-    not signed in -> answer 401; Caddy sends the browser to oauth2-proxy's sign-in.
+    not signed in -> a browser asking for a page (GET or HEAD, accepting text/html) is sent to oauth2-proxy's sign-in with a 302
+                    that returns it to the same page; anything else (the API, a script) gets 401. Caddy hands either back to
+                    the client as it is.
     anything else -> answer 503 (the entry could not be written, oauth2-proxy did not answer, or no identity came back).
 
 FAIL CLOSED. A read is let through only after its entry is on disk (written and flushed). A spool that cannot be written stops
@@ -29,8 +31,8 @@ it at any moment and the next write starts a new one. Each entry carries seq 0; 
     PAGE_RECORDER_LISTEN=0.0.0.0:4190 OAUTH2_PROXY_AUTH_URL=http://oauth2-proxy:4180/oauth2/auth \\
     SPOOL_PATH=/var/lib/np-readlog/spool/proxy.jsonl python3 page_recorder.py
 
-NOT YET DEPLOYED OR WIRED: adding it to docker-compose.neurone.yml and the Caddyfile of the rebuilt stack (OI-ANALYTICS-03) is the
-next change.
+WIRED, NOT DEPLOYED: docker-compose.neurone.yml runs it as page-recorder, and the Caddyfile asks it (forward_auth) before every
+route to PostHog's web server. Not yet exercised against a live stack.
 """
 import http.server
 import json
@@ -38,6 +40,7 @@ import os
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -46,7 +49,10 @@ import read_log  # noqa: E402
 
 TIMEOUT_SECONDS = 5
 # oauth2-proxy's response headers that carry the signed-in identity, in order of preference.
-IDENTITY_HEADERS = ("X-Auth-Request-Preferred-Username", "X-Auth-Request-User", "X-Auth-Request-Email")
+# Only the account's username (oauth2-proxy run with --user-id-claim=cognito:username), which nobody can change once the account
+# exists. Not preferred_username or email: a Cognito user may be allowed to edit those, and would then choose their own `who`.
+IDENTITY_HEADERS = ("X-Auth-Request-User",)
+SIGN_IN_PATH = "/oauth2/start"
 STATIC_PREFIXES = ("/static",)
 STATIC_FILES = frozenset({"/favicon.ico", "/robots.txt", "/manifest.json"})
 
@@ -104,14 +110,23 @@ def ask_oauth2_proxy(auth_url, cookie, opener=urllib.request.urlopen):
     raise OSError("oauth2-proxy named no identity")
 
 
-def decide(path, cookie, auth_url, spool, now=None, opener=urllib.request.urlopen):
+def sign_in_redirect(path, method, accept):
+    """The 302 to oauth2-proxy's sign-in for a browser asking for a page, else None. The original path travels only in the
+    Location header back to the same browser; it is written nowhere (oauth2-proxy runs with its request log off)."""
+    if method not in ("GET", "HEAD") or "text/html" not in (accept or ""):
+        return None
+    return {"Location": SIGN_IN_PATH + "?" + urllib.parse.urlencode({"rd": path if path.startswith("/") else "/"})}
+
+
+def decide(path, cookie, auth_url, spool, now=None, opener=urllib.request.urlopen, method="GET", accept=None):
     """The status and the headers to answer Caddy with. Writes the entry before allowing the read."""
     try:
         signed_in, who = ask_oauth2_proxy(auth_url, cookie, opener)
     except OSError:
         return 503, {}
     if not signed_in:
-        return 401, {}
+        redirect = sign_in_redirect(path, method, accept)
+        return (302, redirect) if redirect else (401, {})
     if not is_static(path):
         try:
             spool.append(read_log.from_proxy(0, now or datetime.now(timezone.utc), who, path))
@@ -129,7 +144,8 @@ def make_server(address, auth_url, spool, opener=urllib.request.urlopen):
 
         def do_GET(self):
             status, headers = decide(self.headers.get("X-Forwarded-Uri") or "/", self.headers.get("Cookie"), auth_url, spool,
-                                     opener=opener)
+                                     opener=opener, method=self.headers.get("X-Forwarded-Method") or self.command,
+                                     accept=self.headers.get("Accept"))
             self.send_response(status)
             for name, value in headers.items():
                 self.send_header(name, value)

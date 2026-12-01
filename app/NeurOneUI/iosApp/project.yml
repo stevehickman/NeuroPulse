@@ -12,6 +12,8 @@ targets:
     platform: iOS
     sources:
       - NeurOneUI
+    # Stated rather than left to Xcode, which stops making a scheme for a target once any shared scheme exists (NeurOneUITests has one).
+    scheme: {}
     info:
       path: Info.plist
       # `xcodegen generate` rewrites Info.plist from these properties (plus its own CFBundle* defaults), so a key that is only in the
@@ -63,3 +65,20 @@ targets:
         script: |
           cd "$SRCROOT/../../android"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+  # REQ-SW03-36 (d): the app-switcher cover's decision, tested on the simulator by `xcodebuild test -scheme NeurOneUITests`
+  # (kotlin-ios-ci.yml). Unhosted: it compiles AppSwitcherCover.swift into the bundle itself, so it needs neither the app nor the Kotlin
+  # framework, and a file it tests must not import NeurOneShared.
+  NeurOneUITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - NeurOneUITests
+      - path: NeurOneUI/AppSwitcherCover.swift
+    scheme:
+      testTargets:
+        - NeurOneUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: life.neurone.app.tests
+        SWIFT_VERSION: "5.10"
+        GENERATE_INFOPLIST_FILE: "YES"

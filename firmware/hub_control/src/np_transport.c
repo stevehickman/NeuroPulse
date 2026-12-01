@@ -14,6 +14,8 @@
 #include "np_transport.h"
 #include <string.h>
 
+#include "np_upload_challenge.h"   /* REQ-FWHUB-97: taking a blob consumes the one-time upload challenge */
+
 /* ── Shared reassembly + mailbox state (guarded by the critical-section HAL) ──── */
 
 static uint8_t s_blob[NP_HUB_PROTO_BLOB_MAX]; /* reassembly + latched blob        */
@@ -26,6 +28,8 @@ static size_t  s_complete_len;                /* latched blob length            
 static bool    s_leased;                      /* the latched blob is lent to the consumer (np_transport_take):
                                                * s_complete stays true while it is, so the producer is refused
                                                * as it is while the blob waits; the single slot is the lent buffer */
+static np_transport_src_t s_frame_src;        /* who sent the frame being collected (REQ-FWHUB-102 (c)) */
+static np_transport_src_t s_complete_src;     /* who sent the latched blob          */
 
 /* ── Non-elidable zeroing (OI-PRIV-39, REQ-FWHUB-84) ─────────────────────────────
  * memset_explicit() is C23 and the firmware is built -std=c11: call memset
@@ -53,6 +57,7 @@ static void reset_frame(void)
     s_hdr_got  = 0U;
     s_expected = 0U;
     s_received = 0U;
+    s_frame_src = NP_TRANSPORT_SRC_NONE;
 }
 
 /* ── Init ─────────────────────────────────────────────────────────────────────── */
@@ -64,11 +69,12 @@ void np_transport_init(void)
     s_complete     = false;
     s_complete_len = 0U;
     s_leased       = false;
+    s_complete_src = NP_TRANSPORT_SRC_NONE;
 }
 
 /* ── Producer ─────────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_transport_feed(const uint8_t *data, size_t len)
+np_hub_status_t np_transport_feed(np_transport_src_t src, const uint8_t *data, size_t len)
 {
     if (len == 0U) {
         return NP_HUB_OK;
@@ -88,6 +94,14 @@ np_hub_status_t np_transport_feed(const uint8_t *data, size_t len)
 
     np_hub_status_t rc = NP_HUB_OK;
     bool signal = false;
+
+    /* REQ-FWHUB-102 (c), NP-FW-HUB-001 4.7.4 step 3: record who sent the frame.  The first bytes of a frame name its
+     * source; bytes from any other source make it MIXED, which nothing treats as encrypted. */
+    if (s_hdr_got == 0U && s_received == 0U) {
+        s_frame_src = src;
+    } else if (s_frame_src != src) {
+        s_frame_src = NP_TRANSPORT_SRC_MIXED;
+    }
 
     while (len > 0U) {
         /* Phase 1 — accumulate the 4-byte little-endian length prefix. */
@@ -123,6 +137,7 @@ np_hub_status_t np_transport_feed(const uint8_t *data, size_t len)
 
         if (s_received == s_expected) {
             s_complete_len = s_expected;
+            s_complete_src = s_frame_src;
             s_complete     = true;
             s_received     = 0U;   /* the bytes are the latched blob now: reset_frame must not clear them */
             reset_frame();
@@ -150,10 +165,15 @@ void np_transport_reset(void)
 
 /* ── Consumer (OI-HUB-MAIN-01) ────────────────────────────────────────────────── */
 
-np_hub_status_t np_transport_take(uint32_t        timeout_ms,
-                                  const uint8_t **blob_out,
-                                  size_t         *len_out)
+np_hub_status_t np_transport_take(uint32_t               timeout_ms,
+                                  const uint8_t        **blob_out,
+                                  size_t                *len_out,
+                                  np_upload_challenge_t *challenge_out,
+                                  np_transport_src_t    *source_out)
 {
+    if (source_out != NULL) {
+        *source_out = NP_TRANSPORT_SRC_NONE;
+    }
     if (blob_out == NULL || len_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
@@ -170,6 +190,14 @@ np_hub_status_t np_transport_take(uint32_t        timeout_ms,
          * consumer, one lease. */
         np_transport_hal_exit_critical();
         return NP_HUB_ERR_TIMEOUT;
+    }
+    /* REQ-FWHUB-97 (c), NP-FW-HUB-001 4.7.4 step 0: taking ANY blob from the mailbox consumes the current upload
+     * challenge, whatever the blob's kind, size or outcome, inside the same critical section as the take, so a refused
+     * upload cannot be retried with the same challenge and no read can slip between the take and the consumption.  A
+     * caller that passes NULL still consumes it. */
+    np_upload_challenge_take_locked(challenge_out);
+    if (source_out != NULL) {
+        *source_out = s_complete_src;   /* REQ-FWHUB-102 (c): taken with the blob, in the same critical section */
     }
     s_leased  = true;
     *blob_out = s_blob;
@@ -190,22 +218,28 @@ void np_transport_release(void)
     s_leased       = false;
     s_complete     = false;
     s_complete_len = 0U;
+    s_complete_src = NP_TRANSPORT_SRC_NONE;
     reset_frame();
     np_transport_hal_exit_critical();
 }
 
-np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
-                                           size_t    buf_len,
-                                           size_t   *recv_len_out,
-                                           uint32_t  timeout_ms)
+np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
+                                           size_t                 buf_len,
+                                           size_t                *recv_len_out,
+                                           uint32_t               timeout_ms,
+                                           np_upload_challenge_t *challenge_out,
+                                           np_transport_src_t    *source_out)
 {
+    if (source_out != NULL) {
+        *source_out = NP_TRANSPORT_SRC_NONE;
+    }
     if (buf == NULL || recv_len_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
 
     const uint8_t  *blob = NULL;
     size_t          n    = 0U;
-    np_hub_status_t rc   = np_transport_take(timeout_ms, &blob, &n);
+    np_hub_status_t rc   = np_transport_take(timeout_ms, &blob, &n, challenge_out, source_out);
     if (rc != NP_HUB_OK) {
         return rc;
     }

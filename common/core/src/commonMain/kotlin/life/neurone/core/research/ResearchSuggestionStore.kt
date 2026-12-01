@@ -10,8 +10,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import life.neurone.core.common.UUID
 
-// Port of iOS ResearchSuggestionStore. Local suggestion state + optimistic vote/intent/pledge
-// updates; backend sync is a T1 stub. Persists via KeyValueStore (parallel of iOS UserDefaults
+// Port of ResearchSuggestionStore from the retired SwiftUI app. Local suggestion state + optimistic vote/intent/pledge
+// updates; backend sync is a T1 stub. Persists via KeyValueStore (parallel of the UserDefaults of the retired SwiftUI app
 // + a Keychain device token). Pure-JVM, so the vote/pledge accounting is unit-testable.
 class ResearchSuggestionStore(
     private val store: KeyValueStore,
