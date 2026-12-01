@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-ANALYSIS-006  
-**Revision:** 8
+**Revision:** 9
 **Date:** 2026-11-30  
 **Status:** DRAFT  
 **Effective Date:** —  
@@ -398,3 +398,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-11-26 | NeurOne Software Engineering | **§8: F-12, F-14 and the open F-16 items repaired in the Compose app, its Android and iOS hosts and the React web app, with their requirements, tests and what remains; `OI-PRIV-79` (sealing the web backup files) and `OI-PRIV-80` (whether an EEG withdrawal must destroy the recordings) raised.** |
 | 7 | 2026-11-30 | NeurOne Software Engineering | **§8: F-04's open half decided (the owner page never shows usage, the principal, 2026-11-30), which closes `OI-PRIV-60`.** |
 | 8 | 2026-11-30 | NeurOne Software Engineering | **§8 F-12: the Android flag and the iOS cover now have automated tests (CI only); device behaviour is still unverified.** |
+| 9 | 2026-11-30 | NeurOne Software Engineering | **§8: the F-14 row records the backup and limits downloads sealed (`REQ-SW03-18` (d), `OI-PRIV-79` closed, option A).** |
