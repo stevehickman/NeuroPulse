@@ -84,6 +84,8 @@ Production application code must not JOIN the warranty registration database and
 
 On factory reset (see §B below), the warranty token is cleared from the Config partition and a new TRNG token is generated. The new token is not pre-registered — the new owner must register. The SHDR fleet database record for the old token is archived (not deleted — needed for warranty history) and flagged `device_transferred: true`. No new SHDR records are written under the old token after the factory reset.
 
+
+> **The warranty registry on transfer (the principal, 2026-11-30, `OI-PRIV-54` Q4; `REQ-WARR-07`).** When the new owner registers the new token for the same serial number, the previous owner's registration is marked transferred, its support contact is turned off and its name, email and address are removed; the rest of it (token, serial, dates, claims) is kept until its own retention date, as the SHDR record is archived rather than deleted. A claim of it under legal hold defers the removal until the hold ends. Built as a trigger in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`.
 ---
 
 ## §B — Device Factory Reset Procedure
