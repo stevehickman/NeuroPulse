@@ -33,8 +33,9 @@
  *     lengths, command and params maxima, the socket mask width, the slot
  *     range and NP_HUB_SLOT_NONE.
  *  B. LAYOUT: header and command-header sizes; each compiled blob's header
- *     fields and command headers decoded at the firmware's offsets; the body
- *     consumed exactly (§4.4's last row).
+ *     fields and command headers decoded at the firmware's offsets, the one-time
+ *     upload challenge given to the compiler found at the firmware's offset
+ *     (REQ-FWHUB-97); the body consumed exactly (§4.4's last row).
  *  C. PER MODALITY: §4.6's code, struct and byte count against the enum and
  *     the packed struct; the compiler's params_len and target against both.
  *  D. COVERAGE: every firmware mod type but NONE is a §4.6 row and is emitted
@@ -96,6 +97,7 @@ const RUST_NAME: Record<string, string | null> = {
   PROTO_MAGIC: "MAGIC", PROTO_VERSION: "VERSION", PROTO_UUID_LEN: null, PROTO_SERIAL_LEN: null,
   PROTO_SIG_LEN: "SIG_LEN", PROTO_CMD_MAX: "CMD_MAX", SOCKET_MASK_BYTES: "SOCKET_MASK_BYTES",
   SLOT_NONE: "SLOT_NONE", SLOT_FIRST_VALID: "SLOT_FIRST_VALID", HEADER_LEN: "HEADER_LEN", CMD_HDR_LEN: "CMD_HDR_LEN",
+  UPLOAD_CHALLENGE_OFFSET: "UPLOAD_CHALLENGE_OFFSET",
 };
 
 const read = (root: string, rel: string): string => readFileSync(join(root, rel), "utf8");
@@ -187,7 +189,7 @@ function parseStruct(src: string, name: string, defs: Map<string, number>): Stru
 
 type DocRow = { code: number; modType: string; struct: string; bytes: number; slot: string | null };
 type DocSpec = {
-  magic?: number; version?: number; uuidLen?: number; serialLen?: number; sigLen?: number;
+  magic?: number; version?: number; uuidLen?: number; serialLen?: number; sigLen?: number; challengeLen?: number;
   cmdMax?: number; paramsMax?: number; targetMax?: number; maskBytes?: number;
   slotNone?: number; slotLo?: number; slotHi?: number; latestVersion?: number;
   rows: DocRow[];
@@ -206,6 +208,7 @@ function parseDoc(text: string): DocSpec {
     version: num(/`NP_HUB_PROTO_VERSION`\s*=\s*(\d+)/),
     uuidLen: num(/UUID\s+(\d+)\s*B/),
     serialLen: num(/serial\s+(\d+)\s*B/),
+    challengeLen: num(/upload challenge\s+(\d+)\s*B/),
     sigLen: num(/signature\s+(\d+)\s*B/),
     cmdMax: num(/`NP_HUB_PROTO_CMD_MAX`\s*=\s*(\d+)/),
     paramsMax: num(/`NP_HUB_PROTO_PARAMS_MAX`\s*=\s*(\d+)/),
@@ -295,6 +298,9 @@ type Compiled = { label: string; blob: Uint8Array } | { label: string; error: st
 /** The self-test's hook: a compiled blob with one thing wrong, as a miscompiling core would write it. */
 type Tamper = (label: string, blob: Uint8Array) => Uint8Array;
 
+/** The one-time upload challenge every fixture is compiled with (REQ-FWHUB-97): 0xC3 + i, so a misplaced or zeroed field is seen. */
+const UPLOAD_CHALLENGE = Uint8Array.from({ length: 16 }, (_, i) => 0xc3 + i);
+
 async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
   let mod: { compileProtocol: (p: object, o: object) => { blob: Uint8Array } };
   try {
@@ -306,7 +312,7 @@ async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
   const zones = new Map([["All", { name: "All", sockets: [1, 2, 3] }]]);
   return FIXTURES.map((f) => {
     try {
-      const blob = mod.compileProtocol(protocolFor(f.type, f.params), { zones }).blob;
+      const blob = mod.compileProtocol(protocolFor(f.type, f.params), { zones, uploadChallenge: UPLOAD_CHALLENGE }).blob;
       return { label: f.label, blob: tamper ? tamper(f.label, blob.slice()) : blob };
     } catch (e) {
       return { label: f.label, error: (e as Error).message };
@@ -357,7 +363,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
   const C = cmd as Struct;
   const hf = (n: string) => H.fields.find((f) => f.name === n);
   const cf = (n: string) => C.fields.find((f) => f.name === n);
-  for (const n of ["magic", "version", "cmd_count", "session_duration_ms", "hardware_version", "rules_stamp"]) {
+  for (const n of ["magic", "version", "cmd_count", "session_duration_ms", "hardware_version", "rules_stamp", "upload_challenge"]) {
     if (!hf(n)) v.push(`${TYPES}: np_proto_header_t has no field ${n}`);
   }
   for (const n of ["mod_type", "slot_id", "start_ms", "duration_ms", "params_len", "target_kind", "target_len"]) {
@@ -375,6 +381,8 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     ["version (§4.5 current row)", spec.latestVersion, fw("NP_HUB_PROTO_VERSION"), null],
     ["UUID length", spec.uuidLen, fw("NP_HUB_PROTO_UUID_LEN"), "PROTO_UUID_LEN"],
     ["serial length", spec.serialLen, fw("NP_GATT_DEVICE_SERIAL_LEN"), "PROTO_SERIAL_LEN"],
+    ["upload challenge length", spec.challengeLen, fw("NP_GATT_UPLOAD_CHALLENGE_LEN"), null],
+    ["upload challenge offset", undefined, hf("upload_challenge")!.offset, "UPLOAD_CHALLENGE_OFFSET"],
     ["signature length", spec.sigLen, fw("NP_HUB_PROTO_SIG_LEN"), "PROTO_SIG_LEN"],
     ["command maximum", spec.cmdMax, fw("NP_HUB_PROTO_CMD_MAX"), "PROTO_CMD_MAX"],
     ["params maximum", spec.paramsMax, fw("NP_HUB_PROTO_PARAMS_MAX"), null],
@@ -401,6 +409,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
   }
   if (spec.magic === undefined) v.push(`${DOC} §4.1: magic did not parse`);
   if (spec.version === undefined) v.push(`${DOC} §4.1: version did not parse`);
+  if (spec.challengeLen === undefined) v.push(`${DOC} §4.1: the upload challenge length did not parse`);
   if (spec.latestVersion === undefined) v.push(`${DOC} §4.5: no bold current-version row`);
   if (spec.slotLo === undefined || spec.slotHi === undefined) v.push(`${DOC} §4.3: slot range did not parse`);
 
@@ -494,7 +503,14 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     // must be followed by zeros (np_protocol.c refuses anything else).
     const wireStamp = fw("NP_HUB_PROTO_RULES_STAMP_LEN");
     if (stampField.size !== wireStamp) v.push(`${TYPES}: rules_stamp is ${stampField.size} B, NP_HUB_PROTO_RULES_STAMP_LEN is ${wireStamp}`);
-    if (stampField.offset + stampField.size !== H.size) v.push(`${TYPES}: rules_stamp does not end the header`);
+    // v4: the 16-byte one-time upload challenge follows the stamp and ends the header (REQ-FWHUB-97). The fixtures are compiled
+    // with UPLOAD_CHALLENGE, which must be found whole at the firmware's offset: the hub compares exactly those bytes.
+    const challengeField = hf("upload_challenge")!;
+    if (stampField.offset + stampField.size !== challengeField.offset) v.push(`${TYPES}: the upload challenge does not follow the rules stamp`);
+    if (challengeField.size !== fw("NP_GATT_UPLOAD_CHALLENGE_LEN")) v.push(`${TYPES}: upload_challenge is ${challengeField.size} B, NP_GATT_UPLOAD_CHALLENGE_LEN is ${fw("NP_GATT_UPLOAD_CHALLENGE_LEN")}`);
+    if (challengeField.offset + challengeField.size !== H.size) v.push(`${TYPES}: upload_challenge does not end the header`);
+    const carried = blob.slice(challengeField.offset, challengeField.offset + challengeField.size);
+    if (carried.some((x, i) => x !== UPLOAD_CHALLENGE[i])) v.push(`${at} the upload challenge the compiler was given is not at the firmware's offset ${challengeField.offset} — the hub would refuse every upload (REQ-FWHUB-97)`);
     const origin = blob[stampField.offset]!;
     if (origin > 2) v.push(`${at} rules stamp origin is ${origin}, expected 0, 1 or 2`);
     else if (origin === 0 && blob.slice(stampField.offset + 1, stampField.offset + stampField.size).some((x) => x !== 0)) v.push(`${at} rules stamp states nothing (origin 0) but is not zero`);
@@ -596,7 +612,8 @@ if (process.argv.includes("--self-test")) {
     // Vacuity first: an agreeing tree must pass, or every failure proves nothing.
     ["the real tree, copied, passes", undefined, null],
     // DOC corner.
-    ["doc: §4.1 version changed", { file: DOC, from: "`NP_HUB_PROTO_VERSION` = 3", to: "`NP_HUB_PROTO_VERSION` = 4" }, "version (§4.1)"],
+    ["doc: §4.1 version changed", { file: DOC, from: "`NP_HUB_PROTO_VERSION` = 4", to: "`NP_HUB_PROTO_VERSION` = 5" }, "version (§4.1)"],
+    ["doc: §4.1 challenge length changed", { file: DOC, from: "upload challenge 16 B", to: "upload challenge 20 B" }, "upload challenge length"],
     ["doc: §4.6 byte count changed", { file: DOC, from: "| `np_mod_tdcs_params_t` | 8 |", to: "| `np_mod_tdcs_params_t` | 6 |" }, "§4.6 says 6 bytes"],
     ["doc: §4.6 row dropped", { file: DOC, from: /\n\| `0x10` \| `NP_MOD_VIBROTACTILE`[^\n]*/, to: "" }, "NP_MOD_VIBROTACTILE (16) has no"],
     ["doc: §4.6 slot changed", { file: DOC, from: "`NP_HUB_SLOT_TMS` (12)", to: "`NP_HUB_SLOT_PBM_1170NM` (13)" }, "slot_id is 12"],
@@ -615,7 +632,8 @@ if (process.argv.includes("--self-test")) {
     ["limits: the shared tDCS ramp moved", { file: CONSTANTS, from: /("name": "TDCS_RAMP_SECONDS",\s*"value": )30/, to: "$1" + "45" }, "NP_TDCS_MIN_RAMP_S is 30"],
     ["limits: the hub's tDCS ceiling moved", { file: LIMITS, from: "#define STIM_MAX_AMP_TDCS_UA  2000U", to: "#define STIM_MAX_AMP_TDCS_UA  2500U" }, "STIM_MAX_AMP_TDCS_UA is 2500"],
     // COMPILER corner, the Rust source, read statically.
-    ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 3;", to: "const VERSION: u16 = 4;" }, "VERSION = 4"],
+    ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 4;", to: "const VERSION: u16 = 5;" }, "VERSION = 5"],
+    ["compiler: challenge offset constant wrong", { file: COMPILER, from: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;", to: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 106;" }, "UPLOAD_CHALLENGE_OFFSET = 106"],
     ["compiler: a slot constant wrong", { file: COMPILER, from: "const SLOT_TMS: u32 = 12;", to: "const SLOT_TMS: u32 = 13;" }, "SLOT_TMS = 13"],
     ["compiler: target kinds swapped", { file: COMPILER, from: "const TARGET_SOCKET_MASK: u8 = 0x01;", to: "const TARGET_SOCKET_MASK: u8 = 0x02;" }, "TARGET_SOCKET_MASK = 2"],
   ];
@@ -625,7 +643,7 @@ if (process.argv.includes("--self-test")) {
   // output is tampered the way a miscompiling core would write it, and the decode must catch it.
   const cmdHeaderAt = (blob: Uint8Array, modType: number): number => {
     const dv = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
-    let p = 107;   // the header: 68 bytes, then the 39-byte rules stamp
+    let p = 123;   // the header: 68 bytes, the 39-byte rules stamp, then the 16-byte upload challenge
     for (let i = 0; i < blob[7]!; i++) {
       if (blob[p] === modType && dv.getUint16(p + 10, true) > 0) return p;
       p += 14 + blob[p + 13]! + dv.getUint16(p + 10, true);
@@ -651,6 +669,9 @@ if (process.argv.includes("--self-test")) {
     ["compiler: a stamp that states nothing but is not zero",
       (_l, b) => { b[68] = 0; b[70] = 1; return b; },
       "states nothing"],
+    ["compiler: the upload challenge not written",
+      (_l, b) => { b.fill(0, 107, 123); return b; },
+      "upload challenge the compiler was given"],
   ];
   for (const [label, tamper, needle] of tampered) await expect(label, build(), needle, tamper);
 

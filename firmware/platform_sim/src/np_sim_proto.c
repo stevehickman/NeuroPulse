@@ -6,9 +6,11 @@
  * The hub's transport (np_transport.c) reassembles them; task_protocol_rx takes the blob out, hashes it (np_upload_check.c, SWR-UP-01),
  * verifies and loads it (np_runner_load), and reports the verdict to the app as the 34-byte upload-check frame.
  *
- * What runs here is the device's own code: np_transport_feed, np_hal_proto_queue_receive, np_upload_check_received and _result, and
- * np_runner_load (the boot admission, the session lease, np_protocol_verify_and_parse with the device-serial replay guard, then the tier,
- * hardware-version, layout, address and photic admissions).  np_runner_run is not modelled (OI-SIMFW-45), so a load that succeeds does not
+ * What runs here is the device's own code: np_transport_feed, np_transport_take (which consumes the one-time upload challenge as it
+ * takes the blob, REQ-FWHUB-97) and _release, np_upload_check_received and _result, and np_runner_load (the boot admission, the session lease,
+ * np_protocol_verify_and_parse with the device-serial replay guard and the challenge check, then the tier, hardware-version, layout,
+ * address and photic admissions).  A client reads the challenge as the app does, `gatt_read 36 0` (UPLOAD_CHALLENGE), and stamps it
+ * into the header (bytes 107 to 122) before proto_sign; a blob without it is refused (NP_HUB_ERR_CHALLENGE, reason 45).  np_runner_run is not modelled (OI-SIMFW-45), so a load that succeeds does not
  * start a session and holds the lease: the verdict is the hub's own, the run is not.
  *
  * Commands (stdin, one line each):
@@ -120,7 +122,6 @@ static int unhex(const char *h, uint8_t *out, size_t cap)
 }
 
 static uint8_t g_buf[NP_HUB_PROTO_BLOB_MAX + NP_TRANSPORT_LEN_PREFIX];
-static uint8_t g_rx[NP_HUB_PROTO_BLOB_MAX];
 
 static void bad(const char *cmd, const char *why)
 {
@@ -183,24 +184,28 @@ bool np_simh_proto_line(const char *cmd, char *a)
         return true;
     }
     if (strcmp(cmd, "proto_pump") == 0) {
-        size_t len = 0U;
+        const uint8_t *blob = NULL;
+        size_t         len  = 0U;
         transport_init_once();
-        np_hub_status_t rc = np_hal_proto_queue_receive(g_rx, sizeof g_rx, &len, 0U);
-        if (rc != NP_HUB_OK || len == 0U) {
+        np_upload_challenge_t taken;   /* REQ-FWHUB-97 (c): the take consumes the challenge, as task_protocol_rx's does */
+        np_hub_status_t rc = np_transport_take(0U, &blob, &len, &taken);
+        if (rc != NP_HUB_OK) {
+            np_upload_challenge_wipe(&taken);
             np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":false}", (int)rc);
             return true;
         }
-        /* task_protocol_rx: hash the bytes as they arrived, then np_runner_load: the device's own admissions, in its own order (the boot
-         * flag, the session lease, verify and parse with the device-serial replay guard, the tier, the hardware version, the layout and
-         * its addresses, the photic refusal).  A load that succeeds holds the session lease until a run ends it. */
-        np_upload_check_received(g_rx, len);
+        /* task_protocol_rx: hash the bytes as they arrived, in the mailbox under its lease, then np_runner_load: the device's own admissions,
+         * in its own order (the boot flag, the session lease, verify and parse with the device-serial replay guard, the tier, the hardware
+         * version, the layout and its addresses, the photic refusal).  A load that succeeds holds the session lease until a run ends it. */
+        np_upload_check_received(blob, len);
         np_runner_init_once();
-        np_hub_status_t v = np_runner_load(g_rx, len);
+        np_hub_status_t v = np_runner_load(blob, len, &taken);
         np_session_desc_t desc;
         memset(&desc, 0, sizeof desc);
-        (void)np_protocol_verify_and_parse(g_rx, len, &desc);   /* for the command count the event reports; the load above is the verdict */
+        (void)np_protocol_verify_and_parse(blob, len, &taken, &desc);   /* for the command count the event reports; the load above is the verdict */
+        np_upload_challenge_wipe(&taken);
         np_upload_check_result(v);
-        memset(g_rx, 0, len);
+        np_transport_release();   /* zeroes the blob and frees the mailbox, as task_protocol_rx does */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"cmd_count\":%u,"
                     "\"loaded\":%s,\"session_started\":false,\"safety_mcu\":\"%s\"}",
                     (int)v, (unsigned)len, v == NP_HUB_OK ? (unsigned)desc.cmd_count : 0U, v == NP_HUB_OK ? "true" : "false", np_sim_safety_label());

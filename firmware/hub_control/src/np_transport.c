@@ -14,6 +14,8 @@
 #include "np_transport.h"
 #include <string.h>
 
+#include "np_upload_challenge.h"   /* REQ-FWHUB-97: taking a blob consumes the one-time upload challenge */
+
 /* ── Shared reassembly + mailbox state (guarded by the critical-section HAL) ──── */
 
 static uint8_t s_blob[NP_HUB_PROTO_BLOB_MAX]; /* reassembly + latched blob        */
@@ -23,6 +25,9 @@ static size_t  s_expected;                    /* blob length once prefix parsed 
 static size_t  s_received;                    /* blob bytes received so far        */
 static bool    s_complete;                    /* a whole blob awaits pickup        */
 static size_t  s_complete_len;                /* latched blob length               */
+static bool    s_leased;                      /* the latched blob is lent to the consumer (np_transport_take):
+                                               * s_complete stays true while it is, so the producer is refused
+                                               * as it is while the blob waits; the single slot is the lent buffer */
 
 /* ── Non-elidable zeroing (OI-PRIV-39, REQ-FWHUB-84) ─────────────────────────────
  * memset_explicit() is C23 and the firmware is built -std=c11: call memset
@@ -60,6 +65,7 @@ void np_transport_init(void)
     reset_frame();
     s_complete     = false;
     s_complete_len = 0U;
+    s_leased       = false;
 }
 
 /* ── Producer ─────────────────────────────────────────────────────────────────── */
@@ -146,48 +152,84 @@ void np_transport_reset(void)
 
 /* ── Consumer (OI-HUB-MAIN-01) ────────────────────────────────────────────────── */
 
-np_hub_status_t np_hal_proto_queue_receive(uint8_t  *buf,
-                                           size_t    buf_len,
-                                           size_t   *recv_len_out,
-                                           uint32_t  timeout_ms)
+np_hub_status_t np_transport_take(uint32_t               timeout_ms,
+                                  const uint8_t        **blob_out,
+                                  size_t                *len_out,
+                                  np_upload_challenge_t *challenge_out)
 {
-    if (buf == NULL || recv_len_out == NULL) {
+    if (blob_out == NULL || len_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
+    *blob_out = NULL;
+    *len_out  = 0U;
 
     if (!np_transport_hal_wait(timeout_ms)) {
         return NP_HUB_ERR_TIMEOUT;
     }
 
     np_transport_hal_enter_critical();
-
-    if (!s_complete) {
-        /* Spurious wake with no blob latched. */
+    if (!s_complete || s_leased) {
+        /* Spurious wake with no blob latched, or one already lent: one
+         * consumer, one lease. */
         np_transport_hal_exit_critical();
         return NP_HUB_ERR_TIMEOUT;
     }
+    /* REQ-FWHUB-97 (c), NP-FW-HUB-001 4.7.4 step 0: taking ANY blob from the mailbox consumes the current upload
+     * challenge, whatever the blob's kind, size or outcome, inside the same critical section as the take, so a refused
+     * upload cannot be retried with the same challenge and no read can slip between the take and the consumption.  A
+     * caller that passes NULL still consumes it. */
+    np_upload_challenge_take_locked(challenge_out);
+    s_leased  = true;
+    *blob_out = s_blob;
+    *len_out  = s_complete_len;
+    np_transport_hal_exit_critical();
+    return NP_HUB_OK;
+}
 
-    size_t          n  = s_complete_len;
-    np_hub_status_t rc;
-    if (n > buf_len) {
-        rc = NP_HUB_ERR_PARAMS_TOO_LONG;
-    } else {
-        memcpy(buf, s_blob, n);
-        *recv_len_out = n;
-        rc = NP_HUB_OK;
+void np_transport_release(void)
+{
+    np_transport_hal_enter_critical();
+    if (s_complete) {
+        /* REQ-FWHUB-84 (a): the consumer is done with the blob; it is zeroed
+         * before the mailbox is freed, so the plaintext protocol is not left
+         * in RAM. */
+        wipe(s_blob, s_complete_len);
     }
-
-    /* REQ-FWHUB-84 (a): the blob has been handed over (or dropped); the copy in
-     * the mailbox is zeroed before the mailbox is freed, so the plaintext
-     * protocol is not left in RAM after the consumer has it. */
-    wipe(s_blob, n);
-
-    /* Free the mailbox regardless — a too-large blob is dropped, not retried. */
+    s_leased       = false;
     s_complete     = false;
     s_complete_len = 0U;
     reset_frame();
-
     np_transport_hal_exit_critical();
+}
+
+np_hub_status_t np_hal_proto_queue_receive(uint8_t               *buf,
+                                           size_t                 buf_len,
+                                           size_t                *recv_len_out,
+                                           uint32_t               timeout_ms,
+                                           np_upload_challenge_t *challenge_out)
+{
+    if (buf == NULL || recv_len_out == NULL) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+
+    const uint8_t  *blob = NULL;
+    size_t          n    = 0U;
+    np_hub_status_t rc   = np_transport_take(timeout_ms, &blob, &n, challenge_out);
+    if (rc != NP_HUB_OK) {
+        return rc;
+    }
+
+    if (n > buf_len) {
+        rc = NP_HUB_ERR_PARAMS_TOO_LONG;
+    } else {
+        memcpy(buf, blob, n);
+        *recv_len_out = n;
+    }
+
+    /* REQ-FWHUB-84 (a): the blob has been handed over (or dropped) and is
+     * zeroed as the mailbox is freed — regardless: a too-large blob is
+     * dropped, not retried. */
+    np_transport_release();
     return rc;
 }
 

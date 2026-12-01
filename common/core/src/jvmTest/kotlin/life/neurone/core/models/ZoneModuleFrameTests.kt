@@ -8,7 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// Socket-keyed zone module frames (np_zone_notify.h v2) — Android parity with iOS
+// Socket-keyed zone module frames (np_zone_notify.h v2) — Android parity with the retired SwiftUI app
 // ZoneModuleFrame.swift. Replaces the retired five-slot model (NP-HFE-002 OI-HFE2-02).
 class ZoneModuleFrameTests {
 

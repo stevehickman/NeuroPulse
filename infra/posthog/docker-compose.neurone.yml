@@ -10,12 +10,15 @@
 #
 # What this layer does, and the check that holds it (ci/test_posthog_infra.py):
 #   - Every service's container log is bounded (P10; OI-PRIV-57, OI-PRIV-46 (1)). PostHog's own bound is 50 MB x 3.
-#   - Four networks, none with a route out but Caddy's (P5; OI-ANALYTICS-03 (4)):
+#   - Five networks, none with a route out but analytics-external (P5; OI-ANALYTICS-03 (4)):
 #       analytics-internal  every PostHog service and ClickHouse; a fixed subnet (ANALYTICS_INTERNAL_SUBNET), so ClickHouse can
 #                           admit PostHog's own users from it and from nowhere else (clickhouse/np-posthog-users.xml, P15)
 #       analytics-front     Caddy and the three services it routes to: web, capture, the erasure relay
 #       analytics-erase     the erasure relay and ClickHouse only
-#       analytics-external  Caddy only, the stack's one entrance
+#       analytics-readlog   the read-log forwarder and ClickHouse only (it connects as np_readlog)
+#       analytics-external  the one way out: Caddy, the stack's one entrance, and the two read-log services whose work is off
+#                           this host, oauth2-proxy (Cognito) and the forwarder (S3, SNS). None of the three is on
+#                           analytics-internal.
 #     So no PostHog service can reach the internet (no telemetry, no GeoIP download, no AI provider), the two services that
 #     face the internet (Caddy, the relay) are not on analytics-internal, Caddy cannot reach ClickHouse at all, and the relay
 #     reaches it only as np_erase: PostHog's `default` user has an empty password, and without this split any container that
@@ -26,8 +29,11 @@
 #   - PostHog's own proxy is replaced by NeurOne's Caddy (caddy/Caddyfile), which strips the client's address from logs and
 #     upstreams and serves only the capture, erasure and UI routes (P6, P8, P14).
 #   - PostHog's privacy switches are set on every service that runs PostHog's app or Node image (P3).
-#   - ClickHouse carries NeurOne's config and users (np-privacy.xml, np-erase-user.xml, np-retention-user.xml; P11, P13).
+#   - ClickHouse carries NeurOne's config and users (np-privacy.xml, np-erase-user.xml, np-retention-user.xml,
+#     np-readlog-user.xml; P11, P13).
 #   - The erasure relay runs beside it, after the ClickHouse version guard passes (clickhouse_version_guard.py).
+#   - Every PostHog page passes the page recorder first, which records the read before letting it through (the read log,
+#     NP-ANALYTICS-001 §7.8; P14). The forwarder sends the record off this host.
 # A service PostHog adds at an upgrade fails P5 and P10 until it is listed here: nothing new joins the stack unreviewed.
 #
 # First-time setup:
@@ -105,6 +111,7 @@ services:
         environment:
             ERASE_CLICKHOUSE_PASSWORD: ${ERASE_CLICKHOUSE_PASSWORD:?Set ERASE_CLICKHOUSE_PASSWORD in .env}
             RETENTION_CLICKHOUSE_PASSWORD: ${RETENTION_CLICKHOUSE_PASSWORD:?Set RETENTION_CLICKHOUSE_PASSWORD in .env}
+            READLOG_CLICKHOUSE_PASSWORD: ${READLOG_CLICKHOUSE_PASSWORD:?Set READLOG_CLICKHOUSE_PASSWORD in .env}
             # The subnet PostHog's own users (and np_retention) are admitted from: analytics-internal's, below (P15).
             ANALYTICS_INTERNAL_SUBNET: ${ANALYTICS_INTERNAL_SUBNET:-10.213.47.0/24}
         # Added to PostHog's mounts (docker-compose.hobby.yml), which replace the image's config.xml and users.xml with
@@ -115,9 +122,11 @@ services:
             - ./clickhouse/np-posthog-users.xml:/etc/clickhouse-server/users.d/np-posthog-users.xml:ro
             - ./clickhouse/np-erase-user.xml:/etc/clickhouse-server/users.d/np-erase-user.xml:ro
             - ./clickhouse/np-retention-user.xml:/etc/clickhouse-server/users.d/np-retention-user.xml:ro
+            - ./clickhouse/np-readlog-user.xml:/etc/clickhouse-server/users.d/np-readlog-user.xml:ro
         networks:
             - analytics-internal
             - analytics-erase
+            - analytics-readlog
     cyclotron-node-migrate:
         logging: *bounded-logging
         networks: *internal-only
@@ -237,6 +246,8 @@ services:
         depends_on: !override
             - web
             - capture
+            - page-recorder
+            - oauth2-proxy
         # Not on analytics-internal: Caddy faces the internet and reaches only what it routes to (P5).
         networks: !override
             - analytics-front
@@ -322,17 +333,166 @@ services:
             ERASE_BATCH_SECONDS: ${ERASE_BATCH_SECONDS:-60}
             ERASE_BATCH_MAX: ${ERASE_BATCH_MAX:-500}
             ERASE_MUTATION_TIMEOUT_SECONDS: ${ERASE_MUTATION_TIMEOUT_SECONDS:-600}
+            # Its counters, after each batch tick, for the read-log forwarder's A11 (NP-ANALYTICS-001 §7.8).
+            ERASE_METRICS_PATH: /var/lib/np-erase-metrics/counters.json
         volumes:
             - ./erase_relay.py:/app/erase_relay.py:ro
             - ./clickhouse_version_guard.py:/app/clickhouse_version_guard.py:ro
             - erase_queue:/var/lib/np-erase
+            - erase_metrics:/var/lib/np-erase-metrics
         command: ["sh", "-c", "python -I /app/clickhouse_version_guard.py && exec python -I /app/erase_relay.py"]
         networks:
             - analytics-front
             - analytics-erase
 
+    # ── The read log (NP-ANALYTICS-001 §7.7, §7.8; OI-PRIV-47; REQ-SW03-42 (h)) ──────────────────────────────────────────────
+    # Every read of the analytics store is recorded, off this host, in a bucket nobody can change for 12 months:
+    #   oauth2-proxy        the sign-in, against the Cognito user pool infra/read-log-aws creates. Caddy routes /oauth2/* to it.
+    #   page-recorder       Caddy asks it before every PostHog page (forward_auth). It asks oauth2-proxy who is signed in, writes
+    #                       the page's entry to the spool and only then lets the read through; a browser that is not signed in is
+    #                       sent to the sign-in, and anything it cannot record is refused (page_recorder.py).
+    #   read-log-forwarder  uploads the spool and ClickHouse's query log to the locked bucket and publishes the alerts.
+    #   drift-check         runs the two --check scripts once a day, for A10.
+    # NOT YET EXERCISED AGAINST A LIVE STACK, and nothing here has been deployed. Before relying on it: apply infra/read-log-aws
+    # (its README), fill in the read-log section of .env and read-log-approved.json, and confirm on the running stack that a
+    # signed-out browser is sent to the sign-in, that a page read appears in the bucket, and which claim oauth2-proxy returns as
+    # X-Auth-Request-User (the approved list must name exactly that value, or every read raises A1).
+    #
+    # Networks (ci/test_posthog_infra.py P5): oauth2-proxy and the page recorder sit on analytics-front, where Caddy reaches
+    # them. oauth2-proxy also needs the way out (Cognito), and so does the forwarder (S3, SNS), so both join analytics-external;
+    # neither is on analytics-internal, where PostHog's passwordless `default` user is admitted. The forwarder reaches ClickHouse
+    # on analytics-readlog, which only the two of them share. The drift check stays on analytics-internal, to reach PostHog's API
+    # and np_retention.
+    oauth2-proxy:
+        logging: *bounded-logging
+        image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+        restart: unless-stopped
+        environment:
+            OAUTH2_PROXY_CLIENT_ID: ${OAUTH2_PROXY_CLIENT_ID:?Set OAUTH2_PROXY_CLIENT_ID in .env (infra/read-log-aws output oauth2_proxy_client_id)}
+            OAUTH2_PROXY_CLIENT_SECRET: ${OAUTH2_PROXY_CLIENT_SECRET:?Set OAUTH2_PROXY_CLIENT_SECRET in .env (the Cognito console)}
+            OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET:?Set OAUTH2_PROXY_COOKIE_SECRET in .env}
+        command:
+            - --http-address=0.0.0.0:4180
+            - --provider=oidc
+            - --oidc-issuer-url=${OAUTH2_PROXY_OIDC_ISSUER_URL:?Set OAUTH2_PROXY_OIDC_ISSUER_URL in .env (infra/read-log-aws output oidc_issuer_url)}
+            - --redirect-url=https://${POSTHOG_HOST:-localhost}/oauth2/callback
+            # The read log's `who` is the account's name, which nobody can change once the account exists; not an email address.
+            # page_recorder.py trusts X-Auth-Request-User and nothing else. The flag names are oauth2-proxy v7's; this session
+            # could not read that release's documentation, so confirm each against it before the first start (an unknown flag
+            # stops oauth2-proxy from starting, and then no page is served).
+            - --user-id-claim=cognito:username
+            - --set-xauthrequest=true
+            - --email-domain=*
+            - --reverse-proxy=true
+            - --skip-provider-button=true
+            - --code-challenge-method=S256
+            - --cookie-secure=true
+            - --cookie-samesite=lax
+            # Only /oauth2/auth is asked by the recorder; nothing is proxied through oauth2-proxy itself.
+            - --upstream=static://202
+            # oauth2-proxy's request log writes the raw path, analytics IDs included (§7.8), and its auth log writes the client's
+            # address. Both are off. The page record comes from page_recorder.py instead.
+            - --request-logging=false
+            - --auth-logging=false
+        networks:
+            - analytics-front
+            - analytics-external
+
+    page-recorder:
+        logging: *bounded-logging
+        image: python:3.12-alpine
+        restart: unless-stopped
+        depends_on:
+            - oauth2-proxy
+        environment:
+            PAGE_RECORDER_LISTEN: 0.0.0.0:4190
+            OAUTH2_PROXY_AUTH_URL: http://oauth2-proxy:4180/oauth2/auth
+            SPOOL_PATH: /var/lib/np-readlog/spool/proxy.jsonl
+        volumes:
+            - ./page_recorder.py:/app/page_recorder.py:ro
+            - ./read_log.py:/app/read_log.py:ro
+            - readlog_spool:/var/lib/np-readlog/spool
+        command: ["python", "-I", "/app/page_recorder.py"]
+        # Where Caddy asks it and where it asks oauth2-proxy; it needs nothing else.
+        networks:
+            - analytics-front
+
+    read-log-forwarder:
+        logging: *bounded-logging
+        image: python:3.12-alpine
+        restart: unless-stopped
+        depends_on:
+            clickhouse:
+                condition: service_healthy
+        environment:
+            CLICKHOUSE_URL: http://clickhouse:8123
+            READLOG_CLICKHOUSE_USER: np_readlog
+            READLOG_CLICKHOUSE_PASSWORD: ${READLOG_CLICKHOUSE_PASSWORD:?Set READLOG_CLICKHOUSE_PASSWORD in .env}
+            READLOG_BUCKET: ${READLOG_BUCKET:?Set READLOG_BUCKET in .env (infra/read-log-aws output)}
+            SNS_TOPIC_IMMEDIATE: ${SNS_TOPIC_IMMEDIATE:?Set SNS_TOPIC_IMMEDIATE in .env (infra/read-log-aws output)}
+            SNS_TOPIC_WEEK: ${SNS_TOPIC_WEEK:?Set SNS_TOPIC_WEEK in .env (infra/read-log-aws output)}
+            SNS_TOPIC_CEO: ${SNS_TOPIC_CEO:?Set SNS_TOPIC_CEO in .env (infra/read-log-aws output)}
+            AWS_REGION: ${READLOG_AWS_REGION:?Set READLOG_AWS_REGION in .env (the region infra/read-log-aws was applied in)}
+            AWS_ACCESS_KEY_ID: ${READLOG_AWS_ACCESS_KEY_ID:?Set READLOG_AWS_ACCESS_KEY_ID in .env (the forwarder IAM user's key)}
+            AWS_SECRET_ACCESS_KEY: ${READLOG_AWS_SECRET_ACCESS_KEY:?Set READLOG_AWS_SECRET_ACCESS_KEY in .env}
+            APPROVED_PATH: /etc/np-readlog/approved.json
+            # A2: the containers that run PostHog's own code against ClickHouse, and the users they connect as at the pinned
+            # commit. Re-read both at every PostHog upgrade (§7.3): a service or user PostHog adds is A1 or A2 until listed.
+            POSTHOG_APP_HOSTS: web,worker,plugins,temporal-django-worker,asyncmigrationscheck,ingestion-general,recording-api
+            POSTHOG_CLICKHOUSE_USERS: default,api,app,billing,dict_reader,signals
+            SPOOL_PATH: /var/lib/np-readlog/spool/proxy.jsonl
+            STATE_PATH: /var/lib/np-readlog/state/state.json
+            ERASE_METRICS_PATH: /var/lib/np-erase-metrics/counters.json
+            DRIFT_RESULTS_PATH: /var/lib/np-drift/results.json
+        volumes:
+            - ./read_log_forwarder.py:/app/read_log_forwarder.py:ro
+            - ./read_log.py:/app/read_log.py:ro
+            - ./read-log-forwarder.requirements.txt:/app/requirements.txt:ro
+            - ./read-log-approved.json:/etc/np-readlog/approved.json:ro
+            - readlog_spool:/var/lib/np-readlog/spool
+            - readlog_state:/var/lib/np-readlog/state
+            - erase_metrics:/var/lib/np-erase-metrics:ro
+            - drift_results:/var/lib/np-drift:ro
+        # boto3 is installed at start from the hashed pin, and nothing else is accepted.
+        command: ["sh", "-c", "pip install --quiet --no-cache-dir --root-user-action=ignore --only-binary=:all: --require-hashes -r /app/requirements.txt && exec python -I /app/read_log_forwarder.py"]
+        # ClickHouse on a network of its own (as np_readlog), and the way out to S3 and SNS. Not on analytics-internal.
+        networks:
+            - analytics-readlog
+            - analytics-external
+
+    # Once a day (UC-222): apply_project_settings.py --check through PostHog's API, and apply_event_retention.py --check as
+    # np_retention. Its API key needs read access to the project's settings only (a personal API key scoped project:read), which
+    # reads no event, person or query: this is the one PostHog API call that does not pass the page recorder, and it reads no
+    # analytics data.
+    drift-check:
+        logging: *bounded-logging
+        image: python:3.12-alpine
+        restart: unless-stopped
+        depends_on:
+            - web
+            - clickhouse
+        environment:
+            POSTHOG_URL: http://web:8000
+            POSTHOG_PROJECT_ID: ${POSTHOG_PROJECT_ID:?Set POSTHOG_PROJECT_ID in .env}
+            POSTHOG_PERSONAL_API_KEY: ${DRIFT_POSTHOG_API_KEY:?Set DRIFT_POSTHOG_API_KEY in .env (a personal API key scoped project:read only)}
+            CLICKHOUSE_URL: http://clickhouse:8123
+            RETENTION_CLICKHOUSE_PASSWORD: ${RETENTION_CLICKHOUSE_PASSWORD:?Set RETENTION_CLICKHOUSE_PASSWORD in .env}
+            EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-30}
+            DRIFT_RESULTS_PATH: /var/lib/np-drift/results.json
+        volumes:
+            - ./drift_check.py:/app/drift_check.py:ro
+            - ./apply_project_settings.py:/app/apply_project_settings.py:ro
+            - ./apply_event_retention.py:/app/apply_event_retention.py:ro
+            - drift_results:/var/lib/np-drift
+        command: ["sh", "-c", "while true; do python -I /app/drift_check.py; sleep 86400; done"]
+        networks: *internal-only
+
 volumes:
     erase_queue:
+    erase_metrics:
+    readlog_spool:
+    readlog_state:
+    drift_results:
 
 networks:
     # Every PostHog service and ClickHouse. No route out. A fixed subnet, so ClickHouse can admit PostHog's users from it alone;
@@ -349,6 +509,9 @@ networks:
     # The erasure relay and ClickHouse. No route out.
     analytics-erase:
         internal: true
-    # Caddy only, the stack's one entrance.
+    # The read-log forwarder and ClickHouse (the forwarder connects as np_readlog). No route out.
+    analytics-readlog:
+        internal: true
+    # The one way out: Caddy, the stack's one entrance, and the read log's oauth2-proxy (Cognito) and forwarder (S3, SNS).
     analytics-external:
         driver: bridge

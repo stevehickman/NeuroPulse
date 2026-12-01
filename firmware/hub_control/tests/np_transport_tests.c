@@ -11,6 +11,7 @@
  *   - reset() aborts a partial frame without corrupting the next
  *   - undersized receive buffer drops the blob and frees the mailbox
  *   - max-size blob round-trips through the buffers
+ *   - the mailbox lease: a lent blob holds the slot, and release zeroes it
  *
  * The wait/signal/critical HAL is host-modeled in np_transport.c (NPTEST_HOST):
  * wait() reports whether a blob is latched, so tests feed-then-receive.
@@ -23,6 +24,15 @@
 #include <string.h>
 
 #include "../include/np_transport.h"
+
+/* np_transport.c consumes the one-time upload challenge at the take (REQ-FWHUB-97), so np_upload_challenge.c is linked and
+ * needs the hub's TRNG seam.  Nothing here reads a challenge; the GATT server tests cover it. */
+#include "np_warranty_token.h"
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    for (size_t i = 0U; i < len; i++) { buf[i] = (uint8_t)(i * 37U + 1U); }
+    return NP_HUB_OK;
+}
 
 static int g_failures = 0;
 
@@ -71,7 +81,7 @@ static void test_single_chunk(void)
     check(np_transport_feed(framed, n) == NP_HUB_OK, "single: feed ok");
 
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK,
           "single: receive ok");
     check(got == 64U, "single: length correct");
     check(payload_ok(g_out, 64U), "single: payload correct");
@@ -90,7 +100,7 @@ static void test_fragmented(void)
     check(np_transport_feed(framed + 107, n - 107) == NP_HUB_OK, "frag: chunk 4");
 
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK,
           "frag: receive ok");
     check(got == 200U && payload_ok(g_out, 200U), "frag: reassembled payload correct");
 }
@@ -103,7 +113,7 @@ static void test_bad_length_zero(void)
     check(np_transport_feed(prefix, sizeof prefix) == NP_HUB_ERR_INVALID_ARG,
           "bad-zero: zero length rejected");
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 0U) == NP_HUB_ERR_TIMEOUT,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 0U, NULL) == NP_HUB_ERR_TIMEOUT,
           "bad-zero: nothing latched");
 }
 
@@ -123,7 +133,7 @@ static void test_bad_length_too_big(void)
     size_t  n = frame(framed, 16U);
     check(np_transport_feed(framed, n) == NP_HUB_OK, "bad-big: recovers for next frame");
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == 16U, "bad-big: next frame received");
 }
 
@@ -132,7 +142,7 @@ static void test_receive_timeout(void)
 {
     np_transport_init();
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 5U) == NP_HUB_ERR_TIMEOUT,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 5U, NULL) == NP_HUB_ERR_TIMEOUT,
           "timeout: no data → timeout");
 }
 
@@ -149,11 +159,11 @@ static void test_busy_backpressure(void)
           "busy: blob B refused while A pending");
 
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == 32U, "busy: A received");
     /* Mailbox now free — resend B. */
     check(np_transport_feed(b, nb) == NP_HUB_OK, "busy: B accepted after pickup");
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == 48U && payload_ok(g_out, 48U), "busy: B received");
 }
 
@@ -171,7 +181,7 @@ static void test_reset_aborts_partial(void)
     size_t  fn = frame(fresh, 24U);
     check(np_transport_feed(fresh, fn) == NP_HUB_OK, "reset: fresh frame fed");
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == 24U && payload_ok(g_out, 24U),
           "reset: fresh frame received (no stale bytes)");
     (void)n;
@@ -187,10 +197,10 @@ static void test_receive_buffer_too_small(void)
 
     uint8_t small[40];
     size_t  got = 999;
-    check(np_hal_proto_queue_receive(small, sizeof small, &got, 10U) ==
+    check(np_hal_proto_queue_receive(small, sizeof small, &got, 10U, NULL) ==
           NP_HUB_ERR_PARAMS_TOO_LONG, "small-buf: oversized blob rejected");
     /* Mailbox freed — a later receive must not re-deliver the dropped blob. */
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 0U) == NP_HUB_ERR_TIMEOUT,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 0U, NULL) == NP_HUB_ERR_TIMEOUT,
           "small-buf: mailbox freed after drop");
 }
 
@@ -199,9 +209,9 @@ static void test_null_args(void)
 {
     np_transport_init();
     size_t got = 0;
-    check(np_hal_proto_queue_receive(NULL, 10U, &got, 0U) == NP_HUB_ERR_INVALID_ARG,
+    check(np_hal_proto_queue_receive(NULL, 10U, &got, 0U, NULL) == NP_HUB_ERR_INVALID_ARG,
           "null: receive NULL buf rejected");
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, NULL, 0U) == NP_HUB_ERR_INVALID_ARG,
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, NULL, 0U, NULL) == NP_HUB_ERR_INVALID_ARG,
           "null: receive NULL out-len rejected");
     check(np_transport_feed(NULL, 4U) == NP_HUB_ERR_INVALID_ARG,
           "null: feed NULL data rejected");
@@ -217,7 +227,7 @@ static void test_max_size_blob(void)
     size_t n = frame(framed, payload);
     check(np_transport_feed(framed, n) == NP_HUB_OK, "max: full-size blob fed");
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == payload && payload_ok(g_out, payload),
           "max: full-size blob received intact");
 }
@@ -243,7 +253,7 @@ static void test_wipe_after_receive(void)
     check(np_transport_feed(framed, n) == NP_HUB_OK, "wipe: blob fed");
     check(!blob_all_zero(), "wipe: the latched blob is in the buffer before pickup");
     size_t got = 0;
-    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U) == NP_HUB_OK &&
+    check(np_hal_proto_queue_receive(g_out, sizeof g_out, &got, 10U, NULL) == NP_HUB_OK &&
           got == 200U && payload_ok(g_out, 200U), "wipe: the consumer receives it intact");
     check(blob_all_zero(), "wipe: the buffer is zero once the consumer has the blob");
 }
@@ -257,7 +267,7 @@ static void test_wipe_after_drop(void)
     (void)np_transport_feed(framed, n);
     uint8_t small[40];
     size_t  got = 0;
-    check(np_hal_proto_queue_receive(small, sizeof small, &got, 10U) == NP_HUB_ERR_PARAMS_TOO_LONG,
+    check(np_hal_proto_queue_receive(small, sizeof small, &got, 10U, NULL) == NP_HUB_ERR_PARAMS_TOO_LONG,
           "wipe-drop: oversized blob refused");
     check(blob_all_zero(), "wipe-drop: a dropped blob is zeroed too");
 }
@@ -272,6 +282,70 @@ static void test_wipe_partial_on_reset(void)
     check(!blob_all_zero(), "wipe-reset: the partial payload is in the buffer");
     np_transport_reset();
     check(blob_all_zero(), "wipe-reset: an abandoned partial frame is zeroed");
+}
+
+/* ── The mailbox lease (np_transport_take / np_transport_release) ──────────────
+ * task_protocol_rx verifies the blob in the mailbox's own buffer instead of a
+ * copy (NP-FW-HUB-001 §2.3).  The single slot must hold for the whole lease:
+ * nothing may write the lent bytes, and no second blob may be latched. */
+
+/* @verifies REQ-FWHUB-04 */
+static void test_lease_holds_the_slot(void)
+{
+    np_transport_init();
+    uint8_t framed[4 + 120];
+    size_t  n = frame(framed, 120U);
+    check(np_transport_feed(framed, n) == NP_HUB_OK, "lease: blob fed");
+
+    const uint8_t *blob = NULL;
+    size_t         len  = 0U;
+    check(np_transport_take(10U, &blob, &len, NULL) == NP_HUB_OK && blob != NULL && len == 120U &&
+          payload_ok(blob, 120U), "lease: the blob is lent intact, in place");
+
+    uint8_t other[4 + 30];
+    size_t  m = frame(other, 30U);
+    other[NP_TRANSPORT_LEN_PREFIX] = 0xEEU;   /* a byte that would show if it landed in the lent buffer */
+    check(np_transport_feed(other, m) == NP_HUB_ERR_SESSION_ACTIVE,
+          "lease: a second blob is refused while the first is lent");
+    check(payload_ok(blob, 120U), "lease: and the lent bytes are unchanged");
+
+    const uint8_t *again = NULL;
+    size_t         alen  = 0U;
+    check(np_transport_take(0U, &again, &alen, NULL) == NP_HUB_ERR_TIMEOUT && again == NULL && alen == 0U,
+          "lease: a second take is refused while the blob is lent");
+
+    np_transport_release();
+    check(np_transport_feed(other, m) == NP_HUB_OK, "lease: the next blob is accepted once released");
+    check(np_transport_take(10U, &blob, &len, NULL) == NP_HUB_OK && len == 30U && blob[0] == 0xEEU,
+          "lease: and it is lent in its turn");
+    np_transport_release();
+}
+
+/* @verifies REQ-FWHUB-04 */
+static void test_lease_timeout_and_args(void)
+{
+    np_transport_init();
+    const uint8_t *blob = (const uint8_t *)1;
+    size_t         len  = 99U;
+    check(np_transport_take(0U, &blob, &len, NULL) == NP_HUB_ERR_TIMEOUT && blob == NULL && len == 0U,
+          "lease: nothing to take times out and lends nothing");
+    check(np_transport_take(0U, NULL, &len, NULL) == NP_HUB_ERR_INVALID_ARG, "lease: NULL blob_out refused");
+    check(np_transport_take(0U, &blob, NULL, NULL) == NP_HUB_ERR_INVALID_ARG, "lease: NULL len_out refused");
+}
+
+/* @verifies REQ-FWHUB-84#a */
+static void test_wipe_after_release(void)
+{
+    np_transport_init();
+    uint8_t framed[4 + 150];
+    size_t  n = frame(framed, 150U);
+    (void)np_transport_feed(framed, n);
+    const uint8_t *blob = NULL;
+    size_t         len  = 0U;
+    check(np_transport_take(10U, &blob, &len, NULL) == NP_HUB_OK && len == 150U, "wipe-lease: blob lent");
+    check(!blob_all_zero(), "wipe-lease: the lent blob is in the buffer during the lease");
+    np_transport_release();
+    check(blob_all_zero(), "wipe-lease: the buffer is zero once the lease is released");
 }
 
 int main(void)
@@ -291,6 +365,9 @@ int main(void)
     test_wipe_after_receive();
     test_wipe_after_drop();
     test_wipe_partial_on_reset();
+    test_lease_holds_the_slot();
+    test_lease_timeout_and_args();
+    test_wipe_after_release();
 
     if (g_failures == 0) {
         printf("ALL TESTS PASSED\n");

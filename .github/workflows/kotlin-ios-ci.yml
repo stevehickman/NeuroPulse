@@ -7,7 +7,8 @@ name: Kotlin iOS CI (Gradle, macOS)
 #
 # It then builds the Xcode host app/NeurOneUI/iosApp for the simulator, whose pre-build phase runs Gradle's
 # embedAndSignAppleFrameworkForXcode. It runs the Kotlin iOS tests of :core and :shared on the simulator, then installs and launches the
-# built app on a booted simulator and checks it is still running (launch only: no screen is driven). Nothing has run on a device
+# built app on a booted simulator and checks it is still running (launch only: no screen is driven), and runs the host's XCTest
+# bundle (NeurOneUITests) there. Nothing has run on a device
 # (OI-UI-KMP-06, OI-PRES-07).
 # Kotlin/Native needs Xcode, so the job runs on macOS; :core's cinterop needs
 # libneurone_npps_ffi.a for each Apple architecture, which :core builds with cargo on a macOS host.
@@ -266,6 +267,19 @@ jobs:
           echo "--- log of $exe"
           { xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate "process == \"$exe\"" | tail -n 150; } || true
           exit 1
+
+      # The XCTest bundle of the host (REQ-SW03-36 (d)): the app-switcher cover's decision, on the simulator the launch smoke booted.
+      # Unhosted, so it builds without the Kotlin framework and installs no app. It shows the decision only, not iOS's snapshot.
+      - name: Run the XCTest bundle of iosApp on an iOS simulator
+        working-directory: app/NeurOneUI/iosApp
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j \
+                 | jq -er '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -project NeurOneUI.xcodeproj -scheme NeurOneUITests \
+            -destination "id=$udid" \
+            -derivedDataPath "$RUNNER_TEMP/iosapp-tests-dd" \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Upload the launch screenshot
         if: ${{ always() }}

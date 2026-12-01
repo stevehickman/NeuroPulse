@@ -22,6 +22,7 @@
 
 #include "np_factory_reset.h"
 #include "np_factory_reset_test_hal.h"
+#include "np_config.h"                  /* NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -110,9 +111,66 @@ static void test_purge_failure_keeps_the_reset_in_progress(void)
           "a transient purge fault inside the retry budget lets the reset complete");
 }
 
+/* ── R-5 erase: whole erase groups only (OI-PRIV-27 (g), NP-PRIV-ANALYSIS-004) ── */
+
+/* @verifies REQ-SW02-17#d */
+static void test_r5_erases_exactly_the_uhdr_range_when_whole_groups(void)
+{
+    begin_case();
+    check(np_factory_reset_execute() == NP_RESET_OK,
+          "with a 1 MiB erase group the reset completes");
+    check(np_fr_host_hal.erase_lba == NP_UHDR_LBA_START &&
+          np_fr_host_hal.erase_count == NP_UHDR_SIZE_LBA,
+          "R-5 asks the platform to erase exactly the UHDR partition, nothing rounded");
+    check(np_fr_host_hal.calls_erase_group == 1U && np_fr_host_hal.calls_sanitize_uhdr == 1U,
+          "the group is read before the one erase");
+
+    begin_case();
+    np_fr_host_hal.erase_group_sectors = 1024U;   /* 512 KiB */
+    check(np_factory_reset_execute() == NP_RESET_OK,
+          "a 512 KiB group (HC_ERASE_GRP_SIZE 1) also erases UHDR whole");
+}
+
+/* @verifies REQ-SW02-17#d */
+static void test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress(void)
+{
+    begin_case();
+    np_fr_host_hal.erase_group_sectors = 4096U;   /* 2 MiB: UHDR starts at 789 MiB, odd */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE,
+          "a 2 MiB group: R-5 fails rather than erase into SHDR");
+    check(np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "the platform is never asked to erase an unaligned range");
+    check(np_factory_reset_is_in_progress() == true,
+          "the reset stays in progress, so the next boot retries");
+    check(np_fr_host_hal.calls_purge_unmapped == 0U && np_fr_host_hal.calls_trng == 0U,
+          "nothing after R-5 runs: no purge reported, no salt or token minted");
+
+    begin_case();
+    np_fr_host_hal.erase_group_unknown = true;    /* ERASE_GROUP_DEF clear or HC size 0 */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "an unknown group refuses the erase");
+
+    begin_case();
+    np_fr_host_hal.fail_erase_group = true;       /* EXT_CSD unreadable */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U &&
+          np_fr_host_hal.calls_erase_group == NP_FR_HAL_MAX_RETRIES,
+          "an unreadable group is retried within the budget, then refused, never assumed");
+
+    begin_case();
+    np_fr_host_hal.marker_state = NP_FR_MARKER_PRESENT;
+    np_fr_host_hal.erase_group_sectors = 4096U;
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUME_FAILED &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "the boot-time resume applies the same refusal");
+}
+
 int main(void)
 {
     test_purge_runs_after_the_last_erase_and_before_rederive();
+    test_r5_erases_exactly_the_uhdr_range_when_whole_groups();
+    test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress();
     test_purge_failure_keeps_the_reset_in_progress();
 
     /* ── Happy path ──────────────────────────────────────────────────────── */

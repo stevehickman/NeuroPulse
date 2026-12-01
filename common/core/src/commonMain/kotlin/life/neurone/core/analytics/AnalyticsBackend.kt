@@ -1,6 +1,6 @@
 package life.neurone.core.analytics
 
-// Analytics backend abstraction — port of iOS AnalyticsBackend protocol.
+// Analytics backend abstraction — port of the AnalyticsBackend protocol of the retired SwiftUI app.
 // The concrete production backend (PostHog Android SDK) lives in :app;
 // call sites use ResearchAnalyticsGate exclusively and never the SDK directly.
 

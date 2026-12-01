@@ -18,7 +18,7 @@ import life.neurone.core.protocol.GattSizes
 import life.neurone.core.models.SocketMapFrame
 import life.neurone.core.models.ZoneModuleFrame
 
-// Port of iOS GATTParser — little-endian, matching hub firmware layout.
+// Port of GATTParser from the retired SwiftUI app — little-endian, matching hub firmware layout.
 // All parsers return null (never throw) on short or malformed input.
 
 object GattParser {
