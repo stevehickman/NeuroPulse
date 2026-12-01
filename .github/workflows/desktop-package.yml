@@ -51,6 +51,12 @@ jobs:
         common/cloudauth/**
         common/btle-jni/**
         locales/**
+        # The user documents every package ships (scripts/stage-user-docs.ts): docs/user-doc and the controlled ones it links.
+        docs/user-doc/**
+        docs/np_npps_ref_001.md
+        docs/np_ifu_001.md
+        docs/np_priv_notice_001.md
+        scripts/stage-user-docs.ts
         .github/workflows/desktop-package.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -154,6 +160,14 @@ jobs:
           ls "$d"
           test -f "$d/${{ matrix.lib }}"
           ls "$d" | grep -q neurone_btle_jni
+      # Every user document is staged into the resources the installer carries (common/user-docs, scripts/stage-user-docs.ts).
+      - name: User documents are staged for the installer
+        shell: bash
+        run: |
+          d="../NeurOneUI/desktop/build/native-resources/common/user-docs"
+          test -f "$d/MANIFEST.txt"
+          test -f "$d/docs/user-doc/install-guide.md"
+          test -f "$d/docs/np_npps_ref_001.md"
       - uses: actions/upload-artifact@v4
         with:
           name: neurone-desktop-${{ matrix.dir }}

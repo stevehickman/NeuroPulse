@@ -91,6 +91,10 @@ val checkReleaseFleetPins by tasks.registering(Exec::class) {
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseFleetPins) }
 
+// The assets of every variant (and the unit-test variants that merge them) need the staged user documents first.
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+    .configureEach { dependsOn(rootProject.tasks.named("stageUserDocs")) }
+
 // preBuild is an ancestor of every variant task, resource merging included, so
 // this single edge covers debug, release and the unit-test variants alike.
 tasks.named("preBuild") { dependsOn(syncLocales) }
@@ -142,6 +146,8 @@ android {
 
     sourceSets["main"].res.srcDir(generatedLocaleRes)
     sourceSets["main"].jniLibs.srcDir(nppsCoreJniLibs)
+    // Every user document ships in the APK (assets/user-docs/), staged by the root project's stageUserDocs.
+    sourceSets["main"].assets.srcDir(rootProject.layout.buildDirectory.dir("generated/user-docs"))
 
     buildFeatures {
         compose = true

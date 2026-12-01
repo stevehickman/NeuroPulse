@@ -5,6 +5,9 @@
   "AGE_GATE_UNDER_16": {
     "legal_review_required": true
   },
+  "AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS": {
+    "legal_review_required": true
+  },
   "BIPA_STEP3_LIMITS_HEADING": {
     "legal_review_required": true
   },
@@ -56,22 +59,34 @@
   "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
     "legal_review_required": true
   },
+  "EEG_RECORDINGS_DELETED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_FAILED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_TITLE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_HEADING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_NONE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_SUMMARY": {
+    "legal_review_required": true
+  },
   "EEG_REVOKED_BODY": {
-    "legal_review_required": true
-  },
-  "EEG_REVOKED_DELETED": {
-    "legal_review_required": true
-  },
-  "EEG_REVOKED_DELETE_BUTTON": {
-    "legal_review_required": true
-  },
-  "EEG_REVOKED_DELETE_FAILED": {
-    "legal_review_required": true
-  },
-  "EEG_REVOKED_DELETE_NOTE": {
-    "legal_review_required": true
-  },
-  "EEG_REVOKED_KEEP_BUTTON": {
     "legal_review_required": true
   },
   "EEG_REVOKED_TITLE": {

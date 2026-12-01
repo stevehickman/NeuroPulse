@@ -17,7 +17,8 @@ import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.MemoryObjectStore
 import life.neurone.shared.resources.*
 import life.neurone.shared.session.UhdrFolder
-import life.neurone.shared.ui.EegRevokedDialog
+import life.neurone.shared.ui.BipaConsentScreen
+import life.neurone.shared.ui.EegRecordingsDeleteDialog
 import life.neurone.shared.ui.OnboardingKeys
 import life.neurone.shared.ui.SettingsScreen
 import org.jetbrains.compose.resources.StringResource
@@ -25,17 +26,21 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
- * What stays after the EEG release is withdrawn, and the offer to delete it (`REQ-SW03-37`; NP-PRIV-ANALYSIS-006 F-16): the withdrawal
- * deletes nothing by itself, the person is told what stays, and the recordings on this device go only when the person asks.
+ * Withdrawing the EEG release and deleting EEG recordings are two separate acts (`REQ-SW03-37`; NP-PRIV-ANALYSIS-006 F-16; `OI-PRIV-80`,
+ * the principal, 2026-12-01): the withdrawal acts from then on and deletes nothing, the person is told so and where deleting is done,
+ * and deleting is its own action in Settings that changes no consent.
  */
 @OptIn(ExperimentalTestApi::class)
 class EegRevokedDialogTest {
     private val used = listOf(
-        Res.string.dashboard_revoke_button, Res.string.eeg_revoked_title, Res.string.eeg_revoked_body,
-        Res.string.eeg_revoked_delete_button, Res.string.eeg_revoked_keep_button, Res.string.eeg_revoked_deleted,
-        Res.string.eeg_revoked_delete_failed, Res.string.common_close,
+        Res.string.dashboard_revoke_button, Res.string.eeg_revoked_title, Res.string.eeg_revoked_body, Res.string.common_close,
+        Res.string.common_cancel, Res.string.eeg_recordings_heading, Res.string.eeg_recordings_delete_button,
+        Res.string.eeg_recordings_delete_title, Res.string.eeg_recordings_delete_confirm, Res.string.eeg_recordings_delete_confirm_button,
+        Res.string.eeg_recordings_none, Res.string.eeg_recordings_deleted, Res.string.eeg_recordings_delete_failed,
+        Res.string.age_withdrawing_this_release_stops_new_recordings,
     )
     private var strings: Map<StringResource, String> = emptyMap()
     private fun text(r: StringResource) = strings.getValue(r)
@@ -70,7 +75,7 @@ class EegRevokedDialogTest {
 
     // @verifies REQ-SW03-37#a
     @Test
-    fun withdrawingTheReleaseSaysWhatStaysAndDeletesNothingByItself() = runComposeUiTest {
+    fun withdrawingTheReleaseSaysRecordingsStayAndOffersNoDeletion() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
         val folder = folderWith(names = arrayOf("session_101.edf", "session_102.edf"))
         val app = services(kv, folder)
@@ -83,38 +88,75 @@ class EegRevokedDialogTest {
         assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "the release is withdrawn")
         onNodeWithText(text(Res.string.eeg_revoked_title)).assertExists()
         onNodeWithText(text(Res.string.eeg_revoked_body)).assertExists()
-        onNodeWithText(text(Res.string.eeg_revoked_keep_button)).performClick()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_confirm_button)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.common_close)).performClick()
         waitForIdle()
         onNodeWithText(text(Res.string.eeg_revoked_title)).assertDoesNotExist()
-        assertEquals(listOf("session_101.edf", "session_102.edf"), names(folder), "keeping them deletes nothing")
+        assertEquals(listOf("session_101.edf", "session_102.edf"), names(folder), "withdrawing deletes nothing")
     }
 
     // @verifies REQ-SW03-37#b
     @Test
-    fun deletingRemovesTheRecordingsOnThisDeviceAndNothingElse() = runComposeUiTest {
+    fun deletingIsItsOwnActionInSettingsAndChangesNoConsent() = runComposeUiTest {
+        val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
         val folder = folderWith(names = arrayOf("session_101.edf", "session_102.edf", "notes.txt", "session_x.edf"))
+        val app = services(kv, folder)
         setContent {
             strings = used.associateWith { stringResource(it) }
-            EegRevokedDialog(folder, onDismiss = {})
+            SettingsScreen(app)
         }
+        onNodeWithText(text(Res.string.eeg_recordings_delete_button)).performScrollTo().performClick()
         waitForIdle()
-        onNodeWithText(text(Res.string.eeg_revoked_delete_button)).performClick()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_confirm)).assertExists()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_confirm_button)).performClick()
         waitForIdle()
-        onNodeWithText(text(Res.string.eeg_revoked_deleted)).assertExists()
+        onNodeWithText(text(Res.string.eeg_recordings_deleted)).assertExists()
         assertEquals(listOf("notes.txt", "session_x.edf"), names(folder), "only files named as a hub session's recording are deleted")
+        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "deleting recordings leaves the release as it was")
+        onNodeWithText(text(Res.string.dashboard_revoke_button)).assertExists()
     }
 
     // @verifies REQ-SW03-37#b
     @Test
-    fun withNoRecordingsOnThisDeviceNothingIsOfferedForDeletion() = runComposeUiTest {
+    fun deletingIsOfferedWhenConsentIsNotGiven() = runComposeUiTest {
+        val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, false) }
+        val app = services(kv, folderWith(names = arrayOf("session_101.edf")))
         setContent {
             strings = used.associateWith { stringResource(it) }
-            EegRevokedDialog(folderWith(names = arrayOf("notes.txt")), onDismiss = {})
+            SettingsScreen(app)
+        }
+        onNodeWithText(text(Res.string.eeg_recordings_delete_button)).performScrollTo().assertExists()
+    }
+
+    // @verifies REQ-SW03-37#b
+    @Test
+    fun cancellingTheConfirmationDeletesNothing() = runComposeUiTest {
+        val folder = folderWith(names = arrayOf("session_101.edf"))
+        var dismissed = false
+        setContent {
+            strings = used.associateWith { stringResource(it) }
+            EegRecordingsDeleteDialog(folder, onDismiss = { dismissed = true })
         }
         waitForIdle()
-        onNodeWithText(text(Res.string.eeg_revoked_body)).assertExists()
-        onNodeWithText(text(Res.string.eeg_revoked_delete_button)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.common_cancel)).performClick()
+        waitForIdle()
+        assertTrue(dismissed)
+        assertEquals(listOf("session_101.edf"), names(folder), "nothing is deleted until the person confirms")
+    }
+
+    // @verifies REQ-SW03-37#b
+    @Test
+    fun withNoRecordingsOnThisDeviceItSaysSoAndDeletesNothing() = runComposeUiTest {
+        val folder = folderWith(names = arrayOf("notes.txt"))
+        setContent {
+            strings = used.associateWith { stringResource(it) }
+            EegRecordingsDeleteDialog(folder, onDismiss = {})
+        }
+        waitForIdle()
+        onNodeWithText(text(Res.string.eeg_recordings_none)).assertExists()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_confirm_button)).assertDoesNotExist()
         onNodeWithText(text(Res.string.common_close)).assertExists()
+        assertEquals(listOf("notes.txt"), names(folder))
     }
 
     // @verifies REQ-SW03-37#b
@@ -123,12 +165,23 @@ class EegRevokedDialogTest {
         val folder = folderWith(StuckStore(), "session_101.edf")
         setContent {
             strings = used.associateWith { stringResource(it) }
-            EegRevokedDialog(folder, onDismiss = {})
+            EegRecordingsDeleteDialog(folder, onDismiss = {})
         }
         waitForIdle()
-        onNodeWithText(text(Res.string.eeg_revoked_delete_button)).performClick()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_confirm_button)).performClick()
         waitForIdle()
-        onNodeWithText(text(Res.string.eeg_revoked_delete_failed)).assertExists()
-        onNodeWithText(text(Res.string.eeg_revoked_deleted)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.eeg_recordings_delete_failed)).assertExists()
+        onNodeWithText(text(Res.string.eeg_recordings_deleted)).assertDoesNotExist()
+    }
+
+    // @verifies REQ-SW03-37#c
+    @Test
+    fun theReleaseSaysWithdrawingDoesNotDeleteRecordingsAlreadyMade() = runComposeUiTest {
+        setContent {
+            strings = used.associateWith { stringResource(it) }
+            BipaConsentScreen(onAccepted = {}, onDeclined = {})
+        }
+        waitForIdle()
+        onNodeWithText(text(Res.string.age_withdrawing_this_release_stops_new_recordings).trim(), substring = true).assertExists()
     }
 }
