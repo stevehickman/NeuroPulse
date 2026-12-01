@@ -250,6 +250,12 @@ export const GattIds = {
   // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in seconds,
   // before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
   PAUSE_LIMIT_ID: 0x001B,
+  // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97, OI-PRIV-31).
+  // Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier one; the app reads it on
+  // the link right before it compiles and signs each upload, and the signed descriptor header carries it. Taking
+  // any blob from the upload mailbox uses it up, and a disconnect or a reboot discards it. A hub whose TRNG fails
+  // answers NP_ATT_APP_UNAVAILABLE and holds no challenge.
+  UPLOAD_CHALLENGE_ID: 0x0024,
   // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on: the temple
   // indicators are dark, except that a fault always shows. Any other bit set is refused. Held in hub RAM only;
   // every boot starts with it off (OI-PRIV-37).
@@ -284,6 +290,14 @@ export const GattIds = {
   // uses it to say what the helmet can run and decides nothing: the hub and the safety MCU gate a T2 protocol
   // whatever the app believes.
   DEVICE_TIER_ID: 0x001D,
+  // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended (NP-FW-EMMC-002 section
+  // H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A little-endian uint16 programme id (the hub's
+  // current programme), then CHAR_WINDOW_NOT_ENDED or CHAR_WINDOW_ENDED. Ended only for a helmet whose intact
+  // enrolment record was granted in that programme and whose record budget is spent or whose programme is built
+  // out; never enrolled, open, withdrawn, unreadable and every other case read as not ended. It says nothing of a
+  // user. The app ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+  // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+  CHAR_WINDOW_ID: 0x0023,
   // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask (SWR-SS-07).
   SESSION_PROGRESS_ID: 0x0019,
 } as const;
@@ -349,6 +363,13 @@ export const GattUuidStrings = {
   // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in
   // seconds, before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
   PAUSE_LIMIT_ID: "4e455550-001b-1000-8000-00805f9b34fb",
+  // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+  // OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+  // one; the app reads it on the link right before it compiles and signs each upload, and the signed
+  // descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+  // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+  // challenge.
+  UPLOAD_CHALLENGE_ID: "4e455550-0024-1000-8000-00805f9b34fb",
   // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
   // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
   // in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -385,6 +406,15 @@ export const GattUuidStrings = {
   // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
   // safety MCU gate a T2 protocol whatever the app believes.
   DEVICE_TIER_ID: "4e455550-001d-1000-8000-00805f9b34fb",
+  // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+  // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+  // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+  // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+  // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+  // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+  // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+  // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+  CHAR_WINDOW_ID: "4e455550-0023-1000-8000-00805f9b34fb",
   // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
   // (SWR-SS-07).
   SESSION_PROGRESS_ID: "4e455550-0019-1000-8000-00805f9b34fb",
@@ -395,6 +425,11 @@ export const GattSizes = {
   // The hub's replay-guard serial (DEVICE_SERIAL characteristic, NP-FW-HUB-001 §4.2): exactly this many bytes,
   // never padded or truncated.
   DEVICE_SERIAL_LEN: 32,
+  // The one-time upload challenge (UPLOAD_CHALLENGE characteristic, and the descriptor header field that carries
+  // it, NP-FW-HUB-001 §4.2): exactly this many bytes. 128 bits: an uploader that has not read the challenge must
+  // guess it, at 2^-128 per upload, the strength NIST SP 800-57 Part 1 assigns to AES-128 (NP-FW-HUB-001 §4.7.1;
+  // the check of that citation is OI-EMMC2-02).
+  UPLOAD_CHALLENGE_LEN: 16,
   // UPLOAD_CHECK: 1 B status, 1 B reason, 32 B SHA-256 of the received bytes.
   UPLOAD_CHECK_LEN: 34,
   // PAUSE_LIMIT: a little-endian uint32 count of seconds; 0 is no limit.
@@ -425,6 +460,14 @@ export const GattSizes = {
   DEVICE_TIER_T1: 1,
   // DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
   DEVICE_TIER_T2: 2,
+  // CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or CHAR_WINDOW_ENDED.
+  CHAR_WINDOW_LEN: 3,
+  // CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The app
+  // changes nothing.
+  CHAR_WINDOW_NOT_ENDED: 0,
+  // CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the programme is
+  // built out).
+  CHAR_WINDOW_ENDED: 1,
   // SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B remaining ms, 4 B
   // total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1 B ramp percent, 4 B ramp
   // remaining ms (0xFFFFFFFF unknown) (all little-endian).

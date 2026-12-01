@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), who starts a factory reset, and how
 
-**Status:** ANSWERED by the principal: Q2 and the reset flow on 2026-11-23 (§8); the §8 consequences, Q1, Q3, Q4, Q5 and Q6 on 2026-11-24 (§11). The wire format is specified, not built (2026-11-25, `NP-FW-HUB-001` §4.7, §13 below); Q9 and Q10 answered 2026-11-26 (§14); the design points Q7 and Q8 (§12) answered 2026-11-26 (§15). Nothing is left for the principal in this brief. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED by the principal: Q2 and the reset flow on 2026-11-23 (§8); the §8 consequences, Q1, Q3, Q4, Q5 and Q6 on 2026-11-24 (§11). The wire format is specified (2026-11-25, `NP-FW-HUB-001` §4.7, §13 below) and the hub's verifier and the shared core's builder are built (2026-11-29, §16; no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry); Q9 and Q10 answered 2026-11-26 (§14); the design points Q7 and Q8 (§12) answered 2026-11-26 (§15). Nothing is left for the principal in this brief. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 **From:** NeurOne Firmware Engineering (`OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding H7)
 **To:** the principal (a wire and design change); Firmware and Software to implement
@@ -220,3 +220,15 @@ The principal was asked Q7 and Q8 of §12 in plain words, with the options, the 
 | Q8 | **The warranty owner's app records the label when the profile is created. The helmet never stores a name.** | At profile creation, with the person and the owner present, the owner's app records its own label against the new opaque profile identifier (for a clinic, its patient name or number). A profile created without the owner present, or imported (`NP-FW-EMMC-002` §C.8.4), is listed in the reset list as an unlabelled profile, with its identifier and its export size bucket, until the owner labels it. Nothing new is stored on the helmet, and `NP-FW-EMMC-002` §C.8.2's "never a name" stands. The labels are the warranty owner's own data. They are kept with the owner's other data and never with any user's (`CLAUDE.md` §6.0, `REQ-SHDR-10`). |
 
 **What this leaves.** Nothing for the principal in this brief. The reset command, the list and the export screen are built with per-person profiles (§C.8) or after them (Q6), with their requirement rows and tests (`CLAUDE.md` §21). They also wait on the `OI-SIMFW-71` secure channel and the `OI-PRIV-31` challenge (§14), and on the regulatory and legal review of the BIPA rewording (§11, Q3). These answers change no code.
+
+## 16. Built (2026-11-29)
+
+The hub side of §13 is built: `NP-FW-HUB-001` §4.7, `REQ-FWHUB-102` and `REQ-FWHUB-101`. The control task routes a blob with the reset magic to its own
+verifier, which runs the ten checks of §4.7.4 in order and, on acceptance, reports it and calls `np_factory_reset_execute()`. The four new refusals are
+reasons 46 (not over encrypted BLE), 47 (not the owner's key), 48 (the profile list is not the helmet's) and 49 (an export not confirmed on this link),
+each with its message in all eleven locales. The export receipts end with the link. The blob is built and signed once in the shared Rust core, and the
+hub's tests read the same vectors.
+
+**What still stops every reset.** The admin pairing entry is filled only by the `OI-SIMFW-71` secure channel, which is not built, so the hub refuses
+every reset at the signer check. The export's wire command and the owner's list, select, confirm and export screens are not built (§4.7.5 stages 1 to
+4). The BIPA rewording of Q3 still waits on its review. Nothing in this build needed a new ruling.

@@ -44,7 +44,7 @@ const val CLOUD_UNAVAILABLE_TAG = "cloud_accounts_unavailable_unprotected"
 // Screen skeletons — structure and privacy wiring in place; visual completion
 // tracked as follow-up work in app/android/ISA.md (Out of Scope note).
 // Every stimulation-adjacent screen carries the regulatory footer (parity
-// with iOS App Store constraint).
+// with an App Store constraint the retired SwiftUI app followed).
 
 // SessionScreen lives in SessionScreen.kt (full renderer of connection + live session
 // state). ProtocolMenuScreen lives in ProtocolMenuScreen.kt.
@@ -150,7 +150,7 @@ fun SettingsScreen(
             onBack = { showOta = false },
             modifier = modifier,
         )
-        // Re-present the biometric written release (parity with iOS "Manage EEG data consent").
+        // Re-present the biometric written release (parity with "Manage EEG data consent" in the retired SwiftUI app).
         showBipa -> BipaConsentScreen(
             onAccepted = {
                 app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)

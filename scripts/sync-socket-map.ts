@@ -602,7 +602,7 @@ const NUMBERING_BASE = 1;
  * Refuse to emit anything that would put a 0-based socket id into an artefact.
  *
  * This generator is upstream of every app-side socket map, so a base changed
- * here would propagate silently into the web app, the iOS app and
+ * here would propagate silently into the web app, the Compose app and
  * np_socket_map_v1.json at once — and a 0 reaching a `sockets:` list would be
  * indistinguishable from an authored id until something aimed light at the wrong
  * tile. Cheaper to refuse than to detect downstream.

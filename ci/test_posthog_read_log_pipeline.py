@@ -5,18 +5,20 @@
 Nothing here touches AWS, ClickHouse or oauth2-proxy: each is a fake, and the AWS configuration is checked by reading its text.
 The cases that matter are the failures. A read is never let through without its entry on disk. An upload that fails advances
 nothing and loses nothing. No entry or alert carries a raw path, query text or address. A changed retention mode, a missing
-second factor or a forwarder that can delete is caught in the Terraform.
+second factor or a forwarder that can delete is caught in the Terraform. The wiring into the stack is read from
+docker-compose.neurone.yml and the Caddyfile: every PostHog page passes the recorder first, and oauth2-proxy keeps no request or
+auth log (ci/test_posthog_infra.py renders the stack and checks the rest).
 
 `--self-test` proves the suite goes red on each broken copy: a recorder that allows a read it could not record, a forwarder that
 advances before the upload, no heartbeat, no CEO copy, a relay that does not mark restarts, a drift runner that reports a crash
-as success, and Terraform in governance mode.
+as success, Terraform in governance mode, and oauth2-proxy with its auth log on.
 
 Run: python3 ci/test_posthog_read_log_pipeline.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_read_log_pipeline.py --self-test
-CI-Scans: the page recorder, the read-log forwarder, the drift-check runner and the erasure relay's counters against fakes, and the read log's Terraform by its text
-CI-Scan-Paths: infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/pending/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf
+CI-Scans: the page recorder, the read-log forwarder, the drift-check runner and the erasure relay's counters against fakes, and the read log's Terraform and its wiring into the compose file and Caddyfile by their text
+CI-Scan-Paths: infra/posthog/docker-compose.neurone.yml infra/posthog/caddy/Caddyfile infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf
 CI-Self-Test-Reads-Tree: the mutants patch the real modules the suite imports from infra/posthog, and copy the real main.tf text broken in one way
 """
 import http.client
@@ -177,6 +179,27 @@ class Recorder(Tmp):
         blocked = rec.Spool(os.path.join(self.dir.name, "file-not-dir", "proxy.jsonl"))
         open(os.path.join(self.dir.name, "file-not-dir"), "w").close()
         self.assertEqual(rec.decide("/project/2", "c", "http://o/auth", blocked, now=NOW, opener=oauth())[0], 503)
+
+    # @verifies REQ-SW03-42#a
+    def test_a_signed_out_browser_is_sent_to_sign_in_and_a_script_gets_401(self):
+        spool = rec.Spool(self.spool)
+        status, headers = rec.decide(f"/project/2/person/{AN_ID}", None, "http://o/auth", spool, opener=oauth(False),
+                                     method="GET", accept="text/html,application/xhtml+xml")
+        self.assertEqual(status, 302)
+        self.assertTrue(headers["Location"].startswith("/oauth2/start?rd=%2Fproject%2F2%2Fperson%2F"))
+        self.assertEqual(rec.decide("/api/projects/2/", None, "http://o/auth", spool, opener=oauth(False),
+                                    method="GET", accept="application/json")[0], 401)
+        self.assertEqual(rec.decide("/x", None, "http://o/auth", spool, opener=oauth(False), method="POST",
+                                    accept="text/html")[0], 401)
+        self.assertEqual(self.spooled(), [])
+
+    # @verifies REQ-SW03-42#a
+    def test_only_the_immutable_username_names_the_reader(self):
+        def preferred_only(request, timeout=None):
+            return AuthResponse(202, {"X-Auth-Request-Preferred-Username": "someone.else",
+                                      "X-Auth-Request-Email": "x@example.org"})
+        self.assertEqual(rec.decide("/project/2", "c", "http://o/auth", rec.Spool(self.spool), opener=preferred_only)[0], 503)
+        self.assertEqual(self.spooled(), [])
 
     # @verifies REQ-SW03-42#a
     def test_static_assets_are_allowed_unrecorded(self):
@@ -359,7 +382,7 @@ class Drift(Tmp):
         self.assertEqual(fwd.drift_check_alerts(state, bad, late + timedelta(hours=1)), [], "once per interval")
 
 
-# ── (g) The AWS configuration and the pending ClickHouse user ────────────────────────────────────────────────────────────────
+# ── (g) The AWS configuration and the forwarder's ClickHouse user ────────────────────────────────────────────────────────────────
 
 def tf_problems(text):
     out = []
@@ -412,7 +435,7 @@ class AwsConfig(unittest.TestCase):
 
     # @verifies REQ-SW03-42#b
     def test_the_forwarders_clickhouse_user_reads_only_the_query_log(self):
-        user = ET.parse(INFRA / "clickhouse" / "pending" / "np-readlog-user.xml").getroot().find("users/np_readlog")
+        user = ET.parse(INFRA / "clickhouse" / "np-readlog-user.xml").getroot().find("users/np_readlog")
         grants = [q.text.strip() for q in user.findall("grants/query")]
         self.assertEqual(len(grants), 1)
         self.assertRegex(grants[0], r"^GRANT SELECT\([a-z_, ]+\) ON system\.query_log$")
@@ -424,7 +447,78 @@ class AwsConfig(unittest.TestCase):
         self.assertEqual(used - columns, set(), "the forwarder reads a column its user may not")
 
 
-SUITES = (Recorder, Forwarder, RelayCounters, Drift, AwsConfig)
+# ── (h) The wiring into the stack ────────────────────────────────────────────────────────────────────────────────────────────
+
+COMPOSE = INFRA / "docker-compose.neurone.yml"
+CADDYFILE = INFRA / "caddy" / "Caddyfile"
+_spec = importlib.util.spec_from_file_location("test_posthog_infra", ROOT / "ci" / "test_posthog_infra.py")
+infra_gate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(infra_gate)
+
+
+def service_block(compose: str, name: str) -> str:
+    found = re.search(rf"^( +){re.escape(name)}:\n(.*?)(?=^\1\S|^\S|\Z)", compose, re.M | re.S)
+    return found.group(2) if found else ""
+
+
+def wiring_problems(compose: str) -> list:
+    """(h) on docker-compose.neurone.yml's text: the four services run what they must, with the logs that would keep raw paths or
+    addresses turned off, and the forwarder sees the files A10 and A11 are read from."""
+    out = []
+    want = {"page-recorder": "/app/page_recorder.py", "read-log-forwarder": "/app/read_log_forwarder.py",
+            "drift-check": "/app/drift_check.py"}
+    for name, script in want.items():
+        if script not in service_block(compose, name):
+            out.append(f"{name} does not run {script}")
+    o2p = service_block(compose, "oauth2-proxy")
+    for flag in ("--request-logging=false", "--auth-logging=false", "--set-xauthrequest=true", "--cookie-secure=true"):
+        if not re.search(rf"^\s*- {re.escape(flag)}\s*$", o2p, re.M):
+            out.append(f"oauth2-proxy does not run with {flag}")
+    fwd_block = service_block(compose, "read-log-forwarder")
+    if "--require-hashes" not in fwd_block:
+        out.append("the forwarder installs its dependency without checking hashes")
+    for var in ("ERASE_METRICS_PATH", "DRIFT_RESULTS_PATH", "APPROVED_PATH", "POSTHOG_APP_HOSTS", "POSTHOG_CLICKHOUSE_USERS"):
+        if not re.search(rf"^\s+{var}:\s*\S", fwd_block, re.M):
+            out.append(f"the forwarder is not given {var}")
+    metrics = re.search(r"^\s+ERASE_METRICS_PATH:\s*(\S+)", service_block(compose, "erase-relay"), re.M)
+    if not metrics or metrics.group(1) not in fwd_block:
+        out.append("the erasure relay does not write its counters where the forwarder reads them (A11)")
+    if "READLOG_CLICKHOUSE_PASSWORD:" not in service_block(compose, "clickhouse"):
+        out.append("ClickHouse is not given np_readlog's password")
+    return out
+
+
+class Wiring(unittest.TestCase):
+    # @verifies REQ-SW03-42#h
+    def test_every_posthog_page_passes_the_recorder_first(self):
+        caddy = CADDYFILE.read_text()
+        self.assertEqual(infra_gate.caddy_route_problems(caddy), [])
+        self.assertEqual(infra_gate.caddy_problems(caddy), [])
+        unrecorded = re.sub(r"    forward_auth page-recorder:4190 \{.*?\n    \}\n", "", caddy, count=1, flags=re.S)
+        self.assertTrue(any("page recorder" in p for p in infra_gate.caddy_route_problems(unrecorded)))
+
+    # @verifies REQ-SW03-42#h
+    def test_the_stack_runs_the_read_log_services(self):
+        compose = COMPOSE.read_text()
+        self.assertEqual(wiring_problems(compose), [])
+        for broken in (compose.replace("- --request-logging=false", "- --request-logging=true"),
+                       compose.replace("--require-hashes ", ""),
+                       compose.replace("ERASE_METRICS_PATH: /var/lib/np-erase-metrics/counters.json", "ERASE_METRICS_PATH: /tmp/x", 1)):
+            self.assertTrue(wiring_problems(broken))
+
+    # @verifies REQ-SW03-42#h
+    def test_only_the_sign_in_and_the_forwarder_of_the_read_log_reach_outside(self):
+        plan = infra_gate.NETWORK_PLAN
+        out = {name for name, nets in plan.items() if infra_gate.EXTERNAL in nets}
+        self.assertEqual(out, {infra_gate.PROXY, "oauth2-proxy", "read-log-forwarder"})
+        # Neither service that reaches outside is where PostHog's passwordless `default` user is admitted.
+        for name in ("oauth2-proxy", "read-log-forwarder"):
+            self.assertNotIn(infra_gate.INTERNAL, plan[name], name)
+        self.assertNotIn("page-recorder", out)
+        self.assertNotIn("drift-check", plan)  # so analytics-internal only
+
+
+SUITES = (Recorder, Forwarder, RelayCounters, Drift, AwsConfig, Wiring)
 
 
 def run_suite() -> int:
@@ -474,6 +568,8 @@ def self_test() -> int:
     TF_broken = TF.read_text().replace('mode  = "COMPLIANCE"', 'mode  = "GOVERNANCE"')
     if not tf_problems(TF_broken):
         problems.append("Terraform in governance mode was not caught")
+    if not wiring_problems(COMPOSE.read_text().replace("- --auth-logging=false", "")):
+        problems.append("oauth2-proxy with its auth log on was not caught")
     for p in problems:
         print("FAIL self-test: " + p, file=sys.stderr)
     print("SELF-TEST " + ("FAIL" if problems else "PASS — the suite goes red on each broken copy"))

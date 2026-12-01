@@ -23,7 +23,7 @@ import life.neurone.core.npps.toNppsCoreItem
 // Pure-JVM: bundled + user protocol store, device-tier/EEG-consent availability, and
 // validation integration. On iOS this is an @MainActor ObservableObject; on Android the
 // UI layer observes it (a ViewModel wraps it). Persistence is via KeyValueStore using the
-// NPPS text format (round-tripped through the existing serializer/parser) instead of iOS's
+// NPPS text format (round-tripped through the existing serializer/parser) instead of the format of the retired SwiftUI app
 // JSON file — the on-device format is an implementation detail, behavior is identical.
 
 // MARK: - Modality tier helpers (port of NPModalityType.tier / t1Set / t2Set) -----------
@@ -114,7 +114,7 @@ fun deviceTierFor(connected: Boolean, hub: life.neurone.core.ble.HubTier?): Devi
     else -> DeviceTier.T1
 }
 
-/** Port of iOS ProtocolAvailability, incl. the ISC-90 `.eegConsentRequired` case. */
+/** Port of ProtocolAvailability from the retired SwiftUI app, incl. the ISC-90 `.eegConsentRequired` case. */
 sealed class ProtocolAvailability {
     object Available : ProtocolAvailability()
     data class Unavailable(val missingModalities: List<NPModalityType>) : ProtocolAvailability()
@@ -257,7 +257,7 @@ class NPProtocolLibrary(
     // MARK: Availability
 
     fun availability(entry: NPProtocolEntry): ProtocolAvailability {
-        // BIPA gate (ISC-90) runs before hardware/tier — parity with iOS.
+        // BIPA gate (ISC-90) runs before hardware/tier — as in the retired SwiftUI app.
         if (!eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)) {
             return ProtocolAvailability.EegConsentRequired
         }
@@ -311,7 +311,7 @@ class NPProtocolLibrary(
         }
     }
 
-    /** Push the BIPA consent state from onboarding (ISC-90), parity with iOS updateEEGConsent. */
+    /** Push the BIPA consent state from onboarding (ISC-90), parity with updateEEGConsent of the retired SwiftUI app. */
     fun updateEEGConsent(granted: Boolean) {
         eegConsentGranted = granted
     }

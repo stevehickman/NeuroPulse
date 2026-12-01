@@ -2,7 +2,7 @@
 name = "neurone-npps-ffi"
 version = "0.1.0"
 edition = "2021"
-description = "C ABI of neurone-npps-core for Swift (iOS) and C# (Windows). Marshalling only: the contract is neurone_npps_core::api. OI-NPPS-CORE-01."
+description = "C ABI of neurone-npps-core, reached through Kotlin/Native cinterop on iOS. Marshalling only: the contract is neurone_npps_core::api. OI-NPPS-CORE-01."
 publish = false
 
 [lib]

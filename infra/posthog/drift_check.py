@@ -6,8 +6,8 @@ It runs `apply_project_settings.py --check` and `apply_event_retention.py --chec
 {"at": <UTC time>, "results": {<script>: <exit code>}} to DRIFT_RESULTS_PATH (temporary file, then rename). The forwarder raises
 A10 for any code that is not 0 (2, unreadable, counts as drift), and when no new results have arrived for 7 days.
 
-Run it once a day (read_log.A10_CHECK_INTERVAL_SECONDS; the daily figure is UC-222), for example from the host's cron or a
-systemd timer. It needs what the two scripts need, from the environment: POSTHOG_URL and POSTHOG_PROJECT_ID with
+It runs once a day (read_log.A10_CHECK_INTERVAL_SECONDS; the daily figure is UC-222): docker-compose.neurone.yml's drift-check
+service runs it, then sleeps a day. It needs what the two scripts need, from the environment: POSTHOG_URL and POSTHOG_PROJECT_ID with
 POSTHOG_PERSONAL_API_KEY for the first; CLICKHOUSE_URL with RETENTION_CLICKHOUSE_PASSWORD (the np_retention user) and
 EVENT_RETENTION_DAYS for the second. A script that cannot be started, or that runs past its time limit, is recorded as exit 2.
 The scripts' own output is not copied anywhere: only the codes leave this process.

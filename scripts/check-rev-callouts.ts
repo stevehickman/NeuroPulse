@@ -1,29 +1,44 @@
 #!/usr/bin/env bun
 /**
- * Verify that no two revision callouts in one document claim the same revision number for different revisions.
+ * Verify that a document's revision callouts name revisions it has, and name each one once.
  *
  * Why this exists. A controlled document marks what a revision changed with a callout at the place it changed:
- * `> **Rev 22 (2026-11-26): ...**`. The number is how a reader goes from the note to the history row. NP-NPPS-REF-001
- * carried two callouts numbered Rev 38, dated 2026-11-13 and 2026-11-20, while its Rev 38 history row recorded a
- * third change. Two branches had each numbered themselves 38 by hand before revisions were assigned at merge
- * (docs/revisions/README.md); the history was renumbered and the callouts were not. Nothing reported it: no gate
- * reads callouts. Found by hand on 2026-11-29 and repaired in PR #1109 (the callouts are Rev 42 and Rev 39).
+ * `> **Rev 22 (2026-11-26): ...**`. The number is how a reader goes from the note to the history row. No gate read
+ * callouts, and two kinds of wrong number got through:
  *
- * The rule: within one document, two callouts with the same revision number must carry the same date. One revision
- * has one date, so a number with two dates names two revisions.
+ *   A. One number, two revisions. NP-NPPS-REF-001 carried two callouts numbered Rev 38, dated 2026-11-13 and
+ *      2026-11-20, while its Rev 38 history row recorded a third change. Both callouts were written correctly, as
+ *      `{NP-NPPS-REF-001 to}`, by two pull requests (dd639516, 33ca029b). The assign-revisions workflow then resolved
+ *      every such token in the document while assigning a third pull request's fragment (#861, aca664ff, 2026-11-21,
+ *      with some 50 fragments queued), so both became 38 and the later assignments found no token left. The assigner
+ *      resolving tokens it does not own is fixed in scripts/assign-revisions.ts; this rule catches the result whatever
+ *      produced it. Found by hand on 2026-11-29 and repaired in PR #1109 (the callouts are Rev 42 and Rev 39).
+ *   B. A number the document has not reached. Under assign-at-merge a branch writes a callout as `{SERIAL to}` and the
+ *      number is set when the change merges (docs/revisions/README.md). A callout written by hand as the next number
+ *      (`Rev 23` on a document at Rev 22) guesses what the merge will assign. If another change merges first, the guess
+ *      names someone else's revision and produces case A. check-revision-fragments.ts rule O catches every hand-written
+ *      number a pull request adds; this rule catches one above the revision wherever it came from.
  *
- * What it deliberately allows. The same number with the same date is one revision noted in several sections, and that
- * is common (NP-FW-EMMC-002 Rev 14, NP-THERM-COOL-001 Rev 4, NP-FW-NVRAM-001 Rev 16, and more). A callout with no date
- * in its parentheses (`> **Rev 18 (§4.2)**`) cannot be compared and is not counted against another.
+ * The rules, within one document:
+ *   A. Two callouts with the same revision number must carry the same date. One revision has one date, so a number
+ *      with two dates names two revisions.
+ *   B. No callout's number is above the document's `**Revision:**`. A revision the document has not reached has no
+ *      history row to point at.
  *
- * What it cannot see. Two branches that took the same number on the same day leave two callouts this rule reads as
- * one revision. The revision scheme now prevents that at the source: a callout is written `{SERIAL to}` and the number
- * is assigned when the change merges, so two pull requests never take the same one.
+ * What rule A deliberately allows. The same number with the same date is one revision noted in several sections, and
+ * that is common (NP-FW-EMMC-002 Rev 14, NP-THERM-COOL-001 Rev 4, NP-FW-NVRAM-001 Rev 16, and more). A callout with no
+ * date in its parentheses (`> **Rev 18 (§4.2)**`) cannot be compared and is not counted against another.
+ *
+ * What it cannot see. Two branches that took the same number on the same day leave two callouts rule A reads as one
+ * revision. Rule B catches the hand-written next number on the branch, before that can happen: on a pull request the
+ * document's `**Revision:**` is still the base's, so a guessed number is above it.
  *
  * Scope:
  *   - Every Markdown file under docs/ that has a `**Revision:**` line. A callout's number is a revision of the document
- *     that holds it, so a file with no revision has none to collide. This keeps out the briefs and notes that quote
+ *     that holds it, so a file with no revision has none to check. This keeps out the briefs and notes that quote
  *     callouts from several other documents (docs/human-input/, docs/revisions/README.md).
+ *   - Rule B needs a numeric revision: the leading integer of the `**Revision:**` value (`2 (Rev 1 was written as Rev A)`
+ *     reads as 2). A document revised by letter (`A`, `E`, in docs/superseded/) or a template placeholder is skipped.
  *   - A callout is a line that starts `**Rev N (`, with or without a leading `> `. Its date is the first YYYY-MM-DD
  *     inside the parentheses. A `{SERIAL to}` token is not a number yet and is skipped. Fenced code blocks are skipped.
  *
@@ -39,6 +54,7 @@ import { tmpdir } from "os";
 const CALLOUT = /^(?:>\s*)?\*\*Rev\s+(\d+)\s*\(([^)]*)\)/;
 const DATE = /\d{4}-\d{2}-\d{2}/;
 const HAS_REVISION = /^\*\*Revision:\*\*/m;
+const REVISION = /^\*\*Revision:\*\*\s*(\d+)(?![\d.])/m;
 
 type Callout = { rev: number; date: string | null; line: number };
 
@@ -54,7 +70,13 @@ export function callouts(text: string): Callout[] {
   return out;
 }
 
-/** One message per revision number that carries more than one date. */
+/** The document's numeric revision, or null when it is revised by letter or is a template. */
+export function revisionOf(text: string): number | null {
+  const m = REVISION.exec(text);
+  return m ? Number(m[1]) : null;
+}
+
+/** Rule A: one message per revision number that carries more than one date. */
 export function collisions(text: string): string[] {
   const byRev = new Map<number, Callout[]>();
   for (const c of callouts(text)) byRev.set(c.rev, [...(byRev.get(c.rev) ?? []), c]);
@@ -66,6 +88,15 @@ export function collisions(text: string): string[] {
     }
   }
   return out;
+}
+
+/** Rule B: one message per callout whose number is above the document's revision. */
+export function aboveRevision(text: string): string[] {
+  const rev = revisionOf(text);
+  if (rev === null) return [];
+  return callouts(text)
+    .filter((c) => c.rev > rev)
+    .map((c) => `line ${c.line}: Rev ${c.rev} is above the document's revision, ${rev}`);
 }
 
 function walk(dir: string, acc: string[] = []): string[] {
@@ -98,26 +129,41 @@ if (process.argv.includes("--self-test")) {
     if (code !== want) failures.push(`${label} — expected exit ${want}, got ${code}\n${out}`);
     else if (needle && !out.includes(needle)) failures.push(`${label} — output lacked ${JSON.stringify(needle)}\n${out}`);
   };
-  const H = "# T\n\n**Document:** NP-A-001\n**Revision:** 42\n\n";
+  const head = (rev: string) => `# T\n\n**Document:** NP-A-001\n**Revision:** ${rev}\n\n`;
+  const H = head("42");
 
+  // Rule A.
   expect("distinct numbers accepted", 0,
     { "a.md": H + "> **Rev 42 (2026-11-20) — one.**\n\n> **Rev 39 (2026-11-13) — two.**\n" }, "PASS");
   // The NP-NPPS-REF-001 defect: two revisions both numbered 38.
-  expect("one number with two dates rejected (the NP-NPPS-REF-001 pair)", 1,
+  expect("A: one number with two dates rejected (the NP-NPPS-REF-001 pair)", 1,
     { "a.md": H + "> **Rev 38 (2026-11-20) — one.**\n\n> **Rev 38 (2026-11-13) — two.**\n" },
     "docs/a.md: Rev 38 has callouts with different dates: line 6 (2026-11-20), line 8 (2026-11-13)");
-  expect("one revision noted in two sections accepted", 0,
+  expect("A: one revision noted in two sections accepted", 0,
     { "a.md": H + "> **Rev 14 (2026-11-23).** here.\n\n> **Rev 14 (2026-11-23).** and here.\n" });
-  expect("a callout with no date is not counted against a dated one", 0,
+  expect("A: a callout with no date is not counted against a dated one", 0,
     { "a.md": H + "> **Rev 18 (2026-11-25) — x.**\n\n> **Rev 18 (§4.2) — y.**\n" });
-  expect("a callout without the blockquote is read", 1,
+  expect("A: a callout without the blockquote is read", 1,
     { "a.md": H + "**Rev 5 (2026-08-18):** x\n\n> **Rev 5 (2026-08-19) — y.**\n" }, "Rev 5 has callouts");
-  expect("the date is found later in the parentheses", 1,
+  expect("A: the date is found later in the parentheses", 1,
     { "a.md": H + "> **Rev 7 (the principal, 2026-11-20, `OI-X-01`)** x\n\n> **Rev 7 (2026-11-21) — y.**\n" }, "Rev 7 has callouts");
-  expect("an unassigned token is skipped", 0,
-    { "a.md": H + "> **Rev {NP-A-001 to} (2026-11-26) — x.**\n\n> **Rev {NP-A-001 to} (2026-11-27) — y.**\n" });
+  // Rule B.
+  expect("B: a callout above the document's revision rejected (a guessed next number)", 1,
+    { "a.md": head("22") + "> **Rev 22 (2026-11-25) — x.**\n\n> **Rev 23 (2026-11-26) — y.**\n" },
+    "docs/a.md: line 8: Rev 23 is above the document's revision, 22");
+  expect("B: a callout at the document's revision accepted", 0,
+    { "a.md": head("22") + "> **Rev 22 (2026-11-26) — x.**\n" });
+  expect("B: an undated callout above the revision rejected too", 1,
+    { "a.md": head("3") + "> **Rev 4 (§4.2) — x.**\n" }, "Rev 4 is above the document's revision, 3");
+  expect("B: a revision with a note after it reads as its number", 1,
+    { "a.md": head("2 (Rev 1 was written as Rev A)") + "> **Rev 3 (2026-01-01)**\n" }, "Rev 3 is above the document's revision, 2");
+  expect("B: a document revised by letter is skipped", 0,
+    { "a.md": head("E") + "> **Rev 7 (2026-01-01)**\n" });
+  // Both rules.
+  expect("an unassigned token is skipped by both rules", 0,
+    { "a.md": head("1") + "> **Rev {NP-A-001 to} (2026-11-26) — x.**\n\n> **Rev {NP-A-001 to} (2026-11-27) — y.**\n" });
   expect("fenced callouts are not read", 0,
-    { "a.md": H + "```\n> **Rev 3 (2026-01-01)**\n> **Rev 3 (2026-01-02)**\n```\n" });
+    { "a.md": head("1") + "```\n> **Rev 3 (2026-01-01)**\n> **Rev 3 (2026-01-02)**\n```\n" });
   expect("a file with no Revision line is not scanned (a brief quoting other documents)", 0,
     { "brief.md": "# Q\n\n> **Rev 3 (2026-01-01)** from one doc\n\n> **Rev 3 (2026-01-02)** from another\n", "a.md": H });
   expect("nested directories are scanned", 1,
@@ -131,8 +177,9 @@ if (process.argv.includes("--self-test")) {
     for (const f of failures) console.error("  " + f);
     process.exit(1);
   }
-  console.log("  one number with two dates proven to fail; one revision in two places, undated callouts, tokens, fences and");
-  console.log("  files with no revision proven not to");
+  console.log("  A: one number with two dates proven to fail; one revision in two places and undated callouts proven not to");
+  console.log("  B: a number above the revision proven to fail; the revision itself and letter revisions proven not to");
+  console.log("  tokens, fences and files with no revision proven not to be read");
   console.log("SELF-TEST PASS — the checker has teeth.");
   process.exit(0);
 }
@@ -144,19 +191,27 @@ if (revised.length === 0) {
   console.error("no Markdown file under docs/ has a **Revision:** line — refusing to report an empty scan as a pass");
   process.exit(1);
 }
-const viol: string[] = [];
-let count = 0;
+const violA: string[] = [], violB: string[] = [];
+let count = 0, numeric = 0;
 for (const f of revised) {
-  const text = readFileSync(f, "utf8");
+  const text = readFileSync(f, "utf8"), rel = relative(".", f);
   count += callouts(text).length;
-  for (const v of collisions(text)) viol.push(`${relative(".", f)}: ${v}`);
+  if (revisionOf(text) !== null) numeric++;
+  for (const v of collisions(text)) violA.push(`${rel}: ${v}`);
+  for (const v of aboveRevision(text)) violB.push(`${rel}: ${v}`);
 }
-console.log(`scanned: ${revised.length} revised Markdown files under docs/, ${count} revision callouts`);
-console.log(`No revision number is claimed by two callouts with different dates:  ${viol.length ? "FAIL" : "PASS"}`);
-viol.forEach((v) => console.log("   " + v));
-if (viol.length) {
-  console.log("\nOne revision has one date, so a number with two dates names two revisions. Find each callout's change in");
+console.log(`scanned: ${revised.length} revised Markdown files under docs/ (${numeric} numbered), ${count} revision callouts`);
+console.log(`A. No revision number is claimed by two callouts with different dates:  ${violA.length ? "FAIL" : "PASS"}`);
+violA.forEach((v) => console.log("   " + v));
+console.log(`B. No callout names a revision above its document's:                  ${violB.length ? "FAIL" : "PASS"}`);
+violB.forEach((v) => console.log("   " + v));
+if (violA.length) {
+  console.log("\nA: one revision has one date, so a number with two dates names two revisions. Find each callout's change in");
   console.log("the document's history and renumber the callout to that row (PR #1109 is the worked case). If the date is");
   console.log("the error, correct the date.");
 }
-process.exit(viol.length ? 1 : 0);
+if (violB.length) {
+  console.log("\nB: the document has not reached that revision. On a branch, write the callout as `{SERIAL to}` and the number");
+  console.log("is assigned when the change merges (docs/revisions/README.md). Do not guess the next number.");
+}
+process.exit(violA.length || violB.length ? 1 : 0);

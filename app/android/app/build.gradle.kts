@@ -102,7 +102,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Production application ID — not a placeholder (parity with iOS ISC-7).
+        // Production application ID — not a placeholder (parity with ISC-7 of the retired SwiftUI app).
         applicationId = "life.neurone.app"
         minSdk = 29
         targetSdk = 35

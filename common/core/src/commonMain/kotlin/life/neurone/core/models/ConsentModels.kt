@@ -2,7 +2,7 @@ package life.neurone.core.models
 
 import kotlinx.serialization.Serializable
 
-// Clinical consent engine types — CLAUDE.md §6. Port of iOS ConsentModels.swift.
+// Clinical consent engine types — CLAUDE.md §6. Port of ConsentModels.swift from the retired SwiftUI app.
 // Use cases map to minimum necessary UHDR elements; users select use cases,
 // not data elements.
 
