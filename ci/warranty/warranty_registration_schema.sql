@@ -12,15 +12,37 @@
 --     database enforces, and any free-text note is in warranty_claim_notes, under a role
 --     of its own (REQ-WARR-02);
 --   * no column holds a time finer than a day (REQ-WARR-03);
---   * every table carries retain_until (REQ-WARR-04).
+--   * every table holding personal data carries retain_until, or is deleted with the
+--     row it belongs to (REQ-WARR-04).
 --
--- NOT DECIDED (the principal's; docs/human-input/oi-priv-54-warranty-retention-and-erasure.md):
--- how long a registration, a claim and a note are kept; what an owner's erasure request
--- removes; what happens to a previous owner's registration when the device is transferred.
--- retain_until therefore has no DEFAULT and may be NULL, and nothing here computes it. The
--- foreign keys below keep PostgreSQL's default action (NO ACTION), so deleting a
--- registration that still has claims, or a claim that still has notes, is refused; that is
--- the default left in place, not an erasure rule, and it changes with the answer.
+-- Retention, erasure and transfer (the principal's ruling of 2026-11-30 on OI-PRIV-54,
+-- docs/human-input/oi-priv-54-warranty-retention-and-erasure.md; REQ-WARR-05 to
+-- REQ-WARR-07, tested live by ci/test_warranty_lifecycle.py):
+--   * Q1: a registration is kept until the warranty expires plus its market's period,
+--     and longer while it has an open or held claim (REQ-WARR-05);
+--   * Q2: a note is kept until its claim's resolution plus its market's note period;
+--     a claim lives as long as its registration (REQ-WARR-05);
+--   * Q3: erasure removes the registration, its claims and their notes, except a claim
+--     under legal hold, which keeps itself, its notes and its registration until the
+--     hold ends (REQ-WARR-06);
+--   * Q4: when the device is registered again under a new token, the previous owner's
+--     name, email and address are removed and the rest is kept until its date (REQ-WARR-07);
+--   * Q5: free-text notes are kept, as above.
+-- The periods themselves are counsel's, per market (OI-PRIV-85). warranty_retention_policy
+-- ships with NO row, so until counsel sets a market's periods no registration in that
+-- market is accepted: the registry fails closed rather than keep data with no end.
+--
+-- The functions are what the registry service calls: np_warranty_erase(token) for an
+-- erasure request and np_warranty_expire() once a day for the deletion job. Every date
+-- below is computed by the database; a value written by hand is replaced.
+
+-- The periods, per market (Q1, Q2). Holds no personal data. A market is an ISO 3166-1
+-- alpha-2 country code (UC-243).
+CREATE TABLE warranty_retention_policy (
+    market                            CHAR(2)  PRIMARY KEY CHECK (market ~ '^[A-Z]{2}$'),
+    registration_months_after_expiry  INTEGER  NOT NULL CHECK (registration_months_after_expiry > 0),
+    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0)
+);
 
 CREATE TABLE warranty_registrations (
     id                   BIGSERIAL    PRIMARY KEY,
@@ -31,14 +53,20 @@ CREATE TABLE warranty_registrations (
     -- why SHDR keeps only the month (schema Rev G, OI-PRIV-58, beside OI-EMMC2-08).
     serial_number        VARCHAR(32)  NOT NULL,
     device_model         VARCHAR(32)  NOT NULL,
-    registered_name      VARCHAR(128) NOT NULL,
-    registered_email     VARCHAR(254) NOT NULL,
+    -- Identity. Removed when the device is transferred (REQ-WARR-07); only a
+    -- transferred registration may lack it (identity_until_transfer below).
+    registered_name      VARCHAR(128),
+    registered_email     VARCHAR(254),
     registered_address   TEXT,
+    -- Which period applies (Q1). RESTRICT: removing a market's periods never deletes
+    -- registrations, and is refused while any registration names it.
+    market               CHAR(2)      NOT NULL REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT,
     registration_date    DATE         NOT NULL DEFAULT CURRENT_DATE,
     purchase_date        DATE,
     purchase_retailer    VARCHAR(128),
     warranty_tier        VARCHAR(16)  NOT NULL DEFAULT 'STANDARD' CHECK (warranty_tier IN ('STANDARD', 'PREMIUM', 'PRO_ENTRY', 'PRO_FULL')),
-    warranty_expires     DATE,
+    -- Required: the retention date is computed from it (Q1).
+    warranty_expires     DATE         NOT NULL,
     -- Opt-in (REQ-WARR-01): the owner is contacted for support only after choosing it.
     -- GDPR Art. 25(2) (data protection by default) and Recital 32 (silence or a
     -- pre-ticked box is not consent). Was DEFAULT TRUE (UC-199, now retired).
@@ -46,15 +74,23 @@ CREATE TABLE warranty_registrations (
     -- created_at and updated_at (TIMESTAMPTZ) were removed (REQ-WARR-03):
     -- registration_date already records the day of registration, and no function
     -- needed the time of an edit.
-    retain_until         DATE
+    -- warranty_expires plus the market's period, set by np_warranty_registration_dates().
+    retain_until         DATE         NOT NULL,
+    -- The day the device was registered under another token (REQ-WARR-07).
+    transferred_on       DATE,
+    -- The day an erasure request was deferred by a legal hold (REQ-WARR-06 (b)).
+    erasure_requested_on DATE,
+    CONSTRAINT identity_until_transfer CHECK (transferred_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))
 );
 
 CREATE TABLE warranty_claims (
     id                   BIGSERIAL    PRIMARY KEY,
-    warranty_token       BYTEA        NOT NULL REFERENCES warranty_registrations(warranty_token),
+    -- A claim has no retention of its own: it is deleted with its registration (Q2).
+    warranty_token       BYTEA        NOT NULL REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
     -- What failed, as a fixed set (REQ-WARR-02 (a)). Every value names a part or a
     -- function of the product, never an effect on a body: an injury or a symptom is not
-    -- a warranty category. The list itself is a placeholder (UC-229).
+    -- a warranty category, and needs a route out of the registry (OI-PRIV-86). The list
+    -- itself is a placeholder (UC-229).
     -- claim_description (free text) was removed: it sat beside name, email and address
     -- and would have collected health statements (GDPR Art. 9).
     claim_type           VARCHAR(32)  NOT NULL CHECK (claim_type IN ('HUB_POWER_OR_CHARGING', 'CONNECTIVITY', 'PBM_MODULE', 'INTRANASAL_PROBE', 'EEG_ELECTRODE', 'STIM_ELECTRODE', 'VNS_CLIP', 'AUDIO', 'VISUAL_LENS', 'FIT_SYSTEM', 'FIRMWARE_OR_UPDATE', 'COSMETIC', 'OTHER_FAULT')),
@@ -62,30 +98,219 @@ CREATE TABLE warranty_claims (
     -- Was created_at TIMESTAMPTZ (REQ-WARR-03). A claim needs the day it was opened,
     -- to be tested against warranty_expires; it needs no time of day.
     opened_on            DATE         NOT NULL DEFAULT CURRENT_DATE,
-    retain_until         DATE
+    -- The day the claim reached RESOLVED or DENIED; empty while open. Set by
+    -- np_warranty_claim_resolution(), and the start of its notes' period (Q2).
+    resolved_on          DATE,
+    -- A claim in dispute, or under a duty counsel names (Q3). While set, the claim, its
+    -- notes and its registration survive erasure, transfer and expiry.
+    legal_hold           BOOLEAN      NOT NULL DEFAULT FALSE
 );
 
 -- Free-text notes on a claim, kept apart from identity (REQ-WARR-02 (c), (d)). The
 -- table holds no identity field and no warranty_token: a note reaches a person only
 -- through its claim, and only a holder of warranty_claim_notes_access can read it.
--- Whether notes are kept at all is the principal's (the brief, Q4).
+-- Kept at all by the principal's ruling (Q5).
 CREATE TABLE warranty_claim_notes (
     id                   BIGSERIAL    PRIMARY KEY,
-    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id),
+    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id) ON DELETE CASCADE,
     note                 TEXT         NOT NULL,
     written_on           DATE         NOT NULL DEFAULT CURRENT_DATE,
+    -- The claim's resolution day plus the market's note period; empty while the claim
+    -- is open. Set by np_warranty_note_dates().
     retain_until         DATE
 );
 
 CREATE INDEX idx_warranty_reg_token    ON warranty_registrations(warranty_token);
 CREATE INDEX idx_warranty_reg_email    ON warranty_registrations(registered_email);
+CREATE INDEX idx_warranty_reg_serial   ON warranty_registrations(serial_number);
+CREATE INDEX idx_warranty_reg_market   ON warranty_registrations(market);
 CREATE INDEX idx_warranty_claims_token ON warranty_claims(warranty_token);
 CREATE INDEX idx_warranty_notes_claim  ON warranty_claim_notes(claim_id);
 
+-- ---------------------------------------------------------------------------
+-- Dates (Q1, Q2; REQ-WARR-05)
+-- ---------------------------------------------------------------------------
+
+-- A registration's retain_until: warranty_expires plus its market's period, recomputed
+-- on every write so that no hand-written value survives.
+CREATE FUNCTION np_warranty_registration_dates() RETURNS trigger LANGUAGE plpgsql AS $fn$
+DECLARE months INTEGER;
+BEGIN
+    SELECT p.registration_months_after_expiry INTO months
+      FROM warranty_retention_policy p WHERE p.market = NEW.market;
+    IF months IS NULL THEN
+        RAISE EXCEPTION 'no retention period is set for market %', NEW.market;
+    END IF;
+    NEW.retain_until := (NEW.warranty_expires + make_interval(months => months))::date;
+    RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_registration_dates BEFORE INSERT OR UPDATE ON warranty_registrations
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_registration_dates();
+
+-- A claim's resolved_on: the day it first reached RESOLVED or DENIED, cleared if reopened.
+CREATE FUNCTION np_warranty_claim_resolution() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NEW.claim_status IN ('RESOLVED', 'DENIED') THEN
+        IF TG_OP = 'UPDATE' AND OLD.claim_status IN ('RESOLVED', 'DENIED') THEN
+            NEW.resolved_on := OLD.resolved_on;
+        ELSE
+            NEW.resolved_on := CURRENT_DATE;
+        END IF;
+    ELSE
+        NEW.resolved_on := NULL;
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_claim_resolution BEFORE INSERT OR UPDATE ON warranty_claims
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_claim_resolution();
+
+-- A note's retain_until, from its claim and its registration's market. SECURITY DEFINER:
+-- the notes role writes notes but reads no claim, registration or policy row.
+CREATE FUNCTION np_warranty_note_retain_until(p_claim_id BIGINT) RETURNS DATE
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+    SELECT c.resolved_on + p.note_days_after_resolution
+      FROM warranty_claims c
+      JOIN warranty_registrations r ON r.warranty_token = c.warranty_token
+      JOIN warranty_retention_policy p ON p.market = r.market
+     WHERE c.id = p_claim_id;
+$fn$;
+
+CREATE FUNCTION np_warranty_note_dates() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+BEGIN
+    NEW.retain_until := np_warranty_note_retain_until(NEW.claim_id);
+    RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_note_dates BEFORE INSERT OR UPDATE ON warranty_claim_notes
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_note_dates();
+
+-- When a claim resolves or reopens, its notes' dates follow.
+CREATE FUNCTION np_warranty_claim_notes_follow() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NEW.resolved_on IS DISTINCT FROM OLD.resolved_on THEN
+        UPDATE warranty_claim_notes SET retain_until = NULL WHERE claim_id = NEW.id;
+    END IF;
+    RETURN NULL;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_claim_notes_follow AFTER UPDATE ON warranty_claims
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_claim_notes_follow();
+
+-- When counsel changes a market's periods, every date in that market is recomputed
+-- (the BEFORE triggers above do the arithmetic; these updates only touch the rows).
+CREATE FUNCTION np_warranty_policy_follow() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    UPDATE warranty_registrations SET retain_until = NULL WHERE market = NEW.market;
+    UPDATE warranty_claim_notes n SET retain_until = NULL
+      FROM warranty_claims c JOIN warranty_registrations r ON r.warranty_token = c.warranty_token
+     WHERE n.claim_id = c.id AND r.market = NEW.market;
+    RETURN NULL;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_policy_follow AFTER UPDATE ON warranty_retention_policy
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_policy_follow();
+
+-- ---------------------------------------------------------------------------
+-- Transfer (Q4; REQ-WARR-07)
+-- ---------------------------------------------------------------------------
+
+-- Remove the identity of every transferred registration that has no claim under hold.
+CREATE FUNCTION np_warranty_clear_transferred_identity() RETURNS void LANGUAGE sql AS $fn$
+    UPDATE warranty_registrations r
+       SET registered_name = NULL, registered_email = NULL, registered_address = NULL
+     WHERE r.transferred_on IS NOT NULL
+       AND (r.registered_name IS NOT NULL OR r.registered_email IS NOT NULL OR r.registered_address IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);
+$fn$;
+
+-- A registration for a serial number already registered under another token is a
+-- transfer: the earlier registration is marked, its contact turned off, and its
+-- identity removed unless a claim of it is held.
+CREATE FUNCTION np_warranty_transfer() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    UPDATE warranty_registrations
+       SET transferred_on = CURRENT_DATE, support_contact_ok = FALSE
+     WHERE serial_number = NEW.serial_number
+       AND warranty_token <> NEW.warranty_token
+       AND transferred_on IS NULL;
+    PERFORM np_warranty_clear_transferred_identity();
+    RETURN NULL;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_transfer AFTER INSERT ON warranty_registrations
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_transfer();
+
+-- ---------------------------------------------------------------------------
+-- Erasure (Q3; REQ-WARR-06) and the deletion job (Q1, Q2; REQ-WARR-05)
+-- ---------------------------------------------------------------------------
+
+-- An owner's erasure request. Deletes every claim not under hold (its notes go with
+-- it). With no held claim left, deletes the registration and returns 'erased';
+-- otherwise keeps the registration, turns contact off, records the request and
+-- returns 'held', and np_warranty_expire() finishes the erasure once the hold ends.
+CREATE FUNCTION np_warranty_erase(p_token BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+BEGIN
+    DELETE FROM warranty_claims WHERE warranty_token = p_token AND NOT legal_hold;
+    IF EXISTS (SELECT 1 FROM warranty_claims WHERE warranty_token = p_token AND legal_hold) THEN
+        UPDATE warranty_registrations
+           SET erasure_requested_on = COALESCE(erasure_requested_on, CURRENT_DATE),
+               support_contact_ok = FALSE
+         WHERE warranty_token = p_token;
+        RETURN 'held';
+    END IF;
+    DELETE FROM warranty_registrations WHERE warranty_token = p_token;
+    RETURN 'erased';
+END;
+$fn$;
+
+-- The daily deletion job.
+CREATE FUNCTION np_warranty_expire() RETURNS void LANGUAGE plpgsql AS $fn$
+DECLARE t BYTEA;
+BEGIN
+    -- Deferred erasures whose hold has ended.
+    FOR t IN SELECT warranty_token FROM warranty_registrations WHERE erasure_requested_on IS NOT NULL LOOP
+        PERFORM np_warranty_erase(t);
+    END LOOP;
+    -- Notes past their date, unless their claim is held.
+    DELETE FROM warranty_claim_notes n
+     WHERE n.retain_until < CURRENT_DATE
+       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.id = n.claim_id AND c.legal_hold);
+    -- Registrations past their date with no open and no held claim; claims and notes cascade.
+    DELETE FROM warranty_registrations r
+     WHERE r.retain_until < CURRENT_DATE
+       AND NOT EXISTS (SELECT 1 FROM warranty_claims c
+                        WHERE c.warranty_token = r.warranty_token
+                          AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));
+    -- Transferred registrations whose hold has ended.
+    PERFORM np_warranty_clear_transferred_identity();
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION np_warranty_erase(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_expire() FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_note_retain_until(BIGINT) FROM PUBLIC;
+
 -- The notes table's own access role (REQ-WARR-02 (d)). No other role is granted on the
 -- notes table, and this role is granted on nothing but the notes table and its sequence,
--- so a support role that reads registrations and claims does not read notes.
-CREATE ROLE warranty_claim_notes_access NOLOGIN;
+-- so a support role that reads registrations and claims does not read notes. Created
+-- only if absent: a role is cluster-wide, and the live tests load the schema more than
+-- once in one cluster.
+DO $role$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'warranty_claim_notes_access') THEN
+        CREATE ROLE warranty_claim_notes_access NOLOGIN;
+    END IF;
+END
+$role$;
 REVOKE ALL ON warranty_claim_notes FROM PUBLIC;
 GRANT SELECT, INSERT ON warranty_claim_notes TO warranty_claim_notes_access;
 GRANT USAGE ON SEQUENCE warranty_claim_notes_id_seq TO warranty_claim_notes_access;
