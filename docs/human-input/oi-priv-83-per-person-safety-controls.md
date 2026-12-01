@@ -52,9 +52,14 @@ from live EEG within the session (`eeg_adaptive`, `closed_loop_enabled`), and no
 
 ### 2.3 What the device can and cannot tell
 
+**What a guest runs.** A run control on the helmet starts the last loaded protocol, with no device involved (the
+principal, 2026-11-23, `OI-PRIV-31` §1a; `CLAUDE.md` §4.6, Autonomous). It is **not built** (`OI-FWHUB-42`): there is no run
+control, and no protocol is kept after a session. So an app-less session cannot
+start on today's helmet, and guest logging is not built either (`OI-PRIV-83`); the questions below arrive with them.
+
 The helmet has no data entry and cannot identify a wearer. It can tell whether an app is connected and named someone
 before a session starts. It cannot tell a guest from the owner in an app-less session. **So "guest" and "app-less" are
-the same case to the helmet.** Any rule for guests that the helmet enforces also applies to the owner's own Mode 3
+the same case to the helmet.** Any rule for guests that the helmet enforces also applies to the owner's own Autonomous
 sessions.
 
 ## 3. Options
@@ -75,23 +80,23 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
 | | Option | Effect | Cost |
 |---|---|---|---|
 | **A** | **Yes (today)** | Unchanged | An unscreened second wearer can repeat a cervical protocol, and a TMS dose meant for someone else |
-| **B** | **Not in a session an app starts as guest; app-less sessions keep cervical VNS under Q1 A; TMS never app-less** | The cheap case, a guest chosen in the app, is closed. Mode 3 cervical VNS, which is designed and whose fault path is built (`np_cvns_fault_summary.h`), keeps working for the patient | **The helmet cannot tell a second wearer from the patient in an app-less session (§2.3).** The residual risk, an unscreened person attaching the cervical accessory and running the stored protocol with no app, is left to the IFU (only the prescribed patient wears the accessory) and must be recorded as a risk control in `NP-RISK-002`. That is the risk owner's call |
-| **C** | **Never in a guest or app-less session** | No unscreened cervical or TMS session can start from the helmet | **Removes Mode 3 cervical VNS and Mode 3 TMS for the patient too.** A T2 patient must connect an app and be named before each such session |
+| **B** | **Not in a session an app starts as guest; app-less sessions keep cervical VNS under Q1 A; TMS never app-less** | The cheap case, a guest chosen in the app, is closed. Autonomous cervical VNS, which is designed (its fault path is built, `np_cvns_fault_summary.h`; the run control is not, `OI-FWHUB-42`), keeps working for the patient | **The helmet cannot tell a second wearer from the patient in an app-less session (§2.3).** The residual risk, an unscreened person attaching the cervical accessory and running the stored protocol with no app, is left to the IFU (only the prescribed patient wears the accessory) and must be recorded as a risk control in `NP-RISK-002`. That is the risk owner's call |
+| **C** | **Never in a guest or app-less session** | No unscreened cervical or TMS session can start from the helmet | **Removes Autonomous cervical VNS and Autonomous TMS for the patient too.** A T2 patient must connect an app and be named before each such session |
 
 ### Q3. What must a protocol pass before someone else may repeat it?
 
 | | Option | Effect | Cost |
 |---|---|---|---|
 | **A** | **Nothing more (today)** | The guest runs within the previous wearer's limits | An individual set may be looser than the helmet's, so a guest can run above the helmet's limits |
-| **B** | **A protocol stored for repeat or Mode 3 use must also pass the global and helmet limits alone, without any individual set** | No guest runs above what the helmet allows for anyone | One extra resolution and check in the app when a protocol is stored for Mode 3 (the Mode 3 flag already exists, `NP_PROTO_FLAG_AUTONOMOUS`). A protocol that relies on an individual loosening cannot be repeated or run app-less. A guest who has a tighter individual set of their own is still not protected, because the device does not know who they are |
-| **C** | **No protocol signed under an individual set may be stored for repeat or Mode 3 use** | As B, and stricter | Excludes protocols whose individual set only tightens |
+| **B** | **A protocol stored for repeat or Autonomous use must also pass the global and helmet limits alone, without any individual set** | No guest runs above what the helmet allows for anyone | One extra resolution and check in the app when a protocol is stored for Autonomous use (the flag already exists, `NP_PROTO_FLAG_AUTONOMOUS`). A protocol that relies on an individual loosening cannot be repeated or run app-less. A guest who has a tighter individual set of their own is still not protected, because the device does not know who they are |
+| **C** | **No protocol signed under an individual set may be stored for repeat or Autonomous use** | As B, and stricter | Excludes protocols whose individual set only tightens |
 
 ### Q4. Does the long-session acknowledgement carry over?
 
 | | Option | Effect | Cost |
 |---|---|---|---|
 | **A** | **Yes.** It confirms the protocol's length, which belongs to the protocol, not to the person | Unchanged | If a research-established health limit is ever defined (`OI-HLIM-01`), a protocol beyond it should not be repeatable; that would be Q3 B extended to that limit |
-| **B** | **No.** A protocol carrying an acknowledged caution cannot be repeated or run app-less | Long protocols cannot be run app-less | Restricts Mode 3, with no health limit behind the restriction |
+| **B** | **No.** A protocol carrying an acknowledged caution cannot be repeated or run app-less | Long protocols cannot be run app-less | Restricts Autonomous use, with no health limit behind the restriction |
 
 ### Q5. What may a guest log record?
 
@@ -99,7 +104,7 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
 |---|---|---|---|
 | **A** | **Everything, as a named session would.** The release and the contraindication acknowledgement are given when someone claims the log into a profile that has them | A claimed log is complete | The EEG of a person who gave no written release is collected and kept for up to a year (`UC-226`). Whether that is lawful under biometric privacy statutes is a question for counsel |
 | **B** | **No raw EEG.** The closed loop may use live EEG during the session, but the guest log keeps only the start time, protocol name, duration and the stimulation actually delivered | No biometric identifier of an unreleased person is kept | A claimed log has no EEG record. EEG neurofeedback in a guest session leaves no trace of its signal |
-| **C** | **No EEG-dependent protocol in a guest or app-less session** | Nothing is collected | Removes EEG-adaptive Mode 3, the "primary competitive moat" (`CLAUDE.md` §1), because app-less equals guest (§2.3) |
+| **C** | **No EEG-dependent protocol in a guest or app-less session** | Nothing is collected | Removes EEG-adaptive Autonomous operation, the "primary competitive moat" (`CLAUDE.md` §1), because app-less equals guest (§2.3) |
 
 ## 4. Recommendation
 
@@ -107,7 +112,7 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
   patient uses. It needs Class C change control and a fresh look at 25-c by the risk owner.
 - **Q2: B,** with the residual app-less cervical risk taken to the risk owner. C is the safer device rule, but it removes a
   designed T2 feature. That trade-off is yours and the risk owner's, not engineering's.
-- **Q3: B.** It costs one check at the moment a protocol is stored for Mode 3, and it stops a guest running above the
+- **Q3: B.** It costs one check at the moment a protocol is stored for Autonomous use, and it stops a guest running above the
   helmet's own limits.
 - **Q4: A.** Your `OI-HLIM-01` ruling already says the acknowledgement is not a health limit.
 - **Q5: B until counsel answers,** then A if counsel says the release given at claim is enough. C costs the product's
@@ -115,8 +120,6 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
 
 ## 5. What is assumed and not checked
 
-- **[assumed]** A guest session repeats the protocol already stored on the hub (the one stored for Mode 3), not one
-  chosen by the guest.
 - **[assumed]** TMS is not used outside a clinic. If it is, Q2 B's "TMS never app-less" restricts a real use.
 - **[not checked]** Whether a biometric privacy statute treats an EEG recording held on the user's own device, under no
   name, as a biometric identifier "collected" by NeurOne. Q5 is counsel's question.
