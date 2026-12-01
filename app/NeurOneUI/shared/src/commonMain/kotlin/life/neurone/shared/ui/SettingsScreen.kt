@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -358,11 +359,17 @@ private fun SettingsContent(
             EraseLocalDataSection(erase)
         }
 
-        // Erase this computer's copy of everything the app keeps, where the host can end the run afterwards (SWR-MG-17).
+        // Erase this device's copy of everything the app keeps (SWR-MG-17): a computer ends the run afterwards (c), a phone starts
+        // afresh in place (d). A host with neither has no erase model.
         app.eraseDevice?.let { model ->
-            app.platform.endRunAfterErase?.let { endRun ->
+            val endRun = app.platform.endRunAfterErase
+            val restart = app.platform.restartAfterErase
+            if (endRun != null) {
                 Spacer(Modifier.height(24.dp))
-                EraseDeviceSection(model, endRun)
+                EraseDeviceSection(model, ERASE_COMPUTER_TEXT) { endRun() }
+            } else if (restart != null) {
+                Spacer(Modifier.height(24.dp))
+                EraseDeviceSection(model, ERASE_PHONE_TEXT, restartAfterErase = restart)
             }
         }
 
@@ -484,31 +491,68 @@ internal fun EraseLocalDataSection(erase: () -> Unit) {
 }
 
 /**
+ * The words of the erase section, which differ by the kind of device the app runs on: a computer's say "this computer" and close the
+ * app afterwards (SWR-MG-17 (c)); a phone's say "this phone" and the app starts afresh by itself (SWR-MG-17 (d)).
+ */
+internal class EraseTexts(
+    val title: StringResource,
+    val body: StringResource,
+    val button: StringResource,
+    val done: StringResource,
+    val failed: StringResource,
+    val keyKept: StringResource,
+    val analyticsKept: StringResource,
+    val analyticsLocked: StringResource,
+    val cloudKept: StringResource,
+)
+
+internal val ERASE_COMPUTER_TEXT = EraseTexts(
+    Res.string.settings_erase_device_title, Res.string.settings_erase_device_body, Res.string.settings_erase_device_button,
+    Res.string.settings_erase_device_done, Res.string.settings_erase_device_failed, Res.string.settings_erase_device_key_kept,
+    Res.string.settings_erase_device_analytics_kept, Res.string.settings_erase_device_analytics_locked, Res.string.settings_erase_device_cloud_kept,
+)
+
+internal val ERASE_PHONE_TEXT = EraseTexts(
+    Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_body, Res.string.settings_erase_phone_button,
+    Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_key_kept,
+    Res.string.settings_erase_phone_analytics_kept, Res.string.settings_erase_phone_analytics_locked, Res.string.settings_erase_phone_cloud_kept,
+)
+
+/**
  * Erase this device's copy of everything the app keeps (SWR-MG-17). It cannot be undone, so the button stays disabled until the
- * person has said they understand that. When it has finished the person closes the app, which the host does ([endRun]): the run
- * still holds the old state in memory and must not carry on and write it back.
+ * person has said they understand that. The run still holds the old state in memory and must not carry on and write it back, so:
+ * on a computer ([endRun]), when it has finished the person closes the app, which the host does (SWR-MG-17 (c)); on a phone
+ * ([restartAfterErase]), the host drops the run and starts a fresh one the moment the erase is done, and the fresh run says what the
+ * erase reported ([ErasedNotice], SWR-MG-17 (d)). A failed erase restarts nothing: it stops at the step and the person tries again.
  */
 @Composable
-internal fun EraseDeviceSection(model: EraseDeviceModel, endRun: () -> Unit) {
+internal fun EraseDeviceSection(
+    model: EraseDeviceModel,
+    text: EraseTexts,
+    restartAfterErase: ((EraseStep.Done) -> Unit)? = null,
+    endRun: (() -> Unit)? = null,
+) {
     var understood by remember { mutableStateOf(false) }
     val step by model.step.collectAsState()
     val scope = rememberCoroutineScope()
-    Text(stringResource(Res.string.settings_erase_device_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(Res.string.settings_erase_device_body), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(text.body), style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
     when (val s = step) {
         is EraseStep.Done -> {
-            Text(stringResource(Res.string.settings_erase_device_done))
-            if (s.keyKept) Text(stringResource(Res.string.settings_erase_device_key_kept), style = MaterialTheme.typography.bodySmall)
-            if (s.analyticsIdsNotErased > 0) Text(stringResource(Res.string.settings_erase_device_analytics_kept), style = MaterialTheme.typography.bodySmall)
-            if (s.cloudAccessMayRemain) Text(stringResource(Res.string.settings_erase_device_cloud_kept), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+            Text(stringResource(text.done))
+            if (s.keyKept) Text(stringResource(text.keyKept), style = MaterialTheme.typography.bodySmall)
+            if (s.analyticsIdsNotErased > 0) Text(stringResource(text.analyticsKept), style = MaterialTheme.typography.bodySmall)
+            if (s.cloudAccessMayRemain) Text(stringResource(text.cloudKept), style = MaterialTheme.typography.bodySmall)
+            if (endRun != null) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+            }
         }
         else -> {
-            if (s is EraseStep.Failed) Text(stringResource(Res.string.settings_erase_device_failed), color = MaterialTheme.colorScheme.error)
+            if (s is EraseStep.Failed) Text(stringResource(text.failed), color = MaterialTheme.colorScheme.error)
             if (s !is EraseStep.Running && model.analyticsUnreadable > 0) {
-                Text(stringResource(Res.string.settings_erase_device_analytics_locked), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(text.analyticsLocked), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -518,8 +562,42 @@ internal fun EraseDeviceSection(model: EraseDeviceModel, endRun: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 enabled = understood && s !is EraseStep.Running,
-                onClick = { scope.launch { model.erase() } },
-            ) { Text(stringResource(Res.string.settings_erase_device_button)) }
+                onClick = { scope.launch { eraseThenRestart(model, restartAfterErase) } },
+            ) { Text(stringResource(text.button)) }
         }
     }
+}
+
+/**
+ * Runs the erase and, when it finished, hands the run to [restart] straight away, in the same coroutine, so nothing of the old run gets a
+ * turn to write between the wipe and the restart (SWR-MG-17 (d)). A failed erase restarts nothing: it stopped at a step, and the person
+ * tries again (SWR-MG-08). A host with no [restart] (a computer) only erases.
+ */
+internal suspend fun eraseThenRestart(model: EraseDeviceModel, restart: ((EraseStep.Done) -> Unit)?) {
+    model.erase()
+    (model.step.value as? EraseStep.Done)?.let { done -> restart?.invoke(done) }
+}
+
+/**
+ * What the erase reported, shown by the fresh run a phone starts after it (SWR-MG-17 (d)): the screen that made the erase went with the
+ * old run, so this is where the person learns it finished and what it could not do (a key the system kept, analytics IDs the relay did
+ * not take, a cloud provider that did not confirm). Dismissed by the person.
+ */
+@Composable
+internal fun ErasedNotice(done: EraseStep.Done, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.settings_erase_phone_done_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.settings_erase_phone_done))
+                if (done.keyKept) Text(stringResource(Res.string.settings_erase_phone_key_kept), style = MaterialTheme.typography.bodySmall)
+                if (done.analyticsIdsNotErased > 0) {
+                    Text(stringResource(Res.string.settings_erase_phone_analytics_kept), style = MaterialTheme.typography.bodySmall)
+                }
+                if (done.cloudAccessMayRemain) Text(stringResource(Res.string.settings_erase_phone_cloud_kept), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_ok)) } },
+    )
 }

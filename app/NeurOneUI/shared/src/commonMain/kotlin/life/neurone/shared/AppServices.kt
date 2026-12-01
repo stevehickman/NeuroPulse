@@ -412,12 +412,13 @@ class AppServices(
     }
 
     /**
-     * The person's "erase this device" (SWR-MG-17), or null on a host that does not offer it ([PlatformServices.endRunAfterErase]).
+     * The person's "erase the data on this device" (SWR-MG-17), or null on a host that does not offer it: one that can neither end its
+     * run ([PlatformServices.endRunAfterErase], a computer) nor start afresh in place ([PlatformServices.restartAfterErase], a phone).
      * It works against the host's raw store and the keystore as they are, not through [keyValueStore], so it also works on a run
      * that is locked or unsealed.
      */
     val eraseDevice: life.neurone.shared.migration.EraseDeviceModel? =
-        platform.endRunAfterErase?.let {
+        (platform.endRunAfterErase ?: platform.restartAfterErase)?.let {
             life.neurone.shared.migration.EraseDeviceModel(
                 platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
