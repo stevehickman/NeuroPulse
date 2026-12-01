@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Port of iOS NPProtocolValidatorTests. Verifies the safety guards Android was missing:
+ * Port of NPProtocolValidatorTests from the retired SwiftUI app. Verifies the safety guards Android was missing:
  * hardware current ceilings (tDCS 2 mA, BES 1 mA), tDCS DC per-session charge density
  * (150 mC/cm², OI-CHARGE-05), per-phase charge density for the charge-balanced modalities
  * (40 µC/cm², OI-CHARGE-05 b), zero-duration rejection, PBM session-dose limit, and

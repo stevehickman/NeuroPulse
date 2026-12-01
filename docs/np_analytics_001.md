@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 18
-**Date:** 2026-11-30  
+**Revision:** 20
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -60,16 +60,17 @@ App  ──HTTPS (or http://localhost:8000 on this machine)──▶  Caddy (Neu
                                        Postgres · Redis · Valkey · ZooKeeper · SeaweedFS · Temporal · the personhog services · …
 ```
 
-**Four networks** (`docker-compose.neurone.yml`, `ci/test_posthog_infra.py` P5; `OI-ANALYTICS-03` (4)):
+**Five networks** (`docker-compose.neurone.yml`, `ci/test_posthog_infra.py` P5; `OI-ANALYTICS-03` (4); the read log's, §7.8):
 
 | Network | Who is on it | Route out |
 |---------|--------------|-----------|
 | `analytics-internal` (fixed subnet, `ANALYTICS_INTERNAL_SUBNET`) | every PostHog service and ClickHouse | none |
-| `analytics-front` | Caddy, and the three services it routes to: web, capture, the erasure relay | none |
+| `analytics-front` | Caddy, and the services it routes to: web, capture, the erasure relay, and the read log's `oauth2-proxy` and page recorder | none |
 | `analytics-erase` | the erasure relay and ClickHouse | none |
-| `analytics-external` | Caddy | yes: the stack's one entrance |
+| `analytics-readlog` | the read-log forwarder and ClickHouse (as `np_readlog`) | none |
+| `analytics-external` | Caddy, and the read log's `oauth2-proxy` and forwarder | yes: Caddy is the stack's one entrance; `oauth2-proxy` asks Cognito and the forwarder writes to S3 and SNS |
 
-The two services that face the internet, Caddy and the erasure relay, are not on `analytics-internal`. Caddy cannot reach ClickHouse, Postgres or any data service at all; the relay reaches ClickHouse alone, on `analytics-erase`.
+The services that face the internet (Caddy and the erasure relay) or reach it (`oauth2-proxy` and the read-log forwarder) are not on `analytics-internal`. Caddy cannot reach ClickHouse, Postgres or any data service at all; the relay reaches ClickHouse alone, on `analytics-erase`.
 
 At the commit pinned on 2026-11-27 the hobby file defines 48 services; NeurOne adds the erasure relay. **What is and isn't in this stack:**
 
@@ -123,7 +124,7 @@ docker compose logs -f web
 
 Three of these settings are scripted (Rev 3, privacy review Finding 4): `infra/posthog/apply_project_settings.py --check` reads the project's `anonymize_ips`, `session_recording_opt_in` and `autocapture_opt_out` and exits non-zero if one differs, and `--apply` sets them and reads them back (`POSTHOG_PERSONAL_API_KEY` from the environment). **The script has not been run against a real PostHog instance** (`OI-ANALYTICS-02`); run `--check` against yours before relying on it. Heatmaps, web analytics, event and person retention, and the Property Filter transformation are not covered and stay manual. They are not configurable via environment variables. Complete them immediately after project creation.
 
-**The network address (Rev 5; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** The principal decided on 2026-11-19 that analytics events are to reach this host through an Oblivious HTTP relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
+**The network address (Rev 7; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** The principal decided on 2026-11-19 that analytics events are to reach this host through an Oblivious HTTP relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
 
 **Navigate to: Project Settings → Privacy**
 
@@ -270,7 +271,7 @@ The SDK must not be initialized until after the user completes the consent flow.
 
 **Permitted events:**
 
-Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the list is enforced in the shared core (`events` in `common/npps/analytics-properties.json`, `REQ-SW03-07`; Rev 5, `OI-PRIV-05`). That section is the authority; this table repeats it:
+Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the list is enforced in the shared core (`events` in `common/npps/analytics-properties.json`, `REQ-SW03-07`; Rev 6, `OI-PRIV-05`). That section is the authority; this table repeats it:
 
 | Event name | When fired | Permitted properties |
 |------------|-----------|---------------------|
@@ -281,7 +282,7 @@ Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the lis
 | `error_reported` | One of the app failures of §3.4 | `error_code` and any other of §3 |
 | `app_crashed` | On next launch after crash | Any of §3 (no stack trace — crash traces are local-only) |
 
-**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 4): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
+**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
 
 **Prohibited in all events:** any property in the NP-APP-TELEMETRY-001 prohibited list. The iOS SDK's `PostHogSDK.shared.capture()` must never be called with these properties. The server-side Property Filter (§4) is a backstop, not the primary control.
 
@@ -521,19 +522,27 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 **To build** (`OI-PRIV-47`; what is built is in §7.8): the sign-in proxy and the identity provider behind it, recording each page's type so A6 and A7 can be seen; the log forwarder, its heartbeat (A8) and the locked bucket; a ClickHouse user per remaining script and per operator; alerts A1 to A11 wired to a channel, including the schedule A10 runs on and counters the erasure relay exposes while it runs (today it prints them only at shutdown) for A11; and a check, against the pinned PostHog commit (§7.3), of whether PostHog records page views itself (as far as is known, self-hosted PostHog records changes, not views).
 
-### 7.8 The read log: entry format, pipeline and alert rules (`OI-PRIV-47`; built, not deployed or wired)
+### 7.8 The read log: entry format, pipeline and alert rules (`OI-PRIV-47`; built and wired, not deployed)
 
 `infra/posthog/read_log.py` is the part of §7.7 that does not wait on the deployment: what one entry is, how a proxied page or a ClickHouse query becomes one, and which entries raise which alert, routed how (`REQ-SW03-40`, tested by `ci/test_posthog_read_access.py`). It forwards nothing, stores nothing and sends nothing itself.
 
 **The pipeline built on it** (2026-11-29, `REQ-SW03-42`, tested against fakes by `ci/test_posthog_read_log_pipeline.py`):
 
-- `infra/posthog/page_recorder.py` is the sign-in check Caddy asks before every PostHog page. It asks oauth2-proxy who is signed in, writes the page's entry to a spool, and only then lets the read through. It answers 401 to nobody signed in, and 503 when it cannot record. Static assets pass unrecorded. It keeps no request log.
-- `infra/posthog/read_log_forwarder.py` takes the spool and the ClickHouse query log, the latter as its own user `np_readlog` (`clickhouse/pending/np-readlog-user.xml`), which may read only the query-log columns it uses. It adds a heartbeat every 300 s and uploads one numbered object per cycle to the locked bucket. Nothing advances until the bucket has accepted the object. It then publishes the entries' alerts to SNS. The cycle is every 60 s, no longer than the heartbeat; the figure is `UC-225`.
+- `infra/posthog/page_recorder.py` is the sign-in check Caddy asks before every PostHog page. It asks oauth2-proxy who is signed in, writes the page's entry to a spool, and only then lets the read through. Only the account's username names the reader, because a Cognito user may be allowed to edit their email or preferred name. A browser that is not signed in is sent to the sign-in and back; anything else not signed in gets 401, and a read it cannot record gets 503. Static assets pass unrecorded. It keeps no request log.
+- `infra/posthog/read_log_forwarder.py` takes the spool and the ClickHouse query log, the latter as its own user `np_readlog` (`clickhouse/np-readlog-user.xml`), which may read only the query-log columns it uses. It adds a heartbeat every 300 s and uploads one numbered object per cycle to the locked bucket. Nothing advances until the bucket has accepted the object. It then publishes the entries' alerts to SNS. The cycle is every 60 s, no longer than the heartbeat; the figure is `UC-225`.
 - `infra/posthog/drift_check.py` runs the two `--check` scripts once a day and writes their exit codes for A10.
 - The erasure relay now writes its counters to a file after each batch tick (`ERASE_METRICS_PATH`), so A11 sees failures while it runs.
 - `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's IAM user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
 
-**Not done yet.** Nothing is applied or deployed, and `terraform validate` has not been run. Wiring the recorder, the forwarder, `oauth2-proxy`, the daily drift check and the `np_readlog` user into the rebuilt stack (`docker-compose.neurone.yml` and the Caddyfile, `OI-ANALYTICS-03`) is the next change.
+**Wired into the stack** (2026-11-30, `REQ-SW03-42` (h)): `docker-compose.neurone.yml` runs `oauth2-proxy`, the page recorder, the forwarder and the daily drift check, and mounts the `np_readlog` user with its password required. The Caddyfile sends `/oauth2/*` to `oauth2-proxy`, and asks the recorder (`forward_auth`) before every other request that goes to PostHog's web server; `ci/test_posthog_infra.py` P14 fails a route to PostHog that skips it. What the wiring settles, and what it leaves:
+
+- **Two read-log services reach outside the host**, `oauth2-proxy` (it asks Cognito) and the forwarder (it writes to S3 and SNS), on `analytics-external`. Neither is on `analytics-internal`, where PostHog's passwordless `default` user is admitted: `oauth2-proxy` and the page recorder sit on `analytics-front`, where Caddy reaches them, and the forwarder reaches ClickHouse on `analytics-readlog`, a network only the two of them share (P5's network plan names each).
+- **A2 watches every ClickHouse user PostHog connects as.** At the pinned commit that is `default`, `api`, `app`, `billing`, `dict_reader` and `signals`, not one `posthog` user, from seven of its containers. Both lists are in the compose file, and are re-read at every upgrade (§7.3): a user or container PostHog adds raises A1 or A2 until it is listed. The approved list (`read-log-approved.json`, git-ignored, from the example beside it) names the same users.
+- **The drift check reaches PostHog's API directly** on the internal network, so it does not pass the recorder. Its key is scoped `project:read` only, which reads the project's settings and no event, person or query; it is a different key from the one `apply_project_settings.py --apply` needs.
+- **The forwarder's one third-party dependency**, boto3, is installed at start from a pin that names every file by its sha256 (`read-log-forwarder.requirements.txt`), so a changed package is refused.
+- **Not confirmed:** the `oauth2-proxy` flag names (the release's documentation could not be read when this was written; an unknown flag stops it from starting, and then no page is served), and which claim it returns as `X-Auth-Request-User` (the approved list must name exactly that value, or every read raises A1). Both are checked on the running stack before it is relied on.
+
+**Not done yet.** Nothing is applied or deployed, nothing has run against a live stack, and `terraform validate` has not been run.
 
 **Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27), and email to role addresses as the alert channel (the user, 2026-11-29).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
 
@@ -565,7 +574,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 | # | Raised by | Built |
 |---|---|---|
 | A1, A2, A3, A5, A6, A7 | One entry: an identity not on the approved list; `posthog` with origin `other`; outcome `refused`; kind `access_change`; kind `single_installation` from anyone but `np_erase`; kind `export` | Built: the forwarder raises them for each uploaded entry. A5 for the Cognito pool comes from an EventBridge rule |
-| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy will send every page through the recorder once it is wired into the rebuilt stack |
+| A4 | PostHog's own request log showing a page the proxy did not record | No detector. Prevented instead: PostHog is reachable only through Caddy, and Caddy sends every page through the recorder first (`ci/test_posthog_infra.py` P14). The drift check's settings read is the one API call that does not pass it, and its key reads no analytics data |
 | A8 | No object for `HEARTBEAT_SECONDS` × `HEARTBEAT_MISSED` (300 s × 3), or a gap in `seq`. The forwarder writes a heartbeat every 300 s whether or not anyone read anything | Built: a CloudWatch alarm on the bucket's put count, in AWS, because a stopped forwarder cannot report itself. The gap rule is in `read_log.py` for the review. The figures are `UC-221` |
 | A9 | CloudTrail for the bucket's account: management events, and the bucket's object-level write events | Built as Terraform, not applied: an EventBridge rule to the immediate and CEO topics, which also catches changes to the trail itself |
 | A10 | `apply_project_settings.py --check` or `apply_event_retention.py --check` not exiting 0 (exit 2, unreadable, counts), or the checks not run in the last 7 days. They run once a day | Built: `drift_check.py` writes the codes, and the forwarder raises the alert. The 7-day bound follows from A10's within-the-week routing; the daily schedule is `UC-222` and is not yet installed on a host |
@@ -587,7 +596,7 @@ step_name                onboarding step identifier (string enum)
 feature_name             non-health feature name (string enum)
 ```
 
-**This list is out of date and is not the authority** (Rev 5): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
+**This list is out of date and is not the authority** (Rev 6): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
 
 `engagement_tier` is the only property permitted to describe app usage intensity. It is defined as:
 - `"new"` — 1–5 app launches
@@ -706,3 +715,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 16 | 2026-11-29 | NeurOne Software Engineering | **§2, §3.1, §3.2, §6, §7.3, §10, §11: the stack is PostHog's hobby compose at one pinned commit plus NeurOne's layer; new §7.3 states the pin-by-commit rule (ClickHouse and every image PostHog versions come from the commit's file; PostHog-built images by digest with a checked ancestor revision, option A), the 24.10 version guard on top of it, and the upgrade procedure; Caddy always runs and refuses PostHog's other public endpoints; the known gap of PostHog's passwordless ClickHouse default user is stated (OI-ANALYTICS-03).** |
 | 17 | 2026-11-29 | NeurOne Software Engineering | **§7.8: the read log's pipeline is built (page recorder, forwarder with its `np_readlog` user, drift-check runner, the relay's live counters, the AWS side as Terraform), not deployed or wired; email to role addresses is the alert channel (the user, 2026-11-29); the alert table says where each alert is built; the forwarder's cycle is `UC-225` (`OI-PRIV-47`).** |
 | 18 | 2026-11-30 | NeurOne Software Engineering | **§2: four networks, and PostHog's ClickHouse users admitted from analytics-internal and loopback only, so the erasure relay connects as np_erase alone and Caddy cannot reach ClickHouse (P5, P15). §7.3: reference copies of PostHog's ClickHouse files and --vendor-only. §7.5, §7.6: Redpanda keeps topics 24 hours (P17, UC-237); the system logs merged over PostHog's config (only four on, each at most 30 days, P16, UC-235); the events table confirmed; the tables beyond it, the mutation limit, PostHog's three-month query archive and the read-log columns recorded as open (OI-ANALYTICS-03). Also (OI-PRIV-46, #1153): §7.6 Known residues: container logs and ClickHouse's server log are bounded by age to the 30 days of NP-APP-TELEMETRY-001 §5. Every service logs to the host's journald, ClickHouse keeps no file log and logs to the console, and the host's journald keeps 29 days with a daily rotate-and-vacuum timer (30 days less the period, UC-236); CI P10 and P13 check it (OI-PRIV-46).** |
+| 19 | 2026-11-30 | NeurOne Software Engineering | **§7.8: the read log is wired into the stack (compose services, Caddy `forward_auth` before every PostHog route, `np_readlog` mounted); the recorder trusts only the Cognito username and sends a signed-out browser to the sign-in; A2 covers all six ClickHouse users PostHog connects as; the drift check's key is `project:read` only; the A4 row says how it is prevented; still not deployed (`OI-PRIV-47`).** |
+| 20 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the network-address note is Rev 7 (was 5); the permitted-events note, the out-of-date §8.1 note and the literal-list note are Rev 6 (were 5); "listed here through Rev 5" (was 4). Each was written as a token by its own pull request and resolved by another fragment's assignment (#1165).** |

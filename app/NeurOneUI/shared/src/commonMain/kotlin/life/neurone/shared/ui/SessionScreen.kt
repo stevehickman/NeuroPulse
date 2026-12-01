@@ -269,8 +269,8 @@ private fun cervicalFaultMessage(fault: CervicalFaultRecord): String = when (fau
 /**
  * Shown while the hub is waiting for the wearer to confirm resuming cervical stimulation after
  * a cardiac cutoff. Confirming sends the confirmation the hub requires (REQ-CVNS-09); the hub
- * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors iOS
- * CervicalResumeCard.
+ * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors the
+ * CervicalResumeCard of the retired SwiftUI app.
  */
 @Composable
 private fun CervicalResumeCard(onConfirm: () -> Boolean) {
@@ -330,7 +330,7 @@ private fun cervicalPadMessage(status: CervicalPadStatus): String? = when (statu
  * is on the left of the screen. Each side is labelled in words as well, so the diagram never
  * depends on the reader guessing the view. One pad marker per side; a side lights when the hub
  * reports a failing pad there. The pads sit on the neck module, not in a helmet socket.
- * Mirrors iOS NeckPadDiagram. Decorative for TalkBack — the message names the side in words.
+ * Mirrors NeckPadDiagram of the retired SwiftUI app. Decorative for TalkBack — the message names the side in words.
  */
 @Composable
 private fun NeckPadDiagram(failingSides: Set<CervicalPadStatus.NeckSide>) {

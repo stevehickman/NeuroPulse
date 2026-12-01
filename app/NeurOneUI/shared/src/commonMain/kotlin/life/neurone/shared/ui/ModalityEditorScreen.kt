@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ModalityEditorView — the deep per-modality parameter editor. Each enabled
+// Port of ModalityEditorView from the retired SwiftUI app — the deep per-modality parameter editor. Each enabled
 // modality is an expandable card with an enable toggle and typed controls; T1 modalities have
 // full widget editing here (T2/accessory show a note to edit via the script editor). Add a
 // modality from the picker, tune params, Save writes the updated protocol to the library.

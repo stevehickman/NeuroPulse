@@ -10,7 +10,14 @@
 /* ── Protocol binary format ───────────────────────────────────────────────────── */
 
 #define NP_HUB_PROTO_MAGIC          0x4E504850UL   /* "NPHP" — NeurOne Hub Protocol */
-/* 3.  v3 adds the wavelength-rules stamp to the header (SWR-HV-03, OI-WRV-01), which lengthens it from 68 to 107
+/* "NPHR" — the factory-reset blob, the second blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.7.1, REQ-FWHUB-102).  Encoded
+ * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
+ * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
+#define NP_HUB_RESET_MAGIC          0x4E504852UL
+/* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
+ * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
+ * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
+ * 3.  v3 adds the wavelength-rules stamp to the header (SWR-HV-03, OI-WRV-01), which lengthens it from 68 to 107
  * bytes.  Following the v2 precedent below (an explicit new field and a bump over reusing header bytes, the principal,
  * #569), a v2 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 §4.5).
  * 2.  v1 was the descriptor with the socket-mask target block and np_mod_tdcs_params_t's
@@ -18,7 +25,7 @@
  * lengthens it from 64 to 68 bytes.  No descriptor has shipped; the version is bumped all the same
  * because the principal chose an explicit new field and a bump (#569), so a v1 blob is refused as
  * BAD_VERSION (NP-FW-HUB-001 §4.5).                                          */
-#define NP_HUB_PROTO_VERSION        0x0003U
+#define NP_HUB_PROTO_VERSION        0x0004U
 /* NP_HUB_PROTO_UUID_LEN and NP_HUB_PROTO_SIG_LEN come from np_app_wire_constants.h, generated from
  * common/npps/constants.json (group HubDescriptorWire), the one source the apps size the blob from. */
 #define NP_HUB_PROTO_CMD_MAX        64U            /* max commands per session */
