@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-MOD-ID-001
-**Revision:** 5
-**Date:** 2026-11-26
+**Revision:** 6
+**Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** TBD — pending principal approval and the two BLOCKING open items in §9
 **Author:** NeurOne Firmware + Data Architecture
@@ -451,7 +451,7 @@ asymmetry is the reason the window is bounded at adoption rather than reviewed
 > flowed past the window's end under either consent; the principal said general consent covers only what predictive
 > maintenance needs, which this programme's data has to show.)*
 >
-> **Rev {NP-MOD-ID-001 to} ({date}), the principal's ruling on `OI-NVRAM-30`: one opt-in and one window for everything
+> **Rev 6 (2026-12-01), the principal's ruling on `OI-NVRAM-30`: one opt-in and one window for everything
 > (`NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The window above, N devices × M
 > sessions or 24 months, is **replaced**. This programme has no window of its own: the extended content of §7.2 and of
 > Map 3 is collected inside the accelerometer programme's window (`NP-FW-EMMC-002` §H.3.2, §H.3.4): the build gate
@@ -521,7 +521,7 @@ the same reasoning asks for.
 > (the principal, 2026-11-26). *(Replaced the same day: the Rev 4 form of this note recorded this argument as superseded
 > for those Map 3 fields, on a reading that either consent admitted them; the principal's refinement restored it.)*
 >
-> **Rev {NP-MOD-ID-001 to} ({date}) — the argument above is SUPERSEDED IN PART (the principal, 2026-12-01, `OI-NVRAM-30`;
+> **Rev 6 (2026-12-01) — the argument above is SUPERSEDED IN PART (the principal, 2026-12-01, `OI-NVRAM-30`;
 > `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
 > aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else will be
 > too complex for warranty owners (who likely aren't technically oriented)."* Read as one *characterisation* opt-in:
@@ -717,14 +717,14 @@ item is unaffected and remains a live judgment.
 
 | OI | Description | Blocking for |
 |---|---|---|
-| **OI-MODID-01** | Opt-in enrolment and withdrawal text. **DRAFTED — Appendix A.** One ungated enrolment screen for all registrants, withdrawal, and programme-close copy. Remaining to close: legal review, and OI-MODID-08 first (consent text cannot contradict the standing privacy notice). **Rev {NP-MOD-ID-001 to} (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43):** one characterisation opt-in covers this programme and `NP-FW-EMMC-002` §H, so the enrolment, withdrawal and close copy is one set, written under `NP-FW-EMMC-002` `OI-EMMC2-12`, naming everything the opt-in covers in plain words; Appendix A is input to it | **BLOCKING — before any characterisation-window collection** |
+| **OI-MODID-01** | Opt-in enrolment and withdrawal text. **DRAFTED — Appendix A.** One ungated enrolment screen for all registrants, withdrawal, and programme-close copy. Remaining to close: legal review, and OI-MODID-08 first (consent text cannot contradict the standing privacy notice). **Rev 6 (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43):** one characterisation opt-in covers this programme and `NP-FW-EMMC-002` §H, so the enrolment, withdrawal and close copy is one set, written under `NP-FW-EMMC-002` `OI-EMMC2-12`, naming everything the opt-in covers in plain words; Appendix A is input to it | **BLOCKING — before any characterisation-window collection** |
 | **OI-MODID-08** | **NP-PRIV-NOTICE-001 Rev 3 §2 conflict.** The notice states SHDR *"contains no user biology and cannot identify you — it describes your device's condition only."* True of the standard set; **false for an opted-in single-user device**, where per-socket drive time is a record of which areas of that user's head are treated. Scope the §2 claim to non-participating devices and cross-reference the enrolment disclosure | **BLOCKING — must land BEFORE enrolment copy ships** |
 | **OI-MODID-07** | **ELEVATED — now the sole guarantor of the consent model.** Extend `PII-01` to reject a per-session subject tag (`session_tag`, `anon_session_tag`, and the T2 anonymized-session-tag concept generally). §7.5.1 rests entirely on no wearer identifier ever entering SHDR; this check is what enforces it, and the T2 tag is designed with the *clinic* holding the mapping. Without it the registrant-scoped consent argument fails in every configuration, not just some | **BLOCKING for schema Rev 5** |
 | **OI-MODID-06** | Cohort-vs-fleet skew analysis plan (§7.6) — which comparison variables, and the statement of assumption required before generalising a positive socket result beyond the cohort | Review gate (§7.4) |
 | **OI-MODID-02** | Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures | Schema Rev 5 |
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
-| **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev {NP-MOD-ID-001 to}:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
+| **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev 6:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
 | **OI-MODID-09** | *(added 2026-09-28, found while closing NP-FW-NVRAM-001 OI-NVRAM-18)* **`distinct_socket_count` has no specified computation.** §5.2 carries it as a uint8, but the odometer holds net totals only, never history. So `U1` has no socket list to tell a new socket from a revisited one, and it cannot see its socket number at all unless the hub tells it. Specify who computes the count and from what, or retire the field under CLAUDE.md §18 if nothing requires it. Keep D-20 in view: a per-socket list would be a placement history | Module firmware release |
 
 ## 10. Verification
@@ -823,7 +823,7 @@ now load-bearing for the consent model, not merely tidy.
 
 ### A.3 Enrolment — one screen, all registrants
 
-> **Rev {NP-MOD-ID-001 to} ({date}) — this is no longer a screen of its own (the principal, 2026-12-01, `OI-NVRAM-30`;
+> **Rev 6 (2026-12-01) — this is no longer a screen of its own (the principal, 2026-12-01, `OI-NVRAM-30`;
 > `NP-FW-NVRAM-001` D-43).** One characterisation opt-in covers everything, so there is one enrolment screen, the one
 > `NP-FW-EMMC-002` §H's enrolment copy needs (`OI-EMMC2-12`). It must name, in plain words, everything the opt-in
 > covers: the drop and impact histogram, how long each emitter channel was driven and in how many sessions, time in
@@ -960,3 +960,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-11-26 | NeurOne Firmware Engineering | **§5.3.1 item 5: a note that the principal's ruling in NP-FW-NVRAM-001 §8.5 puts a mate-cycle running total in the helmet's Map 3 row and in the fleet upload; the total, not an event, so D-20 holds.** |
 | 4 | 2026-11-26 | NeurOne Firmware Engineering | **§7.2: a note recording the principal's 2026-11-26 ruling: the dose never reaches the fleet, so §7.2 and DOSE-01 stand; SHDR consent is the warranty owner's, as §7.5.1 already binds this opt-in; the per-emitter-channel totals of NP-FW-NVRAM-001 §8.5 are drive time, and whether they ride on this time-boxed opt-in or on the warranty owner's SHDR consent at registration is put to the principal (OI-NVRAM-25 (b)); no field added to the list §7.2 note updated: the totals ride on either consent (OI-NVRAM-25 (b)). §7.3: the window's end is a transition from yes to no that prompts for general SHDR consent, and the stop is superseded in part for Map 3's totals. §7.5: the bundled-consent argument kept, superseded in part for those totals (OI-NVRAM-27 (a)).** |
 | 5 | 2026-11-26 | NeurOne Firmware Engineering | **§7.3's firmware stop and §7.5's bundled-consent argument stand for the whole extended content, Map 3's totals included; the §7.4 review gate sets general SHDR consent's ongoing content, and the owner is asked again when an app update carries its result; the Rev 4 notes that recorded them as superseded in part are marked replaced. §7.2's note corrected to match.** |
+| 6 | 2026-12-01 | NeurOne Firmware Engineering | **§7.3's own window replaced by NP-FW-EMMC-002 §H's; §7.5's argument for a granular opt-in of its own marked superseded in part, with the principal's ruling and reason (2026-12-01, NP-FW-NVRAM-001 D-43); Appendix A.3 becomes input to the one enrolment screen (OI-EMMC2-12); OI-MODID-01 and OI-MODID-05 notes.** |

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-HUB-001
-**Revision:** 110
+**Revision:** 111
 **Date:** 2026-12-01
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 **Effective Date:** 2026-09-23
@@ -2160,7 +2160,7 @@ A level above what a build knows names nothing that build can send, so a mismatc
 
 **What it does not decide.** Whether general consent is open is the app's gate on the upload (`REQ-SHDR-01` (b),
 `REQ-SHDR-08`). Whether the characterisation window is open is the caller's argument. **Which window it is was ruled
-Rev {NP-FW-HUB-001 to}** (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one characterisation opt-in covers all the
+Rev 111** (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one characterisation opt-in covers all the
 extended content, so "inside the characterisation window" in (i) and in `REQ-FWHUB-98` (d) means the accelerometer
 programme's one window, and the caller passes `np_accel_char_window_open()` on the helmet's enrolment record
 (`NP-FW-EMMC-002` §H.3.2, §H.3.4): the build gate, programme 1 and 512 records per helmet. `NP-MOD-ID-001` §7 has no
