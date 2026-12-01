@@ -621,7 +621,7 @@ static void cvns_fault_cb(np_cvns_interlock_ctx_t *interlock,
  * fault.  The library has already written its own UHDR/SHDR records via its
  * platform hooks.  Here we tear down the hub-side wiring and, for a session
  * that stopped on a fault, add it to the offline-fault summary the app reads on
- * its next connect (NP-SW-FAULTMSG-001 §9.6) — the only way a Mode 3 wearer
+ * its next connect (NP-SW-FAULTMSG-001 §9.6) — the only way an Autonomous wearer
  * learns which fault the red LED meant.  The summary records the kind and, for
  * a pad fault, which side; no heart-rate value.
  */

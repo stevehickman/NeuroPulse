@@ -61,7 +61,7 @@ ms-class of the electrical interlocks, and are justified in §3.
 > What does raise the outward resistance is **vault occlusion** — a hood, a hat, a towel, bedding, a headrest,
 > a pillow under a supine user. Modelled at N = 6 on the library floor at 25 °C ambient it crosses 42 °C at
 > ~90 % coverage, and it is a **far more probable initiator than fan failure** for a 6–30 minute session that
-> Mode 3 explicitly designs for use away from a desk. **Fan RPM cannot observe it**, so the "before degradation
+> Autonomous explicitly designs for use away from a desk. **Fan RPM cannot observe it**, so the "before degradation
 > reaches the safety derate" promise in `SR-FAN-05` does not hold for the dominant mechanism.
 >
 > **This does not reopen the §4a path selection.** Path B1's scalp-facing NTC reads the face directly and does

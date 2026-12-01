@@ -196,14 +196,14 @@ data class NPVisualStimParams(
     var frequencyHz: Double = 40.0,
     var mode: VisualMode = VisualMode.BINOCULAR,
     var emdrCadenceHz: Double = 1.0,
-    var enableModeF: Boolean = false,
+    var enableIrlt: Boolean = false,
 ) {
     /**
      * The four visual delivery modes (NP-NPPS-REF-001 §4.8).
      *
      * [rawValue] is the **NPPS token**, which is what the parser reads and the
      * serializer writes. It used to be camelCase — `retinalPBM`, `modeF` —
-     * while the parser only accepted `retinal_pbm` and `mode_f`, so those two
+     * while the parser only accepted `retinal_pbm` and `irlt`, so those two
      * modes serialized to text this parser could not read back.
      *
      * The session descriptor uses a *different* vocabulary; see
@@ -213,11 +213,11 @@ data class NPVisualStimParams(
         BINOCULAR("binocular"),
         EMDR("emdr"),
         RETINAL_PBM("retinal_pbm"),
-        MODE_F("mode_f");
+        IRLT("irlt");
 
         /**
          * The mode name in the session descriptor, whose vocabulary is
-         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. Mode F
+         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. IRLT
          * rides the retinalPBM path with the NIR flag set, exactly as the
          * Windows compiler already maps it, so it has no separate name here.
          */
@@ -225,7 +225,7 @@ data class NPVisualStimParams(
             get() = when (this) {
                 BINOCULAR -> "binocular"
                 EMDR -> "emdr"
-                RETINAL_PBM, MODE_F -> "retinalPBM"
+                RETINAL_PBM, IRLT -> "retinalPBM"
             }
     }
 }

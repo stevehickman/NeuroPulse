@@ -24,7 +24,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Mode 4: fetching and keeping a finished session's EDF+ recording, and writing the session into the history. */
+/** Download: fetching and keeping a finished session's EDF+ recording, and writing the session into the history. */
 class EdfDownloadTest {
 
     private class Folder : UhdrFolder {

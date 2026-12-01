@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-THERM-COOL-001
-**Revision:** 16
-**Date:** 2026-09-23
+**Revision:** 17
+**Date:** 2026-12-01
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -813,7 +813,7 @@ chilling the wrong stream.
 | Power source | USB-C, incl. power bank | mains |
 | Electrical draw | **~1–2 W** (pump only) | 56 W at 6 tiles · 188 W at 20 |
 | Heat rejected to room | none — latent storage | 90 W at 6 tiles |
-| **Mode 3 autonomy** | **preserved** | not possible |
+| **Autonomous operation** | **preserved** | not possible |
 | Ice / capacity | 182 g per 30 min at 6 tiles | continuous |
 | BOM (estimate) | **$52–107** | **$33–71** |
 
@@ -1214,7 +1214,7 @@ input."* **The descriptor needs it; the Class C gate must not have it.**
   warning, and that default is wrong for this one bound for D-1's exact reason: the user cannot tell
   a null session from a real one, so "run it anyway" is a choice made without the information that
   would inform it. It is a **non-dismissible Class B refusal** in SW-02 (session runner) and SW-03
-  (app). SW-02 runs on the main processor, so **Mode 3 autonomy is covered without the app present.**
+  (app). SW-02 runs on the main processor, so **Autonomous operation is covered without the app present.**
 
 The encoding — `dose_full_dJ`, a derived `duty_floor_pct`, and a distinct refusal reason — is
 specified in `NP-FW-POE-001` §3. Residuals: `OI-THCOOL-19`, and `OI-POE-09` — **splitting the two
@@ -1505,7 +1505,7 @@ that keeps the efficacy floor out of the Class C gate) · `NP-PWR-BUDGET-001` §
 `NP-DT-001` DI-SAFE-13 · `NP-PWRSRC-001` §11 (the `min(electrical, thermal, dose)` governor §6.7.1
 raises one term of), §12 (the prohibition D-3 invokes), §5.5 (the CEM43 exposure §6.7.2 attacks) ·
 `NP-ENV-001` §5 (no live RH sensor — §6.7.3) · `NP-REQ-FANHEALTH-001` `SR-FAN-06` (the fail-safe rule
-§6.8 inherits) · CLAUDE.md §1 (Mode 3 autonomy), §3 (RISK-14 dual-PD), §4.2/§4.3/§4.5 ·
+§6.8 inherits) · CLAUDE.md §1 (Autonomous operation), §3 (RISK-14 dual-PD), §4.2/§4.3/§4.5 ·
 `scripts/check-pbm-power.ts` (where `maxConcurrent` becomes session length) ·
 `scripts/check-thermal-network.ts` §9–§18 (§17 produces every §7.4 figure, §18 every §7.5 one) ·
 `scripts/thermal-outward-path.ts` (the as-was and current outward path, one exported place — Rev 16) ·
@@ -1514,3 +1514,11 @@ raises one term of), §12 (the prohibition D-3 invokes), §5.5 (the CEM43 exposu
 relies on) ·
 `NP-FW-POE-001` §6.1 (the hysteresis §7.5 specifies, whose anchor §7.4 makes per-protocol) ·
 `firmware/safety_mcu/src/np_thermal_interlock.c` (the 62/55 °C junction re-arm precedent)
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 17 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |

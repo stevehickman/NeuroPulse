@@ -173,7 +173,7 @@ independently of modality** (the user's point): e.g., T1-C (1064 smart) adds on-
 **Why hybrid over the pure options:**
 - Mirrors the **existing reminder tiering** (CLAUDE.md §5.2: safety-critical = non-dismissible, comfort =
   snoozable) — architectural consistency, not a new paradigm.
-- **Autonomous Mode 3** (no phone): the hard safety gate must run on-device from sensed conditions; the
+- **Autonomous** (no phone): the hard safety gate must run on-device from sensed conditions; the
   soft/informational layer is app-side. Hybrid allocates cleanly: safety = firmware, info = app.
 - **Fail-safe degradation:** absent/failed ambient sensing → fall back to the most conservative envelope
   (protocol evaluated at worst-case ambient), consistent with the SR-FAN-06 fail-safe pattern.

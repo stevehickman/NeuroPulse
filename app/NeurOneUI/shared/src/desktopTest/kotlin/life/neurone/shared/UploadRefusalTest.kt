@@ -147,14 +147,14 @@ class UploadRefusalTest {
     }
 
     // @verifies REQ-SW03-03 DI-SAFE-09 REQ-CVNS-09#f
-    @Test fun mode_3_programming_goes_through_the_same_cervical_gate_and_writes_nothing_while_a_cutoff_is_unread() = runTest {
+    @Test fun autonomous_programming_goes_through_the_same_cervical_gate_and_writes_nothing_while_a_cutoff_is_unread() = runTest {
         val central = RecordingCentral()
         val (manager, uploader) = connectedManager(central, TestScope(testScheduler))
         manager.applyCervicalFaultStatus(unreadCutoff)
         assertEquals(ProtocolUploader.Result.CervicalRestartBlocked, uploader.upload(cervical(), deviceSerial = ByteArray(32), autonomous = true))
-        assertEquals(emptyList(), central.writes, "Mode 3 must not get round an unread cardiac cutoff")
+        assertEquals(emptyList(), central.writes, "Autonomous must not get round an unread cardiac cutoff")
 
-        // Another person's cutoff: the same one-shot confirmation question in Mode 3.
+        // Another person's cutoff: the same one-shot confirmation question in Autonomous operation.
         val other = RecordingCentral()
         val (manager2, uploader2) = connectedManager(other, TestScope(testScheduler))
         manager2.applyCervicalFaultStatus(anotherPersonsCutoff)
@@ -166,13 +166,13 @@ class UploadRefusalTest {
     }
 
     // @verifies REQ-SW03-03
-    @Test fun a_mode_3_upload_sets_the_autonomous_flag_in_what_reaches_the_hub_and_a_mode_2_upload_does_not() = runTest {
-        val mode2 = RecordingCentral()
-        assertIs<ProtocolUploader.Result.Success>(connected(mode2, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32)))
-        assertEquals(0, flagsWritten(mode2) and 0b10, "Mode 2 leaves the autonomous bit clear")
+    @Test fun an_autonomous_upload_sets_the_autonomous_flag_in_what_reaches_the_hub_and_a_plain_programming_upload_does_not() = runTest {
+        val programming = RecordingCentral()
+        assertIs<ProtocolUploader.Result.Success>(connected(programming, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32)))
+        assertEquals(0, flagsWritten(programming) and 0b10, "Programming leaves the autonomous bit clear")
 
-        val mode3 = RecordingCentral()
-        assertIs<ProtocolUploader.Result.Success>(connected(mode3, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32), autonomous = true))
-        assertEquals(0b10, flagsWritten(mode3) and 0b10, "Mode 3 sets the autonomous bit")
+        val autonomous = RecordingCentral()
+        assertIs<ProtocolUploader.Result.Success>(connected(autonomous, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32), autonomous = true))
+        assertEquals(0b10, flagsWritten(autonomous) and 0b10, "Autonomous sets the autonomous bit")
     }
 }
