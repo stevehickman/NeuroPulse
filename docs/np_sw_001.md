@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 242
+**Revision:** 243
 **Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -957,3 +957,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 240 | 2026-12-01 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-37` rewritten to the principal's ruling on `OI-PRIV-80`: (a) withdrawing the EEG release deletes nothing, offers no deletion and says that recordings stay on this device, on the headset and in any backup and that deleting is a separate step; (b) deleting is its own action in Settings, offered whether or not consent is given, changing no consent; (c) the written release says withdrawing does not delete recordings already made.** |
 | 241 | 2026-12-01 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-36` (new, built): on iOS, at launch and before any store opens, the app deletes the data key and the presence gate's key when the container holds no marker and nothing of the app's, then writes the marker; a container holding state with no marker (an upgrade from a build that wrote none, or a restored backup) keeps its keys; a failed delete leaves the marker unwritten for the next launch; the delete asks for no presence (`OI-PRIV-78` Q2, `OI-PRES-10`). Decision in common code with JVM tests; the iOS half not compiled in the session (no Mac) and checked by box 1k of the `OI-PRES-07` runbook. `SWR-MG-17` Notes point to it.** |
 | 242 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 243 | 2026-12-01 | NeurOne Software Engineering | **`REQ-SW03-34` (f) added: every retention run sets or checks a row TTL on PostHog's query archive equal to `system.query_log`'s (3 days), refused above 30; a column TTL does not count and a missing archive is not met. (e): `np_retention` may change that table's TTL too.** |
