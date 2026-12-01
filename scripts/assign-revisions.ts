@@ -39,9 +39,9 @@
  *     ## LOG
  *     text: **{date} — `OI-X-01` CLOSED: what was decided (who; where).** …
  *
- * `{date}` in a LOG entry becomes the date assigned. `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned. They work in a
+ * `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or DHF) become the numbers assigned, and `{date}` the date assigned. They work in a
  * history text, a LOG or CLAUDE.md entry, an OPEN hunk's `text:` lines (resolved after the hunk's anchor is matched,
- * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} (date)**" callout).
+ * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} ({date})**" callout).
  *
  * Usage:
  *     bun scripts/assign-revisions.ts --mode      print the policy mode (hand | assign-at-merge)
@@ -68,7 +68,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, CLAUDE_TARGET,
   DATE, DATE_LINE, DATE_TOKEN, DECISIONS_FILE, DHF_FILE, DHF_SERIAL, HISTORY_ROW, OPEN_FILE, PENDING_DIR, REV_LINE, SERIAL,
-  applyOpen, controlledDocs, git, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
+  applyOpen, controlledDocs, git, hasTokens, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
   type Fragment, type Hunk,
 } from "./revision-lib";
 
@@ -177,6 +177,23 @@ function appendLog(text: string, entries: string[]): string {
   return `${text.replace(/\s+$/, "")}\n\n${entries.map((e) => `- ${e}`).join("\n\n")}\n`;
 }
 
+/**
+ * The placeholder lines (a revision token or `{date}`) that the commit which brought `fragPath` onto the branch added to `file` (a multiset, as text),
+ * or null when that commit cannot be found. That commit is the pull request's squash or merge commit; its first parent
+ * is the branch before it, so the diff is the pull request's own change.
+ */
+function ownTokenLines(root: string, fragPath: string, file: string): string[] | null {
+  let c = "";
+  try { c = git(root, "log", "-1", "--diff-filter=A", "--format=%H", "--", fragPath).trim(); } catch { return null; }
+  if (c === "") return null;
+  let diff = "";
+  try { diff = git(root, "diff", "--unified=0", `${c}^1`, c, "--", file); } catch { return null; }
+  return diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1)).filter(hasPlaceholder);
+}
+
+/** A line holding a revision token or `{date}`: both are filled in by the fragment of the pull request that wrote them. */
+const hasPlaceholder = (l: string): boolean => hasTokens(l) || l.includes(DATE_TOKEN);
+
 export function assignNext(root: string, validate = true): Assigned {
   const pending = pendingFragments(root);
   if (pending.length === 0) return { status: "none" };
@@ -209,11 +226,37 @@ export function assignNext(root: string, validate = true): Assigned {
     const cur = Math.max(Number(line[1]), newestClaudeEntry(get(CLAUDE_HISTORY)));
     revs.set(CLAUDE_TARGET, { from: cur, to: cur + 1 });
   }
+  // A token in a document (a revision token, or `{date}`) is filled in by the fragment of the pull request that wrote it. While another pending fragment
+  // also bumps the document, its tokens are in the text too and look the same, so only the lines this fragment's own
+  // pull request added are resolved. Resolving every token used to number other pull requests' callouts with this one's
+  // revision: on 2026-11-21, with some 50 fragments queued, #861's assignment (aca664ff) turned two other pull requests'
+  // {NP-NPPS-REF-001 to} callouts into Rev 38 (repaired in #1109). With no other pending fragment naming the document,
+  // every token in it is this fragment's to resolve, including one a later edit changed.
+  const contested = new Set<string>();
+  for (const p of pending.slice(1)) {
+    const other = parseFragment(p, read(root, p));
+    if (typeof other !== "string") for (const t of other.sections) contested.add(serialFor(t.target));
+  }
+  const fill = (t: string): string => resolveTokens(t.split(DATE_TOKEN).join(date), revs);
+  const resolveOwn = (file: string, serial: string, text: string): string => {
+    if (!contested.has(serial)) return fill(text);
+    const own = ownTokenLines(root, path, file);
+    if (own === null) {
+      if (!text.split("\n").some(hasPlaceholder)) return text;
+      throw new Error(`${file}: another pending fragment also bumps ${serial} and the commit that added ${path} cannot be found, so its tokens cannot be told from the other's; resolve them by hand`);
+    }
+    return text.split("\n").map((l) => {
+      const i = hasPlaceholder(l) ? own.indexOf(l) : -1;
+      if (i < 0) return l;
+      own.splice(i, 1);
+      return fill(l);
+    }).join("\n");
+  };
   for (const s of frag.sections) {
     const serial = serialFor(s.target), file = fileOf.get(serial) as string, r = revs.get(s.target) as { from: number; to: number };
-    texts.set(file, resolveTokens(setRevision(get(file), r.to, date), revs));
+    texts.set(file, resolveOwn(file, serial, setRevision(get(file), r.to, date)));
     const hf = historyFile(root, serial, file);
-    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text, revs)} |`, r.to, hf, hf === file));
+    texts.set(hf, insertRow(get(hf), `| ${r.to} | ${date} | ${s.author} | ${resolveTokens(s.text.split(DATE_TOKEN).join(date), revs)} |`, r.to, hf, hf === file));
   }
   for (const s of frag.sections) {
     const r = revs.get(s.target) as { from: number; to: number };
@@ -226,8 +269,9 @@ export function assignNext(root: string, validate = true): Assigned {
     texts.set(DHF_FILE, setClaudeRow(get(DHF_FILE), r.to, date));
   }
   // A hunk is found by the hash of the page lines it names, which hold no token; only its `text:` lines are resolved,
-  // after matching, so the anchor still matches and the page takes the numbers, not the token.
-  if (frag.open.length > 0) texts.set(OPEN_FILE, applyOpen(get(OPEN_FILE), frag.open.map((h) => ({ ...h, lines: h.lines.map((l) => resolveTokens(l, revs)) })), path));
+  // after matching, so the anchor still matches and the page takes the numbers and the date, not the token. `{date}`
+  // used to be left as written here, and reached the page literally (OI-PRIV-43, PR #1102).
+  if (frag.open.length > 0) texts.set(OPEN_FILE, applyOpen(get(OPEN_FILE), frag.open.map((h) => ({ ...h, lines: h.lines.map((l) => resolveTokens(l.split(DATE_TOKEN).join(date), revs)) })), path));
   if (frag.log.length > 0) {
     if (!existsSync(join(root, DECISIONS_FILE))) throw new Error(`${path}: has a LOG section but ${DECISIONS_FILE} does not exist`);
     texts.set(DECISIONS_FILE, appendLog(get(DECISIONS_FILE), frag.log.map((e) => resolveTokens(e.split(DATE_TOKEN).join(date), revs))));
@@ -450,7 +494,7 @@ function selfTest(): void {
     w("docs/np_dhf_001.md", idx(2, 2, 1));
     w("docs/reference/np-dhf-001-revision-history.md", hist([row(1, "a"), row(2, "b")]));
     w("docs/np_sw_001.md", doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")]));
-    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} (2026-11-02) — the callout.**"));
+    w("docs/np_fw_hub_001.md", doc("NP-FW-HUB-001", 1, null, "> **Rev {NP-FW-HUB-001 to} ({date}) — the callout.**"));
     w("docs/reference/np-fw-hub-001-revision-history.md", hist([row(1, "a")]));
     return r;
   };
@@ -465,7 +509,7 @@ function selfTest(): void {
   const r = mk();
   try {
     commit(r, "base");
-    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub\n");
+    frag(r, "a-first.md", "date: 2026-11-02\n## DHF\nauthor: Eng A\ntext: **{NP-SW-001 from → to}, {NP-FW-HUB-001 from → to}: first.**\n## NP-SW-001\nauthor: Eng A\ntext: **first** (now Rev {NP-SW-001 to})\n## NP-FW-HUB-001\nauthor: Eng A\ntext: **first** hub, {date}\n");
     frag(r, "b-second.md", "date: 2026-11-03\n## DHF\nauthor: Eng B\ntext: **{NP-SW-001 from → to}: second.**\n## NP-SW-001\nauthor: Eng B\ntext: **second**\n");
     commit(r, "fragments");
     const one = assignNext(r, false);
@@ -477,8 +521,8 @@ function selfTest(): void {
     check(/^\*\*Revision:\*\* 3$/m.test(sw) && /^\*\*Date:\*\* 2026-11-02  $/m.test(sw), "a document's Revision and Date are set, and the trailing spaces of the Date line are kept");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*NP-SW-001 2 → 3|\| 3 \| 2026-11-02 \| Eng A \| \*\*2 → 3, 1 → 2: first/.test(dh), "the DHF history row is appended with the tokens resolved");
     check(/\| 3 \| 2026-11-02 \| Eng A \| \*\*first\*\* \(now Rev 3\) \|/.test(sw), "the document's own inline history takes the row, and a token in it resolves");
-    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub \|/.test(fh), "a document with a linked history file gets the row there");
-    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token in a bumped document's own text resolves");
+    check(/\| 2 \| 2026-11-02 \| Eng A \| \*\*first\*\* hub, 2026-11-02 \|/.test(fh), "a document with a linked history file gets the row there, and {date} in its text becomes the date assigned");
+    check(/> \*\*Rev 2 \(2026-11-02\) — the callout\.\*\*/.test(fw), "a token and {date} in a bumped document's own text resolve");
     check(!existsSync(join(r, PENDING_DIR, "a-first.md")) && existsSync(join(r, PENDING_DIR, "b-second.md")), "the assigned fragment is deleted and the next stays");
     const two = assignNext(r, false);
     dhf = read(r, DHF_FILE); sw = read(r, "docs/np_sw_001.md");
@@ -687,16 +731,16 @@ function selfTest(): void {
     // applied to the page as written (OI-PRIV-27 read "Rev {NP-FW-EMMC-002 to} callout" after PR #1078 merged).
     git(op, "checkout", "-q", "-b", "claude/token");
     frag(op, "claude-token.md", "date: 2026-11-04\n## DHF\nauthor: A\ntext: **{NP-SW-001 from → to}: t.**\n## NP-SW-001\nauthor: A\ntext: **t**\n");
-    const tokened = edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed by the NP-SW-001 Rev {NP-SW-001 to} callout");
+    const tokened = edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed {date} by the NP-SW-001 Rev {NP-SW-001 to} callout");
     writeFileSync(join(op, OPEN_FILE), tokened);
     convertOpen(op, "main");
-    check(/\ntext: - \[x\] \*\*`OI-A-01`\*\* one, closed by the NP-SW-001 Rev \{NP-SW-001 to\} callout\n/.test(read(op, `${PENDING_DIR}/claude-token.md`)),
-      "--convert-open keeps a token in an OPEN hunk's text as written");
+    check(/\ntext: - \[x\] \*\*`OI-A-01`\*\* one, closed \{date\} by the NP-SW-001 Rev \{NP-SW-001 to\} callout\n/.test(read(op, `${PENDING_DIR}/claude-token.md`)),
+      "--convert-open keeps a token and {date} in an OPEN hunk's text as written");
     commit(op, "token fragment");
     const tr = assignNext(op, false), tp = read(op, OPEN_FILE);
-    check(tr.status === "done" && tr.revisions["NP-SW-001"] === "2 → 3" && tp === edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed by the NP-SW-001 Rev 3 callout"),
-      "at merge a token in an OPEN hunk's text resolves to the number assigned (the hunk's anchor still matches)");
-    check(!tp.includes("{NP-SW-001"), "and no literal token reaches pending-decisions.md");
+    check(tr.status === "done" && tr.revisions["NP-SW-001"] === "2 → 3" && tp === edited.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one, closed 2026-11-04 by the NP-SW-001 Rev 3 callout"),
+      "at merge a token in an OPEN hunk's text resolves to the number assigned, and {date} to the date assigned (the hunk's anchor still matches)");
+    check(!tp.includes("{NP-SW-001") && !tp.includes("{date}"), "and no literal token reaches pending-decisions.md");
   } finally { rmSync(op, { recursive: true, force: true }); }
 
   // The parser refuses what would write a bad row.
@@ -723,6 +767,45 @@ function selfTest(): void {
   check(typeof parseFragment("f.md", "## LOG\nauthor: A\ntext: t\n") === "string", "an author line in LOG is refused");
   check(typeof parseFragment("f.md", "## LOG\ntext: {NP-SW-001 to}\n") === "string", "a LOG token naming a document with no section is refused");
   check(typeof parseFragment("f.md", "## LOG\ntext: t\n## NP-SW-001\nauthor: A\ntext: t\n") === "string", "a LOG section does not excuse a missing DHF section when a document is named");
+  // Two pull requests each write a {NP-SW-001 to} callout and both merge before either fragment is assigned: the queue
+  // of 2026-11-21, when #861's assignment (aca664ff) numbered two other pull requests' NP-NPPS-REF-001 callouts Rev 38.
+  // Each callout takes the number of the fragment whose pull request wrote it.
+  {
+    const q = mk();
+    try {
+      commit(q, "base");
+      const sw = (body: string): void => writeFileSync(join(q, "docs/np_sw_001.md"), doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")], body));
+      const sec = (who: string, day: string): string => `date: ${day}\n## DHF\nauthor: ${who}\ntext: **{NP-SW-001 from → to}: ${who}.**\n## NP-SW-001\nauthor: ${who}\ntext: **${who}**\n`;
+      sw("> **Rev {NP-SW-001 to} ({date}) — the first pull request's note.**\n\ntext");
+      frag(q, "a-first.md", sec("first", "2026-11-21"));
+      commit(q, "first pull request");
+      sw("> **Rev {NP-SW-001 to} ({date}) — the first pull request's note.**\n\ntext\n\n> **Rev {NP-SW-001 to} ({date}) — the second pull request's note.**");
+      frag(q, "b-second.md", sec("second", "2026-11-22"));
+      commit(q, "second pull request");
+      const one = assignNext(q, false), afterOne = read(q, "docs/np_sw_001.md");
+      check(one.status === "done" && one.fragment.endsWith("a-first.md") && afterOne.includes("> **Rev 3 (2026-11-21) — the first") && afterOne.includes("> **Rev {NP-SW-001 to} ({date}) — the second"),
+        "with a second fragment pending for the same document, only the tokens and {date} the first fragment's pull request wrote are filled in");
+      commit(q, "assign first");
+      const two = assignNext(q, false), afterTwo = read(q, "docs/np_sw_001.md");
+      check(two.status === "done" && afterTwo.includes("> **Rev 3 (2026-11-21) — the first") && afterTwo.includes("> **Rev 4 (2026-11-22) — the second") && !afterTwo.includes("{NP-SW-001") && !afterTwo.includes("{date}"),
+        "and the second fragment then fills in its own: each callout carries the revision and date its pull request made (3 and 4, not 3 and 3)");
+    } finally { rmSync(q, { recursive: true, force: true }); }
+  }
+  // A token whose author cannot be told while another fragment also bumps the document is refused, never guessed.
+  {
+    const q = mk();
+    try {
+      commit(q, "base");
+      writeFileSync(join(q, "docs/np_sw_001.md"), doc("NP-SW-001", 2, [row(1, "a"), row(2, "b")], "> **Rev {NP-SW-001 to} (2026-11-20) — a note.**"));
+      frag(q, "b-committed.md", "## DHF\nauthor: B\ntext: **b**\n## NP-SW-001\nauthor: B\ntext: **b**\n");
+      commit(q, "a pull request");
+      frag(q, "a-uncommitted.md", "## DHF\nauthor: A\ntext: **a**\n## NP-SW-001\nauthor: A\ntext: **a**\n");
+      let refused = "";
+      try { assignNext(q, false); } catch (e) { refused = (e as Error).message; }
+      check(/cannot be told from the other's/.test(refused) && read(q, "docs/np_sw_001.md").includes("{NP-SW-001 to}"),
+        "a fragment no commit added, with another pending for the same document, refuses rather than resolving tokens it may not own");
+    } finally { rmSync(q, { recursive: true, force: true }); }
+  }
   void statSync; void serialOf;
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }

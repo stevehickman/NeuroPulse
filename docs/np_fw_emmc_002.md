@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 26
-**Date:** 2026-11-30
+**Revision:** 31
+**Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -152,12 +152,14 @@ R-6  Hub zeroes SHDR partition
 R-7  Hub zeroes Config partition
 R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
      then CMD13 polling until the card is in TRAN, ready for data, with no error bit
-     → meant as a Purge (NIST SP 800-88r2 §3.1.2; whether SANITIZE qualifies is IEEE
-     2883's to say, not yet read, Rev 21) of every unmapped block: the
+     → a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2 (the
+     principal, 2026-11-30, on four conditions; the part's statement and the
+     verification are still owed, Rev 28) of every unmapped block: the
      UHDR blocks R-5 erased and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
-     not advertise SANITIZE (EXT_CSD[231] bit 6), the card reports an error, or it does
-     not finish within its bound, the reset fails here and stays in progress
-     (Rev 9)
+     not advertise SANITIZE (EXT_CSD[231] bit 6), its configured SECURE_REMOVAL_TYPE
+     (EXT_CSD[16] bits 5:4) is vendor defined or not one it lists as supported, the card
+     reports an error, or it does not finish within its bound, the reset fails here and
+     stays in progress (Rev 9; the removal type, Rev 28)
 R-8  Hub generates new TRNG salt (256-bit) for future UHDR Argon2id derivation
 R-9  Hub generates new warranty token via TRNG (not pre-registered)
 R-10 Hub writes only: new TRNG salt, new warranty token, and factory firmware defaults to Config partition
@@ -200,6 +202,15 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > challenge of `OI-PRIV-31` (NP-PRIV-ANALYSIS-004), carries one signed entry per profile marked exported or destroy, and
 > is refused unless every exported profile's digest matches an export the hub sent on the same link, so the hub itself
 > holds §B.2's rule that a failed export erases nothing. Built with §C.8 or after it.
+>
+> **Rev 30 (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`, `REQ-FWHUB-101`; `OI-PRIV-27`
+> (NP-PRIV-ANALYSIS-004)), and no reset is accepted yet.** The hub's control task routes the reset blob to its own verifier, which runs
+> `NP-FW-HUB-001` §4.7.4 in order (structure, encrypted BLE only, the warranty owner's admin-pairing key, the signature, the serial, the one-time
+> challenge, the session lease, the profile set from §C.8.8's list, every exported profile's receipt) and on acceptance publishes the verdict and
+> calls `np_factory_reset_execute()`, which runs R-3 to R-12 as before. R-4 is now real by exclusion: the verifier claims the session lease and
+> never releases it after acceptance. **What still stops every reset on a device:** the `OI-SIMFW-71` secure channel that would fill the admin
+> pairing entry is not built, so the verifier refuses every blob at its signer check; the export's wire command and the owner's screens are not
+> built either. `np_factory_reset.c` is unchanged: its R-1 and R-2 comments describe the hub layer that now exists.
 >
 > **Rev 21 (2026-11-26): the sources read, `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) parts (c) to (e).**
 > **NIST SP 800-88 Rev 1 is withdrawn, and the citation is now Rev 2. Rev 2 names no eMMC technique.** The CSRC
@@ -306,6 +317,71 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 >   apart from the eMMC purge, and cryptographic erase cannot stand in for SANITIZE. Whether eMMC SANITIZE, at
 >   the part's default `SECURE_REMOVAL_TYPE`, is an acceptable Purge technique stays the IEEE 2883 question of (f).
 >   **IEEE 2883 is not public and has not been read.** Until it is, R-7a is "meant as a Purge".
+>
+> **Rev 27 (2026-11-30): IEEE 2883-2022 read for `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (f). It lists no Purge for eMMC; R-7a is a Purge only if NeurOne approves it.**
+> Source: IEEE Std 2883-2022, *IEEE Standard for Sanitizing Storage* (approved 16 June 2022), the copy the principal
+> supplied. It is a licensed document and is not committed. NIST SP 800-88r2 §4.4 defers to it: sanitization
+> "in a manner that complies with IEEE 2883 … or a standard that is identified as acceptable by organizational
+> policy".
+>
+> - **eMMC is not one of the standard's media types.** Table 3 lists them, and §8.4 covers only the ATA, SCSI and
+>   NVMe command sets. Table 6 puts UFS under SCSI; eMMC is under none.
+> - **As media, eMMC has no Purge.** §8.8, "Embedded flash on boards and storage devices", Purge: "Not
+>   applicable. See destruct (8.8.3)." §8.7, "Memory cards" (MMC among them), Purge: "Not applicable. See
+>   destruct (8.7.3). Optional protocol-specific commands can perform a purge sanitization method that can be
+>   organizationally approved."
+> - **As a device, the headset is Annex A.3, "Devices with built-in storage"** (normative). A.3.2 Purge: "Use an
+>   organizationally approved technique (e.g., factory reset) that deletes the user data." A manufacturer "can
+>   provide a vendor-specific purge capability that applies organizationally acceptable storage-media-dependent
+>   techniques (e.g., overwriting or block erasing) or cryptographic erase", which "should be organizationally
+>   reviewed for purge effectiveness".
+> - **R-7a fits the technique, not yet the approval.** §6.3 accepts block erase "when applied to all addressable
+>   and nonaddressable physical storage media". §6.5.2 names "sanitize commands, which can specify that all
+>   accessible and inaccessible erase blocks capable of containing user data are erased". JESD84-B51 §6.6.11 has
+>   SANITIZE "physically remove data from the unmapped user address space", "according to Secure Removal Type"
+>   (`SECURE_REMOVAL_TYPE` [16]). The code leaves that type at the part's default, which may be "vendor defined".
+> - **Verification.** §7.1: for a purge, "a full verification … of the addressable storage media should be
+>   performed". That is bench work for `FAI-RESET-01`.
+> - **T2.** Annex C (informative) lists "medical equipment" among technologies for which the standard "does not
+>   make any recommendations for security".
+>
+> **Decision needed.** Whether NeurOne approves ERASE then SANITIZE as its vendor-specific purge, on what
+> conditions, or calls the reset a Clear, or adds a cryptographic erase whose key lives outside the eMMC: briefed
+> in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`. Until it is answered, R-7a stays "meant as a
+> Purge" and no document calls the reset a Purge.
+>
+> **Rev 28 (2026-11-30): the principal chose option A.** ERASE then SANITIZE is NeurOne's
+> vendor-specific purge under IEEE 2883-2022 A.3.2. The approval holds on the brief's four conditions, as written:
+>
+> 1. **The part's manufacturer states in writing**, at qualification, that its SANITIZE physically removes data
+>    from all unmapped space, retired blocks and caches included, and which removal type it uses (`OI-EMMC2-03`).
+>    **Owed:** no part is selected.
+> 2. **The configured removal type is never vendor defined.** **Built** (`REQ-SW02-13` (d)):
+>    `np_emmc_sanitize_run()` reads `SECURE_REMOVAL_TYPE` [16]. It refuses before CMD6, with
+>    `NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE`, when the configured type (bits 5:4) is 0x3, "vendor defined", or is
+>    not among the types the part lists as supported (bits 3:0). The reset then stays in progress. The accepted
+>    types are erase (0x0, IEEE 2883 §6.5.2 block erase) and the two overwrites (0x1, 0x2, §6.5.1). The firmware
+>    only reads the register: bits 5:4 are set "once during system integration by host" (JESD84-B51 §7.4.120),
+>    and choosing that value is part of condition 1.
+> 3. **`FAI-RESET-01` does the full verification of §7.1**: after a reset, every erased partition reads back as
+>    erased through the host interface. **Owed:** bench work.
+> 4. **The wording.** Documents call R-7a "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022
+>    A.3.2", never a Purge the standard lists for eMMC. **Applied** at R-7a above.
+>
+> Until conditions 1 and 3 are met for the selected part, no helmet's factory reset is presented as a purge
+> outside this specification. Q2 of the brief, whether the approval extends to T2 (IEEE 2883 Annex C makes no
+> recommendations for medical equipment), is with regulatory review and unanswered.
+
+> **Rev 29 (2026-11-30): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built on the application side too.**
+> The application's R-5 no longer hands the whole decision to one platform hook. `np_factory_reset_hal_sanitize_uhdr()`
+> is replaced by two seams: `np_factory_reset_hal_erase_group_sectors()`, which reads EXT_CSD and reports the
+> group by the rule of `REQ-SW02-17` (a), and `np_factory_reset_hal_erase_range()`, which erases exactly the range it is
+> given. Between them, portable code in `np_factory_reset.c` checks the UHDR range with the bootloader's
+> `np_emmc_erase_range.h`. It asks for the erase only when the range is whole groups (`REQ-SW02-17` (d)); otherwise R-5
+> fails and the reset stays in progress (§B.4). The decision is host-tested, so whatever transport `OI-RESET-01`
+> eventually supplies cannot skip it; that transport has only to report the group honestly and erase what it is
+> told. Both seams still trap on the target until that transport exists. R-6 and R-7 zero by writing, so no
+> erase group applies to them.
 
 ### B.4 Power-loss resilience
 
@@ -968,6 +1044,8 @@ The function must:
 > gate's `fault_cb` and `user` parameters. The gate is now
 > `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
 > (`REQ-SW02-14`).
+> **Rev {NP-FW-EMMC-002 to} (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
 
@@ -1020,11 +1098,20 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**Not yet covered (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) remainder).** (1) The per-signal header records and the EDF+ annotation channel
-that follow the main header are not checked, and both can hold free text. (2) No caller builds research headers
-yet: the anonymisation-pipeline site that draws and keeps the per-study bytes and calls the gate is not written.
-(3) `NP-FW-ANON-001` §3.2 prohibits raw EEG waveforms in any study descriptor, so whether an EDF+ file can enter
-a research extract at all is for that document to settle; this gate is the control if one does.
+**No EDF+ file enters a research extract (Rev {NP-FW-EMMC-002 to}, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
+for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
+has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
+alike). `NP-FW-ANON-001` §3.2 prohibits the same elements, and its extract record (§7.1) is a fixed set of
+per-element values with no place for a file. So the three gaps this section listed close without being built:
+(1) the per-signal header records and the EDF+ annotation channel, which can hold free text, would need a research
+form only for a file that may enter an extract, and none may; (2) no pipeline site builds research headers or calls
+the gate, because no extract carries a file; (3) whether an EDF+ file can enter an extract is settled: it cannot.
+**The research header (§E.5) and the gate (§E.4) stay, as a fail-closed control:** a research header still carries
+no identity, exact date or linking code, and the gate still excludes any header that is not one. **A study type that
+admitted EDF+ files would first need a decision reversing `REQ-CONSENT-09` (h)**, which lowers protection and is
+the principal's (`CLAUDE.md` §5.1), **and a research form for the per-signal records and the annotation channel
+specified here before any such file is built.**
 
 ---
 
@@ -1370,6 +1457,16 @@ All three sit inside `NP-MOD-ID-001`'s 24-month intent, and the device producing
 evidence fastest stops soonest — which is the correct direction, because it is
 also the device that reaches statistical sufficiency first.
 
+> **Rev 31 (2026-12-01) — this is the one window (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43).** One characterisation opt-in now covers all the extended SHDR content: this section's
+> histogram, `NP-MOD-ID-001` §7.2's per-socket fields, the Map 3 per-channel on-time and session totals
+> (`NP-FW-HUB-001` `REQ-FWHUB-93` (j), `REQ-SHDR-13`), the 5 °F temperature band totals (`NP-FW-NVRAM-001` §8.5.1,
+> `REQ-FWHUB-100`) and `throttle_count`. Every one of them is collected only while `np_accel_char_window_open()` is true
+> for the helmet and stops when it turns false; `NP-MOD-ID-001` §7.3's own window is replaced. The budget is still spent
+> only by this section's record, one per session gap, so the other fields add nothing to it and the window stays about
+> 512 sessions per helmet. Whether 512 is enough for the `NP-MOD-ID-001` §7.4 model as well as for §H.4 is not derived
+> (UC-242).
+
 #### H.3.3 Consent (CHAR-3)
 
 The consent subject is the **warranty owner** (CLAUDE.md §6.0), and the opt-in
@@ -1410,6 +1507,17 @@ predictions *because of* what they contributed. Enrolment does not survive a
 factory reset: reset marks a change of custody and a decision by a previous
 registrant must not keep authorising collection for a new one
 (`NP-MOD-ID-001` §A.4).
+
+> **Rev 31 (2026-12-01) — one opt-in for everything (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
+> aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else
+> will be too complex for warranty owners (who likely aren't technically oriented)."* Read as one characterisation
+> opt-in: this enrolment also admits `NP-MOD-ID-001` §7.2's fields and the Map 3 extended content (§H.3.2 note), and
+> `NP-MOD-ID-001` §7 has no opt-in of its own. It stays separate from warranty registration and from general SHDR
+> consent (`REQ-SHDR-08`), affirmative and revocable. "Granular" above now means granular against those, not against
+> `NP-MOD-ID-001` §7's content (its §7.5 is superseded in part). No helmet has been enrolled (no screen offers it,
+> `OI-EMMC2-12`), so no consent given under narrower copy is widened by this. The one enrolment screen must name
+> everything the opt-in covers, in plain words (`OI-EMMC2-12`).
 
 #### H.3.4 Fail-closed expiry, enforced in three places (CHAR-2)
 
@@ -1607,6 +1715,11 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
 | 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
 | 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
+| 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
+| 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
+| 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
+| 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
+| 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
 
 Open items created by this document:
 
@@ -1623,6 +1736,6 @@ Open items created by this document:
 | OI-EMMC2-09 | **§G.2's two thresholds are unvalidated placeholders.** `NP_ACCEL_DROP_THRESHOLD_G = 15.0f` and `NP_ACCEL_MAINT_THRESHOLD = 3` were chosen before any hardware existed and have never been compared against a device that failed. Labelled as placeholders in this document, `firmware/shdr/include/np_accel_shdr.h` and `ci/shdr/shdr_fleet_schema.sql`. Closed only by the §H.4 review gate | §H.4 review gate; production threshold values |
 | OI-EMMC2-10 | **The rolling maintenance window's unit changed from days to session gaps.** Rev 1 specified "3 drops in any rolling 7-day window"; that is not implementable, because the headset has no clock that survives a disconnect (§H.3.1). `firmware/shdr/` counts `NP_ACCEL_MAINT_WINDOW_GAPS = 7` gaps instead, which approximates 7 days only for a once-daily user and is about half a day for a clinic. **This changes what `maintenance_alert` means.** §H.4 must resolve the unit along with the values | §H.4 review gate |
 | OI-EMMC2-11 | **§G.3's prohibition is already defeated by aggregation, independently of §H.** `shdr_accel_records` is append-per-gap with a non-unique `warranty_token`, so `count(*) FILTER (WHERE drop_detected)` per token IS the prohibited "drop count as an integer", and the `gap_index` values where it is true ARE the prohibited inter-drop timing. A column-level control cannot express a row-set-level hazard. **Principal decision required**: the obvious remedy (collapse to one upserted row per device, as `consumable_counts` does) would destroy the per-gap sequencing §H is built on, so the two must be decided together. See §H.7 | SHDR fleet DB schema freeze; decide with §H.4 |
-| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) | **BLOCKING — before any enrolment is offered** |
+| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) **Rev 31 (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one opt-in covers everything, so this is the one enrolment, withdrawal and close copy for all extended SHDR content, and it replaces a separate `NP-MOD-ID-001` Appendix A.3 screen.** Besides the above, it must name in plain words, for a warranty owner who is likely not technical: how long each emitter channel was driven and in how many sessions (which can show which areas of the head the helmet treats, and how much, `NP-MOD-ID-001` §A.3); time in temperature bands; how often the heat limiter engaged; and `NP-MOD-ID-001` §7.2's per-socket fields; and that all of it stops together when the window ends. The copy is not written | **BLOCKING — before any enrolment is offered** |
 | OI-EMMC2-13 | **RECOMMENDED, NOT ADOPTED — a general derivation-parameter provenance rule.** The §G bootstrapping defect is one instance of a class: roughly thirty derived boolean flags fleet-wide, each computed from a threshold frozen before any fleet existed, none recording its parameter's provenance or what would falsify it. CLAUDE.md §5.2's Phase 2 "fleet-trained LSTM on SHDR sensor trajectories" (the text itself is in `docs/reference/data-architecture-detail.md` §5.2) needs trajectories those flags do not carry. A standing rule — every derived SHDR field records provenance, falsifier, and the sanctioned evidence channel, or is marked explicitly unvalidatable and non-retunable — would address the class. Deliberately not adopted here: materially wider than the decision authorising §H | Principal decision |
 | OI-EMMC2-14 | **§G provenance discrepancy.** The Rev 1 front matter cited "NP-PRIV-001 Rev 2 finding MEDIUM-06" while §G.1 cited "Rev 2 HIGH-01 (originally Rev 1 HIGH-01)". Rev 2 aligns on HIGH-01, which is the finding the §H decision was taken against; whether MEDIUM-06 is a separate finding also touching §G is not established | Documentation consistency; not tooling-blocking |

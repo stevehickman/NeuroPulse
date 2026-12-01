@@ -89,6 +89,10 @@ internal fun UnlockScreen(lock: PresenceLock) {
         Text(stringResource(Res.string.presence_unlock_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
         Text(stringResource(Res.string.presence_unlock_body), style = MaterialTheme.typography.bodyLarge)
+        // Shown every time, whether or not anything is held, so the screen never shows that something happened while it was locked
+        // (`REQ-PRES-12` (c), `CLAUDE.md` §5.1 rule 2). It goes when held changes are kept on disk (`REQ-PRES-12` (a), (b)).
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(Res.string.presence_unlock_held_notice), style = MaterialTheme.typography.bodyMedium)
         if (usesPassphrase) {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(Res.string.presence_passphrase_notice), style = MaterialTheme.typography.bodyMedium)

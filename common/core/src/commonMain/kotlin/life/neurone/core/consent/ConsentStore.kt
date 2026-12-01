@@ -42,7 +42,7 @@ import kotlinx.serialization.json.put
 
 /**
  * Persisted consent state — clinician grants, research consent, study
- * participation audit trail. Port of iOS ConsentStore.swift.
+ * participation audit trail. Port of ConsentStore.swift from the retired SwiftUI app.
  *
  * TWO CONSENT SUBJECTS (CLAUDE.md §6.0 — never conflated):
  *  - Warranty owner — SHDR fleet telemetry consent, held by WarrantyAnalyticsGate
@@ -415,7 +415,7 @@ class ConsentStore(
      * This is the single ingestion point for every UI-driven research-consent change, so the
      * blanket→analytics coupling is enforced here and not only in the explicitly-named
      * [withdrawBlanketResearchConsent]. Android already routed its dashboard toggle to that
-     * method, but iOS did not, and merging L2 and L3 onto one commit-at-the-end screen
+     * method, but the retired SwiftUI app did not, and merging L2 and L3 onto one commit-at-the-end screen
      * (CLAUDE.md §6.2) makes the commit path the ordinary way blanket consent is revoked on
      * both platforms. The guard belongs where the state enters the store.
      *

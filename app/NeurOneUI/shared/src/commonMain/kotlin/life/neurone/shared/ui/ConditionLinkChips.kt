@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Condition chips and the "leaving the app" confirmation (NP-COND-LINK-001 §4), ported from the web ConditionLinkDialog and the
-// iOS ConditionLinkView. Choosing a condition never navigates directly: the destination host is a third party that would learn the
+// Port of ConditionLinkView from the retired SwiftUI app. Choosing a condition never navigates directly: the destination host is a third party that would learn the
 // person looked up that condition, so they see the host and the whole address, and decide. A link reaches the system browser only after it passed
 // NPConditionLinkPolicy, and only from this dialog.
 //

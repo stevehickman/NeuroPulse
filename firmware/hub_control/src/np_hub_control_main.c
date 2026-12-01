@@ -15,11 +15,12 @@
  *     until the session completes or is aborted.
  *
  *   task_protocol_rx  (prio 2 — NP_HUB_TASK_PRIO_CONTROL - 1)
- *     Blocks in np_hal_proto_queue_receive() on the transport mailbox.  On a
- *     complete blob it calls np_runner_load() — which verifies the Ed25519
- *     signature and, on success, posts NP_EV_SESSION_START to wake
- *     task_hub_control — then zeroes the receive buffer so no plaintext
- *     protocol is left in RAM.
+ *     Blocks in np_transport_take() on the transport mailbox.  On a complete
+ *     blob it calls np_runner_load() on the lent mailbox buffer — which
+ *     verifies the Ed25519 signature and, on success, posts
+ *     NP_EV_SESSION_START to wake task_hub_control — then np_transport_release()
+ *     zeroes the blob and frees the mailbox, so no plaintext protocol is left
+ *     in RAM.
  *
  *     SEPARATE FROM task_hub_control ON PURPOSE: np_runner_run() blocks for the
  *     whole session, so one task doing both could not accept the next protocol
@@ -41,8 +42,10 @@
  * negotiation are complete.
  *
  * HAL stubs:
- *   OI-HUB-MAIN-01: np_hal_proto_queue_receive(buf, buf_len, recv_len_out, timeout_ms)
- *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport.
+ *   OI-HUB-MAIN-01: np_transport_take(timeout_ms, &blob, &len, &challenge, &src) / np_transport_release()
+ *     Blocks until a protocol blob arrives from BLE GATT or USB-C CDC transport,
+ *     lends it in place until released, and consumes the one-time upload
+ *     challenge as it takes it (REQ-FWHUB-97).
  *   OI-HUB-MAIN-02: np_hal_status_led_set(state) — left-temple power LED, driven only through np_status_led.c.
  *   OI-HUB-MAIN-03: RETIRED 2026-09-24 (OI-LFS-12) — the device session count
  *                   is np_session_count_load() from the Config partition.
@@ -75,6 +78,7 @@
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
+#include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -83,8 +87,9 @@
 
 #include "np_sw02_platform_hal.h"
 #include "np_module_usage.h"
+#include "np_work_env.h"
 
-/* np_hal_proto_queue_receive (OI-HUB-MAIN-01) is implemented by np_transport.c
+/* np_transport_take / np_transport_release (OI-HUB-MAIN-01) are implemented by np_transport.c
  * and declared in np_transport.h — the BLE GATT / USB-C CDC transport feeds it
  * via np_transport_feed(). */
 
@@ -115,16 +120,13 @@ extern void     np_mod_cvns_push_ppg(uint32_t sample, uint32_t timestamp_ms);
 
 static EventGroupHandle_t g_hub_events;
 
-/* Protocol receive buffer.  Sized for the largest expected protocol blob
- * (NP_HUB_PROTO_BLOB_MAX, defined in np_hub_types.h).
- *
- * This said "in LPSDR4 RAM (32 MB)" until NP-SW-CI-001 §4.13.  It never was:
- * an ordinary static goes in .bss, which the application linker script puts in
- * the OCRAM2 staging reservation, and the §4.12.1 .bss census measured this
- * buffer there at 6,144 B.  There is no external SDRAM on this device and
- * OI-SWCI-46 decided there does not need to be — three comments in this
- * codebase described a placement the compiler was never asked for. */
-static uint8_t g_proto_buf[NP_HUB_PROTO_BLOB_MAX];
+/* There is no protocol receive buffer here.  task_protocol_rx hashes, verifies
+ * and loads the blob in the transport's own mailbox buffer, under the mailbox
+ * lease (np_transport_take / np_transport_release, NP-FW-HUB-001 §2.3).  Until
+ * 2026-11-30 it copied the blob into a static g_proto_buf first: a second
+ * NP_HUB_PROTO_BLOB_MAX-byte copy of the same protocol in the STAGING region
+ * (the CI tripwire "Assert the SW-02 image fits its budgets"), and a second
+ * plaintext copy to zero (REQ-FWHUB-84). */
 
 /* OI-FWHUB-14: the logger is task-context only (np_session_log.h).  An ISR
  * caller is a programming error the logger refuses; the assert makes it loud at
@@ -229,6 +231,7 @@ static void task_safety_heartbeat(void *arg)
         np_pause_limit_poll();
         np_ppx_config_poll();
         np_cardiac_sens_poll();
+        np_wenv_poll(now_ms);    /* REQ-FWHUB-100: one count per powered second; hourly and session-end writes */
 
         /* Transmit the REQUESTED mask (accumulated by the session runner via
          * request_enable/request_disable) — echoing the granted mask back
@@ -379,23 +382,38 @@ static void task_protocol_rx(void *arg)
     (void)arg;
 
     for (;;) {
-        size_t recv_len = 0U;
-        np_hub_status_t rc = np_hal_proto_queue_receive(g_proto_buf,
-                                                         sizeof(g_proto_buf),
-                                                         &recv_len,
-                                                         portMAX_DELAY);
-        if (rc != NP_HUB_OK || recv_len == 0U) {
+        const uint8_t  *blob     = NULL;
+        size_t          blob_len = 0U;
+        /* REQ-FWHUB-97 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
+         * upload cannot be retried with it.  `taken` is what was outstanding at the take, or nothing. */
+        np_upload_challenge_t taken;
+        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-102 (c): who delivered the blob */
+        memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
+        np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len, &taken, &src);
+        if (rc != NP_HUB_OK) {
+            np_upload_challenge_wipe(&taken);
             continue;
         }
 
         /* SWR-UP-01: hash the bytes exactly as they arrived, BEFORE anything parses or verifies them,
          * then report the hash with the verdict so the app can compare it with what it sent.
-         * np_runner_load verifies the signature and refuses a bad blob; the verdict is its result. */
-        np_upload_check_received(g_proto_buf, recv_len);
-        np_upload_check_result(np_runner_load(g_proto_buf, recv_len));
+         * np_runner_load verifies the signature, the serial and the challenge, and refuses a bad blob; the
+         * verdict is its result.  The mailbox stays occupied while the blob is lent, so no byte of it changes
+         * under the hash or the verifier (NP-FW-HUB-001 §2.3). */
+        np_upload_check_received(blob, blob_len);
+        if (np_reset_cmd_is_reset(blob, blob_len)) {
+            /* REQ-FWHUB-102 (a), NP-FW-HUB-001 4.7: the factory-reset blob ("NPHR") has a verifier of its own and never
+             * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
+             * if it returns, the lease it holds keeps every session out until the reboot. */
+            (void)np_reset_cmd_handle(blob, blob_len, &taken, src);
+        } else {
+            /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
+            np_upload_check_result(np_runner_load(blob, blob_len, &taken));
+        }
+        np_upload_challenge_wipe(&taken);
 
-        /* Zero the receive buffer to avoid leaving a plaintext protocol in RAM. */
-        memset(g_proto_buf, 0, recv_len);
+        /* REQ-FWHUB-84 (a): zero the blob and free the mailbox for the next one. */
+        np_transport_release();
     }
 }
 
@@ -562,6 +580,7 @@ void np_hub_control_app_main(void)
 
     np_cvns_reenable_init();   /* OI-CVNS-HUB-01: re-enable manager starts IDLE */
     np_transport_init();       /* OI-HUB-MAIN-01: protocol mailbox + wait primitive */
+    np_upload_challenge_init();/* REQ-FWHUB-97: no upload challenge outstanding at boot; before the GATT service */
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.
@@ -621,6 +640,9 @@ void np_hub_control_app_main(void)
      * An unreadable record leaves them unloaded; the first session end tries again. */
     np_mu_init();
     (void)np_mu_load();
+    /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
+     * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
+    np_wenv_init(&NP_WENV_SENSOR_NONE);
     np_pause_limit_init();
     np_ppx_config_init();      /* REQ-FWHUB-71: after the Config store is bound, before the GATT service can be read */
     np_cardiac_sens_init();    /* REQ-FWHUB-74: likewise; it is sent to the safety MCU with the heart-rate report */

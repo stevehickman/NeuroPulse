@@ -6,6 +6,8 @@
 **To:** regulatory and legal review; the principal for Q2
 **Response needed:** a ruling on Q1 to Q3 (§7), and a view on Q4.
 
+**Added 2026-12-01 (`OI-PRIV-80`, the principal's ruling):** the shipping release now carries one more sentence, `AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS` ("Withdrawing this release stops new recordings. It does not delete recordings already made; deleting them is a separate step in Settings."), and `NP-PRIV-NOTICE-001` §10 a matching bullet. Both are for this same review.
+
 **Nothing here has shipped.** No locale file is changed by the change that wrote this brief. The approved wording goes into all eleven locales (`CLAUDE.md` §17) only after review, and the published policy and the two documents that hold its text change in the same later change.
 
 ## 1. Why this brief exists

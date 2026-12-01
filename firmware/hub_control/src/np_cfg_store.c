@@ -111,6 +111,14 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_PAIRING] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/pairing.rec",
                              NP_CFG_REPLICA_DIR_B "/pairing.rec" } },
+    /* REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24): the helmet's time in each working-temperature band, 132 B.  Running
+     * totals nothing re-answers, and a total that went backwards after a torn write would understate the exposure, so
+     * REPLICATED: rewritten whole hourly and after a session end, never appended (D-18).  It bounds no emission (REQ-LFS-01).
+     * Written only once the worn and not-worn demonstration has passed (OI-NVRAM-24 (c), (f)): until then a reading is UHDR,
+     * which Config may not hold (D-3), and np_work_env.c writes nothing here. */
+    [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/workenv.rec",
+                             NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */
@@ -525,11 +533,20 @@ np_hub_status_t np_cfg_store_replace(np_cfg_file_t file, const uint8_t *buf,
 
 /* ── REPLICATED ────────────────────────────────────────────────────────────── */
 
-/* Read buffers for the two copies, and the write envelope.  Sized for the
- * largest record (the module usage table) and static, never on a task's
- * stack; every use is under the store lock (WITH_STORE). */
-static uint8_t s_env[2][NP_CFG_REPLICA_MAX];
-static uint8_t s_wenv[NP_CFG_REPLICA_MAX];
+/* The one envelope buffer: each copy is read into it in turn, and the write
+ * envelope is built in it.  Sized for the largest record (the module usage
+ * table) and static, never on a task's stack; every use is under the store
+ * lock (WITH_STORE).
+ *
+ * One, not three.  Until 2026-11-30 the store kept a read buffer per copy and
+ * a separate write envelope, 36,912 B of the STAGING region (the CI
+ * tripwire "Assert the SW-02 image fits its budgets").  None of
+ * the three is needed at once: a read keeps the good copy's PAYLOAD (in the
+ * caller's buffer) and its generation, never its envelope, because an envelope
+ * is a pure function of (generation, payload) and envelope_build() remakes the
+ * same bytes for the repair; a write needs only the generations from the read
+ * before it builds the new envelope. */
+static uint8_t s_env[NP_CFG_REPLICA_MAX];
 
 /* The largest payload `file` may hold: 256 bytes, except the two module usage
  * tables and the pairing table (np_cfg_store.h). */
@@ -575,15 +592,22 @@ static size_t envelope_build(uint8_t *env, uint32_t gen, const uint8_t *payload,
     return body + NP_CFG_REPLICA_CRC;
 }
 
-/* Read both copies.  valid[c] says whether copy c verified. */
 /*
- * Read both copies.  `why[c]` says what became of copy c when it is not valid:
- * NP_HUB_ERR_NOT_PRESENT (the entry does not exist), NP_HUB_ERR_STORE_IO (a
- * read failed, or the remount it forced did) or NP_HUB_ERR_STORE_INTEGRITY
- * (the bytes were read and refused).  NP_HUB_OK when valid.
+ * Read both copies, in turn, through s_env.  `why[c]` says what became of copy
+ * c when it is not valid: NP_HUB_ERR_NOT_PRESENT (the entry does not exist),
+ * NP_HUB_ERR_STORE_IO (a read failed, or the remount it forced did) or
+ * NP_HUB_ERR_STORE_INTEGRITY (the bytes were read and refused).  NP_HUB_OK
+ * when valid.
+ *
+ * `payload` (may be NULL) receives the payload of the copy a read would choose,
+ * the newer valid one with copy 0 winning a tie, and is written only when a
+ * copy is valid, so a caller's buffer is untouched on every failure.  On
+ * return s_env holds the last copy read, which is copy 1's envelope whenever
+ * copy 1 is valid.
  */
 static void read_replicas(np_cfg_file_t file, size_t len, bool valid[2],
-                          uint32_t gen[2], np_hub_status_t why[2])
+                          uint32_t gen[2], np_hub_status_t why[2],
+                          uint8_t *payload)
 {
     for (unsigned c = 0U; c < 2U; c++) {
         valid[c] = false;
@@ -600,14 +624,20 @@ static void read_replicas(np_cfg_file_t file, size_t len, bool valid[2],
                 return;
             }
         }
-        np_hub_status_t st = read_whole(file, c, s_env[c], sizeof(s_env[c]), &got);
+        np_hub_status_t st = read_whole(file, c, s_env, sizeof(s_env), &got);
         if (st != NP_HUB_OK) {
             why[c] = st;
             continue;
         }
-        if (envelope_valid(s_env[c], got, len, &gen[c])) {
+        if (envelope_valid(s_env, got, len, &gen[c])) {
             valid[c] = true;
             why[c]   = NP_HUB_OK;
+            /* Copy 0 when valid; copy 1 when it is strictly newer or copy 0
+             * is not valid: the same choice replicated_read_locked makes. */
+            if (payload != NULL &&
+                (c == 0U || !valid[0] || gen[1] > gen[0])) {
+                memcpy(payload, s_env + NP_CFG_REPLICA_HDR, len);
+            }
         } else {
             s_stats.integrity_fails++;
             why[c] = NP_HUB_ERR_STORE_INTEGRITY;
@@ -621,7 +651,7 @@ static np_hub_status_t replicated_read_locked(np_cfg_file_t file,
     bool            valid[2];
     uint32_t        gen[2];
     np_hub_status_t why[2];
-    read_replicas(file, len, valid, gen, why);
+    read_replicas(file, len, valid, gen, why, payload);
 
     if (!valid[0] && !valid[1]) {
         /* Absent only if BOTH entries are absent.  A copy that could not be
@@ -636,14 +666,20 @@ static np_hub_status_t replicated_read_locked(np_cfg_file_t file,
     }
     unsigned good = (valid[0] && (!valid[1] || gen[0] >= gen[1])) ? 0U : 1U;
     unsigned other = 1U - good;
-    memcpy(payload, s_env[good] + NP_CFG_REPLICA_HDR, len);
+    /* read_replicas has already put the good copy's payload in `payload`. */
 
     /* Repair the twin the first time the record is used.  Rewritten with the
-     * SAME generation: it is a copy of the good record, not a new one. */
+     * SAME generation: it is a copy of the good record, not a new one.  When
+     * copy 1 is the good one s_env still holds its envelope; when copy 0 is,
+     * s_env holds copy 1 (or nothing usable), so the envelope is rebuilt from
+     * the payload and generation, which gives copy 0's bytes exactly. */
     if (!valid[other] || gen[other] != gen[good]) {
+        size_t env_len = NP_CFG_REPLICA_HDR + len + NP_CFG_REPLICA_CRC;
+        if (good == 0U) {
+            env_len = envelope_build(s_env, gen[0], payload, len);
+        }
         if (ensure_usable() == NP_HUB_OK &&
-            write_whole(file, other, s_env[good],
-                        NP_CFG_REPLICA_HDR + len + NP_CFG_REPLICA_CRC) == NP_HUB_OK) {
+            write_whole(file, other, s_env, env_len) == NP_HUB_OK) {
             s_stats.repairs++;
         }
     }
@@ -668,7 +704,7 @@ static np_hub_status_t replicated_write_locked(np_cfg_file_t file,
     bool            valid[2];
     uint32_t        gen[2];
     np_hub_status_t why[2];
-    read_replicas(file, len, valid, gen, why);
+    read_replicas(file, len, valid, gen, why, NULL);
 
     uint32_t newest = 0U;
     for (unsigned c = 0U; c < 2U; c++) {
@@ -677,7 +713,9 @@ static np_hub_status_t replicated_write_locked(np_cfg_file_t file,
         }
     }
 
-    uint8_t *env    = s_wenv;
+    /* Only the generations were needed from the read: the copies' bytes in
+     * s_env are dead, and the new envelope is built over them. */
+    uint8_t *env    = s_env;
     size_t  env_len = envelope_build(env, newest + 1U, payload, len);
 
     /* A first, then B.  Each is an atomic in-place replacement, so at every

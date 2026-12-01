@@ -99,6 +99,12 @@ static void reset_doubles(void)
     g_event_bits = 0U;
 }
 
+/* ── The one-time upload challenge the control task took with the blob (REQ-FWHUB-97) ─────────────────────────
+ * blob_make stamps 0xC3 + i into the header's challenge field and g_taken holds the same, so the challenge check passes and
+ * the other tests are about what they name; test_a_load_without_the_challenge_is_refused_and_leaves_nothing drives it. */
+static np_upload_challenge_t g_taken = {
+    true, { 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 0xD2 } };
+
 /* ── The Ed25519 verifier and the serial HAL (np_protocol.c's seams) ─────────── */
 
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
@@ -230,6 +236,7 @@ void   np_mu_add_used(const np_mu_key_t *key, uint32_t on_ms)       { (void)key;
 void   np_mu_slot_on(uint8_t slot, np_hub_mod_type_t type, uint8_t ch, uint32_t now_ms) { (void)slot; (void)type; (void)ch; (void)now_ms; UNEXPECTED(); }
 void   np_mu_slot_off(uint8_t slot, uint32_t now_ms)                { (void)slot; (void)now_ms; UNEXPECTED(); }
 np_hub_status_t np_mu_session_end(uint32_t session_ms)              { (void)session_ms; UNEXPECTED(); return NP_HUB_OK; }
+void   np_wenv_request_commit(void)                                 { UNEXPECTED(); }
 void   np_mu_add_channel_used(const np_mu_key_t *key, uint8_t ch, uint32_t ms) { (void)key; (void)ch; (void)ms; UNEXPECTED(); }
 void   np_mu_note_throttle(const np_mu_key_t *key)                  { (void)key; UNEXPECTED(); }
 bool   np_pst_channel_usage(uint32_t i, uint8_t w, uint32_t *ms)    { (void)i; (void)w; (void)ms; UNEXPECTED(); return false; }
@@ -308,7 +315,8 @@ static void blob_make(blob_t *b, uint8_t hw_version, uint32_t duration_ms, uint8
     memset(b->buf + 28, 0x5A, NP_GATT_DEVICE_SERIAL_LEN);   /* device_serial: the stub HAL's */
     memcpy(b->buf + 60, &duration_ms, 4);
     b->buf[64] = hw_version;                     /* 65..67 reserved, zero; 68..106 the rules stamp, zero (not stated) */
-    b->len = 107U;
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b->buf[107U + i] = (uint8_t)(0xC3U + i); }   /* 107..122: the challenge (v4) */
+    b->len = 123U;
 
     uint8_t *p = b->buf + b->len;
     const uint32_t start_ms = 0U;
@@ -385,7 +393,7 @@ static void test_a_good_protocol_loads_and_holds_the_lease(void)
     fresh();
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "good: a T1 protocol for this helmet loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "good: a T1 protocol for this helmet loads");
     check(np_lease_held(), "good: the lease is held from the load until the run ends");
     uint8_t cmds = 0U;
     check(held_duration_ms(&cmds) == 60000U && cmds == 1U, "good: the descriptor is installed");
@@ -402,8 +410,8 @@ static void test_a_second_blob_cannot_replace_a_loaded_descriptor(void)
     blob_t a, b;
     blob_t1(&a, 1U, 60000U);
     blob_t1(&b, 1U, 1234U);
-    check(np_runner_load(a.buf, a.len) == NP_HUB_OK, "second: the first loads");
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_SESSION_ACTIVE, "second: the next is refused while the lease is held");
+    check(np_runner_load(a.buf, a.len, &g_taken) == NP_HUB_OK, "second: the first loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_SESSION_ACTIVE, "second: the next is refused while the lease is held");
     check(held_duration_ms(NULL) == 60000U, "second: the loaded descriptor is the first's, not replaced");
     check(np_lease_held(), "second: the refusal does not release the first's lease");
     check(g_event_sets == 1U, "second: no second session-start event");
@@ -416,7 +424,7 @@ static void test_a_lease_held_by_someone_else_refuses_before_any_state_changes(v
     check(np_lease_claim() == NP_HUB_OK, "held: setup, a session (or a claim) holds the lease");
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_SESSION_ACTIVE, "held: the load is refused");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_SESSION_ACTIVE, "held: the load is refused");
     check(np_lease_held(), "held: the other holder keeps the lease");
     check(g_sock_resets == 0U && g_pst_resets == 0U, "held: the socket dispatch and the dose model are not reset");
     check(held_duration_ms(NULL) == 0U && g_event_sets == 0U && g_spi_asks == 0U, "held: nothing installed, posted or asked");
@@ -428,8 +436,8 @@ static void test_an_empty_or_missing_buffer_is_refused_without_touching_the_leas
     fresh();
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(NULL, b.len) == NP_HUB_ERR_INVALID_ARG, "args: a NULL buffer is refused");
-    check(np_runner_load(b.buf, 0U) == NP_HUB_ERR_INVALID_ARG, "args: a zero length is refused");
+    check(np_runner_load(NULL, b.len, &g_taken) == NP_HUB_ERR_INVALID_ARG, "args: a NULL buffer is refused");
+    check(np_runner_load(b.buf, 0U, &g_taken) == NP_HUB_ERR_INVALID_ARG, "args: a zero length is refused");
     expect_nothing_left_behind("args");
     check(g_sock_resets == 0U && g_pst_resets == 0U, "args: nothing was reset");
 }
@@ -441,14 +449,14 @@ static void test_a_boot_that_refused_the_records_runs_no_session(void)
     g_admits_sessions = false;
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_BOOT_REFUSED, "boot: refused with BOOT_REFUSED");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED, "boot: refused with BOOT_REFUSED");
     expect_nothing_left_behind("boot");
     check(g_sock_resets == 0U && g_pst_resets == 0U, "boot: refused before the lease is claimed or anything reset");
     /* Refused FIRST: even with the lease already held the answer is the boot's, not SESSION_ACTIVE. */
     fresh();
     g_admits_sessions = false;
     check(np_lease_claim() == NP_HUB_OK, "boot: setup, the lease is held");
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_BOOT_REFUSED, "boot: the boot refusal comes before the lease check");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED, "boot: the boot refusal comes before the lease check");
 }
 
 /* @verifies REQ-FWHUB-03 */
@@ -458,11 +466,11 @@ static void test_a_bad_signature_is_refused_and_releases_the_lease(void)
     g_verify_result = 1;                         /* the verifier rejects */
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_BAD_SIGNATURE, "sig: refused with BAD_SIGNATURE");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BAD_SIGNATURE, "sig: refused with BAD_SIGNATURE");
     expect_nothing_left_behind("sig");
     /* ... and the next, good, protocol loads: the refusal did not wedge the lease. */
     g_verify_result = 0;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "sig: the next good load is not blocked by the refusal");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "sig: the next good load is not blocked by the refusal");
 }
 
 /* @verifies REQ-FWHUB-03 */
@@ -472,9 +480,9 @@ static void test_a_malformed_blob_is_refused_and_releases_the_lease(void)
     blob_t b;
     blob_t1(&b, 1U, 60000U);
     b.buf[0] ^= 0xFFU;                           /* the magic */
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_BAD_MAGIC, "bad blob: refused with BAD_MAGIC");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BAD_MAGIC, "bad blob: refused with BAD_MAGIC");
     expect_nothing_left_behind("bad magic");
-    check(np_runner_load(b.buf, 10U) != NP_HUB_OK, "bad blob: a buffer shorter than a header is refused");
+    check(np_runner_load(b.buf, 10U, &g_taken) != NP_HUB_OK, "bad blob: a buffer shorter than a header is refused");
     expect_nothing_left_behind("short");
 }
 
@@ -485,7 +493,7 @@ static void test_a_t2_protocol_on_a_t1_unit_is_refused_f4_and_leaves_nothing(voi
     g_tier = NP_TIER_T1;
     blob_t b;
     blob_t2(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_TIER_F4, "tier: a T2 protocol on a T1 unit is refused F4");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_TIER_F4, "tier: a T2 protocol on a T1 unit is refused F4");
     expect_nothing_left_behind("tier F4");
     /* The descriptor was installed to be judged and then CLEARED: the snapshot must not show the T2 command. */
     check(held_duration_ms(NULL) == 0U, "tier F4: the refused descriptor is cleared, not left installed");
@@ -498,7 +506,7 @@ static void test_a_t2_protocol_before_the_tier_is_known_is_unverified_not_f4(voi
     g_tier = NP_TIER_UNKNOWN;
     blob_t b;
     blob_t2(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_TIER_UNVERIFIED, "tier: before the first report it is UNVERIFIED");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_TIER_UNVERIFIED, "tier: before the first report it is UNVERIFIED");
     expect_nothing_left_behind("tier unverified");
 }
 
@@ -509,7 +517,7 @@ static void test_a_t2_protocol_on_a_t2_unit_loads(void)
     g_tier = NP_TIER_T2;
     blob_t b;
     blob_t2(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "tier: a T2 protocol on a T2 unit loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tier: a T2 protocol on a T2 unit loads");
     check(np_lease_held(), "tier: and holds the lease");
 }
 
@@ -520,7 +528,7 @@ static void test_a_t1_protocol_loads_on_a_unit_whose_tier_is_not_yet_known(void)
     g_tier = NP_TIER_UNKNOWN;
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "tier: a T1 protocol needs no tier, so it loads while the tier is unknown");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tier: a T1 protocol needs no tier, so it loads while the tier is unknown");
 }
 
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
@@ -530,14 +538,14 @@ static void test_a_protocol_for_another_hardware_version_is_refused_and_leaves_n
     g_hw_version = 1U;
     blob_t b;
     blob_t1(&b, 2U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_HW_VERSION_MISMATCH, "hwver: a stamp of 2 on a helmet of 1 is refused");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_VERSION_MISMATCH, "hwver: a stamp of 2 on a helmet of 1 is refused");
     expect_nothing_left_behind("hwver mismatch");
     check(held_duration_ms(NULL) == 0U, "hwver mismatch: the refused descriptor is cleared, not left installed");
     /* Both ways: a stamp of 1 on a helmet of 2. */
     fresh();
     g_hw_version = 2U;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_HW_VERSION_MISMATCH, "hwver: a stamp of 1 on a helmet of 2 is refused too");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_VERSION_MISMATCH, "hwver: a stamp of 1 on a helmet of 2 is refused too");
     expect_nothing_left_behind("hwver mismatch, other way");
 }
 
@@ -548,7 +556,7 @@ static void test_a_matching_hardware_version_loads(void)
     g_hw_version = 2U;
     blob_t b;
     blob_t1(&b, 2U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
 }
 
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
@@ -558,11 +566,11 @@ static void test_before_the_first_report_the_helmet_version_is_unverified_and_no
     g_report_received = false;
     blob_t b;
     blob_t1(&b, 1U, 60000U);        /* the stamp equals the SWR-HV-07 default the helmet reports before any record */
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_HW_VERSION_UNVERIFIED,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_VERSION_UNVERIFIED,
           "hwver: with no report from the safety MCU even a matching stamp is refused UNVERIFIED");
     expect_nothing_left_behind("hwver unverified");
     g_report_received = true;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "hwver: once the report arrives the same blob loads (a second send can succeed)");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: once the report arrives the same blob loads (a second send can succeed)");
 }
 
 /* @verifies REQ-FWHUB-64#a */
@@ -573,7 +581,7 @@ static void test_a_helmet_whose_version_has_no_bound_layout_loads_nothing(void)
     g_layout_rc = NP_HUB_ERR_NO_LAYOUT;             /* the hub holds no layout for version 2 */
     blob_t b;
     blob_t1(&b, 2U, 60000U);                        /* the stamp matches the helmet: only the layout is missing */
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_NO_LAYOUT,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
           "layout: a protocol that matches the helmet is refused, with the no-layout status, when none is bound for the helmet's version");
     check(NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_MISMATCH && NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_UNVERIFIED,
           "layout: the status is its own, neither a protocol mismatch nor a retry");
@@ -581,7 +589,7 @@ static void test_a_helmet_whose_version_has_no_bound_layout_loads_nothing(void)
     expect_nothing_left_behind("layout refused");
     check(held_duration_ms(NULL) == 0U, "layout refused: the descriptor is cleared, not left installed");
     g_layout_rc = NP_HUB_OK;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "layout: once a layout is bound the same blob loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "layout: once a layout is bound the same blob loads");
 }
 
 /* @verifies REQ-FWHUB-64#a */
@@ -591,13 +599,13 @@ static void test_a_protocol_that_names_an_address_the_helmet_lacks_is_refused_wh
     g_addr_rc = NP_HUB_ERR_BAD_ADDRESS;
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_BAD_ADDRESS,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BAD_ADDRESS,
           "address: a protocol naming an address the helmet does not have is refused with a status of its own");
     check(g_addr_calls == 1, "address: the check ran once");
     expect_nothing_left_behind("invalid address");
     check(held_duration_ms(NULL) == 0U, "invalid address: the descriptor is cleared, not left installed");
     g_addr_rc = NP_HUB_OK;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "address: the same blob loads once its addresses are valid");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "address: the same blob loads once its addresses are valid");
 }
 
 /* @verifies REQ-FWHUB-64#a */
@@ -608,7 +616,7 @@ static void test_the_layout_refusal_comes_before_the_address_check(void)
     g_addr_rc = NP_HUB_ERR_INVALID_ARG;
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_NO_LAYOUT,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
           "order: with no layout bound the refusal is the layout's, because validity has nothing to be checked against");
     check(g_addr_calls == 0, "order: and the address check did not run");
 }
@@ -621,7 +629,7 @@ static void test_the_unverified_version_refusal_comes_before_the_layout_one(void
     g_layout_rc = NP_HUB_ERR_NO_LAYOUT;
     blob_t b;
     blob_t1(&b, 1U, 60000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_HW_VERSION_UNVERIFIED,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_VERSION_UNVERIFIED,
           "order: with no report the refusal is UNVERIFIED (retry), not the layout's");
 }
 
@@ -633,7 +641,7 @@ static void test_the_tier_refusal_comes_before_the_hardware_version_one(void)
     g_hw_version = 1U;
     blob_t b;
     blob_t2(&b, 2U, 60000U);        /* wrong for the tier AND for the hardware version */
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_TIER_F4,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_TIER_F4,
           "order: a protocol wrong in both ways is refused for its tier first");
 }
 
@@ -644,8 +652,8 @@ static void test_a_refusal_after_a_good_load_does_not_disturb_it(void)
     blob_t a, bad;
     blob_t1(&a, 1U, 60000U);
     blob_t1(&bad, 2U, 5000U);
-    check(np_runner_load(a.buf, a.len) == NP_HUB_OK, "keep: the first loads");
-    check(np_runner_load(bad.buf, bad.len) == NP_HUB_ERR_SESSION_ACTIVE,
+    check(np_runner_load(a.buf, a.len, &g_taken) == NP_HUB_OK, "keep: the first loads");
+    check(np_runner_load(bad.buf, bad.len, &g_taken) == NP_HUB_ERR_SESSION_ACTIVE,
           "keep: a protocol for another version is refused SESSION_ACTIVE while one is loaded");
     check(held_duration_ms(NULL) == 60000U && np_lease_held(), "keep: the loaded session is untouched");
 }
@@ -667,26 +675,26 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
     fresh();
     blob_t b;
     blob_visual(&b, 1U, 0U, 20U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE,
           "photic: a goggles command at 20 Hz is refused at load, with a status of its own");
     expect_nothing_left_behind("photic");
     blob_visual(&b, 1U, 3U, 1U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode at the lower bound, 1 Hz, is refused (OI-FWHUB-38)");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode at the lower bound, 1 Hz, is refused (OI-FWHUB-38)");
     expect_nothing_left_behind("photic combined");
     blob_visual(&b, 1U, 0U, 40U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
     expect_nothing_left_behind("photic gamma");
     blob_visual(&b, 1U, 0U, 60U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the upper bound is refused");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the upper bound is refused");
     expect_nothing_left_behind("photic upper");
     blob_visual(&b, 1U, 0U, 61U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: 61 Hz loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 61 Hz loads");
     fresh();
     blob_visual(&b, 1U, 0U, 0U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: 0 Hz is continuous light, below the zone, and loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 0 Hz is continuous light, below the zone, and loads");
     fresh();
     blob_visual(&b, 1U, 1U, 20U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz, so it loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz, so it loads");
 }
 
 /* @verifies REQ-FWHUB-66 */
@@ -694,18 +702,22 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
 {
     /* The reasons the apps group into a cause of their own (common/npps-core/src/library.rs, helmet_cause).  A status that
      * np_runner_load() can return and that is not here would reach a person as "some other reason". */
-    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31 };
+    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45 };
     fresh();
     blob_t b;
     int seen[8]; unsigned n = 0U;
+    np_upload_challenge_t none = { false, { 0 } };   /* REQ-FWHUB-97: no challenge outstanding at the take */
+    blob_t1(&b, 1U, 60000U);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &none);
+    fresh();
     blob_visual(&b, 1U, 0U, 20U);
-    seen[n++] = -(int)np_runner_load(b.buf, b.len);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); g_addr_rc = NP_HUB_ERR_BAD_ADDRESS; blob_t1(&b, 1U, 60000U);
-    seen[n++] = -(int)np_runner_load(b.buf, b.len);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); g_admits_sessions = false; blob_t1(&b, 1U, 60000U);
-    seen[n++] = -(int)np_runner_load(b.buf, b.len);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); blob_t2(&b, 1U, 60000U);
-    seen[n++] = -(int)np_runner_load(b.buf, b.len);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     bool all_named = true;
     for (unsigned i = 0U; i < n; i++) {
         bool found = false;
@@ -713,6 +725,27 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
         if (!found) { all_named = false; }
     }
     check(all_named, "reasons: the refusals np_runner_load gives here are all ones the apps name");
+}
+
+/* ── REQ-FWHUB-97 (d): a load without the challenge taken with the blob is refused and leaves nothing ───────────── */
+
+/* @verifies REQ-FWHUB-97#d */
+static void test_a_load_without_the_challenge_is_refused_and_leaves_nothing(void)
+{
+    blob_t b;
+    np_upload_challenge_t none = { false, { 0 } };
+    fresh(); blob_t1(&b, 1U, 60000U);
+    check(np_runner_load(b.buf, b.len, &none) == NP_HUB_ERR_CHALLENGE, "challenge: with none taken, the load is refused with CHALLENGE");
+    expect_nothing_left_behind("challenge none");
+    fresh(); blob_t1(&b, 1U, 60000U);
+    check(np_runner_load(b.buf, b.len, NULL) == NP_HUB_ERR_CHALLENGE, "challenge: a load given no challenge is refused");
+    expect_nothing_left_behind("challenge NULL");
+    fresh(); blob_t1(&b, 1U, 60000U);
+    b.buf[107U + 15U] ^= 0x80U;   /* the last byte of the header's challenge */
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_CHALLENGE, "challenge: a header challenge that is not the one taken is refused");
+    expect_nothing_left_behind("challenge stale");
+    fresh(); blob_t1(&b, 1U, 60000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "challenge: the same blob with the challenge taken with it loads");
 }
 
 /* ── REQ-FWHUB-78 (g): a value outside a limit a hub driver holds refuses the protocol at load ─────────────────── */
@@ -754,19 +787,19 @@ static void test_a_command_outside_a_driver_limit_is_refused_at_upload_and_leave
 {
     blob_t b;
     fresh(); blob_bes(&b, 1001U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: BES at 1001 uA is refused at load");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: BES at 1001 uA is refused at load");
     expect_nothing_left_behind("limits BES");
     fresh(); blob_tdcs(&b, 2001U, 30U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: tDCS at 2001 uA is refused at load");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: tDCS at 2001 uA is refused at load");
     expect_nothing_left_behind("limits tDCS current");
     fresh(); blob_tdcs(&b, 1000U, 29U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: a tDCS ramp of 29 s is refused at load");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: a tDCS ramp of 29 s is refused at load");
     expect_nothing_left_behind("limits tDCS ramp");
     fresh(); blob_vns(&b, (uint16_t)(NP_VNS_MAX_CURRENT_UA + 1U));
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: auricular VNS at 40001 uA is refused at load");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: auricular VNS at 40001 uA is refused at load");
     expect_nothing_left_behind("limits VNS");
     fresh(); blob_ins(&b, (uint8_t)(INS_DUTY_MAX + 1U));
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: intranasal duty 0x33 is refused at load");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "limits: intranasal duty 0x33 is refused at load");
     expect_nothing_left_behind("limits intranasal");
 }
 
@@ -775,16 +808,16 @@ static void test_a_command_exactly_at_each_driver_limit_loads(void)
 {
     blob_t b;
     fresh(); blob_bes(&b, 1000U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "limits: BES at exactly 1 mA loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "limits: BES at exactly 1 mA loads");
     fresh(); blob_tdcs(&b, 2000U, 30U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "limits: tDCS at exactly 2 mA with a 30 s ramp loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "limits: tDCS at exactly 2 mA with a 30 s ramp loads");
     fresh(); blob_vns(&b, (uint16_t)NP_VNS_MAX_CURRENT_UA);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "limits: auricular VNS at exactly 40 mA loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "limits: auricular VNS at exactly 40 mA loads");
     fresh(); blob_ins(&b, (uint8_t)INS_DUTY_MAX);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "limits: intranasal duty at exactly 0x32 loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "limits: intranasal duty at exactly 0x32 loads");
     /* A stop (an empty parameter block) names no value and is not a refusal. */
     fresh(); blob_make(&b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, EEG_PARAMS, 0U);
-    check(np_runner_load(b.buf, b.len) == NP_HUB_OK, "limits: a stop command loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "limits: a stop command loads");
 }
 
 /* Audio and cervical VNS already refused at dispatch (REQ-AUDIO-19; REQ-NPPS-23 (c)); EEG gain, the BES frequency
@@ -844,7 +877,7 @@ static void expect_refused_at_load(blob_t *b, bool t2, const char *name)
     fresh();
     if (t2) { g_tier = NP_TIER_T2; }
     snprintf(msg, sizeof msg, "%s is refused at load", name);
-    check(np_runner_load(b->buf, b->len) == NP_HUB_ERR_OUTSIDE_LIMIT, msg);
+    check(np_runner_load(b->buf, b->len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, msg);
     expect_nothing_left_behind(name);
 }
 
@@ -854,7 +887,7 @@ static void expect_loads(blob_t *b, bool t2, const char *name)
     fresh();
     if (t2) { g_tier = NP_TIER_T2; }
     snprintf(msg, sizeof msg, "%s loads", name);
-    check(np_runner_load(b->buf, b->len) == NP_HUB_OK, msg);
+    check(np_runner_load(b->buf, b->len, &g_taken) == NP_HUB_OK, msg);
 }
 
 /* @verifies REQ-FWHUB-78#g REQ-AUDIO-25 */
@@ -946,7 +979,7 @@ static void test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command(vo
 static void set_cmd_and_session_ms(blob_t *b, uint32_t cmd_ms, uint32_t session_ms)
 {
     memcpy(b->buf + 60, &session_ms, 4);        /* header: session_duration_ms */
-    memcpy(b->buf + 107 + 6, &cmd_ms, 4);        /* first command header: duration_ms */
+    memcpy(b->buf + 123 + 6, &cmd_ms, 4);        /* first command header: duration_ms */
 }
 
 /* @verifies REQ-FWHUB-78#k */
@@ -964,14 +997,14 @@ static void test_a_cervical_block_of_any_authored_length_loads_and_one_that_cann
     blob_cvns(&b, 25000U, 1500U, 250U, 0U);
     set_cmd_and_session_ms(&b, (uint32_t)(NP_CVNS_RAMP_UP_S + NP_CVNS_RAMP_DOWN_S) * 1000U, 400000U);
     fresh(); g_tier = NP_TIER_T2;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT && -(int)NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT == 41,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT && -(int)NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT == 41,
           "cVNS length: a block no longer than its two ramps is refused as TOO_SHORT (reason 41)");
     expect_nothing_left_behind("cVNS too short");
 
     blob_cvns(&b, 25000U, 1500U, 250U, 0U);
     set_cmd_and_session_ms(&b, 65536000U, 70000000U);          /* 65,536 s: one more than the seconds field carries */
     fresh(); g_tier = NP_TIER_T2;
-    check(np_runner_load(b.buf, b.len) == NP_HUB_ERR_CVNS_BLOCK_TOO_LONG && -(int)NP_HUB_ERR_CVNS_BLOCK_TOO_LONG == 42,
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_CVNS_BLOCK_TOO_LONG && -(int)NP_HUB_ERR_CVNS_BLOCK_TOO_LONG == 42,
           "cVNS length: a block of 65,536 s is refused as TOO_LONG (reason 42)");
     expect_nothing_left_behind("cVNS too long");
     blob_cvns(&b, 25000U, 1500U, 250U, 0U);
@@ -1008,12 +1041,12 @@ static void test_the_load_time_limit_refusal_has_a_status_of_its_own(void)
 {
     blob_t b;
     fresh(); blob_bes(&b, 1001U);
-    const np_hub_status_t rc = np_runner_load(b.buf, b.len);
+    const np_hub_status_t rc = np_runner_load(b.buf, b.len, &g_taken);
     check(rc == NP_HUB_ERR_OUTSIDE_LIMIT && rc != NP_HUB_ERR_INVALID_ARG, "status: a value outside a limit is refused as OUTSIDE_LIMIT, not INVALID_ARG");
     check(-(int)rc == 40, "status: the upload-check frame carries it as reason 40");
     /* A descriptor that is malformed, not over a limit, keeps the status it had. */
     fresh();
-    check(np_runner_load(NULL, b.len) == NP_HUB_ERR_INVALID_ARG, "status: a missing buffer is still INVALID_ARG");
+    check(np_runner_load(NULL, b.len, &g_taken) == NP_HUB_ERR_INVALID_ARG, "status: a missing buffer is still INVALID_ARG");
     /* The driver-level predicate is unchanged: one command outside a limit is INVALID_ARG there. */
     np_mod_bes_tacs_params_t p;
     memset(&p, 0, sizeof p);
@@ -1046,6 +1079,7 @@ int main(void)
     test_a_refusal_after_a_good_load_does_not_disturb_it();
     test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
     test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name();
+    test_a_load_without_the_challenge_is_refused_and_leaves_nothing();
     test_a_command_outside_a_driver_limit_is_refused_at_upload_and_leaves_nothing();
     test_a_command_exactly_at_each_driver_limit_loads();
     test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command();

@@ -1,6 +1,6 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 90 (current)  
+**Revision:** 91 (current)  
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
@@ -61,6 +61,7 @@ Plain paths, not `@import`s: nothing below loads until it is `Read`.
 | **Which requirement a test verifies**, the tag syntax, the report of untested requirements (§21) | `scripts/req-trace.ts` (header) · `docs/status/requirement-parts.json` |
 | Is this figure / file the current one? | `docs/superseded/README.md` |
 | Questions drafted for a human reviewer (clinical, regulatory, principal); not design inputs | `docs/human-input/README.md` |
+| **Any document for a party outside NeurOne** (users, warranty owners, testers, clinicians, researchers) lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
 
 The three `docs/status/` logs are large; each opens with grep recipes. Do not read them whole.
 
@@ -245,8 +246,8 @@ across that range is `docs/np_hw_eegnet_001.md`, not this section.
 ### 4.5 Power → `docs/reference/hardware-detail.md`
 
 USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** — the two figures §2.2's
-charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; NTC aging
-estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
+charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
+specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
 - **Mode 1 Connected:** Real-time streaming <1ms

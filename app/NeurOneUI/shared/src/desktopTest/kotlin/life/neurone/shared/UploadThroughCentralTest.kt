@@ -44,7 +44,13 @@ class UploadThroughCentralTest {
         var onEvent: (HubBridgeEvent) -> Unit = {}
         val sent = mutableListOf<HubBridgeCommand>()
         override fun setReceiver(receiver: (HubBridgeEvent) -> Unit) { onEvent = receiver }
-        override fun send(command: HubBridgeCommand): Boolean { sent += command; return true }
+        override fun send(command: HubBridgeCommand): Boolean {
+            sent += command
+            // The twin answers the upload's read of the one-time upload challenge (0x24, REQ-FWHUB-97). Zeros, so the descriptor is
+            // byte for byte the golden one, which is compiled with no challenge; the bridge test stamps a real one before signing.
+            if (command is HubBridgeCommand.Read && command.id == 0x24) onEvent(HubBridgeEvent.ReadResult(0x24, att = 0, hex = "00".repeat(16)))
+            return true
+        }
         fun report(vararg events: HubBridgeEvent) = events.forEach(onEvent)
     }
 
@@ -71,7 +77,7 @@ class UploadThroughCentralTest {
     }
 
     /** The app's uploader, with the real chunker, on a link that negotiated `attMtu`: the writes it makes to the upload characteristic. */
-    private fun TestScope.writesAt(attMtu: Int?): List<HubBridgeCommand.Write> {
+    private suspend fun TestScope.writesAt(attMtu: Int?): List<HubBridgeCommand.Write> {
         val bridge = FakeBridge()
         val central = if (attMtu == null) SimulatedBleCentral(bridge) else SimulatedBleCentral(bridge, attMtu)
         val manager = NeurOneGattManager(central, this)

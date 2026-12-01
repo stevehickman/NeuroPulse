@@ -26,13 +26,15 @@ CONFIGURATION (environment). Required: READLOG_BUCKET, SNS_TOPIC_IMMEDIATE, SNS_
 file {"identities": [...], "privacy_lead": [...]}: the CEO-approved Cognito accounts and the ClickHouse users of §7.7, and the
 Privacy Lead's own identities), POSTHOG_APP_HOSTS (the compose names of PostHog's own containers, comma separated, for A2),
 READLOG_CLICKHOUSE_PASSWORD, ERASE_METRICS_PATH (the relay's counters file, for A11) and DRIFT_RESULTS_PATH (drift_check.py's
-results, for A10). Optional: CLICKHOUSE_URL, READLOG_CLICKHOUSE_USER (np_readlog), POSTHOG_CLICKHOUSE_USER (posthog), SPOOL_PATH,
+results, for A10). Optional: CLICKHOUSE_URL, READLOG_CLICKHOUSE_USER (np_readlog), POSTHOG_CLICKHOUSE_USERS (PostHog's own
+ClickHouse users, comma separated, for A2; default posthog), SPOOL_PATH,
 STATE_PATH, READLOG_PREFIX, FORWARDER_NAME, FORWARD_SECONDS. AWS credentials
 come from the standard AWS environment or profile, for the IAM user infra/read-log-aws creates, which may only put objects in the
 bucket and publish to the three topics. The forwarder refuses to start without the approved list or PostHog's hosts (without them
 every read would raise A1 or A2), or without the two files A10 and A11 are read from.
 
-NOT YET DEPLOYED OR WIRED: adding it to docker-compose.neurone.yml of the rebuilt stack (OI-ANALYTICS-03) is the next change.
+WIRED, NOT DEPLOYED: docker-compose.neurone.yml runs it as read-log-forwarder, with boto3 installed from a hashed pin
+(read-log-forwarder.requirements.txt). Not yet exercised against a live stack.
 """
 import glob
 import json
@@ -284,7 +286,7 @@ def config_from(env):
         "topics": {"immediate": env["SNS_TOPIC_IMMEDIATE"], "week": env["SNS_TOPIC_WEEK"], "ceo": env["SNS_TOPIC_CEO"]},
         "approved": set(approved["identities"]), "privacy_lead": set(approved.get("privacy_lead") or ()),
         "app_hosts": [h.strip() for h in env["POSTHOG_APP_HOSTS"].split(",") if h.strip()],
-        "app_user": env.get("POSTHOG_CLICKHOUSE_USER", "posthog"), "name": env.get("FORWARDER_NAME", "read-log-forwarder"),
+        "app_user": [u.strip() for u in env.get("POSTHOG_CLICKHOUSE_USERS", "posthog").split(",") if u.strip()], "name": env.get("FORWARDER_NAME", "read-log-forwarder"),
         "spool_path": env.get("SPOOL_PATH", "/var/lib/np-readlog/spool/proxy.jsonl"),
         "state_path": env.get("STATE_PATH", "/var/lib/np-readlog/state.json"),
         "erase_metrics_path": env.get("ERASE_METRICS_PATH"), "drift_results_path": env.get("DRIFT_RESULTS_PATH"),

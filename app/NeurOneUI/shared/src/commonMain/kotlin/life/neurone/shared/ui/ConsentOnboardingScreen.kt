@@ -42,7 +42,7 @@ import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ConsentOnboardingView — the a priori research-consent flow (CLAUDE.md §6.2).
+// Port of ConsentOnboardingView from the retired SwiftUI app — the a priori research-consent flow (CLAUDE.md §6.2).
 //
 // LAYERS ARE NOT SCREENS. The four consent layers are unchanged; since Rev 37 they are
 // presented across two screens:

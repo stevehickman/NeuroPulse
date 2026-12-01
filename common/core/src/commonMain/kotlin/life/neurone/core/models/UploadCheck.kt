@@ -192,6 +192,37 @@ enum class HelmetRefusalCause(val rule: String) {
      * (`NP_HUB_ERR_SERIAL_UNKNOWN`, reason 44; `REQ-FWHUB-90` (b), (c)). Not [WRONG_DEVICE]: sending again does not help.
      */
     SERIAL_UNKNOWN("serial_unknown"),
+
+    /**
+     * The protocol does not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one
+     * signed before the last upload (`NP_HUB_ERR_CHALLENGE`, reason 45; `REQ-FWHUB-97` (d)). Sending it again from the app
+     * helps, because the app reads a fresh challenge and signs the protocol afresh.
+     */
+    CHALLENGE("challenge"),
+
+    /**
+     * A factory reset was refused because it did not arrive over a secure Bluetooth connection (`NP_HUB_ERR_TRANSPORT_REFUSED`,
+     * reason 46; `REQ-FWHUB-102` (c)). Nothing was erased.
+     */
+    TRANSPORT_REFUSED("transport_refused"),
+
+    /**
+     * A factory reset was refused because it was not signed by the key of the app paired as the helmet's owner
+     * (`NP_HUB_ERR_UNKNOWN_SIGNER`, reason 47; `REQ-FWHUB-102` (d)). Nothing was erased.
+     */
+    UNKNOWN_SIGNER("unknown_signer"),
+
+    /**
+     * A factory reset was refused because its list of profiles is not the helmet's (`NP_HUB_ERR_PROFILE_SET`, reason 48;
+     * `REQ-FWHUB-102` (i)). Nothing was erased.
+     */
+    PROFILE_SET("profile_set"),
+
+    /**
+     * A factory reset was refused because an export it names was not completed on this link (`NP_HUB_ERR_EXPORT_UNCONFIRMED`,
+     * reason 49; `REQ-FWHUB-102` (j)). Nothing was erased.
+     */
+    EXPORT_UNCONFIRMED("export_unconfirmed"),
     OTHER("other"),
 
     /** Not a refusal: the helmet's final answer is for other bytes than the ones just sent (`UploadVerdict.causeFor`). */
