@@ -26,7 +26,7 @@ behaviour difference between platforms shows up as a different result for the sa
 | Browser | `oi-ui-kmp-06-device-run-web.md` | `WebBleCentral` (Web Bluetooth) |
 | Linux | none: development only, see `app/NeurOneUI/BUILDING.md` | |
 
-How to install each build: `docs/user-doc/install-guide.md`; how a developer produces one: `app/NeurOneUI/BUILDING.md`. Every build is a test build.
+How to install each build: `docs/external-facing/install-guide.md`; how a developer produces one: `app/NeurOneUI/BUILDING.md`. Every build is a test build.
 
 ## Rules for the run
 
@@ -71,7 +71,7 @@ How to install each build: `docs/user-doc/install-guide.md`; how a developer pro
 - [ ] Close and reopen the app. Record what survived: on every platform except the browser the onboarding state should still be
       there. **On the browser a reload starts over, by design** (`OI-PRES-08`; the page says so).
 - [ ] **The user documents are in the install.** Find the `user-docs` folder of your platform (the platform file says where) and
-      confirm `MANIFEST.txt` and `docs/user-doc/install-guide.md` are there and open. `NP-IFU-001` is expected to be **withheld** while it is a draft:
+      confirm `MANIFEST.txt` and `docs/external-facing/install-guide.md` are there and open. `NP-IFU-001` is expected to be **withheld** while it is a draft:
       the manifest says so. Record any document the manifest lists as included but you cannot open.
 - [ ] Nothing the app shows is cropped, overlapping or unreadable at the window or screen size you have. Resize the window (desktop,
       web) or rotate (phones).

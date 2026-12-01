@@ -61,4 +61,4 @@ been exercised in headless browsers and against a **mocked** `navigator.bluetoot
 C0 with the browser and version, OS, **how the page was served** (localhost, or a named HTTPS host by kind only), the build id, and the findings table. For a console error, paste the message
 text after reading it for health data (there should be none), never a screenshot of the app's screens.
 
-**Where the user documents are (box C1):** Served beside the page: open `/user-docs/MANIFEST.txt` and `/user-docs/docs/user-doc/install-guide.md` on the same origin.
+**Where the user documents are (box C1):** Served beside the page: open `/user-docs/MANIFEST.txt` and `/user-docs/docs/external-facing/install-guide.md` on the same origin.

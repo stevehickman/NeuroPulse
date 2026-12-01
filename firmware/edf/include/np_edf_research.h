@@ -25,8 +25,11 @@
  * np_edf_validate_research_header() is the §E.4 gate's check.  It parses every
  * byte of the 256-byte main header and accepts only the forms above.
  *
- * Not covered here (NP-FW-EMMC-002 §E.5, OI-PRIV-26 (NP-PRIV-ANALYSIS-004) remainder): the per-signal
- * header records and the EDF+ annotation channel that follow the main header.
+ * Not covered here: the per-signal header records and the EDF+ annotation channel that follow the main
+ * header.  They need no research form, because no EDF+ file enters a research extract (NP-FW-EMMC-002 §E.5;
+ * REQ-CONSENT-09 (h); NP-FW-ANON-001 §3.2; OI-PRIV-26 (NP-PRIV-ANALYSIS-004), closed).  This header and the
+ * gate stay as a fail-closed control.  A study type that admitted EDF+ files would need those records
+ * specified first.
  */
 
 #ifndef NP_EDF_RESEARCH_H
