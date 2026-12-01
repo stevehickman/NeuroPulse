@@ -19,7 +19,7 @@ Plain form: when a modality has no health limit, what should the app do with a v
 - **A per-session figure exists** for PBM transcranial (60, 60 and 36 J/cm² by wavelength), 1170 nm (60 J/cm²), tDCS and HD-tDCS (150 mC/cm², provisional, `OI-CHARGE-06`) and cervical VNS (60–120 s). None of the PBM or 1170 nm figures has a recorded source. Only the electrical ones reach the acknowledgement path that is built (the zone model, `docs/reference/safety-zones.md`).
 - **No figure exists** for PBM intranasal, EEG and qEEG, BES/tACS and clinical tACS duration, auricular VNS duration, visual stimulation duration, TMS, or the vibrotactile pad.
 - **Audio has none by your decision** of 2026-11-09 (`OI-AUDIOHW-01`): an 85 dB SPL level ceiling, with no exposure-duration or daily-dose model, because the device cannot know what the wearer hears outside a session.
-- **Per day:** nothing counts sessions, pulses or dose across sessions. The safety MCU's charge accumulator is zeroed at each session start. The headset has no RTC backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed across a power cycle. What a person received today is session history, which is UHDR and is held by the app (`CLAUDE.md` §5.1). In Mode 3 (autonomous) there is no app.
+- **Per day:** nothing counts sessions, pulses or dose across sessions. The safety MCU's charge accumulator is zeroed at each session start. The headset has no RTC backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed across a power cycle. What a person received today is session history, which is UHDR and is held by the app (`CLAUDE.md` §5.1). In Autonomous there is no app.
 - **A general advisory already exists:** the validator warns on a session over 120 minutes, for every modality, with no acknowledgement. The figure has no derivation (`UC-067`).
 
 **Assumed, not established:** that the clinical questions in `docs/human-input/oi-hlim-02-health-or-hardware-limit.md` will leave at least some modalities with no duration limit, so that Q1 needs an answer whatever that review returns.
@@ -36,7 +36,7 @@ Plain form: when a modality has no health limit, what should the app do with a v
 - **B. Audio falls under whatever Q1 decides** for modalities with no limit.
 
 **Q3. If a per-day limit is adopted for any modality, where is the day's total kept?**
-- **A. In the app, from session history.** Cost: the total is UHDR and stays on the user's device, which is where it belongs; it does not hold in Mode 3 or on a second phone, and the acknowledgement is app-side only.
+- **A. In the app, from session history.** Cost: the total is UHDR and stays on the user's device, which is where it belongs; it does not hold in Autonomous operation or on a second phone, and the acknowledgement is app-side only.
 - **B. On the headset, as a count since power-on or within a monotonic window.** Cost: with no RTC backup it is not a calendar day and a power cycle resets it unless it is stored; a stored per-person total on the device needs a ruling on its record (`CLAUDE.md` §5: when in doubt, UHDR).
 - **C. No per-day limits for now.** Per-session limits only; daily totals are advice in the instructions for use. Cost: consecutive sessions are unbounded by the device, which is the present state.
 

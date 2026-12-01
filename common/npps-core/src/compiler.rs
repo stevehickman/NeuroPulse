@@ -95,7 +95,7 @@ pub struct CompileOptions<'a> {
     pub zones: Option<&'a HashMap<String, Vec<u32>>>,
     pub clinician_sockets: Option<&'a [u32]>,
     pub wavelength_rules: Option<&'a WavelengthRules>,
-    /// Mode 3: sets NP_PROTO_FLAG_AUTONOMOUS (NP-FW-HUB-001 §4.1). No firmware reader yet.
+    /// Autonomous: sets NP_PROTO_FLAG_AUTONOMOUS (NP-FW-HUB-001 §4.1). No firmware reader yet.
     pub autonomous: bool,
     pub now_unix: u32,
     pub session_uuid: [u8; 16],
@@ -1146,7 +1146,7 @@ fn encode_visual(p: &Value) -> R<Encoded> {
         "binocular" => Some(0u8),
         "emdr" => Some(1),
         "retinal_pbm" => Some(2),
-        "mode_f" => Some(3),
+        "irlt" => Some(3),
         _ => None,
     };
     // The frequency and the EMDR cadence travel as authored. A frequency above 100 Hz used to be encoded as 100 Hz and a
@@ -1158,7 +1158,7 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     Ok(slot(
         MOD_VISUAL,
         SLOT_VISUAL,
-        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, b(p, "enableModeF") as u8, shade],
+        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, b(p, "enableIrlt") as u8, shade],
     ))
 }
 

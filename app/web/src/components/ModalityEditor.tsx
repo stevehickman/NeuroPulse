@@ -359,13 +359,13 @@ export function ParamControls({ params, onChange }: ParamControlsProps) {
               { value: 'binocular', label: t('WEB_VIS_BINOCULAR') },
               { value: 'emdr', label: t('WEB_VIS_EMDR') },
               { value: 'retinal_pbm', label: t('WEB_VIS_RETINAL_PBM') },
-              { value: 'mode_f', label: t('WEB_VIS_MODE_F') },
+              { value: 'irlt', label: t('WEB_VIS_IRLT') },
             ]}
           />
           {p.mode === 'emdr' && (
             <ParamInput label={t('WEB_MOD_EMDR_CADENCE')} value={p.emdrCadenceHz} bound={PARAM_BOUNDS.visual.emdrCadence} unit="Hz" onChange={v => update<typeof params>({ ...p, emdrCadenceHz: v })} />
           )}
-          <CheckboxField label={t('WEB_MOD_ENABLE_MODE_F')} value={p.enableModeF} onChange={v => update<typeof params>({ ...p, enableModeF: v })} />
+          <CheckboxField label={t('WEB_MOD_ENABLE_IRLT')} value={p.enableIrlt} onChange={v => update<typeof params>({ ...p, enableIrlt: v })} />
         </ParamGrid>
       );
     }

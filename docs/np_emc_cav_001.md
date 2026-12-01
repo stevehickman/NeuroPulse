@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-EMC-CAV-001
-**Revision:** 24
-**Date:** 2026-11-03
+**Revision:** 25
+**Date:** 2026-12-01
 **Status:** ACTIVE — EMC analysis discharging `OI-BIBEMF-08` step 1; asserts no measurement. **`REQ-CAV-04` TAKEN 2026-09-23 — Layer 4 deleted**
 **Effective Date:** 2026-09-20
 **Author:** NeurOne EMC / Systems Engineering
@@ -159,7 +159,7 @@ source has to be answered at the source — never by the enclosure.**
   switch node faster than 4 ns moves the knee up and the edge with it. (The lower edge is the
   wearer's, §4.1, and does not move.)
 - **§6.3's energised-⇒-worn argument.** It holds because every §3 source runs only during a session.
-  Whether the vault rail is up off-head (bench, charging, Mode 2 programming) is not stated anywhere;
+  Whether the vault rail is up off-head (bench, charging, Programming) is not stated anywhere;
   if it is, the boost sees the bare Q of 409 (§9 item 8).
 
 **What cannot be computed — how far above the controller edges the boost would actually sit.** That
@@ -406,7 +406,7 @@ over-damped: it is not a suppressed resonance, it is an **absent** one.
 
 And the timing is not a coincidence — **every state in which §3's sources are energised is a state in
 which the head is inside the cavity.** The cluster controllers and LED drivers run during a session;
-a session requires tiles against the scalp. Mode 3 autonomous operation (CLAUDE.md §4.6) is still
+a session requires tiles against the scalp. Autonomous operation (CLAUDE.md §4.6) is still
 worn. The only high-Q state is *bowls closed, powered, off the head* — a bench and FAI state, which
 §7 covers.
 

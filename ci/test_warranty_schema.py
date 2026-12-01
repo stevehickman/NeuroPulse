@@ -22,17 +22,22 @@ an email and a postal address. This gate checks those columns:
                nothing else, no GRANT ... ON ALL TABLES.                      REQ-WARR-02 (d)
   TIME-01      no TIMESTAMP, TIMESTAMPTZ, TIME or INTERVAL anywhere.          REQ-WARR-03 (a)
   TIME-02      no column named as a clock reading (*_at, timestamp, epoch).   REQ-WARR-03 (b)
-  RETAIN-01    every table carries retain_until DATE.                         REQ-WARR-04
+  RETAIN-01    every table holding personal data carries retain_until DATE,
+               or is deleted with the row it belongs to (ON DELETE CASCADE).  REQ-WARR-04 (a)
+  CASCADE-01   every foreign key into a personal-data table cascades on
+               delete, and none into the policy table does.                   REQ-WARR-04 (b)
+  POLICY-01    the retention policy table holds a market code and whole
+               numbers only: no personal data.                                REQ-WARR-04 (a)
   TABLESET-01  the tables the schema declares are exactly the ones this gate
                classifies, so a new table cannot arrive unexamined.
   STRUCT-01    every column is declared inside CREATE TABLE (no ALTER TABLE
                ... ADD), so the column checks above see all of them.
   VACUITY-01   the parser sees every classified table and a warranty_token.
 
-What it does not check: the retention periods, what an erasure request removes,
-and what happens to a previous owner's registration on transfer. Those are the
-principal's decision (OI-PRIV-54; docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).
-RETAIN-01 checks that the column exists, never what goes in it.
+What it does not check: how the dates are computed, what an erasure request
+removes and what a transfer does (REQ-WARR-05 to REQ-WARR-07). Those are behaviour,
+not text, and ci/test_warranty_lifecycle.py tests them on a live PostgreSQL. Nor
+the periods, which are counsel's per market (OI-PRIV-85).
 
 The column parser is ci/test_warranty_nojoin.py's, imported rather than copied:
 both gates read the same file, and a third copy of the parser would be a third
@@ -67,12 +72,16 @@ SCHEMA_DEFAULT = Path(__file__).parent / "warranty" / "warranty_registration_sch
 REGISTRATIONS = "warranty_registrations"
 CLAIMS = "warranty_claims"
 NOTES_TABLE = "warranty_claim_notes"
+POLICY_TABLE = "warranty_retention_policy"
+# Tables holding personal data, or rows that lead to it. A foreign key into one of
+# these cascades on delete, so an erasure or expiry reaches everything below it.
+PERSONAL_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE})
 NOTES_ROLE = "warranty_claim_notes_access"
 
 # Every table the schema may declare, so that TABLESET-01 makes a new table a
 # deliberate edit here. The column rules below are generic over all tables; the
 # classification only decides which one may hold free text.
-KNOWN_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE})
+KNOWN_TABLES: frozenset[str] = PERSONAL_TABLES | {POLICY_TABLE}
 
 # Character columns allowed to hold a value that is not drawn from a fixed set.
 # Each is identity or purchase data that §A.4 of NP-FW-EMMC-002 says the
@@ -85,6 +94,10 @@ FREE_CHARACTER_COLUMNS: frozenset[tuple[str, str]] = frozenset({
     (REGISTRATIONS, "registered_email"),
     (REGISTRATIONS, "registered_address"),
     (REGISTRATIONS, "purchase_retailer"),
+    # A market code (ISO 3166-1 alpha-2, UC-243): CHECK-bounded to two capitals in the
+    # policy table, and a foreign key into it from a registration.
+    (REGISTRATIONS, "market"),
+    (POLICY_TABLE, "market"),
 })
 
 CHARACTER_TYPE_RE = re.compile(
@@ -235,7 +248,7 @@ def check_free_text_names(cols: list[ColumnDef]) -> list[Failure]:
         Failure("FREETEXT-02", f"'{c.table}.{c.column}' is named as free text; free text lives only in {NOTES_TABLE}",
                 f"{c.table}.{c.column}:{c.line_no}")
         for c in cols
-        if c.table != NOTES_TABLE and FREE_TEXT_NAME_RE.search(c.column)
+        if c.table not in (NOTES_TABLE, POLICY_TABLE) and FREE_TEXT_NAME_RE.search(c.column)
     ]
 
 
@@ -318,17 +331,78 @@ def check_no_clock_names(cols: list[ColumnDef]) -> list[Failure]:
     ]
 
 
+def table_blocks(sql: str) -> dict[str, list[tuple[int, str]]]:
+    """Each CREATE TABLE block's lines (comments stripped), by table name."""
+    blocks: dict[str, list[tuple[int, str]]] = {}
+    current: str | None = None
+    for line_no, line in enumerate(strip_comments(sql).splitlines(), start=1):
+        m = re.match(r"^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\(", line, re.IGNORECASE)
+        if m:
+            current = m.group(1).lower()
+            blocks[current] = []
+            continue
+        if current is not None:
+            if re.match(r"^\s*\);?\s*$", line):
+                current = None
+                continue
+            blocks[current].append((line_no, line))
+    return blocks
+
+
+def references_of(lines: list[tuple[int, str]]) -> list[tuple[int, str, bool]]:
+    """(line, referenced table, cascades on delete) for each REFERENCES in a block."""
+    out = []
+    for line_no, line in lines:
+        for m in re.finditer(r"\bREFERENCES\s+(\w+)\s*\([^)]*\)([^,]*)", line, re.IGNORECASE):
+            out.append((line_no, m.group(1).lower(), bool(re.search(r"\bON\s+DELETE\s+CASCADE\b", m.group(2), re.IGNORECASE))))
+    return out
+
+
 def check_retention_column(cols: list[ColumnDef], sql: str) -> list[Failure]:
-    """RETAIN-01 — every table carries retain_until DATE. The value is not checked: it is the principal's (OI-PRIV-54)."""
+    """RETAIN-01 — every personal-data table carries retain_until DATE or ends with the row it belongs to."""
     failures = []
+    blocks = table_blocks(sql)
     for table in sorted(parse_table_names(sql)):
+        if table == POLICY_TABLE:
+            continue  # holds no personal data; POLICY-01 checks that it stays so
         found = [c for c in cols if c.table == table and c.column == "retain_until"]
-        if not found:
-            failures.append(Failure("RETAIN-01", f"'{table}' has no retain_until column; a deletion job cannot find its expired rows",
-                                    f"{table}.retain_until"))
-        elif not found[0].col_type.upper().rstrip(",").startswith("DATE"):
-            failures.append(Failure("RETAIN-01", f"'{table}.retain_until' is '{found[0].col_type}', not DATE",
-                                    f"{table}.retain_until:{found[0].line_no}"))
+        if found:
+            if not found[0].col_type.upper().rstrip(",").startswith("DATE"):
+                failures.append(Failure("RETAIN-01", f"'{table}.retain_until' is '{found[0].col_type}', not DATE",
+                                        f"{table}.retain_until:{found[0].line_no}"))
+            continue
+        refs = [r for r in references_of(blocks.get(table, [])) if r[1] in PERSONAL_TABLES]
+        if not refs or not all(cascades for _, _, cascades in refs):
+            failures.append(Failure("RETAIN-01", f"'{table}' has no retain_until column and is not deleted with a parent row "
+                                    "(ON DELETE CASCADE); a deletion job cannot reach its rows", f"{table}.retain_until"))
+    return failures
+
+
+def check_cascades(sql: str) -> list[Failure]:
+    """CASCADE-01 — erasure and expiry reach every row below a registration, and no policy change deletes one."""
+    failures = []
+    for table, lines in table_blocks(sql).items():
+        for line_no, target, cascades in references_of(lines):
+            if target in PERSONAL_TABLES and not cascades:
+                failures.append(Failure("CASCADE-01", f"'{table}' references '{target}' without ON DELETE CASCADE; deleting a "
+                                        f"'{target}' row is refused or orphans this one", f"line:{line_no}"))
+            if target == POLICY_TABLE and cascades:
+                failures.append(Failure("CASCADE-01", f"'{table}' references the policy table with ON DELETE CASCADE; removing "
+                                        "a market's periods would delete registrations", f"line:{line_no}"))
+    return failures
+
+
+def check_policy_holds_no_personal_data(cols: list[ColumnDef]) -> list[Failure]:
+    """POLICY-01 — the policy table is a market code and whole numbers."""
+    failures = []
+    for c in cols:
+        if c.table != POLICY_TABLE:
+            continue
+        if c.column == "market":
+            continue
+        if not re.match(r"^(INTEGER|INT|SMALLINT|BIGINT)\b", c.col_type.upper()):
+            failures.append(Failure("POLICY-01", f"'{c.table}.{c.column}' is '{c.col_type.rstrip(',')}'; the policy table holds "
+                                    "a market code and periods only", f"{c.table}.{c.column}:{c.line_no}"))
     return failures
 
 
@@ -387,7 +461,9 @@ def checks_for(sql: str) -> list[tuple[str, list[Failure]]]:
         ("NOTES-02:     notes reached only through their own role", check_notes_access(sql)),
         ("TIME-01:      no time-of-day type", check_no_time_types(sql)),
         ("TIME-02:      no clock-reading column name", check_no_clock_names(cols)),
-        ("RETAIN-01:    every table carries retain_until DATE", check_retention_column(cols, sql)),
+        ("RETAIN-01:    every personal table has retain_until or cascades", check_retention_column(cols, sql)),
+        ("CASCADE-01:   personal foreign keys cascade; policy ones never", check_cascades(sql)),
+        ("POLICY-01:    the policy table holds no personal data", check_policy_holds_no_personal_data(cols)),
         ("TABLESET-01:  declared tables are the classified ones", check_table_set(sql)),
         ("STRUCT-01:    every column declared in CREATE TABLE", check_columns_declared_in_create(sql)),
         ("VACUITY-01:   parser sees every classified table", check_not_vacuous(cols)),
@@ -450,9 +526,8 @@ def test_contact_column_removed_fails():
 
 # @verifies REQ-WARR-01#b
 def test_any_true_boolean_default_fails():
-    _fires("CONTACT-02", _mutate("    retain_until         DATE\n);\n\nCREATE TABLE warranty_claims",
-                                 "    marketing_ok         BOOLEAN      NOT NULL DEFAULT TRUE,\n    retain_until         DATE\n);\n\n"
-                                 "CREATE TABLE warranty_claims"))
+    _fires("CONTACT-02", _mutate("    erasure_requested_on DATE,\n",
+                                 "    erasure_requested_on DATE,\n    marketing_ok         BOOLEAN      NOT NULL DEFAULT TRUE,\n"))
 
 
 # @verifies REQ-WARR-02#a
@@ -483,8 +558,8 @@ def test_identity_in_notes_fails():
                                "    note                 TEXT         NOT NULL,\n    registered_email     VARCHAR(254),"))
     _fires("NOTES-01", _mutate("    note                 TEXT         NOT NULL,",
                                "    note                 TEXT         NOT NULL,\n    warranty_token       BYTEA,"))
-    _fires("NOTES-01", _mutate("    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id),",
-                               "    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id),\n"
+    _fires("NOTES-01", _mutate("    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id) ON DELETE CASCADE,",
+                               "    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id) ON DELETE CASCADE,\n"
                                "    registration_id      BIGINT       REFERENCES warranty_registrations(id),"))
 
 
@@ -512,16 +587,29 @@ def test_clock_reading_name_fails():
     _fires("TIME-02", _mutate("    opened_on            DATE", "    opened_epoch         BIGINT"))
 
 
-# @verifies REQ-WARR-04
+# @verifies REQ-WARR-04#a
 def test_retention_column_missing_fails():
-    sql = _production()
-    i = sql.index("CREATE TABLE warranty_claim_notes")
-    tail = sql[i:].replace("    written_on           DATE         NOT NULL DEFAULT CURRENT_DATE,\n    retain_until         DATE\n",
-                           "    written_on           DATE         NOT NULL DEFAULT CURRENT_DATE\n", 1)
-    assert tail != sql[i:], "self-test fixture is stale: the notes table's retain_until line moved"
-    _fires("RETAIN-01", sql[:i] + tail)
-    _fires("RETAIN-01", _mutate("    retain_until         DATE\n);\n\nCREATE TABLE warranty_claims",
-                                "    retain_until         VARCHAR(16)\n);\n\nCREATE TABLE warranty_claims"))
+    # A registration has no parent to be deleted with, so without its date nothing reaches it.
+    _fires("RETAIN-01", _mutate("    retain_until         DATE         NOT NULL,\n", ""))
+    _fires("RETAIN-01", _mutate("    retain_until         DATE         NOT NULL,",
+                                "    retain_until         VARCHAR(16)  NOT NULL,"))
+    # A claim keeps no date of its own only because it cascades from its registration.
+    _fires("RETAIN-01", _mutate("REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,",
+                                "REFERENCES warranty_registrations(warranty_token),"))
+
+
+# @verifies REQ-WARR-04#a
+def test_policy_table_with_personal_data_fails():
+    _fires("POLICY-01", _mutate("    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0)",
+                                "    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0),\n"
+                                "    counsel_contact                   VARCHAR(254)"))
+
+
+# @verifies REQ-WARR-04#b
+def test_cascade_rules_fail():
+    _fires("CASCADE-01", _mutate("REFERENCES warranty_claims(id) ON DELETE CASCADE,", "REFERENCES warranty_claims(id),"))
+    _fires("CASCADE-01", _mutate("REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT,",
+                                 "REFERENCES warranty_retention_policy(market) ON DELETE CASCADE,"))
 
 
 # @verifies-none harness self-check: proves the table classification cannot drift silently
@@ -596,7 +684,8 @@ def main() -> int:
             print(f"  [{f.check_id}] {f.description}\n         at {f.location}")
         return 1
     print(f"RESULT: PASS — {len(result.passed)} check(s) passed, 0 violations\n{scanned}")
-    print("Retention periods, erasure and transfer are NOT checked: pending the principal (OI-PRIV-54).")
+    print("Retention, erasure and transfer behaviour is ci/test_warranty_lifecycle.py's (live PostgreSQL); "
+          "the periods are counsel's (OI-PRIV-85).")
     return 0
 
 

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-DHF-001
-**Revision:** 517
+**Revision:** 523
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-07-21
@@ -79,15 +79,15 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 1 | 2026-05-13 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 517 | 2026-12-01 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 523 | 2026-12-01 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 3 | 2026-11-02 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
-| NP-RM-001 | ISO 14971 Risk Management Plan | 7 | 2026-11-30 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | IEC 62304 Software Development Plan | 241 | 2026-12-01 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-RM-001 | ISO 14971 Risk Management Plan | 8 | 2026-12-01 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
+| NP-SW-001 | IEC 62304 Software Development Plan | 243 | 2026-12-01 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | Corrective and Preventive Action Procedure | 1 | 2026-05-13 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 1 | 2026-05-17 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
-| NP-DT-001 | Design Input/Output Traceability Matrix | 9 | 2026-11-11 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
-| NP-HFE-001 | Human Factors Engineering Plan | 1 | 2026-07-27 | [np_hfe_001.md](./np_hfe_001.md) | ACTIVE | QMS |
-| NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 2 | 2026-08-20 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
+| NP-DT-001 | Design Input/Output Traceability Matrix | 10 | 2026-12-01 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
+| NP-HFE-001 | Human Factors Engineering Plan | 2 | 2026-12-01 | [np_hfe_001.md](./np_hfe_001.md) | ACTIVE | QMS |
+| NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 3 | 2026-12-01 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
 | NP-PMS-001 | Post-Market Surveillance Plan | 2 | 2026-07-27 | [np_pms_001.md](./np_pms_001.md) | ACTIVE | QMS |
 | NP-IRB-001 | IRB Protocol for Research Consent Architecture Validation | 4 | 2026-11-25 | [np_irb_001.md](./np_irb_001.md) | DRAFT | QMS |
 
@@ -101,7 +101,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-DB-004 | Design Brief | 4 | 2026-05-07 | [np_db_004.docx](./superseded/np_db_004.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-005 | Master Design Brief | 6 | 2026-08-11 | [np_db_005.docx](./np_db_005.docx) | DRAFT — PENDING APPROVAL | REQ |
 | NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 10 | 2026-11-03 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
-| — | CLAUDE.md — Project Design Memory | 91 | 2026-12-01 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
+| — | CLAUDE.md — Project Design Memory | 93 | 2026-12-01 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
 
 **Note on CLAUDE.md:** CLAUDE.md serves as the living design authority document capturing all locked design decisions and pending items. It is under git version control and constitutes a design record for DHF purposes. Each revision (tracked by git commit) is a controlled design change. Rev 24 (2026-06-09) adds: OTA firmware update locked decision entry to §13.5 (opcode wire values, SPKI pinning, fingerprint-first ordering, 27 iOS + 21 firmware tests); OTA document entry in §14 document register; ISA progress updated to 36/164.
 
@@ -111,10 +111,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-HW-FPC-001 | FPC Zone Module Specification (base module, ZM-01–ZM-05) | 4 (written as Rev D) | 2026-05-09 | [np_hw_fpc_001.docx](./superseded/np_hw_fpc_001.docx) | SUPERSEDED 2026-07-28 by NP-HEX-ZM-001 | SPEC-HW |
 | NP-HW-FPC-001 (variant) | 1064nm Smart Zone Module FPC Layout Variant | 5 | 2026-05-13 | [np_hw_fpc_001.md](./superseded/np_hw_fpc_001.md) | SUPERSEDED 2026-07-28 — see in-doc note | SPEC-HW |
-| NP-HW-HUB-001 | Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End | 10 | 2026-11-30 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
+| NP-HW-HUB-001 | Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End | 11 | 2026-12-01 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
 | NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification (T1-A, T1-C) | 30 | 2026-11-21 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TCAP-001 | T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment | 2 | 2026-09-20 | [np_hw_tcap_001.md](./np_hw_tcap_001.md) | DRAFT | SPEC-HW |
-| NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 25 | 2026-11-30 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
+| NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 26 | 2026-12-01 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
 | NP-HW-NASAL-001 | Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification | 5 | 2026-11-23 | [np_hw_nasal_001.md](./np_hw_nasal_001.md) | DRAFT | SPEC-HW |
 | NP-HW-VNSCLIP-001 | Auricular VNS / HRV Clip — Hardware Specification | 5 | 2026-11-29 | [np_hw_vnsclip_001.md](./np_hw_vnsclip_001.md) | DRAFT | SPEC-HW |
 | NP-HW-CVNS-001 | Cervical VNS Accessory — Electrode Assembly, Cable and Connector Hardware Specification | 6 | 2026-11-24 | [np_hw_cvns_001.md](./np_hw_cvns_001.md) | DRAFT | SPEC-HW |
@@ -124,7 +124,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-PROC-FPC-1064-001 | 1064nm Smart Zone Module — Component Selection and Procurement Specification | 3 | 2026-09-25 | [np_proc_fpc_1064_001.md](./np_proc_fpc_1064_001.md) | BASELINED | PROC |
 | NP-FEAS-FNIRS-001 | fNIRS on Existing NeurOne NIR Optics — Feasibility Assessment | 2 | 2026-09-27 | [np_feas_fnirs_001.md](./np_feas_fnirs_001.md) | DRAFT | FEAS |
 | NP-FEAS-PBMCH-001 | Independent 660 nm / 808 nm PBM Channel Control — Costed Design Study | 4 | 2026-09-29 | [np_feas_pbmch_001.md](./np_feas_pbmch_001.md) | DRAFT | FEAS |
-| NP-PWRSRC-001 | Power-Source Architecture — Multi-Source Supply, Purchase-Time Selection, and the Deliberate-Heat Proposition (Design Study) | 4 | 2026-10-28 | [np_pwrsrc_001.md](./np_pwrsrc_001.md) | DRAFT | SPEC-HW |
+| NP-PWRSRC-001 | Power-Source Architecture — Multi-Source Supply, Purchase-Time Selection, and the Deliberate-Heat Proposition (Design Study) | 5 | 2026-12-01 | [np_pwrsrc_001.md](./np_pwrsrc_001.md) | DRAFT | SPEC-HW |
 
 **Note on NP-HW-HEXTILE-001:** This is the electrical/FPC counterpart to NP-HEX-ZM-001's mechanical/socket/addressing model, and the successor to the retired NP-HW-FPC-001 for the hex-tile form factor. It is a **DESIGN STUDY, not a tooling baseline** — every numeric value is a derived engineering proposal with its assumption stated inline, not a measured or locked figure, and the document says so in its own status line and §10. It is indexed here for traceability of the design reasoning. It will formalise into design inputs (NP-DT-001) and a baselined hardware specification once its blocking open items close — principally OI-HEXTILE-01 (bezel-width conflict between NP-HEX-ZM-001 §3.1 and NP-THERM-BEZEL-001, which moves every irradiance figure by ±14.5 %) and OI-HEXTILE-02 (base-tile emitter selection, on which the irradiance derivation depends). **Two findings need principal decisions rather than engineering closure:** the ~$920/headset driver-and-metering BOM at 80 populated sockets (§6.4, quantifying the cost NP-HEX-ZM-001 §4a recorded as "not yet quantified"), and the ~6-concurrent-tile power ceiling the existing USB-C PD envelope imposes on whole-vault tiling (§9). The latter also surfaces OI-HEXTILE-09, a safety-adjacent gap in the delivered Protocol v2 wire format: nothing currently prevents a socket-mask protocol from commanding more tiles than the power contract supports. **No existing controlled document was modified by this release** beyond index entries; NP-HW-HUB-001's Rev 3 requirements (OI-HEXTILE-10) are stated as requirements on that future revision, not applied to Rev 2.
 
@@ -140,17 +140,17 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-FW-EMMC-001 | eMMC Partition Architecture and Storage Encryption | 3 | 2026-09-24 | [np_fw_emmc_001.docx](./np_fw_emmc_001.docx) | ACTIVE | SPEC-FW |
-| NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 31 | 2026-12-01 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
-| NP-FW-ANON-001 | Research Anonymisation Engine Firmware Specification | 3 | 2026-11-23 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | SPEC-FW |
-| NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 111 | 2026-12-01 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
+| NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 34 | 2026-12-01 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
+| NP-FW-ANON-001 | Research Anonymisation Engine Firmware Specification | 4 | 2026-12-01 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | SPEC-FW |
+| NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 113 | 2026-12-01 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
 | NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 3 | 2026-09-26 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HRV-001 | HRV Biofeedback Protocol Firmware Specification | 7 | 2026-11-21 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
 | NP-FW-ZA-001 | Zone Module Bone Conduction Announcement Firmware | 1 | 2026-05-11 | [np_fw_za_001.md](./superseded/np_fw_za_001.md) | SUPERSEDED | SPEC-FW |
 | NP-FW-HD-001 | sLORETA-Guided HD-tDCS Firmware Specification | 9 | 2026-11-30 | [np_fw_hd_001.md](./np_fw_hd_001.md) | BASELINED | SPEC-FW |
-| NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 25 | 2026-11-25 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
+| NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 26 | 2026-12-01 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
 | NP-FW-PBM1064-001 | 1064nm Smart Zone Module Firmware Specification | 9 | 2026-11-21 | [np_fw_pbm1064_001.md](./np_fw_pbm1064_001.md) | BASELINED | SPEC-FW |
-| NP-FW-NVRAM-001 | Hub NVRAM Hardware Abstraction Layer and the On-Helmet Module Record | 36 | 2026-12-01 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
-| NP-FW-BENCH-001 | Head-Presence Gate and Bench / Service Mode | 5 | 2026-09-27 | [np_fw_bench_001.md](./np_fw_bench_001.md) | DRAFT | SPEC-FW |
+| NP-FW-NVRAM-001 | Hub NVRAM Hardware Abstraction Layer and the On-Helmet Module Record | 37 | 2026-12-01 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
+| NP-FW-BENCH-001 | Head-Presence Gate and Bench / Service Mode | 6 | 2026-12-01 | [np_fw_bench_001.md](./np_fw_bench_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HEXTILE-001 | Hex-Tile On-Module Driver Firmware Specification | 5 | 2026-11-21 | [np_fw_hextile_001.md](./np_fw_hextile_001.md) | DRAFT | SPEC-FW |
 | NP-FW-REQ-001 | Zone Module Firmware Requirements | 1 | 2026-05-10 | [np_fw_req_001.docx](./superseded/np_fw_req_001.docx) | SUPERSEDED by individual firmware specs | REQ |
 
@@ -164,13 +164,13 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-SES-1064-001 | 1064nm Smart Zone Module — Session Protocol Specification | 6 | 2026-11-21 | [np_ses_1064_001.md](./np_ses_1064_001.md) | BASELINED | SES |
 | NP-APP-ISA-001 | Core iOS App ISA — Ideal State Artifact for Issue #51 | E4 | 2026-06-04 | [np_app_isa_001.md](./superseded/np_app_isa_001.md) | SUPERSEDED 2026-11-21 by the shared Compose app | APP |
-| NP-APP-ROADMAP-001 | iOS App Development Roadmap | 11 | 2026-11-21 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
+| NP-APP-ROADMAP-001 | iOS App Development Roadmap | 12 | 2026-12-01 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 9 | 2026-12-01 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
-| NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 20 | 2026-12-01 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 48 | 2026-11-29 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
-| NP-API-001 | T2 Clinical Scripting API Specification | 1 | 2026-06-07 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
+| NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 21 | 2026-12-01 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
+| NP-NPPS-REF-001 | NPPS Language Reference | 50 | 2026-12-01 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-API-001 | T2 Clinical Scripting API Specification | 2 | 2026-12-01 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
-| NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 66 | 2026-11-30 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
+| NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 67 | 2026-12-01 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
 
 **Note on NP-APP-ROADMAP-001 Rev 2:** The §9 Privacy Constraints added in Rev 2 are binding engineering constraints enforceable under NP-QMS-DC-001. They cannot be overridden without a formal design change order with Privacy Lead sign-off. Open items OI-PA-01 through OI-PA-04 must be resolved before the corresponding features ship.
 
@@ -193,7 +193,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-RISK-001 | Zone Module Risk Register (RISK-01 through RISK-26) | 3 (written as Rev C) | 2026-07-22 | [np_risk_001.docx](./superseded/np_risk_001.docx) | SUPERSEDED 2026-08-11 by NP-RISK-002/003/004 | RISK |
-| **NP-RISK-002** | Risk File Re-Baseline and NP-RISK-001 Disposition | 17 | 2026-11-11 | [np_risk_002.md](./np_risk_002.md) | ACTIVE | RISK |
+| **NP-RISK-002** | Risk File Re-Baseline and NP-RISK-001 Disposition | 18 | 2026-12-01 | [np_risk_002.md](./np_risk_002.md) | ACTIVE | RISK |
 | **NP-RISK-003** | Hex-Tile Module — Risk Register and Problem Analysis | 3 | 2026-09-29 | [np_risk_003.md](./np_risk_003.md) | ACTIVE | RISK |
 | **NP-RISK-004** | Shell, Socket, Interconnect and Hub — Risk Register and Problem Analysis | 7 | 2026-11-30 | [np_risk_004.md](./np_risk_004.md) | ACTIVE | RISK |
 | NP-FMEA-001 | SW-01 Safety MCU Unit-Level FMEA | 23 | 2026-10-04 | [np_fmea_001.md](./np_fmea_001.md) | DRAFT | RISK |
@@ -225,7 +225,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-COORD-001** | Engineering Gate Definitions and Coordination Item Register | 12 | 2026-09-25 | [np_coord_001.md](./np_coord_001.md) | ACTIVE | COORD |
 | NP-COORD-001 (Rev 11) | Zone Module FPC Engineering Coordination Checklist | 11 (written as Rev A.10; this row read `A.8` until 2026-09-25, and `document-register.md` read `Rev 1.9` — the `.docx` itself was right) | 2026-07-14 | [np_coord_001.docx](./superseded/np_coord_001.docx) | SUPERSEDED 2026-09-25 by NP-COORD-001 Rev 12 | COORD |
 | NP-DRV-SHELL-001 | Shell FPC Routing Review | 2 (written as Rev B) | 2026-05-10 | [np_drv_shell_001.docx](./superseded/np_drv_shell_001.docx) | SUPERSEDED 2026-08-11 by NP-DRV-SHELL-002 and NP-REV-SHELL-001 | COORD |
-| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 5 | 2026-09-25 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
+| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 6 | 2026-12-01 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
 | **NP-REV-SHELL-001** | Shell Interconnect Design Review Record | 2 | 2026-09-25 | [np_rev_shell_001.md](./np_rev_shell_001.md) | DRAFT | COORD |
 
 **Note on NP-COORD-001:** ~~Rev 1.9 is required to add gate item G3-09 (NP-INT-FHIR-001 FHIR ImplementationGuide approved before first T2 EHR integration pilot), per NP-PRIV-REM-001 STEP-14.~~ **Done at Rev 12 (2026-09-25), §5.** The note stood from 2026-06-03 while Rev 11 was issued without G3-09, and `NP-INT-FHIR-001` cited the item as its gate throughout.
@@ -234,19 +234,19 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-REG-CVNS-001 | Cervical VNS 510(k) Pre-Submission (Q-Sub) Package | 4 | 2026-11-11 | [np_reg_cvns_001.md](./np_reg_cvns_001.md) | BASELINED | REG |
-| NP-SW-FAULTMSG-001 | Offline Fault Explanation | 5 | 2026-11-24 | [np_sw_faultmsg_001.md](./np_sw_faultmsg_001.md) | DRAFT | SPEC-FW |
-| NP-REG-PBM1064-001 | RISK-03 Regulatory Opinion — Scope Expansion Brief | 2 | 2026-09-28 | [np_reg_pbm1064_001.md](./np_reg_pbm1064_001.md) | DRAFT | REG |
-| NP-IFU-001 | Instructions for Use — Working Text | 11 | 2026-11-23 | [np_ifu_001.md](./np_ifu_001.md) | DRAFT | REG |
-| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 11 | 2026-11-23 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
+| NP-REG-CVNS-001 | Cervical VNS 510(k) Pre-Submission (Q-Sub) Package | 5 | 2026-12-01 | [np_reg_cvns_001.md](./np_reg_cvns_001.md) | BASELINED | REG |
+| NP-SW-FAULTMSG-001 | Offline Fault Explanation | 6 | 2026-12-01 | [np_sw_faultmsg_001.md](./np_sw_faultmsg_001.md) | DRAFT | SPEC-FW |
+| NP-REG-PBM1064-001 | RISK-03 Regulatory Opinion — Scope Expansion Brief | 3 | 2026-12-01 | [np_reg_pbm1064_001.md](./np_reg_pbm1064_001.md) | DRAFT | REG |
+| NP-IFU-001 | Instructions for Use — Working Text | 12 | 2026-12-01 | [np_ifu_001.md](./np_ifu_001.md) | DRAFT | REG |
+| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 12 | 2026-12-01 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
 
-**Note on NP-REG-PBM1064-001:** Rev 2 (2026-09-28) added scope item 5 (Q14–Q18) and left Q-13 reserved. A further revision is still required to add Q-13 covering Mode F (808-830nm bilateral retinal PBM during normal-looking wear) per NP-FW-EMMC-002 Rev 1 §F and NP-PRIV-REM-001 STEP-18. The Mode F firmware gate flag `NP_MODE_F_REGULATORY_CLEARED` remains 0 until the Rev 2 opinion letter is received.
+**Note on NP-REG-PBM1064-001:** Rev 2 (2026-09-28) added scope item 5 (Q14–Q18) and left Q-13 reserved. A further revision is still required to add Q-13 covering Invisible Retinal Light Therapy (IRLT) (808-830nm bilateral retinal PBM during normal-looking wear) per NP-FW-EMMC-002 Rev 1 §F and NP-PRIV-REM-001 STEP-18. The IRLT firmware gate flag `NP_IRLT_REGULATORY_CLEARED` remains 0 until the Rev 2 opinion letter is received.
 
 ### 5.12 Clinical Strategy and Evidence
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-CLIN-001 | Clinical Trials Strategy | 3 | 2026-11-29 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
+| NP-CLIN-001 | Clinical Trials Strategy | 4 | 2026-12-01 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
 | NP-CLIN-001 (Rev 1, Word) | Clinical Trials Strategy | 1 | 2026-05-02 | [np_clin_001.docx](./superseded/np_clin_001.docx) | SUPERSEDED 2026-11-25 by the Markdown issue | CLIN |
 | NP-MOD-EXT-001 | Additional Modalities Specification | 1 | 2026-05-02 | [np_mod_ext_001.docx](./superseded/np_mod_ext_001.docx) | SUPERSEDED by individual firmware specs and CLAUDE.md | CLIN |
 | NP-BIB-001 | Clinical Evidence Bibliography (39 entries, 12 modality sections) | — | 2026-05-02 | [np_bib_001.docx](./np_bib_001.docx) | ACTIVE | CLIN |
@@ -262,12 +262,12 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-PRIV-001 | Privacy Analysis and Repair | 1 | 2026-06-02 (HIGH-01 conclusion: 2026-08-12) | [np_priv_001.pdf](./np_priv_001.pdf) | ACTIVE | PRIV |
-| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 7 | 2026-11-25 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
+| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 9 | 2026-12-01 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
 | NP-SEC-BR-001 | Breach Response Plan | 1 | 2026-06-02 | [np_sec_br_001.md](./np_sec_br_001.md) | ACTIVE | SEC |
 | NP-PROC-POA-001 | Healthcare Power of Attorney Upload Procedure | 1 | 2026-06-02 | [np_proc_poa_001.md](./np_proc_poa_001.md) | ACTIVE | PRIV |
 | NP-LEGAL-BAA-001 | Business Associate Agreement Template | 1 | 2026-06-03 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
 | NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 1 | 2026-06-03 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
-| NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 6 | 2026-11-29 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
+| NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 8 | 2026-12-01 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
 | NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 5 | 2026-12-01 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
 | NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 1 | 2026-06-03 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |
 
@@ -286,9 +286,9 @@ These thirteen documents are the design-study output of the helmet layer-geometr
 | NP-THERM-CFD-C2-001 | NP-THERM-CFD-C2-001 — Case C2 Go/No-Go Run Card (Path-A admissibility) | 1 | 2026-07-21 | [np_therm_cfd_c2_001.md](./np_therm_cfd_c2_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-CFD-R1-001 | NP-THERM-CFD-R1-001 — THERM-1a First-Pass Analysis Results (C2 / C3 / C6) + BN-Boss Conductive-Export Study | 2 | 2026-09-24 | [np_therm_cfd_r1_001.md](./np_therm_cfd_r1_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-CFD-N1-001 | N-Tile Aggregate Thermal Analysis — The Concurrency Ceiling on the Real Lattice | 3 | 2026-11-03 | [np_therm_cfd_n1_001.md](./np_therm_cfd_n1_001.md) | DRAFT | SPEC-HW |
-| NP-THERM-SINK-001 | Rejection Specification at the Via Terminus — What `R_sink` Is, and What Is Attached To It | 4 | 2026-11-03 | [np_therm_sink_001.md](./np_therm_sink_001.md) | DRAFT | SPEC-HW |
+| NP-THERM-SINK-001 | Rejection Specification at the Via Terminus — What `R_sink` Is, and What Is Attached To It | 5 | 2026-12-01 | [np_therm_sink_001.md](./np_therm_sink_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-BOWL-001 | Outer-Bowl Heat Budget After the Layer 4 Deletion — Bowl and Coil Temperature, and the Helmholtz Transfer Function | 2 | 2026-09-23 | [np_therm_bowl_001.md](./np_therm_bowl_001.md) | DRAFT | SPEC-HW |
-| NP-PWR-THERM-001 | The Power Envelope Against a Specified Rejection Path — the T1 Source, the Second Inlet, and the First Electrical Specification of the TMS Coil | 2 | 2026-09-23 | [np_pwr_therm_001.md](./np_pwr_therm_001.md) | DRAFT | SPEC-HW |
+| NP-PWR-THERM-001 | The Power Envelope Against a Specified Rejection Path — the T1 Source, the Second Inlet, and the First Electrical Specification of the TMS Coil | 3 | 2026-12-01 | [np_pwr_therm_001.md](./np_pwr_therm_001.md) | DRAFT | SPEC-HW |
 | NP-FMEA-GEOM-001 | NP-FMEA-GEOM-001 — Helmet Layer-Stack Hardware FMEA | 1 | 2026-07-21 | [np_fmea_geom_001.md](./np_fmea_geom_001.md) | DRAFT | RISK |
 | NP-REQ-FANHEALTH-001 | NP-REQ-FANHEALTH-001 — Forced-Convection (Fan) Health Thermal Interlock Requirement | 1 | 2026-07-21 | [np_req_fanhealth_001.md](./np_req_fanhealth_001.md) | DRAFT | REQ |
 | NP-PLAN-FANHEALTH-001 | NP-PLAN-FANHEALTH-001 — Fan-Health Interlock Sequenced Work Plan | 1 | 2026-07-21 | [np_plan_fanhealth_001.md](./np_plan_fanhealth_001.md) | DRAFT | COORD |
@@ -296,7 +296,7 @@ These thirteen documents are the design-study output of the helmet layer-geometr
 | NP-ENV-OPRANGE-001 | NP-ENV-OPRANGE-001 — Per-Modality Operating-Range Working Spec | 1 | 2026-07-21 | [np_env_oprange_001.md](./np_env_oprange_001.md) | DRAFT | REQ |
 | NP-FW-POE-001 | NP-FW-POE-001 — Protocol Operating-Envelope Encoding | 1 | 2026-07-21 | [np_fw_poe_001.md](./np_fw_poe_001.md) | DRAFT | SPEC-FW |
 | NP-FW-M09-ARCH-001 | NP-FW-M09-ARCH-001 — Architecture Decision: Operating-Envelope Gate as a new SW-01 module (SW01-M11) vs. extending SW01-M04 | 1 | 2026-07-21 | [np_fw_m09_arch_001.md](./np_fw_m09_arch_001.md) | DRAFT | SPEC-FW |
-| NP-EMC-CAV-001 | Enclosure Cavity Resonance — Source, Band, and the Layer 4 Requirement | 24 | 2026-11-03 | [np_emc_cav_001.md](./np_emc_cav_001.md) | ACTIVE | SPEC-HW |
+| NP-EMC-CAV-001 | Enclosure Cavity Resonance — Source, Band, and the Layer 4 Requirement | 25 | 2026-12-01 | [np_emc_cav_001.md](./np_emc_cav_001.md) | ACTIVE | SPEC-HW |
 
 ---
 
@@ -306,36 +306,36 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-ACC-PRIORITY-001 | Accessory and Companion-Software Priority Set | 6 | 2026-11-24 | [np_acc_priority_001.md](./np_acc_priority_001.md) | DRAFT | COORD |
-| NP-ANALYTICS-001 | NeurOne PostHog Analytics — Self-Hosted Configuration Reference | 20 | 2026-12-01 | [np_analytics_001.md](./np_analytics_001.md) | ACTIVE | APP |
+| NP-ACC-PRIORITY-001 | Accessory and Companion-Software Priority Set | 7 | 2026-12-01 | [np_acc_priority_001.md](./np_acc_priority_001.md) | DRAFT | COORD |
+| NP-ANALYTICS-001 | NeurOne PostHog Analytics — Self-Hosted Configuration Reference | 21 | 2026-12-01 | [np_analytics_001.md](./np_analytics_001.md) | ACTIVE | APP |
 | NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 6 | 2026-09-23 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
 | NP-COND-LINK-001 | NP-COND-LINK-001 — Condition external-link UI | 3 | 2026-11-26 | [np_cond_link_001.md](./np_cond_link_001.md) | ACTIVE | CLIN |
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 11 | 2026-10-01 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 10 | 2026-11-21 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
-| NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 2 | 2026-09-26 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
+| NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 3 | 2026-12-01 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
 | NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 9 | 2026-11-29 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
-| NP-MAN-OPS-001 | NeurOne Operations Manual | 5 | 2026-11-30 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
+| NP-MAN-OPS-001 | NeurOne Operations Manual | 6 | 2026-12-01 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
 | NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 6 | 2026-12-01 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor | 2 | 2026-09-29 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
 | NP-PRIV-ANALYSIS-002 | Privacy Analysis and Repair | 2 | 2026-06-05 | [np_priv_analysis_002.md](./np_priv_analysis_002.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-003 | Privacy Analysis — Consumable Tracker Feature | 3 | 2026-06-08 | [np_priv_analysis_003.md](./np_priv_analysis_003.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-004 | Privacy Analysis and Repair — Firmware | 1 | 2026-11-21 | [np_priv_analysis_004.md](./np_priv_analysis_004.md) | DRAFT | PRIV |
 | NP-PRIV-ANALYSIS-006 | Privacy Analysis — Companion Apps (app/) | 10 | 2026-12-01 | [np_priv_analysis_006.md](./np_priv_analysis_006.md) | DRAFT | PRIV |
-| NP-PRIV-ANALYSIS-007 | Privacy Analysis and Repair — Shared Code (`common/`), Second Pass | 3 | 2026-11-22 | [np_priv_analysis_007.md](./np_priv_analysis_007.md) | DRAFT | PRIV |
+| NP-PRIV-ANALYSIS-007 | Privacy Analysis and Repair — Shared Code (`common/`), Second Pass | 4 | 2026-12-01 | [np_priv_analysis_007.md](./np_priv_analysis_007.md) | DRAFT | PRIV |
 | NP-PRIV-KEYSPLIT-001 | Analytics Gate Architecture — Design Spec | 1 | 2026-06-16 | [np_priv_keysplit_001.md](./np_priv_keysplit_001.md) | ACTIVE | PRIV |
-| NP-PWR-BUDGET-001 | Power Budget — Reverse-Engineered from Safety Ceilings (Design Study) | 4 | 2026-08-21 | [np_pwr_budget_001.md](./np_pwr_budget_001.md) | DRAFT | SPEC-HW |
+| NP-PWR-BUDGET-001 | Power Budget — Reverse-Engineered from Safety Ceilings (Design Study) | 5 | 2026-12-01 | [np_pwr_budget_001.md](./np_pwr_budget_001.md) | DRAFT | SPEC-HW |
 | NP-SES-PWR-001 | PBM Session Power Audit — Predefined Protocol Library Against the Concurrency Ceiling | 4 | 2026-11-29 | [np_ses_pwr_001.md](./np_ses_pwr_001.md) | DRAFT | SES |
 | NP-SOUP-BTLE-001 | btleplug SOUP Inventory — Desktop Hub Link (Companion App) | 2 | 2026-10-08 | [np_soup_btle_001.md](./np_soup_btle_001.md) | DRAFT | APP |
 | NP-SOUP-CMSIS-001 | CMSIS SOUP Anomaly Evaluation — Safety MCU (SW-01, Class C) | 1 | 2026-08-09 | [np_soup_cmsis_001.md](./np_soup_cmsis_001.md) | DRAFT | SPEC-FW |
-| NP-SOUP-LFS-001 | LittleFS SOUP Record and Hazard Analysis — Hub Storage (SW-02, Class B) | 20 | 2026-11-30 | [np_soup_lfs_001.md](./np_soup_lfs_001.md) | DRAFT | SPEC-FW |
+| NP-SOUP-LFS-001 | LittleFS SOUP Record and Hazard Analysis — Hub Storage (SW-02, Class B) | 21 | 2026-12-01 | [np_soup_lfs_001.md](./np_soup_lfs_001.md) | DRAFT | SPEC-FW |
 | NP-SOUP-KOTLIN-001 | Kotlin Libraries SOUP Inventory — Shared App (Android, Desktop, iOS, Web) | 10 | 2026-11-11 | [np_soup_kotlin_001.md](./np_soup_kotlin_001.md) | DRAFT | APP |
 | NP-SOUP-NATIVE-001 | Native App SOUP Inventory — Swift (iOS) and .NET (Windows) | 5 | 2026-11-24 | [np_soup_native_001.md](./np_soup_native_001.md) | DRAFT | APP |
 | NP-SOUP-SIM-001 | Simulator Page SOUP Inventory — Three.js and Fonts (Helmet Simulator) | 1 | 2026-11-26 | [np_soup_sim_001.md](./np_soup_sim_001.md) | DRAFT | APP |
 | NP-SOUP-RUST-001 | Rust Crates SOUP Inventory — Shared NPPS Core (Companion Apps) | 20 | 2026-11-30 | [np_soup_rust_001.md](./np_soup_rust_001.md) | DRAFT | APP |
 | NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 53 | 2026-11-27 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
 | NP-SW-CLOUDSTORE-001 | Common Cloud Storage API — Provider Findings (Draft) | 36 | 2026-11-20 | [np_sw_cloudstore_001.md](./np_sw_cloudstore_001.md) | DRAFT | APP |
-| NP-SW-PORTAL-API-001 | Device-Facing Consent Channel — Study Descriptors and Clinician Portal | 5 | 2026-11-26 | [np_sw_portal_api_001.md](./np_sw_portal_api_001.md) | DRAFT | APP |
-| NP-THERM-COOL-001 | Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever | 16 | 2026-09-23 | [np_therm_cool_001.md](./np_therm_cool_001.md) | DRAFT | SPEC-HW |
+| NP-SW-PORTAL-API-001 | Device-Facing Consent Channel — Study Descriptors and Clinician Portal | 6 | 2026-12-01 | [np_sw_portal_api_001.md](./np_sw_portal_api_001.md) | DRAFT | APP |
+| NP-THERM-COOL-001 | Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever | 17 | 2026-12-01 | [np_therm_cool_001.md](./np_therm_cool_001.md) | DRAFT | SPEC-HW |
 
 ---
 
@@ -369,7 +369,7 @@ Each firmware directory is under git version control. Git commit hashes constitu
 
 **Note on `firmware/cmake/`:** This directory contains the CMake toolchain and cross-compilation configuration for the arm-none-eabi build environment. It is build infrastructure, not a firmware module, and is not a separate DHF record. It is covered implicitly by the build reproducibility requirement in NP-SW-001 §9.3.
 
-**Note on privacy-related firmware modules (NP-FW-EMMC-002):** Four of the modules specified in NP-FW-EMMC-002 Rev 1 are now authored and are listed as DHF source-code records in the table above: **§B device factory reset** ([firmware/factory_reset/](../firmware/factory_reset/)), **§C two-layer UHDR key scheme** ([firmware/uhdr_key/](../firmware/uhdr_key/)), **§D research-anonymization Scratch encryption** ([firmware/anon/](../firmware/anon/)), and **§E EDF+ privacy header writer/validator** ([firmware/edf/](../firmware/edf/)). Each has an `include/`, `src/`, and host-testable `tests/` tree under git version control, with the NP-FW-EMMC-002 section cited in the module headers. The remaining two — **§A warranty token** and **§F Mode F** — do not yet have dedicated source directories: the warranty-token linkage is currently realised app-side (`SHDRUploader` Keychain token) pending the hub GATT characteristic, and Mode F is a compile-gated code path inside `firmware/hub_control/` (`NP_MODE_F_REGULATORY_CLEARED`), not a standalone module. When either gains a dedicated directory it will be added to the table. The specification in NP-FW-EMMC-002 Rev 1 remains the design input for all six.
+**Note on privacy-related firmware modules (NP-FW-EMMC-002):** Four of the modules specified in NP-FW-EMMC-002 Rev 1 are now authored and are listed as DHF source-code records in the table above: **§B device factory reset** ([firmware/factory_reset/](../firmware/factory_reset/)), **§C two-layer UHDR key scheme** ([firmware/uhdr_key/](../firmware/uhdr_key/)), **§D research-anonymization Scratch encryption** ([firmware/anon/](../firmware/anon/)), and **§E EDF+ privacy header writer/validator** ([firmware/edf/](../firmware/edf/)). Each has an `include/`, `src/`, and host-testable `tests/` tree under git version control, with the NP-FW-EMMC-002 section cited in the module headers. The remaining two — **§A warranty token** and **§F IRLT** — do not yet have dedicated source directories: the warranty-token linkage is currently realised app-side (`SHDRUploader` Keychain token) pending the hub GATT characteristic, and IRLT is a compile-gated code path inside `firmware/hub_control/` (`NP_IRLT_REGULATORY_CLEARED`), not a standalone module. When either gains a dedicated directory it will be added to the table. The specification in NP-FW-EMMC-002 Rev 1 remains the design input for all six.
 
 ### 6b. iOS Application Source Code Records (SW-03, IEC 62304 Class B)
 
@@ -378,9 +378,9 @@ The iOS application source code is a Class B software item under NP-SW-001. Sour
 | Module group | IEC 62304 class | Specification | Source path |
 |---|---|---|---|
 | BLE GATT layer (NeurOneGATTManager, GATTCharacteristics) | Class B | NP-APP-ISA-001 ISC-11–20 | `common/core/src/commonMain/kotlin/life/neurone/core/ble/` |
-| Session display — Mode 1 Connected (SessionView) | Class B | NP-APP-ISA-001 ISC-21–34 | `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/SessionScreen.kt` |
-| Protocol upload — Mode 2 (SessionProtocolUploader, ProtocolChunker) | Class B | NP-APP-ISA-001 ISC-35–47 | `common/core/src/commonMain/kotlin/life/neurone/core/session/`, `common/core/src/commonMain/kotlin/life/neurone/core/session/ProtocolChunker.kt` |
-| Session history + EDF download — Mode 4 (SessionHistoryView, AdaptiveAdjustmentsCard) | Class B | NP-APP-ISA-001 ISC-48–55 | `common/core/src/commonMain/kotlin/life/neurone/core/session/SessionHistoryStore.kt`, `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/` |
+| Session display — Connected (SessionView) | Class B | NP-APP-ISA-001 ISC-21–34 | `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/SessionScreen.kt` |
+| Protocol upload — Programming (SessionProtocolUploader, ProtocolChunker) | Class B | NP-APP-ISA-001 ISC-35–47 | `common/core/src/commonMain/kotlin/life/neurone/core/session/`, `common/core/src/commonMain/kotlin/life/neurone/core/session/ProtocolChunker.kt` |
+| Session history + EDF download — Download (SessionHistoryView, AdaptiveAdjustmentsCard) | Class B | NP-APP-ISA-001 ISC-48–55 | `common/core/src/commonMain/kotlin/life/neurone/core/session/SessionHistoryStore.kt`, `app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/` |
 | UHDR key management (UHDRKeyManager, UHDRBackupScheduler) | Class B | NP-APP-ISA-001 ISC-56–63 | `common/core/src/commonMain/kotlin/life/neurone/core/data/` |
 | SHDR upload (SHDRUploader) | Class B | NP-APP-ISA-001 ISC-64–67 | `common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt` |
 | Clinical consent engine (ConsentEngine, ConsentStore) | Class B | NP-APP-ISA-001 ISC-68–82 | `common/core/src/commonMain/kotlin/life/neurone/core/consent/` |
@@ -403,7 +403,7 @@ This section identifies design phases and their DHF coverage status.
 |---|---|---|---|
 | Design planning | §820.30(b) | **Good** — NP-DP-001 Rev 1 (2026-05-17) is the formal design and development plan; CLAUDE.md Rev 17 + NP-COORD-001 Rev 1.8 are the operational design planning instruments | NP-DP-001 to be updated at each gate review; ~~NP-COORD-001 Rev 1.9 required for G3-09 (FHIR IG gate)~~ G3-09 issued at NP-COORD-001 Rev 12 (2026-09-25); NP-DP-001 §6.3/§10.1 still describe the Rev 11 checklist (`OI-COORD-02`) |
 | Design inputs | §820.30(c) | **Good** — NP-DT-001 Rev 1 (2026-06-07) provides 57 formal design inputs (DI-PERF/SAFE/USE/REG/INT) with full DI→DO→VE traceability matrix; design briefs Rev 1–5 and CLAUDE.md capture remaining inputs | NP-DT-001 OI-DT-01..05 require resolution; hardware requirements to be traced as hardware matures |
-| Design outputs | §820.30(d) | **Good** — Hardware specs, firmware specs (7 core modules + 4 authored NP-FW-EMMC-002 modules: uhdr_key §C, factory_reset §B, anon §D, edf §E), tooling specs present and indexed; hub_control program written; NP-DT-001 Rev 1 provides 35 mapped design outputs with traceability to inputs | NP-DT-001 OI-DT-01..05 outstanding; NP-FW-EMMC-002 §A (warranty token) and §F (Mode F) remain spec-only, flagged in §6 note; helmet-geometry mechanical/thermal/environmental **design studies** indexed in §5.14 (not yet locked outputs — provisional pending THERM-1a + datasheets) |
+| Design outputs | §820.30(d) | **Good** — Hardware specs, firmware specs (7 core modules + 4 authored NP-FW-EMMC-002 modules: uhdr_key §C, factory_reset §B, anon §D, edf §E), tooling specs present and indexed; hub_control program written; NP-DT-001 Rev 1 provides 35 mapped design outputs with traceability to inputs | NP-DT-001 OI-DT-01..05 outstanding; NP-FW-EMMC-002 §A (warranty token) and §F (IRLT) remain spec-only, flagged in §6 note; helmet-geometry mechanical/thermal/environmental **design studies** indexed in §5.14 (not yet locked outputs — provisional pending THERM-1a + datasheets) |
 | Design review | §820.30(e) | **Good** — NP-COORD-001 Rev 1.8 gate records; G1-15, G1-16, G2-10, G2-11, G2-12 CLOSED; G3-07/G3-08 SOFTWARE BASELINED | Formal design review minutes at each gate closure going forward; ~~G3-09 to be added in NP-COORD-001 Rev 1.9~~ done at Rev 12. **NP-COORD-001 Rev 1.8 ≡ Rev 9** under Rev 12 §6's mapping; from Rev 12 each gate review is a per-artifact disposition over NP-ART-001 §2 |
 | Design verification | §820.30(f) | **Weak** — NP-FAI-ZM-001 superseded 2026-08-11; NP-ART-001 §3.2 records that **fourteen of the fifteen artifact FAI checklists cannot yet be written** (eleven §3.2 rows — the last covers four artifacts at once), each with its blocking open item named. NP-FAI-HUB-001 is the only artifact checklist issued. Software FAI items passed for all firmware modules. **OI-ART-05 closed 2026-09-14 (Issue #343):** of the five NP-FAI-* serials this index and the document set cited as controlled documents, **four were duplicate serials** for FAI sections that already exist in firmware specifications (NP-FW-PBM1064-001 §11, NP-FW-HD-001 §12, NP-FW-CVNS-001 §9, NP-FW-ANON-001 §9) and are retired in §8 below; **NP-FAI-CVNS-001 is the one real absence** and stays named-but-unwritten per NP-FAI-001 §2. No FAI item number or accept criterion changed | FAI execution on prototype hardware constitutes verification evidence; A14 hardware specification (#332) gates the only genuinely missing checklist |
 | Design validation | §820.30(g) | **Partial** — NP-HFE-001 Rev 1 (2026-07-27) provides the human factors validation plan (URRA, formative and summative test protocols); NP-PMS-001 Rev 1 (2026-07-27) provides the post-launch validation feedback loop; actual formative/summative testing and clinical/software validation require device prototype | Formative testing targeted Month 10–12 (NP-HFE-001 §7); summative Month 14–18 (NP-DT-001 VE-12); Year 2 T2 clinical validation |

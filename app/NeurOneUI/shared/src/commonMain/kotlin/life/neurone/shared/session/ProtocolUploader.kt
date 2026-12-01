@@ -16,7 +16,7 @@ import life.neurone.core.models.UploadCheck
 import life.neurone.core.models.UploadCheckStatus
 import life.neurone.core.models.UploadVerdict
 
-// Mode-2 protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-97), compile the
+// Programming protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-97), compile the
 // definition to the signed binary descriptor of NP-FW-HUB-001 §4 (OI-AND-WIRE-01) with that challenge in its
 // header, chunk it to BLE-MTU frames, and write each to the hub's PROTOCOL_UPLOAD characteristic. Compile + chunk
 // are pure-JVM (unit-tested in :core); this class only sequences the GATT reads and writes. A descriptor is never
@@ -67,9 +67,9 @@ class ProtocolUploader internal constructor(
      * @param clinicianSockets operator-chosen 1-based sockets for `clinician_selected` PBM targets.
      * @param acknowledgedCautions the ids from [cautions] the author acknowledged; without them a protocol in the
      *   caution zone is refused by the compiler.
-     * @param autonomous Mode 3: program the protocol for use without a phone (`programAutonomous` in the retired SwiftUI
+     * @param autonomous For Autonomous operation: program the protocol for use without a phone (`programAutonomous` in the retired SwiftUI
      *   app, OI-UI-KMP-05). It goes through the same cervical gate and the same compile, so a cutoff blocks it exactly as it
-     *   blocks a Mode 2 upload.
+     *   blocks a Programming upload.
      *
      * Suspends while it reads the hub's one-time upload challenge, right before the compile and the signature
      * (`REQ-FWHUB-97` (f)); the challenge goes into the signed header and is used for this upload only.
@@ -198,7 +198,7 @@ class ProtocolUploader internal constructor(
 }
 
 /**
- * What to tell the person after a protocol was programmed for Mode 3 (`ProtocolUploadFlow.program` in the retired SwiftUI
+ * What to tell the person after a protocol was programmed for Autonomous (`ProtocolUploadFlow.program` in the retired SwiftUI
  * app, OI-UI-KMP-05). "Stored" is true only
  * when the helmet holds the protocol, so it waits for the helmet's report: the answer to this upload accepted, or no answer
  * (`UploadVerdict.causeFor` is null for both) is [Stored]; every refusal, and an answer for other bytes, is [Refused] with its
