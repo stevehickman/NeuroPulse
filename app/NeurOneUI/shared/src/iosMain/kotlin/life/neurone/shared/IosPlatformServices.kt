@@ -37,6 +37,12 @@ class IosPlatformServices(
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = iosAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.IOS,
+    /**
+     * Starts the app afresh in place after the person's erase, since an iOS app is not to quit itself (SWR-MG-17 (d)); [IosApp] passes its
+     * [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The erase also deletes the data key and, when the
+     * gate is offered, the gated key from the Keychain, which removing the app would leave behind (`OI-PRIV-78`).
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
     private val foreground = IosAppForeground()

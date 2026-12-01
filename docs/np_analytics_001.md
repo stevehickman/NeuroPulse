@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 21
+**Revision:** 22
 **Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
@@ -718,3 +718,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 19 | 2026-11-30 | NeurOne Software Engineering | **§7.8: the read log is wired into the stack (compose services, Caddy `forward_auth` before every PostHog route, `np_readlog` mounted); the recorder trusts only the Cognito username and sends a signed-out browser to the sign-in; A2 covers all six ClickHouse users PostHog connects as; the drift check's key is `project:read` only; the A4 row says how it is prevented; still not deployed (`OI-PRIV-47`).** |
 | 20 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the network-address note is Rev 7 (was 5); the permitted-events note, the out-of-date §8.1 note and the literal-list note are Rev 6 (were 5); "listed here through Rev 5" (was 4). Each was written as a token by its own pull request and resolved by another fragment's assignment (#1165).** |
 | 21 | 2026-12-01 | NeurOne Software Engineering | **§7.6: the query-archive residue corrected (ClickHouse fills query parameters into the logged text, so the relay's lookups and deletes archived every erased ID for three months) and repaired (a 3-day row TTL, `REQ-SW03-34` (f)); §3.4 notes the script covers the archive.** |
+| 22 | 2026-12-01 | NeurOne Software Engineering | **§7.3, §7.6, §7.7: np_erase holds ALTER DELETE on the events table and SELECT on its narrow view, np_erase_present_sharded_events, which returns, for a list of IDs, those that still have events and runs as np_erase_definer (no host, exactly SELECT(distinct_id)); its password can no longer list the IDs; apply_erase_view.py creates and checks the view, and the upgrade procedure re-checks it (OI-ANALYTICS-03 (5)).** |

@@ -10,6 +10,7 @@ import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.shared.AppServices
 import life.neurone.shared.NoOpAnalyticsBackend
+import life.neurone.shared.RestartableAppServices
 import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.consent.ConsentStore
@@ -46,9 +47,15 @@ class SharedPrefsKeyValueStore(context: Context) : KeyValueStore {
 
 class NeurOneApplication : Application() {
 
-    /** The cross-platform composition root (app/NeurOneUI/shared). Everything below is a view onto it. */
-    lateinit var services: AppServices
+    /**
+     * The cross-platform composition root (app/NeurOneUI/shared), built again in place after an erase (SWR-MG-17 (d)): an Android app does
+     * not end its own process. The activity shows whichever run it holds.
+     */
+    lateinit var restartable: RestartableAppServices
         private set
+
+    /** The current run of the composition root. Everything below is a view onto it; read it each time, since an erase replaces it. */
+    val services: AppServices get() = restartable.current.value
 
     /**
      * The sign-in to a cloud provider opens the system browser and is answered by an intent to [life.neurone.app.ui.MainActivity],
@@ -95,26 +102,26 @@ class NeurOneApplication : Application() {
         bleCentral = AndroidBleCentral(this)
         foreground.register(this)
         screenCapture.register(this)
-        services = AppServices(
-            platform = AndroidPlatformServices(
-                SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
-                ownerKeyStore = AndroidSecretKeyStore(this, AndroidSecretKeyStore.OWNER),
-                migrationFiles = ownFiles(),
-                httpTransport = OkHttpTransport(),
-                authorizationLauncher = browserLauncher,
-                analyticsConfig = life.neurone.core.analytics.AnalyticsConfig(BuildConfig.ANALYTICS_HOST, BuildConfig.POSTHOG_PROJECT_TOKEN),
-                shdrStaging = life.neurone.core.analytics.FileShdrStaging(filesDir),
-                folderPlaces = AndroidFolderPlaces(this),
-                backgroundBackup = AndroidBackgroundBackupScheduler(this),
-                uhdrFolder = AndroidUhdrFolder(File(filesDir, "UHDR")),
-                reminderNotifier = AndroidReminderNotifier(this),
-                // Dark: the gated key is built but not offered until installs that already hold sealed UHDR can be moved to it (REQ-PRES-07).
-                gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
-                appInForeground = foreground.inForeground,
-                screenCaptureBlocker = screenCapture,
-            ),
-            scope = bleScope,
+        val platform = AndroidPlatformServices(
+            SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
+            ownerKeyStore = AndroidSecretKeyStore(this, AndroidSecretKeyStore.OWNER),
+            migrationFiles = ownFiles(),
+            httpTransport = OkHttpTransport(),
+            authorizationLauncher = browserLauncher,
+            analyticsConfig = life.neurone.core.analytics.AnalyticsConfig(BuildConfig.ANALYTICS_HOST, BuildConfig.POSTHOG_PROJECT_TOKEN),
+            shdrStaging = life.neurone.core.analytics.FileShdrStaging(filesDir),
+            folderPlaces = AndroidFolderPlaces(this),
+            backgroundBackup = AndroidBackgroundBackupScheduler(this),
+            uhdrFolder = AndroidUhdrFolder(File(filesDir, "UHDR")),
+            reminderNotifier = AndroidReminderNotifier(this),
+            // Dark: the gated key is built but not offered until installs that already hold sealed UHDR can be moved to it (REQ-PRES-07).
+            gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
+            appInForeground = foreground.inForeground,
+            screenCaptureBlocker = screenCapture,
+            // After the erase the run is dropped and built again from the same platform (SWR-MG-17 (d)).
+            restartAfterErase = { done -> restartable.restart(done) },
         )
+        restartable = RestartableAppServices(bleScope) { scope -> AppServices(platform = platform, scope = scope) }
     }
 
     /**
