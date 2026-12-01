@@ -53,7 +53,7 @@ protocol "Flow State" {
     audio_entrainment {
         binaural_hz: 40Hz
         isochronic_hz: 6Hz
-        shape: "Sine wave"  # unjustified: the library's first shape, chosen without a source (UC-229)
+        shape: "Sine wave"  # unjustified: the library's first shape, chosen without a source (UC-244)
         shape_hash: "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217"
         noise: none
         carrier_hz: 440Hz
