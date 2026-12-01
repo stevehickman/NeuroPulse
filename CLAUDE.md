@@ -254,7 +254,7 @@ specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of t
 - **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-41`): no run control, and no protocol is kept after a session
 - **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
 
-**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether an
+**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether a
 device is connected; the names overlap (a running session can be Connected or Autonomous). States, transitions by party, and what is
 built: `docs/np_fw_hub_001.md` §5.1a.
 
