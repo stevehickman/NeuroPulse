@@ -41,7 +41,8 @@ APPLICATION_USER = "posthog"
 GRANTS = {
     "np_erase": {"GRANT ALTER DELETE ON posthog.sharded_events", "GRANT SELECT(distinct_id) ON posthog.sharded_events"},
     "np_retention": {"GRANT SELECT(database, name, create_table_query) ON system.tables",
-                     "GRANT ALTER MODIFY TTL ON posthog.sharded_events"},
+                     "GRANT ALTER MODIFY TTL ON posthog.sharded_events",
+                     "GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3"},
     "np_readlog": {"GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, "
                    "initial_address, query, type) ON system.query_log"},
 }
