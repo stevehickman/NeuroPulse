@@ -52,7 +52,12 @@ object IosApp {
 
     private val platform: IosPlatformServices by lazy { IosPlatformServices(restartAfterErase = { done -> restartable.restart(done) }) }
 
-    val restartable: RestartableAppServices by lazy { RestartableAppServices(scope) { runScope -> AppServices(platform, runScope) } }
+    val restartable: RestartableAppServices by lazy {
+        // Before any store is opened or key read: a reinstall's leftover Keychain items are deleted first (`OI-PRIV-78` Q2). Once per
+        // process: a restart after the person's erase builds the next run without it, since the erase has already removed the items.
+        purgeLeftoverKeychainItems()
+        RestartableAppServices(scope) { runScope -> AppServices(platform, runScope) }
+    }
 
     /** The current run; read it each time, since an erase replaces it. */
     val services: AppServices get() = restartable.current.value

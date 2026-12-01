@@ -11,6 +11,8 @@ import {
 import { parseNPPSLimits } from '../../../../common/lib/nppsParser';
 import { serializeNPPSLimits, shareNPPSLimits } from '../../../../common/lib/nppsSerializer';
 import { appStorage } from './appStorage';
+import { sealFile } from './sealedFile';
+import type { BundleKeyMethod } from '../../../../common/lib/bundleKey';
 
 // ─── Storage keys ──────────────────────────────────────────────────────────────
 
@@ -37,9 +39,12 @@ export function newLimitsSet(level: LimitLevel): NPLimitsSet {
   return { id: crypto.randomUUID(), name: LEVEL_NAMES[level], description: '', createdAt: now, modifiedAt: now, level };
 }
 
-/** A downloaded limits file is named for its level, so the filename holds no serial or person whatever the set is called (SWR-WO-07 (g)). */
+/**
+ * A downloaded limits file is named for its level, so the filename holds no serial or person whatever the set is called
+ * (SWR-WO-07 (g)). It ends `.npbk`, not `.npps`, because the download is sealed (REQ-SW03-18 (d)).
+ */
 export function limitsFileName(limits: NPLimitsSet): string {
-  return `${limits.level}-limits.npps`;
+  return `${limits.level}-limits.npbk`;
 }
 
 function parseLimitsFromNPPS(text: string): NPLimitsSet | null {
@@ -226,10 +231,17 @@ class LimitsStore extends EventTarget {
     return shareNPPSLimits(limits);
   }
 
-  /** A downloaded limits file is one given to someone else, so it is the share form; the editor's text stays the full form. */
-  downloadLimitsFile(limits: NPLimitsSet): void {
-    const text = this.shareLimitsAsNPPS(limits);
-    const blob = new Blob([text], { type: 'text/plain' });
+  /**
+   * A downloaded limits file: the share form (SWR-WO-07), sealed under `secret` (from bundleKey.ts for `method`) so a copy
+   * in a downloads folder, a synced folder or an email says nothing about the person (REQ-SW03-18 (d), OI-PRIV-79). The
+   * editor's text stays the full form. The secret stays the caller's to overwrite.
+   */
+  sealedLimitsFile(limits: NPLimitsSet, secret: Uint8Array, method: BundleKeyMethod): string {
+    return sealFile('limitsProfiles', this.shareLimitsAsNPPS(limits), secret, method);
+  }
+
+  downloadSealedLimitsFile(limits: NPLimitsSet, secret: Uint8Array, method: BundleKeyMethod): void {
+    const blob = new Blob([this.sealedLimitsFile(limits, secret, method)], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

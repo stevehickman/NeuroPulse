@@ -72,6 +72,9 @@ class IosPlatformServices(
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
 
+    /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
+
     /** iOS wakes the app for the backup through `BGTaskScheduler` ([registerBackgroundBackup] is called by the host at launch). */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler = IosBackgroundBackupScheduler()
 

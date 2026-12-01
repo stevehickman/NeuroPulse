@@ -65,6 +65,9 @@ class AndroidPlatformServices(
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
 
+    /** Removing an Android app deletes its data and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
+
     /** A backup is a file the person saves and later opens, through the system's own dialogs (SAF). */
     @Composable
     override fun rememberFileTransfer(): FileTransfer {

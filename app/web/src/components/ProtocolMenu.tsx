@@ -21,7 +21,10 @@ import { ConditionChips } from './ConditionLinkDialog';
 import { getPredefinedNamespace } from '../lib/predefinedProtocols';
 import type { NPConditionDefinition } from '../../../../common/types/protocol';
 import { t, tPlural } from '../../../../common/lib/i18n';
-import { BACKUP_FILE_NAME, SHARE_FILE_NAME, backupText, shareText, openBackup } from '../lib/protocolBackup';
+import { BACKUP_FILE_NAME, SHARE_FILE_NAME, sealedBackup, shareText, openBackup } from '../lib/protocolBackup';
+import { openSealedFile, sealedFileMethod } from '../lib/sealedFile';
+import { SealDialog } from './SealDialog';
+import type { BundleKeyMethod } from '../../../../common/lib/bundleKey';
 
 // Stable identity so ConditionChips doesn't see a new Map every render.
 const NO_CONDITIONS: ReadonlyMap<string, NPConditionDefinition> = new Map();
@@ -51,6 +54,9 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
   const [notice, setNotice] = useState<{ title: string; body: string; actionLabel: string; onAction: () => void } | null>(null);
   const [showLimits, setShowLimits] = useState(false);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  // The code or passphrase dialog: sealing a backup, or opening a sealed one (REQ-SW03-18 (d)).
+  const [sealing, setSealing] = useState(false);
+  const [opening, setOpening] = useState<{ text: string; method: BundleKeyMethod } | null>(null);
   const [, setLimitsVersion] = useState(0);
   const [, setLibraryVersion] = useState(0);
 
@@ -66,9 +72,26 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
     return protocolLibrary.subscribe(() => setLibraryVersion(v => v + 1));
   }, []);
 
-  // The app keeps nothing in the browser (REQ-SW03-18 (b)); these two are how the person keeps their protocols.
+  // The app keeps nothing in the browser (REQ-SW03-18 (b)); these two are how the person keeps their protocols. The backup
+  // is sealed under a code or passphrase only the person holds (REQ-SW03-18 (d)), so saving asks for one first.
   function saveBackup() {
-    download(backupText(protocolLibrary), BACKUP_FILE_NAME);
+    if (protocolLibrary.userProtocols.length === 0) {
+      setBackupMessage(t('WEB_PROTOCOLS_BACKUP_NONE'));
+      return;
+    }
+    setSealing(true);
+  }
+
+  function sealAndSave(secret: Uint8Array, method: BundleKeyMethod) {
+    download(sealedBackup(protocolLibrary, secret, method), BACKUP_FILE_NAME);
+  }
+
+  function showOpened(result: ReturnType<typeof openBackup>) {
+    setBackupMessage(
+      result.unreadable
+        ? t('WEB_PROTOCOLS_BACKUP_UNREADABLE')
+        : t('WEB_PROTOCOLS_BACKUP_OPENED', { 0: String(result.opened), 1: String(result.refused) }),
+    );
   }
 
   // A copy for someone else: the share form (SWR-WO-07), under its own file name.
@@ -93,16 +116,16 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
   function openBackupFile() {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.npps,.txt';
+    input.accept = '.npbk,.npps,.txt';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      const result = openBackup(protocolLibrary, await file.text());
-      setBackupMessage(
-        result.unreadable
-          ? t('WEB_PROTOCOLS_BACKUP_UNREADABLE')
-          : t('WEB_PROTOCOLS_BACKUP_OPENED', { 0: String(result.opened), 1: String(result.refused) }),
-      );
+      const text = await file.text();
+      const sealed = sealedFileMethod(text);
+      // A plain file (a share copy, or a backup an earlier build wrote) opens as before.
+      if (sealed === null) showOpened(openBackup(protocolLibrary, text));
+      else if ('refused' in sealed) setBackupMessage(t(sealed.refused === 'newer_version' ? 'WEB_SEALED_NEWER_VERSION' : 'WEB_PROTOCOLS_BACKUP_UNREADABLE'));
+      else setOpening({ text, method: sealed.method });
     };
     input.click();
   }
@@ -248,6 +271,21 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
           </button>
         </div>
       </div>
+
+      {sealing && <SealDialog mode="seal" onSeal={sealAndSave} onClose={() => setSealing(false)} />}
+      {opening && (
+        <SealDialog
+          mode="open"
+          method={opening.method}
+          onOpen={(secret) => {
+            const r = openSealedFile('protocols', opening.text, secret);
+            if (!r.ok) return r.reason;
+            showOpened(openBackup(protocolLibrary, r.npps));
+            return null;
+          }}
+          onClose={() => setOpening(null)}
+        />
+      )}
 
       {backupMessage && (
         <div className="memory-only-notice" role="status" onClick={() => setBackupMessage(null)}>

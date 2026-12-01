@@ -87,6 +87,13 @@ Requires a Mac with Xcode (the project compiles on `macos-15` CI with Xcode 16.4
 ### 1j. Record
 - [ ] Device, iOS version, Xcode version, pass/fail per box, Console.app logs filtered on `NeurOne` for any Keychain error codes (`errSec…`).
 
+### 1k. Leftover Keychain items after a reinstall (`SWR-MG-36`, `OI-PRIV-78` Q2)
+Run this with the gate **on** (the test build of §0), so both Keychain items exist, and record the Console.app lines that start `NeurOne: first launch after a reinstall`.
+- [ ] **Survival and purge.** Make the data key and the gated key exist (1d's exists-check). Remove the app, reinstall the same test build and launch it. Expect the log line naming `life.neurone.data-key` and `life.neurone.uhdr-key`: it is written only for an item `SecItemDelete` found, so it is also the evidence that the items outlived the app, the platform behaviour `OI-PRIV-78` assumes and Apple does not document. Expect **no Face ID or passcode prompt** for the deletion and the app opening as a new install (gate off, no data). A reinstall that logs nothing means either the items did not survive (record it: `OI-PRIV-78` then rests on a false premise) or something wrote to the container before the check (record what is in the app's defaults domain).
+- [ ] **No second purge.** Write some data, kill and relaunch: no purge line, data still there, the gate key still usable after turning the gate on again.
+- [ ] **Upgrade keeps the key.** Install a build from before `SWR-MG-36` (no marker), write data (and turn the gate on), then install this build over it **without removing the app**. Expect no purge line, every value still readable, and the gate still asking.
+- [ ] **Restore.** If you can: back the phone up, restore it, and launch. Expect no purge line; record whether the values open (on the same phone) or read as locked (on another phone, where `ThisDeviceOnly` keys do not come back).
+
 ## 2. After the runs
 
 - [ ] If every box in section 1 passes: close this item in `docs/np_app_presence_001.md` §7 and `docs/status/pending-decisions.md`, then flip `OFFER_PRESENCE_GATE` to `true` in a **separate** change (keep the flag change reviewable on its own).
