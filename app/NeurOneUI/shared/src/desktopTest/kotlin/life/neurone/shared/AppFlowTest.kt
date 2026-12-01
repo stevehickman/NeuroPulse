@@ -156,7 +156,7 @@ class AppFlowTest {
         show(services(kv))
 
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
-        // Session is the iOS-guarded tab: tapping it leaves the wizard on screen.
+        // Session is the guarded tab (as in the retired SwiftUI app): tapping it leaves the wizard on screen.
         onNodeWithText(text(Res.string.tab_protocols)).assertDoesNotExist()
         onNodeWithText(text(Res.string.session_title)).performClick()
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()

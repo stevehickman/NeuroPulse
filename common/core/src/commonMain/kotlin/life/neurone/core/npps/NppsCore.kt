@@ -24,8 +24,9 @@ import kotlinx.serialization.json.putJsonObject
  *
  * The native library must be reachable through [NppsBackend]. On the JVM (Android and the
  * desktop apps) that is `neurone_npps_jni`, loadable through `java.library.path` on a test host
- * or from the APK's jniLibs on a device. Targets with no backend wired yet (iOS, web) throw
- * [UnsupportedOperationException] on first use rather than answer from a second implementation
+ * or from the APK's jniLibs on a device. On iOS it is the C ABI through cinterop
+ * (`NppsBackendIos`), and in the browser WebAssembly (`NppsBackendWasm`); a target with no backend
+ * throws [UnsupportedOperationException] on first use rather than answer from a second implementation
  * (OI-UI-KMP-01).
  */
 object NppsCore {

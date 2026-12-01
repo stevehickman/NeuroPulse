@@ -349,7 +349,7 @@ mod tests {
         assert_eq!(derive_uhdr_key(&seed, &[0u8; 16]).unwrap_err(), "malformed");
     }
 
-    // The iOS app derived this key with the vendored PHC reference Argon2 (phc-winner-argon2, 2021 release, built with
+    // The retired SwiftUI app derived this key with the vendored PHC reference Argon2 (phc-winner-argon2, 2021 release, built with
     // `np_argon2id_hash`: 64 MiB, 4 passes, 1 lane, 64 bytes out). The same inputs through the core must give the same
     // bytes, or a person's UHDR key would change on the update that removed the vendored copy and their records would not open.
     // The expected value was produced by compiling that vendored source and calling it on these inputs (2026-10-17).

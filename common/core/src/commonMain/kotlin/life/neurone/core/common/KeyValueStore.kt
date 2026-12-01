@@ -2,7 +2,7 @@ package life.neurone.core.common
 
 // Platform-abstracted key-value persistence. The :app module provides a
 // SharedPreferences-backed implementation; tests use InMemoryKeyValueStore.
-// This is what keeps :core pure-JVM (parallel of iOS UserDefaults injection).
+// This is what keeps :core pure-JVM (parallel of the UserDefaults injection in the retired SwiftUI app).
 
 interface KeyValueStore {
     fun getString(key: String): String?
