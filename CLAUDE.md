@@ -245,8 +245,8 @@ across that range is `docs/np_hw_eegnet_001.md`, not this section.
 ### 4.5 Power → `docs/reference/hardware-detail.md`
 
 USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** — the two figures §2.2's
-charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; NTC aging
-estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
+charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
+specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
 - **Mode 1 Connected:** Real-time streaming <1ms
