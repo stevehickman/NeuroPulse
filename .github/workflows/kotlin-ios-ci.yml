@@ -51,27 +51,58 @@ jobs:
       macos: ${{ steps.pins.outputs.macos }}
     env:
       NP_SCOPE_PATHS: |
-        app/android/**
+        # What this workflow reads, and nothing else (NP-SW-CI-001 §6.22). A `!` entry excludes. Gradle compiles and
+        # tests the iOS targets of :core and :shared (commonMain, commonTest, iosMain, iosTest), and Xcode builds and
+        # tests iosApp, whose pre-build script runs ./gradlew (so the wrapper is read here) and stage-user-docs.ts.
+        # Gradle configures every project settings.gradle.kts includes, so each build script is read.
+        app/android/settings.gradle.kts
+        app/android/build.gradle.kts
+        app/android/gradle.properties
+        app/android/gradlew
+        app/android/gradle/**
+        app/android/app/build.gradle.kts
         app/NeurOneUI/**
+        !app/NeurOneUI/README.md
+        !app/NeurOneUI/BUILDING.md
+        !app/NeurOneUI/shared/src/desktopTest/**
+        !app/NeurOneUI/desktop/src/**
+        !app/NeurOneUI/web/src/**
         common/core/**
+        !common/core/src/jvmMain/**
+        !common/core/src/jvmTest/**
+        !common/core/src/wasmJsMain/**
+        !common/core/src/wasmJsTest/**
         # The cloud storage adapters (issue #566) compile for iOS as a dependency of :core.
         common/cloudstore/**
+        !common/cloudstore/src/jvmTest/**
         common/cloudauth/**
+        !common/cloudauth/src/jvmMain/**
+        !common/cloudauth/src/jvmTest/**
+        # :core's commonTest goldens (generateTestGoldens) and its bundled protocols.
         app/NeurOneShared/TestData/**
+        common/testdata/**
+        npps/fixtures/**
+        protocols/predefined/**
+        # cinterop links npps-ffi, built by cargo for each Apple triple; cargo reads every workspace member's manifest.
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-ffi/**
-        protocols/predefined/**
+        !common/npps-ffi/tests/**
+        common/npps-jni/Cargo.toml
+        common/btle-jni/Cargo.toml
+        hardware/np_socket_map_v1.json
         locales/**
+        scripts/sync-locales.ts
         # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
         docs/external-facing/**
         docs/np_npps_ref_001.md
         docs/np_ifu_001.md
         docs/np_priv_notice_001.md
         scripts/stage-user-docs.ts
-        scripts/sync-locales.ts
         .github/workflows/kotlin-ios-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**

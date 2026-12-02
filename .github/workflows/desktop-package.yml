@@ -40,17 +40,57 @@ jobs:
       macos: ${{ steps.pins.outputs.macos }}
     env:
       NP_SCOPE_PATHS: |
+        # What `gradle :desktop:packageDmg|packageMsi` reads, and nothing else (NP-SW-CI-001 §6.22). A `!` entry
+        # excludes. Gradle configures every project settings.gradle.kts includes, so each build script is read even
+        # where its sources are not.
+        app/android/settings.gradle.kts
+        app/android/build.gradle.kts
+        app/android/gradle.properties
+        app/android/app/build.gradle.kts
+        # :desktop, and :shared's commonMain + socketsMain (its JVM target is `desktop`).
         app/NeurOneUI/**
+        !app/NeurOneUI/README.md
+        !app/NeurOneUI/BUILDING.md
+        !app/NeurOneUI/iosApp/**
+        !app/NeurOneUI/shared/src/iosMain/**
+        !app/NeurOneUI/shared/src/iosTest/**
+        !app/NeurOneUI/shared/src/desktopTest/**
+        !app/NeurOneUI/desktop/src/test/**
+        !app/NeurOneUI/web/src/**
+        # :core, :cloudauth, :cloudstore: commonMain and jvmMain only.
         common/core/**
+        !common/core/src/commonTest/**
+        !common/core/src/jvmTest/**
+        !common/core/src/iosMain/**
+        !common/core/src/iosTest/**
+        !common/core/src/wasmJsMain/**
+        !common/core/src/wasmJsTest/**
+        !common/core/src/nativeInterop/**
+        common/cloudauth/**
+        !common/cloudauth/src/jvmTest/**
+        common/cloudstore/**
+        !common/cloudstore/src/jvmTest/**
+        # :core bundles the predefined protocols into its commonMain (generateBundledProtocols).
+        protocols/predefined/**
+        # The two JNI libraries (cargo build -p neurone-npps-jni, -p neurone-btle-jni). cargo reads every workspace
+        # member's manifest; the release build reads no test file. npps-core's build.rs reads constants.json and the
+        # socket map, and its sources include_str! four more files of common/npps. bounds.json reaches the app only
+        # through the generated Kotlin committed under common/core/src/commonMain.
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
+        !common/npps/bounds.json
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-jni/**
-        common/cloudstore/**
-        common/cloudauth/**
         common/btle-jni/**
+        !common/btle-jni/tests/**
+        common/npps-ffi/Cargo.toml
+        hardware/np_socket_map_v1.json
+        # :shared's syncLocales runs scripts/sync-locales.ts over locales/ into the Compose resources.
         locales/**
+        scripts/sync-locales.ts
         # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
         docs/external-facing/**
         docs/np_npps_ref_001.md

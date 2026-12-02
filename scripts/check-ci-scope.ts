@@ -127,6 +127,12 @@ function cleanList(block: string): string[] {
 
 function assertShape(p: string, where: string): void {
   if (p === TREE) return;
+  // A leading `!` excludes (NP-SW-CI-001 §6.22); what follows it is one of the two shapes.
+  if (p.startsWith("!")) {
+    const q = p.slice(1);
+    if (q === "" || q === TREE || q.startsWith("!")) throw new Error(`${where}: malformed exclusion '${p}'`);
+    return assertShape(q, where);
+  }
   if (p.endsWith("/**")) return;
   if (/[*?[\]!]/.test(p)) {
     throw new Error(`${where}: unsupported pattern shape '${p}' (only 'prefix/**', an exact path, or ${TREE})`);
@@ -145,8 +151,21 @@ function entryCovers(entry: string, target: string): boolean {
   return !target.endsWith("/**") && entry === target;
 }
 
+/** Does `!`-stripped exclusion `ex` remove any file `target` denotes? */
+function exclusionOverlaps(ex: string, target: string): boolean {
+  if (target === TREE) return true;
+  const exPrefix = ex.endsWith("/**") ? ex.slice(0, -2) : null;
+  const tPrefix = target.endsWith("/**") ? target.slice(0, -2) : null;
+  if (exPrefix !== null && tPrefix !== null) return tPrefix.startsWith(exPrefix) || exPrefix.startsWith(tPrefix);
+  if (exPrefix !== null) return target.startsWith(exPrefix);
+  if (tPrefix !== null) return ex.startsWith(tPrefix);
+  return ex === target;
+}
+
+/** A list covers a target when a plain entry covers it and no `!` entry removes any part of it (§6.22). */
 const listCovers = (list: string[], target: string): boolean =>
-  list.some((e) => entryCovers(e, target));
+  list.some((e) => !e.startsWith("!") && entryCovers(e, target)) &&
+  !list.some((e) => e.startsWith("!") && exclusionOverlaps(e.slice(1), target));
 
 // ── Workflow model ───────────────────────────────────────────────────────────
 //
@@ -1163,6 +1182,41 @@ if (process.argv.includes("--self-test")) {
       }),
     }),
     null,
+  );
+  // §6.22 exclusions: removing a file the build does not read passes; removing part of a module it builds is caught.
+  expect(
+    "an exclusion outside every built module passes",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      "firmware/notes/x.md": "x\n",
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/notes/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    null,
+  );
+  expect(
+    "an exclusion inside a built module is caught",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/alpha/src/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    "firmware/alpha/** is in the CMake build graph",
+  );
+  expectThrow(
+    "a malformed exclusion is a hard error",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({ list: ["firmware/**", "!firmware/*.c"], gatedRuns: [CONFIGURE] }),
+    }),
+    "unsupported pattern shape",
   );
   // THE defect OI-SWCI-08 was raised for: add_subdirectory() lands, paths: does not.
   expect(

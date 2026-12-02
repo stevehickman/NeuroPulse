@@ -57,31 +57,63 @@ jobs:
       relevant: ${{ steps.scope.outputs.relevant }}
     env:
       NP_SCOPE_PATHS: |
+        # What this workflow's gradle runs read, and nothing else (NP-SW-CI-001 §6.22). A `!` entry excludes. The runs
+        # cover :core, :cloudstore and :cloudauth (jvmTest, and wasmJsNodeTest for :core), :shared:desktopTest,
+        # :desktop:test, :web (compile and browser distribution) and :app (unit tests and assembleDebug): every
+        # Kotlin target except iOS. setup-gradle installs the pinned Gradle, so the wrapper is not read.
         app/android/**
+        !app/android/README.md
+        !app/android/ISA.md
+        !app/android/gradlew
+        !app/android/gradlew.bat
+        !app/android/gradle/**
         app/NeurOneUI/**
+        !app/NeurOneUI/README.md
+        !app/NeurOneUI/BUILDING.md
+        !app/NeurOneUI/iosApp/**
+        !app/NeurOneUI/shared/src/iosMain/**
+        !app/NeurOneUI/shared/src/iosTest/**
         common/core/**
+        !common/core/src/iosMain/**
+        !common/core/src/iosTest/**
+        !common/core/src/nativeInterop/**
         # The cloud storage adapters and their tests (issue #566); :core depends on this module.
         common/cloudstore/**
         common/cloudauth/**
+        # Test data: :core's jvmTest resources and generated goldens (generateTestGoldens).
         app/NeurOneShared/TestData/**
-        # The shared NPPS core (OI-NPPS-CORE-01): :core's tests build common/npps-jni with cargo and
-        # push the shipped library and the fixtures through it.
+        common/testdata/**
+        npps/fixtures/**
+        # :core bundles the predefined protocols; ConditionLinkPolicyTests reads two of them.
+        protocols/predefined/**
+        # Read by the JVM tests (the wire-format agreement and HelmetReasonTest).
+        firmware/common/include/np_spi_wire_types.h
+        firmware/hub_control/include/np_hub_types.h
+        # The shared NPPS core (OI-NPPS-CORE-01): built by cargo as the host JNI library, by cargo-ndk for the APK and
+        # as WebAssembly (scripts/build-npps-wasm.sh, npps-ffi) for the wasm tests and the browser distribution. No
+        # cargo test runs here, so the crates' tests/ are not read; nor is npps-ffi's C header, which is iOS's.
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-jni/**
+        common/npps-ffi/**
+        !common/npps-ffi/tests/**
+        !common/npps-ffi/include/**
         common/btle-jni/**
-        protocols/predefined/**
-        npps/fixtures/**
+        !common/btle-jni/tests/**
+        hardware/np_socket_map_v1.json
+        scripts/build-npps-wasm.sh
         locales/**
+        scripts/sync-locales.ts
         # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
         docs/external-facing/**
         docs/np_npps_ref_001.md
         docs/np_ifu_001.md
         docs/np_priv_notice_001.md
         scripts/stage-user-docs.ts
-        scripts/sync-locales.ts
         .github/workflows/android-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
