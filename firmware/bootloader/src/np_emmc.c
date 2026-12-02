@@ -78,13 +78,13 @@ typedef struct {
 #define NP_CCM_ANALOG_PFD_528       (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x100U))
 #define NP_XTALOSC24M_LOWPWR_CTRL   (*(volatile uint32_t *)(NP_CCM_ANALOG_BASE + 0x270U))
 
-/* The board's 24 MHz crystal, PROVISIONAL (UC-244): the RT1062 reference     */
+/* The board's 24 MHz crystal, PROVISIONAL (UC-245): the RT1062 reference     */
 /* design uses 24 MHz, and the clock tree's PLL arithmetic assumes it, but no */
 /* NeurOne board exists to say so.  Used only while OSC_SEL selects the       */
 /* crystal; a wrong figure here gives a wrong root, which is why it is a row. */
 #define NP_BOARD_XTAL_HZ            24000000UL
 
-/* USDHC2's pads, PROVISIONAL (UC-245).  The RT1062 offers USDHC2 on two pad  */
+/* USDHC2's pads, PROVISIONAL (UC-246).  The RT1062 offers USDHC2 on two pad  */
 /* sets, GPIO_SD_B1 and GPIO_AD_B1 (MCUXpresso SDK 2.16.0 fsl_iomuxc.h), and   */
 /* which one the eMMC is wired to is a board decision that has not been made. */
 /* This table is the SD_B1 set, all ALT0, with the input-select (daisy)       */

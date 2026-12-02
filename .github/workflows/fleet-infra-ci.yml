@@ -40,6 +40,8 @@ jobs:
     env:
       NP_SCOPE_PATHS: |
         infra/fleet/**
+        # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76).
+        ci/shdr/shdr_fleet_schema.sql
         ci/test_fleet_ingest_config.py
         ci/test_fleet_relay_config.py
         common/npps-core/**
@@ -153,3 +155,15 @@ jobs:
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Gateway against a fake ingest
         run: cargo test --locked --manifest-path infra/fleet/gateway/Cargo.toml
+
+  fleet-ingest-service:
+    name: Fleet ingest stages sealed and writes monthly batches (REQ-SHDR-14, REQ-SHDR-15)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      # Each test starts its own PostgreSQL from the runner's preinstalled binaries (/usr/lib/postgresql/<v>/bin),
+      # crashes and restarts it, and reads its WAL to show staging holds no plaintext (NP-INFRA-001 §3.4).
+      - name: Ingest against a real PostgreSQL
+        run: cargo test --locked --manifest-path infra/fleet/ingest/Cargo.toml

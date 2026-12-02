@@ -7,9 +7,8 @@
  * relative links of the form `../np_<name>.md`; this script reads those links, so adding a link there adds the document to every
  * package and there is no second list to keep in step.
  *
- * A controlled document whose **Status:** says DRAFT is NOT packaged. NP-IFU-001 says nothing in it may be shown to a user until its
- * release gate is met, and a package is shown to a user. It is listed in MANIFEST.txt as excluded, with the reason, and joins the
- * package the build after its status stops saying DRAFT. Documents in docs/external-facing/ itself are not controlled and are always packaged.
+ * A draft is packaged like any other document (the principal, 2026-12-01): every document the README lists ships, whatever its status.
+ * A linked controlled document that has no readable **Status:** line is still packaged; the manifest records its status as it reads.
  *
  * Output: <out>/user-docs/docs/external-facing/**, <out>/user-docs/docs/<controlled>.md and <out>/user-docs/MANIFEST.txt. The tree mirrors
  * docs/, so the relative links between the documents still resolve. Every platform build calls this script and ships <out>/user-docs:
@@ -30,7 +29,7 @@ const root = resolve(dirname(import.meta.path), "..");
 const userDoc = join(root, "docs/external-facing");
 const readme = join(userDoc, "README.md");
 
-export type Controlled = { file: string; status: string; included: boolean };
+export type Controlled = { file: string; status: string };
 
 /** The controlled documents the README links, in README order, de-duplicated. */
 export function linkedControlled(readmeText: string): string[] {
@@ -43,11 +42,6 @@ export function linkedControlled(readmeText: string): string[] {
 export function statusOf(text: string): string {
   const m = text.match(/^\*\*Status:\*\*\s*(.+)$/m);
   return m ? m[1].trim() : "";
-}
-
-/** A controlled document is packaged unless its status says DRAFT (or it has no status to read: fail closed). */
-export function isPackaged(status: string): boolean {
-  return status !== "" && !/\bDRAFT\b/i.test(status);
 }
 
 function walk(dir: string): string[] {
@@ -63,7 +57,7 @@ export function collect(): { userDocs: string[]; controlled: Controlled[] } {
     const p = join(root, "docs", file);
     if (!existsSync(p)) throw new Error(`docs/external-facing/README.md links ../${file}, which does not exist`);
     const status = statusOf(readFileSync(p, "utf8"));
-    return { file, status, included: isPackaged(status) };
+    return { file, status };
   });
   return { userDocs, controlled };
 }
@@ -72,7 +66,7 @@ function main() {
   const args = process.argv.slice(2);
   const { userDocs, controlled } = collect();
   if (args.includes("--check")) {
-    console.log(`stage-user-docs: ${userDocs.length} user document(s), ${controlled.filter((c) => c.included).length} controlled packaged, ${controlled.filter((c) => !c.included).length} withheld`);
+    console.log(`stage-user-docs: ${userDocs.length} user document(s), ${controlled.length} controlled document(s) packaged`);
     return;
   }
   const i = args.indexOf("--out");
@@ -91,12 +85,8 @@ function main() {
     lines.push(`included  docs/external-facing/${rel}`);
   }
   for (const c of controlled) {
-    if (c.included) {
-      cpSync(join(root, "docs", c.file), join(dest, "docs", c.file));
-      lines.push(`included  docs/${c.file}  (${c.status.slice(0, 40)})`);
-    } else {
-      lines.push(`withheld  docs/${c.file}  (status: ${c.status.slice(0, 40) || "none"}; a draft is not shown to a user)`);
-    }
+    cpSync(join(root, "docs", c.file), join(dest, "docs", c.file));
+    lines.push(`included  docs/${c.file}  (${c.status.slice(0, 40) || "no status line"})`);
   }
   writeFileSync(join(dest, "MANIFEST.txt"), lines.join("\n") + "\n");
   console.log(lines.join("\n"));
