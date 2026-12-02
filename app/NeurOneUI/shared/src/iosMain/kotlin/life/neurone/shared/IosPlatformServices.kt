@@ -31,10 +31,18 @@ class IosPlatformServices(
     override val protocolSigner: ProtocolSigner = Ed25519ProtocolSigner(),
     override val analyticsBackend: AnalyticsBackend = NoOpAnalyticsBackend(),
     override val secretKeyStore: SecretKeyStore? = IosSecretKeyStore(),
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another Keychain item, which a user's clear leaves. */
+    override val ownerKeyStore: SecretKeyStore? = IosSecretKeyStore(service = "life.neurone.owner-key", account = "np-owner-key"),
     override val httpTransport: life.neurone.core.net.HttpTransport? = IosHttpTransport(),
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = iosAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.IOS,
+    /**
+     * Starts the app afresh in place after the person's erase, since an iOS app is not to quit itself (SWR-MG-17 (d)); [IosApp] passes its
+     * [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The erase also deletes the data key and, when the
+     * gate is offered, the gated key from the Keychain, which removing the app would leave behind (`OI-PRIV-78`).
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
     private val foreground = IosAppForeground()

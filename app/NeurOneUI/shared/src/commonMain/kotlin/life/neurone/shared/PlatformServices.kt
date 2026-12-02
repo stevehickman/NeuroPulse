@@ -131,6 +131,15 @@ interface PlatformServices {
     val secretKeyStore: SecretKeyStore? get() = null
 
     /**
+     * The warranty owner's own key, kept apart from [secretKeyStore] under another name in the same keystore, or null when the host has
+     * none. It seals the owner's records and the hub token ([life.neurone.core.common.EncryptedKeyValueStore.warrantyOwnerKeys]), which
+     * belong to no user: a user's clear destroys [secretKeyStore] and leaves this one, so a user's move off the device has no effect on
+     * the owner's data; an erase destroys both (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). A host that supplies
+     * [secretKeyStore] supplies this too; with null, the owner's keys are sealed under [secretKeyStore] and a user's clear removes them.
+     */
+    val ownerKeyStore: SecretKeyStore? get() = null
+
+    /**
      * The key that protects UHDR once the person's presence is established (`NP-APP-PRESENCE-001`), or null where the host has none to
      * offer. **Null until a host's binding and its migration of sealed installs are built** (`REQ-PRES-07`), so no host supplies one
      * yet and the gate does not appear. It is used only while [GatedSecretKeyStore.isEnabled]; [secretKeyStore] still holds the device tier.
@@ -183,19 +192,30 @@ interface PlatformServices {
     /**
      * Erases everything this host keeps for the app and starts it afresh, or null when the host has no such action to offer.
      * The browser has one: its storage is a page's, readable by any script on it, so the person is given a way to empty it
-     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the system's own
-     * "delete app data". The host does its own restart (the browser reloads the page); the shared screen only asks, after
+     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the erase of
+     * SWR-MG-17 ([endRunAfterErase], [restartAfterErase]). The host does its own restart (the browser reloads the page); the shared screen only asks, after
      * the person has said they understand it cannot be undone.
      */
     val eraseLocalData: (() -> Unit)? get() = null
 
     /**
-     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it is what
-     * offers the person "erase this device" (SWR-MG-17): the erase deletes the files and the stored keys, and the run still holds
-     * the old state in memory, so the app must end and be started again rather than carry on and write it back. Null for a host
-     * that is not asked to (the browser has [eraseLocalData]; a phone's data goes with the app).
+     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
+     * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
+     * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
+     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
+     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
+     * no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
+
+    /**
+     * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
+     * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
+     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
+     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     */
+    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
 
     /**
      * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then

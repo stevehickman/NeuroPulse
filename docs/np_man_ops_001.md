@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-MAN-OPS-001  
-**Revision:** 6
+**Revision:** 7
 **Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** —  
@@ -304,3 +304,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 4 | 2026-11-29 | NeurOne Software Engineering | **§2, §3, §4 step 1 and 8, §5, §6, §7: no release tag to set; the version is the pinned commit and moves only by the procedure of NP-ANALYTICS-001 §7.3; the version guard's failure is listed; the ClickHouse commands of §4 are marked as the old layout's until OI-ANALYTICS-03 (4) rewrites them.** |
 | 5 | 2026-11-30 | NeurOne Software Engineering | **§3, §4 steps 1, 2, 4 and 5, §5: ClickHouse is queried through docker compose exec; step 1 refuses PostHog's default user from the relay's container and reads back the Redpanda retention and the system logs; step 2 lists every table holding distinct_id (OI-PRIV-56); step 5 uses a temporary np_check user admitted from the relay's host name only; the retention script runs in a container on analytics-internal (OI-ANALYTICS-03 (4)). Also (OI-PRIV-46, #1153): §3 step 0 (new): install the host's journald drop-in and the daily vacuum timer. §4 step 1 reads back that every container logs to journald, the 29-day retention and the enabled timer; the run record's step 1 row names it (OI-PRIV-46).** |
 | 6 | 2026-12-01 | NeurOne Software Engineering | **§3 step 6: the retention script also sets the query archive's row TTL. §4 step 4 records that TTL; step 7 records whether the probe ID appears in the query log and the archive.** |
+| 7 | 2026-12-01 | NeurOne Software Engineering | **§4 step 5: apply and check the erasure relay's narrow view before the relay's self-check, and what to record (OI-ANALYTICS-03 (5)).** |

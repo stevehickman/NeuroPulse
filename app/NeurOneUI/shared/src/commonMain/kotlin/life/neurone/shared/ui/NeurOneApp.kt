@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +93,19 @@ fun NeurOneApp(services: AppServices) {
             }
         }
     }
+}
+
+/**
+ * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)): the screens of the run [holder] holds,
+ * composed again from scratch when it is replaced, so no screen keeps a reference to, or state from, the run the erase dropped. The fresh
+ * run then says what the erase reported, until the person dismisses it ([ErasedNotice]).
+ */
+@Composable
+fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
+    val services by holder.current.collectAsState()
+    val erased by holder.lastErase.collectAsState()
+    androidx.compose.runtime.key(services) { NeurOneApp(services) }
+    erased?.let { done -> MaterialTheme { ErasedNotice(done) { holder.acknowledgeErase() } } }
 }
 
 /**

@@ -26,6 +26,8 @@ class AndroidPlatformServices(
     override val protocolSigner: ProtocolSigner,
     override val analyticsBackend: AnalyticsBackend = NoOpAnalyticsBackend(),
     override val secretKeyStore: SecretKeyStore? = null,
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`), apart from [secretKeyStore]. */
+    override val ownerKeyStore: SecretKeyStore? = null,
     /** The app's own files for the clear to overwrite (SWR-MG-06); see [NeurOneApplication]'s `ownFiles`. */
     override val migrationFiles: FileStore? = null,
     /** The network leg of analytics and the erasure request (REQ-SW03-19, REQ-SW03-20). */
@@ -51,6 +53,11 @@ class AndroidPlatformServices(
     override val appInForeground: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     /** `FLAG_SECURE` on the app's windows while a screen asks (`REQ-SW03-36` (c)); see [AndroidScreenCaptureBlocker]. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null,
+    /**
+     * Starts the app afresh in place after the person's erase (SWR-MG-17 (d)); see [NeurOneApplication]'s `restartable`. Having it is what
+     * offers the erase on this phone.
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
     /** OkHttp with the relay's SPKI pins (REQ-SHDR-04). */
