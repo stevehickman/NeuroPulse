@@ -117,7 +117,7 @@ function steps(body: string[]): string[] {
 }
 
 const isCheckout = (s: string): boolean => /uses:\s*actions\/checkout@/.test(s);
-const isTrace = (s: string): boolean => new RegExp(`uses:\\s*\\./${TRACER.replace(/\./g, "\\.")}\\s*$`, "m").test(s);
+const isTrace = (s: string): boolean => /uses:\s*\.\/\.github\/actions\/trace-reads\s*$/m.test(s); // TRACER, as a literal
 
 function needsOf(body: string[]): string[] {
   const at = body.findIndex((l) => /^ {4}needs:/.test(l));
@@ -503,7 +503,7 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   expect("a list with an overflowed trace is not judged", r.notJudged.some((n) => /overflow/.test(n)) && r.violations.length === 0, JSON.stringify(r));
   r = run(clean.filter((l) => !l.endsWith("src/b.c")).map((l) => l.replace("test complete", "test complete lost=src")));
   expect("files under a directory whose watch was lost are not judged", r.violations.length === 0, r.violations.join("; "));
-  r = run([...clean.filter((l) => !l.endsWith("src/b.c")).map((l) => l.replace("test complete", "test complete")), "np-trace-status test complete"]);
+  r = run([...clean.filter((l) => !l.endsWith("src/b.c")), "np-trace-status test complete"]);
   expect("a second matrix leg's status does not hide an unread file", has(r, /matches src\/b\.c/), r.violations.join("; "));
   r = run(clean, ok, wfText({ extraEntry: "\n        docs/**" }));
   expect("an entry added with no reader is LISTED, NOT READ", has(r, /matches docs\/y\.md/), r.violations.join("; "));
