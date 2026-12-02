@@ -109,6 +109,7 @@
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
+#                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -619,6 +620,10 @@ if(NP_BUILD_TESTS)
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset.
+    add_test(NAME np_pairing_reset_tests
+        COMMAND np_pairing_reset_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
     # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
     add_test(NAME np_reset_cmd_tests
         COMMAND np_reset_cmd_tests
@@ -698,7 +703,7 @@ if(NP_BUILD_TESTS)
 
     # OI-RESET-01, REQ-SW02-19.  The USDHC2 clock root from the clock controller's
     # registers and the SD clock divider (np_usdhc_clock.h).  Moves the Class B count
-    # 78 -> 79 and the repo total 89 -> 90.
+    # 79 -> 80 and the repo total 90 -> 91.
     add_test(NAME np_bootloader_usdhc_clock_tests
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

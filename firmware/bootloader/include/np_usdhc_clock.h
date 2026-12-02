@@ -47,7 +47,7 @@
  * CLOCK_InitSysPfd() asserts), or a zero DENOM.
  *
  * The board crystal is a board decision that has not been made: the caller
- * passes it, and np_emmc.c passes NP_BOARD_XTAL_HZ, PROVISIONAL (UC-245).
+ * passes it, and np_emmc.c passes NP_BOARD_XTAL_HZ, PROVISIONAL (UC-247).
  *
  * ── The divider (MCUXpresso SDK 2.16.0 fsl_usdhc.c, USDHC_SetSdClock()) ─────
  *

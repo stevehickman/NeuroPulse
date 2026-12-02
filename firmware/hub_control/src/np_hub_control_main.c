@@ -15,7 +15,10 @@
  *     until the session completes or is aborted.
  *
  *   task_protocol_rx  (prio 2 — NP_HUB_TASK_PRIO_CONTROL - 1)
- *     Blocks in np_transport_take() on the transport mailbox.  On a complete
+ *     Waits in np_transport_take() on the transport mailbox, at most
+ *     NP_PAIRING_RESET_POLL_MS at a time, and samples the rear toggle for the
+ *     physical pairing reset between takes (REQ-FWHUB-103 (f)): the pairing
+ *     table is not reentrant, and this is its one task.  On a complete
  *     blob it calls np_runner_load() on the lent mailbox buffer — which
  *     verifies the Ed25519 signature and, on success, posts
  *     NP_EV_SESSION_START to wake task_hub_control — then np_transport_release()
@@ -74,6 +77,7 @@
 #include "np_consumables.h"     /* OI-ACC-08: CONSUMABLE_STATUS producer */
 #include "np_pause_limit.h"     /* SWR-SS-05: the owner's pause time limit */
 #include "np_pairing_table.h"   /* REQ-FWHUB-94: the secure channel's pairing table (OI-SIMFW-71) */
+#include "np_pairing_reset.h"   /* REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle) */
 #include "np_status_led.h"      /* REQ-FWHUB-85/-85: the indicators and stealth mode (OI-PRIV-37) */
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
@@ -382,6 +386,11 @@ static void task_protocol_rx(void *arg)
     (void)arg;
 
     for (;;) {
+        /* REQ-FWHUB-103 (f): sample the rear toggle on the pairing table's own task; a hold that reaches the
+         * threshold clears every pairing and nothing else.  Before a blob is handled, and again after every
+         * take that times out, so the toggle is sampled at least every NP_PAIRING_RESET_POLL_MS while idle. */
+        (void)np_pairing_reset_poll((uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS));
+
         const uint8_t  *blob     = NULL;
         size_t          blob_len = 0U;
         /* REQ-FWHUB-97 (c): taking the blob consumes the one-time upload challenge, whatever follows, so a refused
@@ -389,7 +398,7 @@ static void task_protocol_rx(void *arg)
         np_upload_challenge_t taken;
         np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-102 (c): who delivered the blob */
         memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
-        np_hub_status_t rc = np_transport_take(portMAX_DELAY, &blob, &blob_len, &taken, &src);
+        np_hub_status_t rc = np_transport_take(NP_PAIRING_RESET_POLL_MS, &blob, &blob_len, &taken, &src);
         if (rc != NP_HUB_OK) {
             np_upload_challenge_wipe(&taken);
             continue;
@@ -650,6 +659,9 @@ void np_hub_control_app_main(void)
      * pairing is built, NP-FW-HUB-001 §2.6), so it loads empty; an unreadable record leaves it untrusted. */
     np_pairing_init();
     (void)np_pairing_load();
+    /* REQ-FWHUB-103: the physical pairing reset.  The rear toggle's pin is not named (its electrical function is not
+     * established, NP-FW-HUB-001 §2.6), so the hub binds a toggle that never has a reading and nothing triggers it. */
+    np_pairing_reset_init(&NP_REAR_TOGGLE_NONE);
 
     /* OI-WA-03 (#381): publish the GATT service.  After np_cvfs_init(), so the
      * first CVNS_FAULT_STATUS read serves the persisted summary rather than an
