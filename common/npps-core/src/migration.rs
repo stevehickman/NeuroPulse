@@ -58,7 +58,9 @@ pub(crate) fn keys_of(item: &str) -> Vec<String> {
     key_map()["carried"][item].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
-/// Every key in every list: what the old phone forgets when it clears (`SWR-MG-09`).
+/// Every key of a user's or the install's, in every list but the warranty owner's: what the old phone forgets when a user's move
+/// clears it (`SWR-MG-09`). The warranty owner's keys ([`warranty_owner`]) are not in it: a user's move has no effect on the
+/// owner's records (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them too ([`erase_keys`]).
 pub(crate) fn all_keys() -> Vec<String> {
     let m = key_map();
     let mut v: Vec<String> = m["carried"].as_object().into_iter().flat_map(|o| o.values()).chain(["consent", "perInstall", "unsorted"].iter().map(|k| &m[*k]))
@@ -68,6 +70,30 @@ pub(crate) fn all_keys() -> Vec<String> {
     v.dedup();
     v
 }
+
+/// `REQ-SHDR-10`: the warranty owner's keys, which belong to no user (`CLAUDE.md` §6.0). A host seals them under the owner's own key,
+/// in neither user tier, so the user's clear, which destroys the user's data key, leaves them readable (the principal, 2026-11-30,
+/// `OI-PRIV-63`). They are carried by no user's bundle and forgotten by no user's clear; an erase forgets them ([`erase_keys`]).
+pub(crate) fn warranty_owner() -> Vec<String> {
+    let mut v: Vec<String> = key_map()["warrantyOwner"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// `SWR-MG-17`: what an erase forgets, which is everything the app keeps: every key of [`all_keys`] and the warranty owner's.
+pub(crate) fn erase_keys() -> Vec<String> {
+    let mut v = all_keys();
+    v.extend(warranty_owner());
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// The file-name prefix of the warranty owner's staged SHDR records, one file per helmet (`REQ-SHDR-08` (f); the JVM and iOS
+/// stagings name a file `shdr_staging-<helmet key>.bin`). A user's clear leaves these files; an erase overwrites and deletes them
+/// with every other file (the principal, 2026-11-30, `OI-PRIV-63`).
+pub(crate) const OWNER_FILE_PREFIX: &str = "shdr_staging-";
 
 /// `SWR-MG-06`: the keys whose values a host seals at rest, so that destroying the data key makes them unreadable. It is every key
 /// the apps store: every key of every item a migration carries, the consent keys, **the per-install keys and the keys not yet
@@ -80,7 +106,8 @@ pub(crate) fn all_keys() -> Vec<String> {
 /// helmet and the research device token tie a person to a device. Nothing shows that any of them is free of that, and `CLAUDE.md`
 /// §5.1 says what to do then. They never move in a migration (that is `perInstall`'s meaning); sealing is about what is left on
 /// the disk. The list is computed here so every platform seals the same keys, and a key moved out of `unsorted` into a list that
-/// is not sealed has to be taken out of this one on purpose.
+/// is not sealed has to be taken out of this one on purpose. The warranty owner's keys are not in it either: they are sealed too,
+/// under the owner's own key ([`warranty_owner`]), never under a user's.
 ///
 /// **The one exception is `hostPlain`** (`OI-PRIV-62`, `REQ-PRES-11`): the presence gate's own records (whether the gate is on, and
 /// the passphrase wrap of the gated data key). The host reads them before anyone is present, so they cannot be sealed under the
@@ -103,9 +130,10 @@ pub(crate) fn host_plain() -> Vec<String> {
 /// `NP-APP-PRESENCE-001` §4 (`REQ-PRES-05`): the keys that stay readable while the person's presence has not been established, so that
 /// reminders, the fleet upload and the hub reconnect work locked. **Every other sealed key is UHDR and is gated.** The list is in the
 /// key file next to the sorting, so the apps read one list; it is a subset of the sorted keys, and a key joins it only by a ruling that
-/// shows it says nothing about the person (`CLAUDE.md` §5.1). **It holds four keys: the principal accepted three on 2026-10-21
+/// shows it says nothing about the person (`CLAUDE.md` §5.1). **It holds three keys: the principal accepted three on 2026-10-21
 /// (`OI-PRES-01`) and added two on 2026-11-21; `np.warranty.consent-granted`, one of the three, left it on 2026-11-22 when no host
-/// read it any longer (`OI-PRIV-66` (3)).** A key in the file that [`DEVICE_TIER_RULINGS`] does not name is left out, so it stays
+/// read it any longer (`OI-PRIV-66` (3)), and `np.shdr.device-token` left it on 2026-11-30 for the warranty owner's own key
+/// ([`warranty_owner`], `OI-PRIV-63`).** A key in the file that [`DEVICE_TIER_RULINGS`] does not name is left out, so it stays
 /// gated: adding a key to the file alone moves nothing (NP-PRIV-ANALYSIS-007 L18, `OI-PRIV-66`).
 pub(crate) fn device_tier() -> Vec<String> {
     device_tier_of(&key_map())
@@ -130,7 +158,7 @@ fn device_tier_of(map: &Value) -> Vec<String> {
 /// and is moved off the presence key at the next unlock, which lowers the protection it had: that is the principal's decision under
 /// `REQ-PRES-09` and is never made as a detail. A new entry needs a ruling recorded in `NP-APP-PRESENCE-001` §4 first, and its
 /// citation here. Removing a key (back to UHDR) only raises protection and needs no ruling.
-pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 4] = [
+pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 3] = [
     ("ble.last-hub-id", "the principal, 2026-10-21 (OI-PRES-01; NP-APP-PRESENCE-001 §4)"),
     (
         "np.analytics.distinct-id",
@@ -140,7 +168,6 @@ pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 4] = [
         "np.analytics.pending-erasures",
         "the principal, 2026-11-21 (NP-APP-PRESENCE-001 §4, history row 13; recorded under REQ-PRES-09)",
     ),
-    ("np.shdr.device-token", "the principal, 2026-10-21 (OI-PRES-01; NP-APP-PRESENCE-001 §4)"),
 ];
 
 const MIGRATE_ITEMS: [&str; 4] = ["protocols", "sessionHistory", "withdrawalState", "limitsProfiles"];
@@ -690,6 +717,8 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
             m["sealedAtRest"] = json!(sealed_at_rest());
             m["deviceTier"] = json!(device_tier());
             m["hostPlain"] = json!(host_plain());
+            m["warrantyOwner"] = json!(warranty_owner());
+            m["ownerFilePrefix"] = json!(OWNER_FILE_PREFIX);
             // The key an interrupted clear keeps its progress under (`SWR-MG-08`), so a host can tell values sealed under a key the
             // clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)).
             m["clearProgressKey"] = json!(crate::migration_flow::CLEAR_PROGRESS_KEY);
@@ -1442,8 +1471,8 @@ mod tests {
     #[test]
     fn a_key_with_no_ruling_is_not_in_the_device_tier() {
         // A key added to the file alone stays gated.
-        let file = json!({ "deviceTier": ["np.shdr.device-token", "np.session.history", "np.consent.research"] });
-        assert_eq!(device_tier_of(&file), ["np.shdr.device-token"]);
+        let file = json!({ "deviceTier": ["ble.last-hub-id", "np.session.history", "np.consent.research"] });
+        assert_eq!(device_tier_of(&file), ["ble.last-hub-id"]);
     }
 
     // @verifies SWR-MG-06
@@ -1483,5 +1512,22 @@ mod tests {
             assert!(!tier.contains(k), "{k} is in no tier");
         }
         assert_eq!(m["clearProgressKey"], json!("np.migration.clear-progress"));
+    }
+
+    // @verifies REQ-SHDR-10#e
+    #[test]
+    fn the_warranty_owners_keys_are_in_no_user_list_no_user_tier_and_no_users_clear() {
+        let m = ask(json!({"op":"itemKeys"}));
+        let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
+        let owner = list("warrantyOwner");
+        assert_eq!(owner, ["np.shdr.device-token", "np.warranty-owner.records"], "the owner's records and the token kept under the owner's consent");
+        for k in &owner {
+            assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");
+            assert!(erase_keys().contains(k), "{k}: an erase forgets everything the app keeps (SWR-MG-17)");
+            assert!(!list("sealedAtRest").contains(k), "{k} is sealed under the owner's key, not a user's");
+            assert!(!list("deviceTier").contains(k), "{k} is in no user tier");
+            assert!(!list("perInstall").contains(k) && !list("consent").contains(k) && !list("unsorted").contains(k));
+        }
+        assert_eq!(m["ownerFilePrefix"], json!("shdr_staging-"));
     }
 }

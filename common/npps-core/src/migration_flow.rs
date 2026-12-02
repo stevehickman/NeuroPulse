@@ -70,7 +70,9 @@
 //! plan is complete.
 //!
 //! **An erase** (`SWR-MG-17`) is the same plan asked for by the person with no move under way: `params.erase` is true, `bundleHash`
-//! is not needed and the flow does not wait for a confirmation. Nothing else differs, so the order (the key first) is the same.
+//! is not needed and the flow does not wait for a confirmation. The order (the key first) is the same. **One thing differs: what
+//! is the warranty owner's.** A user's clear leaves the owner's keys and staged SHDR records, which are sealed under the owner's own
+//! key and belong to no user (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them with everything else.
 //!
 //! **The files' overwrite** (`SWR-MG-06`): the core asks for one chunk of random bytes, lists the files, and for each one
 //! overwrites every byte in chunks, syncs, then deletes it; a call that fails ends the clear at that step and the next launch
@@ -78,7 +80,7 @@
 //!
 //! Releasing a claim is the person's explicit act and is not a flow: the platform calls its route directly (`SWR-MG-07`).
 
-use crate::migration::{all_keys, dispatch, keys_of};
+use crate::migration::{all_keys, dispatch, erase_keys, keys_of, OWNER_FILE_PREFIX};
 use serde_json::{json, Value};
 
 type R<T> = Result<T, String>;
@@ -605,7 +607,8 @@ fn plan_next(st: Value) -> R<Value> {
         }
         "forgetLastPairedHelmetId" => effect(st, write_keys(&[LAST_HUB_KEY], json!({}))),
         "clearAppHeldState" => {
-            let all = all_keys();
+            // A user's clear leaves the warranty owner's keys (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them too.
+            let all = if st["erase"] == true { erase_keys() } else { all_keys() };
             let names: Vec<&str> = all.iter().map(String::as_str).collect();
             effect(st, write_keys(&names, json!({})))
         }
@@ -623,6 +626,12 @@ fn complete_step(mut st: Value) -> R<Value> {
     st["wipe"] = Value::Null;
     st["step"] = json!("marked");
     effect(st, write_keys(&[], json!({ CLEAR_PROGRESS_KEY: text })))
+}
+
+/// A staged SHDR record of the warranty owner's (`REQ-SHDR-08` (f)), or its partial write: named by [`OWNER_FILE_PREFIX`] in its last
+/// path segment, whichever separator the host uses.
+fn is_owner_file(path: &str) -> bool {
+    path.rsplit(['/', '\\']).next().is_some_and(|name| name.starts_with(OWNER_FILE_PREFIX))
 }
 
 fn wipe_failed() -> R<Value> {
@@ -723,7 +732,16 @@ fn clear(req: &Value) -> R<Value> {
             if req["result"]["failed"] == true {
                 return wipe_failed();
             }
-            st["wipe"]["files"] = req["result"]["files"].clone();
+            // A user's clear leaves the warranty owner's staged SHDR records (`OI-PRIV-63`); an erase overwrites them with the rest.
+            let erase = st["erase"] == true;
+            let files: Vec<Value> = req["result"]["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|f| erase || !is_owner_file(f["path"].as_str().unwrap_or("")))
+                .cloned()
+                .collect();
+            st["wipe"]["files"] = json!(files);
             wipe_next(st)
         }
         "wipeWrote" | "wipeSynced" | "wipeDeleted" => {
@@ -1483,6 +1501,48 @@ mod tests {
         assert_eq!(old.kv.keys().map(String::as_str).collect::<Vec<_>>(), ["np.migration.cleared"], "every stored key is forgotten");
     }
 
+    fn with_owner_state(old: &mut Phone) {
+        old.kv.insert("np.warranty-owner.records".into(), "owner-sealed".into());
+        old.kv.insert("np.shdr.device-token".into(), "token-sealed".into());
+        old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
+        old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
+    }
+
+    // @verifies REQ-SHDR-10#e
+    // @verifies SWR-MG-09
+    #[test]
+    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
+    fn a_users_clear_leaves_the_warranty_owners_keys_and_staged_records() {
+        let (mut route, mut old, hash) = confirmed_route();
+        with_files(&mut old);
+        with_owner_state(&mut old);
+        let owner_files: Vec<String> = old.files.keys().filter(|p| p.contains(super::OWNER_FILE_PREFIX)).cloned().collect();
+        assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
+        let r = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(old.ran, ["destroyEncryptionKey", "forgetPairingRecord"]);
+        assert_eq!(old.files.keys().cloned().collect::<Vec<_>>(), owner_files, "the user's files are gone and the owner's staged records stay");
+        assert_eq!(
+            old.kv.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["np.migration.cleared", "np.shdr.device-token", "np.warranty-owner.records"],
+            "every user and install key is forgotten and the owner's are left (OI-PRIV-63)"
+        );
+        assert_eq!(old.kv["np.warranty-owner.records"], "owner-sealed", "left as it was");
+    }
+
+    // @verifies SWR-MG-17#a
+    #[test]
+    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
+    fn an_erase_forgets_the_warranty_owners_keys_and_staged_records_too() {
+        let (mut route, mut old, _hash) = confirmed_route();
+        with_files(&mut old);
+        with_owner_state(&mut old);
+        let r = run("clear", json!({ "erase": true, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
+        assert_eq!(r["ok"], true, "{r}");
+        assert!(old.files.is_empty(), "every file, the owner's staged records included");
+        assert_eq!(old.kv.keys().map(String::as_str).collect::<Vec<_>>(), ["np.migration.cleared"], "everything the app keeps is forgotten");
+    }
+
     // @verifies SWR-MG-17#a
     #[test]
     #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
@@ -1930,7 +1990,7 @@ mod tests {
         for (_, ks) in m["carried"].as_object().unwrap() {
             all.extend(ks.as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()));
         }
-        for list in ["consent", "perInstall", "unsorted"] {
+        for list in ["consent", "perInstall", "warrantyOwner", "unsorted"] {
             all.extend(m[list].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()));
         }
         let mut sorted = all.clone();

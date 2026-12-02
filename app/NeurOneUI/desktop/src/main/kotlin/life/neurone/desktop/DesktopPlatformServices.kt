@@ -46,6 +46,9 @@ class DesktopPlatformServices(
     /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06). */
     override val secretKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create() }
 
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another credential-store entry, which a user's clear leaves. */
+    override val ownerKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
+
     /**
      * The presence gate by a passphrase, on every desktop system until the native presence call exists (`NP-APP-PRESENCE-001` §6,
      * increment 6, `OI-PRES-03`): macOS and Windows keep it until a native presence call is wanted, Linux has none to bind to. Its record is
