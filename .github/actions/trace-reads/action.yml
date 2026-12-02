@@ -1,0 +1,11 @@
+name: Trace the files a job reads
+description: >
+  Records every tracked file the rest of the job opens read-only, and prints the list at the end of the job,
+  where check-relevance-reads.ts compares it with the job's relevance lists (NP-SW-CI-001 §6.22.9). Put it
+  directly after the job's first checkout, under `if: inputs.trace_reads`. Linux only: on another runner it
+  prints that the job was not traced, and the lists that job shares are not judged.
+
+runs:
+  using: node24
+  main: start.js
+  post: stop.js

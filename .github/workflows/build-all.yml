@@ -266,6 +266,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/check-main-ruleset.ts --live
 
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Keeps the relevance lists current: dispatches each workflow below on
+  # the default branch with trace_reads set, so every job records the tracked files it opens and that run's
+  # last job fails if a list misses a file a job read, or matches one no job read. A red traced run emails
+  # through main-health.yml (§6.20) and holds no merge: the hold reads push runs only. The list must equal
+  # the workflows check-relevance-reads.ts finds traced (its default mode, run on every pull request by
+  # tooling-ci). codeql.yml, desktop-package.yml and kotlin-ios-ci.yml are not traced, for the reasons
+  # that script names.
+  # ⚠ This job must never be a required context: this workflow does not run on a pull request (OI-SWCI-23).
+  relevance-traces:
+    name: Dispatch the traced runs that check the relevance lists
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      NP_TRACE_WORKFLOWS: |
+        android-ci.yml
+        firmware-cross-build.yml
+        fleet-infra-ci.yml
+        posthog-infra-ci.yml
+        safety-mcu-ci.yml
+        shdr-schema-ci.yml
+        simulator-ci.yml
+        tooling-ci.yml
+        warranty-nojoin-ci.yml
+        web-ci.yml
+    steps:
+      - name: Dispatch each traced workflow on the default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_REF: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          for wf in $NP_TRACE_WORKFLOWS; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" \
+              -f ref="$NP_REF" -f 'inputs[trace_reads]=true'
+            echo "dispatched $wf on $NP_REF with trace_reads"
+          done
+
   # OI-SWCI-54 Q1 option B (NP-SW-CI-001 §6.21). The revision App bypasses the ruleset in mode `always` and
   # can push anything to `main`; it is meant to touch `docs/` only. This is the detection: any commit in the
   # last 14 days (two periods of this schedule) that arrived with no merged pull request and touches a file

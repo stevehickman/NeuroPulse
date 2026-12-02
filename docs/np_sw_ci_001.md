@@ -3757,6 +3757,9 @@ scope.
 | not an ancestor of the head | a force-push replaced it, so what it verified is no longer in the tree |
 | a descendant of the head | the head would be diffed backwards, and a force-push to an older commit would verify nothing |
 
+> **Replaced 2026-12-02 (§6.22.3).** The two ancestry refusals above are gone: a candidate is compared with the head
+> by content, so a rebased or force-pushed head diffs against its nearest green tree instead of the merge base.
+
 `np_resolve_base` also falls back, without asking the API, for `workflow_dispatch` (a person asked for
 a build and gets one), for a head on the default branch (a push to `main` is never scoped this way), and
 for an empty branch name. If the API call fails it prints a warning and uses the merge base. Runs are
@@ -3779,7 +3782,9 @@ oldest candidates, which are the furthest from the head, so the limit errs towar
    a moved base. The push to `main` and `build-all.yml` (§5.5) are the backstop.
 3. **Merging `main` into the branch rebuilds what `main` changed in scope.** The diff from the last
    green head to a merge commit includes `main`'s files. This is wanted, because the combined tree is
-   new, and it is what 6.15.4 observed.
+   new, and it is what 6.15.4 observed. **Narrowed 2026-12-02 (§6.22):** only on a pull request whose
+   own diff from the merge base touches the scope. When it touches nothing in scope the in-scope tree
+   is `main`'s, not new, and the job is skipped.
 4. **`codeql.yml` does not use it, on purpose.** Its `analyze` jobs are per language, and a skipped
    language gets no fresh analysis on the new head. What GitHub's code-scanning check does with a
    category that was not re-analysed is not established here, and a security scanner is the wrong place
@@ -4025,7 +4030,7 @@ together, and only a branch that must be up to date re-runs its checks on the `m
 GitHub now refuses to merge a pull request whose branch is behind `main`, so its required checks run on a head
 that contains `main`. The last-green diff base (§6.15) is unchanged. Updating by a merge diffs from the last green
 head to the merge commit, so what `main` gained since is in scope (§6.15.3 item 3). Updating by a rebase leaves the
-old head off the branch's ancestry, so the resolver falls back to the merge base.
+old head off the branch's ancestry, so the resolver falls back to the merge base. *(No longer: since 2026-12-02 a green head is compared by content, §6.22.3.)*
 
 **Cost, accepted.** Each merge to `main` puts every other open pull request behind it. It must take `main` (the
 *Update branch* button, or a merge) and run its checks again before it can merge. With several sessions merging
@@ -4344,6 +4349,228 @@ Tree first, as `docs/human-input/oi-swci-54-main-ruleset.md` §5 orders for an a
 
 **Not changed:** the ruleset, the App's bypass mode, and the window. This is still detection, not prevention.
 
+### 6.22 A workflow runs only when a file it reads has changed (2026-12-02, PR #1185)
+
+**The rule (requested 2026-12-02, after PR #1185):** a workflow runs only if a file it uses changed, and that holds
+for every file. It cuts both ways. A file the workflow does not read must not start it, and a file it does read
+must. This section applies the rule to the diff base (§6.22.2, §6.22.3), to the shape of a relevance list (§6.22.4)
+and to the lists themselves (§6.22.5), and keeps the lists current by comparing them each week with what the jobs
+read (§6.22.9). §6.22.7 lists what still breaks the rule.
+
+#### 6.22.1 Why: PR #1185
+
+PR #1185 changed three files, all under `docs/human-input/` and `docs/revisions/pending/`. Its run on head
+`f14e8a2` built the desktop installers (`Desktop package (macOS, Windows)`, macOS arm64 and Windows x64), the
+Android and Kotlin iOS apps, both firmware images, the simulator and the web app. None of those workflows'
+relevance lists names a file the pull request changed.
+
+The cause was §6.15.3 item 3. Each `changes` job diffed from the branch's last green head, `94909ad`, and the
+branch had merged `main` since. The Relevance log of `desktop-package.yml` reads *"diffing from last green head
+94909ad… (merge base d9a7e8f…)"* and lists 54 in-scope files, every one of them `main`'s: `app/NeurOneUI/`,
+`common/core/`, `common/npps-core/`, `common/npps/`, `locales/` and four user documents. Item 3 calls that rebuild
+wanted "because the combined tree is new". For #1185 it was not: the pull request touched nothing in any of those
+scopes, so its in-scope tree was byte-identical to `main` at `d9a7e8f`.
+
+Reading the lists against what the builds read then found the second half of the rule broken too: the
+desktop list named iOS sources and test files that packaging never reads, and left out `protocols/predefined/**`,
+which `:core` bundles into every app, and `scripts/sync-locales.ts`, which `:shared` runs (§6.22.5).
+
+#### 6.22.2 The branch's own files
+
+On a `pull_request` run, a job is in scope only when **both** lists have a file in its relevance list:
+
+1. the changed list, from the base `np_resolve_base` gives (a green head, else the merge base), as before;
+2. the branch's own files, from the merge base to the head (`ci-changed-scope.sh --branch-files`).
+
+Every other event passes the changed list as the second list too, so the answer is the one it was. That is
+deliberate for a push to `main`: §6.20's rule is that a red run's files stay in scope until a run passes, and
+filtering by the push's own diff would let the revision App's docs-only commit report green over a red `main`
+again. A merge group's base is its merge base, so its two lists are the same list.
+
+**Why it is sound.** A pull request whose own diff touches nothing in a list cannot change any of those files on
+`main`: a merge takes `main`'s side of every file the branch left alone. Its in-scope tree is the merge base's, a
+`main` commit that `main`'s push run tests, and a red `main` holds merging (§6.20). If the branch does touch the
+scope, the combined tree is new and item 3 holds as it was: everything changed since the green head is in scope,
+`main`'s files included, even when the branch's own files have not changed since its green run.
+
+**A first run is unchanged.** With no green head the base is the merge base and the two lists are the same.
+
+#### 6.22.3 The green base is compared by content, not ancestry
+
+`np_last_green_base` required a candidate to be an ancestor of the head (§6.15.2). After a rebase or a force-push
+none is, so the run fell back to the merge base and rebuilt everything the pull request touches, though no file a
+job reads had changed. §6.18.4 recorded that consequence for an update by rebase.
+
+Now any commit a successful run of the workflow verified on the branch is a candidate, and the nearest is the one
+whose tree differs from the head's in the fewest files. **Why it is sound:** `git diff <green> <head>` lists every
+file whose content differs between the two trees, whatever history joins them, so a file it does not list is byte
+for byte one a passing run had. The ancestry rule was the induction's way of knowing which files a run had seen;
+a content diff states it directly. A force-push back to an older commit is the same case, and §6.15.2's refusal of
+a descendant goes with it. Two refusals stay: a commit not in the clone (nothing to diff), and the head itself (a
+re-run asks for a build). Runs are still matched on the head repository, and a merge group never takes a green base.
+
+#### 6.22.4 Exclusions in a relevance list
+
+A list entry may start with `!` to exclude. A file is in scope when a plain entry matches it and no `!` entry does,
+whatever the order; what follows the `!` is one of the two shapes of §6.7. `app/NeurOneUI/**` with
+`!app/NeurOneUI/iosApp/**` is every file under `app/NeurOneUI` except the Xcode project. A new directory is then
+in scope by default, which is the safe direction; listing subdirectories instead would let one added later fall
+out of scope. A list of exclusions only, a bare `!`, and an exclusion of an unsupported shape are errors (exit 2),
+as an empty list is. `check-ci-scope.ts` treats an exclusion that removes any part of a build-graph module or a
+gate's `CI-Scan-Paths` as not covering it (correspondences A, B and D).
+
+#### 6.22.5 The lists are what the workflows read
+
+| Workflow | Read but not listed (added) | Listed but not read (excluded) | How it was established |
+|---|---|---|---|
+| `desktop-package.yml` | `protocols/predefined/**` (`:core` bundles it), `scripts/sync-locales.ts` (`:shared`'s `syncLocales`), `hardware/np_socket_map_v1.json` (npps-core's `build.rs`), `common/npps-ffi/Cargo.toml` (a workspace member's manifest, which cargo reads), the build scripts of every project `settings.gradle.kts` includes | iOS and wasm source sets, every test source set, the crates' `tests/`, `app/NeurOneUI/web/src`, `common/npps/bounds.json`, the two module READMEs | read from the Gradle and cargo build files |
+| `android-ci.yml` | `common/testdata/**` (`:core`'s jvmTest resources and goldens), `firmware/common/include/np_spi_wire_types.h` and `firmware/hub_control/include/np_hub_types.h` (opened by JVM tests), `hardware/np_socket_map_v1.json`, `scripts/build-npps-wasm.sh` | iOS source sets, `iosApp`, the Gradle wrapper (setup-gradle installs the pinned Gradle), the crates' `tests/`, npps-ffi's C header, the READMEs | read from the build files and the paths the tests open |
+| `kotlin-ios-ci.yml` | `common/testdata/**`, `npps/fixtures/**` (`:core`'s commonTest goldens), `hardware/np_socket_map_v1.json`, the Gradle wrapper (iosApp's pre-build script runs `./gradlew`) | JVM and wasm source sets, `:desktop` and `:web` sources, `:shared`'s desktopTest, the `:app` module but its build script, `btle-jni` and `npps-jni` but their manifests | read from the build files and `iosApp/project.yml` |
+| `fleet-infra-ci.yml` | `hardware/np_socket_map_v1.json` | `common/npps-core/tests/**`, its README, `common/npps/bounds.json` | `infra/fleet/gateway/Cargo.toml` (a path dependency) |
+| `web-ci.yml` | `hardware/np_socket_map_v1.json` and `hardware/np_helmet_surface.json` and the generated firmware layouts (`sync-socket-map.ts`), four firmware headers (opened by `cargo test --workspace`), the four Compose editors and `npps-resolve-golden.json` (`appBounds.test.ts` and a golden test), the two golden generators, the vendored simulator runtime bundle (`build-simulator-runtime.ts --check`), the root `package.json` | `common/**` narrowed to the parts read: `common/core`, `cloudauth` and `cloudstore` (Kotlin, never read but for the generated files listed by name), `osv-scanner.toml`; `ConsentModels.kt` (named in the list, only mentioned in two scripts' comments); `app/web/package-lock.json` (bun reads `bun.lock`); `locales/_metadata.json`; two READMEs | traced, as `simulator-ci.yml` (343 files); `tsc` walks the whole `common/` tree for `.ts` files, so a TypeScript file added to a new `common/` directory would be read and is not in scope. Two probe assertions added |
+| `simulator-ci.yml` | `common/npps/**` and `hardware/np_socket_map_v1.json` (npps-core's `build.rs` and `include_str!`), `common/npps-jni/Cargo.toml` and `common/btle-jni/Cargo.toml` (workspace manifests), `common/testdata/**` (the bridge tests read the three goldens), the root `package.json` (node reads it for module semantics) | `simulator/HOWTO.md`, `simulator/src/**` and the vendored `npps-runtime.js` (built and checked by `web-ci.yml`, not read here), two files under `simulator/server`, the crates' `tests/`, npps-ffi's C header, `common/npps/bounds.json`. `firmware/**` stays whole: `check-sim-host-only.ts` lists the whole tree | traced: the job's steps run under `strace -f`, every tracked file opened recorded (602 files); the build-script inputs cargo did not re-read on a cached build come from the script |
+
+**The socket map was missing from every list.** `common/npps-core/build.rs` reads `hardware/np_socket_map_v1.json`
+into the core every app and the fleet gateway build, and no relevance list named it.
+
+#### 6.22.6 What this revision changes
+
+| Where | Change |
+|---|---|
+| `scripts/ci-changed-scope.sh` | `--branch-files`; `--relevant` takes an optional third file (§6.22.2). `np_last_green_base` picks by content (§6.22.3). `!` exclusions in `np_match` and `--check-tree` (§6.22.4). The `CI-*` header fields move to the top of the file, because `check-ci-scope.ts` reads only the first 80 lines |
+| The 12 workflows that call `--resolve-base` | The `Changed files` step writes `branch.txt` and prints it; the Relevance step passes it to `--relevant` |
+| `desktop-package.yml`, `android-ci.yml`, `kotlin-ios-ci.yml`, `fleet-infra-ci.yml`, `web-ci.yml`, `simulator-ci.yml` | Relevance lists rewritten as §6.22.5 |
+| `scripts/check-ci-scope.ts` | Accepts `!` entries and the three-file `--relevant` binding; an exclusion that removes part of a target fails coverage |
+
+No job name or required context changes, and the `!= 'false'` fail-safe is unchanged: an unknown base still runs
+every job. `codeql.yml` diffs from the merge base only and is not changed (§6.22.7).
+
+#### 6.22.7 What still breaks the rule
+
+1. **The Relevance job itself runs on every pull request**, about 15 s on `ubuntu-latest`. It has to: a workflow
+   that does not run reports no check, and a required check that never reports blocks the pull request (§6.7.1).
+2. **Lists are written by hand and checked weekly, not on every change.** §6.22.9 compares each list with what its
+   jobs read on a traced run each week, so a list that starts to miss an input or keeps one the build dropped is
+   caught within a week, not on the pull request that caused it. The jobs that run on macOS or Windows
+   (`desktop-package.yml`, `kotlin-ios-ci.yml`) are not traced, so their lists are still checked by hand only.
+   `OI-SWCI-56`.
+3. **The other lists were not re-derived.** `firmware-cross-build.yml` and `safety-mcu-ci.yml` are held to the
+   CMake build graph by correspondence A, and the tooling, PostHog, SHDR and warranty lists to each gate's
+   `CI-Scan-Paths` by correspondence B. Both are lower bounds: they catch a missing input, not an extra one.
+4. **Four workflows run on a timer or without scoping, by earlier decisions.** `codeql.yml` is not scoped on a push
+   to `main` or on its weekly schedule, and on a pull request it diffs from the merge base, not a green head
+   (§5.6, §6.15.3 item 4, decided 2026-11-21). `dependency-scan.yml` keeps its `paths:` filter, which GitHub applies
+   to the whole pull request (§6.15.3 item 5, decided 2026-11-21). `build-all.yml` builds everything weekly, and
+   `crate-release-watch.yml` checks crates.io weekly. Each of the scheduled runs reads an input from outside the
+   repository (CodeQL's queries, the OSV database, the runner image, a crate registry). **The principal decided on
+   2026-12-02 that all four stay as they are, as exceptions to this rule.** `codeql.yml` is therefore not traced by
+   §6.22.9 either, and gains no `workflow_dispatch`.
+
+#### 6.22.8 Tests
+
+`ci-changed-scope.sh --self-test` gains, on the existing merge-from-`main` fixture (#1185's shape: the branch edits
+a doc, was green, then merged a `main` that had edited a script): four `--branch-files` cases, one per event; four
+`--relevant` cases (`main`'s file alone with the branch list is `false`, the regression; the same without it is
+`true`; a list covering both is `true`, the combined tree; the branch's own file already built green is `false`);
+content-based green bases (a commit with the head's tree and no shared history is chosen; a rebased commit beats an
+older ancestor; a force-push back is diffed against the newer green head); and six exclusion cases (exclusion in
+either order, a sibling with the same prefix not excluded, and the three malformed lists). `check-ci-scope.ts
+--self-test` gains three (an exclusion outside every built module passes, one inside a built module is caught, a
+malformed one is a hard error). **Falsified:** dropping the branch-list condition, diffing the branch files from
+the base, ignoring exclusions in the matcher, and ignoring them in `listCovers` each fail at least one case.
+
+**Replayed on #1185.** With head `f14e8a2`, green head `94909ad` and merge base `d9a7e8f` fetched, the changed
+list and the branch list were computed as the jobs compute them. For `desktop-package`, `android-ci`,
+`kotlin-ios-ci`, `firmware-cross-build`, `safety-mcu-ci`, `simulator-ci` and `web-ci`, `--relevant` was `true`
+with two files and is `false` with three.
+
+**Not yet observed on GitHub.** This revision's own pull request edits `scripts/ci-changed-scope.sh` and every
+workflow above, which are in their own relevance lists (§6.15.3 item 6), so its runs are full runs and show
+nothing about the new rule. The first pull request that merges `main` after a green run and touches no scope is
+the observation; the first update by rebase is the observation for §6.22.3. **The Kotlin lists were not traced:**
+no Android SDK or macOS runner is available to the session that wrote this, so a file a Gradle task reads that the
+build files do not name would be missed. The first run after a change outside the list that should have built is
+how that shows.
+
+#### 6.22.9 The lists are checked against what the jobs read (2026-12-02)
+
+**Decided by the principal on 2026-12-02:** a CI check keeps the relevance lists current (`OI-SWCI-56` part 1). A
+hand derivation is right on the day it is made, and §6.22.5's became wrong the first time a build read a new file.
+The check compares each list with the files its jobs actually open, both ways.
+
+**How the reads are observed.** Every workflow with a relevance list, except the three below, takes a boolean
+`trace_reads` input on `workflow_dispatch`. With it set, every job that checks the repository out runs
+`.github/actions/trace-reads` as the step right after the checkout. The action starts a watcher
+(`watch.py`, Python standard library) that puts an inotify watch on every directory holding a tracked file and
+records each file closed without having been written (`IN_CLOSE_NOWRITE`). The kernel raises that event whichever
+process opened the file: a compiler, Gradle hashing its inputs, a container through a bind mount, a read through
+io_uring, or the runner loading a local action. A file opened for writing is not a read. The action's post step
+stops the watcher and prints the tracked files read into the job's log. The workflow's last job,
+`relevance-reads`, runs only under the same input, needs every other job, reads the logs back through the API
+(`actions: read`) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
+used: `strace` misses a read made through io_uring and a read inside a container, and stopping on every system
+call slows a Gradle build several times over.
+
+**The two findings:**
+
+| Finding | Means | Judged |
+|---|---|---|
+| Read, not listed | A traced job read a tracked file that a list gating it does not match. A change to that file would not start the job, so it goes untested | For every traced job, whatever its result |
+| Listed, not read | A list matches a tracked file that no job gated on it read. A change to that file starts jobs it cannot affect | Only for a list whose every gated job succeeded with a complete trace. A job that failed, was skipped, ran on macOS or Windows, overflowed the event queue or lost a watched directory may have read more |
+
+Exempt: the workflow file and `scripts/ci-changed-scope.sh`, which GitHub and the untraced Relevance job read
+(every list must still name them, §6.7 and correspondence D); and `.github/actions/trace-reads/**`, which runs
+only on a traced run. A list entry with the comment `# not-read: <reason>` is exempt from *listed, not read* for
+the files it matches, for a file that matters to a job without being opened. The reason is printed on every run.
+
+**When it runs.** `build-all.yml`, already weekly (§6.22.7 item 4), has a job `relevance-traces` that dispatches
+each traced workflow on `main` with `trace_reads` set (its `NP_TRACE_WORKFLOWS` list). A red traced run sends
+`main-health.yml`'s email (§6.20) and holds no merge, because the hold reads push runs only. A traced dispatch
+has its own concurrency group (`…-trace`), so it never cancels a pending push run on `main` and is never cancelled
+by one. On every other run the tracer step and the `relevance-reads` job are skipped by their `if:`.
+
+**What a pull request checks.** The wiring, offline, in tooling-ci's `ci-scope` job: `bun
+scripts/check-relevance-reads.ts` with no arguments fails if any workflow file is not valid YAML (Bun's parser
+decides; every other check reads workflows line by line, and on PR #1210 a tracer step inserted inside a checkout's
+`with:` passed them all while GitHub could not load `tooling-ci.yml`, ran none of its jobs and reported a failed push
+run named by its path), or if a workflow with a relevance list lacks the input,
+leaves a job that checks out untraced, traces in the wrong place or on every run, has no `relevance-reads` job
+needing every other job, shares the concurrency group of untraced runs, or is missing from `NP_TRACE_WORKFLOWS`
+(or that list names one that is not traced).
+
+**Not traced, and why** (named in the script, each with its reason):
+
+| Workflow | Why |
+|---|---|
+| `codeql.yml` | A decided exception (§6.22.7 item 4): it stays as it is, with no `workflow_dispatch` |
+| `desktop-package.yml` | Its package job runs only on macOS and Windows, which inotify cannot watch |
+| `kotlin-ios-ci.yml` | Its compile job runs only on macOS |
+
+The second and third exemptions lapse on their own: the wiring check fails the day either workflow gains a job on
+an Ubuntu runner. Tracing them would need `fs_usage` on macOS and an equivalent on Windows (`OI-SWCI-56`).
+
+**Limits.** A file that a step reads only from git's object store (`git show HEAD:path`) is not seen. A tool that
+skips a fresh input by its timestamp without opening it would hide it; no traced job restores a build-output
+cache, and Gradle's build cache still hashes every input. The traced run is on `main` at one commit, so a step
+that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
+carries `# not-read:`.
+
+**Tests.** `check-relevance-reads.ts --self-test` has 26 cases: fourteen on the comparison (a clean run passes with
+every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
+entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
+list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
+complete trace fails; log lines parse with timestamps, carriage returns and spaces), eleven on the wiring (correct
+wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
+and asserts that a file read by the script and one read by a child are recorded, and a written file and an
+untracked one are not. **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
+exemption, the job-result condition or the position check each fail at least one case. **Dry run:** the web-ci
+reads traced under `strace` for §6.22.5, converted to the log format and judged against the current list, gave
+one real finding, `common/npps-ffi/include/module.modulemap`, which only the Apple build reads; `web-ci.yml` now
+excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` run, or a manual dispatch of a traced
+workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
+MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
+findings on that run.
+
 ## 7. Open items
 
 | ID | Item | Owner | Blocking |
@@ -4405,6 +4632,7 @@ Tree first, as `docs/human-input/oi-swci-54-main-ruleset.md` §5 orders for an a
 | ~~OI-SWCI-53~~ | **CLOSED 2026-11-21 (§6.18.4): not acceptable; the `Safety` ruleset requires a branch to be up to date before it merges (`strict: true`, the principal).** ~~**Raised 2026-10-14 with §6.15.3 item 2.** A green run tested the pull request merged with `main` as it was then, and a later push that changes nothing in scope does not re-test it against a `main` that has since moved. Decide whether that is acceptable given the push to `main` and `build-all.yml`, or whether a candidate older than the last move of the base should be refused~~ | Quality | 2026-11-21 |
 | OI-SWCI-54 | **Raised 2026-11-11 with §6.17 (GitHub #446).** Five settings on the `main` ruleset are in force and decided by no record, or were decided before something changed: the revision App's bypass in mode `always` (it can push to `main` with no pull request); which contexts beyond the ten are required (no privacy gate is); `require_extra_approval_for_unattributed_changes: true`; the `copilot_code_review` rule; and `strict_required_status_checks_policy: false` (`OI-SWCI-53`). `ci/main-ruleset.json` states what GitHub holds today and `check-main-ruleset.ts --live` reports any change to it. The questions, the options and the runbook are `docs/human-input/oi-swci-54-main-ruleset.md`. Also open under this item: the first run of the `main-ruleset-live` job on GitHub, and confirming that `Integration 5585393` is the App `RevNumberFixer`. **2026-11-21 (§6.18):** Q2 answered for one context, `reporting paths cannot leak a sensitive predicate (§5.1)`; the tree half is done, and the ruleset half (§6.18.3 steps 2 to 5), the rest of set P and Q1, Q3, Q4 and Q5 are open. **2026-11-21 (§6.18.4):** the context is in force; Q5 answered B (`strict: true`) and `OI-SWCI-53` closed. Open: ~~§6.18.3 step 5,~~ the rest of set P, Q1, Q3, Q4 and the App id (step 5 observed on #1002, recorded 2026-11-24) **2026-11-22 (§6.20): Q5 answered again: `strict: false`, with the merge hold (`main is green, or this PR is up to date with main`) in force while `main` is red; replaces option B. The settings half is §6.20.3 steps 4 and 5.** **2026-11-24 (§6.21): Q1 B, Q2 B (set P), Q3 A, Q4 A and Q5 A answered (the principal). The tree half is done, the audit for Q1 is built, and Q3, Q4 and Q5 change no setting. Open: the ruleset half of Q2 (§6.21.4 steps 3 to 5), the App id, and the first run of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the App id is confirmed (the principal) and the ruleset half of Q2 is in force (read live: `--live --require-bypass` printed `OK`). Open: the first run of `main-pushes-audit` and of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the audit read from a session with the fixed script reports 3 commits by the revision App that touch `CLAUDE.md`.** **2026-11-26 (§6.21.6): decided (the principal): `CLAUDE.md` is allowed beside `docs/`, declared as `allowed_paths` and checked against `assign-revisions.yml`. **2026-11-26 (§6.21.5): the first manual Build All run passed all 6 jobs, `main-pushes-audit` and `main-ruleset-live` included; `main-ruleset-live` cannot see the bypass list with the job's token, so the weekly job does not compare it (the principal read the log); open and undecided: a token that can, and until then the manual `--live --require-bypass` run is the check.** | Steve | — |
 | OI-SWCI-55 | **Raised 2026-11-22 with §6.19.** The tree half of a merge queue is in (the `merge_group` trigger on the four workflows that hold required contexts, the merge-group diff base, the two guards in the queue, and correspondence C and rule R7 to keep it so). **2026-11-22 (§6.19.4): deferred.** GitHub offers the queue only on organization-owned repositories, and this one is owned by a personal account; the principal chose to keep `strict: true` and not to move it for now. Open until the repository is organization-owned: §6.19.3 steps 2 to 5 (switch the queue on with merge method `MERGE`; Q6, whether `strict` stays on; record the queue's parameters in `ci/main-ruleset.json`; observe one pull request through the queue) | Steve | — |
+| OI-SWCI-56 | **Raised 2026-12-02 with §6.22; both parts decided by the principal 2026-12-02.** (1) The relevance lists are written by hand. **Decided: a CI check keeps them current**, built as §6.22.9: a weekly traced dispatch from `build-all.yml` compares each list with the files its jobs open, both ways, and the wiring is checked on every pull request. Open until the first traced runs are observed on GitHub and their findings resolved, and while the macOS and Windows jobs of `desktop-package.yml` and `kotlin-ios-ci.yml` are not traced (`fs_usage` on macOS is one shape). (2) `codeql.yml`, `dependency-scan.yml`, `build-all.yml` and `crate-release-watch.yml` run without a changed file by earlier decisions. **Decided: all four stay as they are, as exceptions to the rule** (§6.22.7 item 4) | Quality (the principal) | — |
 
 ## 8. Traceability
 

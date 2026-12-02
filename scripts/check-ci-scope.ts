@@ -127,6 +127,12 @@ function cleanList(block: string): string[] {
 
 function assertShape(p: string, where: string): void {
   if (p === TREE) return;
+  // A leading `!` excludes (NP-SW-CI-001 §6.22); what follows it is one of the two shapes.
+  if (p.startsWith("!")) {
+    const q = p.slice(1);
+    if (q === "" || q === TREE || q.startsWith("!")) throw new Error(`${where}: malformed exclusion '${p}'`);
+    return assertShape(q, where);
+  }
   if (p.endsWith("/**")) return;
   if (/[*?[\]!]/.test(p)) {
     throw new Error(`${where}: unsupported pattern shape '${p}' (only 'prefix/**', an exact path, or ${TREE})`);
@@ -145,8 +151,21 @@ function entryCovers(entry: string, target: string): boolean {
   return !target.endsWith("/**") && entry === target;
 }
 
-const listCovers = (list: string[], target: string): boolean =>
-  list.some((e) => entryCovers(e, target));
+/** Does `!`-stripped exclusion `ex` remove any file `target` denotes? */
+function exclusionOverlaps(ex: string, target: string): boolean {
+  if (target === TREE) return true;
+  const exPrefix = ex.endsWith("/**") ? ex.slice(0, -2) : null;
+  const tPrefix = target.endsWith("/**") ? target.slice(0, -2) : null;
+  if (exPrefix !== null && tPrefix !== null) return tPrefix.startsWith(exPrefix) || exPrefix.startsWith(tPrefix);
+  if (exPrefix !== null) return target.startsWith(exPrefix);
+  if (tPrefix !== null) return ex.startsWith(tPrefix);
+  return ex === target;
+}
+
+/** A list covers a target when a plain entry covers it and no `!` entry removes any part of it (§6.22). */
+export const listCovers = (list: string[], target: string): boolean =>
+  list.some((e) => !e.startsWith("!") && entryCovers(e, target)) &&
+  !list.some((e) => e.startsWith("!") && exclusionOverlaps(e.slice(1), target));
 
 // ── Workflow model ───────────────────────────────────────────────────────────
 //
@@ -155,7 +174,7 @@ const listCovers = (list: string[], target: string): boolean =>
 // exercise for a shape this regular. Anything it cannot parse throws rather
 // than being skipped.
 
-type Job = {
+export type Job = {
   wf: string;
   id: string;
   /** The job's own `name:` — the check context GitHub reports. null = none (the id is used). */
@@ -172,7 +191,7 @@ type Job = {
   outputs: Map<string, string[]>;
 };
 
-type Workflow = {
+export type Workflow = {
   file: string;
   prTriggered: boolean;
   /** `on: merge_group` — the merge queue's run (NP-SW-CI-001 §6.19). */
@@ -244,7 +263,7 @@ function yamlScalar(raw: string): string {
   return t.replace(/\s+#.*$/, "").trim();
 }
 
-function parseWorkflow(file: string, text: string): Workflow {
+export function parseWorkflow(file: string, text: string): Workflow {
   const lines = text.split("\n");
 
   // ── on: ─────────────────────────────────────────────────────────────────
@@ -368,7 +387,7 @@ function parseWorkflow(file: string, text: string): Workflow {
         const e = new RegExp(`^emit\\s+([a-z0-9_]+)\\s+${SCOPE_FILE}\\s*$`).exec(cmd);
         if (e) bind(e[1]!, e[2]!);
         const d = new RegExp(
-          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt\\)`,
+          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt(?:\\s+branch\\.txt)?\\)`,
         ).exec(cmd);
         if (d) bind(d[1]!, d[2]!);
       }
@@ -408,7 +427,7 @@ function parseWorkflow(file: string, text: string): Workflow {
  * BOTH, so coverage is the conjunction: a target is covered only if every
  * filter covers it.
  */
-function filtersFor(wf: Workflow, job: Job): string[][] {
+export function filtersFor(wf: Workflow, job: Job): string[][] {
   const out: string[][] = [];
   if (wf.prPaths) out.push(wf.prPaths);
   const refs = [...job.ifExpr.matchAll(/needs\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_]+)/g)];
@@ -1065,7 +1084,7 @@ function audit(root: string): Report {
 // therefore reported on production state while claiming to report on fixtures.
 // Every case below runs audit() against a fixture root and nothing else, which
 // is what makes `bun check-ci-scope.ts --self-test` pass from outside the repo.
-if (process.argv.includes("--self-test")) {
+if (import.meta.main && process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-ciscope-"));
   const build = (files: Record<string, string>): string => {
     const root = mkdtempSync(join(box, "t-"));
@@ -1163,6 +1182,41 @@ if (process.argv.includes("--self-test")) {
       }),
     }),
     null,
+  );
+  // §6.22 exclusions: removing a file the build does not read passes; removing part of a module it builds is caught.
+  expect(
+    "an exclusion outside every built module passes",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      "firmware/notes/x.md": "x\n",
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/notes/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    null,
+  );
+  expect(
+    "an exclusion inside a built module is caught",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/alpha/src/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    "firmware/alpha/** is in the CMake build graph",
+  );
+  expectThrow(
+    "a malformed exclusion is a hard error",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({ list: ["firmware/**", "!firmware/*.c"], gatedRuns: [CONFIGURE] }),
+    }),
+    "unsupported pattern shape",
   );
   // THE defect OI-SWCI-08 was raised for: add_subdirectory() lands, paths: does not.
   expect(
@@ -1728,72 +1782,76 @@ if (process.argv.includes("--self-test")) {
 }
 
 // ── Production run ───────────────────────────────────────────────────────────
+//
+// Only when run, not when imported: check-relevance-reads.ts reuses the workflow model below.
+if (import.meta.main) {
 
-const ROOT = join(import.meta.dir, "..");
-const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
+  const ROOT = join(import.meta.dir, "..");
+  const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
 
-const prWorkflows = workflows.filter((w) => w.prTriggered);
-const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
+  const prWorkflows = workflows.filter((w) => w.prTriggered);
+  const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
 
-// A guard that finds nothing to check is the failure it exists to prevent.
-if (prJobs === 0 || gates.length === 0) {
-  console.error(
-    "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
-  );
-  process.exit(2);
-}
-// C and E are silent on a tree with no manifest and no marker. In THIS tree
-// all three exist, and losing any must fail rather than quietly switch the
-// correspondence off.
-for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
-  if (!existsSync(join(ROOT, rel))) {
-    console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+  // A guard that finds nothing to check is the failure it exists to prevent.
+  if (prJobs === 0 || gates.length === 0) {
+    console.error(
+      "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
+    );
     process.exit(2);
   }
-}
+  // C and E are silent on a tree with no manifest and no marker. In THIS tree
+  // all three exist, and losing any must fail rather than quietly switch the
+  // correspondence off.
+  for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
+    if (!existsSync(join(ROOT, rel))) {
+      console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+      process.exit(2);
+    }
+  }
 
-console.log(
-  `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
-    `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
-    `${gates.length} gate(s)`,
-);
-console.log(
-  `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
-    `neither require nor provide coverage)`,
-);
-
-console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
-for (const [target, owners] of [...moduleOwners].sort()) {
-  console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
-}
-console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
-for (const [key, owners] of [...gateOwners].sort()) {
-  console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
-}
-
-console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
-for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
-console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
-if (partition) {
   console.log(
-    `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
-      `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
-      `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
+      `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
+      `${gates.length} gate(s)`,
   );
-}
+  console.log(
+    `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
+      `neither require nor provide coverage)`,
+  );
 
-if (violations.length) {
-  console.error(`\n${violations.length} scope-drift violation(s):\n`);
-  for (const v of violations) console.error("  " + v);
-  console.error(
-    "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
-      "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
-      "Widen the list, or move the gate to a job whose list is its population.",
+  console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
+  for (const [target, owners] of [...moduleOwners].sort()) {
+    console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
+  }
+  console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
+  for (const [key, owners] of [...gateOwners].sort()) {
+    console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
+  }
+
+  console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
+  for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
+  console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
+  if (partition) {
+    console.log(
+      `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
+        `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
+        `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    );
+  }
+
+  if (violations.length) {
+    console.error(`\n${violations.length} scope-drift violation(s):\n`);
+    for (const v of violations) console.error("  " + v);
+    console.error(
+      "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
+        "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
+        "Widen the list, or move the gate to a job whose list is its population.",
+    );
+    process.exit(1);
+  }
+  console.log(
+    "\nEvery build-graph module and every declared scan population is gated; every required\n" +
+      "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
   );
-  process.exit(1);
+  process.exit(0);
 }
-console.log(
-  "\nEvery build-graph module and every declared scan population is gated; every required\n" +
-    "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
-);
-process.exit(0);
