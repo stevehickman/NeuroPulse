@@ -70,6 +70,13 @@ Do these once for a new stack, and again for a stack that has been recreated, in
    python3 infra/posthog/apply_event_retention.py --url http://<clickhouse> --check
    ```
    (It reads `RETENTION_CLICKHOUSE_PASSWORD` and `EVENT_RETENTION_DAYS` from the environment; export both from `.env`. The same runs set and check a 3-day row TTL on PostHog's query archive, `posthog.sharded_query_log_archive_v3`, which keeps the text of every query, the erasure relay's IDs included (`NP-ANALYTICS-001` §7.6); leave `ARCHIVE_RETENTION_DAYS` unset unless `np-privacy.xml`'s query-log TTL changes. It runs as its own ClickHouse user, `np_retention`, and refuses to run as `posthog`: `NP-ANALYTICS-001` §7.7. ClickHouse admits `np_retention` from `analytics-internal` and loopback only (`NP-ANALYTICS-001` §2), so run it in a container on that network, for example `docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" -e RETENTION_CLICKHOUSE_PASSWORD -e EVENT_RETENTION_DAYS python:3.12-alpine python -I /w/apply_event_retention.py --url http://clickhouse:8123 --check`.)
+
+   **Then stop PostHog's query archive** (`NP-ANALYTICS-001` §7.6, `REQ-SW03-34` (g); the principal, 2026-12-02). PostHog's migrations build a view that copies every finished query, the erasure relay's IDs included, into its archive. `stop_query_archive.py --apply` drops that view and empties the archive; `--check` reads back that no view copies the query log and every archive table is empty. It runs as PostHog's administrator, `default`, in a container on `analytics-internal`, after PostHog has migrated:
+   ```bash
+   docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" python:3.12-alpine python -I /w/stop_query_archive.py --url http://clickhouse:8123 --apply
+   docker run --rm --network neurone-analytics_analytics-internal -v "$PWD/infra/posthog:/w:ro" python:3.12-alpine python -I /w/stop_query_archive.py --url http://clickhouse:8123 --check
+   ```
+   The archive's 3-day row TTL above stays as the backstop if a PostHog migration builds the view again.
 7. **Person retention, by hand** (`NP-ANALYTICS-001` §3.4, the note under the retention table). Nothing checks it, so record it in the change log.
 8. **Heatmaps, web analytics and the Property Filter app** (`NP-ANALYTICS-001` §3.4 and §4). Not covered by any script; do them by hand and verify the denylist as `NP-ANALYTICS-001` §4.4 says.
 
@@ -151,6 +158,8 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHER
 
 **Also record** the archive's row TTL: `$CH --query "SHOW CREATE TABLE posthog.sharded_query_log_archive_v3"` must end with `TTL toDateTime(initial_query_start_time) + toIntervalDay(3)` after the column list (the text columns' own three-month TTLs are not it). If the table is not there, the script exits 2: find the table PostHog's archive view writes to (`SELECT name, as_select FROM system.tables WHERE engine = 'MaterializedView' AND database = 'posthog'`) and stop, as for step 2.
 
+**Also stop the archive and check it** (§3 step 6): `stop_query_archive.py --apply`, then `--check`, both exit 0, and record what `--apply` dropped: `$CH --query "SELECT database, name FROM system.tables WHERE engine = 'MaterializedView' AND as_select ILIKE '%system.query_log%'"` must then print nothing, and `$CH --query "SELECT name, engine, total_rows FROM system.tables WHERE database = 'posthog' AND name LIKE '%query_log_archive%'"` must show 0 (or `\N` for a Distributed table) for each. **If `--apply` exits 1 naming a view outside `posthog`:** someone else made it; record it and stop. **If a TRUNCATE is refused for size** (`max_table_size_to_drop`): the archive was larger than 50 GB, which 3 days of query log should not be; record it and stop.
+
 **Pass:** both script runs exit 0 and the last count is 0. A count of 0 *before* the merge is also fine: ClickHouse may have dropped the row at insert. **If the count stays 1 after the forced merge:** the TTL is present but not deleting (for example `ttl_only_drop_parts` is set, or the table is replicated and the merge ran on another replica). Record it and stop: retention is not a control on this stack. **Record:** the TTL text from `SHOW CREATE TABLE` after the `--apply`.
 
 ### Step 5 · The erasure relay deletes
@@ -225,11 +234,11 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM system.query_log WHERE user
 $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_query_log_archive_v3 WHERE position(query, {id:String}) > 0"
 ```
 
-**Record:** both counts. Above 0 is what the source predicts, and is why the archive has a 3-day row TTL; 0 in `system.query_log` would mean this ClickHouse logs parameters unsubstituted, and goes in `NP-ANALYTICS-001` §7.6.
+**Record:** both counts. Above 0 in `system.query_log` is what the source predicts; 0 there would mean this ClickHouse logs parameters unsubstituted, and goes in `NP-ANALYTICS-001` §7.6. **The archive's count must be 0:** step 4 stopped it. Above 0 means a view still copies the query log; run `stop_query_archive.py --check`, record what it names, and stop.
 
 ### Step 8 · It all still holds after an upgrade
 
-A PostHog upgrade can recreate the events table, which drops its TTL, or rename it, which breaks the relay. After any move to a new PostHog commit (`NP-ANALYTICS-001` §7.3; and the first time, by rehearsing one on a copy), repeat steps 1 to 6. `apply_event_retention.py --check` is the quick test for the TTL.
+A PostHog upgrade can recreate the events table, which drops its TTL, or rename it, which breaks the relay. After any move to a new PostHog commit (`NP-ANALYTICS-001` §7.3; and the first time, by rehearsing one on a copy), repeat steps 1 to 6. `apply_event_retention.py --check` is the quick test for the TTL, and `stop_query_archive.py --check` for the archive: PostHog's migration 0391 dropped and rebuilt the archive's view to add a column, so a later one may build it again.
 
 ## 5. Maintain PostHog
 
@@ -259,6 +268,7 @@ None of these has a calendar interval: each is tied to an event or to something 
 | `apply_project_settings.py` exits 2, "not in the server's answer" | This PostHog version names the field differently | Record the version, raise it against `OI-ANALYTICS-02`. Do not edit the script to skip the field. |
 | `apply_event_retention.py` exits 2, "was not found in the store" | The events table is not `posthog.sharded_events` | §4 step 2 |
 | `apply_event_retention.py --check` exits 1 after it passed | An upgrade recreated the table | `--apply`, `--check`, then §4 steps 4 to 6 |
+| `stop_query_archive.py --check` exits 1, "copies system.query_log", after it passed | A PostHog migration built the archive's view again | `--apply`, then `--check`; the 3-day TTL bounded the copy meanwhile (§4 step 4) |
 | The relay answers `502` | The store refused the mutation (wrong grant, ClickHouse down) | The app keeps the ID and asks again at its next launch, so nothing is lost. Fix the grant (§4 step 5) and watch the relay's counters at shutdown. |
 | The relay answers `429` | A flood, or a burst of withdrawals | The app retries at its next launch. Raise `ERASE_RATE_PER_SECOND` only if real traffic needs it. |
 | The relay answers `404` or `401` | Caddy is not routing `/np/erase`, or something in front is refusing it | The app keeps every ID on these (`REQ-SW03-19` (b)), so nothing is lost, but nothing is erased either. Fix the route, then §4 step 6. |
