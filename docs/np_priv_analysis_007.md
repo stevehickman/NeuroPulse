@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-PRIV-ANALYSIS-007
-**Revision:** 4
+**Revision:** 5
 **Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** —
@@ -189,7 +189,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 | L14 | `isLocalOrPrivateHost` lets `127.1`, `0x7f.0.0.1`, `::ffff:127.0.0.1` and 100.64/10 through. Reported; latent. | `common/core/.../protocol/NPConditionLinkPolicy.kt:186-200` | Security | NEW |
 | L15 | A stop caused by consent withdrawal is recorded as `Declined` on the invitation; `CLAUDE.md` §6.2 says an opt-out is a withdrawal, not a decline. Reported. **Fixed 2026-11-22 (`OI-PRIV-64`, `REQ-CONSENT-11` (c)):** recorded as `Withdrawn`, as is an L3 opt-out. | `ConsentStore.kt:457-460` | Pure privacy | NEW |
 | L16 | An undecodable session history reads as empty and the next write overwrites the sealed history. Reported. | `common/core/.../session/SessionHistoryStore.kt:286` | Pure privacy (integrity) | NEW |
-| L17 | A user's migration clear deletes `np.warranty-owner.records`, so one user's transfer destroys a clinic's helmet records. Reported. **Checked 2026-11-22, not fixed (`OI-PRIV-63` (3)):** the clear destroys the data key that seals the records before it forgets any key, so taking the key out of the list would leave only ciphertext; and `SWR-MG-09` requires the old phone to keep nothing that links it to the helmet. Needs the owner's own key (`OI-PRIV-20` (4)) and a ruling. **Ruled 2026-11-30 and fixed {date} (`OI-PRIV-63` (3); `REQ-SHDR-10` (e)):** the principal ruled that a user's move has no effect on warranty owner information. The owner's keys are a list of their own, sealed under the owner's own keystore key, which the clear does not destroy; the clear forgets no owner key and leaves the staged records; an erase forgets them. | `common/npps-core/src/migration_flow.rs:559-563` | Pure privacy | FIXED |
+| L17 | A user's migration clear deletes `np.warranty-owner.records`, so one user's transfer destroys a clinic's helmet records. Reported. **Checked 2026-11-22, not fixed (`OI-PRIV-63` (3)):** the clear destroys the data key that seals the records before it forgets any key, so taking the key out of the list would leave only ciphertext; and `SWR-MG-09` requires the old phone to keep nothing that links it to the helmet. Needs the owner's own key (`OI-PRIV-20` (4)) and a ruling. **Ruled 2026-11-30 and fixed 2026-12-01 (`OI-PRIV-63` (3); `REQ-SHDR-10` (e)):** the principal ruled that a user's move has no effect on warranty owner information. The owner's keys are a list of their own, sealed under the owner's own keystore key, which the clear does not destroy; the clear forgets no owner key and leaves the staged records; an erase forgets them. | `common/npps-core/src/migration_flow.rs:559-563` | Pure privacy | FIXED |
 | L18 | Moving a key into the device tier has no in-code allowlist; the doc comment says the tier holds three keys where the list has five; `np.warranty.consent-granted` is listed and no longer read. Checked. | `common/npps-core/src/migration.rs:89-91`; `TieredKeyValueStore.kt:36` | Pure privacy | comment NEW; stale key `OI-PRIV-20` (4) |
 | L19 | `authenticatedPairing` defaults to true, so a host-written direct route is offered as paired. Reported. | `common/npps-core/src/migration.rs:269`; `common/core/.../migration/BackupRoute.kt:28` | Security | NEW |
 | L20 | A stored value's associated data is its name only, so restoring an older host store on the same device (an iOS device backup) brings back an older consent state. Reported; plausible. | `common/npps-core/src/at_rest.rs:27-31` | Both | NEW |
@@ -275,3 +275,4 @@ About fifteen further Low items are in §3.3.
 | 2 | 2026-11-22 | NeurOne Software Engineering | **M5 marked fixed; M6 and M8 fixed in part, with what remains; L10, L11 and L15 marked fixed (`OI-PRIV-64`).** |
 | 3 | 2026-11-22 | NeurOne Software Engineering | **§3.2 M1 and M4 marked fixed with what remains; §3.3 L17 marked checked and not fixed (the clear destroys the key that seals the records first, and `SWR-MG-09`), both under `OI-PRIV-63`.** |
 | 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |
+| 5 | 2026-12-01 | NeurOne Software Engineering | **§3.3 L17 ruled and fixed: a user's clear leaves the warranty owner's records (`OI-PRIV-63` (3)).** |
