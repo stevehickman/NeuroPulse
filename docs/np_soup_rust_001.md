@@ -90,6 +90,8 @@ pass `--locked`, so the versions below are the versions shipped and a dependency
 `common/Cargo.lock`. The Windows project (`app/windows/NeurOne/NeurOne.csproj`), which stated the same in a comment but ran no
 cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the shared desktop app, whose JNI library the Gradle build makes.
 
+Two server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`) and the SHDR fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`). Each adds `serde_json` only, so neither brings a crate this record does not list; the ingest's PostgreSQL client is its own code on the standard library, because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). `fleet-infra-ci.yml` builds and tests both with `--locked`.
+
 ## 5. Transitive inventory
 
 Every crate in `common/Cargo.lock` reachable from `neurone-npps-core` through normal and build dependencies, over all
