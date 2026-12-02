@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-ANALYTICS-001  
-**Revision:** 23
+**Revision:** 24
 **Date:** 2026-12-02  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-13  
@@ -720,3 +720,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 21 | 2026-12-01 | NeurOne Software Engineering | **§7.6: the query-archive residue corrected (ClickHouse fills query parameters into the logged text, so the relay's lookups and deletes archived every erased ID for three months) and repaired (a 3-day row TTL, `REQ-SW03-34` (f)); §3.4 notes the script covers the archive.** |
 | 22 | 2026-12-01 | NeurOne Software Engineering | **§7.3, §7.6, §7.7: np_erase holds ALTER DELETE on the events table and SELECT on its narrow view, np_erase_present_sharded_events, which returns, for a list of IDs, those that still have events and runs as np_erase_definer (no host, exactly SELECT(distinct_id)); its password can no longer list the IDs; apply_erase_view.py creates and checks the view, and the upgrade procedure re-checks it (OI-ANALYTICS-03 (5)).** |
 | 23 | 2026-12-02 | NeurOne Software Engineering | **§7.6, §7.7: apply_erase_view.py runs as np_access_admin; each operator is a ClickHouse user of their own with the role np_operator, and the self-check user is given INSERT only; the per-operator users leave §7.7's To-build list (OI-PRIV-47, REQ-SW03-45).** |
+| 24 | 2026-12-02 | NeurOne Software Engineering | **§7.3, §7.6: PostHog's query archive is stopped (the principal, 2026-12-02, option B): stop_query_archive.py drops every view that copies system.query_log and empties the archive's tables, and its check reads no archive row; the upgrade procedure re-checks it; the 3-day row TTL stays as the backstop (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
