@@ -54,6 +54,7 @@ jobs:
         ci/test_posthog_read_log_pipeline.py
         ci/test_posthog_pin.py
         ci/test_posthog_erase_view.py
+        ci/test_posthog_query_archive.py
         infra/read-log-aws/**
         .github/workflows/posthog-infra-ci.yml
         .github/toolchain.json
@@ -152,6 +153,10 @@ jobs:
         run: python3 ci/test_posthog_erase_view.py --self-test
       - name: Erasure relay's narrow view against a fake ClickHouse
         run: python3 ci/test_posthog_erase_view.py
+      - name: Query-archive self-test (prove the suite goes red on a broken stop script)
+        run: python3 ci/test_posthog_query_archive.py --self-test
+      - name: PostHog's query archive stopped, against a fake ClickHouse
+        run: python3 ci/test_posthog_query_archive.py
       - name: Erasure-relay self-test (prove the suite goes red on a broken relay)
         run: python3 ci/test_posthog_erase_relay.py --self-test
       - name: Erasure relay against a fake ClickHouse

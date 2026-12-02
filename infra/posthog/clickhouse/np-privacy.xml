@@ -66,7 +66,9 @@
     text: ClickHouse fills parameters into the query before logging it (src/Interpreters/executeQuery.cpp,
     ReplaceQueryParameterVisitor, in 23.12 and in master), so every lookup and delete of the erasure relay is logged, and
     archived, with its IDs. That table's row TTL is not set here: apply_event_retention.py sets and checks it, at this file's
-    query_log TTL (3 days), and the daily drift check reads it back (REQ-SW03-34 (f), NP-ANALYTICS-001 §7.6).
+    query_log TTL (3 days), and the daily drift check reads it back (REQ-SW03-34 (f), NP-ANALYTICS-001 §7.6). Since 2026-12-02
+    the archive is stopped as well (the principal's decision; REQ-SW03-34 (g)): stop_query_archive.py drops the view and empties
+    the table, and the TTL stays as the backstop if a PostHog migration builds the view again.
   -->
   <query_log>
     <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>

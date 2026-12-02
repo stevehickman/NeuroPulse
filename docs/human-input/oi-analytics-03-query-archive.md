@@ -1,6 +1,6 @@
 # OI-ANALYTICS-03: keep PostHog's query archive at 3 days, or stop it altogether?
 
-**Status:** DRAFT, asked in session 2026-12-01 · **From:** the OI-ANALYTICS-03 working session · **To:** the principal
+**Status:** ANSWERED 2026-12-02 by the principal, in session: option B · **From:** the OI-ANALYTICS-03 working session · **To:** the principal
 **GitHub issue:** #971 (the erasure-relay issue OI-ANALYTICS-03 grew from; no issue of its own).
 
 ## The question
@@ -67,5 +67,10 @@ builds uses it. Keeping the TTL beside it means B never leaves the archive less 
 - anything that would reopen it (for example, someone at NeurOne needs PostHog's query history page);
 - name, role and date.
 
-Until an answer, nothing changes: the archive stays as PostHog builds it, bounded to 3 days by the retention script once that
-script has run (option A).
+## Answer
+
+**Option B** (the principal, in session, 2026-12-02). No rationale beyond the brief's was given; the recommendation's stands:
+under A the archive is one more place erased IDs live and one more TTL to keep alive across upgrades, for 3 days of query
+history that `system.query_log` already holds. Built as `infra/posthog/stop_query_archive.py` (`REQ-SW03-34` (g)); recorded
+in `NP-ANALYTICS-001` §7.6 and the decisions log. The 3-day row TTL stays as the backstop. Reopens if someone at NeurOne needs
+PostHog's query history page.
