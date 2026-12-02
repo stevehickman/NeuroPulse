@@ -400,9 +400,23 @@ def from_environment(env=os.environ):
     return (host, int(port)), eraser, bucket, settings
 
 
+def direct_read_refused(eraser):
+    """True when the store refuses the relay's own user a direct read of each events table. The relay reads only through the
+    view (OI-PRIV-48), so a read that succeeds means np_erase still holds a right on the table's columns and its password can
+    list the IDs the store holds. The query names no ID."""
+    for table in eraser.tables:
+        try:
+            eraser._post({"query": f"SELECT distinct_id FROM {table} LIMIT 1 FORMAT TabSeparated"}, TIMEOUT_SECONDS)
+        except EraseFailed:
+            continue
+        return False
+    return True
+
+
 def self_check(env=os.environ):
-    """Against a live stack: write one event under a throwaway ID, erase it through this code, read it back. Exit 0 only if the
-    relay's own user saw it before and does not see it after. Needs ERASE_CHECK_CLICKHOUSE_USER / _PASSWORD with the right to
+    """Against a live stack: write one event under a throwaway ID, erase it through this code, read it back through the view, and
+    try a direct read of the events table as the relay's own user. Exit 0 only if the relay saw the event before and not after,
+    and the direct read was refused (OI-PRIV-48). Needs ERASE_CHECK_CLICKHOUSE_USER / _PASSWORD with the right to
     INSERT (the relay's own user cannot)."""
     import uuid
 
@@ -427,8 +441,10 @@ def self_check(env=os.environ):
         run_batch(eraser, queue, Counters())
         left = len(queue)
     after = probe in eraser.present([probe])
-    print(f"self-check: seen before the erase {before}, left in the queue {left}, seen after {after}")
-    return 0 if before and not after and left == 0 else 1
+    refused = direct_read_refused(eraser)
+    print(f"self-check: seen before the erase {before}, left in the queue {left}, seen after {after}, "
+          f"direct read of the events table refused {refused}")
+    return 0 if before and not after and left == 0 and refused else 1
 
 
 def main(argv):
