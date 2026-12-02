@@ -1,0 +1,8 @@
+## DHF
+author: NeurOne Software Engineering
+text: **{NP-SW-CI-001 from → to}: a pull request that merges `main` is no longer rebuilt for `main`'s files alone. A job is in scope on a pull request only when the branch's own diff from the merge base also touches its relevance list (new §6.22, PR #1185).**
+## NP-SW-CI-001
+author: NeurOne Software Engineering
+text: **New §6.22, §6.15.3 item 3 narrowed: PR #1185 changed three files under docs/, merged `main`, and its next run built the desktop installers, the Android and iOS apps, both firmware images, the simulator and the web app, because the diff from its last green head held 54 in-scope files that were all `main`'s. On a pull request a job is now in scope only when the branch's own files (merge base to head, `ci-changed-scope.sh --branch-files`) also match its list; a push to `main` and a merge group keep the old answer, so §6.20's sticky red is unchanged. 12 workflows, `check-ci-scope.ts` and eight self-test cases; replayed on #1185, where all seven workflows that ran now skip. Not yet observed on GitHub.**
+## LOG
+text: **{date} — NP-SW-CI-001 §6.15.3 item 3 narrowed (new §6.22, after PR #1185): a pull request whose own diff from the merge base touches nothing in a workflow's relevance list is not rebuilt for files only `main` brought in since its last green run.** Its in-scope tree is then byte-identical to a `main` commit that `main`'s push run tests, and a red `main` holds merging (§6.20). A branch that does touch the scope still rebuilds everything changed since its last green head, `main`'s files included. Pushes to `main` and merge groups are unchanged. `scripts/ci-changed-scope.sh` `--branch-files` and a third file to `--relevant`; the 12 workflows that call `--resolve-base`.

@@ -3779,7 +3779,9 @@ oldest candidates, which are the furthest from the head, so the limit errs towar
    a moved base. The push to `main` and `build-all.yml` (§5.5) are the backstop.
 3. **Merging `main` into the branch rebuilds what `main` changed in scope.** The diff from the last
    green head to a merge commit includes `main`'s files. This is wanted, because the combined tree is
-   new, and it is what 6.15.4 observed.
+   new, and it is what 6.15.4 observed. **Narrowed 2026-12-02 (§6.22):** only on a pull request whose
+   own diff from the merge base touches the scope. When it touches nothing in scope the in-scope tree
+   is `main`'s, not new, and the job is skipped.
 4. **`codeql.yml` does not use it, on purpose.** Its `analyze` jobs are per language, and a skipped
    language gets no fresh analysis on the new head. What GitHub's code-scanning check does with a
    category that was not re-analysed is not established here, and a security scanner is the wrong place
@@ -4343,6 +4345,74 @@ Tree first, as `docs/human-input/oi-swci-54-main-ruleset.md` §5 orders for an a
 **Falsified.** The self-test has 40 cases. Mutations made: a `.github/workflows/assign-revisions.yml` that stages `ci` as well fails the offline mode with both sets named; the path boundary written as a string prefix is caught by `CLAUDE.mdx` and `docs-extra`.
 
 **Not changed:** the ruleset, the App's bypass mode, and the window. This is still detection, not prevention.
+
+### 6.22 A branch that merges `main` is not rebuilt for `main`'s files alone (2026-12-02, PR #1185)
+
+#### 6.22.1 Why
+
+PR #1185 changed three files, all under `docs/human-input/` and `docs/revisions/pending/`. Its run on head
+`f14e8a2` built the desktop installers (`Desktop package (macOS, Windows)`, macOS arm64 and Windows x64), the
+Android and Kotlin iOS apps, both firmware images, the simulator and the web app. None of those workflows'
+relevance lists names a file the pull request changed.
+
+The cause was §6.15.3 item 3. Each `changes` job diffed from the branch's last green head, `94909ad`, and the
+branch had merged `main` since. The Relevance log of `desktop-package.yml` reads *"diffing from last green head
+94909ad… (merge base d9a7e8f…)"* and lists 54 in-scope files, every one of them `main`'s: `app/NeurOneUI/`,
+`common/core/`, `common/npps-core/`, `common/npps/`, `locales/` and four user documents. Item 3 calls that rebuild wanted
+"because the combined tree is new". For #1185 it was not: the pull request touched nothing in any of those
+scopes, so its in-scope tree was byte-identical to `main` at `d9a7e8f`.
+
+#### 6.22.2 The rule
+
+On a `pull_request` run, a job is in scope only when **both** lists have a file in its relevance list:
+
+1. the changed list, from the base `np_resolve_base` gives (the last green head, else the merge base), as
+   before;
+2. the branch's own files, from the merge base to the head (`ci-changed-scope.sh --branch-files`).
+
+Every other event passes the changed list as the second list too, so the answer is the one it was. That is
+deliberate for a push to `main`: §6.20's rule is that a red run's files stay in scope until a run passes, and
+filtering by the push's own diff would let the revision App's docs-only commit report green over a red `main`
+again. A merge group's base is its merge base, so its two lists are the same list.
+
+**Why it is sound.** If the branch's own diff touches nothing in scope, every in-scope file at the head equals
+the merge base, which is a commit on `main`. That commit's push run tested it, and a red `main` holds merging
+until it is green (§6.20). If the branch does touch the scope, the combined tree is new and item 3 holds as it
+was: everything changed since the last green head is in scope, `main`'s files included, even when the branch's
+own files have not changed since its green run.
+
+**A first run is unchanged.** With no green head the base is the merge base and the two lists are the same.
+
+#### 6.22.3 What this revision changes
+
+| Where | Change |
+|---|---|
+| `scripts/ci-changed-scope.sh` | `np_branch_files` and `--branch-files <event> <merge-base> <base> <head>`; `np_relevant`, and `--relevant` takes an optional third file. The two-argument form is unchanged, so the `.scope-probe` self-checks in the workflows are untouched |
+| The 12 workflows that call `--resolve-base` (`android-ci`, `desktop-package`, `firmware-cross-build`, `fleet-infra-ci`, `kotlin-ios-ci`, `posthog-infra-ci`, `safety-mcu-ci`, `shdr-schema-ci`, `simulator-ci`, `tooling-ci`, `warranty-nojoin-ci`, `web-ci`) | The `Changed files` step writes `branch.txt` and prints it; the Relevance step passes it to `--relevant`. The `--match` listing still prints the changed list's in-scope files. `codeql.yml` diffs from the merge base only and is not changed |
+| `scripts/check-ci-scope.ts` | The binding form `relevant=$(… --relevant scope.paths changed.txt branch.txt)` is accepted beside the two-file form |
+
+No job name, required context or relevance list changes, and the `!= 'false'` fail-safe is unchanged: an
+unknown base still runs every job.
+
+#### 6.22.4 Tests
+
+`ci-changed-scope.sh --self-test` gains eight cases on the existing merge-from-`main` fixture, which is #1185's
+shape (the branch edits a doc, was green, then merged a `main` that had edited a script). Four check
+`--branch-files` per event; four check `--relevant`: `main`'s file alone with the branch list (`false`, the
+regression), the same without it (`true`, a push to `main`), a list covering both the branch's and `main`'s
+files (`true`, the combined tree), and the branch's own file already built green (`false`). **Falsified:**
+dropping the branch-list condition fails the regression case, and diffing the branch files from the base
+instead of the merge base fails the pull-request case.
+
+**Replayed on #1185.** With head `f14e8a2`, green head `94909ad` and merge base `d9a7e8f` fetched, the changed
+list and the branch list were computed as the jobs compute them. For `desktop-package`, `android-ci`,
+`kotlin-ios-ci`, `firmware-cross-build`, `safety-mcu-ci`, `simulator-ci` and `web-ci`, `--relevant` was `true`
+with two files and is `false` with three.
+
+**Not yet observed on GitHub.** This revision's own pull request edits `scripts/ci-changed-scope.sh` and every
+workflow above, which are in their own relevance lists (§6.15.3 item 6), so its runs are full runs and show
+nothing about the new rule. The first pull request that merges `main` after a green run and touches no scope
+is the observation.
 
 ## 7. Open items
 

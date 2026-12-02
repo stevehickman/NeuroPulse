@@ -368,7 +368,7 @@ function parseWorkflow(file: string, text: string): Workflow {
         const e = new RegExp(`^emit\\s+([a-z0-9_]+)\\s+${SCOPE_FILE}\\s*$`).exec(cmd);
         if (e) bind(e[1]!, e[2]!);
         const d = new RegExp(
-          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt\\)`,
+          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt(?:\\s+branch\\.txt)?\\)`,
         ).exec(cmd);
         if (d) bind(d[1]!, d[2]!);
       }
