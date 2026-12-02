@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-INFRA-001  
-**Revision:** 9
-**Date:** 2026-11-29  
+**Revision:** 10
+**Date:** 2026-12-02  
 **Status:** ACTIVE  
 **Effective Date:** 2026-06-14  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -455,3 +455,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-11-21 | NeurOne Software Engineering | **§3.3a: the fleet edge's logs delete every request header, and the edge removes nine client-address headers before the ingest service, not two (`OI-PRIV-51`, `REQ-SHDR-06`).** |
 | 8 | 2026-11-22 | NeurOne Software Engineering | **§3.4: the fleet store is the SHDR schema as it stands, keyed by a random UUID and never by a timestamp (the item said `(device_token, session_timestamp)`), run with `track_commit_timestamp = off`; `OI-PRIV-53`, `OI-PRIV-76`.** |
 | 9 | 2026-11-29 | NeurOne Software Engineering | **§3.3b: the hop from the Oblivious HTTP gateway to the ingest is mutual TLS 1.3 (OI-PRIV-49, the principal 2026-11-26, option A; REQ-SHDR-07 (j)). The gateway trusts only the CA it is given, checks the ingest's name, presents a client certificate and has no plain mode; the reference ingest edge requires and verifies a gateway client certificate. The certificates, a separate CA for gateway client certificates, and what it does not protect against (either host, a stolen client key until expiry, classical key exchange under OI-PRIV-73) are stated.** |
+| 10 | 2026-12-02 | NeurOne Software Engineering | **§3.3: the error answers now say 400 for a refused record, 415 and 503, and that the app keeps its record after any answer that is not 2xx. §3.4 item 5 (new): the ingest stages each upload sealed under a month key held outside the database and destroyed after the month's batch, writes each closed calendar month in one transaction in random order, merges by each device's own counters, and checks the server's settings and access at every connection (log_error_verbosity = terse among them); the key directory stays out of backups; what the ingest cannot check is listed. Item 3 points at item 5 (REQ-SHDR-14, REQ-SHDR-15, OI-PRIV-76, OI-FLEET-02).** |
