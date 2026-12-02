@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 34
+**Revision:** 35
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -385,7 +385,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > told. Both seams still trap on the target until that transport exists. R-6 and R-7 zero by writing, so no
 > erase group applies to them.
 
-> **Rev {NP-FW-EMMC-002 to} (2026-12-01): the eMMC commands under R-5 and R-7a, corrected (`OI-RESET-01`, `REQ-SW02-18`).**
+> **Rev 35 (2026-12-01): the eMMC commands under R-5 and R-7a, corrected (`OI-RESET-01`, `REQ-SW02-18`).**
 > Reading the bootloader's driver against JESD84-B51 found that it could not reach the card. `np_emmc_init()` sent
 > CMD0, CMD1 and then CMD6. It never sent CMD2, CMD3 or CMD7, so the device stayed in the ready state, where CMD6, CMD8
 > and the erase commands are illegal (Table 60), and every status read used an RCA of 0. It also raised the clock to
@@ -1753,6 +1753,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 32 | 2026-12-01 | **§E.4, §E.5: no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the per-signal records, the annotation channel and a pipeline caller need no research form; the research header and the gate stay as a fail-closed control (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 | 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
+| 35 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC initialisation could not reach the card (no CMD2, CMD3 or CMD7, RCA 0, clock raised before HS_TIMING, no CMD6 result read) and that the sequences now follow JESD84-B51 in `np_emmc_proto.h` (`REQ-SW02-18`). USDHC2's clocks and pins are still not configured, and the application does not share the driver yet (`OI-RESET-01`).** |
 
 Open items created by this document:
 
