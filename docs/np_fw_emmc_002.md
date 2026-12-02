@@ -385,6 +385,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > told. Both seams still trap on the target until that transport exists. R-6 and R-7 zero by writing, so no
 > erase group applies to them.
 
+> **Rev {NP-FW-EMMC-002 to} (2026-12-01): the eMMC commands under R-5 and R-7a, corrected (`OI-RESET-01`, `REQ-SW02-18`).**
+> Reading the bootloader's driver against JESD84-B51 found that it could not reach the card. `np_emmc_init()` sent
+> CMD0, CMD1 and then CMD6. It never sent CMD2, CMD3 or CMD7, so the device stayed in the ready state, where CMD6, CMD8
+> and the erase commands are illegal (Table 60), and every status read used an RCA of 0. It also raised the clock to
+> 50 MHz before switching `HS_TIMING`, though the default timing allows at most 26 MHz (§6.6.2). It never read a
+> CMD6 result, and it waited for an erase with a fixed loop. The command sequences now live in
+> `firmware/bootloader/include/np_emmc_proto.h`, host-tested against a model of the device's state machine. The
+> model makes a command that is illegal in the current state go unanswered, so the old sequence fails there as it
+> would on silicon. The sequences are identification, CMD6 with its status check, and an erase checked at every
+> command and bounded by `ERASE_TIMEOUT_MULT`. `np_emmc.c` binds them to USDHC2. **Still open (`OI-RESET-01`):** no
+> code configures USDHC2's clock gate, clock root or pin multiplexing, and the board's eMMC pads are not chosen, so
+> the driver has not run on silicon. The application does not share this driver yet, and R-5 and R-7a still trap
+> there.
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second
