@@ -102,7 +102,7 @@ mod tests {
         json!({ "name": "t", "dutyPercent": duty, "rampMs": ramp, "curve": "raised_cosine" })
     }
 
-    // @verifies REQ-NPPS-35#a
+    // @verifies REQ-NPPS-36#a
     #[test]
     fn a_shape_with_a_missing_or_out_of_range_figure_is_refused() {
         assert!(problems(&shape(50.0, 2.0)).is_empty());
@@ -114,7 +114,7 @@ mod tests {
         assert!(!problems(&json!({ "dutyPercent": 50, "rampMs": 1, "curve": "square" })).is_empty());
     }
 
-    // @verifies REQ-NPPS-35#b
+    // @verifies REQ-NPPS-36#b
     #[test]
     fn the_hash_follows_the_figures_and_nothing_else() {
         let a = content_hash(&shape(50.0, 2.0)).unwrap();
@@ -128,7 +128,7 @@ mod tests {
         assert!(content_hash(&shape(0.0, 2.0)).is_err(), "a shape that cannot be rendered has no identity");
     }
 
-    // @verifies REQ-NPPS-35#e
+    // @verifies REQ-NPPS-36#e
     #[test]
     fn the_ramp_must_fit_in_half_the_on_time() {
         // 40 Hz at 50 %: the on-time is 12.5 ms, so a ramp of up to 6.25 ms fits.

@@ -632,7 +632,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
 // ─── Protocol ──────────────────────────────────────────────────────────────────
 
 /// The locale key of a modality's display name, as `MODALITY_<ID>_NAME` (CLAUDE.md §17).
-/// A named pulse shape is a defined one, with the figures the protocol pinned, and its edges fit at this rate (`REQ-NPPS-35`).
+/// A named pulse shape is a defined one, with the figures the protocol pinned, and its edges fit at this rate (`REQ-NPPS-36`).
 /// Refused, never reshaped: a ramp is not shortened to fit. Not checked when the caller supplied no shapes.
 fn pulse_shape_reference(out: &mut Issues, kind: &str, p: &Value, shapes: Option<&Value>) {
     use Sev::Error;

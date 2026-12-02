@@ -1146,24 +1146,38 @@ fn encode_audio(p: &Value) -> R<Encoded> {
 }
 
 fn encode_visual(p: &Value) -> R<Encoded> {
-    let mode = match s(p, "mode") {
-        "binocular" => Some(0u8),
-        "emdr" => Some(1),
-        "retinal_pbm" => Some(2),
-        "irlt" => Some(3),
-        _ => None,
+    // Invisible Retinal Light Therapy (IRLT; invisible 808-830 nm retinal light during normal-looking wear) is refused
+    // until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). The hub compiles IRLT out while
+    // NP_IRLT_REGULATORY_CLEARED is 0 (NP-FW-HUB-001 REQ-FWHUB-22), so no descriptor can deliver it: `irlt` used to go out
+    // as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation),
+    // and the reference's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
+    // gate. Either is a stimulus nobody authored, so the block is refused, not reshaped into one of them.
+    let mode_name = s(p, "mode");
+    if mode_name == "irlt" || b(p, "enableIrlt") {
+        return Err(format!(
+            "Visual: Invisible Retinal Light Therapy (IRLT; mode \"{mode_name}\", enable_irlt {}) is refused until the RISK-03 Q-13 regulatory opinion clears it. The helmet cannot deliver it, and no other mode is substituted for it.",
+            b(p, "enableIrlt")
+        ));
+    }
+    let mode = match mode_name {
+        "binocular" => 0u8,
+        "emdr" => 1,
+        "retinal_pbm" => 2,
+        // A missing or unknown mode used to be written as 0, photic driving; it is refused (REQ-NPPS-35 (b)).
+        other => {
+            return Err(format!(
+                "Visual: mode \"{other}\" is not binocular, emdr or retinal_pbm. The protocol is refused, not given a mode."
+            ))
+        }
     };
     // The frequency and the EMDR cadence travel as authored. A frequency above 100 Hz used to be encoded as 100 Hz and a
     // cadence above 25.5 Hz as 25.5 Hz, and a missing one became that largest value; each is refused (REQ-NPPS-33 (a)).
     // 100 Hz is the validator's VISUAL_MAX_HZ; 25.5 Hz is the width of the cadence byte (0.1 Hz per step).
     let freq = scaled(p, "frequencyHz", "Visual", 1.0, hw::VISUAL_MAX_HZ, "Hz")?;
     let emdr = carried(p, "emdrCadenceHz", "Visual", 10.0, 255.0, "Hz")?;
-    let shade = (mode == Some(0)) as u8;
-    Ok(slot(
-        MOD_VISUAL,
-        SLOT_VISUAL,
-        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, b(p, "enableIrlt") as u8, shade],
-    ))
+    let shade = (mode == 0) as u8;
+    // The IRLT byte is 0: a block that asks for IRLT was refused above.
+    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
 fn encode_qeeg(p: &Value) -> Encoded {

@@ -1,4 +1,4 @@
-//! Pulse shapes in the `.npps` grammar (`REQ-NPPS-35`; `OI-AUDIOHW-19`): the block, its refusals, its identity, the namespace
+//! Pulse shapes in the `.npps` grammar (`REQ-NPPS-36`; `OI-AUDIOHW-19`): the block, its refusals, its identity, the namespace
 //! check that a protocol names a defined shape by the hash it has, and the round trip through the serializer.
 
 use neurone_npps_core::api::{namespace_json, parse_json, serialize_json};
@@ -14,7 +14,7 @@ fn protocol(shape_lines: &str) -> String {
     format!("protocol \"P\" {{\n  duration: 10m\n  audio_entrainment {{\n    isochronic_hz: 40Hz\n    carrier_hz: 440\n    volume: 60dB\n{shape_lines}  }}\n}}\n")
 }
 
-// @verifies REQ-NPPS-35#a
+// @verifies REQ-NPPS-36#a
 #[test]
 fn a_pulse_shape_block_parses_with_its_three_figures() {
     let p = parse(SHAPE).unwrap();
@@ -27,7 +27,7 @@ fn a_pulse_shape_block_parses_with_its_three_figures() {
     assert!(parse("pulse_shape \"H\" {\n  duty: 100%\n  ramp: 0ms\n  curve: raised_cosine\n}\n").is_ok(), "0 ms is a hard edge and 100 % is always on");
 }
 
-// @verifies REQ-NPPS-35#a
+// @verifies REQ-NPPS-36#a
 #[test]
 fn a_pulse_shape_with_a_missing_or_wrong_figure_is_refused_and_names_it() {
     let refused = |src: &str, needle: &str| {
@@ -45,7 +45,7 @@ fn a_pulse_shape_with_a_missing_or_wrong_figure_is_refused_and_names_it() {
     refused("pulse_shape \"A\" {\n  dutty: 50%\n  ramp: 2ms\n  curve: raised_cosine\n}\n", "unknown field 'dutty'");
 }
 
-// @verifies REQ-NPPS-35#b
+// @verifies REQ-NPPS-36#b
 #[test]
 fn a_shape_is_identified_by_its_figures_and_not_by_the_senders_words() {
     use neurone_npps_core::pulse_shape::content_hash;
@@ -60,7 +60,7 @@ fn namespace(files: Vec<Value>) -> Value {
     serde_json::from_str(&namespace_json(&json!({ "files": files }).to_string()).unwrap()).unwrap()
 }
 
-// @verifies REQ-NPPS-35#c
+// @verifies REQ-NPPS-36#c
 #[test]
 fn a_protocol_names_a_defined_shape_by_the_hash_it_has() {
     use neurone_npps_core::pulse_shape::content_hash;
@@ -86,7 +86,7 @@ fn a_protocol_names_a_defined_shape_by_the_hash_it_has() {
     assert_eq!(ns["pulseShapes"], json!([]));
 }
 
-// @verifies REQ-NPPS-35#d
+// @verifies REQ-NPPS-36#d
 #[test]
 fn a_shape_and_a_protocol_that_names_one_round_trip_through_the_serializer() {
     let parsed = parse(&format!("{SHAPE}\n{}", protocol("    shape: \"A\"\n    shape_hash: \"abc\"\n"))).unwrap();
@@ -114,7 +114,7 @@ fn has(issues: &[Value], key: &str) -> bool {
     issues.iter().any(|i| i["message"]["key"] == key)
 }
 
-// @verifies REQ-NPPS-35#e
+// @verifies REQ-NPPS-36#e
 #[test]
 fn the_validator_refuses_a_shape_that_is_missing_edited_or_does_not_fit_the_rate() {
     use neurone_npps_core::pulse_shape::content_hash;
@@ -132,7 +132,7 @@ fn the_validator_refuses_a_shape_that_is_missing_edited_or_does_not_fit_the_rate
     assert!(!has(&issues(SHAPE, &protocol("    shape: \"A\"\n")), "VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP"));
 }
 
-// @verifies REQ-NPPS-35#f
+// @verifies REQ-NPPS-36#f
 #[test]
 fn an_isochronic_tone_that_names_no_shape_is_refused_by_the_validator_and_the_compiler() {
     use neurone_npps_core::api::compile_json;
@@ -161,7 +161,7 @@ fn an_isochronic_tone_that_names_no_shape_is_refused_by_the_validator_and_the_co
     assert!(compile_json(&def(binaural)).is_ok());
 }
 
-// @verifies REQ-NPPS-35#g
+// @verifies REQ-NPPS-36#g
 #[test]
 fn the_shipped_library_starts_with_a_sine_a_square_and_a_triangle_wave_and_the_shipped_protocols_name_them_by_their_hash() {
     use neurone_npps_core::pulse_shape::content_hash;
