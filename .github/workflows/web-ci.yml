@@ -50,12 +50,53 @@ jobs:
       # itself. Blank lines and `#` comments are stripped by
       # ci-changed-scope.sh, so the reasoning lives next to the entries.
       NP_SCOPE_PATHS: |
+        # Traced (NP-SW-CI-001 §6.22.5): the job's steps run under strace, every tracked file opened recorded. A `!`
+        # entry excludes. bun installs from bun.lock, so package-lock.json is not read.
         app/web/**
-        # common/ holds the sources the web app shares with the simulator bundle.
-        common/**
+        !app/web/package-lock.json
+        # The parts of common/ the job reads: the TypeScript the web app shares with the simulator bundle, the Rust
+        # workspace (built as WebAssembly and tested with `cargo test --workspace`) and the test data. The Kotlin
+        # modules (common/core, cloudauth, cloudstore) are not read, except the generated files named below.
+        common/lib/**
+        common/types/**
+        common/locales/**
+        common/testdata/**
+        !common/testdata/upload-stream-golden.json
+        common/npps/**
+        common/npps-core/**
+        !common/npps-core/README.md
+        common/npps-ffi/**
+        common/npps-jni/**
+        common/btle-jni/**
+        common/Cargo.toml
+        common/Cargo.lock
         locales/**
+        !locales/_metadata.json
         npps/fixtures/**
+        !npps/fixtures/README.md
         protocols/predefined/**
+        # sync-socket-map.ts lists hardware/ for every socket map and reads the helmet surface; it checks the
+        # generated firmware layouts. The Rust tests read the firmware headers below.
+        hardware/np_socket_map_v1.json
+        hardware/np_helmet_surface.json
+        firmware/hub_control/src/np_socket_layouts.generated.c
+        common/core/src/commonMain/kotlin/life/neurone/core/protocol/SocketLattice.generated.kt
+        firmware/common/include/np_shared_constants.h
+        firmware/hub_control/include/np_cmd_limits.h
+        firmware/hub_control/include/np_hub_config.h
+        firmware/pbm/include/np_pbm_config.h
+        # appBounds.test.ts holds the Compose editors to the shared bounds.
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/LimitsTierEditor.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ModalityEditorScreen.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolComposerScreen.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolEditorScreen.kt
+        app/NeurOneShared/TestData/npps-resolve-golden.json
+        # The golden checks, and the simulator runtime bundle build-simulator-runtime.ts --check compares.
+        scripts/gen-npps-parse-golden.ts
+        scripts/gen-hub-descriptor-golden.ts
+        simulator/js/vendor/npps-runtime.js
+        # node and bun resolve module semantics through the root package.json.
+        package.json
         # The shared NPPS core (common/npps-core, in common/** above) is tested here against
         # the web parser's own output, so the goldens it reads are build inputs (OI-NPPS-CORE-01).
         app/NeurOneShared/TestData/npps-parse-golden.json
@@ -91,7 +132,6 @@ jobs:
         scripts/sync-clinician-tiers.ts
         app/NeurOneShared/Resources/clinician-tiers.json
         common/core/src/commonMain/kotlin/life/neurone/core/models/ClinicianUseCaseTier.generated.kt
-        common/core/src/commonMain/kotlin/life/neurone/core/models/ConsentModels.kt
         scripts/test-lateralization-audit.sh
         # The iOS String Catalog was listed here while it was committed, because
         # it was a SECOND source of truth that had already drifted once — 26 keys
@@ -156,6 +196,9 @@ jobs:
           assert false app/NeurOneUI/iosApp/NeurOneUI/PrivacyInfo.xcprivacy
           # OI-SWCI-25: an edit to this workflow re-runs it.
           assert true  .github/workflows/web-ci.yml
+          # NP-SW-CI-001 §6.22.5: the Kotlin core is not read here; the socket map the Rust core builds from is.
+          assert false common/core/src/jvmMain/kotlin/life/neurone/core/npps/NppsJni.kt
+          assert true  hardware/np_socket_map_v1.json
 
       - name: Changed files
         id: diff
