@@ -17,6 +17,7 @@
 #include "np_emmc_sanitize.h"
 #include "np_emmc_erase_range.h"
 #include "np_emmc_rpmb.h"
+#include "np_emmc_proto.h"
 #include "np_config.h"
 
 /* ── USDHC2 register map ──────────────────────────────────────────────────── */
@@ -79,6 +80,10 @@ typedef struct {
                                      USDHC_INT_STATUS_CEBE | USDHC_INT_STATUS_CIE | \
                                      USDHC_INT_STATUS_DTOE | USDHC_INT_STATUS_DEBE | \
                                      USDHC_INT_STATUS_DMAE)
+/* RSPTYP, CMD_XFR_TYP[17:16] (MIMXRT1062.h): 00 none, 01 136-bit,
+ * 10 48-bit, 11 48-bit with busy check. */
+#define USDHC_CMD_XFR_TYP_RSPTYP_NONE  (0x0U << 16)
+#define USDHC_CMD_XFR_TYP_RSPTYP_136   (0x1U << 16)
 #define USDHC_CMD_XFR_TYP_RSPTYP_48    (0x2U << 16)
 #define USDHC_CMD_XFR_TYP_RSPTYP_48B   (0x3U << 16)
 #define USDHC_CMD_XFR_TYP_DPSEL        (1U << 21)   /* data present           */
@@ -93,8 +98,6 @@ typedef struct {
 #define USDHC_PROT_CTRL_DTW_8BIT       (0x2U << 1)  /* 8-bit data width       */
 
 /* eMMC commands */
-#define CMD0_GO_IDLE            0U
-#define CMD1_SEND_OP_COND       1U
 #define CMD6_SWITCH             6U
 #define CMD8_SEND_EXT_CSD       8U
 #define CMD13_SEND_STATUS       13U
@@ -104,9 +107,6 @@ typedef struct {
 #define CMD23_SET_BLOCK_COUNT   23U
 #define CMD24_WRITE_SINGLE      24U
 #define CMD25_WRITE_MULTI       25U
-#define CMD35_ERASE_START       35U
-#define CMD36_ERASE_END         36U
-#define CMD38_ERASE             38U
 
 /* eMMC EXTCSD byte indices */
 #define EXTCSD_PARTITION_CONFIG     179U    /* PARTITION_CONFIG byte          */
@@ -122,7 +122,11 @@ typedef struct {
 
 /* ── Internal state ───────────────────────────────────────────────────────── */
 static bool     s_emmc_initialized = false;
-static uint8_t  s_rca              = 0U;    /* Relative Card Address (8-bit)  */
+/* The card as identified (np_emmc_identify(), REQ-SW02-18): its RCA is 0     */
+/* until CMD3, and no command that needs one is sent before then.            */
+static np_emmc_card_t s_card       = { 0U, 0U, { 0U, 0U, 0U, 0U } };
+/* EXT_CSD as read at init, for the switch bound (GENERIC_CMD6_TIME).         */
+static uint8_t  s_init_ext_csd[NP_EMMC_EXT_CSD_SIZE];
 static uint8_t  s_current_part     = 0xFFU; /* Track active partition         */
 
 /* ── Internal helpers ─────────────────────────────────────────────────────── */
@@ -185,18 +189,61 @@ static np_status_t send_cmd(uint32_t cmd, uint32_t arg, uint32_t rsp_type,
     return NP_OK;
 }
 
-/* Switch eMMC EXTCSD byte via CMD6 (SWITCH command).                        */
+/* ── The bus for np_emmc_proto.h (OI-RESET-01, REQ-SW02-18) ──────────────── */
+/* One command of each response type the protocol uses.  Index and CRC checks */
+/* follow the response: R1 and R1b both, R2 the CRC only, R3 neither (the OCR */
+/* carries no valid CRC or index), no response no checks.                     */
+static np_status_t bus_cmd(void *ctx, uint8_t index, uint32_t arg,
+                           np_emmc_rsp_t rsp, uint32_t resp[4])
+{
+    (void)ctx;
+    uint32_t xfr;
+    switch (rsp) {
+    case NP_EMMC_RSP_NONE: xfr = USDHC_CMD_XFR_TYP_RSPTYP_NONE; break;
+    case NP_EMMC_RSP_R1:   xfr = USDHC_CMD_XFR_TYP_RSPTYP_48 | USDHC_CMD_XFR_TYP_CICEN | USDHC_CMD_XFR_TYP_CCCEN; break;
+    case NP_EMMC_RSP_R1B:  xfr = USDHC_CMD_XFR_TYP_RSPTYP_48B | USDHC_CMD_XFR_TYP_CICEN | USDHC_CMD_XFR_TYP_CCCEN; break;
+    case NP_EMMC_RSP_R2:   xfr = USDHC_CMD_XFR_TYP_RSPTYP_136 | USDHC_CMD_XFR_TYP_CCCEN; break;
+    case NP_EMMC_RSP_R3:   xfr = USDHC_CMD_XFR_TYP_RSPTYP_48; break;
+    default:               return NP_ERR_INVALID_ARG;
+    }
+    if (!poll_until(&USDHC2->PRES_STATE, USDHC_PRES_STATE_CIHB, 0U, 1000000U)) {
+        return NP_ERR_TIMEOUT;
+    }
+    USDHC2->INT_STATUS  = 0xFFFFFFFFU;
+    USDHC2->CMD_ARG     = arg;
+    USDHC2->CMD_XFR_TYP = ((uint32_t)index << 24U) | xfr;
+    if (!poll_until(&USDHC2->INT_STATUS, USDHC_INT_STATUS_CC | USDHC_INT_ERR_MASK,
+                    USDHC_INT_STATUS_CC, 1000000U)) {
+        return NP_ERR_TIMEOUT;
+    }
+    if (USDHC2->INT_STATUS & USDHC_INT_ERR_MASK) {
+        return NP_ERR_EMMC_READ;
+    }
+    if (resp != NULL) {
+        resp[0] = USDHC2->CMD_RSP0;
+        resp[1] = USDHC2->CMD_RSP1;
+        resp[2] = USDHC2->CMD_RSP2;
+        resp[3] = USDHC2->CMD_RSP3;
+    }
+    return NP_OK;
+}
+
+static void bus_wait(void *ctx)
+{
+    (void)ctx;
+    /* At least NP_EMMC_POLL_MS: each loop iteration is at least one cycle of */
+    /* the 600 MHz core, so every bound built from it runs long, never short. */
+    delay_cycles(600000U * NP_EMMC_POLL_MS);
+}
+
+static const np_emmc_bus_ops_t NP_EMMC_BUS = { bus_cmd, bus_wait, NULL };
+
+static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE]);
+
+/* CMD6 SWITCH, result checked by CMD13 (np_emmc_switch()).                   */
 static np_status_t extcsd_switch(uint8_t index, uint8_t value)
 {
-    /* CMD6 arg: [25:24]=3 (write byte), [23:16]=index, [15:8]=value, [2:0]=0 */
-    uint32_t arg = np_emmc_switch_arg(index, value);
-    np_status_t ret = send_cmd(CMD6_SWITCH, arg, USDHC_CMD_XFR_TYP_RSPTYP_48B, NULL);
-    if (ret != NP_OK) {
-        return ret;
-    }
-    /* Wait for device ready after switch */
-    delay_cycles(200000U);
-    return NP_OK;
+    return np_emmc_switch(&NP_EMMC_BUS, &s_card, index, value, np_emmc_cmd6_polls(s_init_ext_csd));
 }
 
 /* ── Public API ───────────────────────────────────────────────────────────── */
@@ -204,7 +251,6 @@ static np_status_t extcsd_switch(uint8_t index, uint8_t value)
 np_status_t np_emmc_init(void)
 {
     np_status_t ret;
-    uint32_t    rsp0;
 
     if (s_emmc_initialized) {
         return NP_OK;
@@ -221,25 +267,18 @@ np_status_t np_emmc_init(void)
     USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~0x0000FFF0U) | (0xFFU << 8U);
     delay_cycles(100000U);
 
-    /* CMD0: reset to idle */
-    send_cmd(CMD0_GO_IDLE, 0U, 0U, NULL);
-    delay_cycles(50000U);
-
-    /* CMD1: negotiate operating conditions (3.3V, sector addressing) */
-    uint32_t ocr_arg = 0x40FF8080U;    /* HCS=1, voltage window 2.7–3.6 V   */
-    for (int retries = 0; retries < 1000; retries++) {
-        ret = send_cmd(CMD1_SEND_OP_COND, ocr_arg, USDHC_CMD_XFR_TYP_RSPTYP_48, &rsp0);
-        if (ret != NP_OK) {
-            return NP_ERR_EMMC_INIT;
-        }
-        if (rsp0 & (1U << 31U)) {      /* Card power-up status bit            */
-            break;
-        }
-        delay_cycles(10000U);
+    /* Identification (JESD84-B51 §6.4, REQ-SW02-18): CMD0, CMD1 until not    */
+    /* busy with sector addressing, CMD2, CMD3, CMD7, then tran by CMD13.     */
+    /* Until 2026-12-01 this sent CMD0, CMD1 and then CMD6, which is illegal  */
+    /* outside tran, with an RCA of 0 (OI-RESET-01).                          */
+    ret = np_emmc_identify(&NP_EMMC_BUS, &s_card);
+    if (ret != NP_OK) {
+        return NP_ERR_EMMC_INIT;
     }
-
-    /* Bump to full-speed clock: 200 MHz / 4 = 50 MHz (HS mode)              */
-    USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~0x0000FFF0U) | (0x01U << 8U);
+    ret = read_ext_csd(s_init_ext_csd);
+    if (ret != NP_OK) {
+        return ret;
+    }
 
     /* Switch to 8-bit data bus */
     ret = extcsd_switch(EXTCSD_BUS_WIDTH, 0x02U);  /* 0x02 = 8-bit           */
@@ -254,6 +293,11 @@ np_status_t np_emmc_init(void)
         return ret;
     }
 
+    /* Bump to full-speed clock: 200 MHz / 4 = 50 MHz (HS mode).  Only after  */
+    /* HS_TIMING is confirmed: the backward-compatible timing it replaces      */
+    /* allows at most 26 MHz.  Until 2026-12-01 the clock was raised first.   */
+    USDHC2->SYS_CTRL = (USDHC2->SYS_CTRL & ~0x0000FFF0U) | (0x01U << 8U);
+
     /* Use the high-capacity erase group (JESD84-B51 §7.4.72), the only group  */
     /* size this bootloader can read; np_emmc_erase() checks every range       */
     /* against it and refuses all erases if this did not take (OI-PRIV-27 (g)). */
@@ -263,9 +307,15 @@ np_status_t np_emmc_init(void)
     }
 
     /* Set block length to 512 bytes */
-    ret = send_cmd(CMD16_SET_BLOCKLEN, NP_EMMC_SECTOR_SIZE, USDHC_CMD_XFR_TYP_RSPTYP_48, NULL);
-    if (ret != NP_OK) {
-        return ret;
+    {
+        uint32_t r[4];
+        ret = bus_cmd(NULL, CMD16_SET_BLOCKLEN, NP_EMMC_SECTOR_SIZE, NP_EMMC_RSP_R1, r);
+        if (ret != NP_OK) {
+            return ret;
+        }
+        if ((r[0] & NP_EMMC_R1_ERROR_MASK) != 0U) {
+            return NP_ERR_EMMC_INIT;
+        }
     }
 
     s_emmc_initialized = true;
@@ -445,46 +495,17 @@ np_status_t np_emmc_write_verify(uint32_t lba, const void *buf, uint32_t count)
     return NP_OK;
 }
 
-static np_status_t read_ext_csd(uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE]);
-
 np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 {
-    np_status_t ret;
-
-    /* The device rounds an erase out to whole erase groups (JESD84-B51       */
-    /* §6.6.9), which would reach into the neighbouring partition.  Refuse,   */
-    /* before CMD35, any range that is not whole groups (OI-PRIV-27 (g)).     */
-    {
-        static uint8_t s_erase_ext_csd[NP_EMMC_EXT_CSD_SIZE];
-        ret = read_ext_csd(s_erase_ext_csd);
-        if (ret != NP_OK) return ret;
-        ret = np_emmc_erase_range_check(lba, count,
-                                        np_emmc_erase_group_sectors(s_erase_ext_csd));
-        if (ret != NP_OK) return ret;
+    /* Whole erase groups only (REQ-SW02-17), each command's status checked  */
+    /* and the erase waited by CMD13 within the §7.4.45 bound for that many  */
+    /* groups (np_emmc_erase_run(), REQ-SW02-18).                             */
+    static uint8_t s_erase_ext_csd[NP_EMMC_EXT_CSD_SIZE];
+    np_status_t ret = read_ext_csd(s_erase_ext_csd);
+    if (ret != NP_OK) {
+        return ret;
     }
-
-    ret = send_cmd(CMD35_ERASE_START, lba, USDHC_CMD_XFR_TYP_RSPTYP_48, NULL);
-    if (ret != NP_OK) return ret;
-
-    ret = send_cmd(CMD36_ERASE_END, lba + count - 1U, USDHC_CMD_XFR_TYP_RSPTYP_48, NULL);
-    if (ret != NP_OK) return ret;
-
-    /* CMD38 arg=0x00000000 for erase (not secure erase) */
-    ret = send_cmd(CMD38_ERASE, 0U, USDHC_CMD_XFR_TYP_RSPTYP_48B, NULL);
-    if (ret != NP_OK) return ret;
-
-    /* Wait for device to become ready */
-    uint32_t rsp0;
-    for (int i = 0; i < 100000; i++) {
-        ret = send_cmd(CMD13_SEND_STATUS, (uint32_t)s_rca << 16U,
-                       USDHC_CMD_XFR_TYP_RSPTYP_48, &rsp0);
-        if (ret == NP_OK && (rsp0 & 0x1E00U) == 0x0800U) { /* TRAN state    */
-            return NP_OK;
-        }
-        delay_cycles(1000U);
-    }
-
-    return NP_ERR_TIMEOUT;
+    return np_emmc_erase_run(&NP_EMMC_BUS, &s_card, s_erase_ext_csd, lba, count);
 }
 
 /* ── SANITIZE (OI-PRIV-27, NP-PRIV-ANALYSIS-004 H7) ───────────────────────── */
@@ -524,7 +545,7 @@ static np_status_t sanitize_switch(void *ctx, uint32_t cmd6_arg)
 static np_status_t sanitize_status(void *ctx, uint32_t *r1)
 {
     (void)ctx;
-    return send_cmd(CMD13_SEND_STATUS, (uint32_t)s_rca << 16U,
+    return send_cmd(CMD13_SEND_STATUS, (uint32_t)s_card.rca << 16U,
                     USDHC_CMD_XFR_TYP_RSPTYP_48, r1);
 }
 
@@ -579,7 +600,7 @@ static np_status_t rpmb_wait_tran(void)
 {
     uint32_t rsp0;
     for (int i = 0; i < RPMB_WRITE_WAIT_POLLS; i++) {
-        np_status_t ret = send_cmd(CMD13_SEND_STATUS, (uint32_t)s_rca << 16U,
+        np_status_t ret = send_cmd(CMD13_SEND_STATUS, (uint32_t)s_card.rca << 16U,
                                    USDHC_CMD_XFR_TYP_RSPTYP_48, &rsp0);
         if (ret == NP_OK && (rsp0 & NP_EMMC_R1_ERROR_MASK) != 0U) {
             return NP_ERR_EMMC_WRITE;
