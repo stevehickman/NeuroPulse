@@ -45,10 +45,10 @@
 #include <stdint.h>
 
 /* NOT DERIVED: 10 s is the user's choice of 2026-12-01 ("about 10 s"), long enough past the
- * conditional 3 s pairing hold that the two are not confused (UC-244). */
+ * conditional 3 s pairing hold that the two are not confused (UC-245). */
 #define NP_PAIRING_RESET_HOLD_MS  10000U
 
-/* NOT DERIVED: how often task_protocol_rx samples the toggle between takes (UC-245).  It bounds
+/* NOT DERIVED: how often task_protocol_rx samples the toggle between takes (UC-246).  It bounds
  * how far a clear can lag the hold, and a release shorter than it can be missed. */
 #define NP_PAIRING_RESET_POLL_MS  100U
 
