@@ -71,8 +71,8 @@ How to install each build: `docs/external-facing/install-guide.md`; how a develo
 - [ ] Close and reopen the app. Record what survived: on every platform except the browser the onboarding state should still be
       there. **On the browser a reload starts over, by design** (`OI-PRES-08`; the page says so).
 - [ ] **The user documents are in the install.** Find the `user-docs` folder of your platform (the platform file says where) and
-      confirm `MANIFEST.txt` and `docs/external-facing/install-guide.md` are there and open. `NP-IFU-001` is expected to be **withheld** while it is a draft:
-      the manifest says so. Record any document the manifest lists as included but you cannot open.
+      confirm `MANIFEST.txt` and `docs/external-facing/install-guide.md` are there and open. Every document listed in `docs/external-facing/README.md` is
+      expected to be there, drafts included. Record any document the manifest lists but you cannot open.
 - [ ] Nothing the app shows is cropped, overlapping or unreadable at the window or screen size you have. Resize the window (desktop,
       web) or rotate (phones).
 
