@@ -46,7 +46,7 @@ fn zone(i: &[Value]) -> Vec<Value> {
 // @verifies REQ-NPPS-14#g
 #[test]
 fn photic_driving_inside_the_zone_is_a_hardware_error_naming_the_zone() {
-    for mode in ["binocular", "irlt"] {
+    for mode in ["binocular"] {
         let z = zone(&issues(visual(mode, 40.0), json!({})));
         assert_eq!(z.len(), 1, "{mode}: one zone issue");
         assert_eq!(z[0]["severity"], "error", "{mode}: an error, not a warning");
@@ -71,8 +71,9 @@ fn the_zone_is_whole_hertz_inclusive_rounded_as_the_compiler_encodes_it() {
 
 // @verifies REQ-NPPS-14#g
 #[test]
-fn emdr_and_retinal_pbm_are_not_checked_against_the_zone_as_the_hub_does_not_drive_them_at_that_frequency() {
-    for mode in ["emdr", "retinal_pbm"] {
+fn emdr_retinal_pbm_and_irlt_are_not_checked_against_the_zone_as_the_hub_does_not_drive_them_at_that_frequency() {
+    // IRLT is sent as retinal PBM (hub mode 2) with the IRLT flag since 2026-12-02; it was mode 3, combined flashing.
+    for mode in ["emdr", "retinal_pbm", "irlt"] {
         assert!(zone(&issues(visual(mode, 40.0), json!({}))).is_empty(), "{mode} at 40 Hz: no zone issue");
     }
 }

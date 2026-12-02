@@ -367,4 +367,8 @@
  * letter is received. See NP-FW-EMMC-002 Rev 1 §F and NP-REG-PBM1064-001 Q-13. */
 #define NP_IRLT_REGULATORY_CLEARED  0
 
+/* REQ-FWHUB-22 (b), (c): true for a goggles parameter block that asks for IRLT while it is compiled out.  Used by the load
+ * check (np_protocol_irlt_admit) and by the goggles at dispatch (np_mod_visual_control), so the two cannot disagree. */
+#define NP_VISUAL_IRLT_REFUSED(irlt_enable)  ((NP_IRLT_REGULATORY_CLEARED == 0) && ((irlt_enable) != 0U))
+
 #endif /* NP_HUB_CONFIG_H */

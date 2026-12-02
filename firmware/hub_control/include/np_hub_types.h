@@ -158,6 +158,12 @@ typedef enum {
     NP_HUB_ERR_UNKNOWN_SIGNER       = -47,
     NP_HUB_ERR_PROFILE_SET          = -48,
     NP_HUB_ERR_EXPORT_UNCONFIRMED   = -49,
+    /* REQ-FWHUB-22 (b), (c) (the user, 2026-12-02): a goggles command asks for Invisible Retinal Light Therapy (IRLT; its
+     * irlt_enable byte is not zero) while NP_IRLT_REGULATORY_CLEARED is 0, so IRLT is compiled out.  np_runner_load() refuses
+     * the whole protocol with it, and the goggles refuse the command at dispatch.  It was run instead as the mode the
+     * command also named, with the flag ignored, so an IRLT session drove something other than IRLT.  Nothing the person
+     * does changes it until IRLT is cleared (the RISK-03 Q-13 regulatory opinion).  Reason 50 in the upload-check frame. */
+    NP_HUB_ERR_IRLT_NOT_CLEARED     = -50,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -441,7 +447,7 @@ typedef struct __attribute__((packed)) {
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined */
+    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM (IRLT: 2 with irlt_enable), 3=combined photic + EMDR */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */
@@ -453,7 +459,7 @@ typedef struct __attribute__((packed)) {
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
     uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
-    uint8_t  irlt_enable;  /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm) */
+    uint8_t  irlt_enable;    /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm); refused while compiled out (REQ-FWHUB-22) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;
 

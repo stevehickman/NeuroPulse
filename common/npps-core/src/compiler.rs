@@ -1142,11 +1142,15 @@ fn encode_audio(p: &Value) -> R<Encoded> {
 }
 
 fn encode_visual(p: &Value) -> R<Encoded> {
+    // Hub visual modes (`np_hub_types.h`): 0 photic, 1 EMDR, 2 retinal PBM, 3 combined photic + EMDR, which no NPPS mode
+    // names. IRLT is retinal PBM with the IRLT flag set (`NP-NPPS-REF-001` §4.8; the user, 2026-12-02). It was mode 3, so
+    // an IRLT session would have run as combined flashing and EMDR. The hub refuses the flag while IRLT is compiled out
+    // (`NP-FW-HUB-001` `REQ-FWHUB-22`), with a cause of its own, `irlt_not_cleared`.
+    let irlt = s(p, "mode") == "irlt";
     let mode = match s(p, "mode") {
         "binocular" => Some(0u8),
         "emdr" => Some(1),
-        "retinal_pbm" => Some(2),
-        "irlt" => Some(3),
+        "retinal_pbm" | "irlt" => Some(2),
         _ => None,
     };
     // The frequency and the EMDR cadence travel as authored. A frequency above 100 Hz used to be encoded as 100 Hz and a
@@ -1158,7 +1162,7 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     Ok(slot(
         MOD_VISUAL,
         SLOT_VISUAL,
-        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, b(p, "enableIrlt") as u8, shade],
+        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, (irlt || b(p, "enableIrlt")) as u8, shade],
     ))
 }
 

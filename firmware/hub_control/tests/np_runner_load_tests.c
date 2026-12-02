@@ -669,6 +669,28 @@ static void blob_visual(blob_t *b, uint8_t hw_version, uint8_t mode, uint8_t fre
     blob_make(b, hw_version, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
 }
 
+/* REQ-FWHUB-22 (b) (the user, 2026-12-02): an IRLT session, as the compiler sends it (retinal mode 2 with the IRLT flag),
+ * is refused at load while IRLT is compiled out, with a status of its own, and leaves nothing behind. */
+/* @verifies REQ-FWHUB-22#b */
+static void test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing(void)
+{
+    fresh();
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = 2U;
+    p.duty_pct = 50U;
+    p.irlt_enable = 1U;
+    blob_t b;
+    blob_make(&b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IRLT_NOT_CLEARED,
+          "irlt: mode 2 with the IRLT flag is refused at load, with a status of its own");
+    expect_nothing_left_behind("irlt");
+    fresh();
+    p.irlt_enable = 0U;
+    blob_make(&b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "irlt: the same retinal PBM command without the flag loads");
+}
+
 /* @verifies REQ-FWHUB-66 */
 static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing(void)
 {
@@ -1078,6 +1100,7 @@ int main(void)
     test_the_tier_refusal_comes_before_the_hardware_version_one();
     test_a_refusal_after_a_good_load_does_not_disturb_it();
     test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
+    test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing();
     test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name();
     test_a_load_without_the_challenge_is_refused_and_leaves_nothing();
     test_a_command_outside_a_driver_limit_is_refused_at_upload_and_leaves_nothing();

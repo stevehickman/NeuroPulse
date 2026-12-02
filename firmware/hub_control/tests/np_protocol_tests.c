@@ -1146,6 +1146,54 @@ static void test_photic_admit(void)
     check(np_protocol_photic_admit(&d, true) == NP_HUB_OK, "photic: where the policy permits the zone (the detector is the guard, REQ-FWHUB-70) the same protocol loads");
 }
 
+/* @verifies REQ-FWHUB-22#b */
+static void test_irlt_admit(void)
+{
+    np_session_desc_t d;
+    memset(&d, 0, sizeof d);
+    check(np_protocol_irlt_admit(NULL) == NP_HUB_ERR_INVALID_ARG, "irlt: no descriptor is invalid");
+    check(np_protocol_irlt_admit(&d) == NP_HUB_OK, "irlt: a descriptor with no command is admitted");
+
+    d.cmd_count = 1U;
+    d.cmds[0].mod_type = NP_MOD_VISUAL;
+    d.cmds[0].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = 2U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_irlt_admit(&d) == NP_HUB_OK, "irlt: retinal PBM without the flag is admitted");
+
+    bool every_mode = true;
+    for (uint8_t m = 0U; m <= 3U; m++) {
+        p.mode = m; p.irlt_enable = 1U;
+        memcpy(d.cmds[0].params, &p, sizeof p);
+        if (np_protocol_irlt_admit(&d) != NP_HUB_ERR_IRLT_NOT_CLEARED) { every_mode = false; }
+    }
+    check(every_mode, "irlt: a goggles command with the flag is refused with its own status, in every mode");
+    p.irlt_enable = 0xFFU;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_irlt_admit(&d) == NP_HUB_ERR_IRLT_NOT_CLEARED, "irlt: any non-zero flag is a request for IRLT");
+
+    d.cmds[0].params_len = 0U;
+    check(np_protocol_irlt_admit(&d) == NP_HUB_OK, "irlt: a stop (an empty parameter block) asks for nothing");
+    d.cmds[0].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
+    d.cmds[0].mod_type = NP_MOD_EEG;
+    check(np_protocol_irlt_admit(&d) == NP_HUB_OK, "irlt: another modality's bytes are not read as the goggles' flag");
+
+    /* An IRLT command later in the list is found, whatever precedes it. */
+    d.cmd_count = 3U;
+    d.cmds[0].mod_type = NP_MOD_EEG;
+    d.cmds[1].mod_type = NP_MOD_VISUAL;
+    d.cmds[1].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
+    p.mode = 1U; p.irlt_enable = 0U;
+    memcpy(d.cmds[1].params, &p, sizeof p);
+    d.cmds[2].mod_type = NP_MOD_VISUAL;
+    d.cmds[2].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
+    p.mode = 2U; p.irlt_enable = 1U;
+    memcpy(d.cmds[2].params, &p, sizeof p);
+    check(np_protocol_irlt_admit(&d) == NP_HUB_ERR_IRLT_NOT_CLEARED, "irlt: an IRLT command in the third place refuses the whole protocol");
+}
+
 /* ── Device-serial replay guard (REQ-FWHUB-90) ──────────────────────────────────
  * One valid blob, parsed under each state of the helmet's own serial.  The guard
  * fails closed: only a readable, non-zero serial equal to the header's admits. */
@@ -1300,6 +1348,7 @@ int main(void)
     test_t2_is_derived_not_flagged();
     test_tier_admit_matrix();
     test_photic_admit();
+    test_irlt_admit();
     test_hw_version_admit();
 
     if (g_failures == 0) {
