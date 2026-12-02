@@ -109,6 +109,7 @@
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
+#                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -618,6 +619,10 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset.
+    add_test(NAME np_pairing_reset_tests
+        COMMAND np_pairing_reset_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
     # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
     add_test(NAME np_reset_cmd_tests
