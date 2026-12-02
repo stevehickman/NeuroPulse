@@ -159,8 +159,15 @@ extern "C" {
  * np_factory_reset_hal_erase_range().  R-5's decision, whether the UHDR range
  * is whole erase groups, moved into np_factory_reset.c, where it is host-tested
  * and no transport can skip it; the platform only reports the group and erases.
+ *
+ * 133 → 130 on 2026-12-01 (OI-RESET-01): np_factory_reset_hal_erase_group_sectors(),
+ * _erase_range() and _purge_unmapped() are the first seams to leave this count
+ * because they are DRIVEN, not because they stopped being owed.  They are
+ * defined in src/np_platform_emmc.c, on the bootloader's eMMC driver, which
+ * np_platform now compiles (without its RPMB binding).  The census counts only
+ * np_platform_stub.c, so a driven seam is outside it by construction.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   133
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   130
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

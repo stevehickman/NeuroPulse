@@ -267,7 +267,8 @@ env:
   # 76 → 77: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
   # 77 → 78: np_bootloader_emmc_proto_tests (OI-RESET-01, REQ-SW02-18).
   # 78 → 79: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
-  NP_CLASS_B_TEST_COUNT: '79'
+  # 79 → 80: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
+  NP_CLASS_B_TEST_COUNT: '80'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
@@ -1177,7 +1178,7 @@ jobs:
           obj=$(find build/cross -name 'np_platform_stub.c.obj' -type f | head -1)
           [ -n "$obj" ] || { echo "::error::np_platform_stub.c.obj not found — the census has nothing to count."; exit 1; }
           count=$(arm-none-eabi-nm --defined-only --extern-only "$obj" | grep -cE ' [Tt] ')
-          echo "SW-02 platform seams: ${count} trapped, 0 driven (expected ${expected})"
+          echo "SW-02 platform seams: ${count} trapped (expected ${expected}); driven seams are outside np_platform_stub.c and not counted"
           [ "${count}" -eq "${expected}" ] || { echo "::error::census is ${count}, header says ${expected}."; exit 1; }
 
       - name: Upload map and logs on failure

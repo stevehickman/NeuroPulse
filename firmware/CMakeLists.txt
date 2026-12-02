@@ -701,6 +701,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_emmc_proto_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-RESET-01, REQ-SW02-19.  The USDHC2 clock root from the clock controller's
+    # registers and the SD clock divider (np_usdhc_clock.h).  Moves the Class B count
+    # 79 -> 80 and the repo total 90 -> 91.
+    add_test(NAME np_bootloader_usdhc_clock_tests
+        COMMAND np_bootloader_usdhc_clock_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.

@@ -767,6 +767,33 @@ prints `Re-running CMake...` and the census tracks the edit in both directions.
 
 Both are now visible as traps, which is the purpose of the census. Neither is fixed by this change.
 
+#### 4.8.8 The first driven seams (2026-12-01, census 133 → 130, `OI-RESET-01`)
+
+Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
+`np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
+`np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
+compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the RPMB binding, and the key, HMAC and
+entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
+`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
+(`REQ-SW02-13`, `-17`, `-18`, `-19`), and none of it has run on silicon (`FAI-RESET-01`).
+
+**The census still counts traps only.** It counts the global text symbols of `np_platform_stub.c`, so
+a driven seam leaves the count by construction, and `NP_SW02_PLATFORM_SYMBOL_COUNT` goes from 133 to
+130. The census message and the CI step no longer print "0 driven", which stopped being true; they
+say that driven seams are outside the count. **Measured after:** `SW-02 platform census: 130 seams
+trapped`; `np_application.elf` links with 0 unresolved symbols, text 108,857 → 111,789 B; the three
+seams resolve to `np_platform_emmc.c`; `np_bootloader.elf` text 21,720 → 22,376 B.
+
+**Falsified both ways.** With the constant at 131 the census fails with `trap count is 130`. With
+`np_factory_reset_hal_purge_unmapped()` put back into `np_platform_stub.c` as a trap, the census fails
+with `trap count is 131` before the link is reached.
+
+**What it does not cover.** The driver keeps its state in file-scope statics and takes no lock, so it
+is safe only while the factory reset is its one caller in the application. The session-log backing
+and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
+first (`OI-RESET-01`).
+
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
 §4.8.4 left the SW-02 contract single-sourced against the **definition** and not against the
