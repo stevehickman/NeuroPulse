@@ -282,13 +282,18 @@ class EraseDeviceTest {
     private var strings: Map<StringResource, String> = emptyMap()
     private fun text(r: StringResource) = strings.getValue(r)
 
-    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore) = AppServices(
+    private val phoneUsed = listOf(
+        Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_button, Res.string.settings_erase_phone_failed,
+    )
+
+    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore, restart: ((EraseStep.Done) -> Unit)? = null) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = kv
             override val bleCentral = UnavailableBleCentral()
             override val protocolSigner = Ed25519ProtocolSigner()
             override val analyticsBackend = NoOpAnalyticsBackend()
             override val endRunAfterErase = endRun
+            override val restartAfterErase = restart
             @androidx.compose.runtime.Composable
             override fun rememberBleConnectAction(): () -> Unit = {}
         },
@@ -318,13 +323,81 @@ class EraseDeviceTest {
         assertEquals(1, ended)
     }
 
-    // @verifies SWR-MG-17#c
-    @Test fun a_host_that_cannot_end_the_run_offers_no_erase() = runComposeUiTest {
+    // @verifies SWR-MG-17#c,d
+    @Test fun a_host_that_can_neither_end_nor_restart_the_run_offers_no_erase() = runComposeUiTest {
         val app = services(null, InMemoryKeyValueStore())
+        assertNull(app.eraseDevice)
         setContent {
-            strings = used.associateWith { stringResource(it) }
+            strings = (used + phoneUsed).associateWith { stringResource(it) }
             SettingsScreen(app)
         }
         onNodeWithText(text(Res.string.settings_erase_device_title)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.settings_erase_phone_title)).assertDoesNotExist()
+    }
+
+    // A computer keeps its own words and its close button when the phone's way exists too (SWR-MG-17 (c) unchanged).
+    // @verifies SWR-MG-17#c
+    @Test fun a_host_that_can_end_the_run_keeps_the_computers_section_even_with_a_restart() = runComposeUiTest {
+        var restarted = 0
+        val app = services({}, InMemoryKeyValueStore(), restart = { restarted++ })
+        setContent {
+            strings = (used + phoneUsed).associateWith { stringResource(it) }
+            SettingsScreen(app)
+        }
+        onNodeWithText(text(Res.string.settings_erase_device_title)).assertExists()
+        onNodeWithText(text(Res.string.settings_erase_phone_title)).assertDoesNotExist()
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
+        onNodeWithText(text(Res.string.settings_erase_device_button)).performScrollTo().performClick()
+        waitUntil { app.eraseDevice!!.step.value is EraseStep.Done }
+        onNodeWithText(text(Res.string.settings_erase_device_close)).performScrollTo().assertExists()
+        assertEquals(0, restarted, "a computer ends its run; it is not restarted in place")
+    }
+
+    // A phone: the phone's words, no close button, and the run is handed over for a restart the moment the erase is done.
+    // @verifies SWR-MG-17#d
+    @Test fun a_phone_offers_the_erase_and_restarts_in_place_as_soon_as_it_is_done() = runComposeUiTest {
+        val kv = InMemoryKeyValueStore().also { it.putString("np.session.history", "history of the person") }
+        val restarts = mutableListOf<EraseStep.Done>()
+        var historyAtRestart: String? = "not asked"
+        val app = services(null, kv, restart = { done -> historyAtRestart = kv.getString("np.session.history"); restarts += done })
+        setContent {
+            strings = (used + phoneUsed).associateWith { stringResource(it) }
+            SettingsScreen(app)
+        }
+        onNodeWithText(text(Res.string.settings_erase_phone_title)).assertExists()
+        onNodeWithText(text(Res.string.settings_erase_device_title)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.settings_erase_phone_button)).performScrollTo().assertIsNotEnabled()
+
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
+        onNodeWithText(text(Res.string.settings_erase_phone_button)).performScrollTo().assertIsEnabled()
+        assertTrue(restarts.isEmpty(), "nothing restarts before the person erases")
+        onNodeWithText(text(Res.string.settings_erase_phone_button)).performClick()
+
+        waitUntil { restarts.isNotEmpty() }
+        assertEquals(1, restarts.size)
+        assertNull(historyAtRestart, "the restart comes after the wipe")
+        assertFalse(restarts.single().keyKept)
+        onNodeWithText(text(Res.string.settings_erase_device_close)).assertDoesNotExist()
+    }
+
+    // A failed erase is not followed by a restart: it stops at the step, and the person tries again (SWR-MG-08).
+    // @verifies SWR-MG-17#d
+    @Test fun a_phone_whose_erase_fails_does_not_restart() = runTest {
+        val kv = InMemoryKeyValueStore()
+        val failing = object : life.neurone.core.migration.FileStore {
+            override suspend fun list(): List<life.neurone.core.migration.StoredFile> = throw IllegalStateException("the disk is gone")
+            override suspend fun write(path: String, offset: Long, bytes: ByteArray) = throw IllegalStateException("the disk is gone")
+            override suspend fun sync(path: String) = throw IllegalStateException("the disk is gone")
+            override suspend fun delete(path: String) = throw IllegalStateException("the disk is gone")
+        }
+        var restarted = 0
+        val model = EraseDeviceModel(kv, failing, InMemorySecretKeyStore(), gatt(kv))
+        life.neurone.shared.ui.eraseThenRestart(model) { restarted++ }
+        assertTrue(model.step.value is EraseStep.Failed, "the wipe could not list the files")
+        assertEquals(0, restarted)
+
+        val ok = EraseDeviceModel(kv, null, InMemorySecretKeyStore(), gatt(kv))
+        life.neurone.shared.ui.eraseThenRestart(ok) { restarted++ }
+        assertEquals(1, restarted, "a finished erase restarts once")
     }
 }
