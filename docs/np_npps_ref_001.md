@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-NPPS-REF-001  
-**Revision:** 50
-**Date:** 2026-12-01  
+**Revision:** 51
+**Date:** 2026-12-02  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-17  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -15,7 +15,7 @@
 
 ---
 
-> **Rev {NP-NPPS-REF-001 to} (2026-11-30) — Invisible Retinal Light Therapy (IRLT) is refused by the compiler until RISK-03 Q-13 clears it, and a visual block's mode is never guessed (`REQ-NPPS-35`; the principal, 2026-11-30).** §4.8 said `irlt` goes to the helmet as retinal PBM (mode 2) with the NIR flag set; the core sent it as mode 3, which the hub runs as combined photic + EMDR, so `09-retinal-health` ran steady visible red and 808 nm light at 50 % duty with the EMDR alternation, outside the IRLT gate. Mode 2 is no better while the hub compiles IRLT out (`NP_IRLT_REGULATORY_CLEARED` = 0, `NP-FW-HUB-001` `REQ-FWHUB-22`): it is a retinal PBM session at 50 % duty, five times IRLT's 10 %, behind the eye-open check but not the IRLT gate. So `mode: irlt` and `enable_irlt: true` are refused, a missing or unknown mode is refused where it was written as photic, and `09-retinal-health` joins the library's stated refusals. What stays open is `OI-NPPS-IRLT-01`.
+> **Rev 51 (2026-11-30) — Invisible Retinal Light Therapy (IRLT) is refused by the compiler until RISK-03 Q-13 clears it, and a visual block's mode is never guessed (`REQ-NPPS-35`; the principal, 2026-11-30).** §4.8 said `irlt` goes to the helmet as retinal PBM (mode 2) with the NIR flag set; the core sent it as mode 3, which the hub runs as combined photic + EMDR, so `09-retinal-health` ran steady visible red and 808 nm light at 50 % duty with the EMDR alternation, outside the IRLT gate. Mode 2 is no better while the hub compiles IRLT out (`NP_IRLT_REGULATORY_CLEARED` = 0, `NP-FW-HUB-001` `REQ-FWHUB-22`): it is a retinal PBM session at 50 % duty, five times IRLT's 10 %, behind the eye-open check but not the IRLT gate. So `mode: irlt` and `enable_irlt: true` are refused, a missing or unknown mode is refused where it was written as photic, and `09-retinal-health` joins the library's stated refusals. What stays open is `OI-NPPS-IRLT-01`.
 >
 > **Rev 50 (2026-11-30) — Mode F is Invisible Retinal Light Therapy (IRLT), in the language as well as the text (the user, 2026-11-30).** The visual `mode` value `mode_f` is now `irlt`, and the field `enable_mode_f` is `enable_irlt` (canonical `enableIrlt`). The old spellings are removed, not aliased (the Rev 8 rule): a protocol that still says `mode_f` or `enable_mode_f` no longer parses. The shipped `09-retinal-health` protocol, the fixtures and the goldens use the new tokens; every runtime, the firmware field (`irlt_enable`) and the compile-time gate (`NP_IRLT_REGULATORY_CLEARED`) follow. What the compiler sends for the mode is unchanged.
 >
@@ -884,7 +884,7 @@ visual_stimulation {
 > rather than being the enum's own name, because reusing one string for both vocabularies is
 > what made `mode: retinalPBM` get written into `.npps` files that could not then be parsed.
 >
-> **The hub descriptor does not carry IRLT (Rev {NP-NPPS-REF-001 to}, `REQ-NPPS-35`).** The core
+> **The hub descriptor does not carry IRLT (Rev 51, `REQ-NPPS-35`).** The core
 > compiles the hub's binary descriptor, and its mode byte is `binocular` 0, `emdr` 1,
 > `retinal_pbm` 2 (`np_hub_types.h`). It used to send `irlt` as 3, which the hub runs as
 > combined photic + EMDR, and the mapping above (mode 2 with the flag) would be a retinal PBM
@@ -2046,3 +2046,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 48 | 2026-11-29 | NeurOne Software Engineering | **§14 REQ-NPPS-18: no shipped protocol drives the goggles photically (binocular or mode_f) at a whole-hertz frequency inside the zone the helmet refuses at upload (3 to 60 Hz, REQ-FWHUB-65 and -66). Hardware validation gives the zone as a warning (OI-NPPS-PHOTIC-01), so four predefined protocols and two composites were offered as runnable and refused whole by the helmet; tested in npps-predefined.test.ts. §3 and §12 `conditions`: the conditions under which the app may suggest a protocol, not a claim of effect (the principal, 2026-11-29).** |
 | 49 | 2026-12-01 | NeurOne Software Engineering | **§14 REQ-NPPS-14 (g): a binocular or mode_f block whose whole-hertz frequency is inside the photic zone (1 to 60 Hz) is an error with source hardware while the hub ships detector evidence NONE, never a warning; emdr and retinal_pbm are not checked; the message names the range and what to do and no unlock; the compiler does not refuse it, the helmet does at upload (REQ-FWHUB-66). §7 and §12 block_high_risk_range: no effect while the hardware refuses the zone, kept for when a helmet may permit it. Tested in photic_zone.rs.** |
 | 50 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 51 | 2026-12-02 | NeurOne Software Engineering | **§4.8, §14 (REQ-NPPS-35) and the glossary: `mode: irlt` and `enable_irlt: true` parse and are refused by the compiler until RISK-03 Q-13 clears IRLT; a missing or unknown visual mode is refused, not written as photic. The core used to send `irlt` as hub mode 3 (combined photic + EMDR), so `09-retinal-health` ran steady 660 and 808 nm at 50 % duty with the alternation outside the IRLT gate; §4.8's mapping, mode 2 with the flag, would be retinal PBM at 50 % duty while the hub compiles IRLT out. `09-retinal-health` is a stated refusal; OI-NPPS-IRLT-01 raised.** |
