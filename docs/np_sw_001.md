@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 245
+**Revision:** 246
 **Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -961,3 +961,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 243 | 2026-12-01 | NeurOne Software Engineering | **`REQ-SW03-34` (f) added: every retention run sets or checks a row TTL on PostHog's query archive equal to `system.query_log`'s (3 days), refused above 30; a column TTL does not count and a missing archive is not met. (e): `np_retention` may change that table's TTL too.** |
 | 244 | 2026-12-01 | NeurOne Software Engineering | **REQ-SW03-22: (e) the relay's user deletes and selects from the narrow view, with no right on the table's columns; new (g): the view and its definer, checked by apply_erase_view.py (OI-ANALYTICS-03 (5), OI-PRIV-48).** |
 | 245 | 2026-12-01 | NeurOne Software Engineering | **§6.3 `SWR-MG-17`: the requirement names the phones, and (d) is added (`OI-PRIV-78` Q1, the principal, 2026-12-01).** The iOS and Android apps show "Erase the data on this phone" behind the same acknowledgement; a phone cannot end its own run, so `PlatformServices.restartAfterErase` drops the run and builds a new one from the same platform (`RestartableAppServices`): the old run's coroutines are cancelled before the new run is built, and the new run says what the erase reported until the person dismisses it. Ten `SETTINGS_ERASE_PHONE_*` strings in all eleven locales, English until translated. Desktop behaviour unchanged. Tested on the desktop target (`EraseDeviceTest`, `RestartAfterEraseTest`); the phone hosts were not compiled or run (no Mac, no Android SDK in the session). Q2 and Q3 not built. |
+| 246 | 2026-12-01 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-18` added. The eMMC reaches the transfer state by the standard identification sequence (CMD0, CMD1 within 1 s with sector addressing, CMD2, CMD3, CMD7, CMD13), and every CMD6 and erase is waited for and checked within the device's own bounds (`GENERIC_CMD6_TIME`, `ERASE_TIMEOUT_MULT`; `OI-RESET-01`).** |
