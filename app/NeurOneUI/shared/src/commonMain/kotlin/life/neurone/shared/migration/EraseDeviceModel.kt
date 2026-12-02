@@ -57,6 +57,8 @@ class EraseActions(
     private val gatt: NeurOneGattManager,
     /** The presence gate's key, when the host has one: an erase removes it with the data key it guarded (`OI-PRES-10`, issue 935). */
     private val gated: GatedSecretKeyStore? = null,
+    /** The warranty owner's key, when the host has one: a user's clear leaves it, an erase removes it (`SWR-MG-17`, `OI-PRIV-63`). */
+    private val owner: SecretKeyStore? = null,
 ) : ClearActions {
     var keyKept: Boolean = false
         private set
@@ -67,6 +69,7 @@ class EraseActions(
                 // Each key on its own, so one that cannot be removed does not leave the other behind.
                 try { secrets?.destroy() } catch (ignored: Exception) { keyKept = true }
                 try { gated?.destroy() } catch (ignored: Exception) { keyKept = true }
+                try { owner?.destroy() } catch (ignored: Exception) { keyKept = true }
             }
             "forgetPairingRecord" -> try {
                 gatt.forgetHub()
@@ -125,6 +128,8 @@ class EraseDeviceModel(
      * (`OI-ANALYTICS-01` (5) (b), `REQ-SW03-19` (f)). Null where there is nothing to ask.
      */
     private val unreadableBeforeErase: (() -> Int)? = null,
+    /** The warranty owner's key (`PlatformServices.ownerKeyStore`), destroyed by the erase's first step with the rest (`SWR-MG-17`). */
+    private val owner: SecretKeyStore? = null,
 ) {
     /** Zero unless this run holds analytics values it cannot read. Never throws: a store that cannot answer says nothing, and the post-wipe count still stands. */
     val analyticsUnreadable: Int
@@ -153,7 +158,7 @@ class EraseDeviceModel(
         } catch (ignored: Exception) {
             true
         }
-        val actions = EraseActions(secrets, gatt, gated)
+        val actions = EraseActions(secrets, gatt, gated, owner)
         val params = buildJsonObject {
             put("erase", true)
             put("canRemoveOsBond", false)

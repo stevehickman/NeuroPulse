@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-NPPS-REF-001  
-**Revision:** 50
-**Date:** 2026-12-01  
+**Revision:** 51
+**Date:** 2026-12-02  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-17  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -15,6 +15,8 @@
 
 ---
 
+> **Rev 51 (2026-11-30) — Invisible Retinal Light Therapy (IRLT) is refused by the compiler until RISK-03 Q-13 clears it, and a visual block's mode is never guessed (`REQ-NPPS-35`; the principal, 2026-11-30).** §4.8 said `irlt` goes to the helmet as retinal PBM (mode 2) with the NIR flag set; the core sent it as mode 3, which the hub runs as combined photic + EMDR, so `09-retinal-health` ran steady visible red and 808 nm light at 50 % duty with the EMDR alternation, outside the IRLT gate. Mode 2 is no better while the hub compiles IRLT out (`NP_IRLT_REGULATORY_CLEARED` = 0, `NP-FW-HUB-001` `REQ-FWHUB-22`): it is a retinal PBM session at 50 % duty, five times IRLT's 10 %, behind the eye-open check but not the IRLT gate. So `mode: irlt` and `enable_irlt: true` are refused, a missing or unknown mode is refused where it was written as photic, and `09-retinal-health` joins the library's stated refusals. What stays open is `OI-NPPS-IRLT-01`.
+>
 > **Rev 50 (2026-11-30) — Mode F is Invisible Retinal Light Therapy (IRLT), in the language as well as the text (the user, 2026-11-30).** The visual `mode` value `mode_f` is now `irlt`, and the field `enable_mode_f` is `enable_irlt` (canonical `enableIrlt`). The old spellings are removed, not aliased (the Rev 8 rule): a protocol that still says `mode_f` or `enable_mode_f` no longer parses. The shipped `09-retinal-health` protocol, the fixtures and the goldens use the new tokens; every runtime, the firmware field (`irlt_enable`) and the compile-time gate (`NP_IRLT_REGULATORY_CLEARED`) follow. What the compiler sends for the mode is unchanged.
 >
 > **Rev 42 (2026-11-20) — the ranges Rev 25 enforced without a source are defaults, not limits (the principal, `UC-082`).** The PBM, binaural beat, isochronic tone, TMS and clinical tACS frequency ranges (0 or 0.5–100, 0.5–100, 0.5–100, 1–50 and 0.5–100 Hz) had no derivation, so the validator no longer refuses a value for being outside them and the editor leaves their upper end open. What still refuses a value is a documented reason: the descriptor's own width (whole Hz for PBM, 32-bit mHz for TMS, clinical tACS and the audio beat), the audio tone bound of `REQ-AUDIO-25` (carrier plus beat at most 1,000 Hz), a TMS period that must fit 65,535 ms, and 0 Hz, which is a division by zero. The resonance breathing range is kept and now cites its source (Steffen et al. 2017: 4.5–7.0 breaths/min); its lower end moves from 4.0 to 4.5 because the source does not support 4.0. The eight constants are removed from `common/npps/constants.json`. The clinical tACS hub floor is 1 mHz (0 Hz refused) instead of 0.5 Hz. A PBM frequency that is not a whole number of hertz is refused at compile, not rounded to the nearest Hz (the descriptor carries one byte), and the editor's PBM frequency step is 1. **Superseded for transcranial PBM on 2026-11-21 (`OI-PBMTILE-01`):** the tile takes the frequency itself, in 32-bit millihertz, so a transcranial frequency need not be whole and its step is 0.5; the whole-hertz rule stays for the intranasal probe and the 1170 nm block.
@@ -839,9 +841,9 @@ audio_entrainment {
 |-------|-----------|------|--------|
 | `intensity` | — | — | **Refused (Rev 18).** There is no percentage intensity and no absolute one yet (§4.1b) |
 | `frequency` | `frequency_hz` | number | 0–100 (0 = off / IRLT). Whole Hz on the wire. Above 100 the compiler refuses, where it wrote 100 (`REQ-NPPS-33` (a)) |
-| `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `irlt` |
+| `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `irlt`. **`irlt` parses and is refused by the compiler until RISK-03 Q-13 clears IRLT; a missing or unknown mode is refused** (`REQ-NPPS-35`) |
 | `emdr_cadence` | `emdr_cadence_hz` | number | L/R alternation rate in Hz. 0.1 Hz steps in one byte, so at most 25.5 Hz; above it the compiler refuses, where it wrote 25.5 (`REQ-NPPS-33` (a)) |
-| `enable_irlt` | `enable_irlt` | bool | Enable invisible NIR retinal PBM |
+| `enable_irlt` | `enable_irlt` | bool | Enable invisible NIR retinal PBM. **`true` is refused by the compiler until IRLT is cleared** (`REQ-NPPS-35`) |
 
 ```
 visual_stimulation {
@@ -861,7 +863,8 @@ visual_stimulation {
 ```
 
 ```
-# IRLT — invisible NIR retinal PBM, no visible flicker
+# IRLT — invisible NIR retinal PBM, no visible flicker. It parses; the compiler refuses it
+# until RISK-03 Q-13 clears IRLT (REQ-NPPS-35)
 visual_stimulation {
     frequency: 0
     mode: irlt
@@ -880,6 +883,16 @@ visual_stimulation {
 > IRLT riding the same path with the NIR flag set. That mapping is explicit on each platform
 > rather than being the enum's own name, because reusing one string for both vocabularies is
 > what made `mode: retinalPBM` get written into `.npps` files that could not then be parsed.
+>
+> **The hub descriptor does not carry IRLT (Rev 51, `REQ-NPPS-35`).** The core
+> compiles the hub's binary descriptor, and its mode byte is `binocular` 0, `emdr` 1,
+> `retinal_pbm` 2 (`np_hub_types.h`). It used to send `irlt` as 3, which the hub runs as
+> combined photic + EMDR, and the mapping above (mode 2 with the flag) would be a retinal PBM
+> session at 50 % duty while the hub compiles the flag out. So `irlt` and `enable_irlt: true`
+> are refused until RISK-03 Q-13 clears IRLT. The `retinalPBM` session-descriptor name survives
+> only as a Kotlin property (`NPVisualStimParams.VisualMode.sessionWireName`) that nothing outside
+> its own test reads. `NP-FW-EMMC-002` §F.1 also makes IRLT a separately consented per-device
+> toggle, not session configuration, which a protocol field contradicts: `OI-NPPS-IRLT-01`.
 ---
 
 ### 4.9 qEEG 21-Channel
@@ -1782,7 +1795,7 @@ Reading the table:
 | `emdr` | Enum value | `visual_stimulation` → `mode`; `limits` → `allowed_modes` | Bilateral left/right alternation. |
 | `emdr_cadence` | Modality field (alias) | `visual_stimulation` | Alias of `emdr_cadence_hz` — left/right alternation rate in Hz. |
 | `emdr_cadence_hz` | Modality field (canonical) | `visual_stimulation` | Canonical name behind `emdr_cadence`. |
-| `enable_irlt` | Modality field | `visual_stimulation` | Bool. Enable IRLT — invisible 808–830 nm retinal PBM with no visible flicker. |
+| `enable_irlt` | Modality field | `visual_stimulation` | Bool. Enable IRLT — invisible 808–830 nm retinal PBM with no visible flicker. `true` is refused by the compiler until IRLT is cleared (`REQ-NPPS-35`). |
 | `end` | Layer field | `layer` | Alternative to `duration`; the layer's clip length is computed as `end - start`. |
 | `exclude_types` | Zone field | `zone` | Bool. `false` (default) includes only the listed `types`; `true` excludes them. |
 | `false` | Boolean literal | any bool field | Boolean false. |
@@ -1849,7 +1862,7 @@ Reading the table:
 | `merge` | Enum value | `composite` → `conflict_resolution` | Modalities from all active layers run simultaneously. |
 | `min_frequency` | Limits field | `limits` → `bes_tacs`, `visual_stimulation` | Floor on `frequency`, in Hz. |
 | `min_nm` | Wavelength-rules field | `wavelength_rules` → `channel` | *(Rev 17)* Lower end of the channel's window, nm, inclusive (§7a). |
-| `mode` | Modality field | `visual_stimulation` | Visual delivery mode: `binocular`, `emdr` or `irlt`. |
+| `mode` | Modality field | `visual_stimulation` | Visual delivery mode: `binocular`, `emdr`, `retinal_pbm` or `irlt` (§4.8; `irlt` is refused by the compiler until IRLT is cleared, `REQ-NPPS-35`). |
 | `irlt` | Enum value | `visual_stimulation` → `mode`; `limits` → `allowed_modes` | Invisible NIR retinal PBM during normal-looking wear — no visible flicker. Distinct from the `enable_irlt` field that switches it on, and from `retinal_pbm`, which is the deliberate retinal session rather than the passive one. |
 | `montage` | Modality field | `qeeg_21ch`, `hd_tdcs` | Electrode montage. `standard_1020` / `custom` on `qeeg_21ch`; `ring_4x1` / `bilateral_4x1` / `standard_2_electrode` on `hd_tdcs`. |
 | `MPFC` | Enum value | `tms` / `hd_tdcs` → `target` | Medial prefrontal cortex. |
@@ -2008,6 +2021,7 @@ Where a row lists (a), (b), (c), a test claims a part with `@verifies REQ-NPPS-N
 | **`REQ-NPPS-24`** | **A field a modality block does not have is an error, and the error names it.** A key in a modality block that is neither one of the modality's fields (or an alias of one) nor a block key (`interval_on`, `interval_off`, `start`, `repeat`, `enabled`) is a parse error at the line it is written, and the message lists the modality's fields | `build_params` reads only the field table, so a misspelt key such as `pulse_widht_us: 300` was accepted and ignored, and the study parameter ran as the default: a different stimulus from the one authored, with no sign in the file or the app | §4, `OI-NPPS-VNS-01` (d), principal decision 2026-10-30 | Test |
 | **`REQ-NPPS-33`** | **The compiler refuses a value its descriptor field cannot carry as authored. It never clamps, wraps, cuts or raises one.** (a) A value over a limit the compiler holds, or outside the range of its descriptor field, is refused and never written as the limit or as the field's largest value: a PBM duty above 25 % on `pbm_transcranial`, `pbm_intranasal` and `pbm_deep_1170nm` (so continuous wave, 100 %, is refused while that limit stands, `OI-HEXTILE-31`); a `tdcs` ramp under 30 s or missing; a `tms` or clinical tACS frequency or an audio beat above 4,294,967.295 Hz (32 bits of mHz), a TMS pulse count above 4294967295 or not whole, or an `rTMS` frequency whose period is above 65535 ms; an audio carrier above 65535 Hz; a visual frequency above 100 Hz or EMDR cadence above 25.5 Hz. A parameter one of these fields needs and the block does not state is refused, not written as the field's largest value. (b) A value is never reduced modulo the width of its field or written with its sign dropped: an intranasal or 1170 nm PBM frequency above 255 Hz or any PBM frequency below 0, a negative duty, a session length above 2^32 − 1 ms, a negative start or duration. (c) A value above zero that would be written as 0 is refused, never raised to the first step and never written as 0: a PBM irradiance or audio level under half a register step, an intranasal or 1170 nm PBM frequency that is not a whole number of hertz (0.4 Hz would have been continuous wave, 0.75 Hz would have run as 1 Hz; refused, not rounded, 2026-11-20; the transcranial tile takes millihertz since 2026-11-21, so a transcranial frequency under 1 mHz is the refusal there), a duty under 0.25 %, a current under half a microamp, a time under 1 ms, an electrode area under 0.001 cm². Rounding to the nearest step above that is the resolution of the field and is not a refusal. (d) A device serial longer than the 32-byte field is refused, not cut; a shorter one is zero-filled. (e) Every value the hub's load-time check refuses (`NP-FW-HUB-001` `REQ-FWHUB-78` (g): BES/tACS above 1 mA, tDCS above 2 mA or a ramp under 30 s, auricular VNS above 40 mA, PBM and intranasal duty above `0x32`) is refused by the compiler first, at the same limit, so no descriptor the core signs is refused by the hub for a limit. Each refusal names the field, the value and the range | A clamped or wrapped value is a stimulus nobody authored, signed as if it were: a continuous-wave block was signed with a 25 % duty register, a 300 Hz PBM frequency as 44 Hz, a 20 s tDCS ramp as 30 s, a block with no TMS frequency as 65.535 Hz, a negative start offset as a start 49 days into the session, and a serial of 33 bytes as a different device's. Since the hub refuses instead of clamping (`REQ-FWHUB-78`), a value the core passed on would also be refused only after signing, at upload | CLAUDE.md §3 ("a PBM ceiling refuses a protocol; it never reshapes one"), stated as general by the principal on 2026-11-11 (`docs/status/completed-decisions.md`); `REQ-NPPS-04`, `REQ-NPPS-23` (c); `NP-FW-HUB-001` `REQ-FWHUB-78`; the field widths of `NP-FW-HUB-001` §4.6 (`np_hub_types.h`) | Test: `common/npps-core/tests/no_silent_clamp.rs` (every part; (e) reads the hub's constants from its headers); `app/web/src/lib/hubCompilerWavelength.test.ts` (a) and `app/web/src/lib/hubCompiler.test.ts` (d) |
 | **`REQ-NPPS-34`** | **The predefined library loads whole or not at all.** (a) No `.npps` file is parsed before the parser is loaded (on the web, the WebAssembly core); a parse attempted earlier is a load failure, never an empty file. (b) A file the manifest lists that cannot be fetched (a network error, or a response that is not a success) or cannot be parsed fails the whole load, and the failure names each such file and why. (c) A failed load caches and offers nothing from that attempt: no predefined protocol, zone, condition or shipped wavelength default; the person is told the library did not load. (d) A later attempt starts again from the manifest, and a request made while a load is in progress joins that load rather than starting a second one | A definitions file read as empty leaves every zone and condition in it unbound while the protocols that name them are still offered, so a protocol whose zone resolves to no socket set is listed as if it were whole. Seen in the web app on 2026-11-25 in about one load in three: the protocol library began loading at import, before the WebAssembly core had loaded, `00-zones.npps` and `00-conditions.npps` arrived first, their parse threw, and the throw was read as an empty file | §1.6 (the whole tree loads before resolution; unresolved references are reported); `REQ-NPPS-08` (c); `REQ-NPPS-18` | Test, web: `app/web/src/lib/predefinedProtocols.test.ts`. The Kotlin loader (`NPBundledProtocols`) and the simulator's (`simulator/src/npps-runtime.ts`) already stop on a file that is missing; they are not tested against this row |
+| **`REQ-NPPS-35`** | **The compiler refuses a visual block it cannot deliver as authored.** (a) A block that asks for Invisible Retinal Light Therapy (IRLT), `mode: irlt` or `enable_irlt: true`, is refused while RISK-03 Q-13 has not cleared IRLT, and no other mode is sent in its place; the descriptor's IRLT byte is 0. (b) A missing mode, or one that is not `binocular`, `emdr` or `retinal_pbm`, is refused, not written as `binocular` (mode 0, photic driving). Each refusal names the mode | (a) The hub compiles IRLT out while `NP_IRLT_REGULATORY_CLEARED` is 0, so a IRLT block reaches the retina only as some other stimulus: `irlt` went out as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation), and §4.8's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT gate and its consent (`NP-FW-EMMC-002` §F.1). (b) An unknown mode became photic driving, the one mode under the photoparoxysmal refusal (`NP-FW-HUB-001` `REQ-FWHUB-65`) | `NP-FW-EMMC-002` §F.1 item 6 (IRLT is not enabled before the RISK-03 Q-13 opinion) and `DI-SAFE-11` (`NP-DT-001`); `NP-FW-HUB-001` `REQ-FWHUB-22` and `np_hub_types.h` (the mode byte); `REQ-NPPS-33` (refused, never reshaped); CLAUDE.md §3 (a ceiling refuses a protocol and never reshapes one); the principal, 2026-11-30 | `common/npps-core/tests/no_silent_clamp.rs`; the library's stated refusals (`hubCompilerWavelength.test.ts`) |
 
 ## Revision history
 
@@ -2032,3 +2046,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 48 | 2026-11-29 | NeurOne Software Engineering | **§14 REQ-NPPS-18: no shipped protocol drives the goggles photically (binocular or mode_f) at a whole-hertz frequency inside the zone the helmet refuses at upload (3 to 60 Hz, REQ-FWHUB-65 and -66). Hardware validation gives the zone as a warning (OI-NPPS-PHOTIC-01), so four predefined protocols and two composites were offered as runnable and refused whole by the helmet; tested in npps-predefined.test.ts. §3 and §12 `conditions`: the conditions under which the app may suggest a protocol, not a claim of effect (the principal, 2026-11-29).** |
 | 49 | 2026-12-01 | NeurOne Software Engineering | **§14 REQ-NPPS-14 (g): a binocular or mode_f block whose whole-hertz frequency is inside the photic zone (1 to 60 Hz) is an error with source hardware while the hub ships detector evidence NONE, never a warning; emdr and retinal_pbm are not checked; the message names the range and what to do and no unlock; the compiler does not refuse it, the helmet does at upload (REQ-FWHUB-66). §7 and §12 block_high_risk_range: no effect while the hardware refuses the zone, kept for when a helmet may permit it. Tested in photic_zone.rs.** |
 | 50 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 51 | 2026-12-02 | NeurOne Software Engineering | **§4.8, §14 (REQ-NPPS-35) and the glossary: `mode: irlt` and `enable_irlt: true` parse and are refused by the compiler until RISK-03 Q-13 clears IRLT; a missing or unknown visual mode is refused, not written as photic. The core used to send `irlt` as hub mode 3 (combined photic + EMDR), so `09-retinal-health` ran steady 660 and 808 nm at 50 % duty with the alternation outside the IRLT gate; §4.8's mapping, mode 2 with the flag, would be retinal PBM at 50 % duty while the hub compiles IRLT out. `09-retinal-health` is a stated refusal; OI-NPPS-IRLT-01 raised.** |

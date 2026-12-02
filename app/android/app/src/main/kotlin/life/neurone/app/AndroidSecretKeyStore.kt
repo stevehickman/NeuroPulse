@@ -17,17 +17,24 @@ import javax.crypto.spec.GCMParameterSpec
  * bytes are written to app storage. [destroy] deletes the wrapping key from the Keystore, so the wrapped bytes that remain
  * on the flash open under nothing, which is what makes the data unreadable (and not merely the file deleted).
  */
-class AndroidSecretKeyStore(context: Context) : SecretKeyStore {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+class AndroidSecretKeyStore(
+    context: Context,
+    /** The Keystore alias of the wrapping key and the preferences file of the wrapped key: [DATA] for the data key, [OWNER] for the warranty owner's. */
+    private val names: Names = DATA,
+) : SecretKeyStore {
+    /** Where one key is kept. Two keys never share a name, so destroying one leaves the other (`OI-PRIV-63`). */
+    class Names(val alias: String, val prefs: String)
+
+    private val prefs = context.getSharedPreferences(names.prefs, Context.MODE_PRIVATE)
 
     private fun keystore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
 
     private fun wrappingKey(create: Boolean): SecretKey? {
-        (keystore().getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        (keystore().getKey(names.alias, null) as? SecretKey)?.let { return it }
         if (!create) return null
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
         generator.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(names.alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
@@ -65,17 +72,21 @@ class AndroidSecretKeyStore(context: Context) : SecretKeyStore {
     override fun destroy() {
         // The Keystore entry first: with it gone the wrapped bytes open under nothing, whatever becomes of the preferences file.
         val ks = keystore()
-        if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS)
+        if (ks.containsAlias(names.alias)) ks.deleteEntry(names.alias)
         prefs.edit().remove(WRAPPED).commit()
     }
 
-    private companion object {
-        const val PROVIDER = "AndroidKeyStore"
-        const val ALIAS = "np-data-key-wrap"
-        const val PREFS = "np-data-key"
-        const val WRAPPED = "wrapped"
-        const val TRANSFORM = "AES/GCM/NoPadding"
-        const val IV_BYTES = 12
-        const val TAG_BITS = 128
+    companion object {
+        /** The data key that seals the app's UHDR-class state (SWR-MG-06). */
+        val DATA = Names(alias = "np-data-key-wrap", prefs = "np-data-key")
+
+        /** The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys [DATA] and leaves this; an erase destroys both. */
+        val OWNER = Names(alias = "np-owner-key-wrap", prefs = "np-owner-key")
+
+        private const val PROVIDER = "AndroidKeyStore"
+        private const val WRAPPED = "wrapped"
+        private const val TRANSFORM = "AES/GCM/NoPadding"
+        private const val IV_BYTES = 12
+        private const val TAG_BITS = 128
     }
 }

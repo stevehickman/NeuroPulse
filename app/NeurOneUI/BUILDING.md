@@ -168,7 +168,7 @@ Mac command by the person with the Team ID.
 
 ## The user documents ship in every package
 
-Every package carries the user documents (`docs/external-facing/` and the controlled documents its README links, minus any still marked DRAFT):
+Every package carries the user documents (`docs/external-facing/` and the controlled documents its README links, whatever their status):
 `scripts/stage-user-docs.ts` collects them, the root Gradle task `stageUserDocs` runs it, and each target ships the result as a
 `user-docs` folder: Android `assets/user-docs/` (`:app`), desktop `<app resources>/common/user-docs/` (`:desktop:stageUserDocsForPackage`),
 the browser's site root (`:web`), and iOS a folder reference in `iosApp/project.yml` fed by a pre-build script. **A new platform target must

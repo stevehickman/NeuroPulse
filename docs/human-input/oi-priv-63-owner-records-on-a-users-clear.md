@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-63 (3), does a user's move off a phone keep or forget the warranty owner's records?
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-30 by the principal (§8). Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1143](https://github.com/stevehickman/NeuroPulse/issues/1143)
 **From:** NeurOne Software Engineering (`OI-PRIV-63` part (3) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L17)
 **To:** the principal
@@ -144,3 +144,54 @@ Either way: an entry in `docs/status/completed-decisions.md`.
 - A sentence of rationale for each, for the requirement row.
 - Anything that would reopen it (for example, the `OI-PRIV-59` answer, or an owner key designed under `OI-PRIV-20` (4)).
 - Your name, role and the date.
+
+## 8. The answer (the principal, 2026-11-30)
+
+The principal answered with neither recommendation: **Q1 B, kept**, and a wider rule than the question asked.
+
+> Why would warranty owner information / SHDR be tied to any user data? It shouldn't be. So when a user moves off of a phone, it
+> should have no effect on any warranty owner information. A warranty owner moving to a new device should transfer all warranty
+> owner information to the new device. A user moving to a new device should transfer only that user's information to the new device.
+
+And, in the same session:
+
+> There will be cases where a warranty owner is also a user. We should provide for those cases by allowing a warranty owner to also
+> indicate they are a user so that both the warranty owner information and the user information they select are moved to the new
+> device at the same time. In families, it is likely (but not required) that multiple users share the same device (parents and
+> children), so the warranty owner should be able to move information about any subset (including all) of the users whose
+> information is on that device.
+
+**Q2 falls away:** a user's clear never touches the owner's data, before or after the owner's transfer exists.
+
+**What was built (2026-11-30):** the owner's key of §6 "If Q1 B": the owner's keys are a list of their own (`warrantyOwner` in
+`common/npps/migration-keys.json`), sealed under a second keystore key on every host (`PlatformServices.ownerKeyStore`,
+`ProtectedStorage.withOwnerTier`); a user's clear forgets none of them and leaves the staged SHDR records; an erase destroys the
+owner's key and forgets them. (The owner's records were then made readable while locked; §8.1 reverses that.)
+`SWR-MG-09`, `SWR-MG-17` and `REQ-SHDR-10` (e) to (h) record the ruling.
+
+**Not built:** the owner's own transfer (`REQ-SHDR-10` (f), `OI-PRIV-20` (1)); a move of one user out of several on a device
+(`REQ-SHDR-10` (g), `OI-PRIV-59`); the combined owner-and-user move and the move of a subset of users (`REQ-SHDR-10` (h)). One
+question the ruling left for the design, recorded under `OI-PRIV-59`: whether a user must be present, or told, when the owner moves their
+data. Answered in §8.1.
+
+### 8.1 Added by the principal, 2026-12-01
+
+> The owner's records should only be accessible when the owner logs into the app. Since a single person can have both a warranty owner
+> role and a user role, a single login for that person should allow them to act in both capacities.
+
+> When an owner moves another person's data (e.g., a family member), the other party does not need to be present. Obviously, that person
+> should be told, but that is outside the scope of these applications.
+
+> The same presence gate can be used for the owner and users. The assumption should be that the first use of the presence gate with a
+> device is by the warranty owner: that first user will be assigned the warranty owner role by default (they can decline it and take just
+> a user role). As long as the warranty owner role has not been accepted for a helmet, every use of the presence gate by a new party will
+> assign the warranty owner role by default.
+
+These replace the line of §8 that had the owner's records read while the app is locked: they are closed while the gate is locked
+(`OwnerLoginGateKeyValueStore`, `REQ-SHDR-10` (i)). Telling parties apart at the gate, the role record and a key bound to the owner's
+login are `OI-PRIV-85`. One question asked on 2026-12-01, whether the fleet upload may read the owner's consent and the hub token while the
+owner is logged out, was answered on 2026-12-01:
+
+> If the warranty owner has consented in the past, then SHDR should upload on connection even if the warranty owner is not present.
+
+Built: the upload pipeline reads through its own view (`ProtectedStorage.fleetUploadStore`, `REQ-SHDR-10` (l)); the screens stay closed.

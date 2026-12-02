@@ -298,8 +298,9 @@ bool np_transport_hal_wait(uint32_t timeout_ms)
     if (s_blob_ready == NULL) {
         return false;
     }
-    /* A UINT32_MAX timeout means block forever — task_protocol_rx passes
-     * portMAX_DELAY, which equals UINT32_MAX for the 32-bit-tick target.  Route
+    /* A UINT32_MAX timeout means block forever — a caller may pass
+     * portMAX_DELAY, which equals UINT32_MAX for the 32-bit-tick target
+     * (task_protocol_rx now passes NP_PAIRING_RESET_POLL_MS, REQ-FWHUB-103 (f)).  Route
      * it straight to the port's max-delay value; pdMS_TO_TICKS() would overflow
      * it into a short finite wait instead.  INCLUDE_vTaskSuspend=1 makes the
      * indefinite block valid.  (Comparing against UINT32_MAX rather than
