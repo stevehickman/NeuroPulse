@@ -4530,7 +4530,10 @@ has its own concurrency group (`…-trace`), so it never cancels a pending push 
 by one. On every other run the tracer step and the `relevance-reads` job are skipped by their `if:`.
 
 **What a pull request checks.** The wiring, offline, in tooling-ci's `ci-scope` job: `bun
-scripts/check-relevance-reads.ts` with no arguments fails if a workflow with a relevance list lacks the input,
+scripts/check-relevance-reads.ts` with no arguments fails if any workflow file is not valid YAML (Bun's parser
+decides; every other check reads workflows line by line, and on PR #1210 a tracer step inserted inside a checkout's
+`with:` passed them all while GitHub could not load `tooling-ci.yml`, ran none of its jobs and reported a failed push
+run named by its path), or if a workflow with a relevance list lacks the input,
 leaves a job that checks out untraced, traces in the wrong place or on every run, has no `relevance-reads` job
 needing every other job, shares the concurrency group of untraced runs, or is missing from `NP_TRACE_WORKFLOWS`
 (or that list names one that is not traced).
@@ -4552,12 +4555,12 @@ cache, and Gradle's build cache still hashes every input. The traced run is on `
 that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
 carries `# not-read:`.
 
-**Tests.** `check-relevance-reads.ts --self-test` has 25 cases: fourteen on the comparison (a clean run passes with
+**Tests.** `check-relevance-reads.ts --self-test` has 26 cases: fourteen on the comparison (a clean run passes with
 every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
 entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
 list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
-complete trace fails; log lines parse with timestamps, carriage returns and spaces), ten on the wiring (correct
-wiring passes, each rule above broken once, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
+complete trace fails; log lines parse with timestamps, carriage returns and spaces), eleven on the wiring (correct
+wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
 and asserts that a file read by the script and one read by a child are recorded, and a written file and an
 untracked one are not. **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
 exemption, the job-result condition or the position check each fail at least one case. **Dry run:** the web-ci

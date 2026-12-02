@@ -998,13 +998,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
-        if: ${{ inputs.trace_reads }}
-        uses: ./.github/actions/trace-reads
           # Two commits: on a pull_request run HEAD is the merge of the PR into its base, and the revision-scheme guard
           # below compares HEAD with HEAD^1 (the base tip), which is exactly the PR's own change. A merge_group run with
           # the queue's MERGE method has the same shape (NP-SW-CI-001 §6.19).
           fetch-depth: 2
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain

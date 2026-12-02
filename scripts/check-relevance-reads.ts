@@ -159,6 +159,15 @@ function wiring(root: string): { violations: string[]; traced: string[]; scanned
   let scanned = 0;
   for (const f of files) {
     const text = readFileSync(join(dir, f), "utf8");
+    // W0: the file parses. Every check here reads workflows line by line, as check-ci-scope.ts does, so a step
+    // inserted inside another step's `with:` passes them all while GitHub cannot load the file: it runs no job
+    // and reports a failed push run named by the file's path (PR #1210, tooling-ci.yml). Bun's own parser decides.
+    try {
+      Bun.YAML.parse(text);
+    } catch (e) {
+      v.push(`${f}: is not valid YAML (${(e as Error).message}); GitHub runs none of its jobs and reports a failed run named by its path`);
+      continue;
+    }
     const wf = parseWorkflow(`.github/workflows/${f}`, text);
     if (!wf.jobs.some(isProducer)) continue;
     scanned++;
@@ -541,6 +550,9 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   caught("a comparison job that does not need every job is caught", { ".github/workflows/demo.yml": wfText({ aggNeeds: "[changes, build]" }) }, /missing: test, lint/);
   caught("a traced workflow build-all does not dispatch is caught", { ".github/workflows/build-all.yml": buildAll("        other.yml") }, /does not list demo\.yml/);
   caught("build-all dispatching an untraced workflow is caught", { ".github/workflows/build-all.yml": buildAll("        demo.yml\n        other.yml") }, /lists other\.yml/);
+  caught("a workflow GitHub cannot parse is caught (a step inside the checkout's with:, PR #1210)",
+    { ".github/workflows/demo.yml": wfText().replace("      - uses: actions/checkout@v4\n      - uses: ./.github/actions/trace-reads\n        if: ${{ inputs.trace_reads }}\n", "      - uses: actions/checkout@v4\n        with:\n      - uses: ./.github/actions/trace-reads\n        if: ${{ inputs.trace_reads }}\n          fetch-depth: 2\n") },
+    /demo\.yml: is not valid YAML/);
   caught("a no-Linux exemption lapses when the workflow gains a Linux job", { ".github/workflows/kotlin-ios-ci.yml": noLinux.replace("RUNNER", "ubuntu-latest") }, /no longer holds/);
 
   // The tracer itself, on a scratch repository (Linux only: it is inotify).
