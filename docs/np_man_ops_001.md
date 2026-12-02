@@ -57,6 +57,15 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 1. **Secrets and version.** `cd infra/posthog && cp .env.example .env && chmod 600 .env`. Fill every empty value, each different, generated as `.env.example` shows; the stack refuses to start without each secret it needs. **There is no version to set:** the version is the PostHog commit in `posthog-pin.json`, moved only by `pin_posthog.py` (`NP-ANALYTICS-001` §7.3). Run `python3 pin_posthog.py --check` (the pin holds) and `python3 pin_posthog.py --fetch-tree` (PostHog's mounted config files, at that commit).
 2. **Retention.** Leave `EVENT_RETENTION_DAYS` at **30** unless the principal has decided otherwise. The reason is in `.env.example` and `NP-ANALYTICS-001` §7.1: `NP-APP-TELEMETRY-001` §5 promises that a withdrawn person's analytics ID is deleted from the vendor within 30 days, and a value above 30 breaks that promise for each day over.
 3. **Start.** `docker compose up -d`, then `docker compose logs -f web` until it serves. The first start runs database migrations and takes several minutes. Caddy, the erasure relay and its ClickHouse version guard always run; the relay's log starts with the guard's line (`version guard: ClickHouse …`), and a relay that exits at once has met a ClickHouse older than 24.10. **Never run PostHog's `bin/deploy-hobby` or `bin/upgrade-hobby`** (they report the install to PostHog, download a GeoIP database and move to that day's `master`).
+3a. **Your own ClickHouse user** (Rev {NP-MAN-OPS-001 to}, `OI-PRIV-47`, `NP-ANALYTICS-001` §7.7 (3), `REQ-SW03-45`). Nobody runs a check as PostHog's `default`: it is PostHog's own credential and holds every right, so a person's reads under it cannot be told from PostHog's in the query log the read log is built from. The access administrator `np_access_admin` (password `ACCESS_ADMIN_CLICKHOUSE_PASSWORD` in `.env`, held by whoever administers the stack) creates the operator role once and a user for each operator:
+   ```bash
+   ADMIN="docker compose exec -T clickhouse clickhouse-client --user np_access_admin --password $ACCESS_ADMIN_CLICKHOUSE_PASSWORD"
+   $ADMIN --multiquery < clickhouse/np-operator-role.sql                       # once per stack, and after an upgrade
+   OP_PW=$(python3 -c "import secrets; print(secrets.token_hex(16))")         # give it to the operator, keep no copy
+   $ADMIN --query "CREATE USER np_op_<name> IDENTIFIED BY '$OP_PW' HOST IP '127.0.0.1', IP '::1' DEFAULT ROLE np_operator"
+   $ADMIN --query "GRANT np_operator TO np_op_<name>"
+   ```
+   `<name>` names the person (letters, digits and `_`). An operator user connects from inside the ClickHouse container only, and holds only the rights §4's checks need (`clickhouse/np-operator-role.sql`). When someone stops operating the stack, `$ADMIN --query "DROP USER np_op_<name>"`. Record each user created and dropped in the change log.
 4. **Organization and project.** `NP-ANALYTICS-001` §3.3: an organization named "NeurOne", a project named "NeurOne App". Note the project number (the `<id>` in `/api/projects/<id>/`) and copy the Project API Key into the build's `POSTHOG_PROJECT_TOKEN`.
 5. **Project privacy settings, by script.** From the checkout:
    ```bash
@@ -83,7 +92,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 - **Write down the result of every step** in the record of §7, including a failure. A step with no entry did not happen.
 - **Never edit a script or a check to make a step pass.** A failure means the stack or the assumption is wrong. If an assumption is wrong (a different table name, a field PostHog renamed), that is a change to the script and its tests, and a new revision of `NP-ANALYTICS-001`.
 - All commands run from `infra/posthog/`.
-- **ClickHouse is queried from inside its own container** (`docker compose exec clickhouse clickhouse-client`), as PostHog's `default` user over loopback. PostHog's layout has no `posthog` user and no `CLICKHOUSE_PASSWORD`; its users are admitted from `analytics-internal` and loopback only (`clickhouse/np-posthog-users.xml`, `NP-ANALYTICS-001` §2), so `exec` needs a shell on the host, which is the access this procedure assumes. Rewritten for PostHog's layout 2026-11-30 (`OI-ANALYTICS-03` (4)).
+- **ClickHouse is queried from inside its own container** (`docker compose exec clickhouse clickhouse-client`), **as your own operator user** (§3 step 3a), never as PostHog's `default` (Rev {NP-MAN-OPS-001 to}, `OI-PRIV-47`). Creating and dropping users, the role and the erasure view is done as `np_access_admin` (`$ADMIN`, §3 step 3a). PostHog's users are admitted from `analytics-internal` and loopback only (`clickhouse/np-posthog-users.xml`, `NP-ANALYTICS-001` §2), and so are these, so `exec` needs a shell on the host, which is the access this procedure assumes. Rewritten for PostHog's layout 2026-11-30 (`OI-ANALYTICS-03` (4)).
 
 ### Step 1 · The stack is the one you think it is
 
@@ -91,7 +100,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 docker compose ps                                  # every service running or healthy
 curl -fsS http://localhost:8000/_health            # {"status": "ok"}   (adjust the port to POSTHOG_PORT)
 python3 pin_posthog.py --check                     # the pin holds; posthog-pin.json names the commit
-CH="docker compose exec -T clickhouse clickhouse-client"
+CH="docker compose exec -T clickhouse clickhouse-client --user np_op_<name> --password $OP_PW"     # your own user, §3 step 3a
 $CH --query "SELECT version()"
 docker compose logs erase-relay | grep 'version guard'            # the relay's guard passed (ClickHouse 24.10 or later)
 
@@ -155,14 +164,14 @@ $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHER
 
 ### Step 5 · The erasure relay deletes
 
-First, the relay's narrow view (`NP-ANALYTICS-001` §7.6, `REQ-SW03-22` (g)): `np_erase` asks it which IDs still have events, and holds no right on the table's columns, so the relay cannot answer anything until the view exists. Create it as PostHog's administrator, in a container on `analytics-internal`, after PostHog has migrated (step 2 found the table), and check it:
+First, the relay's narrow view (`NP-ANALYTICS-001` §7.6, `REQ-SW03-22` (g)): `np_erase` asks it which IDs still have events, and holds no right on the table's columns, so the relay cannot answer anything until the view exists. Create it as the access administrator `np_access_admin` (§3 step 3a), in a container on `analytics-internal`, after PostHog has migrated (step 2 found the table), and check it:
 
 ```bash
-VIEW="docker run --rm --network neurone-analytics_analytics-internal -v $PWD:/w:ro python:3.12-alpine python -I /w/apply_erase_view.py --url http://clickhouse:8123"
+VIEW="docker run --rm --network neurone-analytics_analytics-internal -e ERASE_VIEW_CLICKHOUSE_PASSWORD=$ACCESS_ADMIN_CLICKHOUSE_PASSWORD -v $PWD:/w:ro python:3.12-alpine python -I /w/apply_erase_view.py --url http://clickhouse:8123"   # runs as np_access_admin and refuses PostHog's users
 $VIEW --apply      # exit 0
 $VIEW --check      # exit 0
 $CH --query "SHOW CREATE TABLE posthog.np_erase_present_sharded_events"
-$CH --query "SHOW GRANTS FOR np_erase_definer"
+$ADMIN --query "SHOW GRANTS FOR np_erase_definer"       # SHOW USERS is the administrator's, not the operator role's
 ```
 
 **Pass:** both runs exit 0; the view's definition carries `DEFINER = np_erase_definer SQL SECURITY DEFINER` and the `IN {ids:Array(String)}` query, and the definer holds exactly `GRANT SELECT(distinct_id) ON posthog.sharded_events`. **If `--check` reports the view "is not the narrow view" although the `SHOW CREATE` reads right:** ClickHouse printed the definition differently from the text the script compares (not yet seen on a live stack); record both texts and raise it against `OI-ANALYTICS-03`, do not edit the check. **Record:** the `SHOW CREATE` and `SHOW GRANTS` output.
@@ -171,12 +180,12 @@ Then the relay itself. The check runs in the relay's container, where ClickHouse
 
 ```bash
 CHECK_PW=$(python3 -c "import secrets; print(secrets.token_hex(16))")
-$CH --query "CREATE USER np_check IDENTIFIED BY '$CHECK_PW' HOST NAME 'erase-relay'"
-$CH --query "GRANT INSERT, SELECT ON posthog.sharded_events TO np_check"
+$ADMIN --query "CREATE USER np_check IDENTIFIED BY '$CHECK_PW' HOST NAME 'erase-relay'"
+$ADMIN --query "GRANT INSERT ON posthog.sharded_events TO np_check"      # the check only inserts its probe; it reads through the relay
 docker compose run --rm --use-aliases \
   -e ERASE_CHECK_CLICKHOUSE_USER=np_check -e ERASE_CHECK_CLICKHOUSE_PASSWORD="$CHECK_PW" \
   erase-relay python /app/erase_relay.py --self-check
-$CH --query "DROP USER np_check"
+$ADMIN --query "DROP USER np_check"
 ```
 
 (`docker compose run` replaces the relay's command, so the version guard does not run first; step 1 checked it.) **Record that `np_check` was dropped.**

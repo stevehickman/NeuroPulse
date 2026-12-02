@@ -108,6 +108,19 @@ def run_with(fake, apply=False, tables=(TABLE,)):
 
 
 class ErasureView(unittest.TestCase):
+    # @verifies REQ-SW03-45#c
+    def test_it_refuses_to_run_as_posthogs_users_or_without_a_password(self):
+        # PostHog's application and every script are separate ClickHouse users (NP-ANALYTICS-001 §7.7 (3)); the store is never
+        # reached when the script is told to run as one of PostHog's users.
+        for user in sorted(aev.POSTHOG_USERS):
+            with self.subTest(user=user), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(aev.main(["--url", "http://127.0.0.1:9", "--check"],
+                                          env={"ERASE_VIEW_CLICKHOUSE_USER": user, "ERASE_VIEW_CLICKHOUSE_PASSWORD": "x"}), 2)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(aev.main(["--url", "http://127.0.0.1:9", "--check"], env={}), 2)
+        self.assertIn("ERASE_VIEW_CLICKHOUSE_PASSWORD", err.getvalue())
+        self.assertEqual(aev.DEFAULT_USER, "np_access_admin")
+
     # @verifies REQ-SW03-22#g
     def test_the_narrow_view_in_place_passes_the_check(self):
         self.assertEqual(run_with(FakeClickHouse()), (0, ""))
