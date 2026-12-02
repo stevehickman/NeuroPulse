@@ -163,7 +163,7 @@ function exclusionOverlaps(ex: string, target: string): boolean {
 }
 
 /** A list covers a target when a plain entry covers it and no `!` entry removes any part of it (§6.22). */
-const listCovers = (list: string[], target: string): boolean =>
+export const listCovers = (list: string[], target: string): boolean =>
   list.some((e) => !e.startsWith("!") && entryCovers(e, target)) &&
   !list.some((e) => e.startsWith("!") && exclusionOverlaps(e.slice(1), target));
 
@@ -174,7 +174,7 @@ const listCovers = (list: string[], target: string): boolean =>
 // exercise for a shape this regular. Anything it cannot parse throws rather
 // than being skipped.
 
-type Job = {
+export type Job = {
   wf: string;
   id: string;
   /** The job's own `name:` — the check context GitHub reports. null = none (the id is used). */
@@ -191,7 +191,7 @@ type Job = {
   outputs: Map<string, string[]>;
 };
 
-type Workflow = {
+export type Workflow = {
   file: string;
   prTriggered: boolean;
   /** `on: merge_group` — the merge queue's run (NP-SW-CI-001 §6.19). */
@@ -263,7 +263,7 @@ function yamlScalar(raw: string): string {
   return t.replace(/\s+#.*$/, "").trim();
 }
 
-function parseWorkflow(file: string, text: string): Workflow {
+export function parseWorkflow(file: string, text: string): Workflow {
   const lines = text.split("\n");
 
   // ── on: ─────────────────────────────────────────────────────────────────
@@ -427,7 +427,7 @@ function parseWorkflow(file: string, text: string): Workflow {
  * BOTH, so coverage is the conjunction: a target is covered only if every
  * filter covers it.
  */
-function filtersFor(wf: Workflow, job: Job): string[][] {
+export function filtersFor(wf: Workflow, job: Job): string[][] {
   const out: string[][] = [];
   if (wf.prPaths) out.push(wf.prPaths);
   const refs = [...job.ifExpr.matchAll(/needs\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_]+)/g)];
@@ -1084,7 +1084,7 @@ function audit(root: string): Report {
 // therefore reported on production state while claiming to report on fixtures.
 // Every case below runs audit() against a fixture root and nothing else, which
 // is what makes `bun check-ci-scope.ts --self-test` pass from outside the repo.
-if (process.argv.includes("--self-test")) {
+if (import.meta.main && process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-ciscope-"));
   const build = (files: Record<string, string>): string => {
     const root = mkdtempSync(join(box, "t-"));
@@ -1782,72 +1782,76 @@ if (process.argv.includes("--self-test")) {
 }
 
 // ── Production run ───────────────────────────────────────────────────────────
+//
+// Only when run, not when imported: check-relevance-reads.ts reuses the workflow model below.
+if (import.meta.main) {
 
-const ROOT = join(import.meta.dir, "..");
-const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
+  const ROOT = join(import.meta.dir, "..");
+  const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
 
-const prWorkflows = workflows.filter((w) => w.prTriggered);
-const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
+  const prWorkflows = workflows.filter((w) => w.prTriggered);
+  const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
 
-// A guard that finds nothing to check is the failure it exists to prevent.
-if (prJobs === 0 || gates.length === 0) {
-  console.error(
-    "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
-  );
-  process.exit(2);
-}
-// C and E are silent on a tree with no manifest and no marker. In THIS tree
-// all three exist, and losing any must fail rather than quietly switch the
-// correspondence off.
-for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
-  if (!existsSync(join(ROOT, rel))) {
-    console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+  // A guard that finds nothing to check is the failure it exists to prevent.
+  if (prJobs === 0 || gates.length === 0) {
+    console.error(
+      "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
+    );
     process.exit(2);
   }
-}
+  // C and E are silent on a tree with no manifest and no marker. In THIS tree
+  // all three exist, and losing any must fail rather than quietly switch the
+  // correspondence off.
+  for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
+    if (!existsSync(join(ROOT, rel))) {
+      console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+      process.exit(2);
+    }
+  }
 
-console.log(
-  `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
-    `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
-    `${gates.length} gate(s)`,
-);
-console.log(
-  `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
-    `neither require nor provide coverage)`,
-);
-
-console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
-for (const [target, owners] of [...moduleOwners].sort()) {
-  console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
-}
-console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
-for (const [key, owners] of [...gateOwners].sort()) {
-  console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
-}
-
-console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
-for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
-console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
-if (partition) {
   console.log(
-    `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
-      `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
-      `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
+      `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
+      `${gates.length} gate(s)`,
   );
-}
+  console.log(
+    `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
+      `neither require nor provide coverage)`,
+  );
 
-if (violations.length) {
-  console.error(`\n${violations.length} scope-drift violation(s):\n`);
-  for (const v of violations) console.error("  " + v);
-  console.error(
-    "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
-      "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
-      "Widen the list, or move the gate to a job whose list is its population.",
+  console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
+  for (const [target, owners] of [...moduleOwners].sort()) {
+    console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
+  }
+  console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
+  for (const [key, owners] of [...gateOwners].sort()) {
+    console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
+  }
+
+  console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
+  for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
+  console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
+  if (partition) {
+    console.log(
+      `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
+        `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
+        `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    );
+  }
+
+  if (violations.length) {
+    console.error(`\n${violations.length} scope-drift violation(s):\n`);
+    for (const v of violations) console.error("  " + v);
+    console.error(
+      "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
+        "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
+        "Widen the list, or move the gate to a job whose list is its population.",
+    );
+    process.exit(1);
+  }
+  console.log(
+    "\nEvery build-graph module and every declared scan population is gated; every required\n" +
+      "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
   );
-  process.exit(1);
+  process.exit(0);
 }
-console.log(
-  "\nEvery build-graph module and every declared scan population is gated; every required\n" +
-    "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
-);
-process.exit(0);
