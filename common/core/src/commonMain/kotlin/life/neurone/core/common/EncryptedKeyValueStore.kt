@@ -272,9 +272,9 @@ class EncryptedKeyValueStore(
         const val PREFIX = "np-enc:1:"
 
         /**
-         * The opaque device token the SHDR upload sends (`np.shdr.device-token`, a per-install key of the core's list, sealed like
-         * the rest of it). It is not user health data, but it is a secret that identifies the install to the fleet, so it is sealed
-         * under the same data key rather than left in the clear or kept by a second library.
+         * The opaque device token the SHDR upload sends (`np.shdr.device-token`, a warranty owner's key of the core's list). It is not
+         * user health data, but it is a secret that identifies the install to the fleet, so it is sealed, under the warranty owner's own
+         * key ([warrantyOwnerKeys]), rather than left in the clear or kept by a second library.
          */
         const val SHDR_DEVICE_TOKEN_KEY = "np.shdr.device-token"
 
@@ -293,6 +293,18 @@ class EncryptedKeyValueStore(
          */
         fun deviceTierKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["deviceTier"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
+        /**
+         * The warranty owner's keys (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`): the owner's records and the hub token kept
+         * under the owner's consent. They are in neither user tier: [ProtectedStorage.withOwnerTier] seals them under the owner's own key,
+         * which a user's clear does not destroy, so a user's move off the phone has no effect on them. An erase destroys that key too.
+         */
+        fun warrantyOwnerKeys(): Set<String> =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["warrantyOwner"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
+        /** The file-name prefix of the warranty owner's staged SHDR records, which a user's clear leaves (`OI-PRIV-63`), named by the core. */
+        fun ownerFilePrefix(): String =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["ownerFilePrefix"]!!.jsonPrimitive.content
 
         /**
          * The keys a host keeps as it stores them and never seals (`REQ-PRES-11`): the presence gate's own records, which the host reads

@@ -127,6 +127,9 @@ class AppServices(
         } else {
             ProtectedStorage.open(platform.keyValueStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
         }
+        // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
+        // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`).
+        .withOwnerTier(platform.keyValueStore, platform.ownerKeyStore, platform.secretKeyStore)
     }
 
     /** What turning the gate on or off came to. */
@@ -248,7 +251,14 @@ class AppServices(
      */
     val fleetUploader: FleetUploader? =
         platform.fleetTransport(FleetConfig.RELAY_HOST, FleetConfig.PINNED_SPKI_HASHES)?.let {
-            FleetUploader(SealedDeviceTokenStore(keyValueStore), warrantyAnalyticsGate, it)
+            // The upload's own view of the owner's records: a past consent uploads on connection even when the owner has not logged in
+            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). The screens keep [warrantyOwnerStore], which the login closes.
+            val uploadStore = protectedStorage.fleetUploadStore
+            FleetUploader(
+                SealedDeviceTokenStore(uploadStore),
+                WarrantyAnalyticsGate(WarrantyOwnerStore(uploadStore, staging = platform.shdrStaging)),
+                it,
+            )
         }
     val consentStore: ConsentStore = ConsentStore(
         keyValueStore,
@@ -422,6 +432,7 @@ class AppServices(
             life.neurone.shared.migration.EraseDeviceModel(
                 platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
+                owner = platform.ownerKeyStore,
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {

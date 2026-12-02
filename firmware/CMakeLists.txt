@@ -689,6 +689,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_erase_range_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-RESET-01, REQ-SW02-18.  The eMMC command protocol: identification, CMD6 with
+    # its status check, and erase (np_emmc_proto.h).  Moves the Class B count 77 -> 78
+    # and the repo total 88 -> 89.
+    add_test(NAME np_bootloader_emmc_proto_tests
+        COMMAND np_bootloader_emmc_proto_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.

@@ -130,9 +130,10 @@ env:
   # 85 → 86: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
   # 86 → 87: np_shdr_content_tests (REQ-FWHUB-98, the general-SHDR content gate; OI-NVRAM-28).
   # 87 → 88: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
-  NP_TOTAL_TEST_COUNT: '88'
+  # 88 → 89: np_bootloader_emmc_proto_tests (OI-RESET-01, REQ-SW02-18).
+  NP_TOTAL_TEST_COUNT: '89'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '77'
+  NP_CLASS_B_TEST_COUNT: '78'
 
 jobs:
   host-tests-all:
