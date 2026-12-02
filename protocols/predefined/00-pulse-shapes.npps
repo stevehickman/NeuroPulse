@@ -1,5 +1,5 @@
 # The shapes an isochronic tone's carrier can be gated with (NP-NPPS-REF-001 §7b, OI-AUDIOHW-19). The library starts with the
-# three common modulation waveforms. Their figures have no source: each is the author's own reading of the name (UC-245).
+# three common modulation waveforms. Their figures have no source: each is the author's own reading of the name (UC-247).
 # A protocol names one by its name and pins it by its hash (shape_hash), so editing a shape here never changes what a protocol
 # that already names it plays.
 

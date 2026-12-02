@@ -188,7 +188,7 @@ fn the_shipped_library_starts_with_a_sine_a_square_and_a_triangle_wave_and_the_s
     assert!(shape_errors.is_empty(), "every shape a shipped protocol names is defined, with the hash it has: {shape_errors:?}");
     assert_eq!(ns["errors"], json!([]));
     assert_eq!(isochronic.len(), 5, "the five shipped isochronic protocols: {isochronic:?}");
-    // They all name the sine wave, the library's first shape (an unjustified choice, UC-245).
+    // They all name the sine wave, the library's first shape (an unjustified choice, UC-247).
     let sine = content_hash(&shapes["pulseShapes"][0]).unwrap();
     for n in &isochronic {
         let text = std::fs::read_to_string(root.join(n)).unwrap();

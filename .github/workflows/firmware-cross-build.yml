@@ -259,7 +259,8 @@ env:
   # 75 → 76: np_shdr_content_tests (REQ-FWHUB-98, the general-SHDR content gate; OI-NVRAM-28).
   # 76 → 77: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
   # 77 → 78: np_bootloader_emmc_proto_tests (OI-RESET-01, REQ-SW02-18).
-  NP_CLASS_B_TEST_COUNT: '78'
+  # 78 → 79: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
+  NP_CLASS_B_TEST_COUNT: '79'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
