@@ -4427,7 +4427,7 @@ gate's `CI-Scan-Paths` as not covering it (correspondences A, B and D).
 | `kotlin-ios-ci.yml` | `common/testdata/**`, `npps/fixtures/**` (`:core`'s commonTest goldens), `hardware/np_socket_map_v1.json`, the Gradle wrapper (iosApp's pre-build script runs `./gradlew`) | JVM and wasm source sets, `:desktop` and `:web` sources, `:shared`'s desktopTest, the `:app` module but its build script, `btle-jni` and `npps-jni` but their manifests | read from the build files and `iosApp/project.yml` |
 | `fleet-infra-ci.yml` | `hardware/np_socket_map_v1.json` | `common/npps-core/tests/**`, its README, `common/npps/bounds.json` | `infra/fleet/gateway/Cargo.toml` (a path dependency) |
 | `web-ci.yml` | not yet re-derived (trace in progress) | not yet re-derived | to be traced: the job's steps run under `strace`, every tracked file opened recorded |
-| `simulator-ci.yml` | not yet re-derived (trace in progress) | not yet re-derived | to be traced, as `web-ci.yml` |
+| `simulator-ci.yml` | `common/npps/**` and `hardware/np_socket_map_v1.json` (npps-core's `build.rs` and `include_str!`), `common/npps-jni/Cargo.toml` and `common/btle-jni/Cargo.toml` (workspace manifests), `common/testdata/**` (the bridge tests read the three goldens), the root `package.json` (node reads it for module semantics) | `simulator/HOWTO.md`, `simulator/src/**` and the vendored `npps-runtime.js` (built and checked by `web-ci.yml`, not read here), two files under `simulator/server`, the crates' `tests/`, npps-ffi's C header, `common/npps/bounds.json`. `firmware/**` stays whole: `check-sim-host-only.ts` lists the whole tree | traced: the job's steps run under `strace -f`, every tracked file opened recorded (602 files); the build-script inputs cargo did not re-read on a cached build come from the script |
 
 **The socket map was missing from every list.** `common/npps-core/build.rs` reads `hardware/np_socket_map_v1.json`
 into the core every app and the fleet gateway build, and no relevance list named it.
@@ -4438,7 +4438,7 @@ into the core every app and the fleet gateway build, and no relevance list named
 |---|---|
 | `scripts/ci-changed-scope.sh` | `--branch-files`; `--relevant` takes an optional third file (§6.22.2). `np_last_green_base` picks by content (§6.22.3). `!` exclusions in `np_match` and `--check-tree` (§6.22.4). The `CI-*` header fields move to the top of the file, because `check-ci-scope.ts` reads only the first 80 lines |
 | The 12 workflows that call `--resolve-base` | The `Changed files` step writes `branch.txt` and prints it; the Relevance step passes it to `--relevant` |
-| `desktop-package.yml`, `android-ci.yml`, `kotlin-ios-ci.yml`, `fleet-infra-ci.yml` | Relevance lists rewritten as §6.22.5 |
+| `desktop-package.yml`, `android-ci.yml`, `kotlin-ios-ci.yml`, `fleet-infra-ci.yml`, `simulator-ci.yml` | Relevance lists rewritten as §6.22.5 |
 | `scripts/check-ci-scope.ts` | Accepts `!` entries and the three-file `--relevant` binding; an exclusion that removes part of a target fails coverage |
 
 No job name or required context changes, and the `!= 'false'` fail-safe is unchanged: an unknown base still runs
