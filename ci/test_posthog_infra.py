@@ -107,7 +107,7 @@ import pin_posthog  # noqa: E402  (P2 runs the pin's own offline check)
 
 COMPOSE_FILES = ("docker-compose.hobby.yml", "docker-compose.pin.yml", "docker-compose.neurone.yml")
 REQUIRED_VARIABLES = ("POSTHOG_SECRET", "ENCRYPTION_SALT_KEYS", "OBJECT_STORAGE_ACCESS_KEY_ID", "OBJECT_STORAGE_SECRET_ACCESS_KEY",
-                    "ERASE_CLICKHOUSE_PASSWORD", "RETENTION_CLICKHOUSE_PASSWORD", "READLOG_CLICKHOUSE_PASSWORD",
+                    "ERASE_CLICKHOUSE_PASSWORD", "RETENTION_CLICKHOUSE_PASSWORD", "READLOG_CLICKHOUSE_PASSWORD", "ACCESS_ADMIN_CLICKHOUSE_PASSWORD",
                     # The read log (NP-ANALYTICS-001 §7.8): the sign-in, the forwarder's bucket, topics and key, and the drift check.
                     "OAUTH2_PROXY_CLIENT_ID", "OAUTH2_PROXY_CLIENT_SECRET", "OAUTH2_PROXY_COOKIE_SECRET", "OAUTH2_PROXY_OIDC_ISSUER_URL",
                     "READLOG_BUCKET", "SNS_TOPIC_IMMEDIATE", "SNS_TOPIC_WEEK", "SNS_TOPIC_CEO", "READLOG_AWS_REGION",
