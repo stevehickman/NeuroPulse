@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-31 (NP-PRIV-ANALYSIS-004), whether and how a signed protocol is made fresh
 
-**Status:** ANSWERED 2026-11-23 by the principal (§5): option A. **Built 2026-11-29** (`REQ-FWHUB-97`, `NP-FW-HUB-001` §4.2), ahead of `OI-SIMFW-62` on the principal's instruction of 2026-11-29; payload encryption will be a later version bump. A USB-C CDC upload cannot read a challenge in this tree and is refused (fail closed). `RISK-HUB-05` in `NP-RISK-004` records the control as built and is still to be rated. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by the principal (§5): option A. **Built 2026-11-29** (`REQ-FWHUB-97`, `NP-FW-HUB-001` §4.2), ahead of `OI-SIMFW-62` on the principal's instruction of 2026-11-29; payload encryption will be a later version bump. A USB-C CDC upload cannot read a challenge in this tree and is refused (fail closed). `RISK-HUB-05` in `NP-RISK-004` records the control as built and is still to be rated. `OI-PRIV-31` closed 2026-12-02 (the principal); the CDC gap and the rating of `RISK-HUB-05` are carried by `OI-SIMFW-62`/`OI-SIMFW-71` and `NP-RISK-004`. Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#959](https://github.com/stevehickman/NeuroPulse/issues/959)
 **From:** NeurOne Software Engineering (`OI-PRIV-31` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding M4)
 **To:** the principal (design and wire format). Safety, for option D's risk acceptance.
