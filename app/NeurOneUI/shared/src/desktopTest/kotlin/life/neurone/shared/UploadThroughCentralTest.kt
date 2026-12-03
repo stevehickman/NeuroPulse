@@ -91,7 +91,7 @@ class UploadThroughCentralTest {
         // golden is made (`hub-descriptor-golden.json`); the twin's signing service fills the slot (REQ-SIMFW-17).
         val zeroSigner = ProtocolSigner { SignatureResult(ByteArray(64), "00") }
         val compiler = HubDescriptorCompiler(zeroSigner, clockSeconds = { 1_700_000_000L }, randomBytes = { n -> ByteArray(n) { 0xAB.toByte() } })
-        val uploader = ProtocolUploader(manager, compiler)
+        val uploader = ProtocolUploader(manager, compiler, { emptyList() })
         val definition = NPProtocolDefinition(name = "g", timingMode = NPTimingMode.Duration(1200), modalities = listOf(pbm("660nm", 200.0)))
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(definition, deviceSerial = ByteArray(32), clinicianSockets = listOf(7, 3)))
         return bridge.sent.filterIsInstance<HubBridgeCommand.Write>()

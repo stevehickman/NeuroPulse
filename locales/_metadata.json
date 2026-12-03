@@ -171,5 +171,65 @@
   },
   "SETUP_TITLE_SAFETY": {
     "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL_HINT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_GENERAL_ISSUES": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_INTRO": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_AUDIO_ENTRAINMENT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_BES_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CERVICAL_VNS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CLINICAL_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_EEG_NEUROFEEDBACK": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_HD_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_DEEP_1170NM": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_INTRANASAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_TRANSCRANIAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_QEEG_21CH": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TMS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VIBROTACTILE_40HZ": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VISUAL_STIMULATION": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VNS_HRV": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
   }
 }

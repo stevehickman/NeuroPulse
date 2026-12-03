@@ -67,6 +67,7 @@ fun SettingsScreen(
     onSetupFinished: () -> Unit = {},
 ) {
     var showBipa by remember { mutableStateOf(false) }
+    var showTreatmentConsent by remember { mutableStateOf(false) }
     var showResearch by remember { mutableStateOf(false) }
     var showOta by remember { mutableStateOf(false) }
     var showSetup by remember { mutableStateOf(setupRequired) }
@@ -92,6 +93,12 @@ fun SettingsScreen(
     val connectionState by app.gattManager.connectionState.collectAsState()
 
     when {
+        // The one consent to treatment, for every modality (SWR-TC-01).
+        showTreatmentConsent -> TreatmentConsentScreen(
+            store = app.treatmentConsentStore,
+            onDone = { showTreatmentConsent = false },
+            modifier = modifier,
+        )
         showCloud -> CloudAccountsScreen(app = app, onDone = { showCloud = false }, modifier = modifier)
         showLinkSend -> MigrationLinkSendScreen(app = app, onDone = { showLinkSend = false }, modifier = modifier)
         showLinkReceive -> MigrationLinkReceiveScreen(app = app, onDone = { showLinkReceive = false }, modifier = modifier)
@@ -186,6 +193,7 @@ fun SettingsScreen(
                 app = app,
                 eegGranted = eegGranted,
                 onManageEeg = { showBipa = true },
+                onManageTreatmentConsent = { showTreatmentConsent = true },
                 onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
                 onRevokeEeg = {
                     app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
@@ -218,6 +226,7 @@ private fun SettingsContent(
     app: AppServices,
     eegGranted: Boolean,
     onManageEeg: () -> Unit,
+    onManageTreatmentConsent: () -> Unit,
     onRevokeEeg: () -> Unit,
     onDeleteRecordings: (() -> Unit)?,
     onManageResearch: () -> Unit,
@@ -239,6 +248,15 @@ private fun SettingsContent(
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.tab_settings), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(20.dp))
+
+        // Consent to treatment, one for every modality (SWR-TC-01). Apart from the EEG data consent below, which is about
+        // recording brain activity, not about being stimulated.
+        Text(stringResource(Res.string.treatment_consent_title), style = MaterialTheme.typography.titleMedium)
+        Text(treatmentConsentSummary(app.treatmentConsentStore), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onManageTreatmentConsent) { Text(stringResource(Res.string.treatment_consent_review)) }
+
+        Spacer(Modifier.height(24.dp))
 
         // Biometric (EEG) consent
         Text(stringResource(Res.string.and_ui_brainwave_eeg_data_consent), style = MaterialTheme.typography.titleMedium)

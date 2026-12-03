@@ -82,7 +82,7 @@ class UploadLinkGateTest {
     @Test fun no_upload_is_written_until_the_encrypted_only_read_has_succeeded_on_the_link() = runTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))
-        val uploader = ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
 
         // Connected, every characteristic found, and the peer has answered no encrypted-only read: a peripheral that only
         // advertises the service is here. Nothing is written, by the uploader or by a caller that goes round it.
@@ -96,6 +96,27 @@ class UploadLinkGateTest {
         assertTrue(link.writes.isNotEmpty() && link.writes.all { it == upload }, "the upload was written once the read had succeeded")
     }
 
+    // @verifies SWR-TC-04#a
+    @Test fun a_protocol_using_a_modality_without_treatment_consent_is_refused_before_the_link_is_touched() = runTest {
+        val link = FakeLink()
+        val manager = linked(link, TestScope(testScheduler))
+        manager.onCharacteristicRead(serial, ByteArray(32))
+        val asked = mutableListOf<Collection<life.neurone.core.protocol.NPModalityType>>()
+        val uploader = ProtocolUploader(
+            manager,
+            treatmentConsentMissing = { used -> asked += used; used.toList() },
+            signer = Ed25519ProtocolSigner(),
+        )
+        val reads = link.reads.size
+
+        val result = uploader.upload(tdcs())
+
+        assertEquals(ProtocolUploader.Result.TreatmentConsentRequired(listOf(life.neurone.core.protocol.NPModalityType.TDCS)), result)
+        assertEquals(listOf(listOf(life.neurone.core.protocol.NPModalityType.TDCS)), asked.map { it.toList() }, "it asked about the modality the protocol uses")
+        assertEquals(reads, link.reads.size, "no challenge was read")
+        assertEquals(emptyList(), link.writes, "nothing was written")
+    }
+
     private val challengeId = UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)
 
     // @verifies REQ-FWHUB-97#f
@@ -105,7 +126,7 @@ class UploadLinkGateTest {
         manager.onCharacteristicRead(serial, ByteArray(32))
         // A signer that records what it signs: the header's last 16 bytes (107 to 122, NP-FW-HUB-001 §4.2) are the challenge.
         val signed = mutableListOf<ByteArray>()
-        val uploader = ProtocolUploader(manager) { message -> signed += message; life.neurone.core.session.SignatureResult(ByteArray(64), "") }
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { message -> signed += message; life.neurone.core.session.SignatureResult(ByteArray(64), "") }
 
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
         assertEquals(1, link.reads.count { it == challengeId }, "the upload read the challenge once")
@@ -187,7 +208,7 @@ class UploadLinkGateTest {
     @Test fun a_held_upload_asks_for_the_serial_again_and_only_the_32_byte_serial_opens_the_gate() = runTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))
-        val uploader = ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
 
         // A value that is not the 32-byte serial is not the hub's answer.
         manager.onCharacteristicRead(serial, ByteArray(31))
@@ -213,7 +234,7 @@ class UploadLinkGateTest {
     @Test fun the_proof_is_per_link_and_a_refused_read_takes_it_back() = runTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))
-        val uploader = ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
         manager.onCharacteristicRead(serial, ByteArray(32))
         assertTrue(manager.encryptedReadShown.value)
 
@@ -249,7 +270,7 @@ class UploadLinkGateTest {
     @Test fun a_refused_upload_write_reaches_the_manager_and_marks_the_upload_refused() = runTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))
-        val uploader = ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
         manager.onCharacteristicRead(serial, ByteArray(32))
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
         assertFalse(uploader.writeRefused)
