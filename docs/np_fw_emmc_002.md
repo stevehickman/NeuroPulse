@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 36
-**Date:** 2026-12-01
+**Revision:** 37
+**Date:** 2026-12-03
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -647,7 +647,7 @@ that; it is in the reviewer's scope (brief §3).
 > replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
-> **Rev {NP-FW-EMMC-002 to} ({date}).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
+> **Rev 37 (2026-12-03).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
 
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
@@ -1768,6 +1768,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
 | 35 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC initialisation could not reach the card (no CMD2, CMD3 or CMD7, RCA 0, clock raised before HS_TIMING, no CMD6 result read) and that the sequences now follow JESD84-B51 in `np_emmc_proto.h` (`REQ-SW02-18`). USDHC2's clocks and pins are still not configured, and the application does not share the driver yet (`OI-RESET-01`).** |
 | 36 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC clock dividers were invalid (`SDCLKFS` 0xFF; a "50 MHz" setting that gave 100 MHz) and are now chosen from the root the clock controller reports (`REQ-SW02-19`), with USDHC2's clock gate and pads set (pads and crystal are placeholders, `UC-247`, `UC-248`), and that the application runs R-5 and R-7a on this driver. Still open: the board's pads and crystal, a lock for more than one caller, and silicon (`OI-RESET-01`).** |
+| 37 | 2026-12-03 | **§C.8.3, §C.8.5, §C.8.8: the Autonomous write is decided (`OI-PRIV-83` (a) to (f), the principal, 2026-11-29; confirmed by the user, 2026-12-03).** Every app-less session, an Autonomous one included whoever last unlocked, goes to a generic log under the user `guest`, shown to everyone who uses the helmet only by its start time, run time and protocol name; any user may claim it into their own UHDR; an unclaimed log is erased 7 days after the helmet is next connected, a default the warranty owner may raise to at most 1 year (`UC-226`); it reaches no clinician grant and no research extract. §C.8.3 had still called this open for the principal, and §C.8.5's table, §C.8.8's first limit and its "not built" list said the same; they now cite the ruling. Still open: the key that seals a guest log until it is claimed (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`) and the per-person safety controls (`OI-PRIV-83` (1)). Not built. |
 
 Open items created by this document:
 
