@@ -51,7 +51,7 @@ class UploadVerificationTest {
         // The characteristic is present on this hub, as it is on one whose firmware publishes it.
         manager.onCharacteristicsDiscovered(setOf(checkId))
         hub.reads = 0
-        return ProtocolUploader(manager) { SignatureResult(ByteArray(64), "") }
+        return ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { SignatureResult(ByteArray(64), "") }
     }
 
     private val sent = UploadCheck.hashOf("the exact bytes sent".encodeToByteArray())

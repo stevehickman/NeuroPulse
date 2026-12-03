@@ -269,6 +269,13 @@ class AppServices(
     )
 
     /**
+     * The person's consent to be treated, per modality (`NP-SW-001` `SWR-TC-01`, `SWR-TC-02`). One consent for every modality; the
+     * upload refuses a protocol using a modality without it (`SWR-TC-04`) and the protocol menu shows it yellow (`SWR-TC-05`).
+     */
+    val treatmentConsentStore: life.neurone.core.consent.TreatmentConsentStore =
+        life.neurone.core.consent.TreatmentConsentStore(keyValueStore, presenceLock)
+
+    /**
      * The folder the person has chosen to keep a backup in, for a host that offers the choice ([PlatformServices.folderPlaces]);
      * null for a host with a fixed place or none. Common to every host that has folders.
      */
@@ -450,7 +457,7 @@ class AppServices(
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock)
 
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, platform.protocolSigner)
+    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, platform.protocolSigner)
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(
@@ -517,9 +524,17 @@ class AppServices(
     init {
         scope.launch {
             kotlinx.coroutines.flow.combine(gattManager.connectionState, gattManager.deviceTier, gattManager.zoneModules) { state, tier, modules ->
-                life.neurone.core.protocol.deviceTierFor(state == life.neurone.shared.ble.ConnectionState.CONNECTED, tier) to
-                    modules.presentSockets.any { it.moduleType == life.neurone.core.models.ZoneModuleType.PBM_1064 }
-            }.collect { (tier, smart) -> protocolLibrary.updateAvailability(tier, smart) }
+                Triple(
+                    life.neurone.core.protocol.deviceTierFor(state == life.neurone.shared.ble.ConnectionState.CONNECTED, tier),
+                    modules.presentSockets.any { it.moduleType == life.neurone.core.models.ZoneModuleType.PBM_1064 },
+                    // The sockets holding a module, or null while the helmet has reported none: a named zone with an empty socket
+                    // shows grey (`SWR-TC-05` (c)), and "nothing reported" marks no socket missing.
+                    modules.takeUnless { it.isEmpty }?.presentSockets?.map { it.socketId }?.toSet(),
+                )
+            }.collect { (tier, smart, present) ->
+                protocolLibrary.updateAvailability(tier, smart)
+                protocolLibrary.updateModuleInventory(present)
+            }
         }
     }
 

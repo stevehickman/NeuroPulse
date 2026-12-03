@@ -65,6 +65,9 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
 
     // A cervical protocol held back until the wearer confirms the selected profile is theirs.
     var awaitingDifferentPerson by remember { mutableStateOf<NPProtocolEntry.Single?>(null) }
+    // The modalities a protocol was refused for, for want of treatment consent (SWR-TC-04): explained, then the consent screen.
+    var consentNeeded by remember { mutableStateOf<List<life.neurone.core.protocol.NPModalityType>?>(null) }
+    var consentScreenFor by remember { mutableStateOf<List<life.neurone.core.protocol.NPModalityType>?>(null) }
     // A protocol held back until its author acknowledges each zone-model caution (docs/reference/safety-zones.md).
     var awaitingCautions by remember { mutableStateOf<Pair<NPProtocolEntry.Single, List<NPZoneCaution>>?>(null) }
 
@@ -120,6 +123,13 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 awaitingDifferentPerson = entry
                 return@launch
             }
+            // Refused, not run in part (SWR-TC-04): say which modalities lack consent and offer the consent screen at them.
+            if (result is ProtocolUploader.Result.TreatmentConsentRequired) {
+                consentNeeded = result.modalities
+                showMenu = false
+                programMode = false
+                return@launch
+            }
             val message = when (result) {
                 is ProtocolUploader.Result.Success -> sentToHub
                 is ProtocolUploader.Result.Failure -> result.message
@@ -127,6 +137,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 is ProtocolUploader.Result.LinkNotEncrypted -> linkNotEncrypted
                 is ProtocolUploader.Result.DifferentPersonConfirmationRequired -> differentPersonBody
                 is ProtocolUploader.Result.ChallengeUnavailable -> challengeUnavailable
+                // Handled above, with its own dialog.
+                is ProtocolUploader.Result.TreatmentConsentRequired -> ""
             }
             // SWR-UP-01/-02: the upload is not over when the last chunk is written. The helmet's report decides whether it
             // holds the protocol, and the library marks the family used for a confirmed or an unknown outcome, never for a
@@ -162,6 +174,24 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             programMode = false
             if (!(programming && result is ProtocolUploader.Result.Success)) snackbar.showSnackbar(message)
         }
+    }
+
+    consentNeeded?.let { missing ->
+        val names = missing.map { stringResource(modalityNameRes(it)) }.joinToString(", ")
+        AlertDialog(
+            onDismissRequest = { consentNeeded = null },
+            title = { Text(stringResource(Res.string.treatment_consent_needed_title)) },
+            text = { Text(stringResource(Res.string.treatment_consent_needed_body, names)) },
+            confirmButton = {
+                TextButton(onClick = { consentNeeded = null; consentScreenFor = missing }) {
+                    Text(stringResource(Res.string.treatment_consent_review))
+                }
+            },
+            dismissButton = { TextButton(onClick = { consentNeeded = null }) { Text(stringResource(Res.string.common_cancel)) } },
+        )
+    }
+    consentScreenFor?.let { focus ->
+        TreatmentConsentDialog(store = services.treatmentConsentStore, focus = focus, onDone = { consentScreenFor = null })
     }
 
     awaitingCautions?.let { (held, cautions) ->
@@ -204,6 +234,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             consentGranted = consentGranted,
             eegUnavailableMessage = eegMessage,
             limits = services.limitsStore.resolvedLimits,
+            unconsented = services.treatmentConsentStore::missing,
             onSelect = { entry -> uploadAndReport(entry) },
             editRequest = editRequest,
             onEditRequestHandled = { editRequest = null },

@@ -117,10 +117,61 @@ fun deviceTierFor(connected: Boolean, hub: life.neurone.core.ble.HubTier?): Devi
 /** Port of ProtocolAvailability from the retired SwiftUI app, incl. the ISC-90 `.eegConsentRequired` case. */
 sealed class ProtocolAvailability {
     object Available : ProtocolAvailability()
-    data class Unavailable(val missingModalities: List<NPModalityType>) : ProtocolAvailability()
+    /**
+     * The helmet cannot run it: [missingModalities] its tier or modules lack, or (empty) no helmet is connected. [missingSockets]
+     * are 1-based sockets a named PBM zone needs that the helmet reports empty (`SWR-TC-05` (c)).
+     */
+    data class Unavailable(
+        val missingModalities: List<NPModalityType>,
+        val missingSockets: List<Int> = emptyList(),
+    ) : ProtocolAvailability()
     object EegConsentRequired : ProtocolAvailability()
 
     val isAvailable: Boolean get() = this is Available
+}
+
+/**
+ * The four states the protocol menu shows for a protocol (`NP-SW-001` `SWR-TC-05`; the principal, 2026-12-03). When more than one
+ * applies the worst is shown: red, then grey, then yellow, then green.
+ */
+enum class ProtocolStatusColour {
+    /** It breaks a legal or medical limit: the validator gives it an error, so it is never sent. */
+    RED,
+    /** It needs a modality, or a module in a socket, the connected helmet does not have, or no helmet is connected. */
+    GREY,
+    /** It uses a modality the person has not consented to (treatment consent, or the EEG biometric consent). */
+    YELLOW,
+    /** It can be run completely. */
+    GREEN,
+}
+
+/** Why a protocol shows the colour it does. Each part is reported, whichever colour wins, so a screen can say all of it. */
+data class ProtocolStatus(
+    val colour: ProtocolStatusColour,
+    val hardware: ProtocolAvailability,
+    val unconsented: List<NPModalityType>,
+    val eegConsentRequired: Boolean,
+    val errorCount: Int,
+) {
+    companion object {
+        fun of(
+            hardware: ProtocolAvailability,
+            unconsented: List<NPModalityType>,
+            eegConsentRequired: Boolean,
+            errorCount: Int,
+        ): ProtocolStatus = ProtocolStatus(
+            colour = when {
+                errorCount > 0 -> ProtocolStatusColour.RED
+                hardware is ProtocolAvailability.Unavailable -> ProtocolStatusColour.GREY
+                eegConsentRequired || unconsented.isNotEmpty() -> ProtocolStatusColour.YELLOW
+                else -> ProtocolStatusColour.GREEN
+            },
+            hardware = hardware,
+            unconsented = unconsented,
+            eegConsentRequired = eegConsentRequired,
+            errorCount = errorCount,
+        )
+    }
 }
 
 // MARK: - NPProtocolLibrary -------------------------------------------------------------
@@ -258,22 +309,69 @@ class NPProtocolLibrary(
 
     fun availability(entry: NPProtocolEntry): ProtocolAvailability {
         // BIPA gate (ISC-90) runs before hardware/tier — as in the retired SwiftUI app.
-        if (!eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)) {
-            return ProtocolAvailability.EegConsentRequired
-        }
+        if (eegConsentRequired(entry)) return ProtocolAvailability.EegConsentRequired
+        return hardwareAvailability(entry)
+    }
+
+    private fun eegConsentRequired(entry: NPProtocolEntry): Boolean =
+        !eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)
+
+    /**
+     * The colour and the reasons the protocol menu shows for [entry] (`SWR-TC-05`). [errorCount] is the validator's error count for
+     * it under the limits in force; [unconsented] gives the modalities the person has not consented to (`TreatmentConsentStore.missing`).
+     */
+    fun status(
+        entry: NPProtocolEntry,
+        errorCount: Int,
+        unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
+    ): ProtocolStatus = ProtocolStatus.of(
+        hardware = hardwareAvailability(entry),
+        unconsented = unconsented(modalitiesOf(entry)),
+        eegConsentRequired = eegConsentRequired(entry),
+        errorCount = errorCount,
+    )
+
+    /** Every modality [entry] runs, a composite's layers included, in the order they first appear. */
+    fun modalitiesOf(entry: NPProtocolEntry): List<NPModalityType> = when (entry) {
+        is NPProtocolEntry.Single -> entry.protocol.modalities.filter { it.enabled }.map { it.modalityType }.distinct()
+        is NPProtocolEntry.Composite -> entry.composite.layers
+            .mapNotNull { findSingle(it.protocolName) }
+            .flatMap { def -> def.modalities.filter { it.enabled }.map { it.modalityType } }
+            .distinct()
+        is NPProtocolEntry.Limits, is NPProtocolEntry.Zone, is NPProtocolEntry.Condition -> emptyList()
+    }
+
+    /**
+     * The 1-based sockets the helmet reports holding a module, or null while it has reported nothing. Null is "not known", and
+     * marks no socket missing: the helmet refuses a protocol for a socket it lacks at load (`NP_HUB_ERR_BAD_ADDRESS`) whatever
+     * this says.
+     */
+    var presentSockets: Set<Int>? = null
+        private set
+
+    /** The helmet's module inventory changed (`NeurOneGattManager.zoneModules`); null when nothing has been reported. */
+    fun updateModuleInventory(present: Set<Int>?) {
+        presentSockets = present
+    }
+
+    private fun hardwareAvailability(entry: NPProtocolEntry): ProtocolAvailability {
         if (connectedDeviceTier == DeviceTier.NONE) {
             return ProtocolAvailability.Unavailable(emptyList())
         }
         return when (entry) {
             is NPProtocolEntry.Composite -> {
                 val missing = linkedSetOf<NPModalityType>()
+                val sockets = mutableSetOf<Int>()
                 for (layer in entry.composite.layers) {
                     val def = findSingle(layer.protocolName) ?: continue
-                    val sub = availability(NPProtocolEntry.Single(def))
-                    if (sub is ProtocolAvailability.Unavailable) missing.addAll(sub.missingModalities)
+                    val sub = hardwareAvailability(NPProtocolEntry.Single(def))
+                    if (sub is ProtocolAvailability.Unavailable) {
+                        missing.addAll(sub.missingModalities)
+                        sockets.addAll(sub.missingSockets)
+                    }
                 }
-                if (missing.isEmpty()) ProtocolAvailability.Available
-                else ProtocolAvailability.Unavailable(missing.toList())
+                if (missing.isEmpty() && sockets.isEmpty()) ProtocolAvailability.Available
+                else ProtocolAvailability.Unavailable(missing.toList(), sockets.sorted())
             }
             is NPProtocolEntry.Single -> {
                 val missing = mutableListOf<NPModalityType>()
@@ -284,8 +382,12 @@ class NPProtocolLibrary(
                 for (modality in def.requiredModalityTypes) {
                     if (!isModalityAvailable(modality) && !missing.contains(modality)) missing.add(modality)
                 }
+                val emptySockets = emptySocketsFor(def)
+                if (emptySockets.isNotEmpty() && !missing.contains(NPModalityType.PBM_TRANSCRANIAL)) {
+                    missing.add(NPModalityType.PBM_TRANSCRANIAL)
+                }
                 if (missing.isEmpty()) ProtocolAvailability.Available
-                else ProtocolAvailability.Unavailable(missing)
+                else ProtocolAvailability.Unavailable(missing, emptySockets)
             }
             // A definition needs no hardware — it is referenced by protocols,
             // never run.
@@ -293,6 +395,22 @@ class NPProtocolLibrary(
             is NPProtocolEntry.Zone,
             is NPProtocolEntry.Condition -> ProtocolAvailability.Available
         }
+    }
+
+    /**
+     * The sockets [def]'s named PBM zones need that the helmet reports empty (`SWR-TC-05` (c)). A clinician-selected target names
+     * its sockets at upload, and a zone that does not resolve is the validator's error, so neither is counted here.
+     */
+    private fun emptySocketsFor(def: NPProtocolDefinition): List<Int> {
+        val present = presentSockets ?: return emptyList()
+        val needed = mutableSetOf<Int>()
+        for (block in def.modalities) {
+            if (!block.enabled) continue
+            val p = block.params as? NPModalityParams.PbmTranscranial ?: continue
+            val target = p.params.target as? NPPBMTarget.Named ?: continue
+            needed.addAll(runCatching { target.resolveSockets() }.getOrNull() ?: continue)
+        }
+        return needed.sorted().filterNot { it in present }
     }
 
     private fun isModalityAvailable(modality: NPModalityType): Boolean = when (modality.tier) {

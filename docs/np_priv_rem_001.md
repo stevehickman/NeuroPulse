@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-REM-001  
-**Revision:** 9
-**Date:** 2026-12-01  
+**Revision:** 10
+**Date:** 2026-12-03  
 **Status:** ACTIVE  
 **Effective Date:** 2026-08-12  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -143,7 +143,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Finding:** HIGH-04 (IRLT autonomous retinal PBM — consent capture undefined)  
 **Trigger:** Before any app UI or firmware code references IRLT as an enabled feature.  
 **Status:** DIRECT REMEDIATION COMPLETE → CLAUDE.md updated; `docs/np_fw_emmc_002.md §F`  
-**Deliverable:** Locked decisions: (a) IRLT is default-off; (b) IRLT requires a separately named, separately consented feature toggle in app onboarding; (c) when IRLT is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all IRLT wear time per calendar day, not just per session; (e) IRLT is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions.  
+**Deliverable:** Locked decisions: (a) IRLT is default-off; (b) ~~IRLT requires a separately named, separately consented feature toggle in app onboarding~~ (retired 2026-12-03, the principal: until counsel directs otherwise, IRLT is covered by the one consent to treatment, `NP-SW-001` `SWR-TC-01` (e); STEP-18's Q-13 (c) asks counsel whether a separate consent is needed); (c) when IRLT is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all IRLT wear time per calendar day, not just per session; (e) IRLT is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions.  
 **Performer:** Firmware engineer + UX designer + regulatory counsel  
 **Authority required:** Regulatory counsel sign-off required before IRLT is enabled in any shipping firmware (same RISK-03 engagement).  
 **Automation:** Default-off is a firmware constant. Ambient indicator is a firmware state machine. Both automatable.  
@@ -1119,3 +1119,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-11-25 | Quality Lead (interim: Steve Hickman, CEO) | **NP-CLIN-001's executive summary cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
 | 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 | 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |

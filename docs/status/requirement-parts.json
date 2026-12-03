@@ -131,6 +131,10 @@
     "REQ-FWHUB-30": {
       "method": "analysis (CI gate)",
       "reason": "NP-FW-HUB-001 §10.1 says the task count is gated: counted, not read"
+    },
+    "SWR-TC-03": {
+      "method": "inspection",
+      "reason": "NP-SW-001 §6.3.10 names inspection of the consent screen against NP-IFU-001 §2.15 as the verification"
     }
   }
 }

@@ -1,6 +1,6 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 94 (current)  
+**Revision:** 95 (current)  
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
@@ -409,6 +409,16 @@ device does not trust the server:** it verifies the signed study descriptor, and
 `ConsentEngine.admit()` re-checks k≥10, the ≥1-week floor, L1 and the user's L2/L3 state before
 showing anything. What a study cannot see is **computed as the complement** of what it asked for.
 The only shipped `StudyDescriptorVerifier` refuses everything (`OI-CONSENT-07`).
+
+### 6.4 Treatment consent (locked, the principal, 2026-12-03) → `docs/np_sw_001.md` §6.3.10
+
+**One consent to treatment covers every modality until counsel specifically directs that a modality needs its own**, IRLT
+included: the separate IRLT consent of `NP-FW-EMMC-002` §F.1 is retired. One screen states what is known about each modality,
+grouped by modality, and the person consents in general or modality by modality. `.npps` protocols may use any modality. **A
+protocol that uses a modality without consent is refused, never run in part**, and the app offers the consent screen. The protocol
+menu shows red (breaks a legal or medical limit), grey (a modality or module the helmet lacks), yellow (a modality without
+consent) or green (runs completely), the worst first. The EEG biometric-data consent stays separate. The wording is a draft pending
+Clinical review (`NP-IFU-001` §2.15, `OI-IFU-07`).
 
 ---
 

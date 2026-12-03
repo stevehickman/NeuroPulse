@@ -65,6 +65,8 @@ describe('serializer wrapper', () => {
  * web's output, so they are set aside. common/npps-core/tests/validate_union.rs holds each of them.
  */
 const ADDED = new Set([
+  // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c); common/npps-core/tests/photic_zone.rs).
+  'VALIDATE_MSG_VISUAL_STIMULATION_IRLT',
   // The auricular VNS frequency check is a floor only now (OI-VNSCLIP-08); the old range issue is set aside below.
   'VALIDATE_MSG_VNS_HRV_FREQUENCYHZ',
   'VALIDATE_MSG_GENERAL_DURATION_3', 'VALIDATE_MSG_PBM_CW_DUTY', 'VALIDATE_MSG_PBM_SESSION_DOSE',

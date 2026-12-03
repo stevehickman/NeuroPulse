@@ -14,6 +14,7 @@
     "np.consent.study-participations",
     "np.consent.study-withdrawals",
     "np.consent.quarantine",
+    "np.consent.treatment",
     "np.research.consent-granted",
     "np.research.suggestions"
   ],

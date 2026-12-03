@@ -489,6 +489,13 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "mode", "VALIDATE_PARAM_MODE", s(mode), s(join(&l["allowedModes"], "/")), "@allowedModes",
                     msg("VALIDATE_MSG_VISUAL_STIMULATION_MODE", vec![s(mode), s(join(&l["allowedModes"], ", "))]));
             }
+            // Invisible Retinal Light Therapy is refused by the compiler until RISK-03 Q-13 clears it (REQ-NPPS-35 (a)). The validator
+            // gives the same rule as a hardware error (REQ-NPPS-35 (c)), so the protocol menu shows the protocol red before any
+            // upload (NP-SW-001 SWR-TC-05 (a)), not green until the compiler refuses it.
+            if mode == "irlt" || p["enableIrlt"].as_bool() == Some(true) {
+                out.push(Error, k, "mode", "VALIDATE_PARAM_MODE", s(mode), s("RISK-03 Q-13"), "hardware",
+                    msg("VALIDATE_MSG_VISUAL_STIMULATION_IRLT", vec![]));
+            }
         }
         // No dedicated hardware limits for qEEG beyond electrode safety, and no dosage limits are defined.
         "qeeg_21ch" => {}

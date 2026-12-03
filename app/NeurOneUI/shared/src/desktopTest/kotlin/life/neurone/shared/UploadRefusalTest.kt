@@ -61,7 +61,7 @@ class UploadRefusalTest {
         manager.onConnected("hub")
         // The hub has answered its encrypted-only serial read on this link, which the upload waits for (REQ-SW03-31).
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32))
-        return ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies SWR-SS-03
@@ -100,7 +100,7 @@ class UploadRefusalTest {
         manager.onDeviceFound("hub")
         manager.onConnected("hub")
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32)) // REQ-SW03-31
-        return manager to ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return manager to ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies REQ-SW03-03 DI-SAFE-09 REQ-CVNS-09#f
