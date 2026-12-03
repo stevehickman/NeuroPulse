@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-03 (the user; §8). Not a controlled document; see `docs/human-input/README.md`.
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
 **From:** NeurOne Software Engineering (`OI-PRIV-83` "Still to decide" (1) in `docs/status/pending-decisions.md`)
 **To:** the principal, with the embedded safety team and the Quality Lead (Q1 and Q2 change the analysis of `NP-RISK-002`
@@ -142,3 +142,20 @@ For each of Q1 to Q5: the option, a short rationale (`CLAUDE.md` §18 wants what
 anything that would reopen it, and the name, role and date of whoever answered. For Q1 and Q2, the risk owner's view on
 25-c as well. The answers are recorded in `OI-PRIV-83`, and in `NP-FW-CVNS-001` and `NP-SW-001` where they change a
 requirement.
+
+## 8. Answers (the user, 2026-12-03)
+
+Recorded in `OI-PRIV-83` (`docs/status/pending-decisions.md`) and the decisions log. No name or role was given beyond "the
+user"; the risk owner's view on 25-c (Q1, Q2) has not been given.
+
+| | Answer | What it means |
+|---|---|---|
+| **Q1** | **A** | The hub tells the safety MCU "no user" at power-on and when the app link drops, between sessions only. An unnamed wearer is blocked from cervical VNS while anyone on the helmet has an unconfirmed cardiac cutoff, and a cutoff in an unnamed session blocks everyone until a named person confirms it. A Class C change; the risk owner re-scores 25-c |
+| **Q2** | **Neither kind runs in a guest session** | A modality that needs eligibility screening cannot run in guest mode, and neither can a dose measured against a specific person's threshold (TMS). Which modalities need screening is Clinical's list; cervical VNS (`NP-IFU-001` IFU-03) is on it today. Because app-less is guest to the helmet (§2.3), this also removes Autonomous cervical VNS and Autonomous TMS for the patient (Q2 C's cost) |
+| **Q3** | **Not one of A to C:** count the last known user's totals plus every guest session | When an absolute dose limit (a total over a session or a day) is checked, start from the dose totals of the last known user, add every guest session, and allow no limit to be exceeded. This lets Autonomous operation restart after a power cycle. The helmet must then keep those running totals itself, with no app present; where and under which key is open |
+| **Q4** | **B** | The acknowledgement does not carry over: a protocol that needed it cannot run in a guest session, the owner's own Autonomous sessions included |
+| **Q5** | **Unknown until claimed** | The guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown; they become known only when a user claims the session, from that user's own answers. Whether a guest's raw EEG may be kept before anyone has given a release is a question for counsel, which stays open |
+
+**Open after these answers:** Clinical's list of modalities that need eligibility screening (Q2); counsel on keeping a
+guest's raw EEG (Q5); the risk owner's re-scoring of 25-c (Q1); where the helmet keeps Q3's running totals and under
+which key.
