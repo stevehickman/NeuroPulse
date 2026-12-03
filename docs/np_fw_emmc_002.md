@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 35
+**Revision:** 36
 **Date:** 2026-12-01
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -398,6 +398,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > code configures USDHC2's clock gate, clock root or pin multiplexing, and the board's eMMC pads are not chosen, so
 > the driver has not run on silicon. The application does not share this driver yet, and R-5 and R-7a still trap
 > there.
+
+> **Rev 36 (2026-12-02): USDHC2's clock and pads, and the application's eMMC transport (`OI-RESET-01`, `REQ-SW02-19`).**
+> The clock was wrong as well as early. The identification divider, `SDCLKFS` 0xFF, is not an encoding the field
+> defines, and the "50 MHz" setting divided by 2, not 4: 100 MHz from a 200 MHz root that nothing set. Now the driver
+> turns on USDHC2's clock gate, routes its pads, reads the root back from the clock controller's registers and chooses
+> a divider that keeps the clock at or under 400 kHz until `HS_TIMING` is confirmed, then at or under 52 MHz, or
+> 26 MHz on a device whose `DEVICE_TYPE` does not declare 52 MHz (`REQ-SW02-19`, `np_usdhc_clock.h`). A root it cannot
+> determine fails initialisation. The pad table is a placeholder (`UC-248`), and so is the board crystal (`UC-247`).
+>
+> The application now runs R-5 and R-7a on this same driver (`firmware/platform/src/np_platform_emmc.c`), so those
+> three seams no longer trap; the decisions stay in `np_factory_reset.c` and the driver's host-tested headers.
+> **Still open (`OI-RESET-01`):** the board's eMMC pads, pad settings and crystal are not chosen; the driver takes
+> no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
+> on silicon (`FAI-RESET-01`).
 
 ### B.4 Power-loss resilience
 
@@ -1740,6 +1754,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
 | 35 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC initialisation could not reach the card (no CMD2, CMD3 or CMD7, RCA 0, clock raised before HS_TIMING, no CMD6 result read) and that the sequences now follow JESD84-B51 in `np_emmc_proto.h` (`REQ-SW02-18`). USDHC2's clocks and pins are still not configured, and the application does not share the driver yet (`OI-RESET-01`).** |
+| 36 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC clock dividers were invalid (`SDCLKFS` 0xFF; a "50 MHz" setting that gave 100 MHz) and are now chosen from the root the clock controller reports (`REQ-SW02-19`), with USDHC2's clock gate and pads set (pads and crystal are placeholders, `UC-247`, `UC-248`), and that the application runs R-5 and R-7a on this driver. Still open: the board's pads and crystal, a lock for more than one caller, and silicon (`OI-RESET-01`).** |
 
 Open items created by this document:
 

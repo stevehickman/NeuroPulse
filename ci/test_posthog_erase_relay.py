@@ -408,6 +408,19 @@ class EraseRelay(unittest.TestCase):
 
     # ── configuration ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+    # @verifies REQ-SW03-22#e
+    def test_the_self_check_fails_while_the_relay_can_read_the_events_table_directly(self):
+        # The relay reads only through the view (OI-PRIV-48): a store that answers a direct read means np_erase still holds a
+        # column right, so the live self-check must fail. The probe names no ID.
+        eraser = er.ClickHouseEraser(self.store.url, USER, PASSWORD, tables=("posthog.sharded_events", "posthog.other_events"))
+        self.store.select_status = 403
+        self.assertTrue(er.direct_read_refused(eraser))
+        self.store.select_status = 200
+        self.assertFalse(er.direct_read_refused(eraser))
+        reads = [p["query"] for k, p, _ in self.store.seen if k == "select"]
+        self.assertTrue(reads and all("{ids" not in q and "param_ids" not in q for q in reads))
+        self.assertEqual(reads[0], "SELECT distinct_id FROM posthog.sharded_events LIMIT 1 FORMAT TabSeparated")
+
     def test_a_table_that_is_not_database_dot_table_is_refused_at_start(self):
         for bad in ("events", "a.b; DROP TABLE x", "a.b.c", ""):
             with self.subTest(table=bad), self.assertRaises(ValueError):

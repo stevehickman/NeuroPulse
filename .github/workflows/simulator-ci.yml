@@ -54,6 +54,13 @@ on:
   # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
   merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,7 +71,8 @@ env:
   NP_SIM_SUITE_COUNT: '13'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -84,8 +92,17 @@ jobs:
     env:
       # ── THE SIMULATOR RELEVANCE LIST ──────────────────────────────────────────────────────────────────
       NP_SCOPE_PATHS: |
+        # Traced (NP-SW-CI-001 §6.22.5): the job's steps run under strace, every tracked file opened recorded. A `!`
+        # entry excludes. check-sim-host-only.ts lists the whole firmware tree, so a new file anywhere in it is read.
         firmware/**
         simulator/**
+        !simulator/HOWTO.md
+        !simulator/src/**
+        !simulator/js/vendor/npps-runtime.js
+        !simulator/server/.gitignore
+        !simulator/server/keys/README.md
+        # node resolves module semantics through the root package.json.
+        package.json
         .github/workflows/simulator-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -93,8 +110,21 @@ jobs:
         scripts/check-sim-host-only.ts
         scripts/check-sim-seam-routes.ts
         scripts/build-npps-wasm.sh
+        # The bridge tests read the three goldens.
+        common/testdata/**
+        # The WebAssembly build (cargo -p neurone-npps-ffi): cargo reads every workspace member's manifest, and the
+        # core's build.rs reads constants.json and the socket map; no cargo test runs, and the C header is iOS's.
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-ffi/**
+        !common/npps-ffi/tests/**
+        !common/npps-ffi/include/**
+        common/npps-jni/Cargo.toml
+        common/btle-jni/Cargo.toml
+        common/npps/**
+        !common/npps/bounds.json
+        hardware/np_socket_map_v1.json
         common/Cargo.toml
         common/Cargo.lock
     steps:
@@ -170,9 +200,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base simulator-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -181,7 +216,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -202,6 +237,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install build tools
         run: |
@@ -309,3 +347,26 @@ jobs:
             sim-suites.log
             node-test.log
           retention-days: 7
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, simulator-tests]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/simulator-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

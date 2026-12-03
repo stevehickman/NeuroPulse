@@ -270,6 +270,11 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_bootloader_emmc_proto_tests PRIVATE include)
     target_compile_options(np_bootloader_emmc_proto_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
+    # OI-RESET-01: the USDHC2 clock root and SD clock divider, pure (np_usdhc_clock.h).
+    add_executable(np_bootloader_usdhc_clock_tests tests/np_bootloader_usdhc_clock_tests.c)
+    target_include_directories(np_bootloader_usdhc_clock_tests PRIVATE include)
+    target_compile_options(np_bootloader_usdhc_clock_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+
     # OI-SWCI-15 adds np_signature.c (which the post-copy gate calls) and
     # Monocypher, which is both np_signature.c's verifier and the test's signer.
     # The test key is force-included so np_signature.c verifies against a key

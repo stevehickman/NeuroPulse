@@ -112,7 +112,8 @@ services:
             ERASE_CLICKHOUSE_PASSWORD: ${ERASE_CLICKHOUSE_PASSWORD:?Set ERASE_CLICKHOUSE_PASSWORD in .env}
             RETENTION_CLICKHOUSE_PASSWORD: ${RETENTION_CLICKHOUSE_PASSWORD:?Set RETENTION_CLICKHOUSE_PASSWORD in .env}
             READLOG_CLICKHOUSE_PASSWORD: ${READLOG_CLICKHOUSE_PASSWORD:?Set READLOG_CLICKHOUSE_PASSWORD in .env}
-            # The subnet PostHog's own users (and np_retention) are admitted from: analytics-internal's, below (P15).
+            ACCESS_ADMIN_CLICKHOUSE_PASSWORD: ${ACCESS_ADMIN_CLICKHOUSE_PASSWORD:?Set ACCESS_ADMIN_CLICKHOUSE_PASSWORD in .env}
+            # The subnet PostHog's own users (and np_retention, np_access_admin) are admitted from: analytics-internal's, below (P15).
             ANALYTICS_INTERNAL_SUBNET: ${ANALYTICS_INTERNAL_SUBNET:-10.213.47.0/24}
         # Added to PostHog's mounts (docker-compose.hobby.yml), which replace the image's config.xml and users.xml with
         # PostHog's own (copies in reference/, checked against by P15 and P16). config.d files merge in name order, so
@@ -123,6 +124,7 @@ services:
             - ./clickhouse/np-erase-user.xml:/etc/clickhouse-server/users.d/np-erase-user.xml:ro
             - ./clickhouse/np-retention-user.xml:/etc/clickhouse-server/users.d/np-retention-user.xml:ro
             - ./clickhouse/np-readlog-user.xml:/etc/clickhouse-server/users.d/np-readlog-user.xml:ro
+            - ./clickhouse/np-access-admin-user.xml:/etc/clickhouse-server/users.d/np-access-admin-user.xml:ro
         networks:
             - analytics-internal
             - analytics-erase

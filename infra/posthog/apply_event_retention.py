@@ -32,7 +32,9 @@ with the IDs in them. PostHog clears the archive's text columns after three mont
 So every run also sets, or checks, a ROW TTL on that table: `TTL toDateTime(initial_query_start_time) + toIntervalDay(N)`, N from
 ARCHIVE_RETENTION_DAYS or --archive-days, default 3. The archive is a copy of system.query_log, so it keeps a row no longer than
 query_log does (np-privacy.xml, 3 days, UC-235); a value above the policy's 30 days is refused, not warned about. The archive's
-absence counts as not met: a PostHog that renamed it may be archiving under the new name.
+absence counts as not met: a PostHog that renamed it may be archiving under the new name. Since 2026-12-02 the archive is
+also stopped (the principal's decision; stop_query_archive.py, REQ-SW03-34 (g)); this TTL stays as the backstop, so a PostHog
+migration that builds the archive's view again copies into a table that keeps a row no more than 3 days.
 
 Exit codes: 0 every table is as required; 1 a table differs (named on stderr); 2 the store could not be read or changed (no
 password, PostHog's own user named, a refused request, an unreachable host, an answer with no TTL to read). Anything that cannot be read counts as not met.

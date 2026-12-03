@@ -1468,7 +1468,7 @@ No figure has a default, because none has a source (`OI-AUDIOHW-18`). A key that
 | `Square wave` | 50 % | 0 ms | `raised_cosine` | Hard on-off gating, on for half of each period, with no ramp |
 | `Triangle wave` | 100 % | 50 % of the period | `linear` | Linear amplitude modulation at full depth: a straight rise for half of each period and a straight fall for the other half |
 
-The figures are the author's own reading of each name and have no source (`UC-247`). **The five shipped protocols with an isochronic tone** (`06-flow-state`, `08-adhd-focus`, `14-gamma-theta-coupled`, `15-full-t1-immersive`, `clinical-28-vns-tinnitus`) **name the sine wave and pin its hash.** That choice is the principal's, and it also has no source (`UC-247`). In the two that state a binaural beat as well, the compiler plays the binaural beat and the isochronic tone is not played.
+The figures are the author's own reading of each name and have no source (`UC-249`). **The five shipped protocols with an isochronic tone** (`06-flow-state`, `08-adhd-focus`, `14-gamma-theta-coupled`, `15-full-t1-immersive`, `clinical-28-vns-tinnitus`) **name the sine wave and pin its hash.** That choice is the principal's, and it also has no source (`UC-249`). In the two that state a binaural beat as well, the compiler plays the binaural beat and the isochronic tone is not played.
 
 **The refusal is on.** An audio block with an isochronic tone, no binaural beat and no `shape` is an error in the validator and is refused by the compiler (`REQ-NPPS-36` (f)); a protocol that names a shape is never given a default one.
 

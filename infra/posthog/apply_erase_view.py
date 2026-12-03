@@ -28,10 +28,11 @@ relay's deletes do not need the column.
 --check changes nothing and exits 0 only if the definer exists with no host it can log in from and exactly that one right, and
 each view's definition is the one above with that definer and SQL SECURITY DEFINER.
 
-WHO IT RUNS AS. Creating a user, granting a right and naming another user as a view's definer need PostHog's administrator,
-`default` (ERASE_VIEW_CLICKHOUSE_USER and _PASSWORD; PostHog's `default` has an empty password and is admitted from
-analytics-internal and loopback only, np-posthog-users.xml). That is the interim operator path of NP-MAN-OPS-001 §4 until each
-operator has a ClickHouse user of their own (OI-PRIV-47, NP-ANALYTICS-001 §7.7 "To build"). Run it in a container on
+WHO IT RUNS AS. Creating a user, granting a right and naming another user as a view's definer need user management, so the
+script runs as the ClickHouse access administrator, np_access_admin (ERASE_VIEW_CLICKHOUSE_USER, default np_access_admin, and
+ERASE_VIEW_CLICKHOUSE_PASSWORD, its password from .env's ACCESS_ADMIN_CLICKHOUSE_PASSWORD; clickhouse/np-access-admin-user.xml).
+It refuses to run as any of PostHog's own ClickHouse users (`default` among them) or with no password: PostHog's application and
+every script and operator are separate users (NP-ANALYTICS-001 §7.7 (3), OI-PRIV-47, REQ-SW03-45). Run it in a container on
 analytics-internal after PostHog has migrated (the events table must exist), and again after every PostHog upgrade
 (NP-ANALYTICS-001 §7.3): a recreated or renamed table leaves the view answering nothing.
 
@@ -50,7 +51,10 @@ import urllib.request
 
 DEFAULT_TABLES = ("posthog.sharded_events",)
 DEFINER = "np_erase_definer"
-DEFAULT_USER = "default"
+DEFAULT_USER = "np_access_admin"
+# PostHog's own ClickHouse users at the pinned commit (reference/docker/clickhouse/users.xml; np-posthog-users.xml), and the old
+# layout's `posthog`. The script refuses each (REQ-SW03-45 (c)).
+POSTHOG_USERS = frozenset({"default", "api", "app", "dict_reader", "signals", "posthog"})
 TIMEOUT_SECONDS = 30
 TABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
@@ -166,8 +170,17 @@ def main(argv, env=os.environ) -> int:
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
+    user = env.get("ERASE_VIEW_CLICKHOUSE_USER", DEFAULT_USER)
+    password = env.get("ERASE_VIEW_CLICKHOUSE_PASSWORD", "")
+    if user in POSTHOG_USERS:
+        print(f"apply_erase_view: refuses to run as PostHog's ClickHouse user {user!r}: run as np_access_admin "
+              "(NP-ANALYTICS-001 §7.7)", file=sys.stderr)
+        return 2
+    if not password:
+        print("apply_erase_view: ERASE_VIEW_CLICKHOUSE_PASSWORD is not set (np_access_admin's password)", file=sys.stderr)
+        return 2
     try:
-        store = ClickHouse(a.url, env.get("ERASE_VIEW_CLICKHOUSE_USER", DEFAULT_USER), env.get("ERASE_VIEW_CLICKHOUSE_PASSWORD", ""))
+        store = ClickHouse(a.url, user, password)
         return run(store, [t.strip() for t in a.tables.split(",") if t.strip()], a.apply)
     except ViewError as e:
         print(f"apply_erase_view: {e}", file=sys.stderr)

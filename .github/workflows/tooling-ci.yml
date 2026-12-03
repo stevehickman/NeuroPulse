@@ -111,6 +111,13 @@ on:
   # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
   merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege. Required for actions/checkout, which hard-fails without it
 # once the repository is private. Matches every other workflow in the repo.
@@ -120,7 +127,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -190,6 +198,8 @@ jobs:
       # cmake. Note it does NOT read docs/ — it never opens a document.
       NP_SCOPE_CISCOPE: |
         .github/workflows/**
+        # check-relevance-reads.ts runs the real tracer in its self-test (NP-SW-CI-001 §6.22.9).
+        .github/actions/trace-reads/**
         firmware/**
         scripts/**
         ci/**
@@ -756,9 +766,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base tooling-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -768,7 +783,7 @@ jobs:
             if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
               relevant=true
             else
-              relevant=$(scripts/ci-changed-scope.sh --relevant "$2" changed.txt)
+              relevant=$(scripts/ci-changed-scope.sh --relevant "$2" changed.txt branch.txt)
             fi
             echo "$1=${relevant}" | tee -a "$GITHUB_OUTPUT"
           }
@@ -805,6 +820,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -831,6 +849,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -860,6 +881,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -902,6 +926,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -925,6 +952,15 @@ jobs:
       # each gate's CI-Scan-Paths against the list that decides whether it runs.
       - name: Relevance lists cover the build graph and every gate's population
         run: bun scripts/check-ci-scope.ts
+
+      # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). The comparison of each list with the files its jobs read runs
+      # on build-all.yml's weekly traced dispatch; what a pull request can break is the wiring that makes
+      # that comparison possible, so the wiring is checked here, offline, after the falsification.
+      - name: Relevance-read check self-test (prove each finding and wiring rule can fail)
+        run: bun scripts/check-relevance-reads.ts --self-test
+
+      - name: Every workflow with a relevance list is traced on dispatch, or exempt with a reason
+        run: bun scripts/check-relevance-reads.ts
 
       # OI-SWCI-54 (NP-SW-CI-001 §6.17). The protection on main is a GitHub setting, so no
       # pull request shows an edit to it. ci/main-ruleset.json and ci/required-checks.txt
@@ -966,6 +1002,9 @@ jobs:
           # below compares HEAD with HEAD^1 (the base tip), which is exactly the PR's own change. A merge_group run with
           # the queue's MERGE method has the same shape (NP-SW-CI-001 §6.19).
           fetch-depth: 2
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1081,6 +1120,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       # No `bun install`: the checker walks the tree with node builtins.
       - name: Set up Bun
@@ -1113,6 +1155,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       # The checker's own assertions run before it is trusted, for the same
       # reason the matcher's do. This one is not theoretical: the obvious form of
@@ -1134,6 +1179,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Python
         uses: ./.github/actions/setup-toolchain
@@ -1164,6 +1212,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1195,6 +1246,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1217,6 +1271,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1239,6 +1296,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1263,6 +1323,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1285,6 +1348,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1309,6 +1375,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1347,6 +1416,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1375,6 +1447,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1410,6 +1485,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1439,6 +1517,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1495,6 +1576,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1525,6 +1609,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1551,6 +1638,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1578,6 +1668,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1602,6 +1695,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1626,6 +1722,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1649,3 +1748,26 @@ jobs:
 
       - name: Every firmware constant is defined once and named in UPPER_SNAKE_CASE
         run: bun scripts/check-firmware-constants.ts
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/tooling-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
