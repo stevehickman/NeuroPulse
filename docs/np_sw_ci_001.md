@@ -794,6 +794,20 @@ is safe only while the factory reset is its one caller in the application. The s
 and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
 first (`OI-RESET-01`).
 
+#### 4.8.9 The TRNG seams driven (2026-12-03, census 130 → 126, `OI-RESET-04`)
+
+`np_factory_reset_hal_trng_generate()`, `np_warranty_hal_trng_generate()`, `np_uhdr_hal_trng_generate()` and
+`np_anon_hal_trng_generate()` are drivers, in `firmware/platform/src/np_platform_trng.c`, on the bootloader's TRNG
+driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from its one source as it does `np_emmc.c`
+(§4.8.8). The bootloader's `np_entropy_get()` uses the same driver (`np_entropy_trng.c`, which replaces
+`np_entropy_unbuilt.c`). Configuration, read and health tests are in `np_trng.h` and host-tested
+(`np_bootloader_trng_tests`, `REQ-SW02-20`).
+
+**Measured after:** `SW-02 platform census: 126 seams trapped`; `np_application.elf` links with 0 warnings, text
+111,789 → 113,217 B; `np_bootloader.elf` text 22,376 → 23,328 B. With the constant at 127 the census fails with
+`trap count is 126`. The UHDR and anonymisation seams are not in the image because nothing in it calls them yet;
+`--gc-sections` drops them, as it would a trap.
+
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
 §4.8.4 left the SW-02 contract single-sourced against the **definition** and not against the

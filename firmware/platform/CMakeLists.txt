@@ -101,6 +101,8 @@ add_library(np_platform STATIC
     src/np_platform_trap.c
     src/np_platform_emmc.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_emmc.c
+    src/np_platform_trng.c                                # OI-RESET-04
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_trng.c
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include

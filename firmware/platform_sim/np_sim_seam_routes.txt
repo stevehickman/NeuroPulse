@@ -37,7 +37,6 @@ np_anon_hal_aes_ctr_crypt                   absent         -                    
 np_anon_hal_emmc_read_scratch               absent         -                                    none          OI-SIMFW-52
 np_anon_hal_emmc_sanitize_scratch           absent         -                                    none          OI-SIMFW-52
 np_anon_hal_emmc_write_scratch              absent         -                                    none          OI-SIMFW-52
-np_anon_hal_trng_generate                   absent         -                                    none          OI-SIMFW-52
 np_config_read_accel_state                  absent         -                                    none          OI-SIMFW-52
 np_config_read_char_enrolment               unrouted       src/np_sim_unrouted.c                none          OI-SIMFW-52
 np_config_write_accel_state                 absent         -                                    none          OI-SIMFW-52
@@ -49,7 +48,6 @@ np_cvns_hal_impedance_measure_poll          model          src/np_sim_cvns.c    
 np_cvns_hal_impedance_measure_start         model          src/np_sim_cvns.c                    none          -
 np_cvns_hal_impedance_poll                  model          src/np_sim_cvns.c                    none          -
 np_cvns_hal_impedance_start                 model          src/np_sim_cvns.c                    none          -
-np_factory_reset_hal_trng_generate          firmware-host  ../factory_reset/src/np_factory_reset.c  none          -
 np_factory_reset_hal_write_config_defaults  firmware-host  ../factory_reset/src/np_factory_reset.c  none          -
 np_factory_reset_hal_zero_config            firmware-host  ../factory_reset/src/np_factory_reset.c  none          -
 np_factory_reset_hal_zero_shdr              firmware-host  ../factory_reset/src/np_factory_reset.c  none          -
@@ -156,9 +154,7 @@ np_uhdr_hal_profile_erase                   firmware-host  ../uhdr_key/src/np_uh
 np_uhdr_hal_profile_read                    firmware-host  ../uhdr_key/src/np_uhdr_profile.c    none          -
 np_uhdr_hal_profile_write                   firmware-host  ../uhdr_key/src/np_uhdr_profile.c    none          -
 np_uhdr_hal_recovery_kdf                    firmware-host  ../uhdr_key/src/np_uhdr_profile.c    none          -
-np_uhdr_hal_trng_generate                   firmware-host  ../uhdr_key/src/np_uhdr_key.c  none          -
 np_uhdr_hal_uptime_ms                       firmware-host  ../uhdr_key/src/np_uhdr_key.c  none          -
-np_warranty_hal_trng_generate               infra          src/np_sim_gatt.c                    none          -
 np_za_platform_adc_read                     absent         -                                    slot          OI-SIMFW-54
 np_za_platform_sai_init                     absent         -                                    none          OI-SIMFW-54
 np_za_platform_sai_start                    absent         -                                    none          OI-SIMFW-54

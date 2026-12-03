@@ -44,6 +44,18 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 
 > **Implementation (2026-09-25, GitHub #381, `OI-WA-03`).** `firmware/hub_control/src/np_warranty_token.c`, not the `firmware/warranty/` path §A.2 names, because the record is an `np_cfg_store` file and that module lives in the hub. "First activation" is implemented as the first time the app READs the `warrantyToken` characteristic. The record is the §A.2 struct serialised little-endian (64 bytes) and is kept REPLICATED (`wtoken.rec`, two copies in two metadata pairs). **A token is generated only when neither copy exists**; a copy that cannot be read, or is refused, is reported and never overwritten, because a new token would orphan the device's registration and split its SHDR history. The TRNG seam, `np_warranty_hal_trng_generate()`, is a platform trap until the RNGB driver exists.
 
+> **Rev {NP-FW-EMMC-002 to} (2026-12-03): the TRNG and its health tests, built (`OI-RESET-04`, `REQ-SW02-20`).**
+> `firmware/bootloader/src/np_trng.c` drives the i.MX RT1062 TRNG for the bootloader's RPMB nonce and, compiled into
+> the application's platform layer, for all four TRNG seams: this token, R-8 and R-9's salt and token, the UHDR key
+> scheme and the anonymisation scratch key. Two layers of health tests run on every bit read, and a failure of either
+> gives no output until reset. The first layer is the peripheral's own statistical checks with NXP's limits for this
+> part (MCUXpresso SDK 2.16.0 `fsl_trng.c`). Those are not the tests SP 800-90B names, so the second layer is the
+> standard's §4.4.1 Repetition Count Test and §4.4.2 Adaptive Proportion Test, in software, on the raw samples
+> (`np_trng.h`, host-tested). Their cutoffs follow from α = 2^-20 and an assumed min-entropy of 1/2 bit per bit
+> (`UC-250`). **Still open (`OI-RESET-06`):** no SP 800-90B entropy assessment of this source exists, which is what
+> the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
+> function, and whether that holds once H is known is part of the same item.
+
 ### A.4 Warranty registration flow
 
 1. App sends the warranty token (not the device serial number, not the user's email) to the warranty registration API.
