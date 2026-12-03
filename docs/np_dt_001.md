@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-DT-001
-**Revision:** 10
-**Date:** 2026-12-01
+**Revision:** 11
+**Date:** 2026-12-03
 **Status:** DRAFT
 **Effective Date:** 2026-06-07
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -571,3 +571,4 @@ All changes must update the §10 revision history entry.
 | 2 | 2026-07-22 | Steve Hickman (CEO, interim Quality authority) | **DI-SAFE-13 added** — scalp-facing surface ≤42 °C under single-fault loss of forced convection (fan/heatsink loss): Path B1 scalp-facing NTC at PD2 (SR-FAN-01/02) + natural-convection-safe duty derate (SR-FAN-03) + ambient/duty envelope gate; **base thermal design = BN-boss conductive export to an external heatsink, shielded interior un-ventilated.** Records the THERM-1a first-pass outcome (NP-THERM-CFD-R1-001: DI-SAFE-08 junction throttle proven insufficient to bound the face → Path A rejected). Added to §3.2 registry + §5 DI→DO→VE matrix (status Open — SW01-M04 face-NTC implementation + THERM-1b verification pending); DI total 57 → 58. Traces to NP-REQ-FANHEALTH-001, NP-FMEA-GEOM-001 (FMEA-G07-01), NP-DHF-001 Rev 22. Rev 1 → B. |
 | 9 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2 DI-SAFE-01a: a parenthesis that the phase width is the one declared, never clamped (the former 2 s clamp is removed, NP-SW-001 SW01-M03). The limit and its sources are unchanged.** |
 | 10 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 11 | 2026-12-03 | NeurOne Systems Engineering | **DI-SAFE-11: the separate IRLT consent is retired (covered by the one consent to treatment, NP-SW-001 SWR-TC-01); its verification names the one consent screen.** |

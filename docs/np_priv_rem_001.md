@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-PRIV-REM-001  
-**Revision:** 9
-**Date:** 2026-12-01  
+**Revision:** 10
+**Date:** 2026-12-03  
 **Status:** ACTIVE  
 **Effective Date:** 2026-08-12  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -1119,3 +1119,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-11-25 | Quality Lead (interim: Steve Hickman, CEO) | **NP-CLIN-001's executive summary cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
 | 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 | 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |

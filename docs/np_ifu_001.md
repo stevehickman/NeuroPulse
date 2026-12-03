@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-IFU-001
-**Revision:** 12
-**Date:** 2026-12-01
+**Revision:** 13
+**Date:** 2026-12-03
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 **Effective Date:** —
 **Author:** NeurOne Systems Engineering
@@ -284,3 +284,4 @@ it closes.
 | 10 | 2026-11-03 | NeurOne Systems Engineering | **`IFU-02` corrected: the recording limit is about 34 hours, not 49.** The 49 hours counted EEG alone; each tracked socket adds one 40-byte UHDR record per second and `NP-FW-HUB-001` Rev 31 removed the 32-socket bound, so with EEG the per-session file cap is reached in 49.7 h with no socket tracked, 39.2 h with all 80 of the version 1 lattice and 34.8 h with all 128 addresses. The statement stays held behind its release gate; no statement is issued. |
 | 11 | 2026-11-23 | NeurOne Software Engineering | **`IFU-10` open point (1) met: stealth mode exists in the Compose app, set from the wearer's profile, and the owner may forbid it on their helmet (`NP-SW-001` `SWR-IND-01`, `SWR-IND-02`); the IFU sentence does not yet say so, and the row stays held.** |
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 13 | 2026-12-03 | NeurOne Regulatory Affairs | **New §2.15, IFU-34 to IFU-49: the consent screen's per-modality wording, drafted from the documents named in each row, held for clinical, regulatory and legal review (OI-IFU-07); §4 records the one exception to "no help key while the gate is open" (the principal, 2026-12-03); IFU-07 lists the consent refusal; OI-IFU-01, -02a and -07 updated.** |

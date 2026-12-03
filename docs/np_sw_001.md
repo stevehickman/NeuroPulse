@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 251
-**Date:** 2026-12-01  
+**Revision:** 252
+**Date:** 2026-12-03  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -988,3 +988,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 249 | 2026-12-02 | NeurOne Software Engineering | **§5.3.1: REQ-SW03-45 added. The access administrator np_access_admin manages users and the operator role and holds with grant option exactly what it hands on; the role np_operator grants exactly NP-MAN-OPS-001 §4's rights; apply_erase_view.py refuses PostHog's users (OI-PRIV-47).** |
 | 250 | 2026-12-02 | NeurOne Software Engineering | **REQ-SW03-34 (g) added: PostHog's query archive is stopped and checked by stop_query_archive.py, whose check reads no archive row; the (f) TTL stays (OI-ANALYTICS-03; the principal, 2026-12-02).** |
 | 251 | 2026-12-01 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-19` added. The SD clock is chosen from the USDHC2 root as the clock controller's registers give it: at or under 400 kHz until `HS_TIMING` is confirmed, then 52 MHz or 26 MHz by `DEVICE_TYPE`; a root that cannot be determined fails initialisation (`OI-RESET-01`).** |
+| 252 | 2026-12-03 | NeurOne Software Engineering | **New §6.3.10, SWR-TC-01 to SWR-TC-05: one consent to treatment for every modality, given in general or modality by modality, withdrawable per modality; held per person, sealed under the presence gate and bound to its wording version; the screen states each modality's known issues (NP-IFU-001 §2.15); a protocol using a modality without consent is refused before the link is touched and the consent screen offered; the protocol menu shows red (validator error), grey (modality, module or PBM socket missing, or no helmet), yellow (no consent, or no EEG data consent) or green, the worst first (the principal, 2026-12-03).** |
