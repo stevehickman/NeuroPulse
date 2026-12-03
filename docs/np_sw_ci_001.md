@@ -4233,7 +4233,9 @@ repository is public.
 on pull requests from forks too. With `pull_request`, both would come from the pull request, which could then post its
 own `success`. The workflow never checks out or runs the pull request's code. It reads the number and head sha
 through the API, which is what makes `pull_request_target` safe here. The cost: a change to the script is first used
-after it merges, so its self-test runs on the pull request that changes it (`tooling-ci.yml`).
+after it merges, so its self-test runs on the pull request that changes it (`tooling-ci.yml`). **Since 2026-12-02** GitHub
+blocks `pull_request_target` on a public repository unless an Actions event policy allows it; the policy that allows
+it for this workflow alone, and the condition that keeps it safe, are §6.23.
 
 #### 6.20.3 Applying it: the runbook the principal runs, not CI
 
@@ -4598,6 +4600,74 @@ workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 di
 MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
 findings on that run.
 
+### 6.23 `pull_request_target` is allowed for `main-health.yml` alone (2026-12-03, `OI-SWCI-57`)
+
+#### 6.23.1 What happened
+
+GitHub began enforcing a new default on 2026-12-02: a public repository with no Actions event policy of its own gets
+one that blocks `pull_request_target`. Until then the default only reported what it would have blocked, and runs went
+ahead. `main-health.yml` (§6.20) is the repository's only workflow on `pull_request_target`, and its runs on that
+trigger stopped starting. The last one that succeeded started 2026-12-02 20:48 UTC; every one from 2026-12-03 00:02
+UTC ended `startup_failure` with no job created. GitHub's annotation on the run reads: *"GitHub restricts
+`pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."*
+The workflow file had not changed since 2026-11-25, and its runs on `workflow_run` from `main` kept succeeding.
+
+So a push to a pull request no longer posted the required status `main is green, or this PR is up to date with main`.
+The other path still did: whenever a workflow finishes on `main`, the status is posted on every open pull request
+(§6.20.2). Two pull requests whose runs failed to start at 00:02 and 00:08 UTC got their status that way and merged.
+#1212, opened at 03:31 UTC, came after the last such run (03:18 UTC); nothing landed on `main` after it, so the ruleset
+waited on a context that nothing would post, and #1212 sat with it *pending* overnight. The principal started *Main
+health* by hand at 19:37 UTC (run 47187122616), which posted `success` (`main is green`) on #1212 and cleared it.
+**The failure is quiet while `main` is busy:** each run on `main` covers for the blocked trigger, and a pull request is
+held only when it is pushed after the last one.
+
+#### 6.23.2 What was decided (the principal, 2026-12-03)
+
+Four options were set out:
+
+| Option | Kept | Cost | Chosen |
+|---|---|---|---|
+| 1. An Actions event policy that allows `pull_request_target` for `main-health.yml` | §6.20 unchanged; a status within seconds of every push | A standing exception to a safety default, safe only while the workflow keeps not checking out pull-request code | **Yes** |
+| 2. Run *Main health* by hand when pull requests are held | Nothing changes | Clears only the heads that exist; every later push is held again | Once, as the stopgap (§6.23.1) |
+| 3a. Move to `pull_request` | No policy needed | The pull request supplies the workflow and the script and could post its own `success`; a fork's read-only token posts nothing, so a fork could never merge. It undoes §6.20.2's reason | No |
+| 3b. Post on `workflow_run` of a pull-request workflow, from the default branch | As safe as today, with no exception | Minutes, not seconds; since §6.22 no workflow is certain to run on every pull request, so one would have to be added | No |
+| 3c. Post on a schedule | As safe as today | A push waits up to the interval; scheduled runs are delayed under load | No |
+
+**Applied (the principal, 2026-12-03):** a repository Actions event policy named **Main Health Check Allowed**,
+targeting `.github/workflows/main-health.yml` only. The public account of the same failure that this was written
+from (`evcc-io/evcc#36855`) found the policy to be an allowlist of every event of the files it targets, so it was set
+to allow all three of the workflow's triggers: `pull_request_target`, `workflow_run` and `workflow_dispatch`. Nothing
+else in the repository runs on `pull_request_target`, and no other workflow is named by the policy.
+
+#### 6.23.3 Why the exception is safe, and the condition that keeps it so
+
+GitHub blocks `pull_request_target` by default because a workflow on it runs with a write token and the repository's
+secrets on a pull request from any fork. Such a workflow is dangerous when it checks out or runs the pull request's
+code. `main-health.yml` does neither (§6.20.2, *Why `pull_request_target`*). It checks out the default branch with
+`persist-credentials: false`, runs `scripts/main-health.ts` from it, and reads the pull request only through the API,
+by its number and head sha. Its token holds `statuses: write` and nothing else that writes. The `alert` job, the only
+one that reads secrets, is skipped by its `if:` on every `pull_request_target` run.
+
+**The condition.** The exception stays only while that is true. A change to `main-health.yml` that checks out, runs or
+reads a file from the pull request, adds a write permission, or gives a secret to a job that runs on
+`pull_request_target` must remove the workflow from the policy first, or answer for it in its own record. **Only review
+enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
+
+#### 6.23.4 What is shown, and what is not
+
+1. **The policy's contents are as the principal set them, not read back.** The session that wrote this revision could
+   not read Actions policies (the API path is closed to it), and `ci/main-ruleset.json` and `check-main-ruleset.ts`
+   cover the ruleset, not Actions policies.
+2. **Each trigger is shown working by its first run after the policy was saved.** Whether the manual run of §6.23.1
+   came before or after the save was not recorded, so it shows nothing. **Observed 2026-12-03:** after #1212 merged,
+   `workflow_run` started *Main health* on `main` (runs 47188792277 and 47188856989, both jobs `success`), and the push
+   of the pull request carrying this revision started it on `pull_request_target` (run 47189000011, `success`), which
+   posted `success` (`main is green`) on its head. Both automatic triggers start under the policy. A run by hand under
+   it is not yet observed.
+3. **If the policy is removed or narrowed,** pull requests opened or pushed afterwards are held with the context
+   pending, and the failure shows only as a `startup_failure` run of *Main health*. A run by hand clears the heads
+   that exist (option 2).
+
 ## 7. Open items
 
 | ID | Item | Owner | Blocking |
@@ -4660,6 +4730,7 @@ findings on that run.
 | OI-SWCI-54 | **Raised 2026-11-11 with §6.17 (GitHub #446).** Five settings on the `main` ruleset are in force and decided by no record, or were decided before something changed: the revision App's bypass in mode `always` (it can push to `main` with no pull request); which contexts beyond the ten are required (no privacy gate is); `require_extra_approval_for_unattributed_changes: true`; the `copilot_code_review` rule; and `strict_required_status_checks_policy: false` (`OI-SWCI-53`). `ci/main-ruleset.json` states what GitHub holds today and `check-main-ruleset.ts --live` reports any change to it. The questions, the options and the runbook are `docs/human-input/oi-swci-54-main-ruleset.md`. Also open under this item: the first run of the `main-ruleset-live` job on GitHub, and confirming that `Integration 5585393` is the App `RevNumberFixer`. **2026-11-21 (§6.18):** Q2 answered for one context, `reporting paths cannot leak a sensitive predicate (§5.1)`; the tree half is done, and the ruleset half (§6.18.3 steps 2 to 5), the rest of set P and Q1, Q3, Q4 and Q5 are open. **2026-11-21 (§6.18.4):** the context is in force; Q5 answered B (`strict: true`) and `OI-SWCI-53` closed. Open: ~~§6.18.3 step 5,~~ the rest of set P, Q1, Q3, Q4 and the App id (step 5 observed on #1002, recorded 2026-11-24) **2026-11-22 (§6.20): Q5 answered again: `strict: false`, with the merge hold (`main is green, or this PR is up to date with main`) in force while `main` is red; replaces option B. The settings half is §6.20.3 steps 4 and 5.** **2026-11-24 (§6.21): Q1 B, Q2 B (set P), Q3 A, Q4 A and Q5 A answered (the principal). The tree half is done, the audit for Q1 is built, and Q3, Q4 and Q5 change no setting. Open: the ruleset half of Q2 (§6.21.4 steps 3 to 5), the App id, and the first run of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the App id is confirmed (the principal) and the ruleset half of Q2 is in force (read live: `--live --require-bypass` printed `OK`). Open: the first run of `main-pushes-audit` and of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the audit read from a session with the fixed script reports 3 commits by the revision App that touch `CLAUDE.md`.** **2026-11-26 (§6.21.6): decided (the principal): `CLAUDE.md` is allowed beside `docs/`, declared as `allowed_paths` and checked against `assign-revisions.yml`. **2026-11-26 (§6.21.5): the first manual Build All run passed all 6 jobs, `main-pushes-audit` and `main-ruleset-live` included; `main-ruleset-live` cannot see the bypass list with the job's token, so the weekly job does not compare it (the principal read the log); open and undecided: a token that can, and until then the manual `--live --require-bypass` run is the check.** | Steve | — |
 | OI-SWCI-55 | **Raised 2026-11-22 with §6.19.** The tree half of a merge queue is in (the `merge_group` trigger on the four workflows that hold required contexts, the merge-group diff base, the two guards in the queue, and correspondence C and rule R7 to keep it so). **2026-11-22 (§6.19.4): deferred.** GitHub offers the queue only on organization-owned repositories, and this one is owned by a personal account; the principal chose to keep `strict: true` and not to move it for now. Open until the repository is organization-owned: §6.19.3 steps 2 to 5 (switch the queue on with merge method `MERGE`; Q6, whether `strict` stays on; record the queue's parameters in `ci/main-ruleset.json`; observe one pull request through the queue) | Steve | — |
 | OI-SWCI-56 | **Raised 2026-12-02 with §6.22; both parts decided by the principal 2026-12-02.** (1) The relevance lists are written by hand. **Decided: a CI check keeps them current**, built as §6.22.9: a weekly traced dispatch from `build-all.yml` compares each list with the files its jobs open, both ways, and the wiring is checked on every pull request. Open until the first traced runs are observed on GitHub and their findings resolved, and while the macOS and Windows jobs of `desktop-package.yml` and `kotlin-ios-ci.yml` are not traced (`fs_usage` on macOS is one shape). (2) `codeql.yml`, `dependency-scan.yml`, `build-all.yml` and `crate-release-watch.yml` run without a changed file by earlier decisions. **Decided: all four stay as they are, as exceptions to the rule** (§6.22.7 item 4) | Quality (the principal) | — |
+| OI-SWCI-57 | **Raised 2026-12-03 with §6.23.** Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories by default, and `main-health.yml`'s runs on it ended `startup_failure`, holding #1212 with the required status pending overnight. **Decided and applied (the principal, 2026-12-03):** a repository Actions event policy, *Main Health Check Allowed*, allows `pull_request_target`, `workflow_run` and `workflow_dispatch` for `main-health.yml` alone. **Observed 2026-12-03:** a `pull_request_target` run and a `workflow_run` run of *Main health* succeed under the policy (§6.23.4 item 2). **Open:** the condition of §6.23.3 (no pull-request code, no added write permission, no secret on a `pull_request_target` job) is enforced only by review; a check on the workflow is the proposed answer, not decided. | Steve | — |
 
 ## 8. Traceability
 
