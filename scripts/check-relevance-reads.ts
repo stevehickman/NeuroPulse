@@ -272,7 +272,9 @@ function parseRecords(text: string): Records {
   const reads = new Map<string, Set<string>>();
   const statuses = new Map<string, string[]>();
   for (const raw of text.split("\n")) {
-    const l = raw.replace(/\r$/, "").replace(/^\d{4}-\d\d-\d\dT\S+Z /, "");
+    // A job log carries the build tools' terminal colour codes; the tracer's own lines carry none, but strip them
+    // so a code a runner adds can never hide a record.
+    const l = raw.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r$/, "").replace(/^\d{4}-\d\d-\d\dT\S+Z /, "");
     const m = /^np-trace-(status|read) (\S+) (.+)$/.exec(l);
     if (!m) continue;
     if (m[1] === "status") statuses.set(m[2]!, [...(statuses.get(m[2]!) ?? []), m[3]!]);
@@ -290,13 +292,29 @@ function gh(args: string[]): string {
   return new TextDecoder().decode(r.stdout);
 }
 
+/**
+ * A job's log. Build tools colour their output, and gh from some release on refuses to print a response holding
+ * terminal escape sequences unless given --allow-escape-sequences (the first traced web-ci run failed here). An
+ * older gh rejects that flag as unknown, so it is passed and, only on that refusal, dropped. The text goes to
+ * parseRecords, never to a terminal.
+ */
+function jobLog(repo: string, id: number): string {
+  const path = `repos/${repo}/actions/jobs/${id}/logs`;
+  try {
+    return gh(["--allow-escape-sequences", path]);
+  } catch (e) {
+    if (!/unknown flag/i.test((e as Error).message)) throw e;
+    return gh([path]);
+  }
+}
+
 function fetchRecords(repo: string, run: string, attempt: string): string {
   const out: string[] = [];
   for (let page = 1; ; page++) {
     const j = JSON.parse(gh([`repos/${repo}/actions/runs/${run}/attempts/${attempt}/jobs?per_page=100&page=${page}`]));
     for (const job of j.jobs as { id: number; name: string; status: string }[]) {
       if (job.status !== "completed") continue;
-      out.push(gh([`repos/${repo}/actions/jobs/${job.id}/logs`]));
+      out.push(jobLog(repo, job.id));
     }
     if ((j.jobs as unknown[]).length < 100) break;
   }
@@ -519,6 +537,9 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   r = run(["np-trace-status build untraced:darwin", "np-trace-status test failed:timeout"]);
   expect("a run with no complete trace fails rather than passing over nothing", has(r, /no job produced a complete trace/), r.violations.join("; "));
   const recs = parseRecords("2026-12-02T06:00:00.1234567Z np-trace-read build a b/c d.txt\r\nnoise np-trace-read x y\nnp-trace-status build complete");
+  const coloured = parseRecords("2026-12-02T06:00:00.1234567Z \x1b[36;1mnp-trace-read build src/a.c\x1b[0m\nnp-trace-status build \x1b[32mcomplete\x1b[0m");
+  expect("terminal colour codes in a log line do not hide a record",
+    coloured.reads.get("build")?.has("src/a.c") === true && coloured.statuses.get("build")?.[0] === "complete", JSON.stringify([...coloured.reads]));
   expect("log lines parse with their timestamp, a CR and a space in a path; text mid-line is ignored",
     recs.reads.get("build")?.has("a b/c d.txt") === true && !recs.reads.has("x") && recs.statuses.get("build")?.[0] === "complete", JSON.stringify([...recs.reads]));
 
@@ -557,30 +578,47 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
 
   // The tracer itself, on a scratch repository (Linux only: it is inotify).
   if (process.platform === "linux") {
-    const ws = tree({ "a/r.txt": "r\n", "a/w.txt": "w\n", "top.txt": "t\n", "a/untracked": "u\n" });
-    const tmp = mkdtempSync(join(box, "tmp-"));
-    const git = (...a: string[]) => Bun.spawnSync(["git", "-C", ws, ...a], { stdout: "pipe", stderr: "pipe" });
-    git("init", "-q");
-    git("add", "a/r.txt", "a/w.txt", "top.txt");
-    const state = join(tmp, "state");
-    writeFileSync(state, "");
-    const env = { ...process.env, GITHUB_WORKSPACE: ws, RUNNER_TEMP: tmp, GITHUB_STATE: state, GITHUB_JOB: "demo" };
-    const start = Bun.spawnSync(["node", join(ROOT, TRACER, "start.js")], { env, stdout: "pipe", stderr: "pipe" });
-    readFileSync(join(ws, "a/r.txt"));
-    appendFileSync(join(ws, "a/w.txt"), "more\n");
-    readFileSync(join(ws, "a/untracked"));
-    Bun.spawnSync(["cat", join(ws, "top.txt")], { stdout: "pipe" });
-    const stEnv: Record<string, string> = { ...env };
-    for (const l of readFileSync(state, "utf8").split("\n").filter(Boolean)) {
-      const [k, ...rest] = l.split("=");
-      stEnv[`STATE_${k}`] = rest.join("=");
-    }
-    const stop = Bun.spawnSync(["node", join(ROOT, TRACER, "stop.js")], { env: stEnv, stdout: "pipe", stderr: "pipe" });
-    const got = parseRecords(new TextDecoder().decode(stop.stdout));
-    const reads = [...(got.reads.get("demo") ?? [])].sort().join(",");
+    // Runs the real tracer around `act` in a fresh repository whose index is written in the same second as its
+    // files, as a checkout's is, and returns the start step's output, the job's status and its sorted reads.
+    const trace = (act: (ws: string, git: (...a: string[]) => unknown) => void) => {
+      const ws = tree({ "a/r.txt": "r\n", "a/w.txt": "w\n", "top.txt": "t\n", "a/untracked": "u\n" });
+      const tmp = mkdtempSync(join(box, "tmp-"));
+      const git = (...a: string[]) => Bun.spawnSync(["git", "-C", ws, ...a], { stdout: "pipe", stderr: "pipe" });
+      git("init", "-q");
+      git("add", "a/r.txt", "a/w.txt", "top.txt");
+      const state = join(tmp, "state");
+      writeFileSync(state, "");
+      const env = { ...process.env, GITHUB_WORKSPACE: ws, RUNNER_TEMP: tmp, GITHUB_STATE: state, GITHUB_JOB: "demo" };
+      const start = Bun.spawnSync(["node", join(ROOT, TRACER, "start.js")], { env, stdout: "pipe", stderr: "pipe" });
+      act(ws, git);
+      const stEnv: Record<string, string> = { ...env };
+      for (const l of readFileSync(state, "utf8").split("\n").filter(Boolean)) {
+        const [k, ...rest] = l.split("=");
+        stEnv[`STATE_${k}`] = rest.join("=");
+      }
+      const stop = Bun.spawnSync(["node", join(ROOT, TRACER, "stop.js")], { env: stEnv, stdout: "pipe", stderr: "pipe" });
+      const got = parseRecords(new TextDecoder().decode(stop.stdout));
+      const reads = [...(got.reads.get("demo") ?? [])].sort().join(",");
+      const why = `start ${start.exitCode} ${new TextDecoder().decode(start.stdout)}${new TextDecoder().decode(start.stderr)}; status ${got.statuses.get("demo")}; reads ${reads}`;
+      return { ok: start.exitCode === 0 && got.statuses.get("demo")?.[0] === "complete", reads, why };
+    };
+    const plain = trace((ws) => {
+      readFileSync(join(ws, "a/r.txt"));
+      appendFileSync(join(ws, "a/w.txt"), "more\n");
+      readFileSync(join(ws, "a/untracked"));
+      Bun.spawnSync(["cat", join(ws, "top.txt")], { stdout: "pipe" });
+    });
     expect("the tracer records files read by this process and a child, not a file written or an untracked one",
-      start.exitCode === 0 && got.statuses.get("demo")?.[0] === "complete" && reads === "a/r.txt,top.txt",
-      `start ${start.exitCode} ${new TextDecoder().decode(start.stdout)}${new TextDecoder().decode(start.stderr)}; status ${got.statuses.get("demo")}; reads ${reads}`);
+      plain.ok && plain.reads === "a/r.txt,top.txt", plain.why);
+    // A step rewrites a tracked file with the same content, then checks it with `git diff -- <path>`. git then
+    // refreshes the whole index, and in a racily clean checkout that rehashes every tracked file: web-ci's first
+    // traced run on 2026-12-03 read all 2085. Only the rewritten file is the step's read.
+    const racy = trace((ws, git) => {
+      writeFileSync(join(ws, "a/w.txt"), "w\n");
+      git("diff", "--exit-code", "--", "a/w.txt");
+    });
+    expect("a git diff after a same-content rewrite does not read the rest of a fresh checkout",
+      racy.ok && racy.reads === "a/w.txt", racy.why);
   } else {
     console.log(`skip the tracer case: inotify is Linux only (this is ${process.platform})`);
   }

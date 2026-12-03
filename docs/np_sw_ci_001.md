@@ -4531,10 +4531,16 @@ The check compares each list with the files its jobs actually open, both ways.
 (`watch.py`, Python standard library) that puts an inotify watch on every directory holding a tracked file and
 records each file closed without having been written (`IN_CLOSE_NOWRITE`). The kernel raises that event whichever
 process opened the file: a compiler, Gradle hashing its inputs, a container through a bind mount, a read through
-io_uring, or the runner loading a local action. A file opened for writing is not a read. The action's post step
+io_uring, or the runner loading a local action. A file opened for writing is not a read. Before it watches
+anything, the action waits into the next second and runs `git update-index --refresh` once. A fresh checkout is
+racily clean (its files carry the index's second), so the first git command that refreshes the whole index
+rehashes every tracked file. `git diff -- <path>` does that whenever a step has rewritten a tracked file with the
+same content, and on the first traced web-ci run (2026-12-03) its golden check read all 2085 tracked files that way.
+After the refresh git rehashes only the files a step rewrites. The action's post step
 stops the watcher and prints the tracked files read into the job's log. The workflow's last job,
 `relevance-reads`, runs only under the same input, needs every other job, reads the logs back through the API
-(`actions: read`) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
+(`actions: read`, with `gh api --allow-escape-sequences`, because a job log carries the build tools' colour codes,
+which the script strips) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
 used: `strace` misses a read made through io_uring and a read inside a container, and stopping on every system
 call slows a Gradle build several times over.
 
@@ -4582,19 +4588,23 @@ cache, and Gradle's build cache still hashes every input. The traced run is on `
 that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
 carries `# not-read:`.
 
-**Tests.** `check-relevance-reads.ts --self-test` has 26 cases: fourteen on the comparison (a clean run passes with
+**Tests.** `check-relevance-reads.ts --self-test` has 28 cases: fifteen on the comparison (a clean run passes with
 every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
 entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
 list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
-complete trace fails; log lines parse with timestamps, carriage returns and spaces), eleven on the wiring (correct
-wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
-and asserts that a file read by the script and one read by a child are recorded, and a written file and an
-untracked one are not. **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
+complete trace fails; log lines parse with timestamps, carriage returns and spaces; colour codes do not hide a
+record), eleven on the wiring (correct
+wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and two that run the real tracer on a scratch repository whose
+index shares its files' second: a file read by the script and one read by a child are recorded, and a written file
+and an untracked one are not; and `git diff -- <path>` after a same-content rewrite records that file alone
+(without the refresh it records the whole repository). **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
 exemption, the job-result condition or the position check each fail at least one case. **Dry run:** the web-ci
 reads traced under `strace` for §6.22.5, converted to the log format and judged against the current list, gave
 one real finding, `common/npps-ffi/include/module.modulemap`, which only the Apple build reads; `web-ci.yml` now
-excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` run, or a manual dispatch of a traced
-workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
+excludes it. **First observed on GitHub 2026-12-03,** a manual dispatch of web-ci with `trace_reads`. The comparison step
+failed before judging: `gh` refuses a response holding terminal escape sequences unless told otherwise. Fetched by
+hand, the job's trace was complete and held every tracked file, the racy-index refresh above. Both are fixed; the
+next traced run is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
 MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
 findings on that run.
 
