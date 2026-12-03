@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 250
-**Date:** 2026-12-02  
+**Revision:** 251
+**Date:** 2026-12-01  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
 **Author:** Quality Lead (interim: Steve Hickman, CEO)  
@@ -968,3 +968,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 248 | 2026-12-02 | NeurOne Software Engineering | **§5.3.1 REQ-SW03-22 (e): the relay's live --self-check fails while np_erase can read the events table directly (direct_read_refused, tested against a fake store) (OI-PRIV-48).** |
 | 249 | 2026-12-02 | NeurOne Software Engineering | **§5.3.1: REQ-SW03-45 added. The access administrator np_access_admin manages users and the operator role and holds with grant option exactly what it hands on; the role np_operator grants exactly NP-MAN-OPS-001 §4's rights; apply_erase_view.py refuses PostHog's users (OI-PRIV-47).** |
 | 250 | 2026-12-02 | NeurOne Software Engineering | **REQ-SW03-34 (g) added: PostHog's query archive is stopped and checked by stop_query_archive.py, whose check reads no archive row; the (f) TTL stays (OI-ANALYTICS-03; the principal, 2026-12-02).** |
+| 251 | 2026-12-01 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-19` added. The SD clock is chosen from the USDHC2 root as the clock controller's registers give it: at or under 400 kHz until `HS_TIMING` is confirmed, then 52 MHz or 26 MHz by `DEVICE_TYPE`; a root that cannot be determined fails initialisation (`OI-RESET-01`).** |

@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 67
+**Revision:** 68
 **Date:** 2026-12-01
 **Status:** DRAFT
 **Effective Date:** —
@@ -1284,3 +1284,4 @@ refused WebSocket, because the device API server was not running.
 | 65 | 2026-11-30 | NeurOne Firmware Engineering | **REQ-SIMFW-17 (b), §26 commands table: the twin takes the blob out as the hub's protocol task now does, np_transport_take then np_transport_release after the verdict, instead of np_hal_proto_queue_receive into a copy.** |
 | 66 | 2026-11-30 | NeurOne Software Engineering | **§30: the `firmware-host` row names `np_factory_reset_hal_erase_group_sectors` and `_erase_range`, which replaced `_sanitize_uhdr` (`OI-PRIV-27` (g)). Its count is corrected from 13 to 18: `_purge_unmapped` and three UHDR seams (`_attempts_read`, `_attempts_write`, `_uptime_ms`) were already in the route table but not in the row.** |
 | 67 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 68 | 2026-12-01 | NeurOne Firmware Engineering | **§30: the `firmware-host` row goes from 18 to 15. `np_factory_reset_hal_erase_group_sectors`, `_erase_range` and `_purge_unmapped` left the SW-02 contract because the target now drives them (`NP-SW-CI-001` §4.8.8, `OI-RESET-01`), and their seam-route rows are deleted.** |
