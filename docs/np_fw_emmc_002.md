@@ -647,6 +647,8 @@ that; it is in the reviewer's scope (brief §3).
 > replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
+> **Rev {NP-FW-EMMC-002 to} ({date}).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
+
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
 > files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
@@ -692,10 +694,21 @@ that; it is in the reviewer's scope (brief §3).
   so a listing does not interleave people's sessions (`OI-PRIV-41` (NP-PRIV-ANALYSIS-004) treats the shared counter).
 - **The hub mediates every access.** No app lists the partition. An app is served only the files of the profile its
   credential opened.
-- **A UHDR write needs an open profile.** How a session run with no profile open is logged is open: for example, a
-  Autonomous session after a power cycle, before anyone has unlocked. Today such a session cannot write UHDR at all
-  (`np_log_backend.h`: UHDR is first opened after an unlock). One construction is a per-session key sealed to a public
-  key of the profile last opened, so the hub can write a profile it cannot read. The choice belongs to `OI-EMMC2-02`.
+- **A UHDR write needs an open profile, and a session with no app goes to `guest`** (the principal, 2026-11-29,
+  `OI-PRIV-83` (a) to (f); confirmed by the user, 2026-12-03). A guest session, and **every session run with no app
+  connected** (an Autonomous session, whoever last unlocked), is logged to a generic log under the user `guest`: the
+  helmet cannot tell who wears it in an app-less session. Each guest log shows everyone who uses the helmet only its
+  start time, how long it ran and its protocol's name, so a user can pick it out; the log is UHDR, associated with no
+  one. **Any user may claim a guest log, and it moves into that user's UHDR**; a wrong claim is accepted, since nothing
+  the helmet can take at the time of use would prevent it. **An unclaimed guest log is erased 7 days after the helmet
+  is next connected** (that connection gives it its time, the helmet having no clock that survives power-off); the
+  warranty owner may raise the default to at most 1 year (`UC-226`). An unclaimed log reaches no clinician grant and no
+  research extract. A person who wants a session private signs into their own profile, with the app, before it starts.
+  **Still open:** which key seals a guest log's content until it is claimed, so that the hub can write it with no one
+  present and the claimant can read it (`OI-PRIV-83` (3); a construction for `OI-EMMC2-02`, for example a per-session
+  key sealed to a helmet-held guest key that a claim re-seals under the claimant's profile key); and the per-person
+  safety controls a guest session runs under (`OI-PRIV-83` (1)). **Not built:** today a session with no profile open
+  writes no UHDR at all (`np_log_backend.h`: UHDR is first opened after an unlock).
 
 #### C.8.4 Export and import
 
@@ -721,7 +734,7 @@ that; it is in the reviewer's scope (brief §3).
 | The KDF and its cost | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
-| How an Autonomous session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
+| How an Autonomous session's UHDR is kept when no profile is open | **Decided** (the principal, 2026-11-29, `OI-PRIV-83` (a) to (f)): every app-less session goes to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). Open: the key that seals a guest log until a claim (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`). Raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) |
 | The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
@@ -858,7 +871,7 @@ slot with files is refused until it has.
 1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
    person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
    a key the helmet holds with no one present and that only the person's helmet can later use, and no built
-   construction provides one. It is the same family of construction as the open Autonomous question (§C.8.3), for example
+   construction provides one. It is the same family of construction as the guest log's sealing key (§C.8.3, `OI-PRIV-83` (3)), for example
    a public key per profile. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
    wire command exists.
 2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
@@ -875,12 +888,12 @@ slot with files is refused until it has.
   there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
   included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
   **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
-  How a session run with no profile open keeps its UHDR stays open for the principal.
+  A session run with no app goes to the `guest` log (§C.8.3, `OI-PRIV-83`), which is not built either.
 - **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
   (§C.8.5), and its binding to the fused key is a construction for `OI-EMMC2-02`. The change also retires the §C.3
   record and the credential unlock that mounts UHDR today, on which the §C.7 limit and the reset's R-8 salt depend. And
-  a partition the helmet mounts with no one present changes what an Autonomous session could write, which is the
-  principal's open question.
+  a partition the helmet mounts with no one present changes what an Autonomous session could write: under the
+  `guest` ruling (§C.8.3, `OI-PRIV-83`), a guest log and nothing else.
 
 | ID | Requirement | Traced to |
 |---|---|---|
