@@ -361,7 +361,7 @@ class NPProtocolLibrary(
         return when (entry) {
             is NPProtocolEntry.Composite -> {
                 val missing = linkedSetOf<NPModalityType>()
-                val sockets = sortedSetOf<Int>()
+                val sockets = mutableSetOf<Int>()
                 for (layer in entry.composite.layers) {
                     val def = findSingle(layer.protocolName) ?: continue
                     val sub = hardwareAvailability(NPProtocolEntry.Single(def))
@@ -371,7 +371,7 @@ class NPProtocolLibrary(
                     }
                 }
                 if (missing.isEmpty() && sockets.isEmpty()) ProtocolAvailability.Available
-                else ProtocolAvailability.Unavailable(missing.toList(), sockets.toList())
+                else ProtocolAvailability.Unavailable(missing.toList(), sockets.sorted())
             }
             is NPProtocolEntry.Single -> {
                 val missing = mutableListOf<NPModalityType>()
@@ -403,14 +403,14 @@ class NPProtocolLibrary(
      */
     private fun emptySocketsFor(def: NPProtocolDefinition): List<Int> {
         val present = presentSockets ?: return emptyList()
-        val needed = sortedSetOf<Int>()
+        val needed = mutableSetOf<Int>()
         for (block in def.modalities) {
             if (!block.enabled) continue
             val p = block.params as? NPModalityParams.PbmTranscranial ?: continue
             val target = p.params.target as? NPPBMTarget.Named ?: continue
             needed.addAll(runCatching { target.resolveSockets() }.getOrNull() ?: continue)
         }
-        return needed.filterNot { it in present }
+        return needed.sorted().filterNot { it in present }
     }
 
     private fun isModalityAvailable(modality: NPModalityType): Boolean = when (modality.tier) {

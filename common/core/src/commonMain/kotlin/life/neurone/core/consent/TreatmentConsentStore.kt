@@ -109,7 +109,7 @@ class TreatmentConsentStore(
         if (!writable()) return false
         current = TreatmentConsent(
             all = all,
-            modalities = if (all) emptySet() else modalities.map { it.rawValue }.toSortedSet(),
+            modalities = if (all) emptySet() else modalities.map { it.rawValue }.sorted().toSet(),
             wordingVersion = WORDING_VERSION,
             decidedOn = today(),
         )
@@ -129,7 +129,7 @@ class TreatmentConsentStore(
         }
         val c = consent ?: return
         val kept = if (c.all) NPModalityType.entries.map { it.rawValue }.toSet() else c.modalities
-        current = c.copy(all = false, modalities = (kept - modality.rawValue).toSortedSet(), decidedOn = today())
+        current = c.copy(all = false, modalities = (kept - modality.rawValue).sorted().toSet(), decidedOn = today())
         save()
         notifyChanged()
     }
