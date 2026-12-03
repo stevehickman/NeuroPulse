@@ -794,6 +794,16 @@ is safe only while the factory reset is its one caller in the application. The s
 and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
 first (`OI-RESET-01`).
 
+#### 4.8.10 R-6 and R-7 driven (2026-12-03, census 130 → 128, `OI-RESET-02`, `OI-RESET-03`)
+
+`np_factory_reset_hal_zero_shdr()` and `np_factory_reset_hal_zero_config()` are drivers in
+`firmware/platform/src/np_platform_emmc.c`, on the shared driver's new `np_emmc_zero()` (`REQ-SW02-21`). Numbered
+§4.8.10 because §4.8.9 is the TRNG seams' (`OI-RESET-04`), written on a parallel branch.
+
+**Measured after:** `SW-02 platform census: 128 seams trapped`, falsified at 129 (`trap count is 128`);
+`np_application.elf` links with 0 warnings, text 111,789 → 116,889 B, of which 4,096 B is the block of zeros the
+writes are made from.
+
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
 §4.8.4 left the SW-02 contract single-sourced against the **definition** and not against the

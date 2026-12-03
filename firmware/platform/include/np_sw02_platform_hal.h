@@ -166,8 +166,12 @@ extern "C" {
  * defined in src/np_platform_emmc.c, on the bootloader's eMMC driver, which
  * np_platform now compiles (without its RPMB binding).  The census counts only
  * np_platform_stub.c, so a driven seam is outside it by construction.
+ *
+ * 130 → 128 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
+ * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
+ * in src/np_platform_emmc.c on np_emmc_zero().
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   130
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   128
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

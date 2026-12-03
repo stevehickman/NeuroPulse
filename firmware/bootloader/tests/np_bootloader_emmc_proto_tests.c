@@ -227,6 +227,81 @@ static void test_erase_is_checked_and_waited(void)
     CHECK(np_emmc_erase_polls(x, UINT32_MAX) == UINT32_MAX, "a huge erase saturates, never wraps to a short bound");
 }
 
+/* A writer for np_emmc_zero_run(): records what it was asked to write and puts
+ * the card in prg, as a CMD24 sequence does. */
+typedef struct {
+    card_model_t *d;
+    uint32_t next;          /* the next lba expected: every sector exactly once */
+    uint32_t calls;
+    uint32_t max_n;
+    uint32_t gaps;          /* a call that skipped or repeated a sector */
+    uint32_t fail_at;       /* call number that fails, 0 = none */
+    uint32_t error_at;      /* call after which CMD13 reports an error bit */
+} zw_t;
+
+static np_status_t zw_write(void *ctx, uint32_t lba, uint32_t n)
+{
+    zw_t *z = ctx;
+    z->calls++;
+    if (lba != z->next) z->gaps++;
+    z->next = lba + n;
+    if (n > z->max_n) z->max_n = n;
+    if (z->fail_at == z->calls) return NP_ERR_EMMC_WRITE;
+    z->d->state = S_PRG; z->d->prg_left = z->d->prg_polls;
+    if (z->error_at == z->calls) z->d->pending_error = (1UL << 26); /* WP_VIOLATION, JESD84-B51 Table 68 */
+    return NP_OK;
+}
+
+static card_model_t dev_tran(void)
+{
+    card_model_t d = dev_ok();
+    d.state = S_TRAN; d.rca = NP_EMMC_RCA;
+    return d;
+}
+
+/* @verifies REQ-SW02-21#a */
+static void test_zero_writes_every_sector_once_and_checks_each_chunk(void)
+{
+    card_model_t d = dev_tran();
+    np_emmc_bus_ops_t o = ops_for(&d);
+    np_emmc_card_t c = { NP_EMMC_RCA, 0U, { 0U, 0U, 0U, 0U } };
+    zw_t z = { &d, 1000U, 0U, 0U, 0U, 0U, 0U };
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &z, 1000U, 21U, 8U, 10U) == NP_OK, "a 21-sector range in chunks of 8 is zeroed");
+    CHECK(z.calls == 3U && z.max_n == 8U && z.gaps == 0U && z.next == 1021U,
+          "8 + 8 + 5: every sector written once, none outside the range");
+    CHECK(d.state == S_TRAN && d.illegal == 0U, "the card is back in tran after each chunk");
+    zw_t w = { &d, NP_SHDR_LBA_START, 0U, 0U, 0U, 0U, 0U };
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &w, NP_SHDR_LBA_START, NP_SHDR_SIZE_LBA, 8U, 10U) == NP_OK &&
+          w.next == NP_SHDR_LBA_START + NP_SHDR_SIZE_LBA && w.gaps == 0U,
+          "the whole SHDR partition is covered exactly");
+}
+
+/* @verifies REQ-SW02-21#b */
+static void test_zero_stops_at_the_first_failure(void)
+{
+    np_emmc_card_t c = { NP_EMMC_RCA, 0U, { 0U, 0U, 0U, 0U } };
+    card_model_t d = dev_tran();
+    np_emmc_bus_ops_t o = ops_for(&d);
+    zw_t z = { &d, 0U, 0U, 0U, 0U, 2U, 0U };
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &z, 0U, 64U, 8U, 10U) == NP_ERR_EMMC_WRITE && z.calls == 2U,
+          "a failed write stops the run there and is returned");
+    card_model_t e = dev_tran();
+    o = ops_for(&e);
+    zw_t y = { &e, 0U, 0U, 0U, 0U, 0U, 3U };
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &y, 0U, 64U, 8U, 10U) == NP_ERR_EMMC_WRITE && y.calls == 3U,
+          "an error bit in the status after a chunk (WP_VIOLATION) fails the run");
+    card_model_t f = dev_tran();
+    f.prg_polls = 100U;
+    o = ops_for(&f);
+    zw_t x = { &f, 0U, 0U, 0U, 0U, 0U, 0U };
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &x, 0U, 64U, 8U, 5U) == NP_ERR_TIMEOUT && x.calls == 1U,
+          "a card still programming past the bound is a timeout");
+    CHECK(np_emmc_zero_run(&o, &c, zw_write, &x, 0U, 0U, 8U, 5U) == NP_ERR_INVALID_ARG &&
+          np_emmc_zero_run(&o, &c, zw_write, &x, UINT32_MAX, 2U, 8U, 5U) == NP_ERR_INVALID_ARG &&
+          np_emmc_zero_run(&o, &c, zw_write, &x, 0U, 8U, 0U, 5U) == NP_ERR_INVALID_ARG,
+          "an empty range, a range past 2^32 - 1 and a zero chunk are refused");
+}
+
 int main(void)
 {
     test_identify_reaches_tran_by_the_standard_sequence();
@@ -234,6 +309,8 @@ int main(void)
     test_identify_refuses_byte_addressing_and_a_device_that_stays_busy();
     test_switch_is_complete_only_when_status_says_so();
     test_erase_is_checked_and_waited();
+    test_zero_writes_every_sector_once_and_checks_each_chunk();
+    test_zero_stops_at_the_first_failure();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;

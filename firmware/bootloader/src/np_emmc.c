@@ -551,6 +551,12 @@ np_status_t np_emmc_write(uint32_t lba, const void *buf, uint32_t count)
         if (USDHC2->INT_STATUS & USDHC_INT_ERR_MASK) {
             return NP_ERR_EMMC_WRITE;
         }
+        /* CMD24's R1: an error bit (an address out of range, a protected     */
+        /* block) refuses the write before any data (REQ-SW02-21).  Until      */
+        /* 2026-12-03 the response was not read.                              */
+        if ((USDHC2->CMD_RSP0 & NP_EMMC_R1_ERROR_MASK) != 0U) {
+            return NP_ERR_EMMC_WRITE;
+        }
 
         /* Write 128 32-bit words to FIFO */
         for (uint32_t w = 0U; w < words_per_block; w++) {
@@ -619,6 +625,33 @@ np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 /* the sequence and is host-tested.  These four do nothing but issue commands. */
 
 /* CMD8 SEND_EXT_CSD: the erase range check and SANITIZE both read it.       */
+/* ── Zeroing a range (R-6, R-7; OI-RESET-02, OI-RESET-03, REQ-SW02-21) ───── */
+/* Chunks of 8 sectors from one 4 KiB block of zeros in flash.  Each chunk is */
+/* followed by a CMD13 check (np_emmc_zero_run()) bounded by                  */
+/* NP_EMMC_WRITE_TIMEOUT_MS, PROVISIONAL (UC-252): JESD84-B51 §6.6 gives only */
+/* a typical program time, from CSD fields this driver does not read, and no  */
+/* part is selected.  Too short fails a reset that would have finished, and   */
+/* the reset is retried at the next boot; it is never reported done.          */
+#define NP_EMMC_ZERO_CHUNK_SECTORS  8U
+#define NP_EMMC_WRITE_TIMEOUT_MS    1000U
+static const uint32_t NP_EMMC_ZEROS[NP_EMMC_ZERO_CHUNK_SECTORS * NP_EMMC_SECTOR_SIZE / 4U];
+
+static np_status_t zero_write(void *ctx, uint32_t lba, uint32_t count)
+{
+    (void)ctx;
+    return np_emmc_write(lba, NP_EMMC_ZEROS, count);
+}
+
+np_status_t np_emmc_zero(uint32_t lba, uint32_t count)
+{
+    if (!s_emmc_initialized) {
+        return NP_ERR_EMMC_INIT;
+    }
+    return np_emmc_zero_run(&NP_EMMC_BUS, &s_card, zero_write, NULL, lba, count,
+                            NP_EMMC_ZERO_CHUNK_SECTORS,
+                            np_emmc_sanitize_max_polls(NP_EMMC_WRITE_TIMEOUT_MS, NP_EMMC_POLL_MS));
+}
+
 np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd)
 {
     if (!s_emmc_initialized) {

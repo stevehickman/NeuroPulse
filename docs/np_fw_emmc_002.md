@@ -413,6 +413,18 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
 > on silicon (`FAI-RESET-01`).
 
+> **Rev {NP-FW-EMMC-002 to} (2026-12-03): R-6 and R-7 on the target (`OI-RESET-02`, `OI-RESET-03`, `REQ-SW02-21`).**
+> The application zeroes SHDR and Config on the shared eMMC driver (`np_emmc_zero()`, in
+> `firmware/platform/src/np_platform_emmc.c`), by writing, as R-6 and R-7 say, not by erasing. Every sector is written
+> once, in 8-sector chunks, and after each chunk CMD13 must show the transfer state, ready, with no error bit
+> (`np_emmc_zero_run()` in `np_emmc_proto.h`, host-tested against the device model). The driver's single-block write
+> now also reads CMD24's response, which it never did: JESD84-B51 §6.6.8.1 has a device reject an out-of-range write
+> with the error bit set. Any failure fails the step and the reset stays in progress (§B.4). The wait after each chunk
+> is bounded with no derivation (`UC-252`), because the standard defines no maximum write time. **Not decided here:**
+> whether R-6 and R-7 should erase rather than write zeros. Erasing would be faster, and R-7a's SANITIZE follows
+> either way, but erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`), so "zeroes" would no longer be literally
+> true. The steps stay as written until §B.3 is changed. None of this has run on silicon (`FAI-RESET-01`).
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second

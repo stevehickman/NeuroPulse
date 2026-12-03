@@ -846,18 +846,9 @@ np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
  * Factory reset (R-07..R-10) — np_factory_reset.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-/* R-5's two seams and R-7a's are drivers since 2026-12-01 (OI-RESET-01):
- * src/np_platform_emmc.c, on the bootloader's eMMC driver. */
-
-np_reset_status_t np_factory_reset_hal_zero_shdr(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_zero_config(void)
-{
-    NP_PLATFORM_TRAP();
-}
+/* R-5's two seams and R-7a's are drivers since 2026-12-01 (OI-RESET-01), and
+ * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
+ * on the bootloader's eMMC driver. */
 
 np_reset_status_t np_factory_reset_hal_trng_generate(uint8_t *buf, size_t len)
 {

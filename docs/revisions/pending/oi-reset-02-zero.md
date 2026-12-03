@@ -1,0 +1,20 @@
+date: 2026-12-03
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-FW-EMMC-002 from → to}, {NP-SW-001 from → to}, {NP-SW-CI-001 from → to}, {NP-SIM-FW-001 from → to}: `OI-RESET-02` and `OI-RESET-03` closed. The factory reset's R-6 and R-7 zero SHDR and Config on the shared eMMC driver, by writing as §B.3 says, every 8-sector chunk confirmed by CMD13 (`REQ-SW02-21`); the driver's write now reads CMD24's response. The SW-02 census goes from 130 to 128. The per-chunk wait is unmeasured (`UC-252`); whether R-6 and R-7 should erase instead stays a §B.3 question.**
+## NP-FW-EMMC-002
+author: NeurOne Firmware Engineering
+text: **§B.3: a callout records that R-6 and R-7 run on the target by writing zeros, every chunk confirmed by CMD13 and every CMD24 response read (`REQ-SW02-21`), with an unmeasured per-chunk bound (`UC-252`). It records the erase alternative as not decided, since erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`).**
+## NP-SW-001
+author: NeurOne Firmware Engineering
+text: **§5.2.2: `REQ-SW02-21` added. R-6 and R-7 write zeros over every sector of SHDR and Config, each chunk confirmed by CMD13 in the transfer state with no error bit, and any write error, error bit, wrong state or timeout fails the step (`OI-RESET-02`, `OI-RESET-03`).**
+## NP-SW-CI-001
+author: NeurOne Firmware Engineering
+text: **§4.8.10 added: R-6's and R-7's seams are driven on `np_emmc_zero()`; the census goes from 130 to 128, falsified at 129 (`OI-RESET-02`, `OI-RESET-03`).**
+## NP-SIM-FW-001
+author: NeurOne Firmware Engineering
+text: **§30: `np_factory_reset_hal_zero_shdr` and `_zero_config` left the SW-02 contract because the target drives them (`OI-RESET-02`, `OI-RESET-03`). The `firmware-host` row goes from 15 to 13, and their seam-route rows are deleted.**
+## OPEN OI-RESET-02
+was: 71b34e6994f9c97a 2
+text: - [x] **`OI-RESET-02` (raised as a residual 2026-07-13; written as a row 2026-12-01; CLOSED 2026-12-03, `REQ-SW02-21`; `NP-FW-EMMC-002` §B.3 R-6) — R-6 on the target: zero the SHDR partition.** `np_factory_reset_hal_zero_shdr()` traps. It needs `OI-RESET-01`'s transport. Writing zeros over 512 MiB is slow, and wear levelling leaves the old blocks, which R-7a's SANITIZE then purges. Whether R-6 should erase (unmap) instead of zeroing, as R-5 does, is a question for `NP-FW-EMMC-002` §B.3, because erased content reads as 0 or 1 (`ERASED_MEM_CONT`) and SANITIZE follows either way. **Closes when** R-6 runs on the shared driver, by the method §B.3 settles. **Closed 2026-12-03:** R-6 runs on the shared driver by the method §B.3 states, writing zeros: `np_factory_reset_hal_zero_shdr()` calls `np_emmc_zero()` over the whole partition, in 8-sector chunks, each confirmed by CMD13 with no error bit (`np_emmc_zero_run()`, host-tested), and the driver's write now reads CMD24's R1. A failure fails R-6. The census goes from 130 to 128 with `OI-RESET-03` (`NP-SW-CI-001` §4.8.10). The per-chunk wait is unmeasured (`UC-252`). §B.3 was not changed: whether R-6 and R-7 should erase instead stays a §B.3 question, recorded in its 2026-12-03 callout. Silicon is `FAI-RESET-01`.
+text: - [x] **`OI-RESET-03` (raised as a residual 2026-07-13; written as a row 2026-12-01; CLOSED 2026-12-03, `REQ-SW02-21`; `NP-FW-EMMC-002` §B.3 R-7) — R-7 on the target: zero the Config partition.** `np_factory_reset_hal_zero_config()` traps. It needs `OI-RESET-01`'s transport. The open question is the same as `OI-RESET-02`'s, for 16 MiB. R-7 also removes the R-3 marker, so the order of R-3 to R-7 and the marker's recovery path (§B.4) must hold on the target as on the host. **Closes when** R-7 runs on the shared driver. **Closed 2026-12-03:** R-7 runs on the shared driver the same way as R-6 (`np_factory_reset_hal_zero_config()`, `OI-RESET-02`). The order holds on the target as on the host, because the order is `np_factory_reset.c`'s and both platforms run it: R-3 writes and verifies the marker, R-5 to R-6 run, then R-7 zeroes Config and the marker with it, and §B.4 covers a power loss in between.
