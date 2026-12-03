@@ -25,13 +25,19 @@ class ProtocolUploader internal constructor(
     private val gatt: NeurOneGattManager,
     /** The compiler; a test passes one with its own clock and session id to pin the bytes written. */
     private val compiler: HubDescriptorCompiler,
+    /**
+     * The modalities, of those given, the person has not consented to be treated with (`TreatmentConsentStore.missing`,
+     * `NP-SW-001` `SWR-TC-04`). Required, so the app cannot be wired without the consent check.
+     */
+    private val treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
 ) {
     constructor(
         gatt: NeurOneGattManager,
         /** The wavelength rules in force, read at each upload; null keeps the shipped defaults. */
         wavelengthRules: () -> life.neurone.core.protocol.NPWavelengthRules? = { null },
+        treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
         signer: ProtocolSigner,
-    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules))
+    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules), treatmentConsentMissing)
 
     sealed interface Result {
         /** Every chunk was written. [sentHash] is the SHA-256 of the exact bytes sent, which [verify] waits for the helmet to echo. */
@@ -51,6 +57,12 @@ class ProtocolUploader internal constructor(
          * one, refused the read, the link dropped, or no answer came. A descriptor without it would be refused, so none is sent.
          */
         data object ChallengeUnavailable : Result
+        /**
+         * Nothing was written: the protocol uses [modalities] the person has not consented to be treated with (`SWR-TC-04`). It is
+         * refused, not sent without them, because a protocol run in part is a different stimulus from the one authored. The app
+         * offers the consent screen at those modalities.
+         */
+        data class TreatmentConsentRequired(val modalities: List<NPModalityType>) : Result
     }
 
     private var differentPersonConfirmed = false
@@ -81,6 +93,7 @@ class ProtocolUploader internal constructor(
         acknowledgedCautions: List<String> = emptyList(),
         autonomous: Boolean = false,
     ): Result {
+        consentGate(listOf(definition))?.let { return it }
         if (gatt.connectionState.value != ConnectionState.CONNECTED) {
             return Result.Failure("Hub not connected. Connect via USB-C or Bluetooth first.")
         }
@@ -115,6 +128,7 @@ class ProtocolUploader internal constructor(
         deviceSerial: ByteArray? = null,
         acknowledgedCautions: List<String> = emptyList(),
     ): Result {
+        consentGate(members)?.let { return it }
         if (gatt.connectionState.value != ConnectionState.CONNECTED) {
             return Result.Failure("Hub not connected. Connect via USB-C or Bluetooth first.")
         }
@@ -132,6 +146,16 @@ class ProtocolUploader internal constructor(
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
         }
+    }
+
+    /**
+     * Holds back a protocol, or a composite's members, that uses a modality the person has not consented to (`SWR-TC-04`). First,
+     * before the link is touched: no challenge is read and nothing is compiled or sent for it.
+     */
+    private fun consentGate(definitions: List<NPProtocolDefinition>): Result? {
+        val used = definitions.flatMap { d -> d.modalities.filter { it.enabled }.map { it.modalityType } }.distinct()
+        val missing = treatmentConsentMissing(used)
+        return if (missing.isEmpty()) null else Result.TreatmentConsentRequired(missing)
     }
 
     /** Holds an upload back until the encrypted-only read has succeeded on the link, and asks for that read again in case the hub was paired since. */

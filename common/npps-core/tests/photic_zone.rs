@@ -85,3 +85,24 @@ fn the_clinician_flag_adds_no_second_issue_while_the_hardware_refuses_the_zone()
     assert_eq!(z.len(), 1, "the hardware error alone");
     assert_eq!(z[0]["limitSource"], "hardware");
 }
+
+/// The IRLT issues: the one message key.
+fn irlt(i: &[Value]) -> Vec<Value> {
+    i.iter().filter(|x| x["message"]["key"] == "VALIDATE_MSG_VISUAL_STIMULATION_IRLT").cloned().collect()
+}
+
+// The compiler refuses Invisible Retinal Light Therapy until RISK-03 Q-13 clears it, so the validator says so first, as a hardware
+// error: the protocol menu then shows the protocol red rather than green until the upload fails (NP-SW-001 SWR-TC-05 (a)).
+// @verifies REQ-NPPS-35#c
+#[test]
+fn irlt_is_a_hardware_error_and_no_other_mode_is() {
+    for params in [visual("irlt", 0.0), json!({ "frequencyHz": 0, "mode": "binocular", "emdrCadenceHz": 1, "enableIrlt": true })] {
+        let found = irlt(&issues(params.clone(), json!({})));
+        assert_eq!(found.len(), 1, "{params}");
+        assert_eq!(found[0]["severity"], "error");
+        assert_eq!(found[0]["limitSource"], "hardware");
+    }
+    for mode in ["binocular", "emdr", "retinal_pbm"] {
+        assert!(irlt(&issues(visual(mode, 0.0), json!({}))).is_empty(), "{mode} without the flag is not IRLT");
+    }
+}
