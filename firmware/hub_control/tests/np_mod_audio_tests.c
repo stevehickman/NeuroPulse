@@ -50,6 +50,7 @@ typedef struct {
     int      binaural_calls, iso_calls, noise_calls, stop_calls, bone_set_calls, bone_stop_calls;
     uint16_t carrier_hz;
     uint32_t beat_mhz;
+    np_audio_pulse_shape_t shape;
     uint8_t  planar_vol, bone_vol, max_vol_seen;
 } audio_log_t;
 
@@ -63,9 +64,11 @@ void np_mod_audio_hal_set_binaural(uint16_t carrier_hz, uint32_t beat_mhz, uint8
     g.binaural_calls++; g.carrier_hz = carrier_hz; g.beat_mhz = beat_mhz; g.planar_vol = level_half_db;
     note_vol(level_half_db);
 }
-void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, uint8_t level_half_db)
+void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, const np_audio_pulse_shape_t *shape,
+                                     uint8_t level_half_db)
 {
-    g.iso_calls++; g.carrier_hz = carrier_hz; g.beat_mhz = rate_mhz; g.planar_vol = level_half_db; note_vol(level_half_db);
+    g.iso_calls++; g.carrier_hz = carrier_hz; g.beat_mhz = rate_mhz; g.shape = *shape; g.planar_vol = level_half_db;
+    note_vol(level_half_db);
 }
 void np_mod_audio_hal_set_noise(uint8_t type, uint8_t level_half_db)
 {
@@ -87,6 +90,16 @@ static void reset(void)
     (void)np_mod_audio_init(NP_HUB_SLOT_AUDIO);
 }
 
+/* A pulse shape for the tests that are about something else.  These figures are TEST INPUTS, not product values: no
+ * duty, ramp or curve has a source (OI-AUDIOHW-18). */
+static void give_shape(np_mod_audio_params_t *p)
+{
+    p->shape_duty_ppm = 500000U;
+    p->shape_curve = NP_AUDIO_SHAPE_CURVE_RAISED_COSINE;
+    p->shape_ramp_unit = NP_AUDIO_SHAPE_RAMP_US;
+    p->shape_ramp = 2000U;
+}
+
 static np_hub_status_t cmd(uint8_t mode, uint8_t level, uint8_t bone, uint8_t adaptive)
 {
     np_mod_audio_params_t p;
@@ -97,6 +110,7 @@ static np_hub_status_t cmd(uint8_t mode, uint8_t level, uint8_t bone, uint8_t ad
     p.level_half_db = level;
     p.bone_conduct_en = bone;
     p.eeg_adaptive = adaptive;
+    if (mode == 1U) { give_shape(&p); }
     return np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p));
 }
 
@@ -207,6 +221,7 @@ static void test_an_isochronic_rate_of_zero_is_refused_but_a_binaural_beat_of_ze
     reset();
     p.mode = 1U;
     p.beat_mhz = 0U;
+    give_shape(&p);
     check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_INVALID_ARG,
           "an isochronic command with a rate of 0 is refused");
     check(g.binaural_calls + g.iso_calls + g.noise_calls + g.bone_set_calls == 0, "and reaches no driver");
@@ -214,11 +229,14 @@ static void test_an_isochronic_rate_of_zero_is_refused_but_a_binaural_beat_of_ze
     reset();
     check(cmd(0U, 40U, 0U, 0U) == NP_HUB_OK, "a running command starts");
     p.mode = 1U;
+    give_shape(&p);
     check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_INVALID_ARG && g.iso_calls == 0,
           "a refused isochronic command leaves the running one as it was");
 
     reset();
     p.beat_mhz = 1U;
+    give_shape(&p);
+    p.shape_ramp = 0U;   /* at 1 mHz even 2 ms of ramp is not half the on-time of a 1000 s period; 0 is a hard edge */
     check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g.iso_calls == 1,
           "the smallest nonzero rate plays");
 
@@ -226,8 +244,50 @@ static void test_an_isochronic_rate_of_zero_is_refused_but_a_binaural_beat_of_ze
     reset();
     p.mode = 0U;
     p.beat_mhz = 0U;
+    p.shape_duty_ppm = 0U; p.shape_curve = 0U; p.shape_ramp_unit = 0U; p.shape_ramp = 0U;   /* a binaural command states no shape */
     check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g.binaural_calls == 1,
           "a binaural beat of 0 plays");
+}
+
+/* @verifies REQ-AUDIO-30 */
+static void test_the_pulse_shape_reaches_the_output_stage_and_a_bad_one_is_refused(void)
+{
+    np_mod_audio_params_t p;
+    memset(&p, 0, sizeof(p));
+    p.mode = 1U; p.carrier_hz = 440U; p.beat_mhz = 40000U; p.level_half_db = 40U;   /* 40 Hz: a 25 ms period */
+    p.shape_duty_ppm = 500000U; p.shape_curve = NP_AUDIO_SHAPE_CURVE_LINEAR; p.shape_ramp_unit = NP_AUDIO_SHAPE_RAMP_US;
+    p.shape_ramp = 6250U;    /* exactly half the 12.5 ms on-time */
+    reset();
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g.iso_calls == 1 &&
+          g.shape.duty_ppm == 500000U && g.shape.curve == NP_AUDIO_SHAPE_CURVE_LINEAR &&
+          g.shape.ramp_unit == NP_AUDIO_SHAPE_RAMP_US && g.shape.ramp == 6250U,
+          "the shape reaches the HAL as stated, a ramp of exactly half the on-time included");
+
+    np_mod_audio_params_t bad;
+    reset();
+    bad = p; bad.shape_duty_ppm = 0U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "no duty is refused");
+    bad = p; bad.shape_duty_ppm = 1000001U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "a duty over 100 % is refused");
+    bad = p; bad.shape_curve = 0U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "no curve is refused");
+    bad = p; bad.shape_curve = 3U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "an unknown curve is refused");
+    bad = p; bad.shape_ramp_unit = 2U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "an unknown ramp unit is refused");
+    bad = p; bad.shape_ramp = 6251U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "a ramp over half the on-time is refused, not shortened");
+    bad = p; bad.shape_ramp_unit = NP_AUDIO_SHAPE_RAMP_PPM; bad.shape_ramp = 250000U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_OK, "a ramp of half the duty, in ppm of the period, plays");
+    bad.shape_ramp = 250001U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG, "one ppm more is refused");
+    check(g.iso_calls == 1, "of the commands since the reset only the one that plays reached the output stage");
+
+    reset();
+    memset(&bad, 0, sizeof(bad));
+    bad.mode = 0U; bad.carrier_hz = 440U; bad.beat_mhz = 10000U; bad.level_half_db = 40U; bad.shape_duty_ppm = 500000U;
+    check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &bad, (uint16_t)sizeof(bad)) == NP_HUB_ERR_INVALID_ARG,
+          "a pulse shape in a binaural command is refused, because nothing reads it");
 }
 
 /* @verifies REQ-AUDIO-28 */
@@ -239,6 +299,7 @@ static void test_an_isochronic_command_reaches_the_output_stage_with_its_carrier
     p.carrier_hz = 440U;
     p.beat_mhz = 40000U;
     p.level_half_db = 40U;
+    give_shape(&p);
     reset();
     check(np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g.iso_calls == 1 &&
           g.carrier_hz == 440U && g.beat_mhz == 40000U,
@@ -255,6 +316,7 @@ int main(void)
     test_a_frequency_update_after_a_stop_plays_nothing();
     test_an_isochronic_rate_of_zero_is_refused_but_a_binaural_beat_of_zero_plays();
     test_an_isochronic_command_reaches_the_output_stage_with_its_carrier_and_its_rate();
+    test_the_pulse_shape_reaches_the_output_stage_and_a_bad_one_is_refused();
     printf("%s (%d failures)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

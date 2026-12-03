@@ -161,6 +161,7 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
         hardware_version,
         acknowledged_cautions: &acknowledged,
         upload_challenge,
+        pulse_shapes: Some(&req["pulseShapes"]).filter(|s| s.is_array()),
     };
     // A composite: `{"composite":…, "members":{<protocol name>:<definition>}}` instead of `def` (`OI-NPPS-COMP-01`).
     if req["composite"].is_object() {

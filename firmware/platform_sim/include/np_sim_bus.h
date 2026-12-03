@@ -154,6 +154,9 @@ typedef struct {
     uint8_t           audio_mode;                      /* 0 off, 1 binaural, 2 isochronic, 3 pink noise, 4 brown noise */
     uint16_t          audio_carrier_hz;
     uint32_t          audio_beat_mhz;
+    uint32_t          audio_shape_duty_ppm;            /* the isochronic pulse shape the driver passed on (OI-AUDIOHW-19) */
+    uint8_t           audio_shape_curve, audio_shape_ramp_unit;
+    uint32_t          audio_shape_ramp;
     uint8_t           audio_level_half_db;
     bool              audio_bone_on;
     uint16_t          audio_bone_hz;

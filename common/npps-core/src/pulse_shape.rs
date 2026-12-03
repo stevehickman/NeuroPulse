@@ -11,6 +11,63 @@
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::sync::OnceLock;
+
+/// The shipped library, read from the one file that defines it (`protocols/predefined/00-pulse-shapes.npps`). The core
+/// resolves a shape a protocol names from this file when the caller supplies none of that name, so a protocol that names one
+/// of the shipped shapes compiles with no help from the app (`OI-AUDIOHW-19`).
+const SHIPPED_SOURCE: &str = include_str!("../../../protocols/predefined/00-pulse-shapes.npps");
+
+/// The shipped shapes, as the parser gives them.
+pub fn shipped() -> &'static [Value] {
+    static SHIPPED: OnceLock<Vec<Value>> = OnceLock::new();
+    SHIPPED.get_or_init(|| crate::parser::parse_file(SHIPPED_SOURCE).expect("the shipped pulse shape library parses").pulse_shapes)
+}
+
+/// The shape a protocol names: one the caller supplied, else a shipped one. `supplied` is a JSON array of parsed shapes.
+pub fn resolve(name: &str, supplied: Option<&Value>) -> Option<Value> {
+    supplied
+        .and_then(Value::as_array)
+        .and_then(|a| a.iter().find(|s| s["name"].as_str() == Some(name)))
+        .or_else(|| shipped().iter().find(|s| s["name"].as_str() == Some(name)))
+        .cloned()
+}
+
+/// A shape as the hub's audio command carries it (`np_mod_audio_params_t.shape_*`, NP-FW-HUB-001 §4.6).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Wire {
+    /// Parts per million of the period the pulse is on: 1 to 1,000,000.
+    pub duty_ppm: u32,
+    /// 1 raised cosine, 2 linear.
+    pub curve: u8,
+    /// 0: `ramp` is microseconds. 1: it is parts per million of the period.
+    pub ramp_unit: u8,
+    pub ramp: u32,
+}
+
+/// The wire form of a shape that can be rendered. A figure the wire cannot carry exactly is refused, never rounded to one it can.
+pub fn wire(shape: &Value) -> Result<Wire, String> {
+    let p = problems(shape);
+    if !p.is_empty() {
+        return Err(p.join("; "));
+    }
+    let exact = |x: f64, scale: f64, what: &str| -> Result<u32, String> {
+        let v = x * scale;
+        let r = v.round();
+        if (v - r).abs() > 1e-6 || r < 0.0 || r > u32::MAX as f64 {
+            return Err(format!("the {what} of pulse shape {} cannot be carried exactly on the wire", shape["name"].as_str().unwrap_or("")));
+        }
+        Ok(r as u32)
+    };
+    let duty_ppm = exact(shape["dutyPercent"].as_f64().unwrap_or(0.0), 10_000.0, "duty")?;
+    let (ramp_unit, ramp) = match (shape["rampMs"].as_f64(), shape["rampPercent"].as_f64()) {
+        (Some(ms), _) => (0u8, exact(ms, 1_000.0, "ramp")?),
+        (_, Some(pct)) => (1u8, exact(pct, 10_000.0, "ramp")?),
+        _ => (0u8, 0u32),
+    };
+    let curve = if shape["curve"].as_str() == Some(CURVE_LINEAR) { 2u8 } else { 1u8 };
+    Ok(Wire { duty_ppm, curve, ramp_unit, ramp })
+}
 
 /// The curve an edge follows from 0 to full level: a raised cosine, or a straight line. Their choice has no derivation (`UC-228`).
 pub const CURVE_RAISED_COSINE: &str = "raised_cosine";

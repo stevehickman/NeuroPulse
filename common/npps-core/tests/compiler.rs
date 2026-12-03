@@ -60,6 +60,7 @@ fn opts<'a>(c: &'a Ctx, with_clinician: bool) -> CompileOptions<'a> {
         hardware_version: 1,
         acknowledged_cautions: &[],
         upload_challenge: None,
+        pulse_shapes: None,
     }
 }
 
