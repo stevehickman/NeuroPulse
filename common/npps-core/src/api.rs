@@ -31,6 +31,7 @@ pub fn parse_json(source: &str) -> Result<String, String> {
         "conditions": f.conditions,
         "wavelengthRules": f.wavelength_rules,
         "limits": f.limits,
+        "pulseShapes": f.pulse_shapes,
     })
     .to_string())
 }
@@ -187,6 +188,8 @@ pub fn namespace_json(request: &str) -> Result<String, String> {
     // Names seen at least twice stay out, so a third definition cannot re-bind a name known to collide.
     let mut collided_zones: Vec<String> = Vec::new();
     let mut collided_conditions: Vec<String> = Vec::new();
+    let mut pulse_shapes: Vec<Value> = Vec::new();
+    let mut collided_shapes: Vec<String> = Vec::new();
 
     fn fold(
         defs: &[Value],
@@ -223,6 +226,7 @@ pub fn namespace_json(request: &str) -> Result<String, String> {
             &mut collided_conditions,
             &mut errors,
         );
+        fold(f["pulseShapes"].as_array().map(Vec::as_slice).unwrap_or(&[]), "pulse shape", &mut pulse_shapes, &mut collided_shapes, &mut errors);
     }
 
     let defined = |set: &[Value], name: &str| set.iter().any(|x| x["name"].as_str() == Some(name));
@@ -239,6 +243,24 @@ pub fn namespace_json(request: &str) -> Result<String, String> {
         }
         if single {
             for m in def["modalities"].as_array().into_iter().flatten() {
+                // A protocol that names a pulse shape names one that is defined, and the hash it names is the shape's own
+                // (`REQ-NPPS-34` (c)): a shape edited since the protocol named it is a different shape.
+                if m["type"] == "audio_entrainment" {
+                    if let Some(s) = m["params"]["shape"].as_str() {
+                        match pulse_shapes.iter().find(|x| x["name"].as_str() == Some(s)) {
+                            None => reference_errors.push(format!("Protocol '{name}' references undefined pulse shape '{s}'")),
+                            Some(shape) => {
+                                if let (Some(want), Ok(have)) = (m["params"]["shapeHash"].as_str(), crate::pulse_shape::content_hash(shape)) {
+                                    if want != have {
+                                        reference_errors.push(format!(
+                                            "Protocol '{name}' names pulse shape '{s}' as {want}, but the shape's figures are {have}: the shape was edited, which makes it a different shape"
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if m["type"] == "pbm_transcranial" {
                     for z in m["params"]["zoneRefs"].as_array().into_iter().flatten() {
                         let z = z.as_str().unwrap_or("");
@@ -255,6 +277,7 @@ pub fn namespace_json(request: &str) -> Result<String, String> {
         "entries": entries,
         "zones": zones,
         "conditions": conditions,
+        "pulseShapes": pulse_shapes,
         "errors": errors,
         "referenceErrors": reference_errors,
     })
@@ -289,7 +312,8 @@ pub fn serialize_json(request: &str) -> Result<String, String> {
 /// Validate an entry against the resolved limits (`validateEntry` of the web reference).
 /// `request` is `{"entry":{"kind":"single","protocol":…}|{"kind":"composite","composite":…},
 /// "limits":<resolved NPLimitsSet>, "allProtocols":[<entry>…]|null, "zones":{name:[socket…]}|null (optional: check
-/// PBM targets against the namespace), "limitSources":{<modalityProperty>:{<limitField>:tier}}|null (optional)}`. Returns
+/// PBM targets against the namespace), "limitSources":{<modalityProperty>:{<limitField>:tier}}|null (optional),
+/// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits)}`. Returns
 /// `{"issues":[…], "isValid":bool, "hasWarnings":bool, "zone":"safe"|"caution"|"danger", "zones":[…]}`; an issue is
 /// `{severity, modality?, parameterKey, parameterName, actualValueDescription, limitValueDescription,
 /// limitSource, message}` where every text is a plain string or a `{key, args}` message for the caller to
@@ -304,6 +328,7 @@ pub fn validate_json(request: &str) -> Result<String, String> {
     let ctx = crate::validate::Context {
         zones: Some(&req["zones"]).filter(|z| z.is_object()),
         limit_sources: Some(&req["limitSources"]).filter(|z| z.is_object()),
+        pulse_shapes: Some(&req["pulseShapes"]).filter(|z| z.is_array()),
     };
     let issues = crate::validate::validate_entry(&req["entry"], &limits, all.as_deref(), &ctx);
     let is_valid = !issues.iter().any(|i| i["severity"] == "error");

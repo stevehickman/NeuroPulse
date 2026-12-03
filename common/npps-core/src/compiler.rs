@@ -1108,6 +1108,10 @@ fn encode_audio(p: &Value) -> R<Encoded> {
     } else if p["isochronicTonesHz"].as_f64().is_some() {
         mode = 1;
         beat_mhz = carried(p, "isochronicTonesHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
+        // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, OI-AUDIOHW-19 (d)).
+        if p["shape"].as_str().map_or(true, str::is_empty) {
+            return Err("Audio: an isochronic tone names a pulse shape (shape: \"<name>\"). The protocol is refused, not given a default shape.".to_string());
+        }
         // A pulse rate of zero is no pulse (the principal, 2026-11-24, OI-NPPS-AUDIO-01); a binaural beat of 0 is allowed.
         if beat_mhz <= 0.0 {
             return Err("Audio: isochronicTonesHz must be above 0 Hz. The protocol is refused, not reduced or wrapped to fit.".to_string());

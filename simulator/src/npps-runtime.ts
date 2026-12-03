@@ -244,7 +244,7 @@ export function buildLibrary(
   let compositesSkipped = 0;
 
   for (const { filename, parsed } of parsedFiles) {
-    if (parsed.entries.length === 0) continue; // 00-zones.npps / 00-conditions.npps
+    if (parsed.entries.length === 0) continue; // 00-zones.npps / 00-conditions.npps / 00-pulse-shapes.npps
     const entry = parsed.entries[0];
     if (entry.kind === 'composite') {
       // Composite protocols reference other protocols by name with time-offset
@@ -310,6 +310,7 @@ export async function loadLibrary(baseUrl: string = DEFAULT_BASE_URL): Promise<v
   const names: string[] = [
     ...(manifest.zones ?? []),
     ...(manifest.conditions ?? []),
+    ...(manifest.pulse_shapes ?? []),
     ...(manifest.protocols ?? []),
     ...(manifest.composites ?? []),
   ];

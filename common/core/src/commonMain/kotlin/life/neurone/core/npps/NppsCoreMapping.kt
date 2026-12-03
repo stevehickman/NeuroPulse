@@ -109,6 +109,8 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
     is NPModalityParams.AudioEntrainment -> "audio_entrainment" to buildJsonObject {
         params.binauralBeatsHz?.let { put("binauralBeatsHz", it) }
         params.isochronicTonesHz?.let { put("isochronicTonesHz", it) }
+        params.shape?.let { put("shape", it) }
+        params.shapeHash?.let { put("shapeHash", it) }
         params.noiseType?.let { put("noiseType", it.rawValue) }
         put("carrierHz", params.carrierHz)
         put("volumeDb", params.volumeDb)

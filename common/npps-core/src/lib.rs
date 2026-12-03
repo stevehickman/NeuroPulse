@@ -33,6 +33,7 @@ pub mod object_route;
 pub mod ohttp;
 pub mod parser;
 pub mod primitives;
+pub mod pulse_shape;
 pub mod reset_blob;
 pub mod resolve;
 pub mod rpmb_provision;

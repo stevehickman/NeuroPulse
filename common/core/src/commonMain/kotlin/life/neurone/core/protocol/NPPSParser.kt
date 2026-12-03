@@ -196,6 +196,8 @@ object NPPSParser {
         "audio_entrainment" -> NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = p.optDbl("binauralBeatsHz"),
             isochronicTonesHz = p.optDbl("isochronicTonesHz"),
+            shape = p.optStr("shape"),
+            shapeHash = p.optStr("shapeHash"),
             noiseType = p.optStr("noiseType")?.let { n -> NPAudioEntrainmentParams.NoiseType.entries.firstOrNull { it.rawValue == n } },
             carrierHz = p.dbl("carrierHz", 200.0),
             volumeDb = p.dbl("volumeDb", 75.0),

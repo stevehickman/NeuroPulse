@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: 94e298e383e92d1f9e1bad489ff20e5982d3bc86265bd4f2c599d1ad1bbe1287
+// sources-sha256: aa33873fa947601ef7b190ba13145fc5ff3d97b7b5f11b94ca0d0a2487e5e296
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,
@@ -158,7 +158,8 @@ function parseNPPSFile(text) {
     entries: entriesOf(parsed, new Date().toISOString()),
     zones: parsed.zones,
     conditions: parsed.conditions,
-    wavelengthRules: parsed.wavelengthRules
+    wavelengthRules: parsed.wavelengthRules,
+    pulseShapes: parsed.pulseShapes
   };
 }
 function coreEntry(e) {
@@ -173,7 +174,7 @@ function coreEntry(e) {
   };
 }
 function buildNamespace(files) {
-  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions })));
+  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions, pulseShapes: f.pulseShapes ?? [] })));
   const original = (lists, name) => {
     for (const list of lists) {
       const found = list.find((d) => d.name === name);
@@ -184,18 +185,20 @@ function buildNamespace(files) {
   };
   const zoneLists = files.map((f) => f.zones);
   const conditionLists = files.map((f) => f.conditions);
+  const shapeLists = files.map((f) => f.pulseShapes ?? []);
   return {
     namespace: {
       entries: files.flatMap((f) => f.entries),
       zones: new Map(ns.zones.map((z) => [z.name, original(zoneLists, z.name) ?? z])),
-      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c]))
+      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c])),
+      pulseShapes: new Map(ns.pulseShapes.map((s) => [s.name, original(shapeLists, s.name) ?? s]))
     },
     errors: ns.errors
   };
 }
 function validateNamespaceReferences(ns) {
   return nppsNamespace([
-    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()] }
+    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()], pulseShapes: [...ns.pulseShapes.values()] }
   ]).referenceErrors;
 }
 
@@ -441,6 +444,7 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   const names = [
     ...manifest.zones ?? [],
     ...manifest.conditions ?? [],
+    ...manifest.pulse_shapes ?? [],
     ...manifest.protocols ?? [],
     ...manifest.composites ?? []
   ];
