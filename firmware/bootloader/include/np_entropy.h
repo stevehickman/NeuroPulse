@@ -13,8 +13,9 @@
  *   - Any other return is an error; the RPMB module sends no request, and the
  *     floor store reports an unreadable floor (every image refused).
  *
- * The bootloader has no TRNG driver (OI-SW02-03). The device build links
- * np_entropy_unbuilt.c, which fails, until it has one. Host tests link a fake.
+ * The device build links np_entropy_trng.c, which reads the i.MX RT1062 TRNG
+ * through np_trng.c with its health tests on (REQ-SW02-20; until 2026-12-03 it
+ * linked np_entropy_unbuilt.c, which failed). Host tests link a fake.
  */
 #ifndef NP_ENTROPY_H
 #define NP_ENTROPY_H

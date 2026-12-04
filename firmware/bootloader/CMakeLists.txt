@@ -55,11 +55,12 @@ set(BOOTLOADER_SOURCES
     src/np_rollback.c   # anti-rollback floor check (REQ-SW02-15, OI-PRIV-32)
     src/np_rpmb.c       # eMMC RPMB frame protocol (REQ-SW02-16, OI-PRIV-32)
     src/np_rollback_store_rpmb.c  # the floor in the RPMB (REQ-SW02-15, -16)
-    # Three seams, unbuilt, each failing so the floor is unreadable and every
+    src/np_trng.c                 # the TRNG and its health tests (REQ-SW02-20, OI-RESET-04)
+    src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
+    # Two seams, unbuilt, each failing so the floor is unreadable and every
     # image is refused (fail closed) until it is built:
     src/np_rpmb_key_unbuilt.c     # RPMB key source: undecided (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
     src/np_rpmb_mac_unbuilt.c     # HMAC-SHA256: OI-SW02-01 (CLAUDE.md §22 decision)
-    src/np_entropy_unbuilt.c      # TRNG driver: OI-SW02-03
 )
 
 # Monocypher 4.0.2 — Ed25519 verify for np_signature.c (NP-SW-CI-001
@@ -274,6 +275,12 @@ if(NP_BUILD_TESTS)
     add_executable(np_bootloader_usdhc_clock_tests tests/np_bootloader_usdhc_clock_tests.c)
     target_include_directories(np_bootloader_usdhc_clock_tests PRIVATE include)
     target_compile_options(np_bootloader_usdhc_clock_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+
+    # OI-RESET-04: the TRNG configuration, read and SP 800-90B health tests, pure (np_trng.h).
+    add_executable(np_bootloader_trng_tests tests/np_bootloader_trng_tests.c)
+    target_include_directories(np_bootloader_trng_tests PRIVATE include)
+    target_compile_options(np_bootloader_trng_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_link_libraries(np_bootloader_trng_tests PRIVATE m)
 
     # OI-SWCI-15 adds np_signature.c (which the post-copy gate calls) and
     # Monocypher, which is both np_signature.c's verifier and the test's signer.

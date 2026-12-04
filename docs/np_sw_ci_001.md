@@ -794,14 +794,27 @@ is safe only while the factory reset is its one caller in the application. The s
 and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
 first (`OI-RESET-01`).
 
-#### 4.8.10 R-6 and R-7 driven (2026-12-03, census 130 → 128, `OI-RESET-02`, `OI-RESET-03`)
+#### 4.8.9 The TRNG seams driven (2026-12-03, census 130 → 126, `OI-RESET-04`)
+
+`np_factory_reset_hal_trng_generate()`, `np_warranty_hal_trng_generate()`, `np_uhdr_hal_trng_generate()` and
+`np_anon_hal_trng_generate()` are drivers, in `firmware/platform/src/np_platform_trng.c`, on the bootloader's TRNG
+driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from its one source as it does `np_emmc.c`
+(§4.8.8). The bootloader's `np_entropy_get()` uses the same driver (`np_entropy_trng.c`, which replaces
+`np_entropy_unbuilt.c`). Configuration, read and health tests are in `np_trng.h` and host-tested
+(`np_bootloader_trng_tests`, `REQ-SW02-20`).
+
+**Measured after:** `SW-02 platform census: 126 seams trapped`; `np_application.elf` links with 0 warnings, text
+111,789 → 113,217 B; `np_bootloader.elf` text 22,376 → 23,328 B. With the constant at 127 the census fails with
+`trap count is 126`. The UHDR and anonymisation seams are not in the image because nothing in it calls them yet;
+`--gc-sections` drops them, as it would a trap.
+
+#### 4.8.10 R-6 and R-7 driven (2026-12-03, census 126 → 124, `OI-RESET-02`, `OI-RESET-03`)
 
 `np_factory_reset_hal_zero_shdr()` and `np_factory_reset_hal_zero_config()` are drivers in
-`firmware/platform/src/np_platform_emmc.c`, on the shared driver's new `np_emmc_zero()` (`REQ-SW02-21`). Numbered
-§4.8.10 because §4.8.9 is the TRNG seams' (`OI-RESET-04`), written on a parallel branch.
+`firmware/platform/src/np_platform_emmc.c`, on the shared driver's new `np_emmc_zero()` (`REQ-SW02-21`).
 
-**Measured after:** `SW-02 platform census: 128 seams trapped`, falsified at 129 (`trap count is 128`);
-`np_application.elf` links with 0 warnings, text 111,789 → 116,889 B, of which 4,096 B is the block of zeros the
+**Measured after:** `SW-02 platform census: 124 seams trapped`, falsified at 125 (`trap count is 124`);
+`np_application.elf` links with 0 warnings, text 113,217 → 118,117 B, of which 4,096 B is the block of zeros the
 writes are made from.
 
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)

@@ -24,14 +24,15 @@
  * (np_cvns_reenable.h), np_factory_reset_hal_* (np_factory_reset.h),
  * np_log_hal_part_* (np_log_backend.h), np_pbm_hal_* (np_pbm_hal.h),
  * np_cvfs_hal_load/_save (np_cvns_fault_summary.h), np_gatt_hal_*
- * (np_gatt_server.h), np_warranty_hal_trng_generate (np_warranty_token.h),
- * np_safety_hal_spi_transfer (np_safety_spi.h), np_uhdr_hal_* (np_uhdr_key.h)
- * and np_za_platform_* (np_zone_announce.h).  They are deliberately NOT
- * restated here: a second declaration of an already single-sourced symbol is a
- * second place to get it wrong.  firmware/platform/src/np_platform_stub.c
- * includes those eleven headers directly.
+ * (np_gatt_server.h), np_safety_hal_spi_transfer (np_safety_spi.h),
+ * np_uhdr_hal_* (np_uhdr_key.h) and np_za_platform_* (np_zone_announce.h).
+ * They are deliberately NOT restated here: a second declaration of an already
+ * single-sourced symbol is a second place to get it wrong.
+ * firmware/platform/src/np_platform_stub.c includes those headers directly.
+ * np_warranty_hal_trng_generate (np_warranty_token.h) was among them until it
+ * was driven, on 2026-12-03 (src/np_platform_trng.c, OI-RESET-04).
  *
- * The full SW-02 platform contract is therefore this file plus those eleven
+ * The full SW-02 platform contract is therefore this file plus those module
  * headers, and the count that tracks it is NP_SW02_PLATFORM_SYMBOL_COUNT below.
  */
 
@@ -51,7 +52,7 @@ extern "C" {
 
 /*
  * Total number of symbols the SW-02 platform layer owes: those declared in
- * this file plus those declared in the eleven module headers named above.  The
+ * this file plus those declared in the module headers named above.  The
  * split is not restated here; it read "64 + 36 = 100" while the constant was
  * 102, which is why a count belongs in one place.
  *
@@ -167,11 +168,16 @@ extern "C" {
  * np_platform now compiles (without its RPMB binding).  The census counts only
  * np_platform_stub.c, so a driven seam is outside it by construction.
  *
- * 130 → 128 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
+ * 130 → 126 on 2026-12-03 (OI-RESET-04): np_factory_reset_hal_trng_generate(),
+ * np_warranty_hal_trng_generate(), np_uhdr_hal_trng_generate() and
+ * np_anon_hal_trng_generate() are driven, in src/np_platform_trng.c, on the
+ * bootloader's TRNG driver (np_trng.c), which np_platform now compiles.
+ *
+ * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   128
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
@@ -335,7 +341,8 @@ extern void  np_mod_audio_hal_set_binaural(uint16_t carrier_hz,
                                            uint32_t beat_mhz, uint8_t level_half_db);
 /* Isochronic: the carrier tone, pulsed at rate_mhz (millihertz, as beat_mhz is).  The rate is not the carrier: the
  * driver used to pass the carrier alone and the pulse rate never reached the output stage (OI-AUDIOHW-17). */
-extern void  np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, uint8_t level_half_db);
+extern void  np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz,
+                                             const np_audio_pulse_shape_t *shape, uint8_t level_half_db);
 extern void  np_mod_audio_hal_set_noise(uint8_t type, uint8_t level_half_db);
 extern void  np_mod_audio_hal_stop_planar(void);
 extern void  np_mod_audio_hal_bone_set(uint16_t freq_hz, uint8_t level_half_db);

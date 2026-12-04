@@ -57,16 +57,15 @@
  * checks them.  No split is stated here: NP_SW02_PLATFORM_SYMBOL_COUNT is the
  * one count, and the census asserts it (this line read "65" and "34" while the
  * constant was 101). */
-#include "np_anon_scratch.h"     /* np_anon_hal_*          (5) */
+#include "np_anon_scratch.h"     /* np_anon_hal_*          (4) */
 #include "np_cvns_reenable.h"    /* np_cvns_hal_impedance_ (2) */
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
-#include "np_warranty_token.h"   /* np_warranty_hal_*      (1) */
-#include "np_factory_reset.h"    /* np_factory_reset_hal_* (4) */
+#include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
 #include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
-#include "np_uhdr_key.h"         /* np_uhdr_hal_*         (11) */
+#include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
 #include "np_uhdr_profile.h"     /* np_uhdr_hal_profile_*, _recovery_kdf (4) */
 #include "np_uhdr_seal.h"        /* np_uhdr_hal_file_kdf    (1) */
 #include "np_uhdr_export.h"      /* np_uhdr_hal_pfile_*     (4) */
@@ -554,10 +553,12 @@ void np_mod_audio_hal_set_binaural(uint16_t carrier_hz,
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, uint8_t level_half_db)
+void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, const np_audio_pulse_shape_t *shape,
+                                     uint8_t level_half_db)
 {
     (void)carrier_hz;
     (void)rate_mhz;
+    (void)shape;
     (void)level_half_db;
     NP_PLATFORM_TRAP();
 }
@@ -719,12 +720,6 @@ np_accel_status_t np_config_write_accel_state(const np_accel_shdr_state_t *state
  * Research anonymisation Scratch (OI-ANON-AES-01..05) — np_anon_scratch.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_anon_status_t np_anon_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_anon_status_t np_anon_hal_aes_ctr_crypt(const uint8_t *key,
                                            const uint8_t *nonce,
@@ -828,19 +823,9 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
     NP_PLATFORM_TRAP();
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Warranty-token TRNG (NP-FW-EMMC-002 §A.3) — np_warranty_token.h.  The RNGB
- * driver with SP 800-90B health tests; the same silicon OI-UHDRK-01 and
- * OI-ANON-AES-01 wait on.  A trap, never a counter or a constant: a plausible
- * value here would give every device the same token.
- * ──────────────────────────────────────────────────────────────────────────*/
-
-np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
+/* The four TRNG seams (warranty token, factory reset, UHDR key, anonymisation
+ * scratch key) are drivers since 2026-12-03 (OI-RESET-04):
+ * src/np_platform_trng.c, on the bootloader's TRNG driver. */
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Factory reset (R-07..R-10) — np_factory_reset.h
@@ -850,12 +835,6 @@ np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
  * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
  * on the bootloader's eMMC driver. */
 
-np_reset_status_t np_factory_reset_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)
@@ -915,12 +894,6 @@ np_hub_status_t np_safety_hal_spi_transfer(const uint8_t *tx,
  * Two-layer UHDR key scheme (OI-UHDRK-01..09) — np_uhdr_key.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_uhdr_status_t np_uhdr_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_uhdr_status_t np_uhdr_hal_argon2id(const uint8_t *credential,
                                       size_t cred_len,

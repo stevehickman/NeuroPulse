@@ -19,15 +19,18 @@ np_hub_status_t np_audio_synth_init(np_audio_synth_t *s, const np_audio_synth_cf
 {
     if (s == NULL || cfg == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     if (cfg->sample_rate_hz == 0U || cfg->carrier_hz == 0U || cfg->rate_mhz == 0U) { return NP_HUB_ERR_INVALID_ARG; }
-    if (cfg->duty_permille == 0U || cfg->duty_permille > 1000U || cfg->amplitude <= 0) { return NP_HUB_ERR_INVALID_ARG; }
+    if (cfg->duty_ppm == 0U || cfg->duty_ppm > NP_AUDIO_SHAPE_DUTY_PPM_MAX || cfg->amplitude <= 0) { return NP_HUB_ERR_INVALID_ARG; }
+    if (cfg->curve != NP_AUDIO_SHAPE_CURVE_RAISED_COSINE && cfg->curve != NP_AUDIO_SHAPE_CURVE_LINEAR) { return NP_HUB_ERR_INVALID_ARG; }
+    if (cfg->ramp_unit != NP_AUDIO_SHAPE_RAMP_US && cfg->ramp_unit != NP_AUDIO_SHAPE_RAMP_PPM) { return NP_HUB_ERR_INVALID_ARG; }
 
     uint32_t cinc, pinc;
     if (!increment((uint64_t)cfg->carrier_hz * 1000ULL, cfg->sample_rate_hz, &cinc)) { return NP_HUB_ERR_INVALID_ARG; }
     if (!increment(cfg->rate_mhz, cfg->sample_rate_hz, &pinc) || pinc == 0U) { return NP_HUB_ERR_INVALID_ARG; }
 
-    /* Shares of the period: on = duty; ramp = ramp_us x rate (rate in mHz, so x 1e-9). */
-    float on_frac   = (float)cfg->duty_permille / 1000.0f;
-    float ramp_frac = (float)((double)cfg->ramp_us * (double)cfg->rate_mhz * 1e-9);
+    /* Shares of the period: on = duty; the ramp is stated in ppm of the period, or in microseconds (x rate in mHz, so x 1e-9). */
+    float on_frac   = (float)((double)cfg->duty_ppm * 1e-6);
+    float ramp_frac = (cfg->ramp_unit == NP_AUDIO_SHAPE_RAMP_PPM) ? (float)((double)cfg->ramp * 1e-6)
+                                                                  : (float)((double)cfg->ramp * (double)cfg->rate_mhz * 1e-9);
     if (ramp_frac > on_frac * 0.5f) { return NP_HUB_ERR_INVALID_ARG; }
 
     s->cfg = *cfg;
@@ -40,7 +43,7 @@ np_hub_status_t np_audio_synth_init(np_audio_synth_t *s, const np_audio_synth_cf
     return NP_HUB_OK;
 }
 
-/* The pulse envelope at position t in [0,1): 0 off, 1 full, a raised-cosine ramp on each edge. */
+/* The pulse envelope at position t in [0,1): 0 off, 1 full, a raised-cosine or linear ramp on each edge. */
 static float envelope(const np_audio_synth_t *s, float t)
 {
     if (t >= s->on_frac) { return 0.0f; }
@@ -51,7 +54,7 @@ static float envelope(const np_audio_synth_t *s, float t)
         x = up < down ? up : down;
         if (x > 1.0f) { x = 1.0f; }
     }
-    return 0.5f - 0.5f * cosf(3.14159265f * x);
+    return (s->cfg.curve == NP_AUDIO_SHAPE_CURVE_LINEAR) ? x : 0.5f - 0.5f * cosf(3.14159265f * x);
 }
 
 void np_audio_synth_render(np_audio_synth_t *s, int16_t *out, uint32_t n)

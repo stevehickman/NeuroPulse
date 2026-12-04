@@ -436,7 +436,21 @@ typedef struct __attribute__((packed)) {
                                  * Never a percentage or any scale relative to a component. */
     uint8_t  bone_conduct_en;/* 1=enable mastoid bone conduction */
     uint8_t  eeg_adaptive;   /* 1=lock beat_mhz to EEG dominant band output */
+    /* The pulse shape of an isochronic command (mode 1): how the carrier is gated at beat_mhz (OI-AUDIOHW-19, REQ-AUDIO-30).
+     * No figure has a default, so a mode 1 command states all three or is refused; in every other mode all four fields are 0. */
+    uint32_t shape_duty_ppm; /* the share of each period the pulse is on, parts per million of the period: 1..1,000,000 */
+    uint8_t  shape_curve;    /* NP_AUDIO_SHAPE_CURVE_*: the path an edge follows, 0 in every mode but 1 */
+    uint8_t  shape_ramp_unit;/* NP_AUDIO_SHAPE_RAMP_*: whether shape_ramp is microseconds or parts per million of the period */
+    uint32_t shape_ramp;     /* the rise and the fall time of each edge in that unit; 0 is a hard edge */
 } np_mod_audio_params_t;
+
+/* The pulse shape as the audio HAL takes it: the same four figures, unpacked (OI-AUDIOHW-19). */
+typedef struct {
+    uint32_t duty_ppm;
+    uint8_t  curve;          /* NP_AUDIO_SHAPE_CURVE_* */
+    uint8_t  ramp_unit;      /* NP_AUDIO_SHAPE_RAMP_* */
+    uint32_t ramp;
+} np_audio_pulse_shape_t;
 
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
