@@ -576,6 +576,8 @@ class NPProtocolLibrary(
         data object Deleted : ShapeResult
         data object Locked : ShapeResult
         data object NotFound : ShapeResult
+        /** An imported shape that is unsigned, badly signed or cannot be rendered. */
+        data object Refused : ShapeResult
         /** A shipped shape, or one the person already has, carries the name. */
         data object NameTaken : ShapeResult
         /** A user protocol names the shape, so deleting it would leave that protocol without one. */
@@ -593,6 +595,44 @@ class NPProtocolLibrary(
         saveToStore()
         publishZoneNamespace()
         return ShapeResult.Saved
+    }
+
+    /** The person's creator key and the keys they trust (`REQ-NPPS-39`), kept in the person's own store with the person's shapes. */
+    val shapeTrust: NPShapeTrust by lazy { NPShapeTrust(kv) }
+
+    /**
+     * A shape as a file for someone else (`REQ-NPPS-41`): an `.npps` pulse shape block, signed. A shape this person made is signed
+     * now with their own key; one imported keeps its creator's signature, so a forwarded shape still says who made it. No id goes:
+     * the signature covers only the figures, so the copy cannot be matched to this library. Null when no such shape is the person's.
+     */
+    fun shareShapeScript(name: String): String? {
+        val shape = userPulseShapes.firstOrNull { it.name == name } ?: return null
+        val signed = if (shape.signature != null && shape.creatorKey != null) shape else shapeTrust.sign(shape)
+        return NppsCore.serialize(listOf(NPProtocolEntry.PulseShape(signed.copy(id = null)).toNppsCoreItem()))
+    }
+
+    /** One shape in a file being imported, with what the core says of it. Nothing is saved until [acceptShapeImport]. */
+    data class ShapeImportOffer(val shape: NPPulseShapeDefinition, val check: NPShapeTrust.ImportCheck, val nameTaken: Boolean)
+
+    /** What the pulse shapes in [text] would do if imported. Other blocks in the file are ignored; an unreadable file is an [NPPSError]. */
+    fun previewShapeImport(text: String): List<ShapeImportOffer> =
+        NPPSParser.parse(text).filterIsInstance<NPProtocolEntry.PulseShape>().map { e ->
+            val name = e.shape.name.trim()
+            ShapeImportOffer(
+                e.shape, shapeTrust.importCheck(e.shape),
+                nameTaken = pulseShapes.any { it.name == name },
+            )
+        }
+
+    /**
+     * Save an offered shape the person chose to accept. It is checked again here: an unsigned shape, one whose signature does not
+     * check, one that cannot be rendered and one whose name is taken are refused, and the shape keeps its creator's key and
+     * signature. Trust is shown, never a condition: an unverified shape is accepted when the person accepts it (`REQ-NPPS-37` (c)).
+     */
+    fun acceptShapeImport(shape: NPPulseShapeDefinition): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        if (!shapeTrust.importCheck(shape).accepted) return ShapeResult.Refused
+        return addUserPulseShape(shape.copy(id = null))
     }
 
     /** Names of the user protocols that name [shape]. */

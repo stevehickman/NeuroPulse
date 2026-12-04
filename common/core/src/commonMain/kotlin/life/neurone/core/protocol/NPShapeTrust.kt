@@ -52,7 +52,20 @@ class NPShapeTrust(
         val trustedName: String?,
         /** The shape names a trusted colleague but is signed by another key. */
         val keyChanged: Boolean,
-    )
+    ) {
+        enum class Refusal { UNSIGNED, BAD_SIGNATURE, UNRENDERABLE }
+
+        /** Why it was refused, as a value a screen can choose a message by; null when accepted. */
+        val refusal: Refusal?
+            get() = if (accepted) null else when (reason) {
+                "unsigned" -> Refusal.UNSIGNED
+                "bad_signature" -> Refusal.BAD_SIGNATURE
+                else -> Refusal.UNRENDERABLE
+            }
+
+        /** The creator's key is on the person's own list. */
+        val isTrusted: Boolean get() = accepted && trust == "trusted"
+    }
 
     /** The creator's public key and its fingerprint (eight groups of four hex digits). Makes the key on first use. */
     fun creatorIdentity(): Pair<String, String> {
