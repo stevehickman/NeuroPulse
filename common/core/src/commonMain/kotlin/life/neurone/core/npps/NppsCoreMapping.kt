@@ -4,6 +4,7 @@ import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPBESTacsParams
 import life.neurone.core.protocol.NPCompositeProtocol
 import life.neurone.core.protocol.NPConditionDefinition
+import life.neurone.core.protocol.NPPulseShapeDefinition
 import life.neurone.core.protocol.NPLimitsSet
 import life.neurone.core.protocol.NPProtocolEntry
 import life.neurone.core.protocol.NPProtocolReference
