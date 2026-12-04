@@ -280,39 +280,48 @@ static void test_telemetry_backstop(void)
     check(!emitting(), "backstop: telemetry still cuts a missed edge");
 }
 
-/* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while
- * NP_IRLT_REGULATORY_CLEARED is 0, so a command asking for it is run as the
- * plain photic command it also is, and nothing extra is emitted. */
-/* @verifies REQ-FWHUB-22 */
+/* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while NP_IRLT_REGULATORY_CLEARED is 0, and a command that asks for
+ * it is refused with a status of its own (the user, 2026-12-04), not run as its other mode with the flag ignored.
+ * Nothing is driven and no enable is requested, whatever the command's mode. */
+/* @verifies REQ-FWHUB-22#a,c */
 /* @verifies DI-SAFE-11#a */
 static void test_irlt_is_compiled_out(void)
 {
-    check(NP_IRLT_REGULATORY_CLEARED == 0, "mode F: the build flag is 0");
+    check(NP_IRLT_REGULATORY_CLEARED == 0, "irlt: the build flag is 0");
 
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    np_mod_visual_params_t p = photic();
-    p.irlt_enable = 1U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
-          "mode F: a photic command that also asks for mode F is admitted as photic");
-    check(g_led_sets == 1,
-          "mode F: exactly one LED command, the photic one, so no NIR walk is added");
-    check(g_last_wl == p.wl_select && g_last_freq == p.freq_hz && g_last_duty == p.duty_pct,
-          "mode F: that command carries the authored wavelength, frequency and duty");
+    for (uint8_t mode = 0U; mode <= 3U; mode++) {
+        reset_doubles();
+        (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
+        np_mod_visual_params_t p = photic();
+        p.mode = mode;
+        p.freq_hz = 0U;                  /* continuous: outside the photic zone, so only the IRLT flag can refuse it */
+        p.irlt_enable = 1U;
+        check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_IRLT_NOT_CLEARED,
+              "irlt: a command that asks for IRLT is refused with its own status, in every mode");
+        check(g_led_sets == 0 && !emitting(), "irlt: nothing is driven and no enable is requested");
+    }
 
+    /* Retinal mode 2 with the flag, as a descriptor from outside the shared core might ask for IRLT.  Refused before the
+     * eye check, so the refusal is the IRLT one whether the eye is open or not. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     g_eye_open = false;
-    p = photic();
+    np_mod_visual_params_t p = photic();
+    p.mode = 2U;
+    p.freq_hz = 0U;
     p.irlt_enable = 1U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
-          "mode F: the flag alone does not invoke the retinal eye-open check");
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_IRLT_NOT_CLEARED,
+          "irlt: mode 2 with the flag is refused as IRLT, not as a closed eye");
 
+    p.irlt_enable = 0U;               /* the dedicated retinal PBM mode keeps its own check */
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_EYE_NOT_OPEN,
+          "irlt: retinal mode 2 without the flag is still refused with the eye closed, as its own status");
+
+    reset_doubles();
+    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     p = photic();
-    p.mode = 2U;               /* the dedicated retinal PBM mode keeps its check */
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p))
-              == NP_HUB_ERR_EYE_NOT_OPEN,
-          "mode F: retinal mode 2 is still refused with the eye closed, as its own status");
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_led_sets == 1,
+          "irlt: the same photic command without the flag is driven, so the refusal is the flag's");
 }
 
 static np_hub_status_t start_with(uint8_t mode, uint8_t freq_hz)
@@ -537,7 +546,7 @@ static void test_each_goggle_check_refuses_with_its_own_status(void)
     /* No two of the goggle checks, and none of them and the old shared status, are one code (REQ-FWHUB-77 a). */
     const np_hub_status_t codes[] = {
         NP_HUB_ERR_PHOTIC_ZONE, NP_HUB_ERR_PPX_HALT, NP_HUB_ERR_PPX_BLIND, NP_HUB_ERR_GOGGLE_LIFT_UNARMED,
-        NP_HUB_ERR_GOGGLES_NOT_SEATED, NP_HUB_ERR_EYE_NOT_OPEN, NP_HUB_ERR_MPE_CHECK,
+        NP_HUB_ERR_GOGGLES_NOT_SEATED, NP_HUB_ERR_EYE_NOT_OPEN, NP_HUB_ERR_MPE_CHECK, NP_HUB_ERR_IRLT_NOT_CLEARED,
     };
     int distinct = 1;
     for (size_t i = 0U; i < sizeof codes / sizeof codes[0]; i++) {

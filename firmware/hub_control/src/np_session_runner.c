@@ -949,6 +949,18 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* REQ-FWHUB-22 (b): a goggles command that asks for IRLT while it is compiled out refuses the protocol here, whole,
+     * with a status of its own.  The goggles used to ignore the flag and run the command's other mode.  The shared core
+     * refuses to compile such a block (REQ-NPPS-35); this is the layer for a descriptor that did not come from it.  The
+     * goggles refuse the same command at dispatch (REQ-FWHUB-22 (c)). */
+    rc = np_protocol_irlt_admit(&s_ctx.desc);
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* REQ-FWHUB-78 (g): a command whose value is outside a limit a hub driver holds (BES or tDCS current, the tDCS
      * ramp, auricular VNS current, PBM or intranasal duty) refuses the protocol here, whole, so the person learns it
      * when they send the protocol and not as a refused command mid-session.  The drivers refuse the same command at

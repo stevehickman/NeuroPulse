@@ -327,6 +327,10 @@ const REASON_TRANSPORT_REFUSED: u64 = 46;
 const REASON_UNKNOWN_SIGNER: u64 = 47;
 const REASON_PROFILE_SET: u64 = 48;
 const REASON_EXPORT_UNCONFIRMED: u64 = 49;
+/// `NP_HUB_ERR_IRLT_NOT_CLEARED` (REQ-FWHUB-22 (b); the user, 2026-12-04): the protocol asks the goggles for Invisible Retinal Light
+/// Therapy while the helmet's firmware has it switched off, until the regulatory opinion clears it. The author can remove the IRLT
+/// setting, so it has a cause of its own, `irlt_not_cleared` (`PROTOCOL_MENU_REFUSED_IRLT_NOT_CLEARED`).
+const REASON_IRLT_NOT_CLEARED: u64 = 50;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -368,6 +372,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         2 | 9 => "malformed",   // INVALID_ARG, PARAMS_TOO_LONG: a descriptor the app built wrongly
         REASON_CMD_TOO_MANY => "too_many_commands", // NP_HUB_ERR_CMD_TOO_MANY: more steps than the helmet holds
         REASON_PHOTIC_ZONE => "photic_zone",   // NP_HUB_ERR_PHOTIC_ZONE
+        REASON_IRLT_NOT_CLEARED => "irlt_not_cleared", // NP_HUB_ERR_IRLT_NOT_CLEARED: IRLT is switched off in this helmet's firmware
         REASON_BAD_ADDRESS => "bad_address",   // NP_HUB_ERR_BAD_ADDRESS
         REASON_OUTSIDE_LIMIT => "outside_limit", // NP_HUB_ERR_OUTSIDE_LIMIT
         REASON_CVNS_BLOCK_TOO_SHORT => "cervical_block_too_short", // NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT
