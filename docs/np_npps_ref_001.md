@@ -2,8 +2,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-NPPS-REF-001  
-**Revision:** 54
-**Date:** 2026-12-03  
+**Revision:** 55
+**Date:** 2026-12-04  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-17  
 **Author:** Steve Hickman (CEO, interim Quality authority)  
@@ -898,7 +898,8 @@ visual_stimulation {
 > 2026-12-03 (the principal):** protocols may use any modality, IRLT included, and IRLT is covered by
 > the one consent to treatment until counsel directs otherwise (`NP-SW-001` `SWR-TC-01`); the
 > separate consent and the toggle are retired. The validator gives IRLT as a hardware error while the
-> compiler refuses it (`REQ-NPPS-35` (c)).
+> compiler refuses it (`REQ-NPPS-35` (c)). `09-retinal-health` stays in the library meanwhile, shown red
+> and not offered (`OI-NPPS-IRLT-01` (3), decided by the user, 2026-12-04).
 ---
 
 ### 4.9 qEEG 21-Channel
@@ -2095,3 +2096,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 52 | 2026-12-01 | NeurOne Software Engineering | **§4.7 audio fields `shape` (required for an isochronic tone) and `shape_hash`; new §7b the `pulse_shape` block (duty, ramp in `ms` or `%` of the period, curve `raised_cosine` or `linear`, no defaults, a shape's identity is the hash of its figures) with the shipped library and the refusal; new `REQ-NPPS-36`. The compiler does not yet write the shape into the descriptor.** |
 | 53 | 2026-12-03 | NeurOne Software Engineering | **REQ-NPPS-35 (c): the validator gives an IRLT block as a hardware error, so the protocol menu shows it red; §4.8 records OI-NPPS-IRLT-01 (1) decided (protocols may use any modality; one consent to treatment).** |
 | 54 | 2026-12-03 | NeurOne Software Engineering | **§7b and `REQ-NPPS-36` (h): the compiler resolves a named shape (the caller's, then the shipped library), checks its pinned hash and that a millisecond ramp fits, and writes it into the audio command. The descriptor now carries the shape.** |
+| 55 | 2026-12-04 | NeurOne Software Engineering | **§4.8: `09-retinal-health` stays in the predefined library while the compiler refuses IRLT; the validator gives it as an error, so the protocol menu shows it red and does not offer it (`REQ-NPPS-35` (c)). `OI-NPPS-IRLT-01` (3) decided (the user, 2026-12-04).** |
