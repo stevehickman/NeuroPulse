@@ -347,6 +347,12 @@ and `NP-FW-EMMC-001` §4.
 | 8 | eMMC OTP / fuses | OTPMK, HAB keys | Root of trust | **No** |
 | 9 | **On-module EEPROM** (`U1`, 128 B) | Inside each tile's tinyAVR | **Map 4**, per `NP-MOD-ID-001` §5 | **No** — but §6 specifies how the hub reads and reconciles it |
 
+> **Rev {NP-FW-NVRAM-001 to} note (2026-12-04, `OI-RESET-05`, the principal): three items in row 3 are leaving
+> Config.** The device serial, the factory calibration and the SHDR key under the SNVS OTPMK move to a factory region
+> written at manufacture and untouched by the factory reset (`OI-RESET-07`). R-7 zeroes all of Config, and none of the
+> three can be rewritten at R-10 (`NP-FW-EMMC-002` §B.3, Rev {NP-FW-EMMC-002 to} callout). The SHDR key may instead be
+> derived on the device and never stored (`OI-RESET-08`). Row 3 stays as written until the region is specified.
+
 > **The HAL owns exactly one region of exactly one partition, and it abstracts the *record*, not the
 > medium.** Callers above it — `np_module_map_persist()` / `_restore()` — pass a byte range and a
 > meaning. Everything below the HAL (LittleFS instance, XTS layer, eMMC block driver, USDHC2) is

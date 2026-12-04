@@ -437,6 +437,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > either way, but erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`), so "zeroes" would no longer be literally
 > true. The steps stay as written until §B.3 is changed. None of this has run on silicon (`FAI-RESET-01`).
 
+> **Rev {NP-FW-EMMC-002 to} (2026-12-04): what of Config the reset keeps, decided (`OI-RESET-05`, the principal).**
+> R-7 zeroes all of Config. Config also holds the device serial, factory calibration and the SHDR key wrapped under
+> the SNVS OTPMK (`NP-FW-NVRAM-001` §2), none of which R-10 can rewrite. So, as written, every reset destroyed them.
+> None of the three is the owner's (`CLAUDE.md` §5.1). Losing them would leave the helmet uncalibrated, and the unit
+> could not write SHDR under its key until NeurOne re-provisioned it, which conflicts with offline operation
+> (`CLAUDE.md` §1). The principal decided (2026-12-04, `docs/human-input/oi-reset-05-config-survives-reset.md`):
+> **(1)** the serial, the factory calibration and the wrapped SHDR key move out of Config into a factory region,
+> written at manufacture and write-protected, that no reset step touches. Config holds only owner and runtime data,
+> and R-7 stays a full wipe (`OI-RESET-07`). **(2)** If `OI-PRIV-32` adopts the fused-key path for the RPMB key, the
+> SHDR key is instead derived on the device at every boot and never stored. NeurOne then can no longer re-derive it,
+> as `EMMC-SHDR-05` says it can, and that consequence is confirmed when the condition is met (`OI-RESET-08`).
+> R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
+> target (`OI-RESET-05`).
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second
