@@ -25,7 +25,7 @@ class NPShapeEditTests {
         val lib = library()
         lib.addUserPulseShape(swell)
         val originalHash = NPPulseShapes.hash(swell)
-        val result = lib.editPulseShape("Slow swell", swell.copy(dutyPercent = 60.0), "Slower swell")
+        val result = lib.editPulseShape("Slow swell", swell.copy(dutyPercent = 90.0), "Slower swell")
         assertIs<NPProtocolLibrary.ShapeEditResult.Cloned>(result)
         assertEquals("Slower swell", result.shape.name)
         assertNull(result.shape.signature)
@@ -35,7 +35,7 @@ class NPShapeEditTests {
         assertEquals(originalHash, NPPulseShapes.hash(kept))
         assertNotEquals(originalHash, NPPulseShapes.hash(result.shape))
         // A name already taken gets a number instead of overwriting anything.
-        val again = lib.editPulseShape("Slow swell", swell.copy(dutyPercent = 55.0), "Slower swell")
+        val again = lib.editPulseShape("Slow swell", swell.copy(dutyPercent = 85.0), "Slower swell")
         assertIs<NPProtocolLibrary.ShapeEditResult.Cloned>(again)
         assertNotEquals("Slower swell", again.shape.name)
         assertEquals(3, lib.userPulseShapes.size)
