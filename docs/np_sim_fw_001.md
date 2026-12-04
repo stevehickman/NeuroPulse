@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 70
-**Date:** 2026-12-03
+**Revision:** 71
+**Date:** 2026-12-04
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -881,6 +881,7 @@ The Principal's ruling (2026-11-10): the view tells every actually different sta
 |---|---|---|---|
 | REFUSED, WRITE_FAILED, FAULT | Power governor did not admit the load | `NP_HUB_ERR_POWER_BUDGET` (−18) | `np_socket_dispatch.c:212`; the `drive` result's `code` (`OI-SIMFW-11`) |
 | same | Goggles: photic driving in the 1 to 60 Hz zone | `NP_HUB_ERR_PHOTIC_ZONE` (−30) | `np_mod_visual.c` (the refusal `np_runner_load` makes, made again at the drive); `REQ-FWHUB-66`, `-70` |
+| same | Goggles: asked for IRLT while it is compiled out | `NP_HUB_ERR_IRLT_NOT_CLEARED` (−50) | `np_mod_visual.c` (the refusal `np_runner_load` makes, made again at the drive); `REQ-FWHUB-22` (b), (c) |
 | same | Goggles: the photoparoxysmal detector halted photic driving | `NP_HUB_ERR_PPX_HALT` (−32) | `np_mod_visual.c`; `REQ-FWHUB-77`a |
 | same | Goggles: the detector cannot see | `NP_HUB_ERR_PPX_BLIND` (−33) | `np_mod_visual.c`; `REQ-FWHUB-69`, `-77`a |
 | same | Goggles: the lift interrupt is not armed | `NP_HUB_ERR_GOGGLE_LIFT_UNARMED` (−34) | `np_mod_visual.c`; `REQ-FWHUB-77`a |
@@ -1287,3 +1288,4 @@ refused WebSocket, because the device API server was not running.
 | 68 | 2026-12-01 | NeurOne Firmware Engineering | **§30: the `firmware-host` row goes from 18 to 15. `np_factory_reset_hal_erase_group_sectors`, `_erase_range` and `_purge_unmapped` left the SW-02 contract because the target now drives them (`NP-SW-CI-001` §4.8.8, `OI-RESET-01`), and their seam-route rows are deleted.** |
 | 69 | 2026-12-03 | NeurOne Firmware Engineering | **§30: the four TRNG seams left the SW-02 contract because the target drives them (`OI-RESET-04`). The `infra` row goes from 14 to 13, `firmware-host` from 15 to 13 and `absent` from 25 to 24, and their seam-route rows are deleted.** |
 | 70 | 2026-12-03 | NeurOne Firmware Engineering | **§30: `np_factory_reset_hal_zero_shdr` and `_zero_config` left the SW-02 contract because the target drives them (`OI-RESET-02`, `OI-RESET-03`). The `firmware-host` row goes from 13 to 11, and their seam-route rows are deleted.** |
+| 71 | 2026-12-04 | NeurOne Firmware Engineering | **§25: the reason table gains `NP_HUB_ERR_IRLT_NOT_CLEARED` (−50), the goggles' refusal of IRLT while it is compiled out (`NP-FW-HUB-001` `REQ-FWHUB-22`) (the user, 2026-12-04).** |

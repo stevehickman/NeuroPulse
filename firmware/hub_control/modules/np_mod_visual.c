@@ -15,7 +15,9 @@
  *   3. Hardware current limit: IEC 62471 MPE ceiling; hardware-enforced by safety MCU
  *   4. ADS1299 Oz channel: photoparoxysmal EEG detection → halt <200ms
  *
- * Invisible Retinal Light Therapy (IRLT; NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.
+ * Invisible Retinal Light Therapy (IRLT; NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.  The
+ * shared core refuses to compile it (REQ-NPPS-35); a command with irlt_enable set is refused here while
+ * NP_IRLT_REGULATORY_CLEARED is 0 (REQ-FWHUB-22).
  * EMDR: alternating L/R LED activation at emdr_rate_mhz.
  *
  * HAL stubs:
@@ -179,6 +181,13 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         return NP_HUB_ERR_INVALID_ARG;
     }
 
+    /* REQ-FWHUB-22 (c): a command that asks for IRLT while it is compiled out is refused, not run as its other mode with
+     * the flag ignored.  The refusal np_runner_load makes (REQ-FWHUB-22 (b)), made again at the drive.  Nothing is driven
+     * and no enable is requested. */
+    if (NP_VISUAL_IRLT_REFUSED(p->irlt_enable)) {
+        return NP_HUB_ERR_IRLT_NOT_CLEARED;
+    }
+
     /* Safety check 0 (OI-FWHUB-29, REQ-FWHUB-65): photic driving inside the photoparoxysmal zone is refused outright.  The
      * Oz detector that would halt a seizure-provoking drive is not built, so the zone is not driven at all; the protocol
      * validator's check is a warning the author can dismiss, and the hub is the control.  Modes 0 (photic) and 3 (combined)
@@ -209,7 +218,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
 
     /* Safety check 2: Eye open (IR proximity) required for retinal modes.
      * IRLT path is guarded by NP_IRLT_REGULATORY_CLEARED — if IRLT is
-     * not cleared, irlt_enable is ignored here and in the activation block below. */
+     * not cleared, a command with irlt_enable set was refused above (REQ-FWHUB-22 (c)). */
 #if NP_IRLT_REGULATORY_CLEARED
     if ((p->mode == 2U || p->irlt_enable) && !np_mod_visual_hal_ir_eye_open()) {
 #else
