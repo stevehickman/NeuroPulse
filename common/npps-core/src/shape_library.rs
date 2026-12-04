@@ -142,6 +142,7 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
         "shapeDraftErrors" => draft_errors(req),
         "shapeEditClone" => edit_clone(req),
         "shapePreview" => preview(req),
+        "shapeHash" => crate::pulse_shape::content_hash(&req["shape"]).map(|h| json!({ "hash": h })),
         _ => return None,
     })
 }

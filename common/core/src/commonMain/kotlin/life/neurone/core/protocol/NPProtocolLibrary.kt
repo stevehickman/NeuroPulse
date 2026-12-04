@@ -555,6 +555,10 @@ class NPProtocolLibrary(
     val userPulseShapes: List<NPPulseShapeDefinition>
         get() = _userProtocols.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape }
 
+    /** Every shape a protocol may name: the shipped ones, then the person's own. */
+    val pulseShapes: List<NPPulseShapeDefinition>
+        get() = NPBundledProtocols.namespace.entries.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape } + userPulseShapes
+
     /** Why a shape was not saved or deleted. */
     sealed interface ShapeResult {
         data object Saved : ShapeResult

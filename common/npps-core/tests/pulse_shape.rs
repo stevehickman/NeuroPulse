@@ -300,6 +300,8 @@ fn the_shape_library_rules_and_the_preview_are_reached_through_the_one_library_e
     let p = call(json!({ "op": "shapePreview", "shape": shape, "rateHz": 40, "points": 8 })).unwrap();
     assert_eq!(p["samples"].as_array().unwrap().len(), 8);
     assert_eq!(p["periodMs"], 25.0);
+    let h = call(json!({ "op": "shapeHash", "shape": shape })).unwrap();
+    assert_eq!(h["hash"].as_str().unwrap().len(), 64);
     let d = call(json!({ "op": "shapeDeleteCheck", "name": "A", "shapes": [{ "name": "A", "hash": "h", "active": true }],
                          "protocols": [{ "id": "p", "used": true, "shape": "A", "shapeHash": "h" }] })).unwrap();
     assert_eq!(d["allowed"], false);
