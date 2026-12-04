@@ -730,9 +730,15 @@ that; it is in the reviewer's scope (brief §3).
   research extract. A person who wants a session private signs into their own profile, with the app, before it starts.
   **Still open:** which key seals a guest log's content until it is claimed, so that the hub can write it with no one
   present and the claimant can read it (`OI-PRIV-83` (3); a construction for `OI-EMMC2-02`, for example a per-session
-  key sealed to a helmet-held guest key that a claim re-seals under the claimant's profile key); and the per-person
-  safety controls a guest session runs under (`OI-PRIV-83` (1)). **Not built:** today a session with no profile open
-  writes no UHDR at all (`np_log_backend.h`: UHDR is first opened after an unlock).
+  key sealed to a helmet-held guest key that a claim re-seals under the claimant's profile key). **What a guest log
+  records about the person** (the user, 2026-12-03, `OI-PRIV-83` (1) Q5): the contraindication acknowledgement, the age
+  declaration and the biometric (EEG) release are each recorded as **unknown**, and become known only when a user claims
+  the session, from that user's own answers; whether the raw EEG of a guest may be kept before anyone has given a release
+  is counsel's open question (`OI-PRIV-83` (1b)). **Dose totals the helmet keeps** (Q3): an absolute dose limit is
+  checked against the last known user's totals plus every guest session since, so the helmet keeps those running totals
+  with no app present. They describe a person, so they are UHDR-class and written with no one present, the same key
+  question as the guest log (`OI-PRIV-83` (1d)). **Not built:** today a session with no profile open writes no UHDR at
+  all (`np_log_backend.h`: UHDR is first opened after an unlock).
 
 #### C.8.4 Export and import
 
