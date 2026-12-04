@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-NPPS-REF-001  
-**Revision:** 53
+**Revision:** 54
 **Date:** 2026-12-03  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-17  
@@ -2094,3 +2094,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 51 | 2026-12-02 | NeurOne Software Engineering | **§4.8, §14 (REQ-NPPS-35) and the glossary: `mode: irlt` and `enable_irlt: true` parse and are refused by the compiler until RISK-03 Q-13 clears IRLT; a missing or unknown visual mode is refused, not written as photic. The core used to send `irlt` as hub mode 3 (combined photic + EMDR), so `09-retinal-health` ran steady 660 and 808 nm at 50 % duty with the alternation outside the IRLT gate; §4.8's mapping, mode 2 with the flag, would be retinal PBM at 50 % duty while the hub compiles IRLT out. `09-retinal-health` is a stated refusal; OI-NPPS-IRLT-01 raised.** |
 | 52 | 2026-12-01 | NeurOne Software Engineering | **§4.7 audio fields `shape` (required for an isochronic tone) and `shape_hash`; new §7b the `pulse_shape` block (duty, ramp in `ms` or `%` of the period, curve `raised_cosine` or `linear`, no defaults, a shape's identity is the hash of its figures) with the shipped library and the refusal; new `REQ-NPPS-36`. The compiler does not yet write the shape into the descriptor.** |
 | 53 | 2026-12-03 | NeurOne Software Engineering | **REQ-NPPS-35 (c): the validator gives an IRLT block as a hardware error, so the protocol menu shows it red; §4.8 records OI-NPPS-IRLT-01 (1) decided (protocols may use any modality; one consent to treatment).** |
+| 54 | 2026-12-03 | NeurOne Software Engineering | **§7b and `REQ-NPPS-36` (h): the compiler resolves a named shape (the caller's, then the shipped library), checks its pinned hash and that a millisecond ramp fits, and writes it into the audio command. The descriptor now carries the shape.** |
