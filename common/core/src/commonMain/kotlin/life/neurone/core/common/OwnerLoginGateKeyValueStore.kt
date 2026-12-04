@@ -3,7 +3,7 @@ package life.neurone.core.common
 /**
  * The warranty owner's records open only when the owner has logged in to the app (`REQ-SHDR-10` (i); the principal, 2026-12-01,
  * `OI-PRIV-63`). One login opens every role its person holds (`REQ-SHDR-10` (j)), so a person who is both the owner and a user logs in
- * once. **Until the app has a login per person and role (`OI-PRIV-85`), the owner's login is the device's presence gate** ([lock]): the
+ * once. **Until the app has a login per person and role (`OI-PRIV-89`), the owner's login is the device's presence gate** ([lock]): the
  * unlock that opens the user's data opens the owner's records too.
  *
  * While [lock] is locked, every read answers absent (a default for a number or a flag), never the value, and a write is refused with
@@ -14,7 +14,7 @@ package life.neurone.core.common
  * the owner absent, so the upload pipeline reads through [ProtectedStorage.fleetUploadStore], which this store does not wrap.
  *
  * This is access control in the app over a key the device releases ([ProtectedStorage.withOwnerTier] seals under the owner's own key, which
- * a user's clear leaves, `REQ-SHDR-10` (e)). A key bound to the owner's own credential comes with the owner's login (`OI-PRIV-85`).
+ * a user's clear leaves, `REQ-SHDR-10` (e)). A key bound to the owner's own credential comes with the owner's login (`OI-PRIV-89`).
  */
 class OwnerLoginGateKeyValueStore(
     private val inner: KeyValueStore,

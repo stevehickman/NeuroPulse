@@ -69,7 +69,7 @@ class ProtectedStorage private constructor(
      * they are sealed under no user's key: a user's clear destroys the user's data key (and the presence key) and leaves this one, so a
      * user's move off the phone has no effect on them; an erase destroys it with the rest (`SWR-MG-17`). **They open only when the owner
      * has logged in** (`REQ-SHDR-10` (i); the principal, 2026-12-01): on a run with the presence gate, which is the owner's login until the
-     * app has one per person (`OI-PRIV-85`), they read as absent and refuse writes while the gate is locked ([OwnerLoginGateKeyValueStore]).
+     * app has one per person (`OI-PRIV-89`), they read as absent and refuse writes while the gate is locked ([OwnerLoginGateKeyValueStore]).
      *
      * Values this install sealed earlier under the data key ([legacy]: the device key on a gated install, the one key on an ungated one) are
      * read under it and sealed again under [owner]. A value an earlier gated install sealed under the presence key reads as absent, and that
