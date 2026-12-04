@@ -66,6 +66,7 @@ val NPProtocolEntry.id: UUID
         is NPProtocolEntry.Zone -> UUID.nameUUIDFromBytes("zone:${zone.name}".encodeToByteArray())
         is NPProtocolEntry.Condition ->
             UUID.nameUUIDFromBytes("condition:${condition.name}".encodeToByteArray())
+        is NPProtocolEntry.PulseShape -> UUID.nameUUIDFromBytes("pulse_shape:${shape.name}".encodeToByteArray())
     }
 
 val NPProtocolEntry.name: String
@@ -75,6 +76,7 @@ val NPProtocolEntry.name: String
         is NPProtocolEntry.Limits -> limits.name
         is NPProtocolEntry.Zone -> zone.name
         is NPProtocolEntry.Condition -> condition.name
+        is NPProtocolEntry.PulseShape -> shape.name
     }
 
 val NPProtocolEntry.isReadOnly: Boolean
@@ -85,6 +87,7 @@ val NPProtocolEntry.isReadOnly: Boolean
         // A shipped definition carries an id; a user-authored one does not.
         is NPProtocolEntry.Zone -> zone.isPredefined
         is NPProtocolEntry.Condition -> condition.id != null
+        is NPProtocolEntry.PulseShape -> shape.id != null
     }
 
 val NPProtocolEntry.isComposite: Boolean get() = this is NPProtocolEntry.Composite
@@ -338,7 +341,7 @@ class NPProtocolLibrary(
             .mapNotNull { findSingle(it.protocolName) }
             .flatMap { def -> def.modalities.filter { it.enabled }.map { it.modalityType } }
             .distinct()
-        is NPProtocolEntry.Limits, is NPProtocolEntry.Zone, is NPProtocolEntry.Condition -> emptyList()
+        is NPProtocolEntry.Limits, is NPProtocolEntry.Zone, is NPProtocolEntry.Condition, is NPProtocolEntry.PulseShape -> emptyList()
     }
 
     /**
@@ -393,7 +396,8 @@ class NPProtocolLibrary(
             // never run.
             is NPProtocolEntry.Limits,
             is NPProtocolEntry.Zone,
-            is NPProtocolEntry.Condition -> ProtocolAvailability.Available
+            is NPProtocolEntry.Condition,
+            is NPProtocolEntry.PulseShape -> ProtocolAvailability.Available
         }
     }
 
@@ -545,6 +549,53 @@ class NPProtocolLibrary(
         saveToStore()
         publishZoneNamespace()
         return ZoneSaveResult.Saved
+    }
+
+    /** The pulse shapes the person has made or imported, in the order they were added (they live with the person's own protocols, REQ-NPPS-38). */
+    val userPulseShapes: List<NPPulseShapeDefinition>
+        get() = _userProtocols.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape }
+
+    /** Why a shape was not saved or deleted. */
+    sealed interface ShapeResult {
+        data object Saved : ShapeResult
+        data object Deleted : ShapeResult
+        data object Locked : ShapeResult
+        data object NotFound : ShapeResult
+        /** A shipped shape, or one the person already has, carries the name. */
+        data object NameTaken : ShapeResult
+        /** A user protocol names the shape, so deleting it would leave that protocol without one. */
+        data class InUse(val protocols: List<String>) : ShapeResult
+    }
+
+    /** Save a shape under the person's own scripts. The core refuses a shape it cannot write (a bad figure) when the library is stored. */
+    fun addUserPulseShape(shape: NPPulseShapeDefinition): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        val name = shape.name.trim()
+        if (name.isEmpty() || NPBundledProtocols.namespace.entries.any { it is NPProtocolEntry.PulseShape && it.shape.name == name } ||
+            _userProtocols.any { it is NPProtocolEntry.PulseShape && it.shape.name == name }
+        ) return ShapeResult.NameTaken
+        _userProtocols.add(NPProtocolEntry.PulseShape(shape.copy(name = name)))
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeResult.Saved
+    }
+
+    /** Names of the user protocols that name [shape]. */
+    fun protocolsUsingShape(shape: String): List<String> =
+        _userProtocols.filterIsInstance<NPProtocolEntry.Single>()
+            .filter { p -> p.protocol.modalities.any { (it.params as? NPModalityParams.AudioEntrainment)?.params?.shape == shape } }
+            .map { it.protocol.name }
+
+    /** Delete a shape the person has, unless a user protocol still names it (it is inactivated instead, a step the screen offers). */
+    fun deleteUserPulseShape(name: String): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        val entry = _userProtocols.firstOrNull { it is NPProtocolEntry.PulseShape && it.shape.name == name } ?: return ShapeResult.NotFound
+        val users = protocolsUsingShape(name)
+        if (users.isNotEmpty()) return ShapeResult.InUse(users)
+        _userProtocols.remove(entry)
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeResult.Deleted
     }
 
     /** Names of the user protocols that target [zone] by name. */
@@ -884,7 +935,7 @@ class NPProtocolLibrary(
                     ok
                 }
                 is NPProtocolEntry.Zone -> addUserZone(entry.zone.name, entry.zone.sockets) == ZoneSaveResult.Saved
-                is NPProtocolEntry.Limits, is NPProtocolEntry.Condition -> false
+                is NPProtocolEntry.Limits, is NPProtocolEntry.Condition, is NPProtocolEntry.PulseShape -> false
             }
             if (saved) opened++ else refused++
         }
