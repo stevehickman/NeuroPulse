@@ -643,24 +643,23 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
 /// Refused, never reshaped: a ramp is not shortened to fit. Not checked when the caller supplied no shapes.
 fn pulse_shape_reference(out: &mut Issues, kind: &str, p: &Value, shapes: Option<&Value>) {
     use Sev::Error;
-    if let (Some(name), Some(shapes)) = (p["shape"].as_str(), shapes.and_then(Value::as_array)) {
-        match shapes.iter().find(|x| x["name"].as_str() == Some(name)) {
-            None => out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(name.to_string()), s("a defined pulse shape".to_string()),
-                "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_UNDEFINED", vec![s(name.to_string())])),
-            Some(shape) => {
-                if let (Some(want), Ok(have)) = (p["shapeHash"].as_str(), crate::pulse_shape::content_hash(shape)) {
-                    if want != have {
-                        out.push(Error, Some(kind), "shapeHash", "VALIDATE_PARAM_PULSE_SHAPE", s(want.to_string()), s(have),
-                            "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_EDITED", vec![s(name.to_string())]));
-                    }
+    let Some(name) = p["shape"].as_str().filter(|n| !n.is_empty()) else { return };
+    // A shape the caller supplies, else one the library ships: the same resolution the compiler makes.
+    match crate::pulse_shape::resolve(name, shapes) {
+        None => out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(name.to_string()), s("a defined pulse shape".to_string()),
+            "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_UNDEFINED", vec![s(name.to_string())])),
+        Some(shape) => {
+            if let (Some(want), Ok(have)) = (p["shapeHash"].as_str(), crate::pulse_shape::content_hash(&shape)) {
+                if want != have {
+                    out.push(Error, Some(kind), "shapeHash", "VALIDATE_PARAM_PULSE_SHAPE", s(want.to_string()), s(have),
+                        "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_EDITED", vec![s(name.to_string())]));
                 }
-                if let Some(rate) = p["isochronicTonesHz"].as_f64().filter(|r| *r > 0.0) {
-                    if !crate::pulse_shape::ramp_fits(shape, rate) {
-                        let ramp = shape["rampMs"].as_f64().unwrap_or(0.0);
-                        out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(format!("{} ms", num_string(ramp))),
-                            s("at most half the on-time".to_string()), "hardware",
-                            msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP", vec![s(name.to_string()), n(ramp), n(rate)]));
-                    }
+            }
+            if let (Some(ramp), Some(rate)) = (shape["rampMs"].as_f64(), p["isochronicTonesHz"].as_f64().filter(|r| *r > 0.0)) {
+                if !crate::pulse_shape::ramp_fits(&shape, rate) {
+                    out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(format!("{} ms", num_string(ramp))),
+                        s("at most half the on-time".to_string()), "hardware",
+                        msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP", vec![s(name.to_string()), n(ramp), n(rate)]));
                 }
             }
         }

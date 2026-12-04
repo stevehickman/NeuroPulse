@@ -5,7 +5,8 @@
  *   audio_add <mesh_ohm>           the audio path, with the mesh impedance it reads
  *   audio_absent | audio_present | audio_clear
  *   audio_detect | audio_init
- *   audio <mode> <carrier_hz> <beat_mhz> <level_half_db> <bone> <adaptive>   np_mod_audio_control
+ *   audio <mode> <carrier_hz> <beat_mhz> <level_half_db> <bone> <adaptive> [<duty_ppm> <curve> <ramp_unit> <ramp>]
+ *                                  np_mod_audio_control; the four optional figures are the isochronic pulse shape (OI-AUDIOHW-19)
  *   audio_stop | audio_shutdown
  *   audio_eeg_freq <mhz>           np_mod_audio_set_eeg_dominant_freq, the call the EEG path makes with the dominant frequency
  *   audio_sample                   np_mod_audio_telemetry
@@ -70,10 +71,16 @@ bool np_simh_audio_line(const char *cmd, char *a, char *b, char *c, char *d, cha
         audio_state_event("result", cmd, (int)np_mod_audio_init(NP_HUB_SLOT_AUDIO));
     } else if (strcmp(cmd, "audio") == 0 && a && b && c && d && e) {
         int bone = 0, adaptive = 0;
-        if (sscanf(e, "%d %d", &bone, &adaptive) != 2) { return false; }   /* e is the rest of the line */
+        unsigned long duty = 0UL, ramp = 0UL;
+        unsigned curve = 0U, unit = 0U;
+        /* e is the rest of the line: bone and adaptive, then optionally the isochronic pulse shape (duty_ppm curve ramp_unit ramp). */
+        const int got = sscanf(e, "%d %d %lu %u %u %lu", &bone, &adaptive, &duty, &curve, &unit, &ramp);
+        if (got != 2 && got != 6) { return false; }
         const np_mod_audio_params_t p = { .mode = NP_SIMH_U8(a), .carrier_hz = NP_SIMH_U16(b),
                                           .beat_mhz = NP_SIMH_U32(c), .level_half_db = NP_SIMH_U8(d),
-                                          .bone_conduct_en = (uint8_t)bone, .eeg_adaptive = (uint8_t)adaptive };
+                                          .bone_conduct_en = (uint8_t)bone, .eeg_adaptive = (uint8_t)adaptive,
+                                          .shape_duty_ppm = (uint32_t)duty, .shape_curve = (uint8_t)curve,
+                                          .shape_ramp_unit = (uint8_t)unit, .shape_ramp = (uint32_t)ramp };
         audio_state_event("result", cmd, (int)np_mod_audio_control(NP_HUB_SLOT_AUDIO, &p, (uint16_t)sizeof p));
     } else if (strcmp(cmd, "audio_stop") == 0) {
         audio_state_event("result", cmd, (int)np_mod_audio_control(NP_HUB_SLOT_AUDIO, NULL, 0U));

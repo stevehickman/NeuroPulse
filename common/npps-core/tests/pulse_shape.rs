@@ -152,8 +152,12 @@ fn an_isochronic_tone_that_names_no_shape_is_refused_by_the_validator_and_the_co
     let e = compile_json(&def(base.clone())).expect_err("no shape is refused");
     assert!(e.contains("names a pulse shape") && e.contains("not given a default shape"), "{e}");
     let mut named = base.clone();
-    named["shape"] = json!("A");
-    assert!(compile_json(&def(named)).is_ok(), "naming a shape is enough for the compiler; the descriptor does not carry it yet");
+    named["shape"] = json!("Sine wave");
+    assert!(compile_json(&def(named)).is_ok(), "naming a shipped shape is enough for the compiler");
+    let mut unknown = base.clone();
+    unknown["shape"] = json!("Nope");
+    let e = compile_json(&def(unknown)).expect_err("a shape defined nowhere is refused");
+    assert!(e.contains("is not defined"), "{e}");
     // A binaural tone and a noise block play no isochronic tone, so they name no shape.
     let mut binaural = base.clone();
     binaural["isochronicTonesHz"] = Value::Null;
@@ -194,4 +198,63 @@ fn the_shipped_library_starts_with_a_sine_a_square_and_a_triangle_wave_and_the_s
         let text = std::fs::read_to_string(root.join(n)).unwrap();
         assert!(text.contains("shape: \"Sine wave\"") && text.contains(&format!("shape_hash: \"{sine}\"")), "{n}");
     }
+}
+
+// @verifies REQ-NPPS-36#h
+#[test]
+fn the_compiler_writes_the_named_shape_into_the_audio_command_and_refuses_one_it_cannot_carry_as_named() {
+    use neurone_npps_core::api::compile_json;
+    use neurone_npps_core::pulse_shape::content_hash;
+    const HEADER: usize = 68 + 39 + 16;
+    const CMD_HDR: usize = 14;
+    let compile = |params: Value, shapes: Option<Value>| {
+        let mut req = json!({
+            "def": { "timingMode": { "type": "duration", "seconds": 600.0 },
+                     "modalities": [{ "type": "audio_entrainment", "params": params, "interval": { "intervalOnSeconds": 0 } }] },
+            "clinicianSockets": [1], "nowUnix": 1, "sessionUuidHex": "00112233445566778899aabbccddeeff",
+        });
+        if let Some(s) = shapes {
+            req["pulseShapes"] = s;
+        }
+        compile_json(&req.to_string())
+    };
+    // The parameter block of the first command: after the header, the command header and the target block.
+    let block = |blob: &[u8]| -> Vec<u8> {
+        let len = u16::from_le_bytes([blob[HEADER + 10], blob[HEADER + 11]]) as usize;
+        let target = blob[HEADER + 13] as usize;
+        blob[HEADER + CMD_HDR + target..HEADER + CMD_HDR + target + len].to_vec()
+    };
+    let shape_of = |b: &[u8]| (u32::from_le_bytes([b[10], b[11], b[12], b[13]]), b[14], b[15], u32::from_le_bytes([b[16], b[17], b[18], b[19]]));
+    let iso = |shape: &str, hz: f64| json!({ "carrierHz": 440, "volumeDb": 60, "eegAdaptive": false, "boneConductionPacer": false, "isochronicTonesHz": hz, "shape": shape });
+
+    // The three shipped shapes, by name: 20 bytes, the shape after the original ten.
+    let sine = block(&compile(iso("Sine wave", 40.0), None).unwrap());
+    assert_eq!(sine.len(), 20);
+    assert_eq!(sine[0], 1, "mode: isochronic");
+    assert_eq!(shape_of(&sine), (1_000_000, 1, 1, 500_000), "duty 100 %, raised cosine, ramp 50 % of the period");
+    assert_eq!(shape_of(&block(&compile(iso("Square wave", 40.0), None).unwrap())), (500_000, 1, 0, 0), "duty 50 %, a hard edge");
+    assert_eq!(shape_of(&block(&compile(iso("Triangle wave", 40.0), None).unwrap())), (1_000_000, 2, 1, 500_000), "linear");
+
+    // A shape the caller defines, by milliseconds: 40 Hz at 25 % duty is a 6.25 ms on-time, so a 3.125 ms ramp is the most it takes.
+    let mine = parse("pulse_shape \"Mine\" {\n  duty: 25%\n  ramp: 3ms\n  curve: linear\n}\n").unwrap()["pulseShapes"].clone();
+    let b = block(&compile(iso("Mine", 40.0), Some(mine.clone())).unwrap());
+    assert_eq!(shape_of(&b), (250_000, 2, 0, 3_000));
+    let too_long = parse("pulse_shape \"Mine\" {\n  duty: 25%\n  ramp: 4ms\n  curve: linear\n}\n").unwrap()["pulseShapes"].clone();
+    let e = compile(iso("Mine", 40.0), Some(too_long)).expect_err("a ramp over half the on-time is refused");
+    assert!(e.contains("longer than half its on-time") && e.contains("not shortened"), "{e}");
+    assert!(compile(iso("Mine", 10.0), Some(mine.clone())).is_ok(), "the same shape fits at a slower rate");
+
+    // The hash the protocol pinned must be the shape's own.
+    let hash = content_hash(&mine[0]).unwrap();
+    let mut pinned = iso("Mine", 10.0);
+    pinned["shapeHash"] = json!(hash);
+    assert!(compile(pinned.clone(), Some(mine.clone())).is_ok());
+    pinned["shapeHash"] = json!("0".repeat(64));
+    let e = compile(pinned, Some(mine)).expect_err("a stale hash is refused");
+    assert!(e.contains("was edited since the protocol named it"), "{e}");
+
+    // A binaural command and a noise command carry no shape.
+    let binaural = json!({ "carrierHz": 440, "volumeDb": 60, "eegAdaptive": false, "boneConductionPacer": false, "binauralBeatsHz": 10 });
+    let b = block(&compile(binaural, None).unwrap());
+    assert_eq!((b.len(), shape_of(&b)), (20, (0, 0, 0, 0)));
 }

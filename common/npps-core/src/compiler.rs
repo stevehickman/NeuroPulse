@@ -110,6 +110,9 @@ pub struct CompileOptions<'a> {
     /// region; the hub refuses a descriptor that does not carry the challenge it issued for this upload. `None` writes
     /// zeros, as an absent serial does: such a descriptor is for a test or a golden file and no hub accepts it.
     pub upload_challenge: Option<[u8; UPLOAD_CHALLENGE_LEN]>,
+    /// The pulse shapes the caller defines, as the parser gives them (a JSON array). A shape an isochronic block names is looked
+    /// up here first and then in the shipped library (`pulse_shape::resolve`); one found nowhere is refused (`OI-AUDIOHW-19`).
+    pub pulse_shapes: Option<&'a Value>,
 }
 
 pub struct Compiled {
@@ -868,7 +871,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "bes_tacs" => encode_bes(p),
         "tdcs" => encode_tdcs(p),
         "vns_hrv" => encode_vns(p),
-        "audio_entrainment" => encode_audio(p),
+        "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
         "qeeg_21ch" => Ok(encode_qeeg(p)),
         "tms" => encode_tms(p),
@@ -1097,24 +1100,40 @@ fn encode_vns(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_VNS_HRV, SLOT_VNS_HRV, buf))
 }
 
-fn encode_audio(p: &Value) -> R<Encoded> {
+fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     // The beat and the carrier travel as authored. A beat above 65.535 Hz or a carrier above 65535 Hz used to be capped
     // at the field's largest value, and a missing carrier became 65535 Hz; each is refused (REQ-NPPS-33 (a)).
     let mut mode = 4u8;
     let mut beat_mhz = 0.0;
+    let mut shape = crate::pulse_shape::Wire { duty_ppm: 0, curve: 0, ramp_unit: 0, ramp: 0 };
     if p["binauralBeatsHz"].as_f64().is_some() {
         mode = 0;
         beat_mhz = carried(p, "binauralBeatsHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
     } else if p["isochronicTonesHz"].as_f64().is_some() {
         mode = 1;
         beat_mhz = carried(p, "isochronicTonesHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
-        // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, OI-AUDIOHW-19 (d)).
-        if p["shape"].as_str().map_or(true, str::is_empty) {
-            return Err("Audio: an isochronic tone names a pulse shape (shape: \"<name>\"). The protocol is refused, not given a default shape.".to_string());
-        }
         // A pulse rate of zero is no pulse (the principal, 2026-11-24, OI-NPPS-AUDIO-01); a binaural beat of 0 is allowed.
         if beat_mhz <= 0.0 {
             return Err("Audio: isochronicTonesHz must be above 0 Hz. The protocol is refused, not reduced or wrapped to fit.".to_string());
+        }
+        // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, OI-AUDIOHW-19 (d)). The shape
+        // travels in the descriptor, so the hub needs no library: it is the shape the protocol named, by the hash it pinned.
+        let name = p["shape"].as_str().unwrap_or("");
+        if name.is_empty() {
+            return Err("Audio: an isochronic tone names a pulse shape (shape: \"<name>\"). The protocol is refused, not given a default shape.".to_string());
+        }
+        let found = crate::pulse_shape::resolve(name, opts.pulse_shapes)
+            .ok_or_else(|| format!("Audio: pulse shape \"{name}\" is not defined. Define it, or name one the library ships. The protocol is refused, not given a default shape."))?;
+        let have = crate::pulse_shape::content_hash(&found).map_err(|e| format!("Audio: pulse shape \"{name}\" cannot be rendered: {e}"))?;
+        if let Some(want) = p["shapeHash"].as_str() {
+            if want != have {
+                return Err(format!("Audio: pulse shape \"{name}\" was edited since the protocol named it (it names {want}, the shape is {have}). Name it again to use its new figures. The protocol is refused."));
+            }
+        }
+        shape = crate::pulse_shape::wire(&found)?;
+        // Each edge takes at most half the on-time (REQ-NPPS-36 (e)); refused, never shortened. A ramp in microseconds depends on the rate.
+        if !crate::pulse_shape::ramp_fits(&found, beat_mhz / 1000.0) {
+            return Err(format!("Audio: the edge ramp of pulse shape \"{name}\" is longer than half its on-time at {} Hz. The protocol is refused, not shortened to fit.", num_string(beat_mhz / 1000.0)));
         }
     } else if s(p, "noiseType") == "pink" {
         mode = 2;
@@ -1135,13 +1154,18 @@ fn encode_audio(p: &Value) -> R<Encoded> {
             ));
         }
     }
-    let mut buf = vec![0u8; 10];
+    let mut buf = vec![0u8; 20];
     buf[0] = mode;
     put16(&mut buf, 1, carrier, "Audio carrierHz")?;
     put32(&mut buf, 3, beat_mhz, "Audio beat")?;
     buf[7] = vol;
     buf[8] = b(p, "boneConductionPacer") as u8;
     buf[9] = b(p, "eegAdaptive") as u8;
+    // The pulse shape of an isochronic command (np_mod_audio_params_t.shape_*, REQ-AUDIO-30); zeros in every other mode.
+    buf[10..14].copy_from_slice(&shape.duty_ppm.to_le_bytes());
+    buf[14] = shape.curve;
+    buf[15] = shape.ramp_unit;
+    buf[16..20].copy_from_slice(&shape.ramp.to_le_bytes());
     Ok(slot(MOD_AUDIO, SLOT_AUDIO, buf))
 }
 
