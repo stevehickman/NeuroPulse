@@ -150,6 +150,46 @@ pub fn ramp_fits(shape: &Value, rate_hz: f64) -> bool {
     ramp_ms / 1000.0 * rate_hz <= duty / 100.0 * 0.5 + 1e-12
 }
 
+/// The envelope of a shape at a position in its period: 0 off, 1 full level. The same curve the hub's synthesis renders
+/// (`np_audio_synth.c`, `REQ-AUDIO-30`): it is on for the first `duty` of the period, each edge takes `ramp`, and an edge
+/// follows a raised cosine or a straight line. `t` is a fraction of the period in [0, 1); `rate_hz` is the pulse rate, which a
+/// ramp in milliseconds needs and a ramp in percent does not.
+pub fn envelope(shape: &Value, rate_hz: f64, t: f64) -> f64 {
+    let duty = shape["dutyPercent"].as_f64().unwrap_or(0.0) / 100.0;
+    let ramp = match (shape["rampPercent"].as_f64(), shape["rampMs"].as_f64()) {
+        (Some(p), _) => p / 100.0,
+        (_, Some(ms)) => ms / 1000.0 * rate_hz,
+        _ => 0.0,
+    };
+    if !(0.0..duty).contains(&t) {
+        return 0.0;
+    }
+    let mut x = 1.0f64;
+    if ramp > 0.0 {
+        x = (t / ramp).min((duty - t) / ramp).min(1.0);
+    }
+    if shape["curve"].as_str() == Some(CURVE_LINEAR) {
+        x
+    } else {
+        0.5 - 0.5 * (std::f64::consts::PI * x).cos()
+    }
+}
+
+/// `points` samples of the envelope over one period, for a preview: the pulse the carrier is gated by. 2 to 4,096 points.
+pub fn preview(shape: &Value, rate_hz: f64, points: usize) -> Result<Vec<f64>, String> {
+    let p = problems(shape);
+    if !p.is_empty() {
+        return Err(p.join("; "));
+    }
+    if !(2..=4096).contains(&points) {
+        return Err("a preview has 2 to 4096 points".to_string());
+    }
+    if !(rate_hz.is_finite() && rate_hz > 0.0) {
+        return Err("a preview needs a pulse rate above 0 Hz".to_string());
+    }
+    Ok((0..points).map(|i| envelope(shape, rate_hz, i as f64 / points as f64)).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,6 +223,26 @@ mod tests {
         assert_ne!(content_hash(&shape(50.0, 2.001)).unwrap(), a);
         assert_ne!(content_hash(&shape(50.1, 2.0)).unwrap(), a);
         assert!(content_hash(&shape(0.0, 2.0)).is_err(), "a shape that cannot be rendered has no identity");
+    }
+
+    // @verifies REQ-NPPS-38#e
+    #[test]
+    fn the_preview_gives_the_three_shipped_waveforms() {
+        let by = |name: &str| shipped().iter().find(|s| s["name"] == name).unwrap().clone();
+        // Sine wave: (1 - cos 2 pi t) / 2.
+        let sine = preview(&by("Sine wave"), 40.0, 400).unwrap();
+        assert!((sine[100] - 0.5).abs() < 1e-9 && (sine[200] - 1.0).abs() < 1e-9 && (sine[300] - 0.5).abs() < 1e-9 && sine[0].abs() < 1e-9);
+        // Triangle wave: straight lines, 0.5 at a quarter of the period and 1 at half; a raised cosine would be 0.5 there too, so a fifth.
+        let tri = preview(&by("Triangle wave"), 40.0, 500).unwrap();
+        assert!((tri[100] - 0.4).abs() < 1e-9 && (tri[250] - 1.0).abs() < 1e-9, "a straight line is 0.4 a fifth of the way");
+        // Square wave: fully on for the first half, fully off for the second.
+        let sq = preview(&by("Square wave"), 40.0, 100).unwrap();
+        assert!(sq[..50].iter().all(|v| (*v - 1.0).abs() < 1e-9) && sq[50..].iter().all(|v| v.abs() < 1e-9));
+        // A ramp in milliseconds follows the rate: 2 ms is a tenth of a 20 ms period at 50 Hz.
+        let ms = json!({ "dutyPercent": 50, "rampMs": 2, "curve": "linear" });
+        let p = preview(&ms, 50.0, 200).unwrap();
+        assert!((p[10] - 0.5).abs() < 1e-9, "halfway up a 2 ms ramp");
+        assert!(preview(&ms, 0.0, 10).is_err() && preview(&ms, 50.0, 1).is_err() && preview(&json!({}), 50.0, 10).is_err());
     }
 
     // @verifies REQ-NPPS-36#e
