@@ -1,5 +1,7 @@
 package life.neurone.core.session
 
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -19,6 +21,13 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import kotlin.math.floor
 import kotlin.math.round
 
@@ -130,8 +139,17 @@ class SessionHistoryStore(
     private val lock: PresenceLock? = null,
     /** Today's date on the device, by which a session's age is counted for [retention]. Injected so the rule is testable. */
     private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A session that finishes while locked is written there as
+     * well as kept in memory, so it is not lost if the process ends before the next unlock. Null, a full record or a session too large
+     * for a slot keeps it in memory only, as before.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "sessionHistory"
+
         // Companion-scoped so it exists before the instance init block runs
         // (a body-declared val would still be null during init { load() }).
         private val newestFirst = Comparator<SessionRecord> { a, b ->
@@ -194,7 +212,8 @@ class SessionHistoryStore(
      */
     fun record(session: CompletedSessionSummary) {
         if (!loaded) {
-            waiting += session
+            // Written to the held-change record when it can be, and then not kept in memory too: the unlock reads it back from there.
+            if (heldChanges?.hold(HELD_STORE, "record", encode(session)) != true) waiting += session
             return
         }
         append(session)
@@ -233,6 +252,8 @@ class SessionHistoryStore(
         records = emptyList()
         nextInsertionIndex = 0
         waiting.clear()
+        // A session already written to the held-change record goes with the history too: the unlock must not bring it back.
+        heldChanges?.void(HELD_STORE)
         store.remove(PersistedKeys.SESSION_HISTORY_KEY)
         // A history kept because it could not be read is part of the history, and goes with it.
         store.remove(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY)
@@ -260,15 +281,42 @@ class SessionHistoryStore(
     /** The lock opened: read the sealed history, then add what finished while it was closed and write the two together. */
     private fun reload() {
         load()
-        if (!loaded || waiting.isEmpty()) return
-        val joining = waiting.toList()
-        joining.forEach(::append)
+        if (!loaded) return
+        // From the held-change record first, by the id each was written under: a replay after a process that ended before the record
+        // was emptied finds the session already there and adds nothing (`REQ-PRES-12` (a)). Then what was kept in memory only.
+        val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().mapNotNull { c -> decode(c)?.let { c.id to it } }
+            .filter { (id, _) -> records.none { it.id == id } }
+        if (recorded.isEmpty() && waiting.isEmpty()) return
+        recorded.forEach { (id, session) -> append(session, id) }
+        waiting.toList().forEach { append(it) }
         if (persist()) waiting.clear() else forget()
     }
 
-    private fun append(session: CompletedSessionSummary) {
+    /** A finished session as the held-change record keeps it: what the history stores of it, and nothing it does not. */
+    private fun encode(session: CompletedSessionSummary): JsonObject = buildJsonObject {
+        put("protocolName", session.protocolName)
+        put("completedAt", session.completedAt.toString())
+        put("durationSeconds", session.durationSeconds)
+        session.averageCoherenceScore?.let { put("averageCoherenceScore", it) }
+        session.rmssdMilliseconds?.let { put("rmssdMilliseconds", it) }
+        put("impedancePassCount", session.impedancePassCount)
+    }
+
+    private fun decode(change: HeldChange): CompletedSessionSummary? = if (change.op != "record") null else runCatching {
+        val a = change.args
+        CompletedSessionSummary(
+            protocolName = a["protocolName"]!!.jsonPrimitive.content,
+            completedAt = LocalDate.parse(a["completedAt"]!!.jsonPrimitive.content),
+            durationSeconds = a["durationSeconds"]!!.jsonPrimitive.int,
+            averageCoherenceScore = a["averageCoherenceScore"]?.jsonPrimitive?.floatOrNull,
+            rmssdMilliseconds = a["rmssdMilliseconds"]?.jsonPrimitive?.intOrNull,
+            impedancePassCount = a["impedancePassCount"]!!.jsonPrimitive.int,
+        )
+    }.getOrNull()
+
+    private fun append(session: CompletedSessionSummary, id: String = life.neurone.core.common.UUID.randomUUID().toString()) {
         val new = SessionRecord(
-            id = life.neurone.core.common.UUID.randomUUID().toString(),
+            id = id,
             protocolName = session.protocolName,
             sessionDay = session.completedAt.toString(), // ISO yyyy-MM-dd
             insertionIndex = nextInsertionIndex,
