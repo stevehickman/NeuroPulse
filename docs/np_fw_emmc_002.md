@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 38
+**Revision:** 39
 **Date:** 2026-12-03
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -44,7 +44,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 
 > **Implementation (2026-09-25, GitHub #381, `OI-WA-03`).** `firmware/hub_control/src/np_warranty_token.c`, not the `firmware/warranty/` path §A.2 names, because the record is an `np_cfg_store` file and that module lives in the hub. "First activation" is implemented as the first time the app READs the `warrantyToken` characteristic. The record is the §A.2 struct serialised little-endian (64 bytes) and is kept REPLICATED (`wtoken.rec`, two copies in two metadata pairs). **A token is generated only when neither copy exists**; a copy that cannot be read, or is refused, is reported and never overwritten, because a new token would orphan the device's registration and split its SHDR history. The TRNG seam, `np_warranty_hal_trng_generate()`, is a platform trap until the RNGB driver exists.
 
-> **Rev {NP-FW-EMMC-002 to} (2026-12-03): the TRNG and its health tests, built (`OI-RESET-04`, `REQ-SW02-20`).**
+> **Rev 39 (2026-12-03): the TRNG and its health tests, built (`OI-RESET-04`, `REQ-SW02-20`).**
 > `firmware/bootloader/src/np_trng.c` drives the i.MX RT1062 TRNG for the bootloader's RPMB nonce and, compiled into
 > the application's platform layer, for all four TRNG seams: this token, R-8 and R-9's salt and token, the UHDR key
 > scheme and the anonymisation scratch key. Two layers of health tests run on every bit read, and a failure of either
@@ -1782,6 +1782,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 36 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC clock dividers were invalid (`SDCLKFS` 0xFF; a "50 MHz" setting that gave 100 MHz) and are now chosen from the root the clock controller reports (`REQ-SW02-19`), with USDHC2's clock gate and pads set (pads and crystal are placeholders, `UC-247`, `UC-248`), and that the application runs R-5 and R-7a on this driver. Still open: the board's pads and crystal, a lock for more than one caller, and silicon (`OI-RESET-01`).** |
 | 37 | 2026-12-03 | **§C.8.3, §C.8.5, §C.8.8: the Autonomous write is decided (`OI-PRIV-83` (a) to (f), the principal, 2026-11-29; confirmed by the user, 2026-12-03).** Every app-less session, an Autonomous one included whoever last unlocked, goes to a generic log under the user `guest`, shown to everyone who uses the helmet only by its start time, run time and protocol name; any user may claim it into their own UHDR; an unclaimed log is erased 7 days after the helmet is next connected, a default the warranty owner may raise to at most 1 year (`UC-226`); it reaches no clinician grant and no research extract. §C.8.3 had still called this open for the principal, and §C.8.5's table, §C.8.8's first limit and its "not built" list said the same; they now cite the ruling. Still open: the key that seals a guest log until it is claimed (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`) and the per-person safety controls (`OI-PRIV-83` (1)). Not built. |
 | 38 | 2026-12-03 | **§F.1 items 2 and 3 retired (the principal, 2026-12-03): IRLT is covered by the one consent to treatment until counsel directs otherwise (RISK-03 Q-13 (c)), and there is no per-device IRLT toggle; protocols may use IRLT, which the compiler refuses until item 6's opinion arrives.** |
+| 39 | 2026-12-03 | **§A.3: a callout records that the TRNG is built for the token and every other random byte the main processor draws: the peripheral's statistical checks with NXP's limits, plus SP 800-90B §4.4.1 and §4.4.2 in software on the raw samples, a failure of either giving no output until reset (`REQ-SW02-20`). Still open: the 90B entropy assessment that sets H (assumed 1/2, `UC-250`), the use of the bytes without conditioning, and silicon (`OI-RESET-06`).** |
 
 Open items created by this document:
 
