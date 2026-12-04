@@ -53,9 +53,16 @@ pub const PAD_TO: usize = 1024;
 const MAX_MESSAGE: usize = 1 << 20;
 
 /// A "random" source that hands out the bytes the host supplied and refuses to invent more: the core has no entropy of its own.
-struct HostEntropy {
+pub(crate) struct HostEntropy {
     bytes: Zeroizing<Vec<u8>>,
     used: usize,
+}
+
+impl HostEntropy {
+    /// Randomness the host supplied, handed out once and never repeated (`held.rs` seals with it too).
+    pub(crate) fn new(bytes: Zeroizing<Vec<u8>>) -> Self {
+        HostEntropy { bytes, used: 0 }
+    }
 }
 
 impl rand_core09::RngCore for HostEntropy {

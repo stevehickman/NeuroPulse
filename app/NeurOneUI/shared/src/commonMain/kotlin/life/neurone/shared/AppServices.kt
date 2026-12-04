@@ -184,6 +184,18 @@ class AppServices(
 
     val keyValueStore: KeyValueStore = protectedStorage.store
 
+    /**
+     * The held-change record (`REQ-PRES-12` (a), (b)): on a gated run whose tiers opened, a change a store holds while locked is also
+     * written there, sealed so the app cannot read it back until the person is present, and replayed at the next unlock. Null on a run
+     * with no gate, or whose storage is held in memory (`StorageProtection.LOCKED`): there is nothing to keep it in.
+     */
+    private val heldChanges: life.neurone.core.common.HeldChanges? = run {
+        val lock = presenceLock ?: return@run null
+        val gated = platform.gatedKeyStore ?: return@run null
+        if (storageProtection != StorageProtection.SEALED) return@run null
+        life.neurone.core.common.HeldChanges(platform.keyValueStore, keyValueStore, gated, lock)
+    }
+
     // The remembered hub's id is a sealed key (SWR-MG-16): a central that read the host's raw store would see it as ciphertext.
     init { platform.bleCentral.useIdentityStore(keyValueStore) }
 
@@ -266,6 +278,7 @@ class AppServices(
         // The token that joins a person's suggestions goes when the portal opt-in or blanket consent does (`OI-PRIV-08` (3)).
         onPortalIdentityWithdrawn = { researchSuggestionStore.forgetAuthorToken() },
         lock = presenceLock,
+        heldChanges = heldChanges,
     )
 
     /**
@@ -381,7 +394,11 @@ class AppServices(
         return outcome
     }
     /** Given the lock, so it holds no history while locked and merges a session that finishes then (`REQ-PRES-01` (d)). */
-    val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock)
+    val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
+
+    // After every store that writes to the held-change record: its unlock listener must run after theirs, so it empties the record
+    // only once each has taken its changes back (`HeldChanges.listen`).
+    init { heldChanges?.listen() }
     val researchSuggestionStore: ResearchSuggestionStore = ResearchSuggestionStore(keyValueStore, portalOptedIn = { consentStore.researchConsent.suggestionPortalOptIn }, lock = presenceLock)
 
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock)
