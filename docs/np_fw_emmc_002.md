@@ -2,7 +2,7 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 39
+**Revision:** 40
 **Date:** 2026-12-03
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
@@ -425,7 +425,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
 > on silicon (`FAI-RESET-01`).
 
-> **Rev {NP-FW-EMMC-002 to} (2026-12-03): R-6 and R-7 on the target (`OI-RESET-02`, `OI-RESET-03`, `REQ-SW02-21`).**
+> **Rev 40 (2026-12-03): R-6 and R-7 on the target (`OI-RESET-02`, `OI-RESET-03`, `REQ-SW02-21`).**
 > The application zeroes SHDR and Config on the shared eMMC driver (`np_emmc_zero()`, in
 > `firmware/platform/src/np_platform_emmc.c`), by writing, as R-6 and R-7 say, not by erasing. Every sector is written
 > once, in 8-sector chunks, and after each chunk CMD13 must show the transfer state, ready, with no error bit
@@ -1795,6 +1795,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 37 | 2026-12-03 | **§C.8.3, §C.8.5, §C.8.8: the Autonomous write is decided (`OI-PRIV-83` (a) to (f), the principal, 2026-11-29; confirmed by the user, 2026-12-03).** Every app-less session, an Autonomous one included whoever last unlocked, goes to a generic log under the user `guest`, shown to everyone who uses the helmet only by its start time, run time and protocol name; any user may claim it into their own UHDR; an unclaimed log is erased 7 days after the helmet is next connected, a default the warranty owner may raise to at most 1 year (`UC-226`); it reaches no clinician grant and no research extract. §C.8.3 had still called this open for the principal, and §C.8.5's table, §C.8.8's first limit and its "not built" list said the same; they now cite the ruling. Still open: the key that seals a guest log until it is claimed (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`) and the per-person safety controls (`OI-PRIV-83` (1)). Not built. |
 | 38 | 2026-12-03 | **§F.1 items 2 and 3 retired (the principal, 2026-12-03): IRLT is covered by the one consent to treatment until counsel directs otherwise (RISK-03 Q-13 (c)), and there is no per-device IRLT toggle; protocols may use IRLT, which the compiler refuses until item 6's opinion arrives.** |
 | 39 | 2026-12-03 | **§A.3: a callout records that the TRNG is built for the token and every other random byte the main processor draws: the peripheral's statistical checks with NXP's limits, plus SP 800-90B §4.4.1 and §4.4.2 in software on the raw samples, a failure of either giving no output until reset (`REQ-SW02-20`). Still open: the 90B entropy assessment that sets H (assumed 1/2, `UC-250`), the use of the bytes without conditioning, and silicon (`OI-RESET-06`).** |
+| 40 | 2026-12-03 | **§B.3: a callout records that R-6 and R-7 run on the target by writing zeros, every chunk confirmed by CMD13 and every CMD24 response read (`REQ-SW02-21`), with an unmeasured per-chunk bound (`UC-252`). It records the erase alternative as not decided, since erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`).** |
 
 Open items created by this document:
 

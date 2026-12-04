@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 253
+**Revision:** 254
 **Date:** 2026-12-03  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -992,3 +992,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 251 | 2026-12-01 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-19` added. The SD clock is chosen from the USDHC2 root as the clock controller's registers give it: at or under 400 kHz until `HS_TIMING` is confirmed, then 52 MHz or 26 MHz by `DEVICE_TYPE`; a root that cannot be determined fails initialisation (`OI-RESET-01`).** |
 | 252 | 2026-12-03 | NeurOne Software Engineering | **New §6.3.10, SWR-TC-01 to SWR-TC-05: one consent to treatment for every modality, given in general or modality by modality, withdrawable per modality; held per person, sealed under the presence gate and bound to its wording version; the screen states each modality's known issues (NP-IFU-001 §2.15); a protocol using a modality without consent is refused before the link is touched and the consent screen offered; the protocol menu shows red (validator error), grey (modality, module or PBM socket missing, or no helmet), yellow (no consent, or no EEG data consent) or green, the worst first (the principal, 2026-12-03).** |
 | 253 | 2026-12-03 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-20` added. Every random byte comes from the RT1062 TRNG through one driver: NXP's limits with raw sampling; SP 800-90B Repetition Count and Adaptive Proportion Tests on every bit after a 1024-sample start-up test; any failure wipes the buffer and a test failure refuses output until reset; nothing is kept between calls (`OI-RESET-04`, `OI-SW02-03`).** |
+| 254 | 2026-12-03 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-21` added. R-6 and R-7 write zeros over every sector of SHDR and Config, each chunk confirmed by CMD13 in the transfer state with no error bit, and any write error, error bit, wrong state or timeout fails the step (`OI-RESET-02`, `OI-RESET-03`).** |

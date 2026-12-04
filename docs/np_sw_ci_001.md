@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-CI-001  
-**Revision:** 57
+**Revision:** 58
 **Date:** 2026-12-03  
 **Status:** DRAFT  
 **Effective Date:** —  
@@ -4918,3 +4918,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 55 | 2026-12-01 | NeurOne Firmware Engineering | **§4.8.8 added: the first driven SW-02 seams. The factory reset's R-5 and R-7a seams run on the bootloader's eMMC driver, which `np_platform` compiles from its one source without its RPMB binding. The census, which counts traps only, goes from 133 to 130, falsified both ways, and no longer prints "0 driven" (`OI-RESET-01`).** |
 | 56 | 2026-12-03 | NeurOne Software Engineering | **New §6.23 (§6.20.2 noted; OI-SWCI-57 raised, decided and applied by the principal 2026-12-03): since 2026-12-02 GitHub blocks `pull_request_target` on public repositories by default, so `main-health.yml`'s runs on it ended `startup_failure` and the required status `main is green, or this PR is up to date with main` sat pending on #1212 overnight; the options (policy, run by hand, `pull_request`, `workflow_run`, schedule) and the choice, a repository Actions event policy *Main Health Check Allowed* allowing `pull_request_target`, `workflow_run` and `workflow_dispatch` for `main-health.yml` alone; why it is safe and the condition that keeps it so (no pull-request code, no added write permission, no secret on a `pull_request_target` job), enforced only by review; both automatic triggers observed starting under the policy.** |
 | 57 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.9 added: the four TRNG seams are driven on the bootloader's `np_trng.c`, which `np_platform` compiles from its one source; the census goes from 130 to 126, falsified at 127 (`OI-RESET-04`).** |
+| 58 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.10 added: R-6's and R-7's seams are driven on `np_emmc_zero()`; the census goes from 126 to 124, falsified at 125 (`OI-RESET-02`, `OI-RESET-03`).** |
