@@ -898,7 +898,8 @@ visual_stimulation {
 > 2026-12-03 (the principal):** protocols may use any modality, IRLT included, and IRLT is covered by
 > the one consent to treatment until counsel directs otherwise (`NP-SW-001` `SWR-TC-01`); the
 > separate consent and the toggle are retired. The validator gives IRLT as a hardware error while the
-> compiler refuses it (`REQ-NPPS-35` (c)).
+> compiler refuses it (`REQ-NPPS-35` (c)). `09-retinal-health` stays in the library meanwhile, shown red
+> and not offered (`OI-NPPS-IRLT-01` (3), decided by the user, 2026-12-04).
 ---
 
 ### 4.9 qEEG 21-Channel
