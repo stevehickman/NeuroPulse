@@ -429,7 +429,20 @@ private fun statusColor(colour: ProtocolStatusColour): Color = when (colour) {
 @Composable
 private fun statusReasons(status: ProtocolStatus, eegUnavailableMessage: String): List<String> {
     val out = mutableListOf<String>()
-    if (status.errorCount > 0) out += stringResource(Res.string.protocol_status_limit)
+    val shapeError = status.shapeError
+    if (shapeError != null) {
+        // A draft whose pulse shape no longer fits is flagged, never re-pointed (REQ-NPPS-38 (o)).
+        out += stringResource(
+            when (shapeError.kind) {
+                NPProtocolLibrary.ShapeDraftError.Kind.MISSING -> Res.string.protocol_status_shape_missing
+                NPProtocolLibrary.ShapeDraftError.Kind.INACTIVE -> Res.string.protocol_status_shape_inactive
+                NPProtocolLibrary.ShapeDraftError.Kind.NOT_OFFERED -> Res.string.protocol_status_shape_not_offered
+                NPProtocolLibrary.ShapeDraftError.Kind.EDITED -> Res.string.protocol_status_shape_edited
+            },
+            shapeError.shape,
+        )
+    }
+    if (status.errorCount > (if (shapeError != null) 1 else 0)) out += stringResource(Res.string.protocol_status_limit)
     val hw = status.hardware
     if (hw is ProtocolAvailability.Unavailable) {
         val modalities = hw.missingModalities.filterNot { hw.missingSockets.isNotEmpty() && it == NPModalityType.PBM_TRANSCRANIAL }

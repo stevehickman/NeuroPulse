@@ -104,18 +104,28 @@ private const val PREVIEW_POINTS = 128
 
 private fun fmtHz(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
+private fun trimmed(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+
 private enum class RampUnit { MS, PERCENT }
 
 /** Make a new shape: the figures, a preview that follows them, and a save that refuses a name already taken or figures the core cannot render. */
 @Composable
-internal fun ShapeEditorDialog(library: NPProtocolLibrary, rateHz: Double, onDismiss: () -> Unit, onSaved: (NPPulseShapeDefinition) -> Unit) {
+internal fun ShapeEditorDialog(
+    library: NPProtocolLibrary,
+    rateHz: Double,
+    onDismiss: () -> Unit,
+    onSaved: (NPPulseShapeDefinition) -> Unit,
+    /** The shape being edited, or null for a new one. An edit is saved as a new shape and the original stays as it was. */
+    editing: NPPulseShapeDefinition? = null,
+) {
     var name by remember { mutableStateOf("") }
-    var duty by remember { mutableStateOf("100") }
-    var ramp by remember { mutableStateOf("50") }
-    var unit by remember { mutableStateOf(RampUnit.PERCENT) }
-    var curve by remember { mutableStateOf(NPPulseShapeDefinition.CURVE_RAISED_COSINE) }
+    var duty by remember { mutableStateOf(editing?.dutyPercent?.let(::trimmed) ?: "100") }
+    var ramp by remember { mutableStateOf(editing?.let { (it.rampMs ?: it.rampPercent)?.let(::trimmed) } ?: "50") }
+    var unit by remember { mutableStateOf(if (editing?.rampMs != null) RampUnit.MS else RampUnit.PERCENT) }
+    var curve by remember { mutableStateOf(editing?.curve ?: NPPulseShapeDefinition.CURVE_RAISED_COSINE) }
     var message by remember { mutableStateOf<String?>(null) }
     val taken = stringResource(Res.string.shape_name_taken, name.trim())
+    val refused = stringResource(Res.string.shapes_edit_refused)
     val draft = typedDouble(duty)?.let { d ->
         typedDouble(ramp)?.let { r ->
             NPPulseShapeDefinition(
@@ -129,9 +139,10 @@ internal fun ShapeEditorDialog(library: NPProtocolLibrary, rateHz: Double, onDis
     val renderError = renderResult?.exceptionOrNull()?.message
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.shape_new)) },
+        title = { Text(stringResource(if (editing == null) Res.string.shape_new else Res.string.shapes_edit_title)) },
         text = {
             Column {
+                if (editing != null) Text(stringResource(Res.string.shapes_edit_note), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(name, { name = it; message = null }, label = { Text(stringResource(Res.string.shape_editor_name)) }, modifier = Modifier.fillMaxWidth())
                 ShapeNumber(stringResource(Res.string.shape_editor_duty), duty) { duty = numberText(duty, it); message = null }
                 ShapeNumber(stringResource(if (unit == RampUnit.MS) Res.string.shape_editor_ramp_ms else Res.string.shape_editor_ramp_percent), ramp) { ramp = numberText(ramp, it); message = null }
@@ -148,7 +159,13 @@ internal fun ShapeEditorDialog(library: NPProtocolLibrary, rateHz: Double, onDis
         confirmButton = {
             TextButton(enabled = rendered != null && name.isNotBlank(), onClick = {
                 val s = rendered ?: return@TextButton
-                when (library.addUserPulseShape(s)) {
+                if (editing != null) {
+                    // The core clones: the original is untouched and the clone has a name no other shape has, and no signature.
+                    when (val result = library.editPulseShape(editing.name, s.copy(author = editing.author, description = editing.description, source = editing.source), s.name.trim())) {
+                        is NPProtocolLibrary.ShapeEditResult.Cloned -> onSaved(result.shape)
+                        else -> message = refused
+                    }
+                } else when (library.addUserPulseShape(s)) {
                     NPProtocolLibrary.ShapeResult.Saved -> onSaved(s.copy(name = s.name.trim()))
                     NPProtocolLibrary.ShapeResult.NameTaken -> message = taken
                     else -> Unit

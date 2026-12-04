@@ -61,6 +61,7 @@ fun PulseShapesScreen(library: NPProtocolLibrary, onDone: () -> Unit, modifier: 
 private fun ShapeList(library: NPProtocolLibrary, version: Int, changed: () -> Unit) {
     var sharing by remember { mutableStateOf<Pair<String, String>?>(null) }
     var usedName by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<life.neurone.core.protocol.NPPulseShapeDefinition?>(null) }
     Text(stringResource(Res.string.shapes_your_shapes), style = MaterialTheme.typography.titleMedium)
     val own = remember(version) { library.userPulseShapes.map { it.name }.toSet() }
     val shapes = remember(version) { library.pulseShapes }
@@ -72,6 +73,7 @@ private fun ShapeList(library: NPProtocolLibrary, version: Int, changed: () -> U
         }
         if (shape.name in own) {
             Row {
+                TextButton(onClick = { editing = shape }) { Text(stringResource(Res.string.shapes_edit)) }
                 TextButton(onClick = { library.shareShapeScript(shape.name)?.let { sharing = shape.name to it } }) { Text(stringResource(Res.string.shapes_share)) }
                 TextButton(onClick = {
                     usedName = if (library.deleteUserPulseShape(shape.name) is NPProtocolLibrary.ShapeResult.InUse) shape.name else null
@@ -81,6 +83,7 @@ private fun ShapeList(library: NPProtocolLibrary, version: Int, changed: () -> U
         }
     }
     usedName?.let { Text(stringResource(Res.string.shapes_delete_used, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    editing?.let { e -> ShapeEditorDialog(library, PREVIEW_RATE_HZ, onDismiss = { editing = null }, onSaved = { editing = null; changed() }, editing = e) }
     sharing?.let { (name, text) ->
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.shapes_share_title, name), style = MaterialTheme.typography.titleSmall)
