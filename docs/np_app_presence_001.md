@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-APP-PRESENCE-001
-**Revision:** 22
-**Date:** 2026-12-01
+**Revision:** 23
+**Date:** 2026-12-04
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 **Effective Date:** —
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -139,3 +139,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 20 | 2026-12-01 | NeurOne Software Engineering | **Revision reference corrected, no content change: the Change Summary's REQ-PRES-01 (d) entry is Rev 11 (was 10), as the history row records. Resolved by another fragment's assignment (#1165).** |
 | 21 | 2026-12-01 | NeurOne Software Engineering | **§2, §3: `REQ-PRES-12` (c) reworded and built. No screen takes a change while locked (the content is not composed), so the notice is on the unlock screen, shown every time whether or not anything is held, so it shows nothing about what happened while locked (`CLAUDE.md` §5.1 rule 2; the principal, 2026-12-01). (a) and (b) are not built.** |
 | 22 | 2026-12-01 | NeurOne Software Engineering | **§3: the warranty owner's keys are outside both tiers, sealed under the owner's own key, and open only when the owner has logged in through this gate, the same gate as the users', except to the SHDR upload after a past consent (the principal, 2026-11-30 and 2026-12-01, `OI-PRIV-63`, `OI-PRIV-85`); §4: `np.shdr.device-token` leaves the device tier for that key.** |
+| 23 | 2026-12-04 | NeurOne Software Engineering | **§3: the open item for parties, the role record and a key bound to the owner's login is `OI-PRIV-89`, not `OI-PRIV-85` (an ID collision).** |
