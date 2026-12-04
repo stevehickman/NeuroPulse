@@ -63,6 +63,7 @@ object NPPSParser {
         }
         for (z in parsed["zones"]!!.jsonArray) out.add(NPProtocolEntry.Zone(zoneOf(z.jsonObject)))
         for (c in parsed["conditions"]!!.jsonArray) out.add(NPProtocolEntry.Condition(conditionOf(c.jsonObject)))
+        for (s in (parsed["pulseShapes"] as? JsonArray).orEmpty()) out.add(NPProtocolEntry.PulseShape(pulseShapeOf(s.jsonObject)))
         for (l in parsed["limits"]!!.jsonArray) out.add(NPProtocolEntry.Limits(limitsOf(l.jsonObject)))
         return out
     }
@@ -265,6 +266,20 @@ object NPPSParser {
         types = z.strList("types"),
         excludeTypes = z.bool("excludeTypes", false),
         isPredefined = z.bool("isPredefined", false),
+    )
+
+    private fun pulseShapeOf(s: JsonObject) = NPPulseShapeDefinition(
+        name = s.str("name"),
+        dutyPercent = s.dbl("dutyPercent", 0.0),
+        rampMs = s.optDbl("rampMs"),
+        rampPercent = s.optDbl("rampPercent"),
+        curve = s.str("curve", "raised_cosine"),
+        id = s.optStr("id"),
+        description = s.optStr("description"),
+        author = s.optStr("author"),
+        source = s.optStr("source"),
+        creatorKey = s.optStr("creatorKey"),
+        signature = s.optStr("signature"),
     )
 
     private fun conditionOf(c: JsonObject) = NPConditionDefinition(

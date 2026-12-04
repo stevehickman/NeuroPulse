@@ -164,7 +164,8 @@ class NPProtocolValidator(
             .distinctBy { it.name }.map { NPProtocolEntry.Single(it) })
         is NPProtocolEntry.Limits,
         is NPProtocolEntry.Zone,
-        is NPProtocolEntry.Condition -> NPValidationResult()
+        is NPProtocolEntry.Condition,
+        is NPProtocolEntry.PulseShape -> NPValidationResult()
     }
 
     private fun run(entry: NPProtocolEntry, library: List<NPProtocolEntry>?): NPValidationResult {
