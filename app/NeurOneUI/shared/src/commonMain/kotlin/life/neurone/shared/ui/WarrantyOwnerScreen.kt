@@ -160,7 +160,7 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                         modifier = Modifier.semantics { contentDescription = "$offeredLabel: ${shape.name}" },
                         checked = shape.name !in withdrawnShapes,
                         onCheckedChange = { offered ->
-                            app.warrantyOwnerStore.setShapeOffered(hub, shape.name, offered)
+                            hub?.let { app.warrantyOwnerStore.setShapeOffered(it, shape.name, offered) }
                             version++
                         },
                     )
