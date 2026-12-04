@@ -284,4 +284,40 @@ static inline np_status_t np_emmc_erase_run(const np_emmc_bus_ops_t *ops,
     return np_emmc_wait_tran(ops, card, np_emmc_erase_polls(ext_csd, count / group));
 }
 
+
+/* ── Zeroing a range (R-6, R-7; OI-RESET-02, OI-RESET-03, REQ-SW02-21) ───────
+ *
+ * NP-FW-EMMC-002 §B.3: R-6 "zeroes" SHDR and R-7 "zeroes" Config, by writing,
+ * not by erasing.  Every sector of [lba, lba + count) is written once, in
+ * chunks of at most `chunk` sectors, and after each chunk CMD13 must show the
+ * transfer state, ready, with no error bit (np_emmc_wait_tran()), within
+ * `max_polls`.  A write error, an error bit, a wrong state or the bound stops
+ * the run there and returns the error: a range is never reported zeroed with
+ * a sector unwritten.  Wear levelling leaves the old contents in unmapped
+ * blocks; R-7a's SANITIZE purges them. */
+typedef np_status_t (*np_emmc_zero_write_fn)(void *ctx, uint32_t lba, uint32_t count);
+
+static inline np_status_t np_emmc_zero_run(const np_emmc_bus_ops_t *ops, const np_emmc_card_t *card,
+                                           np_emmc_zero_write_fn write_zeros, void *wctx,
+                                           uint32_t lba, uint32_t count, uint32_t chunk,
+                                           uint32_t max_polls)
+{
+    if (write_zeros == 0 || chunk == 0U || count == 0U || lba > UINT32_MAX - (count - 1U)) {
+        return NP_ERR_INVALID_ARG;
+    }
+    for (uint32_t done = 0U; done < count;) {
+        uint32_t n = (count - done < chunk) ? (count - done) : chunk;
+        np_status_t st = write_zeros(wctx, lba + done, n);
+        if (st != NP_OK) {
+            return st;
+        }
+        st = np_emmc_wait_tran(ops, card, max_polls);
+        if (st != NP_OK) {
+            return st;
+        }
+        done += n;
+    }
+    return NP_OK;
+}
+
 #endif /* NP_EMMC_PROTO_H */

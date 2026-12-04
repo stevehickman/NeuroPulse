@@ -172,8 +172,12 @@ extern "C" {
  * np_warranty_hal_trng_generate(), np_uhdr_hal_trng_generate() and
  * np_anon_hal_trng_generate() are driven, in src/np_platform_trng.c, on the
  * bootloader's TRNG driver (np_trng.c), which np_platform now compiles.
+ *
+ * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
+ * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
+ * in src/np_platform_emmc.c on np_emmc_zero().
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   126
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
