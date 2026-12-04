@@ -180,6 +180,15 @@ np_hub_status_t np_protocol_hw_version_admit(const np_session_desc_t *desc,
 np_hub_status_t np_protocol_photic_admit(const np_session_desc_t *desc, bool zone_permitted);
 
 /*
+ * np_protocol_irlt_admit — REQ-FWHUB-22 (b), the load-time half of (c).
+ *
+ * Refuses a descriptor that has a visual-goggles command (NP_MOD_VISUAL) whose parameter block asks for IRLT
+ * (irlt_enable not zero) while NP_IRLT_REGULATORY_CLEARED is 0, with NP_HUB_ERR_IRLT_NOT_CLEARED.  A command with a short
+ * parameter block (a stop) asks for nothing and is not checked.  The rule is NP_VISUAL_IRLT_REFUSED, the one the goggles use.
+ */
+np_hub_status_t np_protocol_irlt_admit(const np_session_desc_t *desc);
+
+/*
  * np_protocol_sort_cmds
  *
  * Sorts desc->cmds[0..cmd_count-1] by start_ms ascending.

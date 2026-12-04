@@ -163,6 +163,12 @@ enum class HelmetRefusalCause(val rule: String) {
     /** The protocol drives the goggles photically at 1 to 60 Hz, which the helmet refuses until its Oz detector exists (`NP_HUB_ERR_PHOTIC_ZONE`, reason 30). */
     PHOTIC_ZONE("photic_zone"),
 
+    /**
+     * The protocol asks the goggles for Invisible Retinal Light Therapy, which the helmet's firmware has switched off until it is
+     * cleared for use (`NP_HUB_ERR_IRLT_NOT_CLEARED`, reason 50; `REQ-FWHUB-22` (b)).
+     */
+    IRLT_NOT_CLEARED("irlt_not_cleared"),
+
     /** The protocol names a socket this helmet does not have (`NP_HUB_ERR_BAD_ADDRESS`, reason 31). */
     BAD_ADDRESS("bad_address"),
 

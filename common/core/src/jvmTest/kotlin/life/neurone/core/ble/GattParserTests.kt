@@ -450,6 +450,7 @@ class GattParserTests {
         for (reason in listOf(2, 9)) assertEquals(HelmetRefusalCause.MALFORMED, cause(reason))
         assertEquals(HelmetRefusalCause.TOO_MANY_COMMANDS, cause(8))   // NP_HUB_ERR_CMD_TOO_MANY: the author can shorten it
         assertEquals(HelmetRefusalCause.PHOTIC_ZONE, cause(30))        // NP_HUB_ERR_PHOTIC_ZONE: the author can change the frequency
+        assertEquals(HelmetRefusalCause.IRLT_NOT_CLEARED, cause(50))   // NP_HUB_ERR_IRLT_NOT_CLEARED: the author can remove the IRLT setting
         assertEquals(HelmetRefusalCause.BAD_ADDRESS, cause(31))        // NP_HUB_ERR_BAD_ADDRESS: make it again for this helmet
         assertEquals(HelmetRefusalCause.SESSION_ACTIVE, cause(13))
         assertEquals(HelmetRefusalCause.BOOT_REFUSED, cause(25))
