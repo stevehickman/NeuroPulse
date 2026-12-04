@@ -143,6 +143,31 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
             }
         }
 
+        // The owner's offering covers pulse shapes too (REQ-NPPS-40): a shape the owner does not offer acts as inactive on this helmet.
+        if (hub != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(Res.string.warranty_owner_shapes_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.warranty_owner_shapes_body), style = MaterialTheme.typography.bodySmall)
+            val withdrawnShapes = remember(version, hub) { app.warrantyOwnerStore.withdrawnShapes(hub) }
+            library.pulseShapes.forEach { shape ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(shape.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(
+                        modifier = Modifier.semantics { contentDescription = "$offeredLabel: ${shape.name}" },
+                        checked = shape.name !in withdrawnShapes,
+                        onCheckedChange = { offered ->
+                            app.warrantyOwnerStore.setShapeOffered(hub, shape.name, offered)
+                            version++
+                        },
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(24.dp))
         PauseLimitSection(
             published = published,

@@ -7,6 +7,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -197,9 +200,17 @@ class NPProtocolLibrary(
      * None by default, and none with no helmet connected.
      */
     private val ownerWithdrawn: () -> Set<String> = { emptySet() },
+    /**
+     * The pulse shapes the warranty owner does not offer on the connected helmet, by name (`REQ-NPPS-40`): the owner's, kept in
+     * `WarrantyOwnerStore`, never stored here. A shape not offered acts as inactive for a new protocol. None by default.
+     */
+    private val ownerWithdrawnShapes: () -> Set<String> = { emptySet() },
 ) {
     companion object {
         const val USER_PROTOCOLS_KEY = "np.user-protocols.npps"
+
+        /** The shapes the person has inactivated (`REQ-NPPS-38`): a JSON array of names, the person's own list, moved with the person's protocols. */
+        const val INACTIVE_SHAPES_KEY = "np.shapes.inactive"
         const val BIPA_ACCEPTED_KEY = "np.onboarding.bipa-accepted"
 
         /** The families that have been used (SWR-WO-02): a list of `{"familyId"}` records, the family id and nothing else. */
@@ -590,12 +601,79 @@ class NPProtocolLibrary(
             .filter { p -> p.protocol.modalities.any { (it.params as? NPModalityParams.AudioEntrainment)?.params?.shape == shape } }
             .map { it.protocol.name }
 
-    /** Delete a shape the person has, unless a user protocol still names it (it is inactivated instead, a step the screen offers). */
+    private fun inactiveShapes(): Set<String> = runCatching {
+        Json.parseToJsonElement(kv.getString(INACTIVE_SHAPES_KEY) ?: return emptySet()).jsonArray.map { it.jsonPrimitive.content }.toSet()
+    }.getOrDefault(emptySet())
+
+    /** Whether the person has left [name] active: a shape is active until it is inactivated, and an inactive one can be re-enabled. */
+    fun isShapeActive(name: String): Boolean = name !in inactiveShapes()
+
+    /** Inactivate or re-enable a shape. Inactive, a shape cannot be named by a protocol newly defined; one that already names it keeps working. */
+    fun setShapeActive(name: String, active: Boolean): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        if (pulseShapes.none { it.name == name }) return ShapeResult.NotFound
+        val next = if (active) inactiveShapes() - name else inactiveShapes() + name
+        guarded { kv.putString(INACTIVE_SHAPES_KEY, buildJsonArray { next.sorted().forEach { add(JsonPrimitive(it)) } }.toString()) }
+        return ShapeResult.Saved
+    }
+
+    /** Whether the owner offers [name] on the connected helmet. */
+    fun isShapeOffered(name: String): Boolean = name !in ownerWithdrawnShapes()
+
+    private fun shapeRows(): JsonArray = buildJsonArray {
+        val inactive = inactiveShapes()
+        for (s in pulseShapes) {
+            val hash = runCatching { NPPulseShapes.hash(s) }.getOrNull() ?: continue
+            add(buildJsonObject { put("name", s.name); put("hash", hash); put("active", s.name !in inactive) })
+        }
+    }
+
+    private fun protocolRows(): JsonArray = buildJsonArray {
+        for (p in allProtocols.filterIsInstance<NPProtocolEntry.Single>()) {
+            val audio = p.protocol.modalities.firstNotNullOfOrNull { (it.params as? NPModalityParams.AudioEntrainment)?.params }
+            add(buildJsonObject {
+                put("id", p.protocol.id.toString())
+                put("draft", !isUsed(p))
+                put("used", isUsed(p))
+                audio?.shape?.let { put("shape", it) }
+                audio?.shapeHash?.let { put("shapeHash", it) }
+            })
+        }
+    }
+
+    private fun withdrawnArray(): JsonArray = buildJsonArray { ownerWithdrawnShapes().forEach { add(JsonPrimitive(it)) } }
+
+    /** Why a shape may not be named by a protocol being defined now (`missing`, `inactive`, `not_offered`), or null when it may (`REQ-NPPS-38` (n), (i)). */
+    fun shapePickRefusal(name: String): String? {
+        val a = NppsCore.library(buildJsonObject {
+            put("op", "shapePickCheck"); put("name", name); put("shapes", shapeRows()); put("ownerWithdrawn", withdrawnArray())
+        })
+        return if (a["allowed"]?.jsonPrimitive?.booleanOrNull == true) null else a["reason"]?.jsonPrimitive?.content ?: "missing"
+    }
+
+    /** The shapes a new protocol may name now: they exist, are active, and are offered on the connected helmet. */
+    val pickableShapes: List<NPPulseShapeDefinition>
+        get() = pulseShapes.filter { shapePickRefusal(it.name) == null }
+
+    /** A draft protocol and why its shape no longer fits: `shape_missing`, `shape_inactive`, `shape_not_offered` or `shape_edited` (`REQ-NPPS-38` (o)). */
+    data class ShapeDraftError(val protocolId: String, val shape: String, val error: String)
+
+    fun shapeDraftErrors(): List<ShapeDraftError> =
+        (NppsCore.library(buildJsonObject {
+            put("op", "shapeDraftErrors"); put("shapes", shapeRows()); put("protocols", protocolRows()); put("ownerWithdrawn", withdrawnArray())
+        })["errors"] as JsonArray).map {
+            val o = it.jsonObject
+            ShapeDraftError(o["protocolId"]!!.jsonPrimitive.content, o["shape"]!!.jsonPrimitive.content, o["error"]!!.jsonPrimitive.content)
+        }
+
+    /** Delete a shape the person has, unless a used protocol names it: the core's rule, and the answer then is to inactivate it instead (`REQ-NPPS-38` (m)). */
     fun deleteUserPulseShape(name: String): ShapeResult {
         if (!loaded) return ShapeResult.Locked
         val entry = _userProtocols.firstOrNull { it is NPProtocolEntry.PulseShape && it.shape.name == name } ?: return ShapeResult.NotFound
-        val users = protocolsUsingShape(name)
-        if (users.isNotEmpty()) return ShapeResult.InUse(users)
+        val check = NppsCore.library(buildJsonObject {
+            put("op", "shapeDeleteCheck"); put("name", name); put("shapes", shapeRows()); put("protocols", protocolRows())
+        })
+        if (check["allowed"]?.jsonPrimitive?.booleanOrNull != true) return ShapeResult.InUse(protocolsUsingShape(name))
         _userProtocols.remove(entry)
         saveToStore()
         publishZoneNamespace()

@@ -59,7 +59,7 @@ internal fun PulseShapePicker(selected: String?, rateHz: Double, onPick: (name: 
             Box {
                 OutlinedButton(onClick = { open = true }) { Text(selected ?: stringResource(Res.string.shape_picker_choose)) }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    for (s in library.pulseShapes) {
+                    for (s in library.pickableShapes) {
                         DropdownMenuItem(text = { Text(s.name) }, onClick = {
                             open = false
                             runCatching { NPPulseShapes.hash(s) }.onSuccess { onPick(s.name, it) }

@@ -1366,6 +1366,8 @@
   "WARRANTY_OWNER_OFFERED_NO_HELMET": "Connect a helmet to choose what is offered on it.",
   "WARRANTY_OWNER_OFFERED_SWITCH": "Offered",
   "WARRANTY_OWNER_OFFERED_TITLE": "Protocols offered",
+  "WARRANTY_OWNER_SHAPES_BODY": "A pulse shape you do not offer cannot be used in a protocol newly defined on this helmet. A protocol already saved keeps working, and a draft that names the shape is marked.",
+  "WARRANTY_OWNER_SHAPES_TITLE": "Pulse shapes offered on this helmet",
   "WARRANTY_OWNER_STEALTH_BODY": "Lets the people who wear this helmet turn its lights off from their profile. Turn it off if you need to see the helmet's state, for example while you supervise a session. A fault always shows red either way.",
   "WARRANTY_OWNER_STEALTH_NO_HELMET": "Connect a helmet to set this for it.",
   "WARRANTY_OWNER_STEALTH_SWITCH": "Allow stealth mode",
