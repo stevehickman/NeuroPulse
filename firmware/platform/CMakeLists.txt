@@ -92,13 +92,23 @@ target_compile_options(np_platform_stub_objs PRIVATE ${NP_PLATFORM_C_FLAGS})
 
 find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 
+# The driven seams (OI-RESET-01).  src/np_platform_emmc.c defines the factory
+# reset's R-5 and R-7a seams on the bootloader's eMMC driver, compiled here
+# from its one source rather than copied; NP_EMMC_WITHOUT_RPMB leaves out its
+# RPMB binding, which is the bootloader's.  Neither file is in the census: it
+# counts np_platform_stub.c alone, which holds only traps.
 add_library(np_platform STATIC
     src/np_platform_trap.c
+    src/np_platform_emmc.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_emmc.c
+    src/np_platform_trng.c                                # OI-RESET-04
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_trng.c
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include
                                        PRIVATE ${NP_PLATFORM_INCLUDES})
 target_compile_options(np_platform PRIVATE ${NP_PLATFORM_C_FLAGS})
+target_compile_definitions(np_platform PRIVATE NP_EMMC_WITHOUT_RPMB)
 
 # The census hangs off np_platform rather than np_platform_stub_objs because
 # CMake does not allow POST_BUILD on an OBJECT library.  It still counts the

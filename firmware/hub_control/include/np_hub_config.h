@@ -165,6 +165,15 @@
  * (scripts/check-hub-wire-format.ts holds the two together). */
 #define NP_AUDIO_MAX_TONE_HZ        1000U
 
+/* The pulse shape of an isochronic command (np_mod_audio_params_t.shape_*, OI-AUDIOHW-19).  The curve codes and the
+ * ramp unit codes are the wire's; a code not listed here is refused. */
+#define NP_AUDIO_SHAPE_CURVE_NONE          0U   /* every mode but isochronic */
+#define NP_AUDIO_SHAPE_CURVE_RAISED_COSINE 1U
+#define NP_AUDIO_SHAPE_CURVE_LINEAR        2U
+#define NP_AUDIO_SHAPE_RAMP_US             0U   /* shape_ramp is in microseconds */
+#define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
+#define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
+
 /* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02).
  * 3.5mm Ag/AgCl sintered electrode area = 0.0962 cm² (NP_HD_ELECTRODE_AREA_CM2
  * in sloreta_hdtdcs/include/np_hd_config.h).  Expressed in milli-cm² and

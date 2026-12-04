@@ -73,6 +73,10 @@ fn audio(extra: Value) -> Value {
     for (k, v) in extra.as_object().unwrap() {
         p[k] = v.clone();
     }
+    // An isochronic tone names a pulse shape or the compiler refuses it (OI-AUDIOHW-19 (d)); these tests are about other values.
+    if p["isochronicTonesHz"].is_number() && p["shape"].is_null() {
+        p["shape"] = json!("Sine wave");
+    }
     p
 }
 fn visual(hz: Value, cadence: Value) -> Value {
@@ -402,4 +406,35 @@ fn a_planar_tone_above_1000_hz_is_refused_not_reduced() {
     ok("audio_entrainment", audio(json!({ "isochronicTonesHz": 40, "carrierHz": 960 })));
     // A noise command produces no tone, so its carrier field is not a tone frequency.
     ok("audio_entrainment", audio(json!({ "noiseType": "pink", "carrierHz": 5000 })));
+}
+
+// ── REQ-NPPS-35: Invisible Retinal Light Therapy (IRLT) is refused until it is cleared, and a visual block's mode is never guessed ──────────────────
+
+fn visual_mode(mode: Value, irlt: bool) -> Value {
+    json!({ "frequencyHz": 0, "mode": mode, "emdrCadenceHz": 1, "enableIrlt": irlt })
+}
+
+// @verifies REQ-NPPS-35#a
+#[test]
+fn irlt_is_refused_not_sent_as_another_mode() {
+    // `irlt` used to compile to mode byte 3, which the hub runs as combined photic + EMDR.
+    refused(compile("visual_stimulation", visual_mode(json!("irlt"), true)), &["Visual", "IRLT", "RISK-03 Q-13", "no other mode is substituted"]);
+    refused(compile("visual_stimulation", visual_mode(json!("irlt"), false)), &["IRLT", "mode \"irlt\""]);
+    // The flag alone asks for IRLT too, whatever the mode.
+    refused(compile("visual_stimulation", visual_mode(json!("binocular"), true)), &["IRLT", "enable_irlt true"]);
+    refused(compile("visual_stimulation", visual_mode(json!("retinal_pbm"), true)), &["IRLT"]);
+    // Without IRLT the three deliverable modes compile to their own bytes, and the IRLT byte is 0.
+    for (mode, byte) in [("binocular", 0u8), ("emdr", 1), ("retinal_pbm", 2)] {
+        let p = ok("visual_stimulation", visual_mode(json!(mode), false));
+        assert_eq!(p[0], byte, "{mode}");
+        assert_eq!(p[7], 0, "{mode}: the IRLT byte");
+    }
+}
+
+// @verifies REQ-NPPS-35#b
+#[test]
+fn a_missing_or_unknown_visual_mode_is_refused_not_sent_as_photic() {
+    // Both used to be written as mode 0, photic driving.
+    refused(compile("visual_stimulation", visual_mode(Value::Null, false)), &["Visual", "mode \"\"", "not given a mode"]);
+    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode \"combined\"", "binocular, emdr or retinal_pbm"]);
 }

@@ -110,6 +110,9 @@ pub struct CompileOptions<'a> {
     /// region; the hub refuses a descriptor that does not carry the challenge it issued for this upload. `None` writes
     /// zeros, as an absent serial does: such a descriptor is for a test or a golden file and no hub accepts it.
     pub upload_challenge: Option<[u8; UPLOAD_CHALLENGE_LEN]>,
+    /// The pulse shapes the caller defines, as the parser gives them (a JSON array). A shape an isochronic block names is looked
+    /// up here first and then in the shipped library (`pulse_shape::resolve`); one found nowhere is refused (`OI-AUDIOHW-19`).
+    pub pulse_shapes: Option<&'a Value>,
 }
 
 pub struct Compiled {
@@ -868,7 +871,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "bes_tacs" => encode_bes(p),
         "tdcs" => encode_tdcs(p),
         "vns_hrv" => encode_vns(p),
-        "audio_entrainment" => encode_audio(p),
+        "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
         "qeeg_21ch" => Ok(encode_qeeg(p)),
         "tms" => encode_tms(p),
@@ -1097,11 +1100,12 @@ fn encode_vns(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_VNS_HRV, SLOT_VNS_HRV, buf))
 }
 
-fn encode_audio(p: &Value) -> R<Encoded> {
+fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     // The beat and the carrier travel as authored. A beat above 65.535 Hz or a carrier above 65535 Hz used to be capped
     // at the field's largest value, and a missing carrier became 65535 Hz; each is refused (REQ-NPPS-33 (a)).
     let mut mode = 4u8;
     let mut beat_mhz = 0.0;
+    let mut shape = crate::pulse_shape::Wire { duty_ppm: 0, curve: 0, ramp_unit: 0, ramp: 0 };
     if p["binauralBeatsHz"].as_f64().is_some() {
         mode = 0;
         beat_mhz = carried(p, "binauralBeatsHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
@@ -1111,6 +1115,25 @@ fn encode_audio(p: &Value) -> R<Encoded> {
         // A pulse rate of zero is no pulse (the principal, 2026-11-24, OI-NPPS-AUDIO-01); a binaural beat of 0 is allowed.
         if beat_mhz <= 0.0 {
             return Err("Audio: isochronicTonesHz must be above 0 Hz. The protocol is refused, not reduced or wrapped to fit.".to_string());
+        }
+        // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, OI-AUDIOHW-19 (d)). The shape
+        // travels in the descriptor, so the hub needs no library: it is the shape the protocol named, by the hash it pinned.
+        let name = p["shape"].as_str().unwrap_or("");
+        if name.is_empty() {
+            return Err("Audio: an isochronic tone names a pulse shape (shape: \"<name>\"). The protocol is refused, not given a default shape.".to_string());
+        }
+        let found = crate::pulse_shape::resolve(name, opts.pulse_shapes)
+            .ok_or_else(|| format!("Audio: pulse shape \"{name}\" is not defined. Define it, or name one the library ships. The protocol is refused, not given a default shape."))?;
+        let have = crate::pulse_shape::content_hash(&found).map_err(|e| format!("Audio: pulse shape \"{name}\" cannot be rendered: {e}"))?;
+        if let Some(want) = p["shapeHash"].as_str() {
+            if want != have {
+                return Err(format!("Audio: pulse shape \"{name}\" was edited since the protocol named it (it names {want}, the shape is {have}). Name it again to use its new figures. The protocol is refused."));
+            }
+        }
+        shape = crate::pulse_shape::wire(&found)?;
+        // Each edge takes at most half the on-time (REQ-NPPS-36 (e)); refused, never shortened. A ramp in microseconds depends on the rate.
+        if !crate::pulse_shape::ramp_fits(&found, beat_mhz / 1000.0) {
+            return Err(format!("Audio: the edge ramp of pulse shape \"{name}\" is longer than half its on-time at {} Hz. The protocol is refused, not shortened to fit.", num_string(beat_mhz / 1000.0)));
         }
     } else if s(p, "noiseType") == "pink" {
         mode = 2;
@@ -1131,39 +1154,54 @@ fn encode_audio(p: &Value) -> R<Encoded> {
             ));
         }
     }
-    let mut buf = vec![0u8; 10];
+    let mut buf = vec![0u8; 20];
     buf[0] = mode;
     put16(&mut buf, 1, carrier, "Audio carrierHz")?;
     put32(&mut buf, 3, beat_mhz, "Audio beat")?;
     buf[7] = vol;
     buf[8] = b(p, "boneConductionPacer") as u8;
     buf[9] = b(p, "eegAdaptive") as u8;
+    // The pulse shape of an isochronic command (np_mod_audio_params_t.shape_*, REQ-AUDIO-30); zeros in every other mode.
+    buf[10..14].copy_from_slice(&shape.duty_ppm.to_le_bytes());
+    buf[14] = shape.curve;
+    buf[15] = shape.ramp_unit;
+    buf[16..20].copy_from_slice(&shape.ramp.to_le_bytes());
     Ok(slot(MOD_AUDIO, SLOT_AUDIO, buf))
 }
 
 fn encode_visual(p: &Value) -> R<Encoded> {
-    // Hub visual modes (`np_hub_types.h`): 0 photic, 1 EMDR, 2 retinal PBM, 3 combined photic + EMDR, which no NPPS mode
-    // names. IRLT is retinal PBM with the IRLT flag set (`NP-NPPS-REF-001` §4.8; the user, 2026-12-02). It was mode 3, so
-    // an IRLT session would have run as combined flashing and EMDR. The hub refuses the flag while IRLT is compiled out
-    // (`NP-FW-HUB-001` `REQ-FWHUB-22`), with a cause of its own, `irlt_not_cleared`.
-    let irlt = s(p, "mode") == "irlt";
-    let mode = match s(p, "mode") {
-        "binocular" => Some(0u8),
-        "emdr" => Some(1),
-        "retinal_pbm" | "irlt" => Some(2),
-        _ => None,
+    // Invisible Retinal Light Therapy (IRLT; invisible 808-830 nm retinal light during normal-looking wear) is refused
+    // until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). The hub compiles IRLT out while
+    // NP_IRLT_REGULATORY_CLEARED is 0 (NP-FW-HUB-001 REQ-FWHUB-22), so no descriptor can deliver it: `irlt` used to go out
+    // as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation),
+    // and the reference's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
+    // gate. Either is a stimulus nobody authored, so the block is refused, not reshaped into one of them.
+    let mode_name = s(p, "mode");
+    if mode_name == "irlt" || b(p, "enableIrlt") {
+        return Err(format!(
+            "Visual: Invisible Retinal Light Therapy (IRLT; mode \"{mode_name}\", enable_irlt {}) is refused until the RISK-03 Q-13 regulatory opinion clears it. The helmet cannot deliver it, and no other mode is substituted for it.",
+            b(p, "enableIrlt")
+        ));
+    }
+    let mode = match mode_name {
+        "binocular" => 0u8,
+        "emdr" => 1,
+        "retinal_pbm" => 2,
+        // A missing or unknown mode used to be written as 0, photic driving; it is refused (REQ-NPPS-35 (b)).
+        other => {
+            return Err(format!(
+                "Visual: mode \"{other}\" is not binocular, emdr or retinal_pbm. The protocol is refused, not given a mode."
+            ))
+        }
     };
     // The frequency and the EMDR cadence travel as authored. A frequency above 100 Hz used to be encoded as 100 Hz and a
     // cadence above 25.5 Hz as 25.5 Hz, and a missing one became that largest value; each is refused (REQ-NPPS-33 (a)).
     // 100 Hz is the validator's VISUAL_MAX_HZ; 25.5 Hz is the width of the cadence byte (0.1 Hz per step).
     let freq = scaled(p, "frequencyHz", "Visual", 1.0, hw::VISUAL_MAX_HZ, "Hz")?;
     let emdr = carried(p, "emdrCadenceHz", "Visual", 10.0, 255.0, "Hz")?;
-    let shade = (mode == Some(0)) as u8;
-    Ok(slot(
-        MOD_VISUAL,
-        SLOT_VISUAL,
-        vec![mode.unwrap_or(0), freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, (irlt || b(p, "enableIrlt")) as u8, shade],
-    ))
+    let shade = (mode == 0) as u8;
+    // The IRLT byte is 0: a block that asks for IRLT was refused above.
+    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
 fn encode_qeeg(p: &Value) -> Encoded {

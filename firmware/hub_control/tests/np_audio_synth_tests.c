@@ -20,7 +20,7 @@ static void check(int cond, const char *name)
 #define SYNTH_TEST_FS 48000U
 static np_audio_synth_cfg_t base(void)
 {
-    np_audio_synth_cfg_t c = { SYNTH_TEST_FS, 440U, 40000U, 500U, 2000U, 20000 };
+    np_audio_synth_cfg_t c = { SYNTH_TEST_FS, 440U, 40000U, 500000U, NP_AUDIO_SHAPE_CURVE_RAISED_COSINE, NP_AUDIO_SHAPE_RAMP_US, 2000U, 20000 };
     return c;
 }
 
@@ -67,8 +67,8 @@ static void test_the_pulsed_tone_is_the_carrier_and_never_exceeds_the_amplitude(
     check(peak <= 20000 && peak >= 19000, "the peak reaches the stated amplitude and never passes it");
     /* With the gate always open (duty 100 %, a hard edge) one second is the bare carrier: 440 Hz is 880 sign changes. */
     np_audio_synth_cfg_t open_gate = base();
-    open_gate.duty_permille = 1000U;
-    open_gate.ramp_us = 0U;
+    open_gate.duty_ppm = 1000000U;
+    open_gate.ramp = 0U;
     (void)np_audio_synth_init(&s, &open_gate);
     static int16_t one_second[SYNTH_TEST_FS];
     np_audio_synth_render(&s, one_second, SYNTH_TEST_FS);
@@ -88,18 +88,68 @@ static void test_a_configuration_that_cannot_be_rendered_is_refused_and_changes_
     c = base(); c.sample_rate_hz = 0;       ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.carrier_hz = 0;           ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.rate_mhz = 0;             ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
-    c = base(); c.duty_permille = 0;        ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
-    c = base(); c.duty_permille = 1001;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
+    c = base(); c.duty_ppm = 0;        ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
+    c = base(); c.duty_ppm = 1000001U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.amplitude = 0;            ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
     c = base(); c.carrier_hz = SYNTH_TEST_FS / 2U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* Nyquist */
     c = base(); c.rate_mhz = SYNTH_TEST_FS * 500U;     ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
-    c = base(); c.ramp_us = 7000U;          ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* > half of 12.5 ms */
+    c = base(); c.ramp = 7000U;          ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* > half of 12.5 ms */
+    c = base(); c.curve = 0U;               ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* no curve is stated */
+    c = base(); c.curve = 3U;               ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
+    c = base(); c.ramp_unit = 2U;           ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;
+    c = base(); c.ramp_unit = NP_AUDIO_SHAPE_RAMP_PPM; c.ramp = 250001U; ok &= np_audio_synth_init(&s, &c) == NP_HUB_ERR_INVALID_ARG;   /* > half of 50 % */
     check(ok, "each unrenderable configuration is refused with INVALID_ARG");
     check(memcmp(&s, &before, sizeof(s)) == 0, "a refused configuration leaves the state untouched");
-    c = base(); c.ramp_us = 0;
+    c = base(); c.ramp = 0;
     check(np_audio_synth_init(&s, &c) == NP_HUB_OK, "a hard edge (ramp 0) is a stated shape and is accepted");
-    c = base(); c.duty_permille = 1000; c.ramp_us = 0;
+    c = base(); c.duty_ppm = 1000000U; c.ramp = 0;
     check(np_audio_synth_init(&s, &c) == NP_HUB_OK, "a duty of 100 % is a stated shape and is accepted");
+}
+
+/* The envelope of a shape at a point of its period: the largest sample over two carrier cycles there, as a share of the
+ * amplitude.  The carrier is 1000 Hz at 48 kHz (48 samples a cycle) and the pulse rate 1 Hz, so the envelope moves by less
+ * than 0.4 % over the 96-sample window and the carrier's peak inside it is the envelope. */
+static float peak_envelope(const np_audio_synth_cfg_t *c, float at_period_fraction, int *refused)
+{
+    np_audio_synth_t s;
+    if (np_audio_synth_init(&s, c) != NP_HUB_OK) { *refused = 1; return 0.0f; }
+    enum { N = 48000 };
+    static int16_t buf[N];
+    np_audio_synth_render(&s, buf, N);                 /* one second: one whole period at 1 Hz */
+    const uint32_t centre = (uint32_t)(at_period_fraction * (float)N);
+    float peak = 0.0f;
+    for (uint32_t i = centre; i < centre + 96U && i < N; i++) {
+        float v = fabsf((float)buf[i]) / (float)c->amplitude;
+        if (v > peak) { peak = v; }
+    }
+    return peak;
+}
+
+/* @verifies REQ-AUDIO-30 */
+static void test_the_shipped_shapes_render_their_waveforms(void)
+{
+    int refused = 0;
+    np_audio_synth_cfg_t sine = { SYNTH_TEST_FS, 1000U, 1000U, 1000000U, NP_AUDIO_SHAPE_CURVE_RAISED_COSINE, NP_AUDIO_SHAPE_RAMP_PPM, 500000U, 20000 };
+    np_audio_synth_cfg_t tri  = sine;
+    tri.curve = NP_AUDIO_SHAPE_CURVE_LINEAR;
+    np_audio_synth_cfg_t sq   = { SYNTH_TEST_FS, 1000U, 1000U, 500000U, NP_AUDIO_SHAPE_CURVE_RAISED_COSINE, NP_AUDIO_SHAPE_RAMP_US, 0U, 20000 };
+
+    /* Sine wave: (1 - cos 2 pi t) / 2.  A quarter of the way it is 0.5; halfway it is 1; three quarters it is 0.5 again. */
+    float q = peak_envelope(&sine, 0.25f, &refused), h = peak_envelope(&sine, 0.50f, &refused), t3 = peak_envelope(&sine, 0.75f, &refused);
+    check(!refused, "the sine wave shape is accepted");
+    check(q > 0.45f && q < 0.55f, "sine wave: half level a quarter of the way through a period");
+    check(h > 0.97f && h <= 1.001f, "sine wave: full level halfway");
+    check(t3 > 0.45f && t3 < 0.55f, "sine wave: half level three quarters of the way");
+
+    /* Triangle wave: a straight rise to half the period and a straight fall: 0.5 at a quarter, 1 at half. */
+    q = peak_envelope(&tri, 0.25f, &refused); h = peak_envelope(&tri, 0.50f, &refused);
+    float lo = peak_envelope(&tri, 0.10f, &refused);
+    check(q > 0.45f && q < 0.55f && h > 0.97f, "triangle wave: half at a quarter, full at half");
+    check(lo > 0.15f && lo < 0.25f, "triangle wave: a straight line, 0.2 a fifth of the way up (a raised cosine would be 0.095)");
+
+    /* Square wave: full on for the first half and off for the second, with no ramp. */
+    float on = peak_envelope(&sq, 0.25f, &refused), off = peak_envelope(&sq, 0.75f, &refused);
+    check(on > 0.97f && off < 0.001f, "square wave: fully on for half the period and fully off for the other half");
 }
 
 /* @verifies REQ-AUDIO-29 */
@@ -123,6 +173,7 @@ int main(void)
     test_the_pulsed_tone_is_the_carrier_and_never_exceeds_the_amplitude();
     test_a_configuration_that_cannot_be_rendered_is_refused_and_changes_nothing();
     test_rendering_is_continuous_across_calls();
+    test_the_shipped_shapes_render_their_waveforms();
     printf("%s (%d failures)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

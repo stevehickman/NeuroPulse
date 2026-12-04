@@ -19,6 +19,7 @@ import type {
   NPZoneDefinition,
   NPConditionDefinition,
   NPNamespace,
+  NPPulseShape,
 } from '../types/protocol';
 import type { NPLimitsSet } from '../types/limits';
 import type { NPWavelengthRules } from './wavelengthRules';
@@ -104,6 +105,7 @@ export function parseNPPSFile(text: string): {
   zones: NPZoneDefinition[];
   conditions: NPConditionDefinition[];
   wavelengthRules: NPWavelengthRules[];
+  pulseShapes: NPPulseShape[];
 } {
   const parsed = core(text);
   return {
@@ -111,6 +113,7 @@ export function parseNPPSFile(text: string): {
     zones: parsed.zones,
     conditions: parsed.conditions,
     wavelengthRules: parsed.wavelengthRules,
+    pulseShapes: parsed.pulseShapes,
   };
 }
 
@@ -143,10 +146,10 @@ function coreEntry(e: NPProtocolEntry): any {
  * That is the only outcome that is the same on every runtime whatever the read order.
  */
 export function buildNamespace(
-  files: Array<{ entries: NPProtocolEntry[]; zones: NPZoneDefinition[]; conditions: NPConditionDefinition[] }>,
+  files: Array<{ entries: NPProtocolEntry[]; zones: NPZoneDefinition[]; conditions: NPConditionDefinition[]; pulseShapes?: NPPulseShape[] }>,
 ): { namespace: NPNamespace; errors: string[] } {
   const ns = nppsNamespace(
-    files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions })),
+    files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions, pulseShapes: f.pulseShapes ?? [] })),
   );
   // The core decides which names survive; the namespace holds the caller's own objects for them.
   const original = <T extends { name: string }>(lists: T[][], name: string): T | undefined => {
@@ -158,6 +161,7 @@ export function buildNamespace(
   };
   const zoneLists = files.map((f) => f.zones);
   const conditionLists = files.map((f) => f.conditions);
+  const shapeLists = files.map((f) => f.pulseShapes ?? []);
   return {
     namespace: {
       entries: files.flatMap((f) => f.entries),
@@ -165,6 +169,7 @@ export function buildNamespace(
       conditions: new Map(
         ns.conditions.map((c: NPConditionDefinition) => [c.name, original(conditionLists, c.name) ?? c]),
       ),
+      pulseShapes: new Map(ns.pulseShapes.map((s: NPPulseShape) => [s.name, original(shapeLists, s.name) ?? s])),
     },
     errors: ns.errors,
   };
@@ -177,6 +182,6 @@ export function buildNamespace(
  */
 export function validateNamespaceReferences(ns: NPNamespace): string[] {
   return nppsNamespace([
-    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()] },
+    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()], pulseShapes: [...ns.pulseShapes.values()] },
   ]).referenceErrors;
 }

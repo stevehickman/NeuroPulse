@@ -17,6 +17,7 @@ function shippedFiles() {
   const names: string[] = [
     ...(manifest.zones ?? []),
     ...(manifest.conditions ?? []),
+    ...(manifest.pulse_shapes ?? []),
     ...(manifest.protocols ?? []),
     ...(manifest.composites ?? []),
   ];

@@ -269,12 +269,12 @@ export interface NppsParsed {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   entries: Array<{ kind: 'single'; protocol: any } | { kind: 'composite'; composite: any }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  zones: any[]; conditions: any[]; wavelengthRules: any[]; limits: any[];
+  zones: any[]; conditions: any[]; wavelengthRules: any[]; limits: any[]; pulseShapes: any[];
 }
 
 export interface NppsNamespace {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  entries: any[]; zones: any[]; conditions: any[]; errors: string[]; referenceErrors: string[];
+  entries: any[]; zones: any[]; conditions: any[]; pulseShapes: any[]; errors: string[]; referenceErrors: string[];
 }
 
 /**

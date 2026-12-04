@@ -264,7 +264,7 @@ ${extra}    }`;
 });
 
 describe('audio level', () => {
-  const audio = (v: string) => protocol(`    audio_entrainment {\n        carrier_hz: 440Hz\n        isochronic_hz: 10Hz\n        volume: ${v}\n    }`);
+  const audio = (v: string) => protocol(`    audio_entrainment {\n        carrier_hz: 440Hz\n        isochronic_hz: 10Hz\n        shape: "Sine wave"\n        volume: ${v}\n    }`);
   // @verifies REQ-AUDIO-20#a
   it('writes the absolute level, 2 x dB SPL', () => {
     expect(commands(audio('65dB'))[0].params[7]).toBe(130);
@@ -284,6 +284,9 @@ describe('the shipped library', () => {
   const CW_REFUSED = /duty cycle 100% exceeds firmware maximum of 25%/;
   const REFUSED: Record<string, RegExp> = {
     'PBM — Autism (pediatric, 40Hz)': /No emitter channel delivers 850nm/,  // §7 says 850 nm; the 808 window ends at 840
+    // Invisible Retinal Light Therapy (IRLT) is refused until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). It used to compile to mode 3,
+    // combined photic + EMDR, which the helmet ran as steady visible red and 808 nm light with the alternation.
+    'Retinal Health': /IRLT.* is refused until the RISK-03 Q-13 regulatory opinion clears it/,
     // Continuous wave: 100 % duty, above the 25 % duty limit (interim, OI-HEXTILE-31). Until REQ-NPPS-33 the compiler
     // wrote each of these with duty register 0x32 (25 %) and signed it; the validator already refused them
     // (npps-predefined.test.ts). They are refused here now and NOT re-authored: whether a CW protocol is rewritten,
@@ -312,7 +315,7 @@ describe('the shipped library', () => {
   // @verifies REQ-NPPS-18
   it('every predefined protocol compiles, except the ones refused for a stated reason', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
-    const files = [...manifest.zones, ...manifest.conditions, ...manifest.protocols]
+    const files = [...manifest.zones, ...manifest.conditions, ...(manifest.pulse_shapes ?? []), ...manifest.protocols]
       .map((f: string) => parseNPPSFile(fs.readFileSync(path.join(DIR, f), 'utf8')));
     const { namespace } = buildNamespace(files);
     let compiled = 0;

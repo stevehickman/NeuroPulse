@@ -78,8 +78,8 @@ void np_warranty_token_reset_cache(void);
 /* ── Platform seam ───────────────────────────────────────────────────────────
  * Fill `buf` with `len` bytes from the i.MX RT1062 TRNG, with the NIST
  * SP 800-90B health tests §A.3 requires.  NP_HUB_OK only if every byte came
- * from a healthy source.  Trap-defined in firmware/platform/src/
- * np_platform_stub.c until the RNGB driver exists (OI-UHDRK-01's silicon). */
+ * from a healthy source.  Driven by firmware/platform/src/np_platform_trng.c
+ * on the TRNG driver (np_trng.c, REQ-SW02-20) since 2026-12-03. */
 extern np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len);
 
 #endif /* NP_WARRANTY_TOKEN_H */

@@ -64,6 +64,8 @@ fn resolve(i: &Value, en: &Value) -> Value {
 /// made and the web one did not (OI-NPPS-CORE-01). The golden is the web's output, so it is compared after
 /// setting these aside; `tests/validate_union.rs` holds each of them.
 const ADDED: &[&str] = &[
+    // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); tests/photic_zone.rs holds it.
+    "VALIDATE_MSG_VISUAL_STIMULATION_IRLT",
     // The auricular VNS frequency check is now a floor only (OI-VNSCLIP-08); see `is_removed_vns_frequency`.
     "VALIDATE_MSG_VNS_HRV_FREQUENCYHZ",
     "VALIDATE_MSG_GENERAL_DURATION_3",

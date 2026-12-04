@@ -327,7 +327,7 @@ const REASON_TRANSPORT_REFUSED: u64 = 46;
 const REASON_UNKNOWN_SIGNER: u64 = 47;
 const REASON_PROFILE_SET: u64 = 48;
 const REASON_EXPORT_UNCONFIRMED: u64 = 49;
-/// `NP_HUB_ERR_IRLT_NOT_CLEARED` (REQ-FWHUB-22 (b); the user, 2026-12-02): the protocol asks the goggles for Invisible Retinal Light
+/// `NP_HUB_ERR_IRLT_NOT_CLEARED` (REQ-FWHUB-22 (b); the user, 2026-12-04): the protocol asks the goggles for Invisible Retinal Light
 /// Therapy while the helmet's firmware has it switched off, until the regulatory opinion clears it. The author can remove the IRLT
 /// setting, so it has a cause of its own, `irlt_not_cleared` (`PROTOCOL_MENU_REFUSED_IRLT_NOT_CLEARED`).
 const REASON_IRLT_NOT_CLEARED: u64 = 50;

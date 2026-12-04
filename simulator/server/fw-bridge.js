@@ -244,7 +244,11 @@ function audioCommandLines(msg) {
   switch (msg.cmd) {
     case 'audio':
       return [`audio ${int(msg.mode, 0, 255, 'mode')} ${int(msg.carrier_hz, 0, 65535, 'carrier_hz')} ${int(msg.beat_mhz, 0, 4294967295, 'beat_mhz')} ` +
-              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}`];
+              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}` +
+              // The isochronic pulse shape (OI-AUDIOHW-19): all four figures or none, each a whole number in its wire width.
+              (msg.shape_duty_ppm === undefined ? '' :
+                ` ${int(msg.shape_duty_ppm, 0, 4294967295, 'shape_duty_ppm')} ${int(msg.shape_curve, 0, 255, 'shape_curve')} ` +
+                `${int(msg.shape_ramp_unit, 0, 255, 'shape_ramp_unit')} ${int(msg.shape_ramp, 0, 4294967295, 'shape_ramp')}`)];
     case 'audio_eeg_freq':
       return [`audio_eeg_freq ${int(msg.freq_mhz, 0, 4294967295, 'freq_mhz')}`];
     case 'audio_init': case 'audio_detect': case 'audio_stop': case 'audio_shutdown': case 'audio_sample':

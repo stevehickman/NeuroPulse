@@ -16,7 +16,8 @@
  *   4. ADS1299 Oz channel: photoparoxysmal EEG detection → halt <200ms
  *
  * Invisible Retinal Light Therapy (IRLT; NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.  The
- * compiler sends it as mode 2 with irlt_enable set; while NP_IRLT_REGULATORY_CLEARED is 0 it is refused (REQ-FWHUB-22).
+ * shared core refuses to compile it (REQ-NPPS-35); a command with irlt_enable set is refused here while
+ * NP_IRLT_REGULATORY_CLEARED is 0 (REQ-FWHUB-22).
  * EMDR: alternating L/R LED activation at emdr_rate_mhz.
  *
  * HAL stubs:

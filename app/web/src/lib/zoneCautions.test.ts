@@ -13,7 +13,7 @@ import { compileProtocol } from './hubCompiler';
 const DIR = path.resolve(__dirname, '../../../../protocols/predefined');
 const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
 const { namespace } = buildNamespace(
-  [...manifest.zones, ...manifest.conditions, ...manifest.protocols]
+  [...manifest.zones, ...manifest.conditions, ...(manifest.pulse_shapes ?? []), ...manifest.protocols]
     .map((f: string) => parseNPPSFile(fs.readFileSync(path.join(DIR, f), 'utf8'))),
 );
 const find = (name: string) => namespace.entries.find(e => e.kind === 'single' && e.protocol.name === name)!;

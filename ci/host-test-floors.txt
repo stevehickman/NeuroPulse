@@ -50,6 +50,8 @@ np_bootloader_dfu_block_tests 8
 np_bootloader_sanitize_tests 144
 np_bootloader_erase_range_tests 70
 np_bootloader_emmc_proto_tests 228
+np_bootloader_usdhc_clock_tests 162
+np_bootloader_trng_tests 260
 np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
 np_bootloader_rollback_tests 1140
@@ -60,6 +62,7 @@ np_consumables_tests 346
 np_module_usage_tests 408
 np_shdr_content_tests 124
 np_pairing_table_tests 444
+np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_crypto_tests 700
 np_cvns_fai_tests 394

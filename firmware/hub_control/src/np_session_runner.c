@@ -950,8 +950,9 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
     }
 
     /* REQ-FWHUB-22 (b): a goggles command that asks for IRLT while it is compiled out refuses the protocol here, whole,
-     * with a status of its own.  The goggles used to ignore the flag and run the command's other mode, so an IRLT session
-     * drove something other than IRLT.  They refuse the same command at dispatch (REQ-FWHUB-22 (c)). */
+     * with a status of its own.  The goggles used to ignore the flag and run the command's other mode.  The shared core
+     * refuses to compile such a block (REQ-NPPS-35); this is the layer for a descriptor that did not come from it.  The
+     * goggles refuse the same command at dispatch (REQ-FWHUB-22 (c)). */
     rc = np_protocol_irlt_admit(&s_ctx.desc);
     if (rc != NP_HUB_OK) {
         memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));

@@ -281,7 +281,7 @@ static void test_telemetry_backstop(void)
 }
 
 /* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while NP_IRLT_REGULATORY_CLEARED is 0, and a command that asks for
- * it is refused with a status of its own (the user, 2026-12-02), not run as its other mode with the flag ignored.
+ * it is refused with a status of its own (the user, 2026-12-04), not run as its other mode with the flag ignored.
  * Nothing is driven and no enable is requested, whatever the command's mode. */
 /* @verifies REQ-FWHUB-22#a,c */
 /* @verifies DI-SAFE-11#a */
@@ -301,8 +301,8 @@ static void test_irlt_is_compiled_out(void)
         check(g_led_sets == 0 && !emitting(), "irlt: nothing is driven and no enable is requested");
     }
 
-    /* The IRLT session as the compiler sends it: retinal mode 2 with the flag.  Refused before the eye check, so the
-     * refusal is the IRLT one whether the eye is open or not. */
+    /* Retinal mode 2 with the flag, as a descriptor from outside the shared core might ask for IRLT.  Refused before the
+     * eye check, so the refusal is the IRLT one whether the eye is open or not. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     g_eye_open = false;

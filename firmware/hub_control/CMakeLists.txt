@@ -764,6 +764,21 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset — a hold of the rear toggle that clears
+    # the pairing table and nothing else.  Real: the hold detector and the pairing table.  Doubles: the
+    # toggle (a scripted reader) and the Config store (an in-memory record that counts writes to any other).
+    add_executable(np_pairing_reset_tests
+        tests/np_pairing_reset_tests.c
+        src/np_pairing_reset.c
+        src/np_pairing_table.c
+    )
+    target_include_directories(np_pairing_reset_tests PRIVATE
+        include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>
+    )
+    target_compile_options(np_pairing_reset_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
     # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
     # serial rule, the Ed25519 check (np_crypto's vendored Monocypher), the lease, the upload check, the mailbox and its
@@ -879,6 +894,7 @@ set(HUB_SOURCES
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
+    src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)
     src/np_char_window.c          # REQ-FWHUB-99: CHAR_WINDOW, whether the characterisation window has ended (OI-NVRAM-26)
     src/np_ppx_config.c           # REQ-FWHUB-71: the detector's clinician switches

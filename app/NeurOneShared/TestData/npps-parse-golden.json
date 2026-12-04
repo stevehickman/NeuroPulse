@@ -163,6 +163,13 @@
    "wavelengthRules": [],
    "limits": null
   },
+  "protocols/predefined/00-pulse-shapes.npps": {
+   "entries": [],
+   "zones": [],
+   "conditions": [],
+   "wavelengthRules": [],
+   "limits": null
+  },
   "protocols/predefined/00-wavelength-rules.npps": {
    "entries": [],
    "zones": [],
@@ -1792,6 +1799,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 72.5
         },
         "interval": {
@@ -2008,6 +2017,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 20,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 67.5
         },
         "interval": {
@@ -2558,6 +2569,8 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
         },
         "interval": {
@@ -2726,6 +2739,8 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 40,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
         },
         "interval": {
@@ -4766,6 +4781,8 @@
          "carrierHz": 440,
          "eegAdaptive": false,
          "isochronicTonesHz": 8,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 65
         },
         "interval": {
@@ -7177,7 +7194,7 @@
   },
   "bad_top_level": {
    "source": "banana \"T\" {}\n",
-   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', or 'wavelength_rules', got 'banana'"
+   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', 'pulse_shape', or 'wavelength_rules', got 'banana'"
   },
   "zone_bad_sockets": {
    "source": "zone \"Z\" {\n  sockets: [0, 99, \"x\", 2.5, true, 3]\n}\n",
@@ -9492,6 +9509,7 @@
   "library": {
    "paths": [
     "protocols/predefined/00-conditions.npps",
+    "protocols/predefined/00-pulse-shapes.npps",
     "protocols/predefined/00-wavelength-rules.npps",
     "protocols/predefined/00-zones.npps",
     "protocols/predefined/01-gamma-focus.npps",
@@ -10237,6 +10255,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 72.5
         },
         "interval": {
@@ -10437,6 +10457,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 20,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 67.5
         },
         "interval": {
@@ -10939,6 +10961,8 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
         },
         "interval": {
@@ -11099,6 +11123,8 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 40,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
         },
         "interval": {
@@ -12891,6 +12917,8 @@
          "carrierHz": 440,
          "eegAdaptive": false,
          "isochronicTonesHz": 8,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 65
         },
         "interval": {

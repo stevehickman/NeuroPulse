@@ -16,6 +16,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege. This job only checks out the repo and type-checks/tests/builds
 # it; nothing reads GITHUB_TOKEN, calls the API, or publishes. contents:read is
@@ -28,7 +35,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -50,12 +58,55 @@ jobs:
       # itself. Blank lines and `#` comments are stripped by
       # ci-changed-scope.sh, so the reasoning lives next to the entries.
       NP_SCOPE_PATHS: |
+        # Traced (NP-SW-CI-001 §6.22.5): the job's steps run under strace, every tracked file opened recorded. A `!`
+        # entry excludes. bun installs from bun.lock, so package-lock.json is not read.
         app/web/**
-        # common/ holds the sources the web app shares with the simulator bundle.
-        common/**
+        !app/web/package-lock.json
+        # The parts of common/ the job reads: the TypeScript the web app shares with the simulator bundle, the Rust
+        # workspace (built as WebAssembly and tested with `cargo test --workspace`) and the test data. The Kotlin
+        # modules (common/core, cloudauth, cloudstore) are not read, except the generated files named below.
+        common/lib/**
+        common/types/**
+        common/locales/**
+        common/testdata/**
+        !common/testdata/upload-stream-golden.json
+        common/npps/**
+        common/npps-core/**
+        !common/npps-core/README.md
+        common/npps-ffi/**
+        # The Clang module map is read only by the Apple build (Swift imports the header through it); no step here opens it.
+        !common/npps-ffi/include/module.modulemap
+        common/npps-jni/**
+        common/btle-jni/**
+        common/Cargo.toml
+        common/Cargo.lock
         locales/**
+        !locales/_metadata.json
         npps/fixtures/**
+        !npps/fixtures/README.md
         protocols/predefined/**
+        # sync-socket-map.ts lists hardware/ for every socket map and reads the helmet surface; it checks the
+        # generated firmware layouts. The Rust tests read the firmware headers below.
+        hardware/np_socket_map_v1.json
+        hardware/np_helmet_surface.json
+        firmware/hub_control/src/np_socket_layouts.generated.c
+        common/core/src/commonMain/kotlin/life/neurone/core/protocol/SocketLattice.generated.kt
+        firmware/common/include/np_shared_constants.h
+        firmware/hub_control/include/np_cmd_limits.h
+        firmware/hub_control/include/np_hub_config.h
+        firmware/pbm/include/np_pbm_config.h
+        # appBounds.test.ts holds the Compose editors to the shared bounds.
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/LimitsTierEditor.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ModalityEditorScreen.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolComposerScreen.kt
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolEditorScreen.kt
+        app/NeurOneShared/TestData/npps-resolve-golden.json
+        # The golden checks, and the simulator runtime bundle build-simulator-runtime.ts --check compares.
+        scripts/gen-npps-parse-golden.ts
+        scripts/gen-hub-descriptor-golden.ts
+        simulator/js/vendor/npps-runtime.js
+        # node and bun resolve module semantics through the root package.json.
+        package.json
         # The shared NPPS core (common/npps-core, in common/** above) is tested here against
         # the web parser's own output, so the goldens it reads are build inputs (OI-NPPS-CORE-01).
         app/NeurOneShared/TestData/npps-parse-golden.json
@@ -91,7 +142,6 @@ jobs:
         scripts/sync-clinician-tiers.ts
         app/NeurOneShared/Resources/clinician-tiers.json
         common/core/src/commonMain/kotlin/life/neurone/core/models/ClinicianUseCaseTier.generated.kt
-        common/core/src/commonMain/kotlin/life/neurone/core/models/ConsentModels.kt
         scripts/test-lateralization-audit.sh
         # The iOS String Catalog was listed here while it was committed, because
         # it was a SECOND source of truth that had already drifted once — 26 keys
@@ -156,6 +206,9 @@ jobs:
           assert false app/NeurOneUI/iosApp/NeurOneUI/PrivacyInfo.xcprivacy
           # OI-SWCI-25: an edit to this workflow re-runs it.
           assert true  .github/workflows/web-ci.yml
+          # NP-SW-CI-001 §6.22.5: the Kotlin core is not read here; the socket map the Rust core builds from is.
+          assert false common/core/src/jvmMain/kotlin/life/neurone/core/npps/NppsJni.kt
+          assert true  hardware/np_socket_map_v1.json
 
       - name: Changed files
         id: diff
@@ -193,9 +246,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base web-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -204,7 +262,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -225,6 +283,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -375,3 +436,26 @@ jobs:
           name: web-build-dist
           path: app/web/dist/
           retention-days: 7
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, web-ci]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/web-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

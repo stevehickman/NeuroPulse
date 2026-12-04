@@ -17,7 +17,7 @@ Run: python3 ci/test_posthog_read_access.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_read_access.py --self-test
-CI-Scans: the ClickHouse user files and the compose file's ClickHouse service, for each script's grants and required passwords; the read-log module's format, redaction and alert routing
+CI-Scans: the ClickHouse user files and the compose file's ClickHouse service, for each script's grants and required passwords, and the operator role (np-operator-role.sql) against the access administrator's grantable rights; the read-log module's format, redaction and alert routing
 CI-Scan-Paths: infra/posthog/clickhouse infra/posthog/docker-compose.neurone.yml infra/posthog/read_log.py
 CI-Self-Test-Reads-Tree: the user-file mutants are copies of the real files broken in one way, and the read-log mutants patch the real module the suite imports
 """
@@ -46,7 +46,60 @@ GRANTS = {
                      "GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3"},
     "np_readlog": {"GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, "
                    "initial_address, query, type) ON system.query_log"},
+    # The access administrator (OI-PRIV-47, REQ-SW03-45): user and role management, the erasure view, and with grant option
+    # exactly the rights it hands on (the operator role, the view's definer's column read, np_check's INSERT).
+    "np_access_admin": {
+        "GRANT CREATE USER, ALTER USER, DROP USER, SHOW USERS, CREATE ROLE, DROP ROLE, ROLE ADMIN ON *.*",
+        "GRANT CREATE VIEW, DROP VIEW ON posthog.*",
+        "GRANT SET DEFINER ON np_erase_definer",
+        "GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events WITH GRANT OPTION",
+        "GRANT OPTIMIZE ON posthog.sharded_events WITH GRANT OPTION",
+        "GRANT SELECT ON system.tables WITH GRANT OPTION",
+        "GRANT SELECT ON system.columns WITH GRANT OPTION",
+        "GRANT SELECT ON system.mutations WITH GRANT OPTION",
+        "GRANT SELECT ON system.query_log WITH GRANT OPTION",
+        "GRANT SELECT(query) ON posthog.sharded_query_log_archive_v3 WITH GRANT OPTION",
+        "GRANT SHOW TABLES, SHOW COLUMNS ON posthog.* WITH GRANT OPTION",
+    },
 }
+# The operator role (clickhouse/np-operator-role.sql): exactly the rights NP-MAN-OPS-001 §4's checks need (REQ-SW03-45).
+OPERATOR_ROLE_FILE = "np-operator-role.sql"
+OPERATOR_GRANTS = {
+    "GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events TO np_operator",
+    "GRANT OPTIMIZE ON posthog.sharded_events TO np_operator",
+    "GRANT SELECT ON system.tables TO np_operator",
+    "GRANT SELECT ON system.columns TO np_operator",
+    "GRANT SELECT ON system.mutations TO np_operator",
+    "GRANT SELECT ON system.query_log TO np_operator",
+    "GRANT SELECT(query) ON posthog.sharded_query_log_archive_v3 TO np_operator",
+    "GRANT SHOW TABLES, SHOW COLUMNS ON posthog.* TO np_operator",
+}
+
+
+def role_statements(sql: str) -> list:
+    """The statements of an SQL file, comments dropped and whitespace collapsed."""
+    code = "\n".join(line.split("--", 1)[0] for line in sql.splitlines())
+    return [" ".join(st.split()) for st in code.split(";") if st.strip()]
+
+
+def operator_role_problems(sql: str, admin_grants: set) -> list:
+    """REQ-SW03-45: the role grants exactly OPERATOR_GRANTS, and np_access_admin holds each with grant option, or it cannot
+    give them (ClickHouse grants only what the granter holds WITH GRANT OPTION)."""
+    out = []
+    statements = role_statements(sql)
+    if "CREATE ROLE IF NOT EXISTS np_operator" not in statements:
+        out.append(f"{OPERATOR_ROLE_FILE}: does not create the role np_operator")
+    grants = {st for st in statements if st.startswith("GRANT ")}
+    others = [st for st in statements if not st.startswith("GRANT ") and st != "CREATE ROLE IF NOT EXISTS np_operator"]
+    if others:
+        out.append(f"{OPERATOR_ROLE_FILE}: holds statements other than the role and its grants: {others}")
+    if grants != OPERATOR_GRANTS:
+        out.append(f"{OPERATOR_ROLE_FILE}: grants {sorted(grants)}, allowed exactly {sorted(OPERATOR_GRANTS)}")
+    held = {g.removesuffix(" WITH GRANT OPTION") for g in admin_grants if g.endswith(" WITH GRANT OPTION")}
+    for g in grants:
+        if g.removesuffix(" TO np_operator") not in held:
+            out.append(f"{OPERATOR_ROLE_FILE}: np_access_admin does not hold '{g.removesuffix(' TO np_operator')}' with grant option")
+    return out
 # The routing the principal decided on 2026-11-24 (§7.7).
 IMMEDIATE = {"A1", "A2", "A4", "A8", "A9", "A11"}
 WEEK = {"A3", "A5", "A6", "A7", "A10"}
@@ -100,6 +153,28 @@ def user_problems(user_files: dict, compose: str) -> list:
 
 
 class Users(unittest.TestCase):
+    # @verifies REQ-SW03-45#b
+    def test_the_operator_role_grants_only_the_checks_rights_and_the_admin_can_grant_each(self):
+        sql = (INFRA / "clickhouse" / OPERATOR_ROLE_FILE).read_text()
+        self.assertEqual(operator_role_problems(sql, GRANTS["np_access_admin"]), [])
+        self.assertTrue(operator_role_problems(sql + "\nGRANT ALTER DELETE ON posthog.sharded_events TO np_operator;", GRANTS["np_access_admin"]),
+                        "a delete right on the role is caught")
+        self.assertTrue(operator_role_problems(sql.replace("GRANT SELECT(distinct_id), INSERT", "GRANT SELECT, INSERT"), GRANTS["np_access_admin"]),
+                        "the whole table instead of the probe column is caught")
+        held = {g for g in GRANTS["np_access_admin"] if "system.mutations" not in g}
+        self.assertTrue(any("does not hold" in p for p in operator_role_problems(sql, held)),
+                        "a right the admin cannot grant is caught")
+
+    # @verifies REQ-SW03-45#a
+    def test_the_access_admin_holds_no_delete_and_needs_its_password(self):
+        files, compose = read_files()
+        self.assertFalse(any("ALTER DELETE" in g or "ALTER" == g.split()[1] for g in GRANTS["np_access_admin"]))
+        bad = dict(files)
+        bad["np-access-admin-user.xml"] = files["np-access-admin-user.xml"].replace("</grants>", "<query>GRANT ALTER DELETE ON posthog.sharded_events</query></grants>")
+        self.assertTrue(any("np_access_admin grants" in p for p in user_problems(bad, compose)))
+        no_pw = compose.replace("${ACCESS_ADMIN_CLICKHOUSE_PASSWORD:?Set ACCESS_ADMIN_CLICKHOUSE_PASSWORD in .env}", "${ACCESS_ADMIN_CLICKHOUSE_PASSWORD}")
+        self.assertTrue(any("ACCESS_ADMIN_CLICKHOUSE_PASSWORD" in p for p in user_problems(files, no_pw)))
+
     # @verifies REQ-SW03-34#e REQ-SW03-22#e
     def test_each_script_user_holds_exactly_its_grants_and_a_required_password(self):
         files, compose = read_files()

@@ -158,10 +158,11 @@ typedef enum {
     NP_HUB_ERR_UNKNOWN_SIGNER       = -47,
     NP_HUB_ERR_PROFILE_SET          = -48,
     NP_HUB_ERR_EXPORT_UNCONFIRMED   = -49,
-    /* REQ-FWHUB-22 (b), (c) (the user, 2026-12-02): a goggles command asks for Invisible Retinal Light Therapy (IRLT; its
+    /* REQ-FWHUB-22 (b), (c) (the user, 2026-12-04): a goggles command asks for Invisible Retinal Light Therapy (IRLT; its
      * irlt_enable byte is not zero) while NP_IRLT_REGULATORY_CLEARED is 0, so IRLT is compiled out.  np_runner_load() refuses
      * the whole protocol with it, and the goggles refuse the command at dispatch.  It was run instead as the mode the
-     * command also named, with the flag ignored, so an IRLT session drove something other than IRLT.  Nothing the person
+     * command also named, with the flag ignored.  The shared core refuses to compile such a block (REQ-NPPS-35), so this
+     * is the layer for a descriptor that did not come from it.  Nothing the person
      * does changes it until IRLT is cleared (the RISK-03 Q-13 regulatory opinion).  Reason 50 in the upload-check frame. */
     NP_HUB_ERR_IRLT_NOT_CLEARED     = -50,
 } np_hub_status_t;
@@ -442,12 +443,26 @@ typedef struct __attribute__((packed)) {
                                  * Never a percentage or any scale relative to a component. */
     uint8_t  bone_conduct_en;/* 1=enable mastoid bone conduction */
     uint8_t  eeg_adaptive;   /* 1=lock beat_mhz to EEG dominant band output */
+    /* The pulse shape of an isochronic command (mode 1): how the carrier is gated at beat_mhz (OI-AUDIOHW-19, REQ-AUDIO-30).
+     * No figure has a default, so a mode 1 command states all three or is refused; in every other mode all four fields are 0. */
+    uint32_t shape_duty_ppm; /* the share of each period the pulse is on, parts per million of the period: 1..1,000,000 */
+    uint8_t  shape_curve;    /* NP_AUDIO_SHAPE_CURVE_*: the path an edge follows, 0 in every mode but 1 */
+    uint8_t  shape_ramp_unit;/* NP_AUDIO_SHAPE_RAMP_*: whether shape_ramp is microseconds or parts per million of the period */
+    uint32_t shape_ramp;     /* the rise and the fall time of each edge in that unit; 0 is a hard edge */
 } np_mod_audio_params_t;
+
+/* The pulse shape as the audio HAL takes it: the same four figures, unpacked (OI-AUDIOHW-19). */
+typedef struct {
+    uint32_t duty_ppm;
+    uint8_t  curve;          /* NP_AUDIO_SHAPE_CURVE_* */
+    uint8_t  ramp_unit;      /* NP_AUDIO_SHAPE_RAMP_* */
+    uint32_t ramp;
+} np_audio_pulse_shape_t;
 
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM (IRLT: 2 with irlt_enable), 3=combined photic + EMDR */
+    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined photic + EMDR */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */

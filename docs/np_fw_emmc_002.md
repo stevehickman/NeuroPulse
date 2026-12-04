@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-EMMC-002
-**Revision:** 35
-**Date:** 2026-12-01
+**Revision:** 39
+**Date:** 2026-12-03
 **Status:** ACTIVE
 **Effective Date:** 2026-08-12
 **Author:** Steve Hickman (CEO, interim Quality authority)
@@ -43,6 +43,18 @@ typedef struct {
 Generated at first device activation (first successful USB-C pairing with the NeurOne app). Generated using the i.MX RT1062 TRNG peripheral with health tests per NIST SP 800-90B. Stored in the Config partition under the AES-256-XTS SHDR key (same key used for SHDR partition). Not stored in UHDR. Not derived from any user-identifying input.
 
 > **Implementation (2026-09-25, GitHub #381, `OI-WA-03`).** `firmware/hub_control/src/np_warranty_token.c`, not the `firmware/warranty/` path §A.2 names, because the record is an `np_cfg_store` file and that module lives in the hub. "First activation" is implemented as the first time the app READs the `warrantyToken` characteristic. The record is the §A.2 struct serialised little-endian (64 bytes) and is kept REPLICATED (`wtoken.rec`, two copies in two metadata pairs). **A token is generated only when neither copy exists**; a copy that cannot be read, or is refused, is reported and never overwritten, because a new token would orphan the device's registration and split its SHDR history. The TRNG seam, `np_warranty_hal_trng_generate()`, is a platform trap until the RNGB driver exists.
+
+> **Rev 39 (2026-12-03): the TRNG and its health tests, built (`OI-RESET-04`, `REQ-SW02-20`).**
+> `firmware/bootloader/src/np_trng.c` drives the i.MX RT1062 TRNG for the bootloader's RPMB nonce and, compiled into
+> the application's platform layer, for all four TRNG seams: this token, R-8 and R-9's salt and token, the UHDR key
+> scheme and the anonymisation scratch key. Two layers of health tests run on every bit read, and a failure of either
+> gives no output until reset. The first layer is the peripheral's own statistical checks with NXP's limits for this
+> part (MCUXpresso SDK 2.16.0 `fsl_trng.c`). Those are not the tests SP 800-90B names, so the second layer is the
+> standard's §4.4.1 Repetition Count Test and §4.4.2 Adaptive Proportion Test, in software, on the raw samples
+> (`np_trng.h`, host-tested). Their cutoffs follow from α = 2^-20 and an assumed min-entropy of 1/2 bit per bit
+> (`UC-250`). **Still open (`OI-RESET-06`):** no SP 800-90B entropy assessment of this source exists, which is what
+> the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
+> function, and whether that holds once H is known is part of the same item.
 
 ### A.4 Warranty registration flow
 
@@ -399,6 +411,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > the driver has not run on silicon. The application does not share this driver yet, and R-5 and R-7a still trap
 > there.
 
+> **Rev 36 (2026-12-02): USDHC2's clock and pads, and the application's eMMC transport (`OI-RESET-01`, `REQ-SW02-19`).**
+> The clock was wrong as well as early. The identification divider, `SDCLKFS` 0xFF, is not an encoding the field
+> defines, and the "50 MHz" setting divided by 2, not 4: 100 MHz from a 200 MHz root that nothing set. Now the driver
+> turns on USDHC2's clock gate, routes its pads, reads the root back from the clock controller's registers and chooses
+> a divider that keeps the clock at or under 400 kHz until `HS_TIMING` is confirmed, then at or under 52 MHz, or
+> 26 MHz on a device whose `DEVICE_TYPE` does not declare 52 MHz (`REQ-SW02-19`, `np_usdhc_clock.h`). A root it cannot
+> determine fails initialisation. The pad table is a placeholder (`UC-248`), and so is the board crystal (`UC-247`).
+>
+> The application now runs R-5 and R-7a on this same driver (`firmware/platform/src/np_platform_emmc.c`), so those
+> three seams no longer trap; the decisions stay in `np_factory_reset.c` and the driver's host-tested headers.
+> **Still open (`OI-RESET-01`):** the board's eMMC pads, pad settings and crystal are not chosen; the driver takes
+> no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
+> on silicon (`FAI-RESET-01`).
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second
@@ -633,6 +659,8 @@ that; it is in the reviewer's scope (brief §3).
 > replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
+> **Rev 37 (2026-12-03).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
+
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
 > files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
@@ -678,10 +706,21 @@ that; it is in the reviewer's scope (brief §3).
   so a listing does not interleave people's sessions (`OI-PRIV-41` (NP-PRIV-ANALYSIS-004) treats the shared counter).
 - **The hub mediates every access.** No app lists the partition. An app is served only the files of the profile its
   credential opened.
-- **A UHDR write needs an open profile.** How a session run with no profile open is logged is open: for example, a
-  Autonomous session after a power cycle, before anyone has unlocked. Today such a session cannot write UHDR at all
-  (`np_log_backend.h`: UHDR is first opened after an unlock). One construction is a per-session key sealed to a public
-  key of the profile last opened, so the hub can write a profile it cannot read. The choice belongs to `OI-EMMC2-02`.
+- **A UHDR write needs an open profile, and a session with no app goes to `guest`** (the principal, 2026-11-29,
+  `OI-PRIV-83` (a) to (f); confirmed by the user, 2026-12-03). A guest session, and **every session run with no app
+  connected** (an Autonomous session, whoever last unlocked), is logged to a generic log under the user `guest`: the
+  helmet cannot tell who wears it in an app-less session. Each guest log shows everyone who uses the helmet only its
+  start time, how long it ran and its protocol's name, so a user can pick it out; the log is UHDR, associated with no
+  one. **Any user may claim a guest log, and it moves into that user's UHDR**; a wrong claim is accepted, since nothing
+  the helmet can take at the time of use would prevent it. **An unclaimed guest log is erased 7 days after the helmet
+  is next connected** (that connection gives it its time, the helmet having no clock that survives power-off); the
+  warranty owner may raise the default to at most 1 year (`UC-226`). An unclaimed log reaches no clinician grant and no
+  research extract. A person who wants a session private signs into their own profile, with the app, before it starts.
+  **Still open:** which key seals a guest log's content until it is claimed, so that the hub can write it with no one
+  present and the claimant can read it (`OI-PRIV-83` (3); a construction for `OI-EMMC2-02`, for example a per-session
+  key sealed to a helmet-held guest key that a claim re-seals under the claimant's profile key); and the per-person
+  safety controls a guest session runs under (`OI-PRIV-83` (1)). **Not built:** today a session with no profile open
+  writes no UHDR at all (`np_log_backend.h`: UHDR is first opened after an unlock).
 
 #### C.8.4 Export and import
 
@@ -707,7 +746,7 @@ that; it is in the reviewer's scope (brief §3).
 | The KDF and its cost | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
-| How an Autonomous session's UHDR is kept when no profile is open | The principal (raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); then `OI-EMMC2-02` for any construction |
+| How an Autonomous session's UHDR is kept when no profile is open | **Decided** (the principal, 2026-11-29, `OI-PRIV-83` (a) to (f)): every app-less session goes to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). Open: the key that seals a guest log until a claim (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`). Raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) |
 | The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
@@ -844,7 +883,7 @@ slot with files is refused until it has.
 1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
    person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
    a key the helmet holds with no one present and that only the person's helmet can later use, and no built
-   construction provides one. It is the same family of construction as the open Autonomous question (§C.8.3), for example
+   construction provides one. It is the same family of construction as the guest log's sealing key (§C.8.3, `OI-PRIV-83` (3)), for example
    a public key per profile. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
    wire command exists.
 2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
@@ -861,12 +900,12 @@ slot with files is refused until it has.
   there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
   included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
   **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
-  How a session run with no profile open keeps its UHDR stays open for the principal.
+  A session run with no app goes to the `guest` log (§C.8.3, `OI-PRIV-83`), which is not built either.
 - **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
   (§C.8.5), and its binding to the fused key is a construction for `OI-EMMC2-02`. The change also retires the §C.3
   record and the credential unlock that mounts UHDR today, on which the §C.7 limit and the reset's R-8 salt depend. And
-  a partition the helmet mounts with no one present changes what an Autonomous session could write, which is the
-  principal's open question.
+  a partition the helmet mounts with no one present changes what an Autonomous session could write: under the
+  `guest` ruling (§C.8.3, `OI-PRIV-83`), a guest log and nothing else.
 
 | ID | Requirement | Traced to |
 |---|---|---|
@@ -1138,8 +1177,8 @@ specified here before any such file is built.**
 The following are locked design decisions for IRLT (808-830nm bilateral retinal PBM during normal-looking wear):
 
 1. **Default state:** IRLT is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
-2. **Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
-3. **App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
+2. ~~**Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.~~ **Retired 38 (2026-12-03, the principal):** until counsel specifically directs that IRLT needs a consent of its own (RISK-03 Q-13 (c), `NP-PRIV-REM-001` STEP-18), IRLT is covered by the one consent to treatment, as part of visual stimulation (`NP-SW-001` §6.3.10, `SWR-TC-01` (e)). That screen names the feature and says what it does (`NP-IFU-001` `IFU-42`); the dose range and the IEC 62471 assessment are added to it when they exist (`OI-HLIM-12`).
+3. ~~**App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.~~ **Retired 38 (2026-12-03, the principal):** a protocol (`.npps`) may use any modality, IRLT included, and there is no per-device IRLT toggle. Until item 6's opinion arrives the compiler refuses an IRLT block (`NP-NPPS-REF-001` `REQ-NPPS-35`), so item 1 still holds: no shipping firmware runs it.
 4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
 5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
 6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
@@ -1740,6 +1779,10 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
 | 35 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC initialisation could not reach the card (no CMD2, CMD3 or CMD7, RCA 0, clock raised before HS_TIMING, no CMD6 result read) and that the sequences now follow JESD84-B51 in `np_emmc_proto.h` (`REQ-SW02-18`). USDHC2's clocks and pins are still not configured, and the application does not share the driver yet (`OI-RESET-01`).** |
+| 36 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC clock dividers were invalid (`SDCLKFS` 0xFF; a "50 MHz" setting that gave 100 MHz) and are now chosen from the root the clock controller reports (`REQ-SW02-19`), with USDHC2's clock gate and pads set (pads and crystal are placeholders, `UC-247`, `UC-248`), and that the application runs R-5 and R-7a on this driver. Still open: the board's pads and crystal, a lock for more than one caller, and silicon (`OI-RESET-01`).** |
+| 37 | 2026-12-03 | **§C.8.3, §C.8.5, §C.8.8: the Autonomous write is decided (`OI-PRIV-83` (a) to (f), the principal, 2026-11-29; confirmed by the user, 2026-12-03).** Every app-less session, an Autonomous one included whoever last unlocked, goes to a generic log under the user `guest`, shown to everyone who uses the helmet only by its start time, run time and protocol name; any user may claim it into their own UHDR; an unclaimed log is erased 7 days after the helmet is next connected, a default the warranty owner may raise to at most 1 year (`UC-226`); it reaches no clinician grant and no research extract. §C.8.3 had still called this open for the principal, and §C.8.5's table, §C.8.8's first limit and its "not built" list said the same; they now cite the ruling. Still open: the key that seals a guest log until it is claimed (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`) and the per-person safety controls (`OI-PRIV-83` (1)). Not built. |
+| 38 | 2026-12-03 | **§F.1 items 2 and 3 retired (the principal, 2026-12-03): IRLT is covered by the one consent to treatment until counsel directs otherwise (RISK-03 Q-13 (c)), and there is no per-device IRLT toggle; protocols may use IRLT, which the compiler refuses until item 6's opinion arrives.** |
+| 39 | 2026-12-03 | **§A.3: a callout records that the TRNG is built for the token and every other random byte the main processor draws: the peripheral's statistical checks with NXP's limits, plus SP 800-90B §4.4.1 and §4.4.2 in software on the raw samples, a failure of either giving no output until reset (`REQ-SW02-20`). Still open: the 90B entropy assessment that sets H (assumed 1/2, `UC-250`), the use of the bytes without conditioning, and silicon (`OI-RESET-06`).** |
 
 Open items created by this document:
 

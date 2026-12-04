@@ -669,8 +669,9 @@ static void blob_visual(blob_t *b, uint8_t hw_version, uint8_t mode, uint8_t fre
     blob_make(b, hw_version, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
 }
 
-/* REQ-FWHUB-22 (b) (the user, 2026-12-02): an IRLT session, as the compiler sends it (retinal mode 2 with the IRLT flag),
- * is refused at load while IRLT is compiled out, with a status of its own, and leaves nothing behind. */
+/* REQ-FWHUB-22 (b) (the user, 2026-12-04): a descriptor asking for IRLT (retinal mode 2 with the IRLT flag) is refused at
+ * load while IRLT is compiled out, with a status of its own, and leaves nothing behind.  The shared core never signs one
+ * (REQ-NPPS-35); this is the hub's own layer. */
 /* @verifies REQ-FWHUB-22#b */
 static void test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing(void)
 {
@@ -857,6 +858,9 @@ static void blob_audio_tone(blob_t *b, uint8_t mode, uint16_t carrier_hz, uint16
     np_mod_audio_params_t p;
     memset(&p, 0, sizeof p);
     p.mode = mode; p.carrier_hz = carrier_hz; p.beat_mhz = beat_mhz; p.level_half_db = 120U;
+    if (mode == 1U) {   /* a valid pulse shape, so what the test refuses is the tone and nothing else (test inputs, OI-AUDIOHW-18) */
+        p.shape_duty_ppm = 500000U; p.shape_curve = NP_AUDIO_SHAPE_CURVE_RAISED_COSINE; p.shape_ramp_unit = NP_AUDIO_SHAPE_RAMP_US;
+    }
     blob_make(b, 1U, 60000U, NP_MOD_AUDIO, NP_HUB_SLOT_AUDIO, (const uint8_t *)&p, sizeof p);
 }
 
