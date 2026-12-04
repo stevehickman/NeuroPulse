@@ -162,8 +162,8 @@ describe('predefined NPPS library', () => {
       'PBM — TBI (chronic) + Intranasal (Naeser 2011/2014): dutyCyclePercent = 100% (limit 25% (hardware))',
       'Vascular Baseline: dutyCyclePercent = 100% (limit 25% (hardware))',
       'Vascular Baseline: dutyCyclePercent = 100% (limit 25% (hardware))',
-      // Invisible Retinal Light Therapy is refused until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); whether Retinal Health
-      // stays in the library meanwhile is Clinical's (OI-NPPS-IRLT-01 (3)).
+      // Invisible Retinal Light Therapy is refused until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); Retinal Health stays in
+      // the library meanwhile, shown red (OI-NPPS-IRLT-01 (3), decided 2026-12-04).
       'Retinal Health: mode = irlt (limit RISK-03 Q-13 (hardware))',
     ];
 
