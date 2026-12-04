@@ -70,7 +70,7 @@ class NPShapeSharingTests {
         assertEquals(NPProtocolLibrary.ShapeResult.Refused, b.acceptShapeImport(swell))
         // Altered after signing.
         val signed = (NPPSParser.parse(a.shareShapeScript("Slow swell")!!).single() as NPProtocolEntry.PulseShape).shape
-        assertEquals(NPProtocolLibrary.ShapeResult.Refused, b.acceptShapeImport(signed.copy(dutyPercent = 60.0)))
+        assertEquals(NPProtocolLibrary.ShapeResult.Refused, b.acceptShapeImport(signed.copy(dutyPercent = 90.0)))
         // Control: the unaltered one is accepted, and a second copy under the same name is refused, not overwritten.
         assertEquals(NPProtocolLibrary.ShapeResult.Saved, b.acceptShapeImport(signed))
         assertEquals(NPProtocolLibrary.ShapeResult.NameTaken, b.acceptShapeImport(signed))

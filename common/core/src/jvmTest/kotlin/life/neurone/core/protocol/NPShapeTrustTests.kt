@@ -52,7 +52,7 @@ class NPShapeTrustTests {
         val (creator, _) = trust(7)
         val (receiver, kv) = trust(3)
         assertEquals("unsigned", receiver.importCheck(shape).reason)
-        val altered = creator.sign(shape).copy(dutyPercent = 60.0)
+        val altered = creator.sign(shape).copy(dutyPercent = 90.0)
         val check = receiver.importCheck(altered)
         assertFalse(check.accepted)
         assertEquals("bad_signature", check.reason)
