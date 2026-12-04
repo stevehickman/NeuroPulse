@@ -137,7 +137,7 @@ void np_anon_scratch_resume_after_powerloss(void);
  * no-op/echo stubs in np_anon_scratch.c).  Each returns NP_ANON_OK on success.
  */
 
-/* OI-ANON-AES-01: fill buf with len bytes from the hardware TRNG (TRNG/RNGB). */
+/* Fill buf with len bytes from the hardware TRNG (np_trng.c, REQ-SW02-20).    */
 extern np_anon_status_t np_anon_hal_trng_generate(uint8_t *buf, size_t len);
 
 /*

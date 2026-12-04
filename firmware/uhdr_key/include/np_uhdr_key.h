@@ -146,10 +146,10 @@ np_uhdr_status_t np_uhdr_key_change_credential(np_uhdr_key_ctx_t *ctx,
  * stubs in np_uhdr_key.c: TRNG is deterministic; Argon2id and AES-GCM are
  * modeled with np_crypto SHA-256 so the wrap authenticates (a wrong credential
  * produces a wrong WKMD → wrong tag → NP_UHDR_ERR_AUTH).  On target these are
- * backed by the RNGB, the Argon2id implementation, and the CAAM/DCP AES engine.
+ * backed by the TRNG (np_trng.c), the Argon2id implementation, and the CAAM/DCP AES engine.
  */
 
-/* OI-UHDRK-01: fill buf with len bytes from the hardware TRNG (RNGB).          */
+/* Fill buf with len bytes from the hardware TRNG (np_trng.c, REQ-SW02-20).     */
 extern np_uhdr_status_t np_uhdr_hal_trng_generate(uint8_t *buf, size_t len);
 
 /*
