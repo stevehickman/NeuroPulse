@@ -2,7 +2,7 @@ The goal of this project is to develop a modular HW/SW platform that provides mu
 
 Claude.ai is being used as much as possible to further these goals. CLAUDE.md contains its understanding of the design and its current state.
 
-The /docs directory contains design documents. Start reading there.
+The /docs directory contains design documents. Start reading there, with `docs/HANDBOOK.md`: the new-employee handbook, an overview of the products' goals, audience, usage scenarios, design philosophy and how the work is done, with pointers to the documents that hold the detail.
 The /editscripts directory contains generated scripts that Claude used to modify documents. The content of that directory is probably not for human consumption.
 The /app directory contains code for the iOS, Android, desktop and web apps
 The /firmware directory contains the code that runs the hardware
