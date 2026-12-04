@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-FW-NVRAM-001
-**Revision:** 37
-**Date:** 2026-12-01
+**Revision:** 38
+**Date:** 2026-12-04
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 **Effective Date:** —
 **Author:** NeurOne Firmware + Data Architecture
@@ -347,10 +347,10 @@ and `NP-FW-EMMC-001` §4.
 | 8 | eMMC OTP / fuses | OTPMK, HAB keys | Root of trust | **No** |
 | 9 | **On-module EEPROM** (`U1`, 128 B) | Inside each tile's tinyAVR | **Map 4**, per `NP-MOD-ID-001` §5 | **No** — but §6 specifies how the hub reads and reconciles it |
 
-> **Rev {NP-FW-NVRAM-001 to} note (2026-12-04, `OI-RESET-05`, the principal): three items in row 3 are leaving
+> **Rev 38 note (2026-12-04, `OI-RESET-05`, the principal): three items in row 3 are leaving
 > Config.** The device serial, the factory calibration and the SHDR key under the SNVS OTPMK move to a factory region
 > written at manufacture and untouched by the factory reset (`OI-RESET-07`). R-7 zeroes all of Config, and none of the
-> three can be rewritten at R-10 (`NP-FW-EMMC-002` §B.3, Rev {NP-FW-EMMC-002 to} callout). The SHDR key may instead be
+> three can be rewritten at R-10 (`NP-FW-EMMC-002` §B.3, Rev 42 callout). The SHDR key may instead be
 > derived on the device and never stored (`OI-RESET-08`). Row 3 stays as written until the region is specified.
 
 > **The HAL owns exactly one region of exactly one partition, and it abstracts the *record*, not the
@@ -2601,3 +2601,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 35 | 2026-12-01 | NeurOne Firmware Engineering | **Revision references corrected, no content change: D-34 is Rev 14 (was 13; D-33 stays Rev 13, the revision that made it); the two OI-NVRAM-31 notes in §3.3.1.7 and §13 are Rev 29 (were 28), as the history rows record. Resolved by another fragment's assignment (#1165).** |
 | 36 | 2026-12-01 | NeurOne Firmware Engineering | **D-43 added: one characterisation opt-in and the accelerometer programme's one window for all the extended content (the principal, 2026-12-01, OI-NVRAM-30); notes at D-39, D-42 and §8.5; §13 rows for OI-NVRAM-28 and OI-NVRAM-30 record the answer.** |
 | 37 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 38 | 2026-12-04 | NeurOne Firmware Engineering | **§2: a note under the stores table records that three items of the Config row (device serial, factory calibration, the SHDR key under the SNVS OTPMK) are leaving Config for a factory region the reset does not touch (`OI-RESET-05`, `OI-RESET-07`, `OI-RESET-08`). The row stays as written until the region is specified.** |
