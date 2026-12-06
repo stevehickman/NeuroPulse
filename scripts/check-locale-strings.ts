@@ -698,6 +698,11 @@ function checkKeyUsage(files: string[], keys: Set<string>): string[] {
   // canonical define KEY and BASE. Docs describe the lookup; they never perform
   // one, so a key mentioned only in prose is still an orphan.
   //
+  // tutorial/ is excluded for the same reason: it is a codebase tutorial whose
+  // quiz quotes the lookup forms as answer options (`t('SESSION_PAUSED_CONTACT_LOST', …)`,
+  // `stringResource(R.string.key)`). It teaches the API and performs no lookup,
+  // and reading it as code turned main red when it landed (#1242).
+  //
   // Tests are excluded from BOTH directions. i18n.test.ts deliberately looks up
   // "NONEXISTENT_KEY_12345" to prove t() returns the key when one is missing —
   // counting that as a reference would demand canonical define it. The same cut
@@ -706,6 +711,7 @@ function checkKeyUsage(files: string[], keys: Set<string>): string[] {
     (f) =>
       /\.(ts|tsx|js|mjs|swift|kt|kts|cs|py|rs|json|xml|npps|sh)$/.test(f) &&
       !f.startsWith("locales/") &&
+      !f.startsWith("tutorial/") &&
       !f.includes("/locales/") &&
       !f.endsWith("Localizable.xcstrings") &&
       !/\.(test|spec)\.[tj]sx?$/.test(f) &&
