@@ -270,8 +270,8 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 | `SESSION_START` | Controller → Hub | `{ "signed_descriptor_b64": "...", "patient_token": "..." }` — Ed25519 verified by hub before any GPIO enable |
 | `SESSION_PAUSE` | Controller → Hub | `{}` |
 | `SESSION_STOP` | Controller → Hub | `{}` |
-| `ZONE_CONFIG` | Controller → Hub | `{ "zone_id": 1, "config": {...} }` |
-| `ACCESSORY_CONFIG` | Controller → Hub | `{ "name": "intranasal_probe", "visible": true }` |
+| ~~`ZONE_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** It finds its zone modules itself, by UID auto-inventory (`np_module_map`, NP-HW-HUB-001 §9.1), and an app cannot install one. A zone layout travels only inside the signed `SESSION_START`. The row was unsigned beside it, so a controller could change zones outside the signed protocol. Was ~~`{ "zone_id": 1, "config": {...} }`~~ |
+| ~~`ACCESSORY_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** An accessory is hardware the hub detects on its accessory slots (`task_module_detect`, NP-FW-HUB-001), not a state an app sets; `visible` had meaning only in the simulator's 3D view. Was ~~`{ "name": "intranasal_probe", "visible": true }`~~ |
 | `TELEMETRY` | Hub → Controller | See §4.4 — ≥10 Hz during active session |
 | `FAULT` | Hub → Controller | `{ "fault_code": "CHARGE_DENSITY_LIMIT", "module": "SW01-M03", "session_id": "..." }` |
 | `SESSION_COMPLETE` | Hub → Controller | `{ "session_id": "...", "uhdr_written": true, "duration_s": 1800 }` |
