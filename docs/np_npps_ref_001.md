@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 57
+**Revision:** 58
 
 **Date:** 2026-12-06
 
@@ -2117,3 +2117,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 55 | 2026-12-04 | NeurOne Software Engineering | **§4.8: `09-retinal-health` stays in the predefined library while the compiler refuses IRLT; the validator gives it as an error, so the protocol menu shows it red and does not offer it (`REQ-NPPS-35` (c)). `OI-NPPS-IRLT-01` (3) decided (the user, 2026-12-04).** |
 | 56 | 2026-12-04 | NeurOne Software Engineering | **§7b, §15: a pulse shape may carry `creator_key` and `signature`, and the core signs, verifies and import-checks them (`REQ-NPPS-37`); the library rules (used, delete check, pick check, draft errors, edit clone) and the waveform preview are core operations (`REQ-NPPS-38`).** |
 | 57 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 58 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-38`: the verification column names the Kotlin edit tests (`NPShapeEditTests`) for (c) and (d).** |
