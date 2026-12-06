@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 73
+**Revision:** 74
 
 **Date:** 2026-12-06
 
@@ -1304,3 +1304,4 @@ refused WebSocket, because the device API server was not running.
 | 71 | 2026-12-04 | NeurOne Firmware Engineering | **§25: the reason table gains `NP_HUB_ERR_IRLT_NOT_CLEARED` (−50), the goggles' refusal of IRLT while it is compiled out (`NP-FW-HUB-001` `REQ-FWHUB-22`) (the user, 2026-12-04).** |
 | 72 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (d): a SESSION_START descriptor names the device serial it was signed for, and the device API refuses another serial or none as WRONG_DEVICE, after the signature, as the hub does; the serial is the twin's TEST serial (UC-137) or NP_SIM_DEVICE_SERIAL, announced in CONNECTED; no nonce or expiry, as on the hub (OI-PRIV-31) (OI-PRIV-88).** |
 | 73 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 74 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (e): the device API takes no ZONE_CONFIG and no ACCESSORY_CONFIG from any client, refused as NOT_A_HUB_COMMAND, not announced in CONNECTED, nothing relayed; zones only inside a signed SESSION_START, zones and accessories from the page's own controls; (c) keeps the lease for a second SESSION_START only; the §1 table says so (OI-PRIV-87).** |
