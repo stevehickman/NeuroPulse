@@ -63,6 +63,27 @@ fn ask(v: Value) -> Value {
     serde_json::from_str(&migration_json(&v.to_string()).unwrap()).unwrap()
 }
 
+/// A request with its secrets beside it as bytes, as a host sends them (`SWR-MG-32`): the answer, and the secrets it carries.
+fn beside(v: Value, secrets: &[&[u8]]) -> (Value, Vec<zeroize::Zeroizing<Vec<u8>>>) {
+    // Held in buffers that are wiped when dropped, so this helper leaves no copy of a key for the searches to find.
+    let mut framed = zeroize::Zeroizing::new(Vec::with_capacity(secrets.iter().map(|s| 4 + s.len()).sum()));
+    for s in secrets {
+        framed.extend_from_slice(&(s.len() as u32).to_be_bytes());
+        framed.extend_from_slice(s);
+    }
+    let (answer, answered) = neurone_npps_core::api::migration_secret_json(&v.to_string(), &framed).unwrap();
+    let mut out = vec![];
+    let mut rest: &[u8] = &answered;
+    while !rest.is_empty() {
+        let len = u32::from_be_bytes([rest[0], rest[1], rest[2], rest[3]]) as usize;
+        let mut one = zeroize::Zeroizing::new(Vec::with_capacity(len));
+        one.extend_from_slice(&rest[4..4 + len]);
+        out.push(one);
+        rest = &rest[4 + len..];
+    }
+    (serde_json::from_str(&answer).unwrap(), out)
+}
+
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -92,17 +113,16 @@ fn the_detector_counts_a_block_released_with_the_bytes_in_it() {
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_data_key_is_cleared_after_a_value_is_sealed_and_after_it_is_opened() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let key = hex(&RAW_KEY);
+    let key = json!({ "$secret": 0 });
     let mut sealed = Value::Null;
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        sealed = ask(json!({ "op": "sealValue", "key": key, "nonce": NONCE, "name": "np.session.history", "value": "history" }));
+        sealed = beside(json!({ "op": "sealValue", "key": key, "nonce": NONCE, "name": "np.session.history", "value": "history" }), &[&RAW_KEY]).0;
     });
     assert_eq!(n, 0, "sealValue released the decoded key uncleared");
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        let opened = ask(json!({ "op": "openValue", "key": key, "name": "np.session.history", "sealed": sealed["sealed"] }));
+        let opened = beside(json!({ "op": "openValue", "key": key, "name": "np.session.history", "sealed": sealed["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(opened["value"], "history");
     });
     assert_eq!(n, 0, "openValue released the decoded key uncleared");
@@ -110,18 +130,17 @@ fn the_data_key_is_cleared_after_a_value_is_sealed_and_after_it_is_opened() {
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and_opened() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let key = hex(&RAW_KEY);
+    let key = json!({ "$secret": 0 });
     let kdf = ask(json!({ "op": "bundleKdf", "method": "recoveryCode", "salt": "5a".repeat(32) }))["kdf"].clone();
     let header = ask(json!({ "op": "archiveStart", "salt": "0102030405060708090a0b0c0d0e0f10" }))["header"].clone();
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        let b = ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": kdf }));
-        let opened = ask(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": b["bundle"], "key": key }));
+        let b = beside(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": kdf }), &[&RAW_KEY]).0;
+        let opened = beside(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": b["bundle"], "key": key }), &[&RAW_KEY]).0;
         assert_eq!(opened["ok"], true, "{opened}");
-        let c = ask(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "data": "00ff" }));
-        let o = ask(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "sealed": c["sealed"] }));
+        let c = beside(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "data": "00ff" }), &[&RAW_KEY]).0;
+        let o = beside(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "sealed": c["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(o["data"], "00ff", "{o}");
     });
     assert_eq!(n, 0, "a bundle or archive operation released the decoded key uncleared");
@@ -132,8 +151,8 @@ fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and
     let mut file_key = [0u8; 32];
     hkdf::Hkdf::<sha2::Sha256>::new(Some(&header_bytes[5..21]), &RAW_KEY).expand_multi_info(&[b"np.archive.file-key", &header_bytes], &mut file_key).unwrap();
     let n = released_holding(&[&file_key[..PART]], || {
-        let c = ask(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "data": "ab" }));
-        let o = ask(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "sealed": c["sealed"] }));
+        let c = beside(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "data": "ab" }), &[&RAW_KEY]).0;
+        let o = beside(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "sealed": c["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(o["data"], "ab", "{o}");
     });
     assert_eq!(n, 0, "an archive operation released the file's own key uncleared");
@@ -141,7 +160,6 @@ fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_secret_a_passphrase_stands_for_is_cleared() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     // Typed in full-width letters, so the normalised secret (plain ASCII) is not the text of the request: every copy of
@@ -149,22 +167,22 @@ fn the_secret_a_passphrase_stands_for_is_cleared() {
     let typed = "ｃｏｒｒｅｃｔ ｈｏｒｓｅ ｂａｔｔｅｒｙ";
     let secret = b"correct horse battery";
     let n = released_holding(&[secret], || {
-        let r = ask(json!({ "op": "passphraseSecret", "passphrase": typed }));
-        assert_eq!(r["secret"], hex(secret), "{r}");
+        let (r, answered) = beside(json!({ "op": "passphraseSecret", "passphrase": { "$secret": 0 } }), &[typed.as_bytes()]);
+        assert_eq!(answered.len(), 1, "{r}");
+        assert_eq!(&answered[0][..], &secret[..], "{r}");
     });
     assert_eq!(n, 0, "passphraseSecret released the normalised passphrase uncleared");
 }
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_prefixed_aws_secret_is_cleared_after_a_request_is_signed() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let secret = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
     let n = released_holding(&[b"AWS4", secret.as_bytes()], || {
-        let r = ask(json!({ "op": "awsSigV4", "method": "GET", "host": "examplebucket.s3.amazonaws.com", "path": "/test.txt", "query": [],
+        let r = beside(json!({ "op": "awsSigV4", "method": "GET", "host": "examplebucket.s3.amazonaws.com", "path": "/test.txt", "query": [],
             "headers": {}, "payloadHash": "UNSIGNED-PAYLOAD", "region": "us-east-1", "service": "s3",
-            "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "secretAccessKey": secret, "amzDate": "20130524T000000Z" }));
+            "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "secretAccessKey": { "$secret": 0 }, "amzDate": "20130524T000000Z" }), &[secret.as_bytes()]).0;
         assert!(r["signature"].is_string(), "{r}");
     });
     assert_eq!(n, 0, "awsSigV4 released \"AWS4\" + the secret uncleared");

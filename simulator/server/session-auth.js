@@ -89,26 +89,43 @@ function rawKey(pem, prefix, what) {
   return der.subarray(prefix.length);
 }
 
-/** The shared core's npps_migration_json, from the WebAssembly module (the C ABI of common/npps-ffi). */
+/**
+ * The shared core's npps_migration_secret_json, from the WebAssembly module (the C ABI of common/npps-ffi). A key goes beside
+ * the request as bytes (`secrets`: each named `{"$secret": n}` in the request) and is overwritten in the module's memory when the
+ * call returns; the core refuses one given as hex text (SWR-MG-32 (h)).
+ */
 function loadCore(wasmPath) {
   const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(wasmPath)), {}).exports;
-  return function migration(request) {
+  return function migration(request, secrets = []) {
     const bytes = Buffer.from(JSON.stringify(request), 'utf8');
+    const framedLen = secrets.reduce((n, secret) => n + 4 + secret.length, 0);
     const inPtr = wasm.npps_alloc(bytes.length + 1);
-    const cells = wasm.npps_alloc(8);
+    const secPtr = wasm.npps_alloc(framedLen + 1);
+    const cells = wasm.npps_alloc(16);   // out pointer, out length, secret-out pointer, secret-out length
     try {
       new Uint8Array(wasm.memory.buffer, inPtr, bytes.length).set(bytes);
-      const code = wasm.npps_migration_json(inPtr, bytes.length, cells, cells + 4);
+      let at = 0;
+      for (const secret of secrets) {
+        new DataView(wasm.memory.buffer).setUint32(secPtr + at, secret.length, false);
+        new Uint8Array(wasm.memory.buffer, secPtr + at + 4, secret.length).set(secret);
+        at += 4 + secret.length;
+      }
+      const code = wasm.npps_migration_secret_json(inPtr, bytes.length, secPtr, framedLen, cells, cells + 4, cells + 8, cells + 12);
       const view = new DataView(wasm.memory.buffer);
       const outPtr = view.getUint32(cells, true);
       const outLen = view.getUint32(cells + 4, true);
+      const besidePtr = view.getUint32(cells + 8, true);
+      const besideLen = view.getUint32(cells + 12, true);
       const out = outPtr === 0 ? '' : Buffer.from(new Uint8Array(wasm.memory.buffer, outPtr, outLen)).toString('utf8');
       if (outPtr !== 0) wasm.npps_free(outPtr, outLen);
+      if (besidePtr !== 0) wasm.npps_free(besidePtr, besideLen);   // wiped by the core; this caller asks for no secret back
       if (code !== 0) throw new GateError(`the NPPS core refused: ${out}`);
       return JSON.parse(out);
     } finally {
+      new Uint8Array(wasm.memory.buffer, secPtr, framedLen).fill(0);
+      wasm.npps_free(secPtr, framedLen + 1);
       wasm.npps_free(inPtr, bytes.length + 1);
-      wasm.npps_free(cells, 8);
+      wasm.npps_free(cells, 16);
     }
   };
 }
@@ -185,8 +202,14 @@ function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core, deviceSer
  */
 function signDescriptorForTest(descriptor, privateKeyPem, { wasmPath = DEFAULT_WASM, core } = {}) {
   const migration = core ?? loadCore(wasmPath);
-  const seed = rawKey(privateKeyPem, PKCS8_ED25519, 'private').toString('hex');
-  const { signature } = migration({ op: 'ed25519Sign', seed, message: signedBytes(descriptor).toString('hex') });
+  // The seed goes to the core as bytes beside the request, never as hex text in it (SWR-MG-32), and is overwritten after.
+  const seed = Buffer.from(rawKey(privateKeyPem, PKCS8_ED25519, 'private'));
+  let signature;
+  try {
+    ({ signature } = migration({ op: 'ed25519Sign', seed: { $secret: 0 }, message: signedBytes(descriptor).toString('hex') }, [seed]));
+  } finally {
+    seed.fill(0);
+  }
   const { signature: _old, ...payload } = descriptor;
   return { ...payload, signature: Buffer.from(signature, 'hex').toString('base64') };
 }
