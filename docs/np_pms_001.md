@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** 21 CFR Part 803 (Medical Device Reporting); 21 CFR Part 820 (QSR); ISO 13485:2016 §8.2 (feedback), §8.5 (improvement); ISO 14971:2019 §10 (post-market information); NP-QMS-CAPA-001 Rev 1; NP-RM-001 Rev 1 §12; NP-SEC-BR-001 Rev 1 (privacy/security incident — distinct scope, cross-referenced not duplicated); NP-DP-001 Rev 1
+**References:** 21 CFR Part 803 (Medical Device Reporting); 21 CFR Part 820 (the Quality Management System Regulation, QMSR, in effect since 2026-02-02; it replaced the QSR and incorporates ISO 13485:2016 by reference); ISO 13485:2016 §8.2 (feedback), §8.5 (improvement); ISO 14971:2019 §10 (post-market information); NP-QMS-CAPA-001 Rev 1; NP-RM-001 Rev 1 §12; NP-SEC-BR-001 Rev 1 (privacy/security incident — distinct scope, cross-referenced not duplicated); NP-DP-001 Rev 1
 
 **Related Issues:** —
 
@@ -53,7 +53,7 @@ This plan defines how NeurOne systematically collects, analyzes, and acts on pos
 | Requirement | Applies to | Notes |
 |---|---|---|
 | ISO 13485:2016 §8.2.1 (feedback) | T1 + T2 | QMS-wide requirement regardless of regulatory tier |
-| 21 CFR §820.198 (complaint files) | T1 + T2 | US QSR complaint handling requirement |
+| 21 CFR §820.35(a) (records of complaints), with ISO 13485:2016 §8.2.2 (complaint handling) | T1 + T2 | US QMSR complaint handling requirement. Until 2026-02-02 this was §820.198 (complaint files), which the QMSR removed |
 | 21 CFR Part 803 (MDR) | T2 only, post-510(k) clearance | Death/serious injury reports within 30 days (5 days if remedial action needed to prevent unreasonable risk); malfunction reports per schedule. T1 wellness-exempt devices are not subject to MDR, but any T1 complaint is still evaluated against the same severity criteria in case it reveals a hazard shared with T2 hardware (shared chassis, shared zone modules) |
 | EU MDR 2017/745 Art. 83–86 | Only if/when EU CE marking is pursued (not currently in the regulatory strategy — see `docs/reference/regulatory-strategy.md`) | Included here as a forward reference so the PMS architecture (SHDR trending, complaint database, PSUR-equivalent reporting cadence) is compatible with EU PMS/PMCF requirements without a structural rework if the EU strategy changes |
 | electroCore gammaCore predicate vigilance obligations | T2 cervical VNS only, post-clearance | Any post-market signal materially different from the predicate's known profile is evaluated for FDA notification per NP-REG-CVNS-001 |
@@ -77,7 +77,7 @@ A **complaint** is any written, electronic, or oral communication alleging defic
 | Social media / public review monitoring | Marketing (informational only) | Only escalated to complaint status if it describes a specific safety/performance deficiency traceable to a specific user — not general sentiment monitoring |
 | Regulatory authority inquiry | Quality Lead | Always a complaint; highest-priority triage |
 
-### 3.2 Complaint record (per 21 CFR §820.198)
+### 3.2 Complaint record (per 21 CFR §820.35(a) and ISO 13485:2016 §8.2.2)
 
 Each complaint record captures: device identification (warranty token — never the SHDR-linked identity resolved beyond what's needed for the specific investigation, per the UHDR/SHDR consent boundary in CLAUDE.md §5–§6), date received, nature of complaint, investigation performed (or documented rationale if no investigation), corrective action taken, and reply to complainant if applicable. Complaint records do not require or store UHDR — a complaint investigation that needs session-level data must go through the same per-element clinician consent gate as any other UHDR access (CLAUDE.md §6.1); it cannot bypass consent because "it's a complaint."
 
