@@ -1,5 +1,6 @@
 package life.neurone.core.models
 
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -8,6 +9,11 @@ import life.neurone.core.protocol.PersistedKeys
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /**
  * Where each person's cardiac-fault acknowledgement point is kept (`OI-PRIV-19`, `CLAUDE.md` §5.1: that a person had a cardiac cutoff is
@@ -19,11 +25,15 @@ import kotlinx.serialization.json.Json
  * Under the presence gate (`REQ-PRES-01` (d)): while locked nothing is read, so a person's ledger reads as having acknowledged nothing,
  * which is the safe answer (every offline fault shows and a cervical restart stays blocked, `CervicalFaultLedger.blocksCervicalRestart`).
  * An acknowledgement made then is kept in memory and joins the sealed value at the unlock; writing it would replace every other
- * person's point with defaults. [onUnlocked] runs after the join, so the caller can show what is now unacknowledged.
+ * person's point with defaults. [onUnlocked] runs after the join, so the caller can show what is now unacknowledged. With a held-change
+ * record (`REQ-PRES-12` (a)) the acknowledgement is also written there, so it survives the process ending before the unlock; each is
+ * "this person's point is now N", so applying it twice changes nothing.
  */
 class CervicalFaultLedgerStore(
     private val store: KeyValueStore,
     private val lock: PresenceLock? = null,
+    /** The held-change record of a gated host (`REQ-PRES-12` (a)), or null. */
+    private val heldChanges: HeldChanges? = null,
     private val onUnlocked: () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,12 +47,18 @@ class CervicalFaultLedgerStore(
     init {
         lock?.onStateChanged { state ->
             if (state == PresenceState.UNLOCKED) {
-                if (held.isNotEmpty()) {
+                // From the record first (an earlier process's, or this one's), then what this process holds in memory, which is the
+                // newest point for each person it names.
+                val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().filter { it.op == "set" }.mapNotNull { c ->
+                    c.args["name"]?.jsonPrimitive?.content?.let { it to c.args["session"]?.jsonPrimitive?.longOrNull }
+                }
+                if (recorded.isNotEmpty() || held.isNotEmpty()) {
                     val map = readMap().toMutableMap()
-                    held.forEach { (name, n) -> if (n == null) map.remove(name) else map[name] = n }
+                    (recorded + held.toList()).forEach { (name, n) -> if (n == null) map.remove(name) else map[name] = n }
                     writeMap(map)
                     held.clear()
                 }
+                heldChanges?.done(HELD_STORE)
                 onUnlocked()
             }
         }
@@ -60,7 +76,10 @@ class CervicalFaultLedgerStore(
         val name = nameOf(tag)
         val n = ledger.lastAcknowledgedSession
         if (!readable) {
+            // Kept in memory too, so the point shows while locked; written to the record so it survives the process.
+            held.remove(name)
             held[name] = n
+            heldChanges?.hold(HELD_STORE, "set", buildJsonObject { put("name", name); if (n == null) put("session", JsonNull) else put("session", n) })
             return
         }
         val map = readMap(migratingLegacy = name).toMutableMap()
@@ -101,6 +120,9 @@ class CervicalFaultLedgerStore(
     }
 
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "cervicalFaultLedger"
+
         /** The name of the ledger when no person is named. */
         const val UNNAMED = "unnamed"
     }

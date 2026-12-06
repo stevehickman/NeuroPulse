@@ -13,6 +13,10 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -194,6 +198,13 @@ class NPProtocolLibrary(
      */
     private val lock: PresenceLock? = null,
     /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked is
+     * written there by its family key, and kept in memory only when it cannot be. Each adds a key to a set or takes it out, so
+     * applying the same list twice changes nothing. The library is built lazily, so it may be built after an unlock: it takes its
+     * changes then, and they wait in the record until it does.
+     */
+    private val heldChanges: HeldChanges? = null,
+    /**
      * The families the warranty owner does not offer on the connected helmet (`SWR-WO-01`), asked each time it is needed. They are
      * the owner's, kept in `WarrantyOwnerStore` per helmet, and this library never stores them: the person's own archive
      * ([ARCHIVED_FAMILIES_KEY]) travels with the person's protocols and the owner's choices never do (`REQ-SHDR-10`, `OI-PRIV-60`).
@@ -207,6 +218,8 @@ class NPProtocolLibrary(
     private val ownerWithdrawnShapes: () -> Set<String> = { emptySet() },
 ) {
     companion object {
+        /** This library's name in the held-change record. */
+        const val HELD_STORE = "protocolLibrary"
         const val USER_PROTOCOLS_KEY = "np.user-protocols.npps"
 
         /** The shapes the person has inactivated (`REQ-NPPS-38`): a JSON array of names, the person's own list, moved with the person's protocols. */
@@ -275,7 +288,10 @@ class NPProtocolLibrary(
         private set
 
     init {
-        if (lock == null || lock.isUnlocked) readSealed()
+        if (lock == null || lock.isUnlocked) {
+            readSealed()
+            applyHeld()
+        }
         // Unconditional: loadFromStore() returns early when nothing is stored,
         // and the registry must be pointed at a namespace either way.
         publishZoneNamespace()
@@ -290,9 +306,7 @@ class NPProtocolLibrary(
                 loaded = false
             } else {
                 readSealed()
-                val operations = held.toList()
-                held.clear()
-                operations.forEach { it() }
+                applyHeld()
             }
             publishZoneNamespace()
         }
@@ -308,6 +322,44 @@ class NPProtocolLibrary(
         validationCache.clear()
         readSealed()
         publishZoneNamespace()
+    }
+
+    /** Run what was held while locked, from the held-change record first, then from memory, and empty the record's slots for it. */
+    private fun applyHeld() {
+        heldChanges?.takeFor(HELD_STORE)?.forEach { change ->
+            val key = change.args["family"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            when (change.op) {
+                "archive" -> archiveKey(key)
+                "unarchive" -> unarchiveKey(key)
+                "used" -> usedKey(key)
+            }
+        }
+        val operations = held.toList()
+        held.clear()
+        operations.forEach { it() }
+        if (writable()) heldChanges?.done(HELD_STORE)
+    }
+
+    /** Hold the family change [op] of [key] for the next unlock if the family state cannot be read now. True if it was held. */
+    private fun deferred(op: String, key: String, run: () -> Unit): Boolean {
+        if (loaded) return false
+        if (heldChanges?.hold(HELD_STORE, op, buildJsonObject { put("family", key) }) != true) held += run
+        return true
+    }
+
+    private fun archiveKey(key: String) {
+        if (deferred("archive", key) { archiveKey(key) }) return
+        if (archivedFamilies.add(key)) saveFamilyState()
+    }
+
+    private fun unarchiveKey(key: String) {
+        if (deferred("unarchive", key) { unarchiveKey(key) }) return
+        if (archivedFamilies.remove(key)) saveFamilyState()
+    }
+
+    private fun usedKey(key: String) {
+        if (deferred("used", key) { usedKey(key) }) return
+        if (usedFamilies.add(key)) saveFamilyState()
     }
 
     private fun readSealed() {
@@ -872,13 +924,11 @@ class NPProtocolLibrary(
 
     /** Archive the family of [entry] from the person's own list: it drops out of the offered list and every variant is kept. */
     fun archiveFamily(entry: NPProtocolEntry) {
-        if (!loaded) { held += { archiveFamily(entry) }; return }
-        if (archivedFamilies.add(entry.familyKey())) saveFamilyState()
+        archiveKey(entry.familyKey())
     }
 
     fun unarchiveFamily(entry: NPProtocolEntry) {
-        if (!loaded) { held += { unarchiveFamily(entry) }; return }
-        if (archivedFamilies.remove(entry.familyKey())) saveFamilyState()
+        unarchiveKey(entry.familyKey())
     }
 
     /** Whether the person has archived [entry]'s family from their own list. Says nothing about the owner's choice ([isOffered]). */
@@ -970,8 +1020,7 @@ class NPProtocolLibrary(
 
     /** The used flag is one bit per family and is never cleared (SWR-WO-02). */
     private fun markUsed(entry: NPProtocolEntry) {
-        if (!loaded) { held += { markUsed(entry) }; return }
-        if (usedFamilies.add(entry.familyKey())) saveFamilyState()
+        usedKey(entry.familyKey())
     }
 
     // MARK: Script export / import

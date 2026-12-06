@@ -244,6 +244,8 @@ class ConsentStore(
         val operations = held.toList()
         held.clear()
         operations.forEach { it() }
+        // Each operation wrote what it changed; only now are its slots emptied.
+        heldChanges?.done(HELD_STORE)
     }
 
     /** Whether a write can reach the store now. */

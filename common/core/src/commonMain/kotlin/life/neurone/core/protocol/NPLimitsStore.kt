@@ -1,5 +1,7 @@
 package life.neurone.core.protocol
 
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -15,6 +17,10 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import life.neurone.core.common.UUID
 
 // Ported from NPLimitsStore + NPLimitsSet.resolve (NPLimitsStore.swift, NPDosageLimits.swift) of the
@@ -94,9 +100,19 @@ class NPLimitsStore(
      * thread, as every store here is.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A change made while locked is written there by name with
+     * its arguments, and kept in memory only when it cannot be. Each sets or removes one tier, one profile or the active profile, so
+     * applying the same list twice leaves what applying it once did. One exception: a profile deleted and saved again under the
+     * same id while locked is made anew by each application, with a new tag (`REQ-FAULTMSG-01`).
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
 
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "limits"
+
         const val GLOBAL_KEY = "np.limits.global"
         const val PROFILES_KEY = "np.limits.profiles"
         const val ACTIVE_PROFILE_KEY = "np.limits.active-profile"
@@ -174,11 +190,35 @@ class NPLimitsStore(
         loadTiers()
     }
 
-    /** Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. */
-    private fun deferred(op: () -> Unit): Boolean {
+    /**
+     * Hold the change [name] with [args] for the next unlock if the store cannot be read now: in the held-change record when it takes
+     * it, else as [op] in memory. True if it was held, and the caller then does nothing more.
+     */
+    private fun deferred(name: String, args: Map<String, String?>, op: () -> Unit): Boolean {
         if (loaded) return false
-        held += op
+        val json = buildJsonObject { args.forEach { (k, v) -> put(k, v) } }
+        if (heldChanges?.hold(HELD_STORE, name, json) != true) held += op
         return true
+    }
+
+    /** Apply a change read back from the held-change record, by the name [deferred] wrote it under. One that does not read is dropped. */
+    private fun replay(change: HeldChange) {
+        fun str(key: String) = change.args[key]?.jsonPrimitive?.contentOrNull
+        fun limits() = str("limits")?.let { runCatching { importLimitsFromNPPS(it) }.getOrNull() }
+        runCatching {
+            when (change.op) {
+                "saveGlobalLimits" -> limits()?.let { saveGlobalLimits(it) }
+                "clearGlobalLimits" -> clearGlobalLimits()
+                "saveHelmetLimits" -> limits()?.let { l -> str("serial")?.let { saveHelmetLimits(l, it) } }
+                "clearHelmetLimits" -> str("serial")?.let { clearHelmetLimits(it) }
+                "saveIndividualLimits" -> limits()?.let { l -> str("profileId")?.let { saveIndividualLimits(l, it) } }
+                "clearIndividualLimits" -> str("profileId")?.let { clearIndividualLimits(it) }
+                "saveProfile" -> str("profile")?.let { saveProfile(json.decodeFromString(NPIndividualProfile.serializer(), it)) }
+                "deleteProfile" -> str("id")?.let { deleteProfile(it) }
+                "setActiveProfile" -> setActiveProfile(str("id"))
+                else -> Unit
+            }
+        }
     }
 
     /**
@@ -214,9 +254,13 @@ class NPLimitsStore(
     private fun reload() {
         load()
         loaded = true
+        // What was written to the held-change record first: anything in memory was held after the record filled, so it came later.
+        heldChanges?.takeFor(HELD_STORE)?.forEach(::replay)
         val operations = held.toList()
         held.clear()
         operations.forEach { it() }
+        // Each change wrote what it changed; only now are its slots emptied.
+        if (writable()) heldChanges?.done(HELD_STORE)
         onProfilesChanged?.invoke()
     }
 
@@ -252,37 +296,37 @@ class NPLimitsStore(
     // MARK: Mutations
 
     fun saveGlobalLimits(limits: NPLimitsSet) {
-        if (deferred { saveGlobalLimits(limits) }) return
+        if (deferred("saveGlobalLimits", mapOf("limits" to exportLimitsAsNPPS(limits))) { saveGlobalLimits(limits) }) return
         globalLimits = limits.copy(level = NPLimitsSet.LimitLevel.GLOBAL)
         persistGlobal()
     }
 
     fun clearGlobalLimits() {
-        if (deferred { clearGlobalLimits() }) return
+        if (deferred("clearGlobalLimits", emptyMap()) { clearGlobalLimits() }) return
         globalLimits = null
         kv.remove(GLOBAL_KEY)
     }
 
     fun saveHelmetLimits(limits: NPLimitsSet, serial: String) {
-        if (deferred { saveHelmetLimits(limits, serial) }) return
+        if (deferred("saveHelmetLimits", mapOf("limits" to exportLimitsAsNPPS(limits), "serial" to serial)) { saveHelmetLimits(limits, serial) }) return
         helmetLimits = helmetLimits + (serial to limits.copy(level = NPLimitsSet.LimitLevel.HELMET, helmetId = serial))
         persistTiers()
     }
 
     fun clearHelmetLimits(serial: String) {
-        if (deferred { clearHelmetLimits(serial) }) return
+        if (deferred("clearHelmetLimits", mapOf("serial" to serial)) { clearHelmetLimits(serial) }) return
         helmetLimits = helmetLimits - serial
         persistTiers()
     }
 
     fun saveIndividualLimits(limits: NPLimitsSet, profileId: String) {
-        if (deferred { saveIndividualLimits(limits, profileId) }) return
+        if (deferred("saveIndividualLimits", mapOf("limits" to exportLimitsAsNPPS(limits), "profileId" to profileId)) { saveIndividualLimits(limits, profileId) }) return
         individualLimits = individualLimits + (profileId to limits.copy(level = NPLimitsSet.LimitLevel.INDIVIDUAL))
         persistTiers()
     }
 
     fun clearIndividualLimits(profileId: String) {
-        if (deferred { clearIndividualLimits(profileId) }) return
+        if (deferred("clearIndividualLimits", mapOf("profileId" to profileId)) { clearIndividualLimits(profileId) }) return
         individualLimits = individualLimits - profileId
         persistTiers()
     }
@@ -290,7 +334,7 @@ class NPLimitsStore(
     /** Keep [profile]. A note over the bound is refused (false) and nothing changes (REQ-SW03-32). */
     fun saveProfile(profile: NPIndividualProfile): Boolean {
         if (profile.notes.length > ProfileLimits.PROFILE_NOTES_MAX_CHARS) return false
-        if (deferred { saveProfile(profile) }) return true
+        if (deferred("saveProfile", mapOf("profile" to json.encodeToString(NPIndividualProfile.serializer(), profile))) { saveProfile(profile) }) return true
         // The tag state is the store's: an edit keeps the profile's, and a new profile gets one that was never legacy
         // (it has no old tag anywhere), whatever the caller passed.
         val existing = profiles.firstOrNull { it.id == profile.id }
@@ -305,7 +349,7 @@ class NPLimitsStore(
     }
 
     fun deleteProfile(id: String) {
-        if (deferred { deleteProfile(id) }) return
+        if (deferred("deleteProfile", mapOf("id" to id)) { deleteProfile(id) }) return
         profiles = profiles.filterNot { it.id == id }
         individualLimits = individualLimits - id
         if (activeProfileId == id) activeProfileId = null
@@ -320,7 +364,7 @@ class NPLimitsStore(
      * saved profile is ignored.
      */
     fun setActiveProfile(id: String?) {
-        if (deferred { setActiveProfile(id) }) return
+        if (deferred("setActiveProfile", mapOf("id" to id)) { setActiveProfile(id) }) return
         if (id != null && profiles.none { it.id == id }) return
         activeProfileId = id
         persistProfiles()

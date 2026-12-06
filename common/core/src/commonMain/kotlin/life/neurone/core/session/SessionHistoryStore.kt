@@ -286,10 +286,11 @@ class SessionHistoryStore(
         // was emptied finds the session already there and adds nothing (`REQ-PRES-12` (a)). Then what was kept in memory only.
         val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().mapNotNull { c -> decode(c)?.let { c.id to it } }
             .filter { (id, _) -> records.none { it.id == id } }
-        if (recorded.isEmpty() && waiting.isEmpty()) return
+        if (recorded.isEmpty() && waiting.isEmpty()) { heldChanges?.done(HELD_STORE); return }
         recorded.forEach { (id, session) -> append(session, id) }
         waiting.toList().forEach { append(it) }
-        if (persist()) waiting.clear() else forget()
+        // The record's slots are emptied only once the history that holds their sessions is written.
+        if (persist()) { waiting.clear(); heldChanges?.done(HELD_STORE) } else forget()
     }
 
     /** A finished session as the held-change record keeps it: what the history stores of it, and nothing it does not. */

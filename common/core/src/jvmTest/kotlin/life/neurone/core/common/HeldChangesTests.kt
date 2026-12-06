@@ -118,14 +118,16 @@ class HeldChangesTests {
         Start(install).history.record(session("Evening alpha"))
         Start(install).consent.withdrawFromStudy("study-1")
 
-        // The first unlock applies the changes, and its process ends before the record is emptied: built without listen().
-        val first = install.Run()
-        val firstHeld = first.held()
-        val firstHistory = SessionHistoryStore(first.kv, lock = first.lock, heldChanges = firstHeld)
-        val firstConsent = ConsentStore(first.kv, ResearchAnalyticsGate(first.kv, Quiet), descriptorVerifier = verifier, lock = first.lock, heldChanges = firstHeld)
-        first.unlock()
-        assertEquals(1, firstHistory.records.size)
-        val marks = firstConsent.studyWithdrawals
+        // The first unlock applies the changes, and its process ends after the stores wrote and before the record was emptied: the
+        // record's own writes of that unlock are undone.
+        val record = install.host.getString(HeldChanges.RECORD_KEY)!!
+        val cursor = install.host.getString(HeldChanges.CURSOR_KEY)!!
+        val first = Start(install)
+        first.run.unlock()
+        assertEquals(1, first.history.records.size)
+        val marks = first.consent.studyWithdrawals
+        install.host.putString(HeldChanges.RECORD_KEY, record)
+        install.host.putString(HeldChanges.CURSOR_KEY, cursor)
 
         val again = Start(install)
         again.run.unlock()
