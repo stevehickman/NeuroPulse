@@ -733,7 +733,7 @@ fn serve_next(mut st: Value) -> R<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migration::migration_json;
+    use crate::secret_io::test_support::migration_json;
 
     const CODE: &str = "12345678";
 

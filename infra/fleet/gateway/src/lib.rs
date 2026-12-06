@@ -103,8 +103,8 @@ pub struct Counters {
 }
 
 /// As [`ask`], with the request's secrets beside it as bytes and the answer's secrets beside the answer (`SWR-MG-32` (a)):
-/// the gateway's private key and the response secret are never text, so it keeps working in a core built to refuse a key
-/// given as hex (`refuse-hex-keys`, `SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
+/// the gateway's private key and the response secret are never text, because the core refuses a key given as hex
+/// (`SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
 /// used, so a gateway answering many requests at once is not bounded by the table's cap (`UC-197`).
 pub fn ask_with_secrets(request: Value, secrets: &[&[u8]]) -> Result<(Value, Vec<Vec<u8>>), String> {
     let mut framed: Vec<u8> = vec![];
