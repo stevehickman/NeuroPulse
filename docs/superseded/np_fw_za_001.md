@@ -1,18 +1,31 @@
 # Zone Module Bone Conduction Announcement Firmware
 
 **Project:** NeurOne
+
 **Document:** NP-FW-ZA-001
+
 **Revision:** A
+
 **Date:** 2026-05-11
+
 **Status:** SUPERSEDED
+
 **Effective Date:** 2026-05-11
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** docs/reference/durability-maintenance.md §7.1 (RISK-15 Layer 5); NP-FW-EMMC-001 Rev A
+
 **Related Issues:** GitHub Issue #22
+
 **Gate:** NP-COORD-001 G2-10
+
 **IEC 62304 Class:** SW-02 Class B (main processor)
+
 **Supersedes:** —
+
 **Parent Document:** NP-SW-001
 
 ---

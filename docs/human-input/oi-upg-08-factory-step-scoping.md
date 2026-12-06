@@ -1,10 +1,15 @@
 # Principal decisions needed before the factory step can be built: OI-UPG-08 (the tier-identity record) and OI-UPG-09 (the hardware version in it)
 
 **Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#569](https://github.com/stevehickman/NeuroPulse/issues/569) (package 8)
+
 **From:** NeurOne Systems Engineering (`REQ-UPG-04`, `NP-REG-UPG-001` §7.9; `OI-UPG-08`, `OI-UPG-09`, `OI-UPG-01`)
+
 **To:** The principal, with Manufacturing, Security, Safety firmware and Quality (owners of `OI-UPG-08`). Names to be assigned.
+
 **Response needed:** a decision on each question in section 4, a short rationale, conditions that would reopen it, and the decider's name, role and date.
+
 **Why now:** issue #569 package 8 says the factory step needs a manufacturer, a programming fixture and a signing service, and none exists. This note separates what could be built without them (and now is) from what must wait, and lists what only the principal can decide. **Nothing here chooses a manufacturer, a key-custody scheme or a signing service, and nothing in the repo may act as if one has been chosen.**
 
 ## 1. The question

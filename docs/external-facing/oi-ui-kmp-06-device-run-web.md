@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — browser run (the shared `:web` build, Web Bluetooth)
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds a Chromium browser, and for the hub boxes a hub; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds a Chromium browser, and for the hub boxes a hub; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726).
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply, with the browser's differences below).

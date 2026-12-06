@@ -1,10 +1,15 @@
 # Principal ruling: OI-PRIV-49, how the fleet gateway reaches the ingest
 
 **Status:** ANSWERED 2026-11-26 by the principal, in the Claude Code session: **option A, mutual TLS** (with the client certificate, as the option names it). Built and recorded in `NP-INFRA-001` §3.3b and `REQ-SHDR-07` (j); logged in `docs/status/completed-decisions.md` (`OI-PRIV-49`). No rationale beyond the option's description was given. Originally: DRAFT, asked in the session of 2026-11-26. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1097](https://github.com/stevehickman/NeuroPulse/issues/1097)
+
 **From:** NeurOne Software (`OI-PRIV-49` in `docs/status/pending-decisions.md`; privacy review of `infra/`, Finding I5)
+
 **To:** The principal (no other addressee named)
+
 **Response needed:** one option (A, B, C or D below), the date, and for C the boundary you accept.
+
 **Why this is a human decision and not a code one:** each option either adds cryptographic dependencies and a certificate authority to run (`CLAUDE.md` §22, `NP-SOUP-RUST-001`), constrains where the gateway and the ingest may be deployed, or accepts a privacy exposure on behalf of the warranty owner. `OI-ANALYTICS-02` (4) accepted the same exposure for the analytics stack; nothing has accepted or refused it for the fleet.
 
 ## 1. The question

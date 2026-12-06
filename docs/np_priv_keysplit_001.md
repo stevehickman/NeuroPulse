@@ -1,18 +1,31 @@
 # Analytics Gate Architecture — Design Spec
 
 **Project:** NeurOne
+
 **Document:** NP-PRIV-KEYSPLIT-001
-**Revision:** 1
-**Date:** 2026-06-16
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-16
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-ANALYSIS-002 findings (PR #112)
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Supersedes:** Stale draft (original 2026-06-05)
+
 **Parent Document:** NP-PRIV-ANALYSIS-002
 
 ---
@@ -134,3 +147,11 @@ This was WRONG. The authoritative design (CLAUDE.md §6.0) is:
 The regression identified in code review 2026-06-16 restored this coupling.
 The test `testWithdrawBlanketConsentDoesNotRevokeAnalytics` (which asserted the wrong behavior)
 has been replaced with `testWithdrawBlanketResearchConsentRevokesResearchAnalytics`.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -1,12 +1,16 @@
 # NP-FMEA-GEOM-001 — Helmet Layer-Stack Hardware FMEA
 
 **Program:** NeurOne chassis / mechanical stack
+
 **Status:** DRAFT — first hardware FMEA for the four-station layer stack. Complements the
 **software** FMEA (NP-FMEA-001, SW-01 Safety MCU) and the system risk register
 (NP-RISK-002 §3, which dispositions RISK-01…26; hardware entries now live in NP-RISK-003 and NP-RISK-004). Uses the NP-RM-001 §4 severity/probability/acceptability scales.
+
 **Parent:** `docs/np_helmet_geom_001.md` (this closes its §8 **FMEA-RECON** gate)
+
 **Sources:** `docs/np_fmea_001.md` §2 (scales), `docs/np_rm_001.md` §4/§7 (RISK register,
 RISK-14/15/20/25), `docs/np_therm_bezel_001.md` (THERM-1 coupling), `CLAUDE.md` §4.2/§4.3.
+
 **Date:** 2026-07-21
 
 ---

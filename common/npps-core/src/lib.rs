@@ -22,6 +22,7 @@ pub mod constants {
 pub mod current_device;
 pub mod error;
 pub mod identity;
+pub mod held;
 pub mod js;
 pub mod lexer;
 pub mod library;
@@ -40,6 +41,8 @@ pub mod rpmb_provision;
 pub mod secret_io;
 pub mod sigv4;
 pub mod serialize;
+pub mod shape_library;
+pub mod shape_trust;
 pub mod table;
 pub mod tier_record;
 pub mod validate;

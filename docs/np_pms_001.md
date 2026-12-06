@@ -1,19 +1,33 @@
 # Post-Market Surveillance Plan
 
 **Project:** NeurOne
+
 **Document:** NP-PMS-001
-**Revision:** 2
-**Date:** 2026-07-27
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-07-27
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** 21 CFR Part 803 (Medical Device Reporting); 21 CFR Part 820 (QSR); ISO 13485:2016 §8.2 (feedback), §8.5 (improvement); ISO 14971:2019 §10 (post-market information); NP-QMS-CAPA-001 Rev 1; NP-RM-001 Rev 1 §12; NP-SEC-BR-001 Rev 1 (privacy/security incident — distinct scope, cross-referenced not duplicated); NP-DP-001 Rev 1
+
 **Related Issues:** —
+
 **Gate:** T1 launch prerequisite (NP-DP-001 §6.4 gate schedule, Month 17 target)
+
 **IEC 62304 Class:** N/A
+
 **Applicable Standard:** 21 CFR Part 803; ISO 13485:2016 §8.2; ISO 14971:2019 §10; EU MDR 2017/745 Art. 83–86 (if/when EU CE marking is pursued — see §8)
+
 **Next Review:** Annual, and after any CAPA classified Critical or any regulatory reporting event
+
 **Supersedes:** NP-PMS-001 Rev 1. Referenced as "planned Month 12" / "planned Year 2" in NP-DHF-001, NP-DP-001, NP-QMS-001, NP-RM-001 prior to Rev 1.
 
 ---
@@ -160,3 +174,11 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 ## 12. Change Control
 
 Any change to the complaint severity classification, MDR decision tree, or SHDR alert-threshold policy is a significant change under NP-QMS-DC-001 and requires Quality Lead sign-off (or CEO, while the role is interim).
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

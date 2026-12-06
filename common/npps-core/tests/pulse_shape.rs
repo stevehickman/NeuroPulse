@@ -258,3 +258,52 @@ fn the_compiler_writes_the_named_shape_into_the_audio_command_and_refuses_one_it
     let b = block(&compile(binaural, None).unwrap());
     assert_eq!((b.len(), shape_of(&b)), (20, (0, 0, 0, 0)));
 }
+
+// @verifies REQ-NPPS-37#d
+#[test]
+fn a_signed_shape_round_trips_through_the_file_form_and_still_verifies() {
+    use neurone_npps_core::shape_trust::{sign, verifies};
+    let shape = parse(SHAPE).unwrap()["pulseShapes"][0].clone();
+    let signed = sign(&[3u8; 32], &shape).unwrap();
+    let text = serialize_json(&json!({ "items": [{ "kind": "pulseShape", "pulseShape": signed }] }).to_string()).unwrap();
+    assert!(text.contains("creator_key: \"") && text.contains("signature: \""), "{text}");
+    let back = parse(&text).unwrap()["pulseShapes"][0].clone();
+    assert_eq!(back["creatorKey"], signed["creatorKey"]);
+    assert!(verifies(&back), "a shape that was written and read back still verifies");
+    // A key or a signature of the wrong length is refused where the file is read.
+    let bad = text.replace(signed["creatorKey"].as_str().unwrap(), "abcd");
+    assert!(parse(&bad).unwrap_err().contains("creator_key is 64 hexadecimal digits"));
+}
+
+// @verifies REQ-NPPS-37#e
+#[test]
+fn the_shape_signing_operations_are_reached_through_the_one_entry_every_platform_uses() {
+    use neurone_npps_core::migration::migration_json;
+    let call = |req: Value| -> Result<Value, String> { migration_json(&req.to_string()).map(|s| serde_json::from_str(&s).unwrap()) };
+    let seed = "11".repeat(32);
+    let pk = call(json!({ "op": "shapePublicKey", "seed": seed })).unwrap();
+    assert_eq!(pk["publicKey"].as_str().unwrap().len(), 64);
+    let shape = parse(SHAPE).unwrap()["pulseShapes"][0].clone();
+    let signed = call(json!({ "op": "shapeSign", "seed": seed, "shape": shape })).unwrap()["shape"].clone();
+    assert_eq!(signed["creatorKey"], pk["publicKey"]);
+    let checked = call(json!({ "op": "shapeImportCheck", "shape": signed, "trustedKeys": [{ "publicKey": pk["publicKey"], "name": "me" }] })).unwrap();
+    assert_eq!((checked["accepted"].clone(), checked["trust"].clone(), checked["trustedName"].clone()), (json!(true), json!("trusted"), json!("me")));
+    assert_eq!(call(json!({ "op": "shapeFingerprint", "publicKey": pk["publicKey"] })).unwrap()["fingerprint"], pk["fingerprint"]);
+}
+
+// @verifies REQ-NPPS-38#e
+#[test]
+fn the_shape_library_rules_and_the_preview_are_reached_through_the_one_library_entry() {
+    use neurone_npps_core::api::library_json;
+    let call = |req: Value| -> Result<Value, String> { library_json(&req.to_string()).map(|s| serde_json::from_str(&s).unwrap()) };
+    let shape = parse(SHAPE).unwrap()["pulseShapes"][0].clone();
+    let p = call(json!({ "op": "shapePreview", "shape": shape, "rateHz": 40, "points": 8 })).unwrap();
+    assert_eq!(p["samples"].as_array().unwrap().len(), 8);
+    assert_eq!(p["periodMs"], 25.0);
+    let h = call(json!({ "op": "shapeHash", "shape": shape })).unwrap();
+    assert_eq!(h["hash"].as_str().unwrap().len(), 64);
+    let d = call(json!({ "op": "shapeDeleteCheck", "name": "A", "shapes": [{ "name": "A", "hash": "h", "active": true }],
+                         "protocols": [{ "id": "p", "used": true, "shape": "A", "shapeHash": "h" }] })).unwrap();
+    assert_eq!(d["allowed"], false);
+    assert!(call(json!({ "op": "shapeNoSuchThing" })).unwrap_err().contains("unknown library operation"));
+}

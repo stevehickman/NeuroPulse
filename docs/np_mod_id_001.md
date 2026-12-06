@@ -1,18 +1,31 @@
 # Module Identity, History Portability, and Fleet Characterisation Data Programme
 
 **Project:** NeurOne
+
 **Document:** NP-MOD-ID-001
-**Revision:** 6
-**Date:** 2026-12-01
+
+**Revision:** 7
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** TBD — pending principal approval and the two BLOCKING open items in §9
+
 **Author:** NeurOne Firmware + Data Architecture
+
 **Approved By:** Pending
+
 **References:** NP-FW-EMMC-002 Rev 1 (§A warranty token, §B factory reset, §C UKMD), NP-HEX-ZM-001 Rev 2 (§4 UID inventory, §4a SMART-1), NP-HW-HEXTILE-001 Rev 2 (§6.2 on-module driver, D-3/D-4/D-7), NP-THERM-CFD-001 (§4 zone power map), NP-HW-HUB-001 Rev 3 (OI-HUB-C06), CLAUDE.md §5.1 (UHDR/SHDR boundary), §5.2 (predictive maintenance), §6.0 (two consent subjects), `firmware/hub_control/include/np_module_map.h`
+
 **Related Issues:** PR #268 (SHDR schema Rev 4), OI-EMMC2-08
+
 **Gate:** NP-COORD-001 — new gate MOD-ID-1 proposed (§10)
+
 **IEC 62304 Class:** SW-02 Class B (hub control + on-module firmware); no Class C surface
+
 **Supersedes:** None
+
 **Parent Document:** NP-FW-EMMC-002 Rev 1
 
 ---
@@ -961,3 +974,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-26 | NeurOne Firmware Engineering | **§7.2: a note recording the principal's 2026-11-26 ruling: the dose never reaches the fleet, so §7.2 and DOSE-01 stand; SHDR consent is the warranty owner's, as §7.5.1 already binds this opt-in; the per-emitter-channel totals of NP-FW-NVRAM-001 §8.5 are drive time, and whether they ride on this time-boxed opt-in or on the warranty owner's SHDR consent at registration is put to the principal (OI-NVRAM-25 (b)); no field added to the list §7.2 note updated: the totals ride on either consent (OI-NVRAM-25 (b)). §7.3: the window's end is a transition from yes to no that prompts for general SHDR consent, and the stop is superseded in part for Map 3's totals. §7.5: the bundled-consent argument kept, superseded in part for those totals (OI-NVRAM-27 (a)).** |
 | 5 | 2026-11-26 | NeurOne Firmware Engineering | **§7.3's firmware stop and §7.5's bundled-consent argument stand for the whole extended content, Map 3's totals included; the §7.4 review gate sets general SHDR consent's ongoing content, and the owner is asked again when an app update carries its result; the Rev 4 notes that recorded them as superseded in part are marked replaced. §7.2's note corrected to match.** |
 | 6 | 2026-12-01 | NeurOne Firmware Engineering | **§7.3's own window replaced by NP-FW-EMMC-002 §H's; §7.5's argument for a granular opt-in of its own marked superseded in part, with the principal's ruling and reason (2026-12-01, NP-FW-NVRAM-001 D-43); Appendix A.3 becomes input to the one enrolment screen (OI-EMMC2-12); OI-MODID-01 and OI-MODID-05 notes.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -609,6 +609,9 @@ sealed class NPProtocolEntry {
 
     /** A `condition` block: name -> external definition link (§9). */
     data class Condition(val condition: NPConditionDefinition) : NPProtocolEntry()
+
+    /** A `pulse_shape` block: a named gating envelope an isochronic tone references (§7b). */
+    data class PulseShape(val shape: NPPulseShapeDefinition) : NPProtocolEntry()
 }
 
 // ─── PBM transcranial target ──────────────────────────────────────────────────

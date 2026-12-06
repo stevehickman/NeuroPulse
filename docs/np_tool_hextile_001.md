@@ -1,18 +1,31 @@
 # Universal Hex-Tile Module Shell — Tooling Specification
 
 **Project:** NeurOne
+
 **Document:** NP-TOOL-HEXTILE-001
-**Revision:** 2
-**Date:** 2026-09-26
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — Pre-Tooling. **Must be signed off before mould design commences.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Mechanical Engineering
+
 **Approved By:** —
+
 **References:** NP-HEX-ZM-001 Rev 2 §3 (geometry), §4a (type taxonomy, SMART-1), §5.4a (cluster clamps), §6 (one universal mould), §7 (GATE-1, GATE-2, MECH-2); NP-HW-HEXTILE-001 Rev 16 §3–§7 (bezel width, emitter layout, socket interface), D-3, D-5, OI-HEXTILE-01…17; NP-DRV-SHELL-002 Rev 2 §5.1 (19-contact array, REQ-SKT-01), §8.1–8.2 (clamp decoupling, zero dynamic flex); NP-THERM-BEZEL-001 Rev 1 §1, §4.2, §4.5 (bezel **height** 1.0 mm, the only calculated bezel figure); NP-HELMET-GEOM-001 §2 (bezel land +1.0 mm radial); NP-TOOL-ZM-001 Rev 1 (superseded — feature-checklist pattern and the four features that carry forward); NP-TOOL-ZM-SM-001 Rev 1 (superseded — F-SM-03 confirmed unnecessary); NP-RISK-003 Rev 1; NP-FAI-001 Rev 1 §4–§5; NP-ART-001 Rev 1 §2.1; NP-PROC-SUP-001 Rev 1; ISO 10993-5; ISO 17049:2013
+
 **Related Issues:** GitHub #330
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — mould design review, §4
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** **NP-TOOL-ZM-001 Rev 1** and **NP-TOOL-ZM-SM-001 Rev 1** — the position-unique mould family and its smart-module variant. Feature disposition in §1.2.
+
 **Parent Document:** None — this document establishes the base hex-tile mould specification
 
 ---
@@ -167,3 +180,4 @@ This is the return `NP-HEX-ZM-001` §6 claimed, and §1's prohibition on variant
 |---|---|---|---|
 | 1 | 2026-08-11 | NeurOne Mechanical Engineering | Initial release. Replaces `NP-TOOL-ZM-001` Rev 1 and `NP-TOOL-ZM-SM-001` Rev 1 — six position-unique tools become **one universal mould**, which `NP-HEX-ZM-001` §6 names as the tooling win the hex-tile decision was taken for. §1.2 dispositions all eight retired features individually: **F-01 key, F-02 numeral and F-03 braille all retire for one reason** — identity moved from the module to the socket, so a module can no longer name its own position; **F-08's eject lever moves to a different part** (cluster clamp) and its ≤1 N accessibility figure has **no equivalent in the replacement**, which is carried as RISK-22; four features carry forward as F-TH-04…07. Records that **`NP-TOOL-ZM-001` F-04's *POSITION LOCKED* PD2 coordinates are void** — they were the centre of a 66 × 78 mm array and are the clearest instance of a locked number surviving an architecture change unnoticed (`OI-RISK3-02`). Adds four features the hex architecture requires: F-TH-01 orientation-only key, F-TH-02 19-contact staggered pad pocket, F-TH-03 spring-plunger landing, F-TH-08 **two** NTC locations. §1 and §3 prohibit any type-specific mould variant or per-type colour, which is what protects the one-mould return. Three features (F-TH-05, -06, -09) and four review items open BLOCKED with their blockers named. Raises OI-THEX-01…06. |
 | 2 | 2026-09-26 | NeurOne Mechanical Engineering | **F-TH-09 split into F-TH-09a height and F-TH-09b lateral width. `OI-THEX-02` re-scoped (GitHub #330).** Rev 1 set F-TH-09 to *"1.0 mm"* and blocked it on propagating that value into `NP-HW-HEXTILE-001` §3, whose 2.5 mm was called a conflict. **The two figures are different dimensions.** `NP-THERM-BEZEL-001` §1 defines `h_b` as the face-to-scalp air gap, and `NP-HELMET-GEOM-001` §2 stacks it radially. §3's 2.5 mm is the in-plane band subtracted from the active field. **F-TH-09a (height, 1.0 mm) is dimensioned and no longer blocked.** **F-TH-09b (width) stays BLOCKED**, because no document derives it, and `OI-HEXTILE-01` is re-scoped to own that derivation. THEX-MDR-08 now names the groove and window bead as occupants of the band, and ties the gasket height to the 1.0 mm land. §1.2 does not change. No other figure changes, no feature is added to or removed from the mould, and the one-tool rule is untouched: the land is the same on every type, and the T1-B electrode protrudes past it (`NP-THERM-BEZEL-001` §3). |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

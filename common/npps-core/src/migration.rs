@@ -158,7 +158,7 @@ fn device_tier_of(map: &Value) -> Vec<String> {
 /// and is moved off the presence key at the next unlock, which lowers the protection it had: that is the principal's decision under
 /// `REQ-PRES-09` and is never made as a detail. A new entry needs a ruling recorded in `NP-APP-PRESENCE-001` §4 first, and its
 /// citation here. Removing a key (back to UHDR) only raises protection and needs no ruling.
-pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 3] = [
+pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 4] = [
     ("ble.last-hub-id", "the principal, 2026-10-21 (OI-PRES-01; NP-APP-PRESENCE-001 §4)"),
     (
         "np.analytics.distinct-id",
@@ -167,6 +167,10 @@ pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 3] = [
     (
         "np.analytics.pending-erasures",
         "the principal, 2026-11-21 (NP-APP-PRESENCE-001 §4, history row 13; recorded under REQ-PRES-09)",
+    ),
+    (
+        "np.presence.held-cursor",
+        "the principal, 2026-12-04 (OI-PRIV-62 (5); NP-APP-PRESENCE-001 §4; REQ-PRES-12 (a))",
     ),
 ];
 
@@ -749,7 +753,9 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::archive::op(other, req))
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
+                .or_else(|| crate::held::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))
+                .or_else(|| crate::shape_trust::op(other, req))
                 .or_else(|| crate::primitives::op(other, req))
                 .or_else(|| crate::current_device::op(other, req))
                 .unwrap_or_else(|| Err(format!("unknown migration operation '{other}'")))
@@ -1505,7 +1511,7 @@ mod tests {
         let m = ask(json!({"op":"itemKeys"}));
         let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
         let (plain, sealed, per_install, tier) = (list("hostPlain"), list("sealedAtRest"), list("perInstall"), list("deviceTier"));
-        assert_eq!(plain, ["np.presence.enabled", "np.presence.passphrase-wrap"], "the gate's two records and nothing else");
+        assert_eq!(plain, ["np.presence.enabled", "np.presence.held-changes", "np.presence.passphrase-wrap"], "the gate's three records and nothing else");
         for k in &plain {
             assert!(per_install.contains(k), "{k} is per-install, so a clear still forgets it");
             assert!(!sealed.contains(k), "{k} is never sealed by the stores: the host reads it before anyone is present");

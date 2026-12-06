@@ -1,18 +1,31 @@
 # Cervical VNS 510(k) Pre-Submission (Q-Sub) Package
 
 **Project:** NeurOne
+
 **Document:** NP-REG-CVNS-001
-**Revision:** 5
-**Date:** 2026-12-01
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-05-11
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-FW-CVNS-001 Rev 1 (safety interlock specification)
+
 **Related Issues:** GitHub Issue #24
+
 **Gate:** NP-COORD-001 G3-08
+
 **IEC 62304 Class:** —
+
 **Prepared For:** FDA CDRH, Division of Neurological and Physical Medicine Devices (DNPMD)
+
 **Applicable Standard:** 21 CFR 882.5800; IEC 60601-1; IEC 60601-2-10; IEC 62304; IEC 62366-1; 21 CFR 820
 
 ---
@@ -312,3 +325,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 4 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2: a marked note that the session-duration row (60-120 s against gammaCore's 120 s) no longer describes a hardware bound after the principal's decision of 2026-11-11, and that the equivalence argument needs regulatory review. The table and the argument are not rewritten.** |
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

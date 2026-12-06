@@ -1,18 +1,31 @@
 # Privacy Analysis and Repair — Shared Code (`common/`), Second Pass
 
 **Project:** NeurOne
+
 **Document:** NP-PRIV-ANALYSIS-007
-**Revision:** 5
-**Date:** 2026-12-01
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Software Engineering (read-only code review)
+
 **Approved By:** Pending — Privacy Lead review; dispositions in §6 are for the principal
+
 **References:** `CLAUDE.md` §5.1, §5.3, §6.0, §6.1, §6.2, §16, §22, §23; `NP-APP-PRESENCE-001` §3, §4; `NP-PRIV-ANALYSIS-002`; `NP-PRIV-AUDIT-001`; the reviews of the same day `NP-PRIV-ANALYSIS-004` (firmware), `-005` (CI gates and infrastructure) and `-006` (companion apps); `docs/status/pending-decisions.md` (the privacy review of `common/`, 2026-11-15: `OI-PRIV-01` to `OI-PRIV-20`; the privacy review of 2026-10-18: `OI-ANALYTICS-01`, `-02`, `OI-FLEET-01`, `OI-BACKUP-01`, `-02`, `OI-EDF-01`); `docs/reference/consent-engine.md` §6.4
+
 **Related Issues:** GitHub #565, #725, #886, #887, #888, #889, #903; `OI-PRIV-62` to `OI-PRIV-66` (raised by this document)
+
 **Gate:** N/A
+
 **IEC 62304 Class:** SW-03 Class B (companion apps; shared core)
+
 **Jurisdiction Scope:** Global — US federal (FTC Act §5, HBNR, HIPAA for T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR + DPA 2018, Canada PIPEDA + Quebec Law 25 (the scope of `NP-PRIV-ANALYSIS-002`)
+
 **Change Summary:** Rev 1 — new document. A second read-only privacy review of `common/` at commit `201b992`, compared finding by finding against every privacy item already raised. 2 High, 13 Medium, 22 Low. Raises `OI-PRIV-62` to `OI-PRIV-66` and adds the other findings to the open items that already hold their subject (§6). No code, requirement or classification is changed.
 
 ---
@@ -276,3 +289,4 @@ About fifteen further Low items are in §3.3.
 | 3 | 2026-11-22 | NeurOne Software Engineering | **§3.2 M1 and M4 marked fixed with what remains; §3.3 L17 marked checked and not fixed (the clear destroys the key that seals the records first, and `SWR-MG-09`), both under `OI-PRIV-63`.** |
 | 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |
 | 5 | 2026-12-01 | NeurOne Software Engineering | **§3.3 L17 ruled and fixed: a user's clear leaves the warranty owner's records (`OI-PRIV-63` (3)).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

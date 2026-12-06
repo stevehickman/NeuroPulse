@@ -32,6 +32,13 @@ data class WarrantyOwnerRecord(
      */
     val withdrawnFamilies: Set<String> = emptySet(),
     /**
+     * The pulse shapes the owner does not offer on this helmet (`OI-AUDIOHW-19` (i); `REQ-NPPS-40`): shape names and nothing else.
+     * A shape that is not offered acts as inactive on this helmet, so no new protocol may name it and a draft that does is flagged;
+     * a protocol already stored keeps working. Empty, the default, offers every shape. Kept here, in the owner's record, and never in
+     * a key of the person's, so it never moves in a user's migration or backup (`REQ-SHDR-10`).
+     */
+    val withdrawnShapes: Set<String> = emptySet(),
+    /**
      * The owner has answered the reports question for this helmet, yes or no (`REQ-SHDR-08` (c), `REQ-SHDR-12` (e)). False on a
      * record made only by another choice (the stealth lock, the offered set), so that a record does not by existing turn "never
      * asked" into "said stop" (`CLAUDE.md` §6.0, §6.2).
@@ -78,7 +85,7 @@ data class WarrantyOwnerRecord(
  * that cannot write yet leaves them in place, where nothing reads them.
  *
  * OPEN ONLY WHEN THE OWNER HAS LOGGED IN (`REQ-SHDR-10` (i); the principal, 2026-12-01, `OI-PRIV-63`). One login opens every role its
- * person holds (`REQ-SHDR-10` (j)). The app has no login per person yet (`OI-PRIV-85`), so on a run with the presence gate the gate is the
+ * person holds (`REQ-SHDR-10` (j)). The app has no login per person yet (`OI-PRIV-89`), so on a run with the presence gate the gate is the
  * owner's login: locked, [RECORDS_KEY] reads as absent to every screen ([life.neurone.core.common.OwnerLoginGateKeyValueStore]). The one
  * exception is the SHDR upload: a past consent uploads on connection with the owner absent (`REQ-SHDR-10` (l); the principal, 2026-12-01),
  * so the upload pipeline builds its own store over [life.neurone.core.common.ProtectedStorage.fleetUploadStore]. With no gate on, there is no login, and the records are as readable as every
@@ -159,6 +166,14 @@ class WarrantyOwnerStore(
      * Offer or withdraw one protocol family on [hub] (`SWR-WO-01`): the owner's choice, written to the owner's record for that helmet
      * and to nothing of the person's (`REQ-SHDR-10`, `OI-PRIV-60`).
      */
+    /** The shapes the owner does not offer on [hub], or none with no helmet named or no record kept (`REQ-NPPS-40`). */
+    fun withdrawnShapes(hub: String?): Set<String> = hub?.let { record(it)?.withdrawnShapes }.orEmpty()
+
+    /** Offer or withdraw one pulse shape, by name, on [hub]: the owner's choice, written to the owner's record and to nothing of the person's. */
+    fun setShapeOffered(hub: String, shapeName: String, offered: Boolean) {
+        update(hub) { r -> r.copy(withdrawnShapes = if (offered) r.withdrawnShapes - shapeName else r.withdrawnShapes + shapeName) }
+    }
+
     fun setOffered(hub: String, familyKey: String, offered: Boolean) {
         update(hub) { r -> r.copy(withdrawnFamilies = if (offered) r.withdrawnFamilies - familyKey else r.withdrawnFamilies + familyKey) }
     }
@@ -173,11 +188,16 @@ class WarrantyOwnerStore(
     // then hold the ',' between fields, the '.' between ids, or the tab and newline of the table around the line.
     private fun encode(r: WarrantyOwnerRecord): String =
         listOf(
-            FORMAT, flag(r.fleetConsent), flag(r.enrolled), r.consentEpoch, r.programmeId,
+            // A record with no shape withdrawn is written as v4, as it always was; v5 appears only with a withdrawn shape, so an
+            // older reader sees the same bytes it always saw for every record that does not use the new field.
+            if (r.withdrawnShapes.isEmpty()) FORMAT_V4 else FORMAT,
+            flag(r.fleetConsent), flag(r.enrolled), r.consentEpoch, r.programmeId,
             flag(r.stealthForbidden),
             r.withdrawnFamilies.sorted().joinToString(".") { it.encodeToByteArray().toHex() },
             flag(r.fleetDecided), r.contentLevel, flag(r.windowEnded), flag(r.windowAsked), r.contentAsked,
-        ).joinToString(",")
+        ).let { fields ->
+            if (r.withdrawnShapes.isEmpty()) fields else fields + r.withdrawnShapes.sorted().joinToString(".") { it.encodeToByteArray().toHex() }
+        }.joinToString(",")
 
     private fun flag(b: Boolean) = if (b) "1" else "0"
 
@@ -191,21 +211,24 @@ class WarrantyOwnerStore(
         val p = line.split(',')
         val epoch = p.getOrNull(3)?.toIntOrNull()
         val programme = p.getOrNull(4)?.toIntOrNull()
-        val v4 = p.size == 12 && p[0] == FORMAT && p[5] in FLAGS && p[7] in FLAGS && p[9] in FLAGS && p[10] in FLAGS
+        // v5 is v4 with the owner's withdrawn shapes as a thirteenth field; a v4 line has none withdrawn.
+        val v5 = p.size == 13 && p[0] == FORMAT
+        val v4 = (p.size == 12 && p[0] == FORMAT_V4 || v5) && p[5] in FLAGS && p[7] in FLAGS && p[9] in FLAGS && p[10] in FLAGS
         val shape = (p.size == 5 && p[0] == FORMAT_V1) ||
             (p.size == 6 && p[0] == FORMAT_V2 && p[5] in FLAGS) ||
             (p.size == 7 && p[0] == FORMAT_V3 && p[5] in FLAGS) ||
             v4
         val withdrawn = if (p.size >= 7) decodeFamilies(p[6]) else emptySet()
+        val shapes = if (v5) decodeFamilies(p[12]) else emptySet()
         val level = if (v4) p[8].toIntOrNull() else 0
         val asked = if (v4) p[11].toIntOrNull() else 0
-        if (!shape || p[1] !in FLAGS || p[2] !in FLAGS || epoch == null || epoch < 0 || programme == null || withdrawn == null ||
+        if (!shape || p[1] !in FLAGS || p[2] !in FLAGS || epoch == null || epoch < 0 || programme == null || withdrawn == null || shapes == null ||
             level == null || level < 0 || asked == null || asked < 0
         ) {
             return WarrantyOwnerRecord()
         }
         return WarrantyOwnerRecord(
-            p[1] == "1", p[2] == "1", epoch, programme, stealthForbidden = p.getOrNull(5) == "1", withdrawnFamilies = withdrawn,
+            p[1] == "1", p[2] == "1", epoch, programme, stealthForbidden = p.getOrNull(5) == "1", withdrawnFamilies = withdrawn, withdrawnShapes = shapes,
             fleetDecided = if (v4) p[7] == "1" else true,
             contentLevel = level,
             windowEnded = v4 && p[9] == "1",
@@ -235,7 +258,8 @@ class WarrantyOwnerStore(
             PersistedKeys.PROGRAMME_ID_KEY,
         )
 
-        private const val FORMAT = "v4"
+        private const val FORMAT = "v5"
+        private const val FORMAT_V4 = "v4"
         private const val FORMAT_V3 = "v3"
         private const val FORMAT_V2 = "v2"
         private const val FORMAT_V1 = "v1"

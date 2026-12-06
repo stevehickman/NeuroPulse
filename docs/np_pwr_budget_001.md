@@ -1,18 +1,31 @@
 # Power Budget — Reverse-Engineered from Safety Ceilings (Design Study)
 
 **Project:** NeurOne
+
 **Document:** NP-PWR-BUDGET-001
-**Revision:** 5
-**Date:** 2026-12-01
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a derived engineering estimate with its assumption chain stated inline, not a measured or locked figure. See §7 (Decisions) and §8 (Open Items). **Does not modify CLAUDE.md §4.5** — that requires a principal decision (§7).
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** CLAUDE.md §3 (modality stack), §4.2 (safety architecture), §4.5 (power — the figure this document interrogates); NP-HW-HEXTILE-001 Rev 1 §9 (concurrent-tile ceiling, power-derived); NP-THERM-CFD-R1-001 Rev 1 (single-tile thermal model, BN-boss export study); NP-THERM-CFD-001 (heat-source model, η_wp figures); NP-ENV-OPRANGE-001 (ambient/duty envelope); NP-HELMET-GEOM-001 (scalp area estimate); NP-DT-001 (DI-PERF-12/13, TMS and 1170nm design inputs); NP-HW-HEXTILE-001 Rev 6 (§4.2/§4.3 emitter allocation and irradiance, §6.4 BOM, §8.1 VLED rail, §8.3 logic budget, §9 concurrency ceiling); NP-OPT-PSF-001 Rev 1 (§3.3 cortical resolution floor); `docs/pbm_neuro_protocols.md` (efficacy band — the floor added at Rev 2); `docs/reference/competitive-position.md` (comparative form of §3.7)
+
 **Related Issues:** —
+
 **Gate:** Routes two items to principal decision (§7) before any change to CLAUDE.md §4.5
+
 **IEC 62304 Class:** — (analysis document; no code)
+
 **Supersedes:** — (new document; first attempt to derive CLAUDE.md §4.5 from safety ceilings rather than treat it as a given input)
+
 **Parent Document:** CLAUDE.md §4.5
 
 ---
@@ -502,3 +515,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

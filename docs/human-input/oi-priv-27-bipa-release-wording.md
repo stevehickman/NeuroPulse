@@ -1,10 +1,14 @@
 # Question for regulatory and legal review: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the biometric release's erasure wording
 
-**Status:** DRAFT, not sent. Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. **The principal answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9). Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`)
+
 **To:** regulatory and legal review; the principal for Q2
-**Response needed:** a ruling on Q1 to Q3 (§7), and a view on Q4.
+
+**Response needed:** from counsel, a review of Draft 2b and Draft 3 (§9) and a ruling on Q4. Q2 is the principal's and is answered.
 
 **Added 2026-12-01 (`OI-PRIV-80`, the principal's ruling):** the shipping release now carries one more sentence, `AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS` ("Withdrawing this release stops new recordings. It does not delete recordings already made; deleting them is a separate step in Settings."), and `NP-PRIV-NOTICE-001` §10 a matching bullet. Both are for this same review.
 
@@ -134,3 +138,34 @@ Not changed by the drafts, because the ruling does not reach them; review should
 
 - The approved English goes into `locales/en.json` and then into all eleven locales through the translation workflow (`docs/reference/localization.md` §17.7), with the release keys marked `legal_review_required`. The policy paragraph is changed in `NP-PRIV-NOTICE-001` and `NP-PRIV-REM-001` through their revision fragments (`docs/revisions/README.md`), and on the website.
 - The `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) row's "the BIPA rewording" item closes with that change. The text is revisited when profile deletion or the reset command ships, so "not available yet" is removed only when it stops being true.
+
+## 9. The principal's answers (2026-12-04)
+
+| Q | Answer | What follows |
+|---|--------|--------------|
+| Q1 | **Draft 1b**: the release says only what exists today, and leaves the designed erasures to the published policy. | No forward-looking statement about profile deletion or the reset goes into the release. |
+| Q2 | **The long text**: the release is restored to the long form, which names the statutes, the closed-loop purpose and the right to revoke. | This is the product change Q2 asked about. The short shipping release (§3.2) is replaced, not amended. |
+| Q3 | **Yes: Draft 3** is approved as the published policy, subject to counsel's review. | `NP-PRIV-NOTICE-001` §10, `NP-PRIV-REM-001` STEP-34 Step 2 and neurone.life/biometric-policy change after review. |
+| Q4 | **Not known: counsel decides** whether the policy needs a BIPA 15(a) retention schedule. | Q4 goes to counsel as a question to decide, not a view to give. |
+
+**Q1 and Q2 together.** Draft 2, the long release, has its own retention bullet and revocation paragraph, and both describe the designed erasures as "not available yet" (§4.2). That is the forward-looking form Q1 declined. This brief therefore reads the two answers together: **the long release restored, with its retention and revocation wording in Draft 1b's form.** That is Draft 2b below. If the principal meant Draft 2's wording as written, Draft 2 stands instead; that is the one point to confirm.
+
+### 9.1 Draft 2b: the long release, restored, in Draft 1b's form
+
+The first paragraph, the two "NeurOne will not" bullets and the first two bullets are as in §3.1, subject to §6. The retention bullet and the revocation paragraph become:
+
+> • This data is retained on my NeurOne helmet. There is not yet a way for me to erase it from the helmet. Erasing the NeurOne app's data on a phone or computer does not erase the helmet's copy. How it will be erased is described in NeurOne's publicly available biometric data retention and destruction policy.
+>
+> I can revoke this authorization at any time from the app's settings. Revoking authorization prevents future EEG data collection and does not erase data already stored on my helmet.
+
+The revocation sentence follows `OI-PRIV-80`'s ruling of 2026-12-01: withdrawing consent affects data going forward only, and erasing existing data is a separate act.
+
+### 9.2 What goes to counsel
+
+- **Draft 2b** as the release, replacing the shipping release (§3.2).
+- **Draft 3** as the published policy, approved by the principal.
+- **Q4**, for counsel to decide.
+- The two caveats of §6 that still apply to the long text's first bullets ("stored only on my NeurOne device"; the statutes named).
+
+Nothing ships until counsel answers. The approved English then goes into all eleven locales (§8).
+

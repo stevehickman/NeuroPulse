@@ -1,18 +1,31 @@
 # Risk File Re-Baseline and NP-RISK-001 Disposition
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-002
-**Revision:** 18
-**Date:** 2026-12-01
+
+**Revision:** 19
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-001 Rev 3 (superseded — `docs/superseded/np_risk_001.docx`); NP-RM-001 Rev 1 §4 (scales), §8.1 (baseline), §8.2 (change control); NP-RISK-003 Rev 1; NP-RISK-004 Rev 1; NP-ART-001 Rev 3; NP-FAI-001 Rev 2 §2.1, §7; NP-HW-AUDIO-001 Rev 1 §7; NP-HW-NASAL-001 Rev 1 §7; NP-HW-VNSCLIP-001 Rev 1 §7; NP-HW-CVNS-001 Rev 1 §7; NP-HW-TMS-001 Rev 1 §7; NP-FMEA-001 Rev 21; NP-FW-CVNS-001 Rev 12; NP-FMEA-GEOM-001 Rev 1; NP-QMS-DC-001 Rev 1; NP-QMS-CAPA-001 Rev 1; NP-DHF-001 Rev 27; ISO 14971:2019
+
 **Related Issues:** GitHub Issue #343 (RISK-25 FAI-bench blocker restated); GitHub Issue #332 (A11–A15 hardware specifications — `OI-RISK2-02` unblocked); GitHub Issue #554 and #559 (auricular VNS current ceiling: hazard, and a pulse-width- and frequency-dependent cap); GitHub PR #557
+
 **Gate:** NP-COORD-001 G2
+
 **IEC 62304 Class:** N/A (hardware risk file)
+
 **Supersedes:** **NP-RISK-001 Rev 3** — as the ISO 14971 risk file of record. Content is dispositioned in §3, not discarded.
+
 **Parent Document:** NP-RM-001 Rev 1
 
 ---
@@ -523,3 +536,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Re-baselines the ISO 14971 risk file after the 2026-07-15 hex-tile architecture change, replacing `NP-RISK-001` Rev 3 as the file of record. **All twenty-six RISK IDs dispositioned individually (§3)** — 5 retired with the mechanism that produced them (RISK-01, -07, -09, -11, -15), 20 carried (10 → `NP-RISK-003`, 9 → `NP-RISK-004`, RISK-25 held in §4), 1 (**RISK-24**) closed by being *confirmed*: the 15 mm PBM-to-EEG separation was found geometrically impossible in the hex architecture and the requirement was replaced by the < 5 µVpp threshold it was a proxy for. Records that **RISK-16 is the one risk the architecture change made worse** (5 → ~30 perimeter seals) and that **RISK-11 is the largest improvement** (dynamic-flex set is now empty). No risk is re-scored — deliberately, and OI-RISK2-01 holds that work. §4 surfaces that three shipping T1 modalities (intranasal, audio, auricular clip) have **never had a hazard analysis**, invisible while the file was zone-module-shaped. §5 records five new hazards the architecture created, under prefixed IDs so the `RISK-NN` sequence stays closed at 26 and append-only. §6 amends `NP-RM-001` §8.1's change-control statement. Raises OI-RISK2-01…04. |
 | 17 | 2026-11-11 | NeurOne Firmware Engineering | **§4.3.2 C8, §4.3.3, §7: new hazard 25-f (cervical VNS session length is no longer bounded by a hardcoded limit), entered not scored and not accepted, with the controls that still apply and what none covers; new OI-RISK2-11 for its evaluation by Quality and Safety; C8 notes that REQ-CVNS-04's session part is retired. No existing rating changes.** |
 | 18 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

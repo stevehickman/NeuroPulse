@@ -1,9 +1,13 @@
 # Question for the principal and Safety: OI-PRIV-41 (NP-PRIV-ANALYSIS-004), the shared session ordinal, the cardiac cutoff's cause in SHDR, and the NVSTATE fault
 
 **Status:** ANSWERED 2026-11-23 by the principal (see §Ruling at the end). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#969](https://github.com/stevehickman/NeuroPulse/issues/969)
+
 **From:** NeurOne Firmware (`OI-PRIV-41` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; `docs/np_priv_analysis_004.md` Findings L3 and L6)
+
 **To:** the principal (Q1, Q2) and Safety (Q2, Q3)
+
 **Response needed:** an option for each question, a short rationale, anything that would reopen it, and your name, role and the date.
 
 Points 3 and 6 of the item were implemented with this brief (comment reclassification; one GATT link at a time). Points 4, 5 and 8 are

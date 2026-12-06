@@ -1,19 +1,33 @@
 # Breach Response Plan
 
 **Project:** NeurOne
+
 **Document:** NP-SEC-BR-001
-**Revision:** 1
-**Date:** 2026-06-02
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-02
+
 **Author:** Quality Lead (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** HIPAA 45 CFR §§164.400–414; FTC HBNR 16 CFR Part 318; GDPR Art. 33–34; NP-PRIV-REM-001 §4.5–4.8; NP-QMS-CAPA-001 Rev 1
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** HIPAA 45 CFR §§164.400–414; FTC HBNR 16 CFR Part 318; GDPR Art. 33–34
+
 **Next Review:** Annual; also triggered by any actual breach event. Next rehearsal before T1 launch (Month 18, target November 2027).
+
 **Jurisdiction Scope:** US federal (HIPAA, FTC HBNR), US state (all 50 states breach notification), EU/EEA GDPR, UK GDPR
 
 ---
@@ -317,3 +331,11 @@ Within 14 days of incident closure (or as soon as containment is confirmed if so
 - Identify timeline risks: can the 72-hour GDPR window be met with current team capacity?
 
 **Record:** Document exercise date, attendees, scenario used, gaps identified, and any NP-SEC-BR-001 updates triggered. File in DHF.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

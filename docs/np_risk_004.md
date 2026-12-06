@@ -1,18 +1,31 @@
 # Shell, Socket, Interconnect and Hub — Risk Register and Problem Analysis
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-004
-**Revision:** 8
-**Date:** 2026-12-02
+
+**Revision:** 9
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-16
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-DRV-SHELL-002 Rev 2 §3–§11 (REQ-BR2, REQ-SKT, REQ-EMI, SH2-DRC, OI-SHELL2-01…11); NP-HW-HEXTILE-001 Rev 3 §7–§8; NP-HW-HUB-001 Rev 3 (OI-HUB-C01…C19); NP-HELMET-GEOM-001 Rev 1; NP-TOOL-HUB-001 Rev 1; NP-FAI-HUB-001 Rev 1 §9; NP-REQ-FANHEALTH-001 Rev 1; NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01); NP-THERM-CFD-C2-001 Rev 1 §7; NP-CONV-001 Rev 2 (OI-CONV-01); NP-PROC-SUP-001 Rev 1; ISO 14971:2019
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G2 (pre-tooling)
+
 **IEC 62304 Class:** N/A (hardware; Class C firmware implications flagged, not specified here)
+
 **Supersedes:** Partially supersedes `NP-RISK-001` Rev 3 — the shell/routing/hub subset, per `NP-RISK-002` §3
+
 **Parent Document:** NP-RISK-002 Rev 1
 
 ---
@@ -333,3 +346,4 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 6 | 2026-11-29 | NeurOne Risk | **§2, §3: new `RISK-HUB-05`, an older signed protocol uploaded again in place of the one the wearer loaded (the principal's instruction, 2026-11-29, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)). Bounding controls: the signature, the load-time limits and the fail-closed device-serial guard (`REQ-FWHUB-90`). The one-time upload challenge that refuses a re-sent copy is decided and not built; it waits for `OI-SIMFW-62`. Not rated: severity and probability are Risk's to assign under `NP-RM-001` §8.2, and Safety's acceptance is owed.** |
 | 7 | 2026-11-30 | NeurOne Risk | **§2, §3: `RISK-HUB-05`'s control, the one-time upload challenge, is built (`REQ-FWHUB-97`, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)), with its verification listed. Still not rated: severity, probability and the residual are Risk's to assign (`NP-RM-001` §8.2).** |
 | 8 | 2026-12-02 | NeurOne Risk | **§2: `RISK-HUB-05`'s status cell records that `OI-PRIV-31` closed on 2026-12-02 with the one-time upload challenge built and tested (`REQ-FWHUB-97`). The entry stays OPEN, not rated: Risk to rate and re-assess the residual under `NP-RM-001` §8.2, now tracked here.** |
+| 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

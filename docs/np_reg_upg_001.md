@@ -1,18 +1,31 @@
 # T1 → T2 Upgrade Path — Analysis and Decision
 
 **Project:** NeurOne
+
 **Document:** NP-REG-UPG-001
-**Revision:** 12
-**Date:** 2026-12-01
+
+**Revision:** 13
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Principal (decision of 2026-09-23, §7.0). Document approval pending
+
 **References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `app/web/src/lib/hubCompiler.ts`
+
 **Related Issues:** `OI-TACSDRV-06` (the item this document answers; **CLOSED** Rev 2); `RISK-PWRSRC-10` (`NP-PWRSRC-001`; shares REQ-UPG-01's mechanism); `OI-MMSOCK-12`; `OI-TACSDRV-01`; `OI-TACS-02`; GitHub Issue #5 (RISK-03 counsel engagement); GitHub Issue #332
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — §5 names the provisions that must be settled before **MECH-1**
+
 **IEC 62304 Class:** N/A (analysis record, not device software)
+
 **Jurisdiction Scope:** US federal (FDA) as analysed; EU/EEA raised as an open question only (§6.5)
+
 **Change Summary:** Rev 5: **§7.8 records the hub-side refusal of a protocol compiled for another hardware version as decided** (principal, 2026-10-28; requirement row `SWR-HV-08` in `NP-SW-001`). Not built. Rev 4: **the helmet hardware version joins the tier identity** (new §7.8, decided by the principal 2026-10-09 under `OI-UI-KMP-10` H6/H7). It is the upper nibble of the tier byte of the same OTP record, so it is signed, bound to the unit's UID, written once at manufacture and read by the same safety-MCU module. Design only: nothing is built, and no record has ever been written, so the record format changes in place with no compatibility path. New §7.9 designs the factory step that writes and verifies the record (`REQ-UPG-04`, derived from §7.5). Rev 3: **`OI-UPG-01`'s firmware half is IMPLEMENTED** (§7.7). The safety MCU now holds a signed, device-bound tier identity in OTP (new Class C module SW01-M10) and withholds every T2 enable line on a unit that is not a verified T2. The hub refuses a T2 protocol at load as F4, deriving T2-ness from the modality set and never from the app's flag. **It is not yet in force for any unit:** the image carries an all-zero placeholder authority key, so every unit is T1 until the key ceremony and the manufacturing programming step exist (new `OI-UPG-08`). The app half (T2 software features, and getting F4 to the user) stays in `OI-UPG-01`. Rev 2: the principal takes §7.1's recommendation, and adds a purpose the analysis did not weigh — **modules a purchaser bought carry over to their T2**. §7.0 records the decision, §7.4 applies it, §7.5 raises the three requirements it derives (`REQ-UPG-01…03`), and §9 re-scopes `OI-UPG-01…06` and raises `OI-UPG-07`. Rev 1: first issue, analysis and recommendation.
 
 ---
@@ -787,3 +800,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **§7: the tier report is at window bytes 24 to 30 of a 66-byte reply window (was a 42-byte reply); the offsets are unchanged.** |
 | 11 | 2026-11-23 | NeurOne Firmware Engineering | **§7.10 (new): the factory step that programs the eMMC RPMB key for the rollback floor (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960), run in the §7.9 pass before the locks; REQ-RPMBK-01 to -06. Built: np_rpmb_key.h with a failing device source, and the host model rpmb_provision.rs. Not decided: the key source, field re-provisioning, C or Rust (brief). §9 cross-references OI-PRIV-32 and OI-SEC-02. No decision changed.** |
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -1,11 +1,14 @@
 # NP-THERM-CFD-R1-001 — THERM-1a First-Pass Analysis Results (C2 / C3 / C6) + BN-Boss Conductive-Export Study
 
 **Program:** NeurOne chassis / thermal
+
 **Status:** DRAFT — design study; **1D closed-form + rough non-verification-grade axisymmetric FD.** Advances
 THERM-1a but does **not** close it: the verification-grade 2D-axisymmetric CFD (NP-THERM-CFD-001 §9
 step 2 — mesh-independence < 0.2 °C, contact conductances, curved geometry) and the THERM-1b
 scalp-phantom bench remain OPEN. Numbers are directional; multi-°C margins are robust to the modelling.
+
 **Parent:** NP-THERM-CFD-001 (BC spec, case matrix) · NP-THERM-CFD-C2-001 (C2 run card).
+
 **Extended by:** NP-THERM-CFD-N1-001 Rev 1 (N-tile, non-adiabatic, on the real 80-socket lattice —
 `OI-PWR-01`). **Two things it establishes about this document, and both change how it should be read:**
 (i) the single periodic cell with adiabatic side walls is the **N = ∞** boundary condition, not the
@@ -20,12 +23,15 @@ Layer 4 absorber in the outward path. That station is **deleted** (`REQ-CAV-04`,
 re-lofted 3 mm, so the current outward path is **0.335**, not 0.41. **No figure below is rewritten**: they are
 the calibration anchor every downstream model reproduces, and re-running them moves the face −0.01 to −0.03 K
 (`check-thermal-multitile.ts` §2c) — each is a conservative bound on the current design. See the note at §2.
+
 **Feeds:** NP-REQ-FANHEALTH-001 (SR-FAN-03/04 path selection + constants) · NP-FMEA-GEOM-001
 (FMEA-G07-01) · NP-ENV-OPRANGE-001 (PBM high-temp bound) · a candidate base-thermal design input.
+
 **Method:** 1D radial resistance network (per NP-THERM-CFD-C2-001 §7) + cell-centred finite-volume
 axisymmetric (r,z) conjugate-heat + Pennes-perfusion solver, SOR to ≤ 1e-6 residual. Pessimistic
 low-k outward property set (NP-THERM-CFD-C2-001 §3). Single periodic hex cell (40 mm f2f → 21 mm
 area-equiv radius), adiabatic side walls. **Not** mesh-independence-verified.
+
 **Date:** 2026-07-22
 
 ---

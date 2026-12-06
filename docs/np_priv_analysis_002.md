@@ -1,18 +1,31 @@
 # Privacy Analysis and Repair
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-002  
-**Revision:** 2
-**Date:** 2026-06-05  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-05  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-AUDIT-001 Rev 1 (2026-06-03); NP-PRIV-REM-001 Rev 1  
-**Related Issues:** PR #112 (branch `privacy/analysis-and-repair-20260605`)  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** Global — US federal (FTC Act §5, HBNR, HIPAA T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR + DPA 2018, Canada PIPEDA + Quebec Law 25  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-002
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-05
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-AUDIT-001 Rev 1 (2026-06-03); NP-PRIV-REM-001 Rev 1
+
+**Related Issues:** PR #112 (branch `privacy/analysis-and-repair-20260605`)
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** Global — US federal (FTC Act §5, HBNR, HIPAA T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR + DPA 2018, Canada PIPEDA + Quebec Law 25
+
 **Change Summary:** Rev 2 — All twelve findings repaired (session 2). MEDIUM-08 promoted from "could not review" to explicit finding. Recommended next steps updated.
 
 **Revision history:**
@@ -21,6 +34,7 @@
 |-----|------|---------|
 | 1 | 2026-06-05 | Initial analysis. Six of twelve findings repaired on PR #112; six carried forward. |
 | 2 | 2026-06-05 | All twelve findings repaired (session 2). MEDIUM-08 promoted from "could not review" to explicit finding. Recommended next steps updated. |
+| 3 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 
 ---
 

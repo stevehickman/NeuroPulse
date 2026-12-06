@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-40 (NP-PRIV-ANALYSIS-004), may the fault-latch report carry the IMPEDANCE bit?
 
 **Status:** ANSWERED 2026-11-23 by the principal: option D, extended to every SHDR record derived from the in-session check (§8). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#968](https://github.com/stevehickman/NeuroPulse/issues/968)
+
 **From:** NeurOne Firmware + Tooling (`OI-PRIV-40` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review, Finding L2)
+
 **To:** the principal
+
 **Response needed:** an option for Q1, and for Q2 if Q1 is B; a short rationale; anything that would reopen it; your name, role and the date.
 
 ## 1. The question

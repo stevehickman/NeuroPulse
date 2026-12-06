@@ -1,20 +1,35 @@
 # IRB Protocol for Research Consent Architecture Validation
 
 **Project:** NeurOne
+
 **Document:** NP-IRB-001
-**Revision:** 4
-**Date:** 2026-11-25
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** N/A (effective on IRB/REB approval or exemption determination)
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Pending — requires PI co-signature and IRB/REB approval before ACTIVE status
+
 **References:** NP-PRIV-REM-001 Rev 1 STEP-20; NP-FW-ANON-001 Rev 1; NP-FW-EMMC-001 Rev 1 §15; CLAUDE.md §6.2 (a priori research consent), §5.3 (research data anonymization architecture); NP-PRIV-NOTICE-001 Rev 4 §5; NP-HFE-001 Rev 1 §7.2 (eject-lever accessibility study — the first study anticipated to run under this protocol's exemption/expedited pathway)
+
 **Related Issues:** —
+
 **Gate:** Prerequisite for NP-HFE-001 §7.2 eject-lever study and for any research study descriptor sent to a device (NP-FW-ANON-001)
+
 **IEC 62304 Class:** N/A
+
 **Applicable Standard:** 45 CFR Part 46 (Common Rule); 21 CFR Part 50/56 (if FDA-regulated research); Tri-Council Policy Statement (Canada, if Unity Health REB path is used)
+
 **Next Review:** Annual re-approval per IRB/REB continuing-review requirement, or per protocol amendment
+
 **Supersedes:** None (first issue). Referenced as an open item (NP-PRIV-REM-001 STEP-20) prior to this document.
+
 **Revision history:** Rev 2 (2026-08-16) — §6 clarified that the four consent layers are presented on two screens (CLAUDE.md Rev 37 §6.2); no consent mechanism, scope or withdrawal right changed. Rev 1 (2026-07-27) — first issue.
 
 ---
@@ -132,3 +147,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-11-21 | NeurOne Software Engineering | **§5 and the Type B row: NeurOne research infrastructure stores extracts keyed to study ID only, with no device identifier (OI-PRIV-67); a study that declares tracking sends an identifier unique to the person and the study, so its extracts are coded and the exemption argument does not yet cover it, under review by the IRB adviser (OI-PRIV-70).** |
 | 4 | 2026-11-25 | Steve Hickman (CEO, interim Quality authority) | **§3 table and §5 step 1: NP-CLIN-001 cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

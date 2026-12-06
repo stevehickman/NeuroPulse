@@ -1,18 +1,31 @@
 # T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TCAP-001
-**Revision:** 2
-**Date:** 2026-09-20
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-09-09
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions, §4; `NP-FW-HD-001` Rev 4 §4.1, §6.2, §6.3, §6.4, §7.1; `NP-HW-EEGNET-001` Rev 7 §5.5, §6.2, §6.4, §6.6; `NP-NPPS-REF-001` Rev 15 §4.12, §4.13; `NP-COST-001` Rev 2 §2, §4, §5; `NP-DT-001` DI-PERF-08, DI-SAFE-01; `NP-ART-001` Rev 1 §2, §6; `NP-CONV-001` Rev 6 §4, §5, §6, §8; Jurcak et al. (2007) *NeuroImage* 10-20 scalp-to-MNI atlas
+
 **Related Issues:** OI-TACS-02 (this document closes half (i); the driver half is `NP-HW-TACSDRV-001`, GitHub Issue #332); OI-TACS-01 (closed 2026-09-07); OI-EEGNET-07; OI-ART-06
+
 **Gate:** — (§3 binds immediately, as the map firmware already depends on. The cap *artifact* has no assigned gate because it has no register entry — OI-TCAP-06)
+
 **IEC 62304 Class:** N/A (hardware interface specification). It constrains SW-02 Class B code (`firmware/sloreta_hdtdcs/`) and the Class C charge-density interlock's operating assumptions.
+
 **Supersedes:** NP-HW-TCAP-001 Rev 1. Rev 1 removed `k_driver_channel[]` (`firmware/sloreta_hdtdcs/src/np_hd_montage.c`) from the role of interim authority for the electrode-to-channel map.
+
 **Parent Document:** None
 
 ---
@@ -414,3 +427,4 @@ positioned to assess.
 |---|---|---|---|
 | 2 | 2026-09-20 | NeurOne Systems Engineering | **Pointer revision (GitHub #332). The driver side of this interface now has an owning document.** `NP-HW-TACSDRV-001` Rev 1 states the envelope a driver selection must meet — including §4's `REQ-TCAP-04`/`-05` restated on the driver side — and registers the stage as artifact **A16** in `NP-ART-001` §2.2. §8's out-of-scope row and `OI-TCAP-03` are updated to point at it, and to carry its finding that **no compliance voltage and no T2 cap electrode impedance exist anywhere in the record**, which that document treats as one decision and a **precondition** for silicon selection (`OI-TACSDRV-02`) rather than a consequence of it. **No requirement, map entry, coordinate, limit, bound or cost figure in this document is changed**; `OI-TCAP-01`…`-07` keep their scope and wording except for the pointer added to `-03`. |
 | 1 | 2026-09-09 | NeurOne Systems Engineering | Initial release, closing **`OI-TACS-02` half (i)**. **§3 pins the electrode-to-driver-channel map as the identity map (`REQ-TCAP-02`)**, removing `k_driver_channel[]` from the role of interim authority — Class B firmware had been the source of truth for a hardware contract since 2026-08-05, and `OI-TACS-01`'s widening of the hub wire format to 21 channels (2026-09-07) made that load-bearing. `REQ-TCAP-03` retains the non-aliasing rule (~60 mm) as a live requirement rather than history, because §7 leaves per-channel cost unpriced and a future costing could reopen sharing. **§6 makes the map machine-checked** (`scripts/check-tcap-map.ts`, `REQ-TCAP-07`), diffing names, MNI coordinates, channels and both channel-count constants, and re-deriving `REQ-TCAP-03` from the coordinates rather than trusting the map; falsified against six injected perturbations before being wired in, per `NP-CONV-001` §8. **§4 is the section this document did not set out to write.** Specifying the conductor's rating surfaced that `NP_HD_MAX_CURRENT_UA` (2 mA), `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` (6.0 A/m²) and the 40 µC/cm² per-phase limit are mutually unsatisfiable on a 0.0962 cm² electrode — 2 mA is **34.6×** the density limit, and the 4 mA tACS ceiling exceeds the charge-density limit at **every** frequency in the band because that limit is frequency-dependent and no constant expresses it. The arithmetic is stated and no winner is picked (`OI-TCAP-01`); L2 is additionally found to have **no production consumer** (`OI-TCAP-02`). **§7 answers `OI-TACS-02` half (ii) with a bound, not a price**: no silicon is named, so no per-channel figure exists, but the materiality threshold is **$305/channel** (Pro Entry binds) against a record-derived ceiling of **≤$26.75/channel** — a factor of 11 — so the delta cannot move either Pro row, stated falsifiably. **§7.3 finds the half under-scoped**: the 16-channel baseline had no BOM line either, so the uncosted term is the whole 21-channel stage, the same shape as `OI-COST-07` against `OI-HUB-C08`. **§7.4 names the larger term next door** — `OI-EEGNET-07` decides whether the cap tail is 23 or 44 conductors, and no costing owns it. §8 states the boundary rather than leaving it inferred, and finds the cap absent from `NP-ART-001` §2's register (`OI-TCAP-06`). No locked decision is changed and no published cost figure is revised. |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

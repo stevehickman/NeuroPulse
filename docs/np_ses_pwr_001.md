@@ -1,18 +1,31 @@
 # PBM Session Power Audit — Predefined Protocol Library Against the Concurrency Ceiling
 
 **Project:** NeurOne
+
 **Document:** NP-SES-PWR-001
-**Revision:** 4
-**Date:** 2026-11-29
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HW-HEXTILE-001 Rev 7 (§4.2 emitter allocation, §4.3 irradiance, §8.1 VLED rail, §9 concurrency ceiling, `OI-HEXTILE-09`/`-20`/`-21`); NP-PWR-BUDGET-001 Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output, D-4); NP-NPPS-REF-001 (§4.1 `pbm_transcranial`, §5 intervals, §6 composite); NP-HEX-ZM-001 (§3 lattice, §4b wire format); NP-OPT-PSF-001 Rev 1 (§3.2 cortical PSF); `protocols/predefined/00-zones.npps` (ZONE-1); `docs/pbm_neuro_protocols.md` (evidence band); CLAUDE.md §3 (modality stack), §4.5 (power)
+
 **Related Issues:** PR #284
+
 **Gate:** — (no gate; routes findings to `OI-HEXTILE-09` and to the items in §8)
+
 **IEC 62304 Class:** — (analysis document; the audit script is a build-time report, not device software)
+
 **Supersedes:** — (new document)
+
 **Parent Document:** NP-PWR-BUDGET-001
 
 ---
@@ -249,3 +262,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-11-11 | NeurOne Software Engineering | **§2.3: a dated note that the compiler refuses a duty above 25 % and no longer caps it, so the CW preset the paragraph discusses does not compile until OI-HEXTILE-31. No table or figure changes.** |
 | 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

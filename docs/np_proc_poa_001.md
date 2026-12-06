@@ -1,19 +1,33 @@
 # Healthcare Power of Attorney Upload Procedure
 
-**Project:** NeurOne  
-**Document:** NP-PROC-POA-001  
-**Revision:** 1
-**Date:** 2026-06-02  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-02  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-REM-001 STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46; NP-QMS-CAPA-001 Rev 1  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46  
-**Next Review:** Annual; also triggered by any POA processing incident  
+**Project:** NeurOne
+
+**Document:** NP-PROC-POA-001
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-02
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-REM-001 STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46; NP-QMS-CAPA-001 Rev 1
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46
+
+**Next Review:** Annual; also triggered by any POA processing incident
+
 **Jurisdiction Scope:** US federal (HIPAA, Common Rule 45 CFR Part 46); EU/EEA (GDPR)
 
 ---
@@ -216,3 +230,11 @@ If the patient regains capacity and wishes to revoke the POA holder's authorisat
 ## 8. Incident Response
 
 Any unauthorised access to the POA vault, or any suspected exfiltration of a POA document, is treated as a P1 incident under NP-SEC-BR-001. Given the nature of POA documents, the incident commander must engage legal counsel within 30 minutes regardless of the number of documents potentially affected.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

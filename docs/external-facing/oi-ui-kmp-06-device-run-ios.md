@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — iOS device run (and what is possible without an Apple account)
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds a Mac, an iPhone and an Apple Developer team; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds a Mac, an iPhone and an Apple Developer team; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726). Presence-gate boxes: [#824](https://github.com/stevehickman/NeuroPulse/issues/824) and `../human-input/oi-pres-07-ios-device-run.md`.
 
 Read `oi-ui-kmp-06-device-run-common.md` first (its rules and boxes C1 to C9 are run here too).

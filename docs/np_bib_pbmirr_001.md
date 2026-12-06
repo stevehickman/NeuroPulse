@@ -1,16 +1,27 @@
 # PBM Irradiance and Temperature — Regulatory Limits and Safety Evidence Record
 
 **Project:** NeurOne
+
 **Document:** NP-BIB-PBMIRR-001
-**Revision:** 4
-**Date:** 2026-10-04
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — literature and regulatory review; asserts no measurement and sets no limit
+
 **Effective Date:** 2026-10-04
+
 **Author:** NeurOne Regulatory Affairs
+
 **Approved By:** Pending — outside regulatory counsel review under RISK-03 (`NP-REG-PBM1064-001` Rev 2 §6A)
+
 **References:** CLAUDE.md §3, §4.2; `NP-REG-PBM1064-001`; `NP-HW-HEXTILE-001` §2 (R-4, R-5), §4.3.1, `OI-HEXTILE-20`; `NP-SES-PWR-001` §2.3, `OI-SESPWR-02`; `NP-FEAS-PBMCH-001` `OI-PBMCH-07`; `NP-RISK-002` RISK-03, `OI-RISK2-04`; `docs/status/pending-decisions.md` §13.1a; `NP-BIB-1064-001`; FDA draft guidance *Photobiomodulation (PBM) Devices — Premarket Notification [510(k)] Submissions* (2023-01); FDA *General Wellness: Policy for Low Risk Devices* (2016, revised 2026-01-06); ICNIRP 2013 laser guidelines; ICNIRP 2013 incoherent visible/IR guidelines; IEC 60825-1; ANSI Z136.1; IEC 62471; IEC 60601-1; IEC 60601-2-57
+
 **Related Issues:** GitHub Issue #5 (RISK-03); GitHub Issue #56
+
 **Gate:** —
+
 **IEC 62304 Class:** — (evidence record, not device software)
 
 ---
@@ -279,3 +290,4 @@ the unverified C_A weights (`OI-BIBPBM-01`). **Reading, not measurement.**
 | 2 | 2026-10-04 | NeurOne Regulatory Affairs | Reads the ICNIRP 2013 laser and incoherent guidelines and the FDA 2023 draft guidance in full (network policy now allows icnirp.org and fda.gov) and relabels the confirmed rows **[P]**. Confirms C_A, the skin limit and its aperture, the >1400 nm scope of the large-area reduction, the incoherent skin and IR-eye limits. **Corrects Rev 1 §3.1 item 1**: ICNIRP bounds every sub-group of pulses, not only the average. Finds the FDA guidance contains no numeric criterion. The weighted-sum formula stays [K]. Narrows `OI-BIBPBM-01` (still open: ANSI, IEC) and raises `OI-BIBPBM-05`. Sets no limit and changes no requirement |
 | 4 | 2026-10-04 | NeurOne Regulatory Affairs | Adds `scripts/check-pbm-subgroup.ts`, a build-time report that reproduces §5.1 for every `pbm_transcranial` block (`--strict` exits 1 above a score of 1 and is not wired into CI: `07-vascular-baseline` and `clinical-09-stroke-rehab` score above 1). Corrects §5.1's scores to the script's grid (Vascular Baseline 2.65, stroke rehab 1.33, pulsed ≤ 0.66). `OI-SESPWR-03` is closed, so the stroke-rehab block reads as CW. Sets no limit and changes no requirement |
 | 3 | 2026-10-04 | NeurOne Regulatory Affairs | Runs the ICNIRP sub-group rule against every `pbm_transcranial` block in the predefined library (§5.1, `OI-BIBPBM-05`): it changes no verdict. Corrects Rev 2's burst bound for a two-channel tile (about 2.0 s, not 3.9 s). `OI-BIBPBM-05` narrowed, not closed. Sets no limit and changes no requirement |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

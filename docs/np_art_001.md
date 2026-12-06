@@ -1,18 +1,31 @@
 # Manufactured Artifact Register and Documentation Readiness
 
 **Project:** NeurOne
+
 **Document:** NP-ART-001
-**Revision:** 9
-**Date:** 2026-09-25
+
+**Revision:** 10
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** NP-HEX-ZM-001 Rev 2; NP-HW-HEXTILE-001 Rev 3; NP-DRV-SHELL-002 Rev 2; NP-HW-HUB-001 Rev 3; NP-HELMET-GEOM-001 Rev 1; NP-TOOL-HUB-001 Rev 3; **NP-TOOL-SHELL-002 Rev 1** (supersedes NP-TOOL-SHELL-001 Rev 3); NP-TOOL-LENS-001 Rev 2; NP-TOOL-HEXTILE-001 Rev 1; NP-FAI-001 Rev 2 §2.1, §3.1; NP-RISK-002 Rev 2; NP-CONV-001 Rev 6 §4, §6; NP-HW-TCAP-001 Rev 2; **NP-HW-AUDIO-001 Rev 1; NP-HW-NASAL-001 Rev 1; NP-HW-VNSCLIP-001 Rev 1; NP-HW-CVNS-001 Rev 1; NP-HW-TMS-001 Rev 1; NP-HW-TACSDRV-001 Rev 1**; NP-PWR-THERM-001 Rev 1 §8; `docs/superseded/README.md`
+
 **Related Issues:** **GitHub Issue #331 (Rev 9: OI-ART-01 discharged as to the document; succeeded by NP-TOOL-SHELL-002 OI-TSHELL2-01)**; **GitHub Issue #394 (Rev 8: OI-ART-02, -03, -06 closed; OI-ART-08 row added)**; GitHub Issue #343 (OI-ART-05); **GitHub Issue #332 (OI-ART-04 — owning specifications for A11–A15; OI-TACS-02 — the driver stage, now A16)**
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — this register is the input list for the G2 completeness check
+
 **IEC 62304 Class:** N/A (documentation register)
+
 **Supersedes:** None — first consolidated statement
+
 **Parent Document:** None
 
 ---
@@ -302,3 +315,4 @@ worse than one with a stale section.
 | **3** | **2026-09-20** | **NeurOne Systems Engineering** | **Every artifact in §2 now has an owning specification document, and no artifact FAI became writable — both halves stated (GitHub #332, `OI-ART-04`, `OI-TACS-02`).** Six specifications were issued against this register's principal finding: **`NP-HW-AUDIO-001`** (A11), **`NP-HW-NASAL-001`** (A12), **`NP-HW-VNSCLIP-001`** (A13), **`NP-HW-CVNS-001`** (A14), **`NP-HW-TMS-001`** (A15, written against `OI-PWRTH-01` and `OI-PWRTH-09` as `OI-ART-04` required) and **`NP-HW-TACSDRV-001`** for the 21-channel clinical tACS driver stage, **registered here as A16** — the second artifact found missing from §2 by following a citation rather than auditing it, after `OI-ART-08`'s cap, which is `OI-ART-06`'s premise demonstrated twice. **A16's siting is undecided and its row says so: if `OI-TACSDRV-01` puts the stage on Hub PCB Rev C, A16 folds into A9 and the row is struck.** **`OI-ART-04` is discharged as to its own words and succeeded by `OI-ART-09`**, which is narrower: the artifacts need engineering, not authoring. **What did not change is stated as plainly as what did** (§4.1): all six documents are **DRAFT with no dimensioned geometry**, F1 and F2 fail on every one, the writable-FAI count stays at **1 of 16**, and **G2 pre-tooling completeness is still not declarable**. What did: `OI-RISK2-02` is **unblocked** — A11–A13 have hazard-analysis inputs for the first time — `NP-RISK-002` §4's stated reason for holding RISK-25 outside a per-artifact register is discharged, and `NP-FAI-CVNS-001`'s F1 failure changes from *absence* to *DRAFT status*, re-scoping `OI-FAI-07`. **Three findings the artifacts' own documents surfaced** are carried into §4.1: `NP-TOOL-HUB-001` F-01 is **BASELINED against probe features A12 does not specify**; the intranasal probe has **no exposure ceiling of its own** (BLOCKING); the T2 qEEG's A1/A2 reference sits on a **consumable degraded by another modality**; and A14's cardiac interlock depends on **A13's PPG sensor** with that dependency stated nowhere. **Two corrections of record:** A13's risk-register column showed ✅ against a `NP-RISK-002` §4 row that states its hazards are *not assessed*, and §4's *"four of those nine"* miscounts a list of three (the fourth, the TMS coil, is T2). **No engineering value is set or changed by this revision, no figure is invented, and no locked decision moves.** Raises OI-ART-09. |
 | **2** | **2026-09-14** | **NeurOne Quality** | **`OI-ART-05` closed (GitHub #343): the five `NP-FAI-*` serials cited as controlled documents are dispositioned, and four of them were duplicate serials rather than missing documents.** FAI-SM-01…11, FAI-HD01…HD04, FAI-CV01…CV03 and FAI-ANON-01…09 are each already specified inside a firmware specification's own FAI section, so `NP-FAI-SM-001`, `NP-FAI-HD-001`, `NP-FAI-CV-001` and `NP-FAI-ANON-001` are retired and their citations re-pointed; the full disposition, including the F1–F4 verdict on each as a checklist in its own right, is `NP-FAI-001` §2.1. **`NP-FAI-CVNS-001` is deliberately still unwritten**: it fails F1 (A14 has no hardware specification, #332), and §3.2's row is what `NP-FAI-001` §2 requires of that case. Both the A14 row in §2.4 and the §3.2 row are reworded so neither reads as a document that exists — and Rev 1's *"cited in three places"* is now stale, because those three citations were re-pointed at `NP-FW-CVNS-001` §9. **Raises OI-ART-08** — the T2 clinical electrode cap has no §2 row, which is why the HD-tDCS bench items have no F4 to satisfy; found by following OI-ART-05 rather than by auditing §2, which is `OI-ART-06`'s premise demonstrated. **No artifact, specification, maturity, tooling or risk-register entry changes, and no engineering value is set or changed by this revision.** |
 | 1 | 2026-08-11 | NeurOne Systems Engineering | Initial release. Enumerates the fifteen manufactured artifacts (§2) and records, per artifact, whether its tooling specification, risk register and FAI checklist exist or are blocked — with every blocker named by open-item ID (§3.2). Written to answer the replacement question for the retired `NP-FAI-ZM-001`. **Principal finding (§4): nine of fifteen artifacts have no owning specification document, four of them shipping T1 modalities** — the intranasal Y-probe, audio cup assembly, auricular VNS/HRV clip and TMS coil are described only in `CLAUDE.md` prose. Raises OI-ART-01…06. §5 records the three architecture-coupled documents deliberately retained rather than superseded, each with its reason. No engineering value is set or changed by this document. |
+| 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

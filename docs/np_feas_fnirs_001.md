@@ -1,15 +1,25 @@
 # fNIRS on Existing NeurOne NIR Optics — Feasibility Assessment
 
 **Project:** NeurOne
+
 **Document:** NP-FEAS-FNIRS-001
-**Revision:** 2
-**Date:** 2026-09-27
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — exploratory; feasibility assessment only; creates no locked decision. Feeds a go/no-go on adding an fNIRS brain-monitoring modality.
+
 **Author:** SmartyPants (competitive analysis, Neurode Labs comparison)
+
 **Approved By:** — (pending Steve Hickman review)
+
 **References:** CLAUDE.md §3 (modality 1 PBM Transcranial, modality 6 PPG/HRV), §9 (competitive position — Neurode gap note); NP-HW-FPC-001 Rev 5 (dual-PD, 1064nm InGaAs); NP-FW-PBM1064-001 Rev 1 (per-channel dose metering, InGaAs PD coefficients); NP-HW-HUB-001 Rev 2 (DG2788A per-slot TIA gain switch); RISK-03 (NP-REG-PBM1064-001 — marketing/regulatory gate); NP-HW-HEXTILE-001 §4.1/§5.1/§8.1 (emitter lattice, PD1/PD2 at site 0, per-channel strings); NP-HEX-ZM-001 §3 (40 mm tile); NP-HW-EEGNET-001 §1.9.4 (four-pod separation table)
+
 **Related:** Neurode headband competitive analysis (2026-07-13); GitHub Issue #193 (breath-hold coupling bench — §6 step 1)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (would inherit SW-02 Class B if built)
 
 ---
@@ -108,3 +118,4 @@ fNIRS is the only Neurode feature category NeurOne lacks, and NeurOne is unusual
 |---|---|---|---|
 | 1 | 2026-07-13 | SmartyPants | First issue |
 | 2 | 2026-09-27 | NeurOne Systems Engineering | **Separation corrected (§4 Risk B, §6 step 1).** Rev 1 gave the cross-zone read as "~30 mm", a figure from the retired five-zone layout, and `NP-HW-EEGNET-001` §1.9.4 gives it as 40.0 mm. On the hex-tile lattice it is 40.0 mm centre to centre, and each emitter sits ~21–59 mm from the neighbour's PD, because a channel lights the whole tile. The in-window 29.0 mm four-pod diagonal and its third-PD cost (`OI-EEGNET-22`) are now cited. The §6 bench is restated for tiles, and a positive result there no longer implies cortical sensitivity. §5 Tier 1 now states that "firmware + calibration only" holds only at the out-of-window cross-tile geometry. **Risk C now cites `OI-HEXTILE-26`:** the fitted InGaAs PD's published 0.9–1.7 µm range excludes 660 and 808 nm, so the stock detectors may not see either fNIRS wavelength. **Risk B adds per-string switching** as an in-window option that needs no third PD or socket contacts. It is safe only under per-string current regulation, which NP-HW-HEXTILE-001 does not settle (`OI-HEXTILE-27`). No other conclusion changed |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

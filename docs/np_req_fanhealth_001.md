@@ -1,18 +1,23 @@
 # NP-REQ-FANHEALTH-001 — Forced-Convection (Fan) Health Thermal Interlock Requirement
 
 **Program:** NeurOne
+
 **Status:** DRAFT for change-control review — proposed addition to **NP-SW-001 §6.2** (SW-01 Class C
 safety requirements) with allocations to SW01-M04, a SW-02 telemetry element, and SW03-M05.
 Drafted, not merged: NP-SW-001 is an ACTIVE controlled document; §7 lists the exact insertions for
 the Quality Lead to accept under change control.
+
 **Path selection RESOLVED (2026-07-22, §4a):** THERM-1a first-pass analysis (NP-THERM-CFD-R1-001)
 rejected Path A and selected **Path B1** (scalp-facing NTC at PD2); provisional SR-FAN-03/04 constants
 published, pending verification-grade CFD + THERM-1b to baseline.
+
 **Origin:** FMEA-G07-01 (NP-FMEA-GEOM-001) / OI-GEOM-FMEA-01, arising from the THERM-1 coupling
 (NP-THERM-BEZEL-001 §4).
+
 **References:** NP-SW-001 §5.1/§6.2/§7.2, NP-FMEA-001 §3.4 (SW01-M04), NP-FMEA-GEOM-001 §4 (G07),
 NP-THERM-BEZEL-001, NP-RM-001 §4/§7, CLAUDE.md §4.2 (interlocks) / §4.5 (power) / §5.1 (SHDR fan RPM),
 IEC 60601-1 (42 °C applied-part limit), IEC 62304 §7.1.
+
 **Date:** 2026-07-21
 
 ---

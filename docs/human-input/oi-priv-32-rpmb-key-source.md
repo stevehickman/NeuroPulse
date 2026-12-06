@@ -1,10 +1,15 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
+
 **From:** NeurOne Firmware Engineering (`docs/status/pending-decisions.md` `OI-PRIV-32` (NP-PRIV-ANALYSIS-004); `NP-REG-UPG-001` §7.10)
+
 **To:** the principal (Q1 and Q2 are security-architecture choices; Q3 is a `CLAUDE.md` §22 question). Firmware, Manufacturing, Security and Service also need to see it. No names are assigned.
+
 **Response needed:** an option for each of Q1 to Q3, a short reason (`CLAUDE.md` §18), what would reopen it, and a name, role and date.
+
 **Follows:** `oi-priv-32-firmware-rollback-floor-and-dfu.md` §8, where the principal put the rollback floor in the eMMC's RPMB and left open *"how the RPMB key is provisioned and protected"*.
 
 ## 1. The questions

@@ -1,13 +1,17 @@
 # NP-ENV-OPRANGE-001 — Per-Modality Operating-Range Working Spec
 
 **Program:** NeurOne systems / thermal
+
 **Status:** DRAFT working spec (OI-ENV-04). All bounds are **first-pass provisional** — this doc exists
 to give the team concrete numbers to refine, not blanks. Legend: **†** = high-temp bound is a THERM-1a
 CFD output (pending run); **‡** = from component datasheet (pending part/grade selection); **§** =
 first-principles estimate in this spec.
+
 **Parent:** NP-ENV-001 (§3 framework, the intersection rule, humidity = survival-only).
+
 **Sources:** CLAUDE.md §3 (modalities), §4.1/§4.2 (electronics, interlocks); NP-THERM-CFD-001 (THERM-1a
 cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate); NP-ENV-001 §4 (hybrid gating).
+
 **Date:** 2026-09-02 (`OI-THCOOL-16` closed — §2 footnote ‖ records the hysteresis; was 2026-07-21)
 
 ---

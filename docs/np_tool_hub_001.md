@@ -1,18 +1,31 @@
 # Hub Enclosure Tooling Specification
 
 **Project:** NeurOne
+
 **Document:** NP-TOOL-HUB-001
-**Revision:** 4
-**Date:** 2026-09-25
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** BASELINED — **F-01's probe-contact geometry is GATED on `NP-HW-NASAL-001` OI-NASAL-09 (Rev 2; see F-01)**
+
 **Effective Date:** 2026-07-27
+
 **Author:** NeurOne Mechanical Engineering
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §2.1, §2.3, §3 (PBM Intranasal), §4.1, §4.3, §4.4, §4.5, §4.7, §5.2; NP-HW-HUB-001 Rev 2; NP-DRV-SHELL-001 Rev 2 §2.4.5 (locked EEG/Hub routing); NP-REQ-FANHEALTH-001 Rev 1 (SR-FAN-01…06); NP-THERM-CFD-R1-001 Rev 1 §5 (BN-boss conductive export); NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01 / RISK-26); NP-TOOL-ZM-001 Rev 1 (mold design review checklist pattern); NP-TOOL-SHELL-001 Rev 3 (anchor post / tether pattern; its F-02 retired in favour of this document's F-02 — `OI-ART-07`, closed 2026-09-23); NP-TOOL-LENS-001 Rev 2 (captive-fastener / loss-prevention pattern); NP-DP-001 §6.3 (Hub tooling design review, Month 4); docs/status/pending-decisions.md §13.4
+
 **Related Issues:** N/A — closes the `docs/status/pending-decisions.md` §13.4 item "Hub tooling: probe dock + anchor posts + large-radius Boa cable channel + tool-free fan (quarter-turn captive fastener)"
+
 **Gate:** NP-COORD-001 G1 (Hub tooling design review, per NP-DP-001 §6.3 Phase 1 Month 4 milestone)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** None
+
 **Parent Document:** None — this document establishes the base Hub enclosure tooling spec (parallel in status to NP-TOOL-ZM-001 for the zone module and NP-TOOL-SHELL-001 for the headset shell)
 
 ---
@@ -192,3 +205,4 @@ Taken together, these three facts place the hub enclosure **externally mounted a
 | 3 | 2026-09-23 | NeurOne Systems Engineering | **`OI-ART-07` closed: this document owns every tethered cover on the hub; `NP-TOOL-SHELL-001` F-02 retired (SHELL Rev 3).** No geometry, tether limit, checklist item or FAI item changes. §3 F-02 gains the resolution note, which also corrects the "2.5×" magnitude carried by the 2026-08-18 records (SHELL's 50 mm is a loop *circumference*, reach ≈ 25 mm, ≈ 1.25× the limit). **Two open items raised rather than invented:** `OI-HTOOL-08` — F-02's port list names a DFU/service port no other document has and omits the hub accessory port(s) four accessory specs connect to; `OI-HTOOL-09` — the F-02 boss dimension is borrowed from an alignment boss and has no derivation against `FAI-HUB-19`'s 10 N tether pull. HUB-MDR-04 and HUB-MDR-05 statuses cite them. |
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **F-01's probe-contact geometry recorded as GATED on `NP-HW-NASAL-001` OI-NASAL-09 — closes that document's `OI-NASAL-01` by its second branch.** Rev 1 was baselined with the saddle radius, insert-pad placement and retention test stated as relations to features of the intranasal probe (A12) that no document dimensions; `NP-HW-NASAL-001` Rev 1 (2026-09-20) made that visible. Adds the gate note to §3 F-01, gates HUB-MDR-01…03 and FAI-HTOOL-01, extends OI-HTOOL-06, and raises **OI-HTOOL-07** with a recommended — not executed — route to release the hub mould without waiting for the probe. **No F-01 value, material, feature or BOM line is changed**; the ≤ 2 N detent's provenance stays with `NP-CONV-001` OI-CONV-08 (c). Status remains BASELINED: a gate added to a baselined document narrows what it can release, it does not reopen what it says. |
 | 1 | 2026-07-27 | NeurOne Mechanical Engineering | Initial release (F-01…F-04, §4 checklist HUB-MDR-01…11, FAI-HTOOL-01…04, OI-HTOOL-01…06). Approved by Steve Hickman, CEO. In-place correction to §3 F-02 on 2026-08-18 (tether/boss conflict with `NP-TOOL-SHELL-001` F-02, `OI-ART-07`), made without a revision increment. |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

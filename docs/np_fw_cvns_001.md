@@ -1,18 +1,31 @@
 # Cervical VNS Safety Interlock Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-CVNS-001
-**Revision:** 26
-**Date:** 2026-12-01
+
+**Revision:** 27
+
+**Date:** 2026-12-06
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-08-05
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §3 T2 additions (cervical VNS accessory); NP-HW-CVNS-001 Rev 1 (the A14 hardware specification, from 2026-09-20)
+
 **Related Issues:** GitHub Issue #24; GitHub Issue #343 (§9 FAI serial disposition); GitHub Issue #332 (A14 hardware specification — issued 2026-09-20 as NP-HW-CVNS-001)
+
 **Gate:** NP-COORD-001 G3-08
+
 **IEC 62304 Class:** SW-01 Class C (safety MCU) / SW-02 Class B (main processor)
+
 **Supersedes:** NP-FW-CVNS-001 Rev 13
+
 **Parent Document:** NP-SW-001
 
 ---
@@ -1251,3 +1264,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-11-25 | NeurOne Firmware Engineering | **§4.6: the SHDR session summary is retired and REQ-CVNS-15 now requires that nothing of the session is written to SHDR; §5.6 safety MCU fault-log entry retired; §8.2 and §11: cutoff flag and impedance pass/fail move to UHDR; §14 OI-CVNS-04 closed, nothing to write (OI-PRIV-22 (NP-PRIV-ANALYSIS-004), the principal 2026-11-23). No threshold, timing, lockout or interlock behaviour changes.** |
 | 25 | 2026-11-25 | NeurOne Firmware Engineering | **§8.2: the accessory's wear (sessions present and used, their time, faults per code) reaches SHDR as the hub's per-module running totals, never a per-session record (the principal, 2026-11-24, REQ-FWHUB-93).** |
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

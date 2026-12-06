@@ -3,6 +3,7 @@
 **For:** clinicians whose patients use a NeurOne headset, and clinics that own headsets their patients use.
 **Not a controlled document.** The binding rules are in the documents named in each row; where this guide and one of them
 disagree, the named document is right and this guide is out of date.
+
 **Last checked against the design:** 2026-12-01.
 
 ## Read this first: what exists today

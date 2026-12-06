@@ -1,18 +1,31 @@
 # NeurOne Naming and Notation Conventions
 
 **Project:** NeurOne
+
 **Document:** NP-CONV-001
-**Revision:** 11
-**Date:** 2026-10-01
+
+**Revision:** 12
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** NP-HW-HEXTILE-001 Rev 3 §7.4; NP-DRV-SHELL-002 Rev 2 §5.1.7; NP-HW-HUB-001 Rev 3; NP-FW-CVNS-001 Rev 2 §5.1; NP-FMEA-001 (OI-FMEA-01); `docs/FRONT_MATTER_TEMPLATES.md`; `docs/ABBREVIATIONS.md`
+
 **Related Issues:** GitHub #394 (Rev 9: `OI-CONV-02`, `-03`, `-07`, `-08` closed)
+
 **Gate:** — (applies continuously; binding at schematic capture and at firmware pin-table authoring)
+
 **IEC 62304 Class:** N/A (documentation convention; §3 has Class C consumers and is flagged accordingly)
+
 **Supersedes:** None — first consolidated statement. Individual rules were previously stated inline in NP-HW-HEXTILE-001 §7.4 and NP-DRV-SHELL-002 §5.1.7, which now point here.
+
 **Parent Document:** None
 
 ---
@@ -139,7 +152,7 @@ OI-FMEA-01 has a convention to adopt if it is ever closed.
 | Revision | **positive integer**, in the `**Revision:**` field only — **never in the title, never in the filename** | `**Revision:** 3` |
 | Status | `DRAFT` · `ACTIVE` · `BASELINED` · `SUPERSEDED` · `ARCHIVED` | |
 | Superseded documents | live in `docs/superseded/`, indexed by `docs/superseded/README.md` | |
-| Front matter | first 12 fields fixed and ordered | `docs/FRONT_MATTER_TEMPLATES.md` is normative |
+| Front matter | first 12 fields fixed and ordered; **each field starts on its own line, with a blank line between fields**, so each renders on its own line | `docs/FRONT_MATTER_TEMPLATES.md` is normative; `scripts/check-front-matter-lines.ts` enforces the line rule |
 
 ### 4.0 The filename IS the document serial (BINDING, added at Rev 3)
 
@@ -593,3 +606,4 @@ confirm the check fails.
 | **3** | **2026-08-11** | NeurOne Systems Engineering | **The filename IS the document serial (§4.0) — new binding rule, and it is *exclusive*.** Rev 2 said only "lower-snake of the ID" in a table cell, with no statement that nothing else may match that shape. That was too weak to be checkable: a rule that says documents look like `np_x_nnn.md` is worth little if other files also do, because the pattern stops being evidence. §4.0 states the rule, §4.0.1 states the converse, and both were enforced on the whole set: **25 files renamed to their serial** (`neurone_shell_fpc_routing_review.docx` → `np_drv_shell_001.docx`, `neurone_supplier_selection_checklist.docx` → `np_proc_sup_001.docx`, and 23 more), and the one file that matched the serial *shape* while carrying no serial (`np_condition_links_001.md`, whose front matter had no `**Document:**` field and stated its revision inside `**Status:**`) was resolved to `np_cond_link_001.md` and given the missing fields. **§4.0.2 states the serial-versus-revision distinction explicitly**, because the two collide numerically by accident — `NP-PRIV-ANALYSIS-002` is at Rev 2 — and reading a filename's digits as a revision is a reasonable inference that §4.0 now forecloses. **§4.0.3 makes vendored files the sole exception**: upstream names are kept because byte-exactness against a recorded SHA-256 is verified by re-download and `cmp`, which a rename voids. **§4.3 corrected**: Rev 2 exempted `docs/superseded/` from filename normalisation on a misreading of §1.1. §1.1 protects records of *what was written*, not addresses; a retired document is where derivability matters most, since nobody remembers its descriptive name. `NP-RISK-001`'s ~38 citations now resolve by rule. Raises **OI-CONV-05** — `NP-HW-FPC-001` resolves to two files, which the rule surfaced rather than created, and which is deliberately not fixed with a filename. |
 | **2** | **2026-08-11** | NeurOne Systems Engineering | **Document revisions become integers (§4.1), replacing Rev 1's single-uppercase-letter rule.** Rev 1's rule is stated, then replaced with the four pieces of evidence that took it: `NP-DHF-001` had reached **Rev AA** (27th issue) which text-sorts before `B`; letters carry no magnitude; `NP-DHF-001` §5.1 was *already* numbering the design briefs 1–4 in a table whose other rows used letters; and `NP-COORD-001` had a third, dotted scheme (`Rev A.10`) that no rule described. Mapping is **positional and total** (`A`=1 … `Z`=26, `AA`=27) and published as a table, so revisions cited in git history stay resolvable; no letter was skipped in this set, so it is injective. **§4.2 states the boundary the conversion did not cross** — PCB revisions, SHDR database schema revisions and vendor/standards revisions keep letters, each with its reason; the exclusions were established by enumerating every token preceding `Rev <letter>` in the tree, not by assumption. **§4.3 forbids revision information in filenames** (`np_db_005.docx` → `np_db_005.docx`) and **§4 adds `docs/superseded/`** as the home for retired documents. Superseded documents are **not** converted — §1.1's *rename forward, never backward* applies to revision labels as it does to signal names. Raises **OI-CONV-03** (NP-COORD-001's dotted scheme mapped, not resolved; register and document also disagree on A.9 vs A.10) and **OI-CONV-04** (eleven active `.docx` retain letters internally — their revision text is split across Word runs, so partial conversion was the only mechanical option and was refused). |
 | 1 | 2026-08-11 | NeurOne Systems Engineering | Initial release. Consolidates rules previously stated inline in `NP-HW-HEXTILE-001` §7.4 and `NP-DRV-SHELL-002` §5.1.7. **Binding rule: all active-low NeurOne signals terminate with `#`** (§1.1), applied to `ALERT#`, `SEAT#` and newly to `ATTN#`. §1.2 records the five suffixes and one prefix that are unavailable for polarity, each with the evidence that took it. §1.3 introduces `SIGNAL[n]` index notation, replacing `SAFE_EN_n`. **§2 corrects the firmware mapping from `_L` to `_ACTIVE_LOW`** — `_L` already means *Left* in `NP-FW-CVNS-001` §5.1, which the original mapping missed. §3 states the Class C boundary: no firmware identifier is renamed, and OI-FMEA-01 keeps ownership of the unmarked safety-MCU enable lines. §4–§8 record document-ID, section-marking, identifier-family, revision-practice and verification conventions already in use but never written down. **Raises OI-CONV-01** — applying §1.1 exposed an inverted `SAFE_EN[n]` polarity between `NP-DRV-SHELL-002` §6 and the safety-MCU firmware, which is a safety-architecture question and is not resolved here. |
+| 12 | 2026-12-06 | NeurOne Quality | **§4: the front-matter row adds that each field starts on its own line, with a blank line between fields, so each renders on its own line (`docs/FRONT_MATTER_TEMPLATES.md` rules 6 and 7), enforced by `scripts/check-front-matter-lines.ts`. This document's own front matter is reformatted to match.** No other rule changed. |

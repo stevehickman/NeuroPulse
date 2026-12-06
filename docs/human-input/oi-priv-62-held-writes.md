@@ -3,9 +3,13 @@
 **Status:** ANSWERED 2026-11-29 by the principal: the recommendations are accepted. Recorded in `OI-PRIV-62`, `NP-APP-PRESENCE-001` `REQ-PRES-12` and `docs/status/completed-decisions.md`.
 
 > **Answer, 2026-11-29 (the principal).** The recommendations of §1 are accepted. **Q1:** A, for every change `REQ-PRES-01` (b) holds while locked, with B as the stop-gap until A is built; C is not chosen. **Q2:** yes: the held changes are sealed to a public key whose private half is sealed under the gated key. **Q3:** the held-change record has one fixed size and is always present. Nothing is built yet.
+
 **GitHub issue:** [#1110](https://github.com/stevehickman/NeuroPulse/issues/1110). The finding is M11 of `NP-PRIV-ANALYSIS-007` (pull request [stevehickman/NeuroPulse#1006](https://github.com/stevehickman/NeuroPulse/pull/1006)); parts (1) to (4) of `OI-PRIV-62` were fixed by [#1042](https://github.com/stevehickman/NeuroPulse/pull/1042).
+
 **Sender:** the session that worked on `OI-PRIV-62` (a Claude agent), drafted 2026-11-22.
+
 **Addressee:** the Principal, with Software Engineering and the Privacy Lead.
+
 **Owning open item:** `OI-PRIV-62` part (5) (`docs/status/pending-decisions.md`). It overlaps `OI-PRIV-19` (how a held change is applied at the unlock).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18). **Nothing here is built.**
 

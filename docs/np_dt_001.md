@@ -1,18 +1,31 @@
 # Design Input/Output Traceability Matrix
 
 **Project:** NeurOne
+
 **Document:** NP-DT-001
-**Revision:** 11
-**Date:** 2026-12-03
+
+**Revision:** 12
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-06-07
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-QMS-DC-001 Rev 1, NP-DP-001 Rev 1, NP-DHF-001 Rev 6, NP-RM-001 Rev 1, NP-SW-001 Rev 8, 21 CFR §820.30, ISO 13485:2016 §7.3
+
 **Related Issues:** GitHub Issue #122
+
 **Gate:** NP-DP-001 §6.4 G2 exit criterion
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** NP-QMS-DC-001
 
 ---
@@ -572,3 +585,4 @@ All changes must update the §10 revision history entry.
 | 9 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2 DI-SAFE-01a: a parenthesis that the phase width is the one declared, never clamped (the former 2 s clamp is removed, NP-SW-001 SW01-M03). The limit and its sources are unchanged.** |
 | 10 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 11 | 2026-12-03 | NeurOne Systems Engineering | **DI-SAFE-11: the separate IRLT consent is retired (covered by the one consent to treatment, NP-SW-001 SWR-TC-01); its verification names the one consent screen.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

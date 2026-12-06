@@ -1,18 +1,31 @@
 # First Article Inspection Programme
 
 **Project:** NeurOne
+
 **Document:** NP-FAI-001
-**Revision:** 3
-**Date:** 2026-09-20
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** — (new document)
+
 **References:** NP-ART-001 Rev 1 (artifact register); NP-FAI-ZM-001 Rev 1 (superseded — method source); NP-RM-001 Rev 1 §4 (severity/probability scales); NP-QMS-DC-001 (record types); NP-PROC-SUP-001 Rev 1 (supplier qualification); NP-COORD-001 (gates); NP-CONV-001 Rev 6 §1.1, §4, §6; NP-FW-PBM1064-001 Rev 4 §11; NP-FW-HD-001 Rev 6 §12; NP-FW-CVNS-001 Rev 5 §9; NP-FW-ANON-001 Rev 1 §9; NP-HW-TCAP-001 Rev 2; NP-HW-AUDIO-001 Rev 1 §8.1; NP-HW-NASAL-001 Rev 1 §8.1; NP-HW-VNSCLIP-001 Rev 1 §8.1; NP-HW-CVNS-001 Rev 1 §8.1; NP-HW-TMS-001 Rev 1 §8.1; NP-HW-TACSDRV-001 Rev 1; NP-PRIV-REM-001 Rev 5 STEP-22…STEP-24; `docs/superseded/README.md`
+
 **Related Issues:** GitHub Issue #343 (OI-ART-05 disposition); GitHub Issue #332 (A11–A15 hardware specifications — §2.1.1 and OI-FAI-07 re-scoped; §2.2 added)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) and G3 (pre-production)
+
 **IEC 62304 Class:** N/A (mechanical/electrical inspection programme)
+
 **Supersedes:** None. `NP-FAI-ZM-001` Rev 1 is superseded by this document **together with** `NP-ART-001` and the per-artifact checklists; no single document replaces it one-for-one, because it conflated a programme, a method and one artifact's checklist.
+
 **Parent Document:** None
 
 ---
@@ -319,3 +332,4 @@ closure. The mapping for the tests in this document:
 | **3** | **2026-09-20** | **NeurOne Quality** | **§2.2 added — six artifacts gained an owning specification and no checklist became writable (GitHub #332).** `NP-ART-001` Rev 3 issued hardware specifications for A11, A12, A13, A14, A15 and the newly registered A16; §2.2 tests each against F1–F4 and records that **all six fail F1 on DRAFT status**, five fail F4, and the writable-checklist count stays at **one** (`NP-FAI-HUB-001`) against sixteen artifacts. **That is §2 working**: F1 exists so that a document whose own status line calls its numbers proposals cannot be inspected to. What changed is the *shape* of the absence — from *"no owning specification exists"*, which nobody owned, to a per-document list of the engineering decisions standing between each checklist and F1/F2 (`NP-ART-001` OI-ART-09). **§2.1.1's verdict on A14 is corrected in one word**: *"F1 fails absolutely"* was true when written and is superseded — `NP-HW-CVNS-001` Rev 1 exists and F1 fails on its DRAFT status. **`OI-FAI-07` is re-scoped, not closed**, because its wording is satisfied in the letter and not the substance; it now runs until that document reaches `ACTIVE`/`BASELINED`. **`NP-FAI-TACSDRV-001` is named for the first time** as a named absence, with `OI-FAI-08` raised and its F4 limb sequenced behind the driver's siting decision. **No accept criterion, item number, process qualification or issue condition is created, changed or deleted, and nothing moves out of any firmware specification's own FAI section.** |
 | **2** | **2026-09-14** | **NeurOne Quality** | **§2.1 added — disposition of the five `NP-FAI-*` serials that were cited as controlled documents and never written (closes `NP-ART-001` OI-ART-05, GitHub #343).** Principal finding: **four of the five were duplicate serials, not missing documents.** FAI-SM-01…11, FAI-HD01…HD04, FAI-CV01…CV03 and FAI-ANON-01…09 are each already specified in a firmware specification's own FAI section (`NP-FW-PBM1064-001` §11, `NP-FW-HD-001` §12, `NP-FW-CVNS-001` §9, `NP-FW-ANON-001` §9 — three BASELINED, one ACTIVE), so `NP-FAI-SM-001`, `NP-FAI-HD-001`, `NP-FAI-CV-001` and `NP-FAI-ANON-001` are **retired** and every citation is re-pointed at the section that holds the items. `NP-FAI-CV-001` was additionally a second serial for the same artifact as `NP-FAI-CVNS-001`. **No item number is renumbered and no accept criterion is created, changed or deleted** — nothing about the programme's engineering content moves. Each candidate was then tested against §2's F1–F4 **as an artifact checklist in its own right, and none passes**: the smart-module hardware items belong to `NP-FAI-HEXFPC-001` (OI-FAI-05), the HD-tDCS bench items to a cap that has no register row (OI-FAI-06), and `NP-FAI-CVNS-001` fails F1 outright and is **retained as a named absence** in `NP-ART-001` §3.2 exactly as §2's closing rule requires (OI-FAI-07); research anonymisation is out of this programme's scope per §1 and needed no FAI serial. **§3.1 added** — an `FAI-<GROUP><NN>` prefix numbers an item and never implies an `NP-FAI-<GROUP>-001`, which is the inference that produced all five; a bare item number is not a citation. §2.1.2 states the two places a retired serial may still appear (the register that records the absence, and historical records protected by `NP-CONV-001` §1.1) so that a later sweep does not delete the evidence that made the gap findable. Raises OI-FAI-05, -06, -07. |
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Separates the FAI *programme and method* from the per-artifact *checklists* and from the *artifact register*, which `NP-FAI-ZM-001` Rev 1 conflated. §2 states the four conditions (F1–F4) under which a checklist may be issued at all — the rule that produced the blocked list in `NP-ART-001` §3.2. §3 retains the nine-section checklist pattern and adds the `[GATED: OI-xxx]` marker so an item can exist without an invented accept criterion. §4 and §5 carry forward the two process qualifications that are properties of materials and process rather than of the retired geometry: PDMS–PI bond (FAI-M01…M03, FAI-TC01…TC06) and post-service ingress (FAI-IPX-01…04). **Two criteria tightened by the architecture change rather than relaxed**: FAI-IPX-02 grows from 50 swaps over 5 seals to ~300 over ~30, and FAI-TC04a adds a 1064 nm transmittance check the original predates. Records that **FAI-TC02 remains BLOCKING and unmet** — the programme's oldest open production gate, unaffected by the hex-tile decision. Raises OI-FAI-01…04. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

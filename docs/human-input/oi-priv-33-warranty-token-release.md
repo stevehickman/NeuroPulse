@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-33 (NP-PRIV-ANALYSIS-004), who may read the hub's warranty token
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#961](https://github.com/stevehickman/NeuroPulse/issues/961)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-33` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding M7)
+
 **To:** the principal (Firmware and Software for the costs; the Privacy Lead if you want a second reader)
+
 **Response needed:** an option for Q1, answers to Q2 and Q3, a short rationale, anything that would reopen it, and your name, role and the date.
 
 ## 1. The question

@@ -1,18 +1,31 @@
 # Privacy Analysis — CI Privacy Gates and the Infrastructure They Check
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-005  
-**Revision:** 8
-**Date:** 2026-12-01  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Software Engineering  
-**Approved By:** — (new document)  
-**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003  
-**Related Issues:** GitHub #93, #443, #446, #725, #888, #903  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-005
+
+**Revision:** 9
+
+**Date:** 2026-12-06
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Software Engineering
+
+**Approved By:** — (new document)
+
+**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003
+
+**Related Issues:** GitHub #93, #443, #446, #725, #888, #903
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)
+
 **Change Summary:** First issue. Privacy review of `ci/` and of the reference configurations and schemas its gates check. Eight findings, raised as `OI-PRIV-51` to `OI-PRIV-58`.
 
 ---
@@ -213,3 +226,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-11-29 | NeurOne Software Engineering | **F4: status added. The parts that need no decision are fixed in the warranty schema and gated by ci/test_warranty_schema.py (REQ-WARR-01 to -04); the retention periods, erasure and transfer remain the principal's (docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).** |
 | 7 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 8 | 2026-12-01 | NeurOne Software Engineering | **F4: status 2026-11-30, fixed. OI-PRIV-54 closed on the principal's ruling; retention, erasure and transfer built and tested live (REQ-WARR-05 to -07); the periods remain counsel's (OI-PRIV-85).** |
+| 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

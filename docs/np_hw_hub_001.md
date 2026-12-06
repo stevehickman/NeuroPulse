@@ -1,18 +1,31 @@
 # Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HUB-001
-**Revision:** 11
-**Date:** 2026-12-01
+
+**Revision:** 12
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (DRAFT — not yet baselined)
+
 **References:** NP-HEX-ZM-001 §3.4/§4a/§5.4a/§7 (SMART-1, REG-1, MECH-2, OI-HUB-SOCKET-01); NP-HW-HUB-001 Rev 2 (retired, Appendix A); NP-HW-FPC-001 Rev 5 §5.3 (SUPERSEDED — TIA saturation physics retained); NP-FW-PBM1064-001 Rev 2 (SUPERSEDED); NP-SES-1064-001 Rev 1 (SUPERSEDED); CLAUDE.md §4.1/§4.2/§4.5
+
 **Related Issues:** GitHub Issue #62 (OI-PBM-HW-01, closed against Rev 2)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (hardware; allocates firmware to SW-02 Class B and a new cluster-controller unit, §9.6)
+
 **Supersedes:** NP-HW-HUB-001 Rev 2 (5-slot DG2788A gain switch + single PCA9546A I2C mux)
+
 **Parent Document:** —
 
 ---
@@ -2217,3 +2230,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
 | 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

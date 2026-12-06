@@ -1,6 +1,8 @@
 # CLAUDE.md — NeurOne Design program
-**Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 95 (current)  
+**Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
+
+**Revision:** 97 (current)
+
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
@@ -367,7 +369,7 @@ carries nothing that names a study or says a wearer takes part in research (the 
   2026-12-01). **Built:** the owner's key, the records closed while the gate is locked, and the
   upload's exception. **Not built:** the owner's move, moving some
   users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
-  `OI-PRIV-85`).
+  `OI-PRIV-89`).
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
   by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
 

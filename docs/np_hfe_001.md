@@ -1,19 +1,33 @@
 # Human Factors Engineering Plan
 
 **Project:** NeurOne
+
 **Document:** NP-HFE-001
-**Revision:** 2
-**Date:** 2026-12-01
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-07-27
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** IEC 62366-1:2015+AMD1:2020; FDA "Applying Human Factors and Usability Engineering to Medical Devices" (2016); NP-DT-001 Rev 1 §3 (DI-USE-01..07, DI-PERF-24); NP-RM-001 Rev 1 (RISK-15, RISK-22); NP-TOOL-ZM-001 Rev 1 (OI-4 eject lever); NP-FAI-ZM-001 Rev 1 (FAI-A09–A15); NP-DP-001 Rev 1 §6, §8; NP-HFE-002 Rev 1 (accessible zone-module position identification — child document, CT-01)
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G3 (VE-12)
+
 **IEC 62304 Class:** N/A
+
 **Applicable Standard:** IEC 62366-1:2015+AMD1:2020; FDA HFE Guidance 2016
+
 **Next Review:** At G2 (formative results) and G3 (summative results) gate reviews
+
 **Supersedes:** None (first issue). Referenced as "planned Month 9" in NP-DHF-001, NP-DP-001, NP-DT-001 VE-12/OI-DT-03 prior to this document.
 
 ---
@@ -200,3 +214,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

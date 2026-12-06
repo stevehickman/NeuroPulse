@@ -1,6 +1,8 @@
 # Health limits on session length and cumulative dose — survey by modality
 
-**Status:** Process record, not a controlled document (no serial, no revision, not in `NP-DHF-001`). **Written:** 2026-11-11, for GitHub #563 (raised from `OI-UI-KMP-09`).
+**Status:** Process record, not a controlled document (no serial, no revision, not in `NP-DHF-001`).
+
+**Written:** 2026-11-11, for GitHub #563 (raised from `OI-UI-KMP-09`).
 **§1 to §7 decide nothing and set no limit; §8 records the principal's decisions of 2026-11-13 and what the research read for them says.** Every figure below is quoted from the document or source file named beside it. Where this file and an owning document disagree, the owning document wins and this file is the defect.
 
 **Why it is here and not in a controlled document.** The table crosses sixteen modalities whose limits are owned by a dozen controlled documents (`NP-DT-001`, `NP-FW-PBM1064-001`, `NP-HW-AUDIO-001`, `NP-FW-CVNS-001` and others). Putting the figures in one more controlled document would make a second copy of each. A process record beside `docs/reference/safety-zones.md` (the zone model, which is the only built part of `SWR-SS-02`) can index them, say what is missing, and be corrected freely. `NP-SW-001` §6.3.6 `SWR-SS-02` points here.

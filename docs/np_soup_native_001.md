@@ -1,19 +1,33 @@
 # Native App SOUP Inventory — Swift (iOS) and .NET (Windows)
 
 **Project:** NeurOne
+
 **Document:** NP-SOUP-NATIVE-001
-**Revision:** 5
-**Date:** 2026-11-24
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Software Engineering
+
 **Approved By:** — (DRAFT, not approved)
+
 **References:** `app/ios/project.yml` (the SwiftPM dependencies), `app/NeurOneShared/Package.swift`, `app/windows/NeurOne/NeurOne.csproj`, `app/windows/NeurOne.Tests/NeurOne.Tests.csproj`, `NP-SOUP-KOTLIN-001` and `NP-SOUP-RUST-001` (the method precedent and the rules, §2a of the former), `CLAUDE.md` §22
+
 **Related Issues:** GitHub #569, `OI-SOUPKT-01` item 4
+
 **Gate:** G2
+
 **IEC 62304 Class:** Not assigned. See `NP-SOUP-KOTLIN-001` §3, whose argument applies unchanged.
+
 **Supersedes:** None
+
 **Change Summary:** Rev 4 (2026-10-30) — **ViewInspector 0.10.2 is added as a test-only SwiftPM dependency** of `NeurOneTests` (issue #569, `UploadBannersTests`), pinned exactly. It is not linked into the app. Rev 3 (2026-10-21) — **the watchOS app is retired and its project is deleted** (`NP-APP-ROADMAP-001` Rev 9): the record covers iOS and Windows only, and the PLCrashReporter row no longer says "(not watchOS)". No dependency is added, removed or changed. Rev 2 (2026-10-17) — **the vendored Argon2 is removed and PostHog is pinned** (`OI-SOUPKT-01`). iOS derives the UHDR key through the Rust core (`deriveUhdrKey`); `NeurOneArgon2`, `Argon2Bridge.swift` and the 12 vendored files are deleted. Before deleting, the vendored source was compiled and called on a fixed input, and the core was made to reproduce its output byte for byte (a test in `bundle_key.rs`), so a key made by an earlier build is unchanged. PostHog is `exactVersion` 3.60.0 in `project.yml`, so the version that ships is the one this record reads. Rev 1 (2026-10-17) — first issue. Closes the gap `NP-SOUP-KOTLIN-001` §1 named: the Swift package manifest, the Swift package dependencies and the NuGet references had no record. Written together with the removal of `NSec.Cryptography` from the Windows app (the Ed25519 signer now calls the Rust core, `CLAUDE.md` §22), so the Windows runtime inventory is one library.
+
 **Review Cadence:** On any change to a SwiftPM dependency or a `PackageReference`, and at G2
 
 ---
@@ -84,3 +98,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 5 | 2026-11-24 | NeurOne Software Engineering | **The .NET (Windows) half is retired in place: `app/windows` is deleted, its four NuGet rows are marked retired, and a note records that the Swift half has had the same standing since `app/ios` was deleted (`OI-UI-KMP-05`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

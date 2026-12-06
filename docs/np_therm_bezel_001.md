@@ -1,14 +1,18 @@
 # NP-THERM-BEZEL-001 — THERM-1 / BEZEL-1 Coupling Analysis
 
 **Program:** NeurOne chassis / mechanical stack
+
 **Status:** DRAFT — analysis; first-order coupled thermal/optical model, not a measurement.
 Closes the *scaling and trade direction* for THERM-1 and BEZEL-1; absolute scalp/junction
 temperatures still require the CFD + bench work named in §7.
+
 **Parent:** `docs/np_helmet_geom_001.md` (§2 stack-up, §5 impact strategy, §8 gates)
+
 **Sources:** `CLAUDE.md` §4.2 (42 °C scalp / 62 °C junction), §4.5 (power), `docs/np_fmea_001.md`
 (FMEA-M04: 62 °C throttle 50 %, 65 °C cutoff, PTC ~70 °C), `docs/pbm_neuro_protocols.md`
 (0.02–0.31 W/cm² scalp, ~2 % to cortex), `docs/np_opt_psf_001.md` (~51 % diffuse reflectance),
 `docs/np_bib_1064_001.md` (100 mW/cm² average at 25 % duty).
+
 **Date:** 2026-07-21
 
 ---

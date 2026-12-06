@@ -1,9 +1,13 @@
 # OI-NVRAM-22 (c): does Map 3's `dose_accum` reach the fleet at all, and is it one sum over a tile's wavelengths or one total per wavelength?
 
 **Status:** ANSWERED 2026-11-26 (the principal, in several messages the same day; §7 to §7.2). Q1: A, delivered dose never reaches the fleet. Q2: B, one dose total per wavelength, for the person's own app. SHDR gets emitter use per emitter and the working environment instead, under the warranty owner's consent. The principal answered the two readings put back in `OI-NVRAM-25` the same day (§7.1): per emitter is per drive channel, accessory ports included, and, as refined in §7.2, general SHDR consent covers what predictive maintenance needs, which the §7.4 review gate sets; until then the new SHDR fields flow only from opted-in helmets within the characterisation window, and the owner is prompted at the window's end and again when the analysis is done.
+
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open an issue unasked. The finding comes from working `OI-NVRAM-22`, raised by pull request [stevehickman/NeuroPulse#1072](https://github.com/stevehickman/NeuroPulse/pull/1072).
+
 **Sender:** the session that worked on `OI-NVRAM-22` (a Claude agent), drafted 2026-11-26.
+
 **Addressee:** the Principal, with the Privacy Lead and Firmware.
+
 **Owning open item:** `OI-NVRAM-22` part (c) (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §13); register row UC-214 (`docs/status/unjustified-choices.md`).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
 

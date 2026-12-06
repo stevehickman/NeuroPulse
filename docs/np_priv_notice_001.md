@@ -1,19 +1,33 @@
 # NeurOne Privacy Notice
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-NOTICE-001  
-**Revision:** 5
-**Date:** 2026-12-01  
-**Status:** ACTIVE  
-**Effective Date:** 2026-08-16  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-001 Rev 2; NP-PRIV-REM-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; CLAUDE.md Rev 37 §6.2  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** GDPR; CCPA/CPRA; HIPAA; FTC Act §5  
-**Next Review:** Annual; also triggered by any material change to data processing  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-NOTICE-001
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-08-16
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-001 Rev 2; NP-PRIV-REM-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; CLAUDE.md Rev 37 §6.2
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** GDPR; CCPA/CPRA; HIPAA; FTC Act §5
+
+**Next Review:** Annual; also triggered by any material change to data processing
+
 **Jurisdiction Scope:** Global — applies to NeurOne Home and NeurOne Pro devices; NeurOne iOS app; NeurOne Android app
 
 ---
@@ -238,3 +252,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 5 | 2026-12-01 | NeurOne Software Engineering | **§10: new bullet, withdrawing your release: it stops EEG from then on and does not delete recordings already made, which stay on the device, the headset and any backup until the person deletes them as a separate step (the principal's ruling on `OI-PRIV-80`); for review with §10's other wording.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

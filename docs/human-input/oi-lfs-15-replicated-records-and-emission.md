@@ -1,9 +1,13 @@
 # OI-LFS-15: does `REQ-LFS-01` reach every `REPLICATED` Config record, and what about an owner setting that lifts a refusal?
 
 **Status:** DRAFT, not sent.
+
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open an issue unasked.
+
 **Sender:** the session that worked on `OI-LFS-15` (a Claude agent), drafted 2026-11-26.
+
 **Addressee:** Firmware (`NP-SOUP-LFS-001`'s owner), with the Quality Lead / Risk for Q2. No person is named.
+
 **Owning open item:** `OI-LFS-15` (`docs/status/pending-decisions.md`; `NP-SOUP-LFS-001` §9, §13.5).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
 

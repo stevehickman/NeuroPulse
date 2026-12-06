@@ -3,9 +3,13 @@
 **Status:** ANSWERED 2026-11-30 by the principal: **Q1 A** (never on the owner page), accepting the recommendation; Q2 does not apply. Recorded in `NP-SW-001` `SWR-WO-01`, `docs/status/completed-decisions.md` and `OI-PRIV-60` (closed). Not a controlled document; see `docs/human-input/README.md`.
 
 > **Answer, 2026-11-30 (the principal):** "Q1: A - accept recommendation." The rationale is the recommendation's (§5): what a clinic would want from a "used" marker is already reachable per patient, with that patient's consent, through the `adherence_monitoring` clinician use case (`CLAUDE.md` §6.1), and a second path on the owner page would be weaker and would undo `SWR-WO-02`'s reason for keeping the used flag anonymous. No condition to reopen it was given. Sections 1 to 7 below are the brief as it was answered and are not edited.
+
 **GitHub issue:** [#1115](https://github.com/stevehickman/NeuroPulse/issues/1115)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-60` part (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-04). Drafted 2026-11-25 with the repair of part (1) (#1067); evidence with file and line, the cost of each option and the GitHub issue added 2026-11-29. The questions and the recommendation are unchanged.
+
 **To:** the principal, with the Privacy Lead
+
 **Response needed:** an option for Q1, and an answer to Q2 if Q1 is B or C; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
 ## 1. The question

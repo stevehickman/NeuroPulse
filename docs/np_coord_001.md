@@ -1,19 +1,33 @@
 # Engineering Gate Definitions and Coordination Item Register
 
 **Project:** NeurOne
+
 **Document:** NP-COORD-001
-**Revision:** 12
-**Date:** 2026-09-25
+
+**Revision:** 13
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-09-25
+
 **Author:** NeurOne Systems Engineering + Quality
+
 **Approved By:** — (re-issue pending Quality approval)
+
 **References:** NP-ART-001 Rev 8 §2, §6; NP-FAI-001; NP-RISK-002 §3; NP-RISK-003; NP-RISK-004; NP-HW-HEXTILE-001 Rev 13 D-9; NP-DRV-SHELL-002; NP-REV-SHELL-001; NP-TOOL-HEXTILE-001; NP-PROC-FPC-001 Rev 8; NP-CONV-001 Rev 9 §4.0.4, §4.1, §7.1; NP-PRIV-REM-001 STEP-14; NP-INT-FHIR-001; NP-MOD-ID-001 §10; `docs/superseded/np_coord_001.docx` (Rev 11, retained)
+
 **Related Issues:** GitHub Issue #394 (`OI-ART-02`, `OI-CONV-03`); #330; #13; #7; #5
+
 **Gate:** N/A — this document defines the gates
+
 **IEC 62304 Class:** N/A (plan / gate definitions)
+
 **Supersedes:** NP-COORD-001 Rev 11 (`Rev A.10`, `.docx`, *Zone Module FPC Engineering Coordination Checklist*)
+
 **Change Summary:** Demoted from a per-assembly checklist to a gate-definition document. The gates stay `NP-DP-001`'s phase-exit reviews; what each review checks is now defined per artifact (`NP-ART-001` §2). Every Rev 11 item ID is dispositioned in §4, so every existing citation still resolves. The dotted revision scheme is flattened to integers (§6).
+
 **Review Cadence:** At every gate declaration, and whenever `NP-ART-001` §2 gains or loses a row
 
 ---
@@ -271,3 +285,4 @@ Revisions 1–11 are recorded in `docs/superseded/np_coord_001.docx` §6, under 
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | **12** | **2026-09-25** | NeurOne Systems Engineering + Quality | **Re-issued in Markdown as a gate-definition document (`OI-ART-02`, GitHub #394), with the dotted revision scheme resolved (`OI-CONV-03`).** The gates themselves stay `NP-DP-001`'s phase-exit reviews (§6.1, §10) and are not moved. **What each review checks** is re-defined as a per-artifact disposition over `NP-ART-001` §2, with separate criteria for fabrication-package and tooled artifacts, reconciling Rev 11's release semantics with `NP-DP-001` §6.1's phase deliverables (§2). The rule for gate items is tied to `NP-CONV-001` §7.1 (§3). **Every Rev 11 item ID dispositioned** against `NP-RISK-002` §3 (§4): 24 carried, 6 closed, 7 retired, 2 programme. G3-09 is issued for the first time: `NP-PRIV-REM-001` STEP-14 and `NP-INT-FHIR-001` had required it since 2026-06-03 and cited it as if it existed. Revision labels flattened `A`…`A.10` → 1…11, with the reasoning and the one unknown (`A.1`'s date) stated (§6). Rev 11 retained unedited at `docs/superseded/np_coord_001.docx`. Raises `OI-COORD-01…04`. |
+| 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

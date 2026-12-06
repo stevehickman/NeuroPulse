@@ -1,19 +1,33 @@
 # HRV Biofeedback Protocol Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-HRV-001
-**Revision:** 7
-**Date:** 2026-11-21
+
+**Revision:** 8
+
+**Date:** 2026-12-06
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-05-11
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §3 modality 6 (VNS + HRV + HRV Biofeedback)
+
 **Related Issues:** GitHub Issue #21
+
 **Gate:** NP-COORD-001 G2-12
+
 **IEC 62304 Class:** SW-02 Class B (main processor)
+
 **Supersedes:** —
+
 **Parent Document:** NP-SW-001
+
 **Change Summary:** Rev 4 (2026-10-30, `OI-VNSCLIP-08`, `CLAUDE.md` Rev 77) — **The taVNS frequency is millihertz and has no floor above zero.** `np_hrv_tavns_init()` took integer hertz in a `uint16_t` and refused anything under 1 Hz; the 25 Hz upper bound went in Rev 76 and the 1 Hz floor now goes too (an equivalence bound with no derivation, `UC-118` retired). The parameter is `uint32_t stim_freq_mhz`, `np_hrv_session_config_t.tavns_freq_hz` is `tavns_freq_mhz`, the default is `NP_TAVNS_DEFAULT_FREQ_MHZ` (25000), and the enable callback receives millihertz. Only 0 is refused, because 0 Hz is DC and the gate divides by it. — Rev 3 (2026-09-27) — **OI-HRV-03 CLOSED: the session record reaches UHDR.** The hub's `end_cb` (`np_mod_vns.c`) discarded the finalised `np_hrv_session_record_t`, so no HRV session summary was ever stored. It now commits it through the hub session logger, `np_log_hrv_session()` (new UHDR tag `0x1B`, `NP-FW-HUB-001` Rev 19 §6.1). The logger appends to this session's file on the UHDR partition, which `np_uhdr_key_unlock()` mounts AES-256-XTS under the user's biometric-derived key. That is the storage layer's AES-256-XTS write, and the logger never sees key material. §8.1 now states the serialized layout (31 bytes, field by field) and that `session_start_unix` is not written. `np_log_backend_tests` pins the layout and the routing: UHDR only, ahead of `SESSION_END`, and never in another session's file. **Two gaps found while closing it, raised and not fixed:** nothing feeds PPG samples to the HRV session or ticks it, so on today's firmware the committed record carries a duration and a protocol and zero statistics (**OI-HRV-07**). The §8.1 R-R interval series has no writer (**OI-HRV-06**). — Rev 2 (2026-09-26, GitHub #447) — **Two taVNS defects found by the library's first host test (`np_hrv_session_tests`); the §10 gate closure's "taVNS inspiration-phase timing fully specified and implemented" was not true of the code.** (1) **§5.1 as implemented never opened the gate.** `np_hrv_tavns_process_rr()` read the "previous R-R interval" out of the slope buffer, which holds dRR values, so dRR was 0 for the whole session and the mean slope never crossed −5 ms/beat. The state now carries `last_rr_ms`. (2) **OI-HRV-05, firmware half:** an out-of-range `tavns_freq_hz` or current was refused by `np_hrv_tavns_init()` *before* it reset its module-static callback, rate and current, and `np_hrv_session_start()` ignored the refusal and started the session anyway. With (1) fixed, the next inspiration would have fired the previous session's enable at the previous session's rate. A refused configuration now disarms everything, and the session refuses to start (§5.2 item 4). Neither defect reached a stimulation line: the enable callbacks are still stubs (OI-HRV-01), and the safety MCU owns every enable. Rev 1 (2026-05-11): initial release.
 
 ---
@@ -346,3 +360,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-11-21 | NeurOne Firmware Engineering | **§8.1.1: `rr_sample_count` and `tavns_stim_count` are 32-bit, and `rr_sample_count` counts every accepted R-R interval and not the ring's occupancy; the UHDR session record is 35 bytes (`OI-UINT16-01`).** |
 | 6 | 2026-11-21 | NeurOne Quality | **§11 OI-HRV-04: note added that it must not be closed as worded, because the coherence trend and the resonance breathing rate derive from HRV, which §5.1 classes as UHDR (OI-PRIV-30, GitHub #958, NP-PRIV-ANALYSIS-004 M3). No requirement or design changed.** |
 | 7 | 2026-11-21 | NeurOne Firmware Engineering | **§7, §8.1.1, §8.2, §11: the coherence trend (30 session means and their slope) and the resonance breathing rate are reclassified UHDR; this module writes nothing to SHDR; OI-HRV-04 closed as won't-do, OI-HRV-02 re-scoped to the user's UHDR partition (OI-PRIV-30 (NP-PRIV-ANALYSIS-004), GitHub #958, M3).** |
+| 8 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

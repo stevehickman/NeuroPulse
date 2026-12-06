@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — Android device run
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds an Android phone; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds an Android phone; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726). Presence-gate boxes: [#824](https://github.com/stevehickman/NeuroPulse/issues/824).
 
 Read `oi-ui-kmp-06-device-run-common.md` first: its rules (no health data, *not run* is not a pass, no person wears the helmet) bind this

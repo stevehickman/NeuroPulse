@@ -1,18 +1,31 @@
 # Fit-Over Goggle Assembly — Concept Specification (Deferred)
 
 **Project:** NeurOne
+
 **Document:** NP-HW-FITOVER-001
-**Revision:** 3
-**Date:** 2026-12-01
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — **DEFERRED CONCEPT. Not on the development plan, not funded, not scheduled.** Specifies an assembly the programme has deliberately chosen not to build. No tooling, firmware, BOM or schedule commitment follows from this document.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (concept record; no approval sought)
+
 **References:** CLAUDE.md §3 (modality ⑧ visual stimulation), §4.2 (the visual/retinal interlock — IR proximity + Hall sensor + hardware current limit, three independent layers), §4.3 (EMF shielding), §4.4 (fit system, 1 adult SKU 52–62 cm); `docs/reference/modality-stack.md` (lens stack, shade system, EC lens, Invisible Retinal Light Therapy (IRLT)); NP-TOOL-LENS-001 Rev 2 (sliding rail, N42 magnet positions, single tooling family, goggle-arm tether hook MR-19/MR-20); NP-HELMET-GEOM-001 (§2 radial stack); NP-HFE-001 CT-03 (safety is not shade-dependent); NP-FW-BENCH-001 (§ocular gate, `OI-VIS-03`/`-04`, `OI-BENCH-08`); `firmware/hub_control/modules/np_mod_visual.c` (IR proximity eye-open, Hall lifted); NP-ACC-PRIORITY-001 Rev 2 (§3 the ranking criterion, §5 rank 19, §8 `OI-ACC-01`); `docs/reference/service-network.md` (Tier A optician network); `docs/reference/commercial-model.md` §2.3 (S3 Rx insert); IEC 62471 (photobiological safety of lamps and lamp systems)
+
 **Related Issues:** GitHub Issue #344 (the priority set that placed it), #25 (S3 Rx programme — the committed path this defers to)
+
 **Gate:** **DEMAND GATE (EXTERNAL).** Nothing in this document starts without a specific, recorded user request signal — see §2.2. Not tooling-blocking; provisions nothing at first cut and forecloses nothing by waiting (§6.3).
+
 **IEC 62304 Class:** — (concept document; no code exists or is proposed). §5 records that a built assembly **would** carry Class C consequences, which is a finding, not a classification.
+
 **Supersedes:** None — new document.
+
 **Parent Document:** None. Sibling of NP-TOOL-LENS-001 Rev 2, which tools the committed assembly.
 
 ---
@@ -315,3 +328,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

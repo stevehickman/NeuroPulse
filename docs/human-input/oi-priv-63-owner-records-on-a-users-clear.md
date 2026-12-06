@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-63 (3), does a user's move off a phone keep or forget the warranty owner's records?
 
 **Status:** ANSWERED 2026-11-30 by the principal (§8). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1143](https://github.com/stevehickman/NeuroPulse/issues/1143)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-63` part (3) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L17)
+
 **To:** the principal
+
 **Response needed:** an option for Q1 and for Q2; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
 ## 1. The question
@@ -189,7 +193,7 @@ data. Answered in §8.1.
 
 These replace the line of §8 that had the owner's records read while the app is locked: they are closed while the gate is locked
 (`OwnerLoginGateKeyValueStore`, `REQ-SHDR-10` (i)). Telling parties apart at the gate, the role record and a key bound to the owner's
-login are `OI-PRIV-85`. One question asked on 2026-12-01, whether the fleet upload may read the owner's consent and the hub token while the
+login are `OI-PRIV-89`. One question asked on 2026-12-01, whether the fleet upload may read the owner's consent and the hub token while the
 owner is logged out, was answered on 2026-12-01:
 
 > If the warranty owner has consented in the past, then SHDR should upload on connection even if the warranty owner is not present.

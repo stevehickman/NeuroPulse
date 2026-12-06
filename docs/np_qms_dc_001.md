@@ -1,18 +1,31 @@
 # Design Controls Procedure
 
 **Project:** NeurOne
+
 **Document:** NP-QMS-DC-001
-**Revision:** 3
-**Date:** 2026-11-02
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-05-13
+
 **Author:** Quality Lead (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** —
+
 **Related Issues:** GitHub Issue #33
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** 21 CFR §820.30 (Design Controls), ISO 13485:2016 §7.3
+
 **Next Review:** 2027-05-13
 
 ---
@@ -336,3 +349,4 @@ Design transfer is the process of moving the device from design into production.
 | 1 | 2026-05-13 | Interim Quality (CEO) | Initial release. Design controls procedure established at QMS formation. Applies retroactively to all in-progress design activities. |
 | 2 | 2026-10-04 | Interim Quality (CEO) | §8.2: the revision history record may be an inline block or a linked history file under `docs/reference/`, with a pointer left in the original section. Previously §8.2 named only an inline "document revision history block". No change to the change-order process, approvals or §8.3. |
 | 3 | 2026-11-02 | Interim Quality (CEO) | §8.2: revision numbers may be assigned when a change merges, by a script, instead of by the author (mode `assign-at-merge`, `docs/revisions/policy.json`; the principal, 2026-11-02). Ships in mode `hand`: nothing changes until the mode is switched. No change to the change-order process, approvals or §8.3. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

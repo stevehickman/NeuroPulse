@@ -173,7 +173,7 @@ class OwnerRecordsAndAUsersClearTests {
         assertTrue(FileShdrStaging.fileName("ab".repeat(32)).startsWith(EncryptedKeyValueStore.ownerFilePrefix()))
     }
 
-    /** A presence key the "platform" releases only after [unlock]: the device's gate, which is the owner's login for now (`OI-PRIV-85`). */
+    /** A presence key the "platform" releases only after [unlock]: the device's gate, which is the owner's login for now (`OI-PRIV-89`). */
     private class Gate : GatedSecretKeyStore {
         private val real = InMemorySecretKeyStore()
         override var isUnlocked = false

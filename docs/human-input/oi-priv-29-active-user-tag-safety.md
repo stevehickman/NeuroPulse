@@ -1,10 +1,15 @@
 # Safety request: OI-PRIV-29 (NP-PRIV-ANALYSIS-004) (does naming an active-user tag over BLE get round a cardiac hold?)
 
 **Status:** Q2 ANSWERED 2026-11-23 by the principal (section 6). Q1 DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#957](https://github.com/stevehickman/NeuroPulse/issues/957)
+
 **From:** NeurOne Software + Firmware (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004), Finding M2 of `docs/np_priv_analysis_004.md`)
+
 **To:** the embedded safety team and the Quality Lead, for `NP-RISK-002` hazard 25-c; the principal if the answer reopens the per-user scope decision of 2026-09-22. No names are assigned.
+
 **Response needed:** a choice in section 4 for Q1, a yes or no for Q2, each with a short rationale, a name, a role and a date.
+
 **Related:** `oi-cvns-13-nuisance-cutoff-rate.md` (25-c is already provisional on the nuisance-cutoff rate).
 
 ## 1. The two questions

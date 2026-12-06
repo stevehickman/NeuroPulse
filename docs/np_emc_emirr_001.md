@@ -1,18 +1,31 @@
 # ADS1299 EMI Rejection Ratio, 420 MHz – 3 GHz — Bench Test Procedure
 
 **Project:** NeurOne
+
 **Document:** NP-EMC-EMIRR-001
-**Revision:** 2
-**Date:** 2026-09-25
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — procedure written, **never run. This document contains no measured data**, and nothing in it may be quoted as a measurement.
+
 **Effective Date:** —
+
 **Author:** NeurOne EMC / Systems Engineering
+
 **Approved By:** — (pending EE Lead review; the procedure's owner is the owner of `OI-EMCCAV-01`)
+
 **References:** `NP-EMC-CAV-001` §4.1, §4.2, §5.1, §5.2, §5.4, §9 item 3, §10 (`OI-EMCCAV-01`); `scripts/check-cavity-q.ts` (`fieldLimit()`, `emirrSensitivity()`); `NP-DRV-SHELL-002` §9.1 (`SH2-DRC-16`); `NP-FW-MMSOCK-001` §3.4 (EEG path PGA gain ×24); `NP-HW-EEGNET-001` §6.3 (`REQ-NET-17`, 1 kΩ series R, T1); CLAUDE.md §3 modality ③ (ADS1299, 500 Hz); `NP-CONV-001` §4, §7.1; TI SBOA128 *EMI Rejection Ratio of Operational Amplifiers* (EMIRR definition and 100 mV_P convention); IEC 61967-4 (conducted-emission 1 Ω / 150 Ω method — injection-network practice only, not a limit)
+
 **Related Issues:** GitHub Issue #398 (`OI-EMCCAV-01`); GitHub Issue #391 (parent — `REQ-CAV-04`)
+
 **Gate:** N/A — not gating; bounds `REQ-CAV-01` (`NP-EMC-CAV-001` §10)
+
 **IEC 62304 Class:** N/A (component characterisation; no device software)
+
 **Supersedes:** None — new document
+
 **Parent Document:** `NP-EMC-CAV-001`
 
 ---
@@ -262,3 +275,4 @@ of any kind** — a bench component, no wearer — so neither UHDR nor SHDR appl
 |-----|------|--------|--------|
 | 2 | 2026-09-25 | NeurOne Systems Engineering | **Naming only (`NP-CONV-001` §1.1, `OI-CONV-02` sweep, GitHub #394).** The ADS1299's data-ready output is active-low on the part, so it is `DRDY#`, not `DRDY`. No requirement, filter or test changes. |
 | 1 | 2026-09-23 | NeurOne EMC / Systems Engineering | **Initial issue, for `OI-EMCCAV-01` (GitHub #398).** Specifies the bench measurement of ADS1299 EMIRR over 420 MHz – 3 GHz: the model-consistent definition (on/off-keyed, µVpp RTI, §2), a pin-terminated 50 Ω injection fixture with ingress control (§4, §6.2), 41 log-spaced points + the four `NP-EMC-CAV-001` mode frequencies, a four-level descent that measures rather than assumes the rectification slope (§5), a common-mode check on the §5.1 model's structure (§6.3), and the disposition of each outcome back to `REQ-CAV-01` (§7). **Contains no measured data; the measurement is pending.** |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

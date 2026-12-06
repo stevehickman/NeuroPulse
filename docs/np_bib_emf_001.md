@@ -1,16 +1,27 @@
 # EMF Shielding — Evidence Base and Claim Substantiation Record
 
 **Project:** NeurOne
+
 **Document:** NP-BIB-EMF-001
-**Revision:** 6
-**Date:** 2026-09-23
+
+**Revision:** 7
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE — literature review and claim-substantiation record; asserts no measurement
+
 **Effective Date:** 2026-09-15
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Pending — principal review required (§7 recommendations)
+
 **References:** CLAUDE.md §1, §4.3, §4.2; `docs/reference/hardware-detail.md` §4.3; `NP-HEX-ZM-001` §5.2, §5.3, §5.3.1; `NP-DRV-SHELL-002` §9.1–§9.6; `NP-HELMET-GEOM-001` §2, §3.2; `NP-ENV-OPRANGE-001` §2; `NP-THERM-COOL-001` §6.2; `NP-HW-EEGNET-001` §5.4; `NP-PWR-THERM-001` §11–§12; `NP-THERM-SINK-001` `RISK-SINK-03`, `OI-SINK-07`; `NP-THERM-COOL-001` §2, §6.3; `NP-DT-001` `DI-PERF-22`, `DI-REG-05`; `docs/reference/competitive-position.md`; `docs/reference/regulatory-strategy.md`; **`NP-EMC-CAV-001`**; WHO EHC 238; ICNIRP 2010; IEC 60601-1-2; IEC 61000-4-8; FTC Health Products Compliance Guidance
+
 **Related Issues:** OI-BIBEMF-01…10; EMF-1; EMF-3; RISK-20; OI-THCOOL-04; OI-THCOOL-06; OI-THCOOL-15; OI-PWRTH-05; OI-SINK-01; OI-SINK-07
+
 **Gate:** —
+
 **IEC 62304 Class:** — (evidence record, not device software)
 
 ---
@@ -570,3 +581,4 @@ Stated explicitly, because a bibliography is easy to over-read:
 | 4 | 2026-09-20 | NeurOne Systems Engineering | **Rev 3's "keep and re-specify" is withdrawn; §7.1's L4 row returns to DELETE, and the two errors Rev 3 made are recorded because both are the kind this audit exists to catch.** Rev 3 argued L4 should be kept on three grounds. **Two were costs that do not exist.** It called the 3 mm bowl re-loft *"a shell tooling change `NP-REV-SHELL-001` gates"* — but that document is **"DRAFT — open review; no item signed"**, CLAUDE.md's header puts the programme in **pre-tooling design phase**, and `OI-ART-01` already owes a re-scope of `NP-TOOL-SHELL-001` whose F-01 still describes the retired 5-colour zone-slot scheme; the re-loft is a CAD edit riding a re-scope already due. And it called *"5-layer"* **a published claim** — but **nothing is externally published**, and `competitive-position.md`'s own source note says its copy *"should be re-verified before publication"*, with the shielding line already flagged ⚠ for two unearned words. **The third ground was an inference the record contradicts:** Rev 3 claimed the foam is the **compliant member** taking up the ±0.5 tolerance stack, but `NP-HEX-ZM-001` §5.4a specifies the preload path as **over-center lever-throw cluster clamps with per-module spring plungers** (`MECH-2`). The foam is *incidentally* compressible — which is why it obstructs `OI-THCOOL-15`'s pad — not a designed member. **What survives is the arithmetic, re-cast as a condition on HOW to delete:** vacating 3 mm fills it with stagnant air at 0.115 against the foam's 0.075, so **the 3 mm re-loft is BINDING** (0.450 without it, **0.335** with, against substitution's 0.355 — and that 0.020 gap is contact resistance, not bulk). **So L4 is NOT a second Layer 2, and Rev 3's framing of it as one was the substantive error.** L2 is held by three real undocumented dependencies (§7.2); L4's candidates turned out to be **an unbuilt mould, an unpublished sentence and an inferred function** — which is what a layer looks like when nothing holds it up. **L4 is this audit's one removal**, and it is also its cheapest moment: no tooling cut, nothing published. `OI-EMCCAV-08` (`MECH-2`) carries the single remaining question — if the clamps cannot take up the tolerance stack without 3 mm of incidental compliance, a **thin ceramic pad sized by that stack** returns, not the 3.0 mm an RF justification picked. §7.1's row, §7.3a and §8's `OI-BIBEMF-08` row updated; Rev 1's §7.3 body still retained unedited per `NP-CONV-001` §7. **No locked section modified; no layer removed by this document; no measurement asserted.** |
 | 5 | 2026-09-20 | NeurOne Systems Engineering | **Status correction: `OI-THCOOL-06` was already CLOSED when Rev 1 called it open, and this document propagated that error.** Its owning document, `NP-THERM-COOL-001`, closed it **2026-08-30 by D-2** — it was BLOCKING only on the pneumatic loop's penetration of the posterior boss, and §6.9 put that loop out of scope. Rev 1's §1 scope note and §7.6's aperture table both carried it as open/BLOCKING, and `NP-EMC-CAV-001` inherited it through four revisions. **The owning document wins.** `EMF-1`, `EMF-3` and `RISK-20` are unaffected and remain open, so §7.6's aperture-limited finding stands on the other three. **The closure trigger is nonetheless too narrow, and reopening is recommended:** the measurement is *"bench-measure ELF magnetic leakage through a **mu-metal chimney collar at the posterior boss**"*, which is about a **formed collar**, not about what passes through it — and `NP-EMC-CAV-001` §8.6.3 now proposes embossing that boss **outward**, which needs exactly that number. Routed as `OI-EMCCAV-10`, time-boxed by `MECH-1`. **No locked section modified; no other status changed.** |
 | 6 | 2026-09-23 | NeurOne Systems Engineering | **The audit's one removal is executed.** The principal took `REQ-CAV-04` (GitHub #391): Layer 4 is deleted with the 3 mm outer-bowl re-loft binding, and CLAUDE.md §1 / §4.3 now read *4-layer* (Rev 51). §7.1's L4 row and §7.3 carry the decision; the L4 number is retired and held so no citation silently moves to the port filters. **No other layer's verdict changes** — L2 stays held by D1–D4, L3's premium question (§7.4) and the aperture finding (§7.6) are unaffected, and `OI-BIBEMF-01` still gates publication of any shielding line. **No measurement asserted.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

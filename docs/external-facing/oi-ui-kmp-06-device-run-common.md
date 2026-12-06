@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — run the installed shared app on a real device: the steps every platform shares
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds the hardware for a platform; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds the hardware for a platform; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726). The presence-gate rows also belong to [#824](https://github.com/stevehickman/NeuroPulse/issues/824).
 
 **What is asked.** Install the shared app (`app/NeurOneUI`, with Android in `app/android`) on a real device or computer, run the boxes in

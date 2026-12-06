@@ -2,7 +2,13 @@
 
 **Artifact under design:** the four-station mechanical layer stack (L0 per-module sealed
 faces → L1 socket layer → L2+L3 EMF stack + structural shell).
-**Brief:** `docs/np_helmet_geom_001.md` · **Effort:** E3 · **Date:** 2026-07-21
+
+**Brief:** `docs/np_helmet_geom_001.md`
+
+**Effort:** E3
+
+**Date:** 2026-07-21
+
 **Status:** DRAFT
 
 ---

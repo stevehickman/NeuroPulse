@@ -1,18 +1,31 @@
 # Firmware Specification: Privacy Remediation Delta
 
 **Project:** NeurOne
+
 **Document:** NP-FW-EMMC-002
-**Revision:** 41
-**Date:** 2026-12-04
+
+**Revision:** 43
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-12
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-01 through STEP-06, STEP-10; NP-PRIV-001 Rev 1 findings CRITICAL-01, HIGH-03, HIGH-04, MEDIUM-04, MEDIUM-05; NP-PRIV-001 Rev 2 finding HIGH-01 (§G, §H); NP-MOD-ID-001 Rev 1 §7, §7.5.1, §A.2–§A.5 (the precedent §H follows); CLAUDE.md §5.1, §5.2, §6.0; **added at Rev 3:** NP-FW-NVRAM-001 Rev 2 §3.3(b), §3.3.1.4, D-22 (the §C.3 correction), NP-FW-EMMC-001 `EMMC-FS-01`; `firmware/shdr/`; `ci/shdr/shdr_fleet_schema.sql` Rev E
+
 **Related Issues:** #444 (`OI-NVRAM-05`, Rev 4); #100 (`OI-EMMC2-07`)
+
 **Gate:** —
+
 **IEC 62304 Class:** SW-02 Class B (main processor)
+
 **Supersedes:** N/A — this is a delta specification to NP-FW-EMMC-001 Rev 1
+
 **Parent Document:** NP-FW-EMMC-001 (all sections below amend or add to NP-FW-EMMC-001 Rev 1; where this document conflicts, this document takes precedence; NP-FW-EMMC-001 Rev 2 will incorporate all delta sections)  
 
 ---
@@ -436,6 +449,20 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > whether R-6 and R-7 should erase rather than write zeros. Erasing would be faster, and R-7a's SANITIZE follows
 > either way, but erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`), so "zeroes" would no longer be literally
 > true. The steps stay as written until §B.3 is changed. None of this has run on silicon (`FAI-RESET-01`).
+
+> **Rev 42 (2026-12-04): what of Config the reset keeps, decided (`OI-RESET-05`, the principal).**
+> R-7 zeroes all of Config. Config also holds the device serial, factory calibration and the SHDR key wrapped under
+> the SNVS OTPMK (`NP-FW-NVRAM-001` §2), none of which R-10 can rewrite. So, as written, every reset destroyed them.
+> None of the three is the owner's (`CLAUDE.md` §5.1). Losing them would leave the helmet uncalibrated, and the unit
+> could not write SHDR under its key until NeurOne re-provisioned it, which conflicts with offline operation
+> (`CLAUDE.md` §1). The principal decided (2026-12-04, `docs/human-input/oi-reset-05-config-survives-reset.md`):
+> **(1)** the serial, the factory calibration and the wrapped SHDR key move out of Config into a factory region,
+> written at manufacture and write-protected, that no reset step touches. Config holds only owner and runtime data,
+> and R-7 stays a full wipe (`OI-RESET-07`). **(2)** If `OI-PRIV-32` adopts the fused-key path for the RPMB key, the
+> SHDR key is instead derived on the device at every boot and never stored. NeurOne then can no longer re-derive it,
+> as `EMMC-SHDR-05` says it can, and that consequence is confirmed when the condition is met (`OI-RESET-08`).
+> R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
+> target (`OI-RESET-05`).
 
 ### B.4 Power-loss resilience
 
@@ -1801,6 +1828,8 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 39 | 2026-12-03 | **§A.3: a callout records that the TRNG is built for the token and every other random byte the main processor draws: the peripheral's statistical checks with NXP's limits, plus SP 800-90B §4.4.1 and §4.4.2 in software on the raw samples, a failure of either giving no output until reset (`REQ-SW02-20`). Still open: the 90B entropy assessment that sets H (assumed 1/2, `UC-250`), the use of the bytes without conditioning, and silicon (`OI-RESET-06`).** |
 | 40 | 2026-12-03 | **§B.3: a callout records that R-6 and R-7 run on the target by writing zeros, every chunk confirmed by CMD13 and every CMD24 response read (`REQ-SW02-21`), with an unmeasured per-chunk bound (`UC-252`). It records the erase alternative as not decided, since erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`).** |
 | 41 | 2026-12-04 | **§C.8.3: the per-person controls of a guest session are ruled (the user, 2026-12-03, `OI-PRIV-83` (1)).** A guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown until a user claims the session (Q5), and whether a guest's raw EEG may be kept before a release is counsel's open question. An absolute dose limit is checked against the last known user's totals plus every guest session (Q3), so the helmet keeps those running totals with no app present; they are UHDR-class and share the guest log's open key question. Not built. |
+| 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
+| 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 
 Open items created by this document:
 

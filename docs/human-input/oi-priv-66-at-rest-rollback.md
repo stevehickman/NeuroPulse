@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-66 (5), may a device backup bring back an older sealed value?
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** none opened yet; to be opened with the pull request that carries this file.
+
 **From:** NeurOne Software Engineering (`OI-PRIV-66` (5) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L20)
+
 **To:** the principal
+
 **Response needed:** an option (A to D); a short rationale; anything that would reopen it; your name, role and the date.
 
 ## 1. The question

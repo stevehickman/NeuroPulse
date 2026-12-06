@@ -38,7 +38,7 @@ interface LeftoverKeychainItem {
     fun delete(): KeychainDelete
 }
 
-/** What the launch check found and did (`SWR-MG-17` (d), `OI-PRIV-78` Q2). */
+/** What the launch check found and did (`SWR-MG-36`, `OI-PRIV-78` Q2). */
 sealed interface ReinstallCheck {
     /** The marker was there: this install was checked at an earlier launch. Nothing was touched. */
     data object AlreadyChecked : ReinstallCheck
@@ -63,7 +63,7 @@ sealed interface ReinstallCheck {
 }
 
 /**
- * On iOS, delete the Keychain items a removed install left behind, at the first launch after a reinstall (`SWR-MG-17` (d); `OI-PRIV-78`
+ * On iOS, delete the Keychain items a removed install left behind, at the first launch after a reinstall (`SWR-MG-36`; `OI-PRIV-78`
  * Q2, the principal 2026-12-01). iOS keeps Keychain items when the app is removed (widely reported, not documented by Apple; confirmed on
  * the `OI-PRES-07` device run), while the container that held what they sealed goes with the app. A key that protected erased data is
  * what `OI-PRES-10` rules an erase does not leave behind. Call it at launch, **before anything opens a store or reads a key**.

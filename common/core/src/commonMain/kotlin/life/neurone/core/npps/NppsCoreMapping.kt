@@ -4,6 +4,7 @@ import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPBESTacsParams
 import life.neurone.core.protocol.NPCompositeProtocol
 import life.neurone.core.protocol.NPConditionDefinition
+import life.neurone.core.protocol.NPPulseShapeDefinition
 import life.neurone.core.protocol.NPLimitsSet
 import life.neurone.core.protocol.NPProtocolEntry
 import life.neurone.core.protocol.NPProtocolReference
@@ -246,6 +247,20 @@ private fun NPConditionDefinition.toNppsCoreJson(): JsonObject = buildJsonObject
     description?.let { put("description", it) }
 }
 
+internal fun NPPulseShapeDefinition.toNppsCoreJson(): JsonObject = buildJsonObject {
+    put("name", name)
+    put("dutyPercent", dutyPercent)
+    rampMs?.let { put("rampMs", it) }
+    rampPercent?.let { put("rampPercent", it) }
+    put("curve", curve)
+    id?.let { put("id", it) }
+    description?.let { put("description", it) }
+    author?.let { put("author", it) }
+    source?.let { put("source", it) }
+    creatorKey?.let { put("creatorKey", it) }
+    signature?.let { put("signature", it) }
+}
+
 private fun NPLimitsSet.toNppsCoreJson(): JsonObject = buildJsonObject {
     put("name", name)
     put("description", description)
@@ -305,6 +320,7 @@ internal fun NPProtocolEntry.toNppsCoreItem(): JsonObject = when (this) {
     is NPProtocolEntry.Composite -> buildJsonObject { put("kind", "composite"); put("composite", composite.toNppsCoreJson()) }
     is NPProtocolEntry.Zone -> buildJsonObject { put("kind", "zone"); put("zone", zone.toNppsCoreJson()) }
     is NPProtocolEntry.Condition -> buildJsonObject { put("kind", "condition"); put("condition", condition.toNppsCoreJson()) }
+    is NPProtocolEntry.PulseShape -> buildJsonObject { put("kind", "pulseShape"); put("pulseShape", shape.toNppsCoreJson()) }
     is NPProtocolEntry.Limits -> buildJsonObject { put("kind", "limits"); put("limits", limits.toNppsCoreJson()) }
 }
 

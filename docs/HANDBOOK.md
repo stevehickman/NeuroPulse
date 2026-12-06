@@ -3,7 +3,10 @@
 **Status:** Orientation guide. Not a controlled document: no serial, no revision number, and not in the DHF index
 (`docs/np_dhf_001.md`). It is a reading guide, not a design input. **Where this handbook and an owning document
 disagree, the owning document wins and this handbook is the defect**: fix it in the same change.
-**Written:** 2026-12-04 · **Reflects:** `CLAUDE.md` Revision 95
+
+**Written:** 2026-12-04
+
+**Reflects:** `CLAUDE.md` Revision 95
 
 ---
 
