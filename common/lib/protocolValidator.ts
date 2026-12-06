@@ -11,7 +11,7 @@
  * In a browser, `await initNppsCore()` (nppsCore.ts) once before the first call; Node needs nothing.
  */
 
-import type { NPProtocolDefinition, NPProtocolEntry } from '../types/protocol';
+import type { NPProtocolDefinition, NPProtocolEntry, NPPulseShape } from '../types/protocol';
 import type {
   LimitSource,
   NPLimitSourceMap,
@@ -59,12 +59,14 @@ export function validateEntry(
   resolvedLimits: NPLimitsSet,
   allProtocols?: NPProtocolEntry[],
   limitSources?: NPLimitSourceMap,
+  pulseShapes?: readonly NPPulseShape[],
 ): NPValidationResult {
   const result = nppsValidate({
     entry: coreEntry(entry),
     limits: resolvedLimits,
     allProtocols: allProtocols ? allProtocols.map(coreEntry) : null,
     limitSources: limitSources ?? null,
+    pulseShapes: pulseShapes ?? null,
   });
   return makeResult(result.issues.map((i): NPValidationIssue => ({
     id: crypto.randomUUID(),

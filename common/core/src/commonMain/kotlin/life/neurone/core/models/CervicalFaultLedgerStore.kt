@@ -89,6 +89,29 @@ class CervicalFaultLedgerStore(
 
     private fun nameOf(tag: Long?): String = tag?.toString() ?: UNNAMED
 
+    /**
+     * Move every per-person key an earlier build left for [tags] (and for no person named) into the sealed value, and remove it
+     * (`OI-PRIV-19` (3)). Keys cannot be listed, so the caller names the tags those builds used: each profile's old tag, which was the
+     * only tag before the per-helmet tag of `REQ-FAULTMSG-01`. Until now a key was moved only when its person was next the active user,
+     * so the others stayed in the clear, outside the gate, and their suffixes said who had used the device. A legacy value that does
+     * not read is removed too: it is in the clear and says nothing the ledger can use. A point already in the sealed value stands.
+     * Does nothing while locked.
+     */
+    fun migrateLegacy(tags: Collection<Long>) {
+        if (!readable) return
+        val names = (tags.map { it.toString() } + UNNAMED).distinct()
+        val found = names.mapNotNull { name ->
+            val key = PersistedKeys.CERVICAL_FAULT_LEDGER_KEY + "." + name
+            store.getString(key)?.let { Triple(name, key, it.toLongOrNull()) }
+        }
+        if (found.isEmpty()) return
+        val map = readMap().toMutableMap()
+        found.forEach { (name, _, n) -> if (n != null && name !in map) map[name] = n }
+        writeMap(map)
+        // Removed only once the sealed value holding them is written; a write the lock interrupted leaves them for the next unlock.
+        if (readable) found.forEach { (_, key, _) -> store.remove(key) }
+    }
+
     /** The stored map, with [migratingLegacy]'s old per-person key folded in and removed. A value that does not read is an empty map: nothing acknowledged. */
     private fun readMap(migratingLegacy: String? = null): Map<String, Long> {
         val map = store.getString(PersistedKeys.CERVICAL_FAULT_LEDGER_KEY)
