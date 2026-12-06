@@ -8,6 +8,14 @@
 //! What this can and cannot see. It sees the heap, and only the exact bytes named: the decoded key, not the hex text
 //! of it in the request, which is the caller's and is in the JSON the core parsed (OI-PRIV-12 stage 2). It does not
 //! see the stack.
+//!
+//! It counts every block released while it searches, whoever released it, so a test here must put no copy of the
+//! secret on the heap itself. A secret a test derives for itself, to know what to search for, does that by way of the
+//! stack: the derivation's dead frames keep copies of it, and a value made later over them takes their bytes to the
+//! heap in its padding. A `serde_json::Value` is 32 bytes and `Value::Bool` writes 2 of them, so a `json!` request built
+//! by the test carried 24 bytes of a derived key into a block the test itself released, counted against the core (macOS
+//! arm64, debug build; Linux x86-64 CI passed the same code). So such a secret is derived out of line, before any
+//! operation that uses a key, and the stack it was derived on is cleared at once ([`clear_the_stack_below`]).
 
 use neurone_npps_core::api::migration_json;
 use serde_json::{json, Value};
@@ -97,6 +105,23 @@ const RAW_KEY: [u8; 32] = [
 const PART: usize = 8;
 const NONCE: &str = "a0a1a2a3a4a5a6a7a8a9aaab";
 
+/// A recording's own key (`SWR-MG-31`) under [`RAW_KEY`], by the core's recipe, written into `out`: HKDF-SHA-256 with the
+/// header's salt as salt and `"np.archive.file-key"` and the header as info. Out of line, so every working copy the
+/// derivation makes is in frames below its caller, where [`clear_the_stack_below`] reaches them.
+#[inline(never)]
+fn file_key_of(header: &[u8], out: &mut [u8; 32]) {
+    hkdf::Hkdf::<sha2::Sha256>::new(Some(&header[5..21]), &RAW_KEY).expand_multi_info(&[b"np.archive.file-key", header], out).unwrap();
+}
+
+/// Overwrites with zeros the stack below its caller, where the call just made left its dead frames (the module text).
+/// 64 KiB reaches far below [`file_key_of`]'s frames, which left eight copies of the key within 4 KiB of its caller and
+/// none after this (macOS arm64, debug build, 2026-12-06).
+#[inline(never)]
+fn clear_the_stack_below() {
+    let mut below = [0u8; 64 * 1024];
+    zeroize::Zeroize::zeroize(&mut below);
+}
+
 // @verifies-none a check of this file's own detector: a buffer released with the bytes in it is counted, and one cleared first is not.
 #[test]
 fn the_detector_counts_a_block_released_with_the_bytes_in_it() {
@@ -135,6 +160,14 @@ fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and
     let key = json!({ "$secret": 0 });
     let kdf = ask(json!({ "op": "bundleKdf", "method": "recoveryCode", "salt": "5a".repeat(32) }))["kdf"].clone();
     let header = ask(json!({ "op": "archiveStart", "salt": "0102030405060708090a0b0c0d0e0f10" }))["header"].clone();
+    // The recording's own key (`SWR-MG-31`) is made from the backup key and the header, and is as much a key: made here
+    // by the same recipe before any operation that uses a key, and the stack it was made on cleared, so that every copy of
+    // it on the heap is one the core made (the module text).
+    let header_bytes: Vec<u8> = (0..header.as_str().unwrap().len()).step_by(2).map(|i| u8::from_str_radix(&header.as_str().unwrap()[i..i + 2], 16).unwrap()).collect();
+    let mut file_key = [0u8; 32];
+    file_key_of(&header_bytes, &mut file_key);
+    clear_the_stack_below();
+
     let n = released_holding(&[&RAW_KEY[..PART]], || {
         let b = beside(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": kdf }), &[&RAW_KEY]).0;
         let opened = beside(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": b["bundle"], "key": key }), &[&RAW_KEY]).0;
@@ -145,11 +178,6 @@ fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and
     });
     assert_eq!(n, 0, "a bundle or archive operation released the decoded key uncleared");
 
-    // The recording's own key (`SWR-MG-31`) is made from the backup key and the header, and is as much a key: made here
-    // by the same recipe, on the stack, so that every copy of it on the heap is one the core made.
-    let header_bytes: Vec<u8> = (0..header.as_str().unwrap().len()).step_by(2).map(|i| u8::from_str_radix(&header.as_str().unwrap()[i..i + 2], 16).unwrap()).collect();
-    let mut file_key = [0u8; 32];
-    hkdf::Hkdf::<sha2::Sha256>::new(Some(&header_bytes[5..21]), &RAW_KEY).expand_multi_info(&[b"np.archive.file-key", &header_bytes], &mut file_key).unwrap();
     let n = released_holding(&[&file_key[..PART]], || {
         let c = beside(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "data": "ab" }), &[&RAW_KEY]).0;
         let o = beside(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "sealed": c["sealed"] }), &[&RAW_KEY]).0;
