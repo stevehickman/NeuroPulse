@@ -1,18 +1,31 @@
 # Outer-Bowl Heat Budget After the Layer 4 Deletion — Bowl and Coil Temperature, and the Helmholtz Transfer Function
 
 **Project:** NeurOne
+
 **Document:** NP-THERM-BOWL-001
+
 **Revision:** 2
+
 **Date:** 2026-09-23
+
 **Status:** DRAFT — design study; answers `NP-EMC-CAV-001` `OI-EMCCAV-07` (GitHub #403). A resistance-network analysis on the model of record (`NP-THERM-SINK-001`); **asserts no measurement.** `EMF-1` has never run, and every dB figure used here is a design target.
+
 **Effective Date:** —
+
 **Author:** NeurOne Thermal / Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** CLAUDE.md §4.2 (42 °C / 62 °C interlocks), §4.3 (4-layer passive + active; combined 35–45 dB ELF), §4.5 (T1 peak ~45–50 W, T2 peak ~70–74 W); `docs/reference/hardware-detail.md` §4.3 (D1, D2), §4.5; `NP-EMC-CAV-001` §8.2 (the 0.410 → 0.335 path), §9 item 6, §10 (`OI-EMCCAV-07`); `NP-THERM-COOL-001` Rev 13 (banner, §2 the outward allocation, §4 the via split, `OI-THCOOL-21`); `NP-THERM-SINK-001` Rev 1 (§3.1 the solid-stack decomposition, §4 `SPEC-SINK-01…04`, §5 the refined network, §6 the idle baseline, §8.1 the 31.4 W aggregate); `NP-PWR-THERM-001` §3 (the T1-peak row is not thermally spendable); `NP-HW-HEXTILE-001` §9.1 (6–8 W non-PBM overhead); `NP-PWRSRC-001` §4.4 (the hub heat row); `NP-ENV-OPRANGE-001` §2 (active EMF cancel: −10 / +50 °C, SOFT); `NP-HEX-ZM-001` §5.3.1 (coils on the outer bowl, reasons 2 and 4); `NP-DRV-SHELL-002` §9.5 (`REQ-EMI-05`, `REQ-EMI-11`); `docs/reference/durability-maintenance.md` (fluxgate session-start nulling); `NP-HELMET-GEOM-001` §4 (Helmholtz formers, fixed geometry); IEC 60028 (annealed copper, α₂₀ = 0.00393 /K); `scripts/check-thermal-bowl.ts`; `scripts/check-thermal-sink.ts`
+
 **Related Issues:** GitHub #403 (this item); GitHub #391 (the decision, `REQ-CAV-04`); GitHub #407 (`OI-THCOOL-21`, the parallel re-baseline)
+
 **Gate:** No gate. Answers `OI-EMCCAV-07`; raises `OI-THBOWL-01…05`, none BLOCKING.
+
 **IEC 62304 Class:** — (analysis document; no code ships from it)
+
 **Supersedes:** None — new document
+
 **Parent Document:** NP-EMC-CAV-001 §10 (`OI-EMCCAV-07`)
 
 ---

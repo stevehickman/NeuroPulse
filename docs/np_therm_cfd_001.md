@@ -1,13 +1,17 @@
 # NP-THERM-CFD-001 — THERM-1a Conjugate-Heat CFD Boundary Conditions
 
 **Program:** NeurOne chassis / thermal
+
 **Status:** DRAFT analysis spec — defines the boundary conditions, property set, case matrix, and
 decision logic for the THERM-1a conjugate-heat / bioheat simulation. Closes the analysis half of
 THERM-1 and supplies the constants that NP-REQ-FANHEALTH-001 (SR-FAN-03/04) is parameterized on.
+
 **Parent gates:** THERM-1a (np_helmet_geom_001 §8), OI-FAN-01 (np_req_fanhealth_001 §8).
+
 **Sources:** np_therm_bezel_001 (first-order model + the values this CFD must reproduce/replace),
 np_helmet_geom_001 §2 (radial stack-up), np_opt_psf_001 §2.1 (tissue optical/thermal layers),
 CLAUDE.md §4.2 (42 °C / 62 °C), §4.5 (power configs), pbm_neuro_protocols.md (irradiance).
+
 **Date:** 2026-07-21
 
 ---

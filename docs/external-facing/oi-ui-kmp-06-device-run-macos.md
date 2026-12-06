@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — macOS device run (OI-UI-KMP-02)
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds an Apple Silicon Mac; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds an Apple Silicon Mac; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726).
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply). This file is what differs on macOS.

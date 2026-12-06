@@ -1,11 +1,15 @@
 # NP-FW-M09-ARCH-001 — Architecture Decision: Operating-Envelope Gate as a new SW-01 module (SW01-M11) vs. extending SW01-M04
 
 **Program:** NeurOne firmware / Safety MCU
+
 **Status:** DRAFT decision note (settles **OI-POE-02**). Recommends a home for the predictive
 operating-envelope admission/derate function defined in NP-FW-POE-001.
+
 **Sources:** NP-FW-POE-001, NP-FMEA-001 §3 (SW01-M01…M08 module set + interlock pattern), NP-SW-001 §5.1,
 NP-REQ-FANHEALTH-001 (SR-FAN), NP-ENV-OPRANGE-001.
+
 **Decision:** **New module SW01-M11** (not an extension of SW01-M04). *Numbered SW01-M09 until 2026-09-26 — see the note below.*
+
 **Date:** 2026-07-21 (module renumbered SW01-M09 → SW01-M11 on 2026-09-26, GitHub #440)
 
 > **Renumbering note (2026-09-26, GitHub #440, `NP-FMEA-001` `OI-FMEA-10`).** This note first assigned

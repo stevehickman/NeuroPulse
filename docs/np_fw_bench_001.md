@@ -1,18 +1,31 @@
 # Head-Presence Gate and Bench / Service Mode
 
 **Project:** NeurOne
+
 **Document:** NP-FW-BENCH-001
+
 **Revision:** 6
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source; **no threshold in this document is measured, and the two the gate needs do not exist anywhere in the document set** (§4.4, `OI-BENCH-01`). See §11 (Decisions) and §12 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware + Safety Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** CLAUDE.md §3 (modality stack), §4 (hardware, safety architecture, status indicators), §5 (UHDR/SHDR), §6 (consent subjects); `NP-SW-001` Rev 3 §3 (SW-01/SW-02/SW-03 classification); `NP-HW-HEXTILE-001` Rev 8 §7.2–7.3 (19-position socket, `SEAT#`, contact sequencing); `NP-HW-HUB-001` Rev 6 (cluster-controller fan-out; `ALERT#`/`SEAT#` aggregation); `NP-DRV-SHELL-002` Rev 4 §3.3a, §5.1.3a (analog front end on the cluster controller); `NP-RISK-003` Rev 1 (RISK-14 dual photodiode); `NP-RISK-004` Rev 2 (RISK-SHELL-01, RISK-18); `NP-FAI-001` Rev 1 §3, §5; `NP-FW-EMMC-002` Rev 2 §G, §H (record-denominated windows; SHDR aggregation limit); `NP-FW-PBM1064-001` Rev 4 (PD1/PD2 dose metering); `NP-NPPS-REF-001` Rev 14 §4.1 (`zones`); `NP-HEX-ZM-001` Rev 3 §4a (`check_placement`, gate SW-1); `NP-HFE-002` Rev 2 §7.5; `NP-CONV-001` Rev 6 §4, §6, §8; `firmware/safety_mcu/` (SW-01); `firmware/hub_control/` (SW-02); `ci/shdr/shdr_fleet_schema.sql`
+
 **Related Issues:** GitHub #445
+
 **Gate:** — (no programme gate; the gate this document specifies is a *session* precondition, not an `NP-COORD-001` milestone)
+
 **IEC 62304 Class:** **SW-02 Class B** — both the head-presence gate and its bypass. The classification is argued in §5, and the argument turns on the gate never being the sole barrier for any hazard in the tree. **No SW-01 (Class C) source file changes, and no bit is added to any Class C wire format.**
+
 **Supersedes:** None — new document.
+
 **Parent Document:** `NP-SW-001`
 
 ---

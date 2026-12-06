@@ -1,18 +1,31 @@
 # Design Controls Procedure
 
 **Project:** NeurOne
+
 **Document:** NP-QMS-DC-001
+
 **Revision:** 3
+
 **Date:** 2026-11-02
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-05-13
+
 **Author:** Quality Lead (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** —
+
 **Related Issues:** GitHub Issue #33
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** 21 CFR §820.30 (Design Controls), ISO 13485:2016 §7.3
+
 **Next Review:** 2027-05-13
 
 ---

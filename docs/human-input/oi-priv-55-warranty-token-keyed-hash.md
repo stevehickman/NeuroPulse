@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-55, the raw warranty token in both databases
 
 **Status:** ANSWERED 2026-11-29 by the principal (§9). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), a sub-issue of [#961](https://github.com/stevehickman/NeuroPulse/issues/961) (`OI-PRIV-33`), because option D is the same hub change as that brief's option B (§6).
+
 **From:** NeurOne Software Engineering (`OI-PRIV-55` in `docs/status/pending-decisions.md`; `docs/np_priv_analysis_005.md` F5)
+
 **To:** the principal (the Privacy Lead as second reader; Quality or Regulatory for Q2; Firmware and Infrastructure for the costs)
+
 **Response needed:** an option for Q1, answers to Q2 and Q3, a short rationale, anything that would reopen it, and your name, role and the date. The decision is then recorded in `NP-FW-EMMC-002` §A, which closes the item.
 
 ## 1. The question

@@ -1,18 +1,31 @@
 # Hub Enclosure Tooling Specification
 
 **Project:** NeurOne
+
 **Document:** NP-TOOL-HUB-001
+
 **Revision:** 4
+
 **Date:** 2026-09-25
+
 **Status:** BASELINED — **F-01's probe-contact geometry is GATED on `NP-HW-NASAL-001` OI-NASAL-09 (Rev 2; see F-01)**
+
 **Effective Date:** 2026-07-27
+
 **Author:** NeurOne Mechanical Engineering
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §2.1, §2.3, §3 (PBM Intranasal), §4.1, §4.3, §4.4, §4.5, §4.7, §5.2; NP-HW-HUB-001 Rev 2; NP-DRV-SHELL-001 Rev 2 §2.4.5 (locked EEG/Hub routing); NP-REQ-FANHEALTH-001 Rev 1 (SR-FAN-01…06); NP-THERM-CFD-R1-001 Rev 1 §5 (BN-boss conductive export); NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01 / RISK-26); NP-TOOL-ZM-001 Rev 1 (mold design review checklist pattern); NP-TOOL-SHELL-001 Rev 3 (anchor post / tether pattern; its F-02 retired in favour of this document's F-02 — `OI-ART-07`, closed 2026-09-23); NP-TOOL-LENS-001 Rev 2 (captive-fastener / loss-prevention pattern); NP-DP-001 §6.3 (Hub tooling design review, Month 4); docs/status/pending-decisions.md §13.4
+
 **Related Issues:** N/A — closes the `docs/status/pending-decisions.md` §13.4 item "Hub tooling: probe dock + anchor posts + large-radius Boa cable channel + tool-free fan (quarter-turn captive fastener)"
+
 **Gate:** NP-COORD-001 G1 (Hub tooling design review, per NP-DP-001 §6.3 Phase 1 Month 4 milestone)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** None
+
 **Parent Document:** None — this document establishes the base Hub enclosure tooling spec (parallel in status to NP-TOOL-ZM-001 for the zone module and NP-TOOL-SHELL-001 for the headset shell)
 
 ---

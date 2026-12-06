@@ -1,18 +1,31 @@
 # Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-NASAL-001
+
 **Revision:** 5
+
 **Date:** 2026-11-23
+
 **Status:** DRAFT — **requirements-grade. No probe geometry, no emitter selection and no mucosal exposure limit exist; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 modality ② (PBM intranasal) and its hard-limits table, §2.3 (consumables — the sleeve is the only authenticated one), §4.2 (safety architecture), §5.1 (UHDR/SHDR); `docs/reference/modality-stack.md` (modality 2 detail); `docs/reference/commercial-model.md` §2.3 (sleeve price, interval, GM%); NP-FW-HUB-001 Rev 1 §8.7 (`np_mod_intranasal.c`); NP-TOOL-HUB-001 Rev 2 F-01 (probe dock, BASELINED; probe-contact geometry GATED on OI-NASAL-09), §7 OI-HTOOL-07; NP-FAI-HUB-001 Rev 2 (FAI-HUB-09, -10, -20); NP-NPPS-REF-001 Rev 15 §4.2 (protocol block); NP-ENV-OPRANGE-001 (shared thermal envelope, probe included); NP-ART-001 Rev 3 §2.4 A12, §3.2, §4, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3 §4, OI-RISK2-02; NP-CONV-001 Rev 6 §4, §5, §6; NP-HW-HEXTILE-001 Rev 5 (the tile's dual-PD dose-metering precedent); `firmware/hub_control/modules/np_mod_intranasal.c`
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A12 has no owning document); OI-NASAL-01 (closed Rev 2 — the baselined dock recorded as gated)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — A12's entry in the G2 completeness check, not a release of it
+
 **IEC 62304 Class:** N/A (hardware specification). It constrains SW-02 Class B code (`np_mod_intranasal.c`) and sits behind the Class C enable `NP_SAFETY_EN_INTRANASAL` (§5).
+
 **Supersedes:** None — first issue. It removes `CLAUDE.md` §3 modality ② from the role of governing specification for artifact A12.
+
 **Parent Document:** None
 
 ---

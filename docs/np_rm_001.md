@@ -1,19 +1,33 @@
 # ISO 14971 Risk Management Plan
 
-**Project:** NeurOne  
-**Document:** NP-RM-001  
+**Project:** NeurOne
+
+**Document:** NP-RM-001
+
 **Revision:** 8
-**Date:** 2026-12-01  
-**Status:** ACTIVE  
-**Effective Date:** 2026-05-13  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** GitHub Issue #33  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** ISO 14971:2019 — Medical Devices: Application of Risk Management  
-**Next Review:** 2027-05-13 (annual) or upon any significant design change  
+
+**Date:** 2026-12-01
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-05-13
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** GitHub Issue #33
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** ISO 14971:2019 — Medical Devices: Application of Risk Management
+
+**Next Review:** 2027-05-13 (annual) or upon any significant design change
+
 **Applicable Devices:** NeurOne Home (T1), NeurOne Pro (T2)
 
 ---

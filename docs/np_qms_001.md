@@ -1,18 +1,31 @@
 # NeurOne Quality Management System Manual
 
-**Project:** NeurOne  
-**Document:** NP-QMS-001  
+**Project:** NeurOne
+
+**Document:** NP-QMS-001
+
 **Revision:** 1
-**Date:** 2026-05-13  
-**Status:** ACTIVE  
-**Effective Date:** 2026-05-13  
-**Author:** Quality Lead (position open — interim authority: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** GitHub Issue #33  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** 21 CFR Part 820, ISO 13485:2016  
+
+**Date:** 2026-05-13
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-05-13
+
+**Author:** Quality Lead (position open — interim authority: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** GitHub Issue #33
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** 21 CFR Part 820, ISO 13485:2016
+
 **Next Review:** 2027-05-13 (annual)
 
 ---

@@ -1,16 +1,27 @@
 # Instructions for Use — Working Text
 
 **Project:** NeurOne
+
 **Document:** NP-IFU-001
+
 **Revision:** 13
+
 **Date:** 2026-12-03
+
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending)
+
 **References:** `NP-QMS-DC-001` (labelling and IFU listed as *TBD*); `NP-SW-001` §6.3.6 (`SWR-SS-05`, `SWR-SS-06`, `SWR-SS-08`); `NP-PWRSRC-001` §10, `RISK-PWRSRC-01`, `OI-PWRSRC-11`; `OI-UI-KMP-09` in `docs/status/pending-decisions.md`; `NP-FW-HUB-001` §6.6 and `OI-FWHUB-13`; `NP-REG-CVNS-001` §7.2–§7.4; `NP-SW-FAULTMSG-001` §9; `NP-BIB-PBMIRR-001` §3.3; `docs/reference/commercial-model.md` §2.3
+
 **Related Issues:** `OI-UI-KMP-09`
+
 **Gate:** None. Labelling is a Year 1 item in `NP-QMS-DC-001`
+
 **IEC 62304 Class:** —
 
 ---

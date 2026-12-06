@@ -1,19 +1,33 @@
 # btleplug SOUP Inventory — Desktop Hub Link (Companion App)
 
 **Project:** NeurOne
+
 **Document:** NP-SOUP-BTLE-001
+
 **Revision:** 2
+
 **Date:** 2026-10-08
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Software Engineering
+
 **Approved By:** — (DRAFT, not approved)
+
 **References:** `common/Cargo.lock` (the pin), `common/btle-jni/Cargo.toml` (the direct dependencies), `NP-SOUP-LFS-001` and `NP-SOUP-CMSIS-001` (method precedent), `NP-SW-001` §9.4 (the firmware SOUP register, which this record does not extend)
+
 **Related Issues:** `OI-UI-KMP-03` item (4) (`docs/status/pending-decisions.md`)
+
 **Gate:** G2
+
 **IEC 62304 Class:** Not assigned. See §3.
+
 **Supersedes:** None
+
 **Change Summary:** Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
+
 **Review Cadence:** On any change to `common/Cargo.lock` that touches the tree below, and at G2
 
 ---

@@ -1,17 +1,21 @@
 # NP-FW-POE-001 — Protocol Operating-Envelope Encoding
 
 **Program:** NeurOne firmware / thermal-safety
+
 **Status:** DRAFT design (OI-OPR-05). Defines how a protocol's operating envelope + derate curve is
 encoded in the signed session descriptor so the Class C Safety MCU (SW-01) and the app (SW-03) read the
 **same** numbers — while guaranteeing a bad/absent envelope cannot widen safety.
+
 **Sources:** NP-ENV-OPRANGE-001 (the envelope numbers, and §1's derate semantics), NP-THERM-COOL-001
 §7.4 / D-4 (the efficacy-floor clamp this revision encodes), NP-THERM-COOL-001 §7.5 (the hysteresis
 sizing §6.1 encodes), NP-PWR-BUDGET-001 §3.4 (the floor itself), NP-ENV-001 §4 (hybrid gate),
 NP-HEX-ZM-001 §4/§4b
 (NP Hub Protocol v2, required module map, `(socket:element)` addressing), NP-FMEA-001 §3.4/§3.7 (SW01-M04
 thermal, SW01-M07 signature verify), NP-REQ-FANHEALTH-001 (SR-FAN ceiling), NP-SW-001 §6.2.
+
 **IEC 62304 Class:** SW-01 enforcement = **C**; SW-02 derate + SW-03 compute/display = **B**. The
 efficacy-floor refusal added at `poe_version` 0x02 is **B**, deliberately — see §1.1.
+
 **Date:** 2026-09-08 (§4 step 4 corrected — the cross-class latch assertion withdrawn, `OI-POE-09`
 raised; §1.1 + `poe_version` 0x02 added 2026-09-03 — the efficacy-floor clamp, closing `OI-THCOOL-17`;
 §6.1 added 2026-09-02 — hysteresis on the hard edges, closing `OI-THCOOL-16`; was 2026-07-21)

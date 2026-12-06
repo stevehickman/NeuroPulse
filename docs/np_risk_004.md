@@ -1,18 +1,31 @@
 # Shell, Socket, Interconnect and Hub — Risk Register and Problem Analysis
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-004
+
 **Revision:** 8
+
 **Date:** 2026-12-02
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-16
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-DRV-SHELL-002 Rev 2 §3–§11 (REQ-BR2, REQ-SKT, REQ-EMI, SH2-DRC, OI-SHELL2-01…11); NP-HW-HEXTILE-001 Rev 3 §7–§8; NP-HW-HUB-001 Rev 3 (OI-HUB-C01…C19); NP-HELMET-GEOM-001 Rev 1; NP-TOOL-HUB-001 Rev 1; NP-FAI-HUB-001 Rev 1 §9; NP-REQ-FANHEALTH-001 Rev 1; NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01); NP-THERM-CFD-C2-001 Rev 1 §7; NP-CONV-001 Rev 2 (OI-CONV-01); NP-PROC-SUP-001 Rev 1; ISO 14971:2019
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G2 (pre-tooling)
+
 **IEC 62304 Class:** N/A (hardware; Class C firmware implications flagged, not specified here)
+
 **Supersedes:** Partially supersedes `NP-RISK-001` Rev 3 — the shell/routing/hub subset, per `NP-RISK-002` §3
+
 **Parent Document:** NP-RISK-002 Rev 1
 
 ---

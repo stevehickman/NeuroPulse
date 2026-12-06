@@ -1,10 +1,15 @@
 # Quality Lead request: OI-RISK2-05 (confirm the closure and approve the re-derived residuals)
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#395](https://github.com/stevehickman/NeuroPulse/issues/395)
+
 **From:** NeurOne Quality (`NP-RISK-002` §6 `OI-RISK2-05`, closed 2026-09-25)
+
 **To:** Quality Lead (interim: Steve Hickman, CEO), with Firmware.
+
 **Response needed:** the confirmations in section 4, and a name and date for each.
+
 **Read this first:** `OI-RISK2-05` is **closed**. Nothing is blocked and nothing is wrong that I found. This request exists because the closure changed safety-MCU behaviour and re-derived residual ratings, and I could find a recorded Quality Lead approval for only some of them.
 
 ## 1. What closed

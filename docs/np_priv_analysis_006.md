@@ -1,18 +1,31 @@
 # Privacy Analysis — Companion Apps (app/)
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-006  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-006
+
 **Revision:** 10
-**Date:** 2026-12-01  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Software Engineering  
-**Approved By:** — (new document)  
-**References:** NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-REM-001, NP-APP-PRESENCE-001, NP-APP-TELEMETRY-001, NP-SW-001, CLAUDE.md §5, §6, §23  
-**Related Issues:** GitHub #727, #889, #935, #936, #1060  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** US federal (FTC Act §5, FTC HBNR, HIPAA for T2); US state (BIPA IL, MHMD WA, CCPA/CPRA CA); EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA. Taken from the scope of NP-PRIV-AUDIT-001 and NP-PRIV-ANALYSIS-002; not re-confirmed with the principal.  
+
+**Date:** 2026-12-01
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Software Engineering
+
+**Approved By:** — (new document)
+
+**References:** NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-REM-001, NP-APP-PRESENCE-001, NP-APP-TELEMETRY-001, NP-SW-001, CLAUDE.md §5, §6, §23
+
+**Related Issues:** GitHub #727, #889, #935, #936, #1060
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** US federal (FTC Act §5, FTC HBNR, HIPAA for T2); US state (BIPA IL, MHMD WA, CCPA/CPRA CA); EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA. Taken from the scope of NP-PRIV-AUDIT-001 and NP-PRIV-ANALYSIS-002; not re-confirmed with the principal.
+
 **Scope:** `app/ios` (SwiftUI), `app/NeurOneUI` (Compose Multiplatform: shared, desktop, web, iosApp), `app/android`, `app/web` (React), `app/windows` (C#), `app/NeurOneShared`, at commit `201b992`. `common/` is out of scope: it had its own review on 2026-11-15 (`OI-PRIV-01` to `OI-PRIV-20`).
 
 ---

@@ -3,6 +3,7 @@
 **For:** researchers planning a study that would use data from people who wear a NeurOne headset.
 **Not a controlled document.** The binding rules are in the documents named in each row; where this guide and one of them
 disagree, the named document is right and this guide is out of date.
+
 **Last checked against the design:** 2026-12-01.
 
 ## Read this first: nothing can be delivered yet

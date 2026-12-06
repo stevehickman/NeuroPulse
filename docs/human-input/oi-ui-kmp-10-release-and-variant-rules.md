@@ -1,10 +1,15 @@
 # Principal decision for review: OI-UI-KMP-10, four rules about releases and variants that the shared core now reports and does not decide
 
 **Status:** DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#569](https://github.com/stevehickman/NeuroPulse/issues/569)
+
 **From:** NeurOne Software Engineering (`OI-UI-KMP-10` F1, F2, F4, F6; `SWR-FM-01`, `SWR-FM-02` in `docs/np_sw_001.md` §6.3; GitHub #569 package 2)
+
 **To:** The principal
+
 **Response needed:** a ruling on each question in section 3, a short rationale, conditions that would reopen it, name, role and date.
+
 **Why now:** nothing is blocked. The shared core (`common/npps-core/src/library.rs`) now reads a family as releases and variants (`familyTree`) and says which family an arriving protocol belongs to (`importFamilies`). Each case below is one where it reports what it finds and takes no action, because what to do was not decided. The protocol library's stores and screens (package 4) need the answers before they are built.
 
 ## 1. The questions in one line each

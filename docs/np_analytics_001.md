@@ -1,16 +1,27 @@
 # NeurOne PostHog Analytics — Self-Hosted Configuration Reference
 
-**Project:** NeurOne  
-**Document:** NP-ANALYTICS-001  
+**Project:** NeurOne
+
+**Document:** NP-ANALYTICS-001
+
 **Revision:** 24
-**Date:** 2026-12-02  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-13  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** —  
-**Gate:** —  
+
+**Date:** 2026-12-02
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-13
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** —
+
+**Gate:** —
+
 **IEC 62304 Class:** —
 
 ---

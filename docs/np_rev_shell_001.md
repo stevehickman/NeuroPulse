@@ -1,18 +1,31 @@
 # Shell Interconnect Design Review Record
 
 **Project:** NeurOne
+
 **Document:** NP-REV-SHELL-001
+
 **Revision:** 2
+
 **Date:** 2026-09-25
+
 **Status:** DRAFT — open review; no item signed
+
 **Effective Date:** — (opens when `NP-DRV-SHELL-002` reaches BASELINED)
+
 **Author:** NeurOne Mechanical + Hardware Engineering
+
 **Approved By:** —
+
 **References:** **NP-DRV-SHELL-002 Rev 2 (the criteria of record — §5.1 REQ-SKT-01, §8.3 REQ-BR2-01…05, §9 REQ-EMI-03…11, §11 SH2-DRC-01…28)**; NP-DRV-SHELL-001 Rev 2 (superseded predecessor — the review instrument this replaces); NP-HW-HEXTILE-001 Rev 3 §7.1–7.2; NP-HW-HUB-001 Rev 3 §7; NP-RISK-004 Rev 1 §3; NP-ART-001 Rev 1; NP-QMS-DC-001 Rev 1 (record types); NP-COORD-001 G2; IPC-2223D; IEC 60068-2-21
+
 **Related Issues:** —
+
 **Gate:** **NP-COORD-001 G2 — shell tooling first cut. This record must be complete and signed before steel is cut.**
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** The design-review-record function of `NP-DRV-SHELL-001` Rev 2 §5 and §8 (23-item DRC checklist and eight-signatory sign-off block)
+
 **Parent Document:** NP-DRV-SHELL-002 Rev 2
 
 ---

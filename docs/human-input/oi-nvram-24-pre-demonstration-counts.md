@@ -1,9 +1,13 @@
 # OI-NVRAM-24 (f): where are working-environment counts kept before the worn and not-worn demonstration passes?
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086) (the working-environment sensor this record is fed by; no issue of its own yet).
+
 **Sender:** the session that worked `OI-NVRAM-24` (d) to (f) (a Claude agent), drafted 2026-11-29.
+
 **Addressee:** Firmware, with the Privacy Lead. Option B, if chosen, goes on to the principal (§4).
+
 **Owning open item:** `OI-NVRAM-24` (f) (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §8.5.1, §13). Requirement `REQ-FWHUB-100` (f) (`NP-FW-HUB-001`).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
 

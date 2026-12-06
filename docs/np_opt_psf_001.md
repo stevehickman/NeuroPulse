@@ -1,17 +1,27 @@
 # NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor
 
 **Project:** NeurOne
+
 **Document:** NP-OPT-PSF-001
+
 **Revision:** 2
+
 **Date:** 2026-09-29 (Rev 1: 2026-07-20)
+
 **Revision note:** Rev 2 (2026-09-29): zone figures re-run on the current socket lattice with
 signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures (16.3% / 3.6%,
 78%) were computed on a retired socket numbering and are marked superseded in place (§2.2, §4, §4.1)
+
 **Status:** ACTIVE — modelling result, not a measurement
+
 **Author:** NeurOne Systems
+
 **References:** NP-HEX-ZM-001 Rev 1 §3 (module geometry); `docs/pbm_neuro_protocols.md` §3; `docs/np_bib_1064_001.md`; `protocols/predefined/00-zones.npps`; PR #210 (zone membership ruling)
+
 **Model source:** `scripts/pbm-optical-psf.ts` (re-runnable)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (analysis tool, not device software)
 
 ---

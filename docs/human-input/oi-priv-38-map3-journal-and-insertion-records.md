@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-38 (NP-PRIV-ANALYSIS-004), what the Map 3 journal keeps, and whether accessory insertions stay events
 
 **Status:** ANSWERED 2026-11-23 by the principal (§6). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#966](https://github.com/stevehickman/NeuroPulse/issues/966)
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-38` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M13)
+
 **To:** the principal
+
 **Response needed:** an option for Q1 and for Q2, a short rationale, anything that would reopen either, and your name, role and the date.
 
 ## 1. The questions

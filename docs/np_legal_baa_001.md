@@ -1,19 +1,33 @@
 # Business Associate Agreement Template
 
-**Project:** NeurOne  
-**Document:** NP-LEGAL-BAA-001  
+**Project:** NeurOne
+
+**Document:** NP-LEGAL-BAA-001
+
 **Revision:** 1
-**Date:** 2026-06-03  
-**Status:** DRAFT  
-**Effective Date:** 2026-06-03  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-REM-001 STEP-13; 45 CFR §164.504(e); 45 CFR §§164.308(b), 164.502(e); NP-PRIV-001 Rev 1 HIGH-05, MEDIUM-07  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** HIPAA 45 CFR §164.504(e)  
-**Next Review:** Before first BAA execution (requires legal counsel review)  
+
+**Date:** 2026-06-03
+
+**Status:** DRAFT
+
+**Effective Date:** 2026-06-03
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-REM-001 STEP-13; 45 CFR §164.504(e); 45 CFR §§164.308(b), 164.502(e); NP-PRIV-001 Rev 1 HIGH-05, MEDIUM-07
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** HIPAA 45 CFR §164.504(e)
+
+**Next Review:** Before first BAA execution (requires legal counsel review)
+
 **Jurisdiction Scope:** US federal (HIPAA); Illinois (BIPA)
 
 ---

@@ -1,9 +1,13 @@
 # Question for the principal and the cryptography reviewer: OI-PRIV-73, post-quantum key exchange on the paths that carry UHDR
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** none yet.
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-73` in `docs/status/pending-decisions.md`)
+
 **To:** the principal (Q1, because it changes the design ruled on 2026-11-13 in `docs/human-input/oi-simfw-71-secure-channel-design.md` §14), with the cryptography reviewer named by `OI-EMMC2-02` (Q2 to Q4)
+
 **Response needed:** an option for each question; a short rationale; anything that would reopen it; name, role and date.
 
 ## 1. The questions

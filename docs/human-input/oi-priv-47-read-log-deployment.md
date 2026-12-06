@@ -1,6 +1,11 @@
 # OI-PRIV-47: three deployment choices for the analytics read log
 
-**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is AWS, both as working assumptions. Q3 ANSWERED 2026-11-29: email to role addresses. First put to the user in the session of 2026-11-26 · **From:** the session working `OI-PRIV-47` · **To:** the principal (or whoever the principal names to run the analytics stack)
+**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is AWS, both as working assumptions. Q3 ANSWERED 2026-11-29: email to role addresses. First put to the user in the session of 2026-11-26
+
+**From:** the session working `OI-PRIV-47`
+
+**To:** the principal (or whoever the principal names to run the analytics stack)
+
 **GitHub issue:** [#970](https://github.com/stevehickman/NeuroPulse/issues/970)
 
 ## What is already decided

@@ -1,18 +1,31 @@
 # NeurOne Design History File Index
 
 **Project:** NeurOne
+
 **Document:** NP-DHF-001
+
 **Revision:** 551
+
 **Date:** 2026-12-04
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-07-21
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** —
+
 **Related Issues:** GitHub Issue #33
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** 21 CFR §820.30(j), ISO 13485:2016 §7.3.10
+
 **Next Review:** Ongoing — updated with each new design document release
 
 ---

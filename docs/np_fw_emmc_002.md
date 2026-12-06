@@ -1,18 +1,31 @@
 # Firmware Specification: Privacy Remediation Delta
 
 **Project:** NeurOne
+
 **Document:** NP-FW-EMMC-002
+
 **Revision:** 42
+
 **Date:** 2026-12-04
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-12
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-01 through STEP-06, STEP-10; NP-PRIV-001 Rev 1 findings CRITICAL-01, HIGH-03, HIGH-04, MEDIUM-04, MEDIUM-05; NP-PRIV-001 Rev 2 finding HIGH-01 (§G, §H); NP-MOD-ID-001 Rev 1 §7, §7.5.1, §A.2–§A.5 (the precedent §H follows); CLAUDE.md §5.1, §5.2, §6.0; **added at Rev 3:** NP-FW-NVRAM-001 Rev 2 §3.3(b), §3.3.1.4, D-22 (the §C.3 correction), NP-FW-EMMC-001 `EMMC-FS-01`; `firmware/shdr/`; `ci/shdr/shdr_fleet_schema.sql` Rev E
+
 **Related Issues:** #444 (`OI-NVRAM-05`, Rev 4); #100 (`OI-EMMC2-07`)
+
 **Gate:** —
+
 **IEC 62304 Class:** SW-02 Class B (main processor)
+
 **Supersedes:** N/A — this is a delta specification to NP-FW-EMMC-001 Rev 1
+
 **Parent Document:** NP-FW-EMMC-001 (all sections below amend or add to NP-FW-EMMC-001 Rev 1; where this document conflicts, this document takes precedence; NP-FW-EMMC-001 Rev 2 will incorporate all delta sections)  
 
 ---

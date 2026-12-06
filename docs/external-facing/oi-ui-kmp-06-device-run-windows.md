@@ -1,6 +1,11 @@
 # OI-UI-KMP-06 — Windows device run (OI-UI-KMP-02)
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds a Windows 10 or 11 x64 PC with Bluetooth LE; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds a Windows 10 or 11 x64 PC with Bluetooth LE; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726).
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply).

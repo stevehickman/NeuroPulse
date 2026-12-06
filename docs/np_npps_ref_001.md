@@ -1,16 +1,27 @@
 # NPPS Language Reference
 
-**Project:** NeurOne  
-**Document:** NP-NPPS-REF-001  
+**Project:** NeurOne
+
+**Document:** NP-NPPS-REF-001
+
 **Revision:** 55
-**Date:** 2026-12-04  
-**Status:** ACTIVE  
-**Effective Date:** 2026-07-17  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-NPPS-GRAM-001 Rev 2 (`npps/grammar/npps.peggy`); NP-HEX-ZM-001 (module redesign)  
-**Related Issues:** —  
-**Gate:** —  
+
+**Date:** 2026-12-04
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-07-17
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-NPPS-GRAM-001 Rev 2 (`npps/grammar/npps.peggy`); NP-HEX-ZM-001 (module redesign)
+
+**Related Issues:** —
+
+**Gate:** —
+
 **IEC 62304 Class:** —
 
 ---

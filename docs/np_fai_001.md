@@ -1,18 +1,31 @@
 # First Article Inspection Programme
 
 **Project:** NeurOne
+
 **Document:** NP-FAI-001
+
 **Revision:** 3
+
 **Date:** 2026-09-20
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** — (new document)
+
 **References:** NP-ART-001 Rev 1 (artifact register); NP-FAI-ZM-001 Rev 1 (superseded — method source); NP-RM-001 Rev 1 §4 (severity/probability scales); NP-QMS-DC-001 (record types); NP-PROC-SUP-001 Rev 1 (supplier qualification); NP-COORD-001 (gates); NP-CONV-001 Rev 6 §1.1, §4, §6; NP-FW-PBM1064-001 Rev 4 §11; NP-FW-HD-001 Rev 6 §12; NP-FW-CVNS-001 Rev 5 §9; NP-FW-ANON-001 Rev 1 §9; NP-HW-TCAP-001 Rev 2; NP-HW-AUDIO-001 Rev 1 §8.1; NP-HW-NASAL-001 Rev 1 §8.1; NP-HW-VNSCLIP-001 Rev 1 §8.1; NP-HW-CVNS-001 Rev 1 §8.1; NP-HW-TMS-001 Rev 1 §8.1; NP-HW-TACSDRV-001 Rev 1; NP-PRIV-REM-001 Rev 5 STEP-22…STEP-24; `docs/superseded/README.md`
+
 **Related Issues:** GitHub Issue #343 (OI-ART-05 disposition); GitHub Issue #332 (A11–A15 hardware specifications — §2.1.1 and OI-FAI-07 re-scoped; §2.2 added)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) and G3 (pre-production)
+
 **IEC 62304 Class:** N/A (mechanical/electrical inspection programme)
+
 **Supersedes:** None. `NP-FAI-ZM-001` Rev 1 is superseded by this document **together with** `NP-ART-001` and the per-artifact checklists; no single document replaces it one-for-one, because it conflated a programme, a method and one artifact's checklist.
+
 **Parent Document:** None
 
 ---

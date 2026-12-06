@@ -1,18 +1,31 @@
 # T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TCAP-001
+
 **Revision:** 2
+
 **Date:** 2026-09-20
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-09-09
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions, §4; `NP-FW-HD-001` Rev 4 §4.1, §6.2, §6.3, §6.4, §7.1; `NP-HW-EEGNET-001` Rev 7 §5.5, §6.2, §6.4, §6.6; `NP-NPPS-REF-001` Rev 15 §4.12, §4.13; `NP-COST-001` Rev 2 §2, §4, §5; `NP-DT-001` DI-PERF-08, DI-SAFE-01; `NP-ART-001` Rev 1 §2, §6; `NP-CONV-001` Rev 6 §4, §5, §6, §8; Jurcak et al. (2007) *NeuroImage* 10-20 scalp-to-MNI atlas
+
 **Related Issues:** OI-TACS-02 (this document closes half (i); the driver half is `NP-HW-TACSDRV-001`, GitHub Issue #332); OI-TACS-01 (closed 2026-09-07); OI-EEGNET-07; OI-ART-06
+
 **Gate:** — (§3 binds immediately, as the map firmware already depends on. The cap *artifact* has no assigned gate because it has no register entry — OI-TCAP-06)
+
 **IEC 62304 Class:** N/A (hardware interface specification). It constrains SW-02 Class B code (`firmware/sloreta_hdtdcs/`) and the Class C charge-density interlock's operating assumptions.
+
 **Supersedes:** NP-HW-TCAP-001 Rev 1. Rev 1 removed `k_driver_channel[]` (`firmware/sloreta_hdtdcs/src/np_hd_montage.c`) from the role of interim authority for the electrode-to-channel map.
+
 **Parent Document:** None
 
 ---

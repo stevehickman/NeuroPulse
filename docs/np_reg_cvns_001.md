@@ -1,18 +1,31 @@
 # Cervical VNS 510(k) Pre-Submission (Q-Sub) Package
 
 **Project:** NeurOne
+
 **Document:** NP-REG-CVNS-001
+
 **Revision:** 5
+
 **Date:** 2026-12-01
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-05-11
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-FW-CVNS-001 Rev 1 (safety interlock specification)
+
 **Related Issues:** GitHub Issue #24
+
 **Gate:** NP-COORD-001 G3-08
+
 **IEC 62304 Class:** —
+
 **Prepared For:** FDA CDRH, Division of Neurological and Physical Medicine Devices (DNPMD)
+
 **Applicable Standard:** 21 CFR 882.5800; IEC 60601-1; IEC 60601-2-10; IEC 62304; IEC 62366-1; 21 CFR 820
 
 ---

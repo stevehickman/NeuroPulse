@@ -1,9 +1,13 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where the firmware rollback floor lives, and whether USB DFU is encrypted
 
 **Status:** ANSWERED 2026-11-23 by the principal (§8): **Q1 B** (eMMC RPMB, with the NeurOne registry of §4.1 as an optional, raise-only restore tool), **Q2 (a)** (every release), **Q3 B** (a recorded §23 exception for recovery DFU, with its conditions). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
+
 **From:** NeurOne Firmware Engineering (`docs/status/pending-decisions.md` `OI-PRIV-32` (NP-PRIV-ANALYSIS-004); `docs/np_priv_analysis_004.md` Findings M5 and M6)
+
 **To:** the principal (Q3 is an exception to `CLAUDE.md` §23, which only the principal can make). Q1 and Q2 also need Firmware and the electrical owner of the i.MX RT1062 fuse map. No names are assigned.
+
 **Response needed:** an option for each of Q1 to Q3, a short reason (`CLAUDE.md` §18), what would reopen it, and a name, role and date.
 
 ## 1. The question

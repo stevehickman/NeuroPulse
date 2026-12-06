@@ -1,6 +1,11 @@
 # OI-PRIV-54 — how long the warranty registry keeps an owner's data, and what erasure and transfer remove
 
-**Status:** ANSWERED 2026-11-30 by the principal: **every recommendation accepted** (Q1 A, Q2 A, Q3 C, Q4 B, Q5 A). Under Q2 that is option A: option B (de-linked fault statistics) was conditional on a quality owner asking for them, and none has. Recorded in `docs/reference/data-architecture-detail.md` §5.7 (`REQ-WARR-05` to `REQ-WARR-07`), built in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`, and logged in `docs/status/completed-decisions.md`. The periods are counsel's per market (`OI-PRIV-85`); the route for a claim that reports an injury is `OI-PRIV-86`. Originally: DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-25). **To:** the principal, with the Privacy Lead (interim: the principal). The periods themselves may need regulatory counsel per market; that is noted where it applies.
+**Status:** ANSWERED 2026-11-30 by the principal: **every recommendation accepted** (Q1 A, Q2 A, Q3 C, Q4 B, Q5 A). Under Q2 that is option A: option B (de-linked fault statistics) was conditional on a quality owner asking for them, and none has. Recorded in `docs/reference/data-architecture-detail.md` §5.7 (`REQ-WARR-05` to `REQ-WARR-07`), built in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`, and logged in `docs/status/completed-decisions.md`. The periods are counsel's per market (`OI-PRIV-85`); the route for a claim that reports an injury is `OI-PRIV-86`. Originally: DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-25).
+
+**To:** the principal, with the Privacy Lead (interim: the principal). The periods themselves may need regulatory counsel per market; that is noted where it applies.
+
 **GitHub issue:** [#1121](https://github.com/stevehickman/NeuroPulse/issues/1121)
 
 **What is asked.** Five decisions about the warranty registry (`ci/warranty/warranty_registration_schema.sql`), the one database in the design that holds a person's name, email and postal address. Each question below has options with costs and a recommendation. Nothing here is a decision, and nothing in the repository acts as if one has been made. `OI-PRIV-54` stays open until Q1 to Q3 are answered; Q4 and Q5 can follow.

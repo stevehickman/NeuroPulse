@@ -1,18 +1,31 @@
 # Cervical VNS Accessory — Electrode Assembly, Cable and Connector Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-CVNS-001
+
 **Revision:** 6
+
 **Date:** 2026-11-24
+
 **Status:** DRAFT — **requirements-grade. The electrode assembly is undimensioned and its area is a PROVISIONAL firmware constant; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions (cervical VNS accessory), §4.2 (cardiac rhythm interlock), §3 hard-limits table (40 µC/cm² per phase); `docs/reference/modality-stack.md` (cervical VNS bullet); NP-FW-CVNS-001 Rev 5 §3, §5, §6.2, §7.1, §9 (FAI-CV01…CV03), §13 (RISK-25), §14 (OI-CVNS-08…11); NP-REG-CVNS-001 Rev 1 §2.4 (device description), §3.2 (predicate comparison); NP-FW-HUB-001 Rev 1 §8.8 (`np_mod_cvns.c`); NP-HW-VNSCLIP-001 Rev 1 (A13 — the PPG source this accessory's interlock depends on); NP-DT-001 §3.2.1 DI-SAFE-01a; NP-SW-001 Rev 8 §5.1 SW01-M03; NP-RISK-002 Rev 3 §3 RISK-25, §4; NP-ART-001 Rev 3 §2.4 A14, §3.2, OI-ART-04; NP-FAI-001 Rev 3 §2, §2.1.1, OI-FAI-07; NP-CONV-001 Rev 6 §4, §5, §6; `firmware/hub_control/include/np_hub_config.h` (`NP_CVNS_ELECTRODE_AREA_MCM2`); electroCore gammaCore K163334, K173323
+
 **Related Issues:** GitHub Issue #332 (A14 hardware specification — this document is that specification); GitHub Issue #24 (cervical VNS regulatory half); `OI-CHARGE-07`
+
 **Gate:** NP-COORD-001 G3-08 (the gate `NP-FW-CVNS-001` closes for the firmware half); G2 for the artifact
+
 **IEC 62304 Class:** N/A (hardware specification). It supplies the electrode area the **Class C** charge monitor divides by (§5.3) and the electrode assembly the **Class C** cardiac interlock protects.
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"firmware + regulatory specified"* with the hardware absent, and it is the document `NP-FAI-001` §2.1.1 and OI-FAI-07 name as the missing precondition for `NP-FAI-CVNS-001`.
+
 **Parent Document:** None
 
 ---

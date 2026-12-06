@@ -1,8 +1,13 @@
 # How is a red `build-all` heard?
 
-**Status:** ANSWERED 2026-11-22: option C, an email to the repository owner (`NP-SW-CI-001` §6.20). Kept as the record of the question. **From:** a Claude Code session working on GitHub #446. **To:** the principal
-**GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446)
+**Status:** ANSWERED 2026-11-22: option C, an email to the repository owner (`NP-SW-CI-001` §6.20). Kept as the record of the question.
+
+**From:** a Claude Code session working on GitHub #446.
+
+**To:** the principal
 (repository owner). Open item: `OI-SWCI-10` (`docs/np_sw_ci_001.md` §7), open since 2026-08-08.
+
+**GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446)
 
 ## 1. The question
 

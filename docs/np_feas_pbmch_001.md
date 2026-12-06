@@ -1,18 +1,31 @@
 # Independent 660 nm / 808 nm PBM Channel Control — Costed Design Study
 
 **Project:** NeurOne
+
 **Document:** NP-FEAS-PBMCH-001
+
 **Revision:** 4
+
 **Date:** 2026-09-29
+
 **Status:** DRAFT — exploratory; costed feasibility study. Creates no locked decision and no design input. Feeds a go/no-go on making CH_A (660 nm) and CH_B (808 nm) independently commandable end to end.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HW-HEXTILE-001 Rev 8 (§4.2 wavelength allocation, §4.3 irradiance, §6.2 driver topology, §6.4 driver BOM, §6.5 firmware boundary, §7.2 pinout, §8.1 VLED rail, §9 concurrency, D-3/D-5/D-6, OI-HEXTILE-02/06/07/09/20/21); NP-DRV-SHELL-002 Rev 4 (§5.1.4 pin table, §5.1.5 `VLED+` count, REQ-SKT-01, REQ-EMI-06/07); NP-HW-HUB-001 Rev 6; NP-FW-PBM1064-001 Rev 4 (§5.1 register map, §6.2 dose computation, §6.4 aggregate ceiling, §6.5 per-wavelength dose limits); NP-NPPS-REF-001 Rev 14 (§1.6, §4.1, Revs 5/8/12 divergence record); NP-SES-PWR-001 Rev 1; NP-PWR-BUDGET-001 Rev 3; NP-COST-001 Rev 2 (§6, §8, OI-COST-10); NP-OPT-PSF-001 Rev 1; NP-CONV-001 Rev 6; `docs/pbm_neuro_protocols.md`; `docs/status/pending-decisions.md`; CLAUDE.md §3 (modalities 1–2), §4.2, §4.5
+
 **Related Issues:** RISK-03 (GitHub Issue #5) — the irradiance-ceiling regulatory opinion this study's §8 depends on and does not have
+
 **Gate:** — (no gate of its own; §4 finds this study does **not** touch REG-1, MECH-2 or socket tooling)
+
 **IEC 62304 Class:** — (study document). The change it costs would land **SW-02 Class B**; §8 states the one construction that would move it to Class C and recommends against it.
+
 **Supersedes:** None — first issue
+
 **Parent Document:** NP-HW-HEXTILE-001
 
 ---

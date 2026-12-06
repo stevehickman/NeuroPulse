@@ -1,18 +1,31 @@
 # ADS1299 EMI Rejection Ratio, 420 MHz – 3 GHz — Bench Test Procedure
 
 **Project:** NeurOne
+
 **Document:** NP-EMC-EMIRR-001
+
 **Revision:** 2
+
 **Date:** 2026-09-25
+
 **Status:** DRAFT — procedure written, **never run. This document contains no measured data**, and nothing in it may be quoted as a measurement.
+
 **Effective Date:** —
+
 **Author:** NeurOne EMC / Systems Engineering
+
 **Approved By:** — (pending EE Lead review; the procedure's owner is the owner of `OI-EMCCAV-01`)
+
 **References:** `NP-EMC-CAV-001` §4.1, §4.2, §5.1, §5.2, §5.4, §9 item 3, §10 (`OI-EMCCAV-01`); `scripts/check-cavity-q.ts` (`fieldLimit()`, `emirrSensitivity()`); `NP-DRV-SHELL-002` §9.1 (`SH2-DRC-16`); `NP-FW-MMSOCK-001` §3.4 (EEG path PGA gain ×24); `NP-HW-EEGNET-001` §6.3 (`REQ-NET-17`, 1 kΩ series R, T1); CLAUDE.md §3 modality ③ (ADS1299, 500 Hz); `NP-CONV-001` §4, §7.1; TI SBOA128 *EMI Rejection Ratio of Operational Amplifiers* (EMIRR definition and 100 mV_P convention); IEC 61967-4 (conducted-emission 1 Ω / 150 Ω method — injection-network practice only, not a limit)
+
 **Related Issues:** GitHub Issue #398 (`OI-EMCCAV-01`); GitHub Issue #391 (parent — `REQ-CAV-04`)
+
 **Gate:** N/A — not gating; bounds `REQ-CAV-01` (`NP-EMC-CAV-001` §10)
+
 **IEC 62304 Class:** N/A (component characterisation; no device software)
+
 **Supersedes:** None — new document
+
 **Parent Document:** `NP-EMC-CAV-001`
 
 ---

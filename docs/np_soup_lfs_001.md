@@ -1,19 +1,33 @@
 # LittleFS SOUP Record and Hazard Analysis — Hub Storage (SW-02, Class B)
 
 **Project:** NeurOne
+
 **Document:** NP-SOUP-LFS-001
+
 **Revision:** 21
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT — the hazard analysis (§4–§6) is complete and does not depend on a version. **Rev 15 records `REQ-LFS-02` as met: `npmp.bin` now has its writer, and `np_module_map` refuses to answer from a restored record until the poll confirms its UID (`NP-FW-NVRAM-001` Rev 11 D-32, §13.18.4).** **Rev 14 closes `OI-LFS-13` (§13.18): the defect's one new failure class is a rollback of an acknowledged write to valid older content, which no integrity check sees. §6.1's Class B stands, bounded on the emission path by the power-on poll, now `REQ-LFS-02`. §5.3 is amended, and `RISK-LFS-09` is raised for the non-emission instances.** **Rev 13 builds `OI-LFS-13`'s prevention (§13.17): caller rule R7 fails any `lfs_file_opencfg()` config without static storage, falsified against the pre-#472 store, and a sanitized Class B host-test leg runs in CI. `OI-LFS-13` is left with its consequence analysis only.** **Rev 12 raises and closes `OI-LFS-14` (§13.16): every sweep verifier checked atomicity but never durability, so a rollback past a flush that had returned passed. Each verifier now requires what the mutation was told was durable. The RMW evidence goes from 1 catch of 2 exposed tears to 8 of 8, and `L-1`'s durable half is asserted for the first time.** **Rev 11 raises `OI-LFS-13` (§13.15): the Config store handed littlefs a file config on its own stack, so every close read a dead frame as the file's attribute list. The code is fixed (#472). What stays open is whether the tags it could have written are a failure class §6.2 names, how the caller rules stop it recurring, and a sanitizer re-run of §13's evidence.** **Rev 10 closes `OI-LFS-04` (§13.14): Safety + Hardware Engineering chose options A and B together — a fixed-reference regulating stage and a hardware gate-duty limit on each tile channel, `REQ-TDRV-01`/`-02` — so that once built, per-tile optical output is bounded by hardware no stored value can move.** **Rev 9 closes `OI-LFS-12` (§13.13): the device session count is persisted in the Config partition as a replicated record, committed before each session's UHDR file is created.** **Rev 8 narrows the last two items (§13.11, §13.12): `OI-LFS-07` gets its host-decidable half — `erase()` may be a no-op on the eMMC, shown by sweep — and a silicon bring-up protocol with pass criteria; `OI-LFS-04` gets an answer — there is no Class C bound on per-tile drive magnitude — and the options that would create one, for Safety + EE to choose.** **Rev 7 closes `OI-LFS-11` (§13.10): UHDR logs are one file per session, as `EMMC-UHDR-12`/`-13` specify, so no file approaches littlefs's 2 GiB `file_max`; SHDR stays one file because its whole partition is 512 MiB.** **Rev 6 closes `OI-LFS-10` and applies `ECR-EMMC-002` (§13.9): the Config instance takes `EMMC-FS-01`'s remaining values, and `NP-FW-EMMC-001` Rev 3 now prints `read_size`/`prog_size` 512 in all three columns — so all three littlefs instances match their specification exactly.** **Rev 5 decides the first half of `OI-LFS-10`: the Config instance moves to `read_size`/`prog_size` 512, the XTS data unit, and `cache_size` follows to 512 (§13.8); `RISK-LFS-08` closed.** **Rev 4 builds the caller rules §11 asked for and closes five items (§13): `OI-LFS-03`, `-05`, `-06`, `-08`, `-09`.** The Config store (`np_cfg_store`) makes each rule a property of its API, a CI gate makes going around it fail, the UHDR/SHDR instances have parameters and a validator, and upstream #1205 is reproduced on `v2.11.3` and shown not to reach a caller. It also finds that `EMMC-FS-01` states every parameter Rev 2 said it did not, and that a `prog_size` below the 512-byte XTS unit loses committed data — which is the Config instance as built (`OI-LFS-10`). `OI-LFS-07` (the eMMC) and `OI-LFS-04` (Safety + EE) stay open. **Rev 3 closed `OI-LFS-02`: the IEC 62304 §7.1.2 anomaly evaluation is performed (§11) and the NeurOne power-loss injection test against `L-1…L-4` is written, run and falsified in both directions (§12).** `L-1…L-4` may now be relied on **against the `struct lfs_config` contract** — which is what they were stated against — and not against the eMMC beneath it, which no host test can reach and which is raised as `OI-LFS-07`. Rev 2 closed `OI-LFS-01` (littlefs `v2.11.3` pinned and vendored at `firmware/vendor/littlefs/`); Rev 1 performed the hazard analysis.
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware Engineering
+
 **Approved By:** — (DRAFT, not approved)
+
 **References:** `NP-SW-001` Rev 6 §9.4 (SOUP register — this record replaces its LittleFS row, and its second Class B SOUP note carries this document's conclusion); `NP-SOUP-CMSIS-001` Rev 1 (method precedent); `NP-FW-EMMC-001` Rev 2 `EMMC-FS-01` (instance parameters), `EMMC-CFG-01/-02` (Config contents and write whitelist), `EMMC-HW-01` (endurance); `NP-FW-EMMC-002` Rev 2 §C (UHDR mount); `NP-FW-NVRAM-001` Rev 2 §3.3, §4 (power-loss atomicity), §9 (Class B argument); `NP-FW-HUB-001` Rev 1 §6.5 (log durability model); `NP-CONV-001` Rev 6 §8 (a check must be falsified before it is trusted); `firmware/hub_control/include/np_log_backend.h`
+
 **Related Issues:** #339 (`OI-NVRAM-12`), #75 (`NP-SBOM-001` — T2 510(k) cybersecurity submission), #382 (Rev 4 — `OI-LFS-03…09`), #340 (the UHDR key and scratch HAL the store will back)
+
 **Gate:** G2
+
 **IEC 62304 Class:** SW-02 Class B
+
 **Supersedes:** None — new document. It replaces the single verification cell that `NP-SW-001` §9.4 previously carried for this component.
+
 **Pinned version:** littlefs **v2.11.3** (tag commit `6cb4e86540eca0d9ba62500a298385c9d863c8be`), vendored at `firmware/vendor/littlefs/` with per-file SHA-256 — `firmware/vendor/littlefs/VERSION` is the SOUP record proper, and this document is its hazard analysis.
+
 **Review Cadence:** On any change to the pinned version, on first integration, and at G2. §11 is re-run in full on any tag change — a §7.1.2 evaluation is a statement about one version and carries forward to no other.
 
 ---

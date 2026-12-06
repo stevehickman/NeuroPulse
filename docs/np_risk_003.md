@@ -1,18 +1,31 @@
 # Hex-Tile Module — Risk Register and Problem Analysis
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-003
+
 **Revision:** 3
+
 **Date:** 2026-09-29
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-HEX-ZM-001 Rev 2 §3, §4a, §6, §7; NP-HW-HEXTILE-001 Rev 16 §3–§7, D-3, OI-HEXTILE-01…17 (Rev 26 R-4, D-9, D-10, OI-HEXTILE-30/-31 for RISK-03); NP-BIB-PBMIRR-001 Rev 1 §3.1; NP-REG-PBM1064-001 Rev 2 §6A; NP-TOOL-HEXTILE-001 Rev 2; NP-FAI-001 Rev 1 §4–§5; NP-ART-001 Rev 1 §2.1; NP-OPT-PSF-001 Rev 1; NP-THERM-BEZEL-001 Rev 1 §4.5; ISO 14971:2019
+
 **Related Issues:** GitHub #330
+
 **Gate:** NP-COORD-001 G2 (pre-tooling)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** Partially supersedes `NP-RISK-001` Rev 3 — the tile-facing subset, per `NP-RISK-002` §3
+
 **Parent Document:** NP-RISK-002 Rev 1
 
 ---

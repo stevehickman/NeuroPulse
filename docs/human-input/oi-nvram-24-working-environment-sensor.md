@@ -1,9 +1,13 @@
 # OI-NVRAM-24: which sensor feeds the working-environment record, and what counts as its time?
 
 **Status:** ANSWERED 2026-11-29 by the principal (§8): the recommendations accepted, Q1 B, Q2 A, Q3 yes. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086) (the cost of temperature and humidity sensing, which Q1 B waits on). This brief does not do that study.
+
 **Sender:** the session that worked on `OI-NVRAM-24` (a Claude agent), drafted 2026-11-26.
+
 **Addressee:** the Principal, with the Privacy Lead (Q1's demonstration) and Firmware.
+
 **Owning open item:** `OI-NVRAM-24` (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §13). Register rows UC-215, UC-218 and UC-219 (`docs/status/unjustified-choices.md`).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
 

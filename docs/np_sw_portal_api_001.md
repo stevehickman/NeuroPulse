@@ -1,19 +1,33 @@
 # Device-Facing Consent Channel — Study Descriptors and Clinician Portal
 
 **Project:** NeurOne
+
 **Document:** NP-SW-PORTAL-API-001
+
 **Revision:** 6
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **Revision note:** Rev 2 (2026-09-14) adds §4a — the canonical signing form and the Ed25519 verifier that implements it. No Rev 1 conclusion changed; §4(a)'s key-management finding is unaffected, and `OI-CONSENT-07` stays open for the reason it gave.
+
 **References:** CLAUDE.md §4.6, §5.1, §5.3, §6.0, §6.1, §6.2, §6.3, §17 · NP-CONV-001 · `docs/reference/consent-engine.md` · `docs/reference/data-architecture-detail.md` §5.1/§5.3 · `docs/status/pending-decisions.md` (OI-CONSENT-03, -05, -07)
+
 **Related Issues:** Issue #338; PR #326 (OI-CONSENT-02), PR #329 (OI-CONSENT-03)
+
 **Gate:** None yet — this document is the precondition for one, not a gate itself.
+
 **IEC 62304 Class:** Class B (main processor / app). The channel owns no stimulation enable line; the safety MCU's §4.2 interlocks are unaffected by anything here.
+
 **Supersedes:** None.
+
 **Parent Document:** None.
 
 ---

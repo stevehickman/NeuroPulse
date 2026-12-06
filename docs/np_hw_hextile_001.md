@@ -1,18 +1,31 @@
 # Hex-Tile Module — Electrical / FPC Specification (T1-A, T1-C)
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HEXTILE-001
+
 **Revision:** 30
+
 **Date:** 2026-11-21
+
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HEX-ZM-001 (2026-07-15) §3 geometry, §4 addressing, §4a module-type taxonomy + SMART-1; NP-HW-FPC-001 Rev 5 (SUPERSEDED — reused for driver topology §6.2, InGaAs PD selection §5.1, PDMS bonding §7, TIA-saturation methodology §5.3); NP-HW-HUB-001 Rev 3 (§3.1 cluster-controller tier, §7.4 interface contract, §7.5 OI-HUB-C17 synthesis, §8.1/§8.3); NP-DRV-SHELL-002 Rev 2 (§3.3a OI-HUB-C17c resolution, §5.1 socket contact budget, REQ-SKT-01, REQ-EMI-03/07); NP-FW-PBM1064-001 Rev 2; NP-OPT-PSF-001 Rev 1; NP-THERM-CFD-R1-001 Rev 1; NP-THERM-BEZEL-001 Rev 1; CLAUDE.md §3 (modality stack), §4.2 (safety architecture), §4.5 (power); NP-PWR-BUDGET-001 Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output); NP-SES-PWR-001 Rev 1 (the protocol-library audit of §9); `docs/pbm_neuro_protocols.md` (MASTER SUMMARY, dosimetry lesson 1)
+
 **Related Issues:** —
+
 **Gate:** GATE-2 (PBM coupling bench) — LED array must meet dose spec at the temporal worst case before this layout is tooled
+
 **IEC 62304 Class:** — (hardware; the on-module driver firmware is Class B, see §6.5)
+
 **Supersedes:** — (new document; fills the gap declared in NP-HW-FPC-001 Rev 5 supersession note: *"no document yet specifies the T1-A/T1-C hex-tile FPC pinout or electrical layout"*)
+
 **Parent Document:** NP-HEX-ZM-001
 
 ---

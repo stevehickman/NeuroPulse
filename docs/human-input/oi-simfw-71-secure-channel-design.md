@@ -1,8 +1,11 @@
 # OI-SIMFW-71: a combined secure-channel design for `CLAUDE.md` §23, and what other systems do
 
 **Status:** ANSWERED 2026-11-13 by the Principal; the rulings are in §14 and are recorded in `docs/np_sim_fw_001.md` (`OI-SIMFW-70`, `OI-SIMFW-71`) and `docs/status/completed-decisions.md`. The rest of the file is the trail.
+
 **Sender:** the design session (a Claude agent), drafted 2026-11-11.
+
 **Addressee:** the Principal (also the owner of the safety MCU; nothing here touches the safety MCU).
+
 **Owning open items:** `OI-SIMFW-70` (which layer carries the rule), `OI-SIMFW-71` (end-to-end payload encryption, which USB-C needs), `OI-SIMFW-72` (whether pairing is authenticated), `OI-SIMFW-73` (the unencrypted stop and pause/panic writes).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): it carries no serial, is not in `NP-DHF-001`, and writes no requirement (`CLAUDE.md` §18). Nothing in the repo may act as if any part of it were decided, except the rulings recorded in §14.
 

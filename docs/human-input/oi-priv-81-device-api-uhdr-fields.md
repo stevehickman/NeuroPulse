@@ -1,6 +1,11 @@
 # OI-PRIV-81: NP-API-001's session messages name fields that §5.1 classes UHDR
 
-**Status:** DRAFT, put to the user in the session of 2026-11-27 · **From:** the session working `OI-PRIV-42` · **To:** the principal
+**Status:** DRAFT, put to the user in the session of 2026-11-27
+
+**From:** the session working `OI-PRIV-42`
+
+**To:** the principal
+
 **GitHub issue:** [#1105](https://github.com/stevehickman/NeuroPulse/issues/1105)
 
 ## What is already decided

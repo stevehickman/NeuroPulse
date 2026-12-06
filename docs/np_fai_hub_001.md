@@ -1,18 +1,31 @@
 # Hub Enclosure — First Article Inspection Checklist
 
 **Project:** NeurOne
+
 **Document:** NP-FAI-HUB-001
+
 **Revision:** 3
+
 **Date:** 2026-09-23
+
 **Status:** DRAFT — issued for first-article use; six items gated (see §0)
+
 **Effective Date:** — (effective at hub housing first shot)
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** —
+
 **References:** NP-TOOL-HUB-001 Rev 3 (**the sole source of every dimension below**); NP-HW-NASAL-001 Rev 2 (OI-NASAL-09 — the probe geometry F-01 is stated against); NP-FAI-001 Rev 1 §2–§3 (issue conditions, structure, markers); NP-ART-001 Rev 1 §2.2 (artifact A8); NP-RISK-004 Rev 1; NP-REQ-FANHEALTH-001 Rev 1 (SR-FAN-05); NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01 / RISK-26); IEC 60529; IEC 60601-1 Fig. 6 test finger; CLAUDE.md §3 (PBM Intranasal), §4.4 (Boa), §4.5
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G1 (hub tooling design review) → G3 (pre-production)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** Expands `NP-TOOL-HUB-001` Rev 1 §5, which carried FAI-HTOOL-01…04 as a four-line stub. Those four items are preserved by number.
+
 **Parent Document:** NP-TOOL-HUB-001 Rev 1
 
 ---

@@ -1,10 +1,15 @@
 # Principal decision for review: OI-PRIV-09, what the backup location can still learn from a backup (sizes, names, the clear header)
 
 **Status:** DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that holds `OI-BACKUP-01`, which this item extends)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-09` items 3 to 5 in `docs/status/pending-decisions.md`; privacy review of `common/`, 2026-11-15, Findings 22 and 23)
+
 **To:** The principal, with the Privacy Lead (`OI-BACKUP-01` item 1 is the same decision for the recordings and is asked here once)
+
 **Response needed:** an option for each of Q1 to Q5, a short rationale, conditions that would reopen it, name, role and date.
+
 **Why now:** nothing is blocked. The two integrity faults of `OI-PRIV-09` are fixed (`SWR-MG-29`). What is left changes the file formats and costs space, so it is not made as a detail. Every option that changes a format is cheapest now, before any backup made by a released app exists.
 
 ## 1. What is known

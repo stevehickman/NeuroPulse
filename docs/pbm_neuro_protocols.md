@@ -1,7 +1,9 @@
 # Photobiomodulation Protocols for Human Neurological Conditions
 
 **Source:** Heiskanen PBM database (V. Heiskanen, www.bitly.com/PBM-database), Brain (672), Nervous system (301), Carpal tunnel (50) and Spinal column (19) categories. Column V legend: green ☺ = positive, yellow = unclear/modest, red ☹ = negative/null.
+
 **Method:** Human trials extracted with full dosimetry (λ, mode, power, irradiance, fluence, time, sessions) and outcome. Parameters that converge across the *higher-quality* studies (randomized, sham-controlled, blinded, adequately dosed) are weighted above open-label/case reports. Where the evidence is only preclinical, a protocol is *projected* and flagged.
+
 **Author:** compiled 2026-07-02.
 
 ---

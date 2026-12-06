@@ -1,18 +1,31 @@
 # 1064nm Smart Zone Module — Component Selection and Procurement Specification
 
-**Project:** NeurOne  
-**Document:** NP-PROC-FPC-1064-001  
+**Project:** NeurOne
+
+**Document:** NP-PROC-FPC-1064-001
+
 **Revision:** 3
-**Date:** 2026-09-25  
-**Status:** BASELINED  
-**Effective Date:** 2026-05-13  
-**Author:** NeurOne Hardware Engineering  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-HW-FPC-001 Rev 5; NP-TOOL-ZM-SM-001 Rev 1; NP-FW-PBM1064-001 Rev 1  
-**Related Issues:** GitHub Issue #54; #333 (Rev 2); **#394 (Rev 3: `OI-ART-03`, `OI-CONV-08` (a)–(b))**  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Supersedes:** —  
+
+**Date:** 2026-09-25
+
+**Status:** BASELINED
+
+**Effective Date:** 2026-05-13
+
+**Author:** NeurOne Hardware Engineering
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-HW-FPC-001 Rev 5; NP-TOOL-ZM-SM-001 Rev 1; NP-FW-PBM1064-001 Rev 1
+
+**Related Issues:** GitHub Issue #54; #333 (Rev 2); **#394 (Rev 3: `OI-ART-03`, `OI-CONV-08` (a)–(b))**
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Supersedes:** —
+
 **Parent Document:** NP-PROC-FPC-001 **Rev 4** (base module FPC procurement — the 660/808 nm binning specifications this document inherits are unchanged by Rev 4; *the "Rev 1" this field carried was the parent's stale header read through* `NP-CONV-001` *§4.1, see that document's Rev 4 banner*)
 
 ---

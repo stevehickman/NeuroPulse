@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-63 (3), does a user's move off a phone keep or forget the warranty owner's records?
 
 **Status:** ANSWERED 2026-11-30 by the principal (§8). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1143](https://github.com/stevehickman/NeuroPulse/issues/1143)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-63` part (3) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L17)
+
 **To:** the principal
+
 **Response needed:** an option for Q1 and for Q2; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
 ## 1. The question

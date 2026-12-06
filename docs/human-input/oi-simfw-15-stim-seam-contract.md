@@ -1,8 +1,15 @@
 # OI-SIMFW-15: what the stimulation seam's charge total and current sign mean
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working for the principal (2026-11-11). **To:** Firmware
+**Status:** DRAFT, not sent.
+
+**From:** a Claude Code session working for the principal (2026-11-11).
+
+**To:** Firmware
+(hub drivers), with EE (the stimulation DAC board, which does not exist yet). No addressee is named.
+
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
-(hub drivers), with EE (the stimulation DAC board, which does not exist yet). No addressee is named. **Owning item:**
+
+**Owning item:**
 `OI-SIMFW-15` (`docs/np_sim_fw_001.md` §13). Related: `OI-FMEA-09`, GitHub #826.
 
 **This is a proposal, not a decision.** One comment was added to `np_sw02_platform_hal.h` (§2, item 1), because the

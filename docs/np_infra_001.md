@@ -1,16 +1,27 @@
 # NeurOne Infrastructure Setup Guide
 
-**Project:** NeurOne  
-**Document:** NP-INFRA-001  
+**Project:** NeurOne
+
+**Document:** NP-INFRA-001
+
 **Revision:** 10
-**Date:** 2026-12-02  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-14  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** —  
-**Gate:** Required before TestFlight beta and T1 launch  
+
+**Date:** 2026-12-02
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-14
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** —
+
+**Gate:** Required before TestFlight beta and T1 launch
+
 **IEC 62304 Class:** —
 
 ---
