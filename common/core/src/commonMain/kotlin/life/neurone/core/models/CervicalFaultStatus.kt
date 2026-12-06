@@ -50,6 +50,8 @@ data class CervicalFaultRecord(
     /** Where the failing pad is, for a pad-contact fault; empty otherwise. */
     val padSides: Set<CervicalPadStatus.NeckSide> = emptySet(),
 ) {
+    override fun toString(): String = "CervicalFaultRecord(<redacted>)"
+
     enum class Kind(val rawValue: Int) {
         HEART_RATE_CHANGE(1),   // NP_CVNS_FAULT_HR_CHANGE — the cardiac cutoff
         SIGNAL_LOST(2),         // NP_CVNS_FAULT_DATA_LOSS — ear-clip R-peak signal lost
@@ -96,6 +98,8 @@ data class CervicalFaultStatus(
      */
     val reportValid: Boolean = false,
 ) {
+    override fun toString(): String = "CervicalFaultStatus(<redacted>)"
+
     /** The helmet has said, from a valid report, that nobody on it has an outstanding cutoff. */
     val knownNothingOutstanding: Boolean get() = reportValid && !outstanding
 
