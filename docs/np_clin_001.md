@@ -4,7 +4,7 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 5
+**Revision:** 6
 
 **Date:** 2026-12-06
 
@@ -247,3 +247,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 3 | 2026-11-29 | NeurOne Clinical | **§3.2: the stale "40 Hz is above the 3–30 Hz refusal zone" sentence is replaced; the helmet refuses photic driving at 3–60 Hz until the Oz detector exists, so no 40 Hz visual flicker is delivered and the shipped gamma protocols run 40 Hz audio and PBM without the goggles (OI-NPPS-LIMITS-01).** |
 | 4 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-06 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No clinical content changes.** |

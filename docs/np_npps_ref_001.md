@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 59
+**Revision:** 60
 
 **Date:** 2026-12-06
 
@@ -2121,3 +2121,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 57 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 58 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-38`: the verification column names the Kotlin edit tests (`NPShapeEditTests`) for (c) and (d).** |
 | 59 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-42`: the core's `qrEncode` makes the QR code of a creator's key, and the shared UI draws the modules it is given. `REQ-NPPS-43`: the web app keeps a person's pulse shapes, creator key and trusted keys in memory, asks the core for every rule, and carries them in the sealed backup (never the owner's withdrawn list).** |
+| 60 | 2026-12-06 | NeurOne Software Engineering | **§14 REQ-NPPS-18: the zone the helmet refuses at upload is stated as 1 to 60 Hz, not 3 to 60 (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). The requirement is unchanged: it names VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which already hold 1 and 60.** |
