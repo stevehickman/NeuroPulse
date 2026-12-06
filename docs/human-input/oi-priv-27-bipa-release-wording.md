@@ -1,9 +1,13 @@
 # Question for regulatory and legal review: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the biometric release's erasure wording
 
 **Status:** DRAFT, not sent. **The principal answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9). Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`)
+
 **To:** regulatory and legal review; the principal for Q2
+
 **Response needed:** from counsel, a review of Draft 2b and Draft 3 (§9) and a ruling on Q4. Q2 is the principal's and is answered.
 
 **Added 2026-12-01 (`OI-PRIV-80`, the principal's ruling):** the shipping release now carries one more sentence, `AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS` ("Withdrawing this release stops new recordings. It does not delete recordings already made; deleting them is a separate step in Settings."), and `NP-PRIV-NOTICE-001` §10 a matching bullet. Both are for this same review.

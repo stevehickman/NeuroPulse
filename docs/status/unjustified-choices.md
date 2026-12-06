@@ -1,7 +1,12 @@
 # Unjustified-choices register
 
 **Status:** Process record. Not a controlled document: no serial, no revision letter, and not in the DHF index (`docs/np_dhf_001.md`).
-**First written:** 2026-10-04 · **Rule that keeps it current:** `CLAUDE.md` §19 · **Gate:** `scripts/check-unjustified-register.ts`
+
+**First written:** 2026-10-04
+
+**Rule that keeps it current:** `CLAUDE.md` §19
+
+**Gate:** `scripts/check-unjustified-register.ts`
 
 > **What this is.** One place that lists every choice in the project that has no derivation, no measurement,
 > or no checked source, with a link to where it was decided or discussed, so that any of them can be

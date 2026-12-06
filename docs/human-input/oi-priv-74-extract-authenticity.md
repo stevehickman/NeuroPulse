@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-74, how a research extract shows it is genuine without naming the device
 
 **Status:** ANSWERED 2026-11-23: Q1 yes; Q2 A, anonymous tokens (the principal). Originally DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** #1025
+
 **From:** NeurOne Software Engineering (`OI-PRIV-74` in `docs/status/pending-decisions.md`, filed in #1018; found while fixing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004), #979)
+
 **To:** the principal (the Privacy Lead and a cryptography reviewer may advise on Q2)
+
 **Response needed:** a yes or no for Q1, an option for Q2 if Q1 is yes, a short rationale, anything that would reopen it, and your name, role and the date.
 
 ## 1. The question

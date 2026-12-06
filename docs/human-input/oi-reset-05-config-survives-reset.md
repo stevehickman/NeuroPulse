@@ -3,10 +3,14 @@
 **Status:** ANSWERED 2026-12-04 by the principal: Q1 option 1; Q2 option 2, conditional on `OI-PRIV-32` Q1 choosing
 the fused-key path. Recorded in `NP-FW-EMMC-002` §B.3 and the decisions log. Not a controlled document; see
 `docs/human-input/README.md`.
+
 **GitHub issue:** [#340](https://github.com/stevehickman/NeuroPulse/issues/340) (eMMC data at rest and real HAL
 backing, which the Config store on the target is part of). No new issue was opened.
+
 **From:** NeurOne Firmware Engineering (`OI-RESET-05` in `docs/status/pending-decisions.md`)
+
 **To:** the principal.
+
 **Response received:** "recommendations accepted" (the principal, 2026-12-04), on the options as set out in §4 and §5.
 
 ## 1. Why this brief exists

@@ -1,8 +1,11 @@
 # NeurOne Helmet Simulator — User Manual
 
-**Document:** NP-SIM-001-HOWTO  
-**Version:** 2.6  
-**Date:** 2026-08-24  
+**Document:** NP-SIM-001-HOWTO
+
+**Version:** 2.6
+
+**Date:** 2026-08-24
+
 **Applies to:** NP-SIM-001 v0.3.0+
 
 ---

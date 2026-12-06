@@ -1147,6 +1147,17 @@ jobs:
       - name: Section refs resolve and use the canonical form
         run: bun scripts/check-section-refs.ts
 
+      # Markdown joins consecutive lines into one paragraph, so front-matter
+      # fields written one per line with no blank line between render run
+      # together on one line. 263 files did, and read correctly in the raw file
+      # (docs/FRONT_MATTER_TEMPLATES.md rules 6 and 7). Its population is every
+      # .md file in the tree, the same as this job's, so it rides this job.
+      - name: Guard self-test (prove the front-matter line rules can fail)
+        run: bun scripts/check-front-matter-lines.ts --self-test
+
+      - name: Every front-matter field starts on its own line, after a blank line
+        run: bun scripts/check-front-matter-lines.ts
+
   simulator-syntax:
     name: simulator/ parses (ESM + CJS)
     runs-on: ubuntu-latest

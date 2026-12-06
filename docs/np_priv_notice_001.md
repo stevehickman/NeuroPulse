@@ -1,19 +1,33 @@
 # NeurOne Privacy Notice
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-NOTICE-001  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-NOTICE-001
+
 **Revision:** 5
-**Date:** 2026-12-01  
-**Status:** ACTIVE  
-**Effective Date:** 2026-08-16  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-001 Rev 2; NP-PRIV-REM-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; CLAUDE.md Rev 37 §6.2  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** GDPR; CCPA/CPRA; HIPAA; FTC Act §5  
-**Next Review:** Annual; also triggered by any material change to data processing  
+
+**Date:** 2026-12-01
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-08-16
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-001 Rev 2; NP-PRIV-REM-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; CLAUDE.md Rev 37 §6.2
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** GDPR; CCPA/CPRA; HIPAA; FTC Act §5
+
+**Next Review:** Annual; also triggered by any material change to data processing
+
 **Jurisdiction Scope:** Global — applies to NeurOne Home and NeurOne Pro devices; NeurOne iOS app; NeurOne Android app
 
 ---

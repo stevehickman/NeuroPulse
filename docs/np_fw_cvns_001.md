@@ -1,18 +1,31 @@
 # Cervical VNS Safety Interlock Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-CVNS-001
+
 **Revision:** 26
+
 **Date:** 2026-12-01
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-08-05
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §3 T2 additions (cervical VNS accessory); NP-HW-CVNS-001 Rev 1 (the A14 hardware specification, from 2026-09-20)
+
 **Related Issues:** GitHub Issue #24; GitHub Issue #343 (§9 FAI serial disposition); GitHub Issue #332 (A14 hardware specification — issued 2026-09-20 as NP-HW-CVNS-001)
+
 **Gate:** NP-COORD-001 G3-08
+
 **IEC 62304 Class:** SW-01 Class C (safety MCU) / SW-02 Class B (main processor)
+
 **Supersedes:** NP-FW-CVNS-001 Rev 13
+
 **Parent Document:** NP-SW-001
 
 ---

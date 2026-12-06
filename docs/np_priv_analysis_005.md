@@ -1,18 +1,31 @@
 # Privacy Analysis — CI Privacy Gates and the Infrastructure They Check
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-005  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-005
+
 **Revision:** 8
-**Date:** 2026-12-01  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Software Engineering  
-**Approved By:** — (new document)  
-**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003  
-**Related Issues:** GitHub #93, #443, #446, #725, #888, #903  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)  
+
+**Date:** 2026-12-01
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Software Engineering
+
+**Approved By:** — (new document)
+
+**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003
+
+**Related Issues:** GitHub #93, #443, #446, #725, #888, #903
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)
+
 **Change Summary:** First issue. Privacy review of `ci/` and of the reference configurations and schemas its gates check. Eight findings, raised as `OI-PRIV-51` to `OI-PRIV-58`.
 
 ---

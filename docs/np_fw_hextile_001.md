@@ -1,18 +1,31 @@
 # Hex-Tile On-Module Driver Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-HEXTILE-001
+
 **Revision:** 5
+
 **Date:** 2026-11-21
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HW-HEXTILE-001 Rev 24 (§6.2 driver topology, §6.5 firmware boundary, §7.2 pinout, §7.3 mating order, §8.3 3.3 V budget, §8.4 safety gating, D-3, D-4 not adopted, D-7, D-8, D-9); NP-FW-PBM1064-001 Rev 5 §5 (register map 0x00–0x0D, frequency codes, duty ceiling, hub startup and poll); NP-HEX-ZM-001 Rev 9 §4.1 (tile identity block); NP-MOD-ID-001 §5 (on-module odometer, MODID-4a mate count); NP-SOUP-LFS-001 §13.14 (`REQ-TDRV-01`/`-02`); NP-FEAS-PBMCH-001 (`OI-PBMCH-01`); NP-DRV-SHELL-002 §3.3a (front end on the cluster controller), REQ-EMI-03/-04; NP-SES-PWR-001 (`OI-SESPWR-03`); NP-SW-001 Rev 11; CLAUDE.md Rev 59 §3, §4.2, §18
+
 **Related Issues:** — (closes `NP-HW-HEXTILE-001` `OI-HEXTILE-07`; successor to the never-written NP-FW-ZM-TINY402-001, `OI-PBM-08`)
+
 **Gate:** GATE-2 (PBM coupling bench) — module bring-up
+
 **IEC 62304 Class:** SW-04 Class B (hex-tile on-module firmware; registered NP-SW-001 Rev 11)
+
 **Supersedes:** None
+
 **Parent Document:** NP-HW-HEXTILE-001
 
 ---

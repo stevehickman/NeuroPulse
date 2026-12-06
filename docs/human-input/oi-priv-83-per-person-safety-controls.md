@@ -1,10 +1,14 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
 **Status:** ANSWERED 2026-12-03 (the user; §8). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
+
 **From:** NeurOne Software Engineering (`OI-PRIV-83` "Still to decide" (1) in `docs/status/pending-decisions.md`)
+
 **To:** the principal, with the embedded safety team and the Quality Lead (Q1 and Q2 change the analysis of `NP-RISK-002`
 hazard 25-c), Clinical (Q2, Q3) and counsel (Q5). No names are assigned.
+
 **Response needed:** an option for each of Q1 to Q5, a short rationale, anything that would reopen it, and a name, role
 and date for each answer. Q1 and Q2 need the risk owner's view as well as yours.
 

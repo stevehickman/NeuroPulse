@@ -1,9 +1,13 @@
 # Questions for the cryptography reviewer and the principal: OI-PRIV-35, the UHDR key length, the Argon2id memory and the unlock limit
 
 **Status:** DRAFT, not sent; **Q1 answered and done 2026-11-23** (option A, #1015). Q2 to Q5 are still open. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#963](https://github.com/stevehickman/NeuroPulse/issues/963)
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Findings M9 and M10)
+
 **To:** the cryptography reviewer named by `OI-EMMC2-02` (Q1 to Q4); the principal (Q2's "is this a weakening" part, and Q5)
+
 **Response needed:** an option for each question; a short rationale; anything that would reopen it; name, role and date.
 
 ## 1. The questions

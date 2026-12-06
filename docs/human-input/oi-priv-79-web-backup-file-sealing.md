@@ -1,8 +1,11 @@
 # OI-PRIV-79: should the React web app's backup file be sealed?
 
 **Status:** ANSWERED (the principal, 2026-11-30): option A, seal both
+
 **GitHub issue:** [stevehickman/NeuroPulse#1068](https://github.com/stevehickman/NeuroPulse/issues/1068)
+
 **From:** NeurOne Software Engineering (raised while repairing `NP-PRIV-ANALYSIS-006` F-14)
+
 **To:** the principal
 
 ## The question

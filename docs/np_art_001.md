@@ -1,18 +1,31 @@
 # Manufactured Artifact Register and Documentation Readiness
 
 **Project:** NeurOne
+
 **Document:** NP-ART-001
+
 **Revision:** 9
+
 **Date:** 2026-09-25
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** NP-HEX-ZM-001 Rev 2; NP-HW-HEXTILE-001 Rev 3; NP-DRV-SHELL-002 Rev 2; NP-HW-HUB-001 Rev 3; NP-HELMET-GEOM-001 Rev 1; NP-TOOL-HUB-001 Rev 3; **NP-TOOL-SHELL-002 Rev 1** (supersedes NP-TOOL-SHELL-001 Rev 3); NP-TOOL-LENS-001 Rev 2; NP-TOOL-HEXTILE-001 Rev 1; NP-FAI-001 Rev 2 §2.1, §3.1; NP-RISK-002 Rev 2; NP-CONV-001 Rev 6 §4, §6; NP-HW-TCAP-001 Rev 2; **NP-HW-AUDIO-001 Rev 1; NP-HW-NASAL-001 Rev 1; NP-HW-VNSCLIP-001 Rev 1; NP-HW-CVNS-001 Rev 1; NP-HW-TMS-001 Rev 1; NP-HW-TACSDRV-001 Rev 1**; NP-PWR-THERM-001 Rev 1 §8; `docs/superseded/README.md`
+
 **Related Issues:** **GitHub Issue #331 (Rev 9: OI-ART-01 discharged as to the document; succeeded by NP-TOOL-SHELL-002 OI-TSHELL2-01)**; **GitHub Issue #394 (Rev 8: OI-ART-02, -03, -06 closed; OI-ART-08 row added)**; GitHub Issue #343 (OI-ART-05); **GitHub Issue #332 (OI-ART-04 — owning specifications for A11–A15; OI-TACS-02 — the driver stage, now A16)**
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — this register is the input list for the G2 completeness check
+
 **IEC 62304 Class:** N/A (documentation register)
+
 **Supersedes:** None — first consolidated statement
+
 **Parent Document:** None
 
 ---

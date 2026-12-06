@@ -1,16 +1,27 @@
 # NeurOne Operations Manual
 
-**Project:** NeurOne  
-**Document:** NP-MAN-OPS-001  
+**Project:** NeurOne
+
+**Document:** NP-MAN-OPS-001
+
 **Revision:** 10
-**Date:** 2026-12-02  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Software Engineering  
-**Approved By:** — (new document)  
-**References:** NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-INFRA-001  
-**Related Issues:** —  
-**Gate:** —  
+
+**Date:** 2026-12-02
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Software Engineering
+
+**Approved By:** — (new document)
+
+**References:** NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-INFRA-001
+
+**Related Issues:** —
+
+**Gate:** —
+
 **IEC 62304 Class:** —
 
 ---

@@ -1,18 +1,31 @@
 # Privacy Analysis and Repair — Firmware
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-004  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-004
+
 **Revision:** 1
-**Date:** 2026-11-21  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Quality (privacy review)  
-**Approved By:** — (new document)  
-**References:** NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-AUDIT-001, NP-PRIV-REM-001 (STEP-01…05, STEP-33), NP-FW-HUB-001 §2.5, NP-FW-EMMC-002 §B/§C/§E/§H, NP-FW-CVNS-001 §4.6, NP-FW-HRV-001, NP-FW-NVRAM-001 §3.2/§8.1, NP-SW-FAULTMSG-001; CLAUDE.md §4.2, §4.7, §5, §6.0, §23  
-**Related Issues:** GitHub #949–#969 (`OI-PRIV-21` to `OI-PRIV-41`); related #93, #340, #443, #887, #889  
-**Gate:** —  
-**IEC 62304 Class:** — (review record; the code reviewed spans SW-01 Class C and SW-02 Class B)  
-**Jurisdiction Scope:** Global (inferred from NP-PRIV-ANALYSIS-002/-003): US federal (FTC Act §5, HBNR, HIPAA for T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR and DPA 2018, Canada PIPEDA and Quebec Law 25. The binding frame is CLAUDE.md §5, §6.0 and §23, which are stricter than any of these laws.  
+
+**Date:** 2026-11-21
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Quality (privacy review)
+
+**Approved By:** — (new document)
+
+**References:** NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-AUDIT-001, NP-PRIV-REM-001 (STEP-01…05, STEP-33), NP-FW-HUB-001 §2.5, NP-FW-EMMC-002 §B/§C/§E/§H, NP-FW-CVNS-001 §4.6, NP-FW-HRV-001, NP-FW-NVRAM-001 §3.2/§8.1, NP-SW-FAULTMSG-001; CLAUDE.md §4.2, §4.7, §5, §6.0, §23
+
+**Related Issues:** GitHub #949–#969 (`OI-PRIV-21` to `OI-PRIV-41`); related #93, #340, #443, #887, #889
+
+**Gate:** —
+
+**IEC 62304 Class:** — (review record; the code reviewed spans SW-01 Class C and SW-02 Class B)
+
+**Jurisdiction Scope:** Global (inferred from NP-PRIV-ANALYSIS-002/-003): US federal (FTC Act §5, HBNR, HIPAA for T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR and DPA 2018, Canada PIPEDA and Quebec Law 25. The binding frame is CLAUDE.md §5, §6.0 and §23, which are stricter than any of these laws.
+
 **Change Summary:** Rev 1 — first code-level privacy review of `firmware/`. 26 findings; 21 new ones filed as `OI-PRIV-21` to `OI-PRIV-41`.
 
 ---

@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), who starts a factory reset, and how
 
 **Status:** ANSWERED by the principal: Q2 and the reset flow on 2026-11-23 (§8); the §8 consequences, Q1, Q3, Q4, Q5 and Q6 on 2026-11-24 (§11). The wire format is specified (2026-11-25, `NP-FW-HUB-001` §4.7, §13 below) and the hub's verifier and the shared core's builder are built (2026-11-29, §16; no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry); Q9 and Q10 answered 2026-11-26 (§14); the design points Q7 and Q8 (§12) answered 2026-11-26 (§15). Nothing is left for the principal in this brief. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding H7)
+
 **To:** the principal (a wire and design change); Firmware and Software to implement
+
 **Response needed:** none. Every question is answered (§8, §11, §14, §15).
 
 ## 1. The question

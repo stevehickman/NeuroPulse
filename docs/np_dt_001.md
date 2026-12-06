@@ -1,18 +1,31 @@
 # Design Input/Output Traceability Matrix
 
 **Project:** NeurOne
+
 **Document:** NP-DT-001
+
 **Revision:** 11
+
 **Date:** 2026-12-03
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-06-07
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-QMS-DC-001 Rev 1, NP-DP-001 Rev 1, NP-DHF-001 Rev 6, NP-RM-001 Rev 1, NP-SW-001 Rev 8, 21 CFR §820.30, ISO 13485:2016 §7.3
+
 **Related Issues:** GitHub Issue #122
+
 **Gate:** NP-DP-001 §6.4 G2 exit criterion
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** NP-QMS-DC-001
 
 ---

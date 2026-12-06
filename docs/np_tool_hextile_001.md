@@ -1,18 +1,31 @@
 # Universal Hex-Tile Module Shell — Tooling Specification
 
 **Project:** NeurOne
+
 **Document:** NP-TOOL-HEXTILE-001
+
 **Revision:** 2
+
 **Date:** 2026-09-26
+
 **Status:** DRAFT — Pre-Tooling. **Must be signed off before mould design commences.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Mechanical Engineering
+
 **Approved By:** —
+
 **References:** NP-HEX-ZM-001 Rev 2 §3 (geometry), §4a (type taxonomy, SMART-1), §5.4a (cluster clamps), §6 (one universal mould), §7 (GATE-1, GATE-2, MECH-2); NP-HW-HEXTILE-001 Rev 16 §3–§7 (bezel width, emitter layout, socket interface), D-3, D-5, OI-HEXTILE-01…17; NP-DRV-SHELL-002 Rev 2 §5.1 (19-contact array, REQ-SKT-01), §8.1–8.2 (clamp decoupling, zero dynamic flex); NP-THERM-BEZEL-001 Rev 1 §1, §4.2, §4.5 (bezel **height** 1.0 mm, the only calculated bezel figure); NP-HELMET-GEOM-001 §2 (bezel land +1.0 mm radial); NP-TOOL-ZM-001 Rev 1 (superseded — feature-checklist pattern and the four features that carry forward); NP-TOOL-ZM-SM-001 Rev 1 (superseded — F-SM-03 confirmed unnecessary); NP-RISK-003 Rev 1; NP-FAI-001 Rev 1 §4–§5; NP-ART-001 Rev 1 §2.1; NP-PROC-SUP-001 Rev 1; ISO 10993-5; ISO 17049:2013
+
 **Related Issues:** GitHub #330
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — mould design review, §4
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** **NP-TOOL-ZM-001 Rev 1** and **NP-TOOL-ZM-SM-001 Rev 1** — the position-unique mould family and its smart-module variant. Feature disposition in §1.2.
+
 **Parent Document:** None — this document establishes the base hex-tile mould specification
 
 ---

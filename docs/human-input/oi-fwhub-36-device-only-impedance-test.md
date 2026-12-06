@@ -1,10 +1,14 @@
 # Questions for EE and ME: OI-FWHUB-36, the device-only electrode impedance test
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1057](https://github.com/stevehickman/NeuroPulse/issues/1057)
+
 **From:** a Claude Code session working for the principal (`OI-FWHUB-36` in `NP-FW-HUB-001` §13)
+
 **To:** Electrical Engineering (the impedance front end, the reference loads) and Mechanical Engineering (the dock or
 harness, the accessory fixtures), with the safety MCU's owner (SW-01, IEC 62304 Class C) for Q3. No addressee is named.
+
 **Response needed:** an option for each of Q1 to Q4; for Q5, the route by which the load values and pass window will be
 derived (not the figures themselves, which wait on `OI-SWCI-34`); a short rationale (CLAUDE.md §18 wants a
 derivation); anything that would reopen it; your name, role and the date.

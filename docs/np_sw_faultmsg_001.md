@@ -1,19 +1,33 @@
 # Offline Fault Explanation
 
 **Project:** NeurOne
+
 **Document:** NP-SW-FAULTMSG-001
+
 **Revision:** 6
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT — **decided by the principal (§9); implemented in the safety MCU, the hub and both apps, not yet verified on hardware.** The hub now builds and publishes CVNS_FAULT_STATUS (§9.6), and since 2026-09-25 the hub's GATT server carries it (`np_gatt_server.c`, GitHub #381); what is still missing is the BLE host stack under that server (two platform seams) and the UHDR storage glue (OI-LOG-05..07 — its littlefs parameters, OI-LFS-05, were decided 2026-09-24 by NP-SOUP-LFS-001 Rev 4 §13.1)
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Principal (decisions §9.1, 2026-09-22) — document approval pending
+
 **References:** CLAUDE.md §4.2 (safety MCU owns the enable lines; cervical VNS cardiac interlock), §4.5 (USB-C power only, no battery), §4.6 (Autonomous), §4.7 (status LED), §5.1 (UHDR/SHDR; redaction shape), §17 (firmware renders no text); NP-FW-CVNS-001 §3.5, §5.4, §5.5; NP-HW-CVNS-001 `REQ-CVNS-09`; NP-REG-CVNS-001 §7.3, §7.4 (added in PR #370, merged 2026-09-22); NP-RISK-002 RISK-25; `OI-ACC-07` (`docs/status/pending-decisions.md`); `firmware/safety_mcu/src/np_cardiac_interlock.c`, `np_fault_latch.c`, `np_safety_main.c`; `firmware/cervical_vns/src/np_cvns_session.c`, `include/np_cvns_types.h`; `firmware/hub_control/include/np_hub_types.h`; `app/ios/NeurOne/Session/EDFDownloader.swift`
+
 **Related Issues:** PR #370, merged (cervical gel pad alert and the user-doc Autonomous route this proposal completes)
+
 **Gate:** N/A
+
 **IEC 62304 Class:** Touches SW-01 Class C (safety MCU, §4.3), SW-02 Class B (hub, cervical library) and the apps
+
 **Supersedes:** None — new document.
+
 **Change Summary:** Rev 3 (2026-09-23) — **the hub side of P3 is built (§9.6).** A Class B module keeps each user's recent cervical faults across power loss, builds the `CVNS_FAULT_STATUS` frame byte-for-byte as the apps parse it, publishes it on change, and handles the `CVNS_REENABLE_CONFIRM` and `ACTIVE_USER` writes. The BLE GATT server and the UHDR storage glue remain platform seams. Rev 2 (2026-09-23) — records the principal's decisions (§9.1): P1 chosen, P2–P4 accepted, a cardiac cutoff withholds cervical VNS only, and it is held per user with a blanket warning to every user of the device. Adds §9 (what was built, the per-user model, the NV log, the wire formats, what is not verified) and updates §6 for the two bits that now cross to the app. Rev 1 (2026-09-22) — first draft, at the principal's request: explain faults that happened while no phone was connected, from the device's own logs, when a phone next connects. Records three findings the design depends on (§3), the first of which is a safety gap in the cardiac lockout.
+
 **Review Cadence:** On principal decision; again when any §7 item closes.
 
 ---

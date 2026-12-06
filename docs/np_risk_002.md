@@ -1,18 +1,31 @@
 # Risk File Re-Baseline and NP-RISK-001 Disposition
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-002
+
 **Revision:** 18
+
 **Date:** 2026-12-01
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-001 Rev 3 (superseded — `docs/superseded/np_risk_001.docx`); NP-RM-001 Rev 1 §4 (scales), §8.1 (baseline), §8.2 (change control); NP-RISK-003 Rev 1; NP-RISK-004 Rev 1; NP-ART-001 Rev 3; NP-FAI-001 Rev 2 §2.1, §7; NP-HW-AUDIO-001 Rev 1 §7; NP-HW-NASAL-001 Rev 1 §7; NP-HW-VNSCLIP-001 Rev 1 §7; NP-HW-CVNS-001 Rev 1 §7; NP-HW-TMS-001 Rev 1 §7; NP-FMEA-001 Rev 21; NP-FW-CVNS-001 Rev 12; NP-FMEA-GEOM-001 Rev 1; NP-QMS-DC-001 Rev 1; NP-QMS-CAPA-001 Rev 1; NP-DHF-001 Rev 27; ISO 14971:2019
+
 **Related Issues:** GitHub Issue #343 (RISK-25 FAI-bench blocker restated); GitHub Issue #332 (A11–A15 hardware specifications — `OI-RISK2-02` unblocked); GitHub Issue #554 and #559 (auricular VNS current ceiling: hazard, and a pulse-width- and frequency-dependent cap); GitHub PR #557
+
 **Gate:** NP-COORD-001 G2
+
 **IEC 62304 Class:** N/A (hardware risk file)
+
 **Supersedes:** **NP-RISK-001 Rev 3** — as the ISO 14971 risk file of record. Content is dispositioned in §3, not discarded.
+
 **Parent Document:** NP-RM-001 Rev 1
 
 ---

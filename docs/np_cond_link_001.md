@@ -1,10 +1,15 @@
 # NP-COND-LINK-001 — Condition external-link UI
 
 **Document:** NP-COND-LINK-001
+
 **Revision:** 3
+
 **Date:** 2026-11-26
+
 **Status:** ACTIVE
+
 **Applies to:** iOS, macOS, Android, Windows, Web
+
 **Related:** NP-NPPS-REF-001 (grammar), `protocols/predefined/00-conditions.npps` (registry)
 
 ---

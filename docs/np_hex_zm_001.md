@@ -1,20 +1,35 @@
 # Hexagonal Standardized Zone-Module Design Brief
 
 **Project:** NeurOne
+
 **Document:** NP-HEX-ZM-001
+
 **Revision:** 10
+
 **Date:** 2026-11-03
+
 **Status:** DRAFT — design study; Option A committed as baseline, Option B documented as future path. NOT a locked tooling baseline; gated by the curvature-scan go/no-go (§7).
+
 **Effective Date:** 2026-08-04
+
 **Author:** NeurOne Mechanical + Hardware Engineering
+
 **Approved By:** — (design study; principal directions recorded inline)
+
 **References:** NP-HW-HEXTILE-001 Rev 2 (electrical/FPC counterpart; §8.2.1 cluster-count derivation); NP-HW-HUB-001 Rev 3 (cluster-controller tier); NP-DRV-SHELL-002 Rev 1 (shell interconnect); NP-OPT-PSF-001 Rev 1 (lateralization model); NP-THERM-BEZEL-001 Rev 1 (bezel conflict); NP-EMC-CAV-001 Rev 18 §5, §7, §8.2 (`REQ-CAV-00`…`-04`, the cavity sweeps); NP-THERM-COOL-001 `OI-THCOOL-06` (`EMF-1e`); CLAUDE.md §3, §4
+
 **Related Issues:** GitHub #401 (`OI-EMCCAV-04`, §5.6.1); GitHub #399 (`OI-EMCCAV-02`, §5.6.1 `EMF-1-SINK-1`/`-2`)
+
 **Gate:** curvature-scan go/no-go (§7); REG-1 10-20 registration
+
 **IEC 62304 Class:** N/A (mechanical/architectural brief)
+
 **Program:** NeurOne zone-module redesign
+
 **Companion ISA:** `docs/np_hex_zm_isa.md` (NP-HEX-ZM ISA)
+
 **Firmware delivered:** `firmware/hub_control/np_module_map.{h,c}` + `tests/np_module_map_tests.c`; the Config-partition binding `src/np_hexmap_nvram.c` (Rev 8, `OI-HEXMAP-01`)
+
 **Parent of:** NP-HW-HEXTILE-001 (electrical/FPC), NP-DRV-SHELL-002 (interconnect)
 
 ---

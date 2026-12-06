@@ -1,18 +1,31 @@
 # Analytics Gate Architecture — Design Spec
 
 **Project:** NeurOne
+
 **Document:** NP-PRIV-KEYSPLIT-001
+
 **Revision:** 1
+
 **Date:** 2026-06-16
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-16
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-ANALYSIS-002 findings (PR #112)
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Supersedes:** Stale draft (original 2026-06-05)
+
 **Parent Document:** NP-PRIV-ANALYSIS-002
 
 ---

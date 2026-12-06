@@ -1,9 +1,13 @@
 # OI-NVRAM-24: should the helmet get a working-environment sensor, and which one?
 
 **Status:** ANSWERED 2026-11-29 by the principal (§7): the recommendations accepted, Q1 C on its three conditions (fallback B), Q2 no. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086)
+
 **Sender:** a Claude Code session working issue #1086 for the principal, drafted 2026-11-26.
+
 **Addressee:** the Principal, with EE (hub schematic), Firmware and the Privacy Lead.
+
 **Owning open item:** `OI-NVRAM-24` (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §8.5, §13). Related: `OI-ENV-05` (`NP-ENV-001` §6), `OI-POE-06`, `OI-OPR-06`, `OI-SIMFW-24`, `OI-HTOOL-01`; register rows UC-215, UC-216, UC-217, UC-029.
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18). It changes no firmware, no SHDR schema and nothing in `OI-NVRAM-24`'s record design, which another session owns.
 

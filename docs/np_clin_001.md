@@ -1,17 +1,29 @@
 # Clinical Trials Strategy
 
 **Project:** NeurOne
+
 **Document:** NP-CLIN-001
+
 **Revision:** 4
+
 **Date:** 2026-12-01
+
 **Status:** ACTIVE — pre-decisional strategy document. It sets no requirement, and nothing in it is a product claim.
+
 **Effective Date:** —
+
 **Author:** NeurOne Clinical
+
 **Approved By:** — (pending Clinical review of the Rev 2 evidence ratings)
+
 **References:** `docs/reference/clinical.md` (evidence summary; the HOPE read-out and its sources); `NP-ACC-PRIORITY-001` §8 `OI-ACC-10` (mastoid pad release gate); `NP-FW-HUB-001` §13 `OI-FWHUB-37` (40 Hz photic driving and seizures); `NP-TOOL-SHELL-002` S2-F01; `docs/np_bib_001.docx` (bibliography)
+
 **Related Issues:** `OI-CLIN-01`; GitHub #30 (HOPE Phase 3, closed), #31 (mastoid pad)
+
 **Gate:** None.
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** `docs/superseded/np_clin_001.docx`, the Word issue of this document's Rev 1 (written as Rev A, May 2026), carried into Markdown at Rev 2.
 
 > **Rev 2 (2026-11-25): the 40 Hz evidence is revised after HOPE Phase 3 (`OI-CLIN-01`), and the document moves from Word to Markdown.**

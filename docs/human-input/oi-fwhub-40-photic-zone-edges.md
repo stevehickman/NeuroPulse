@@ -1,9 +1,13 @@
 # Question for the principal: OI-FWHUB-40, should the goggles' photic refusal reach 65 Hz rather than 60?
 
 **Status:** DRAFT, not sent. The lower edge, asked here first as Q1, was ANSWERED 2026-11-29 by the principal (1 Hz; `OI-FWHUB-38` part 2, [#1125](https://github.com/stevehickman/NeuroPulse/pull/1125)); only the upper edge is open. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#848](https://github.com/stevehickman/NeuroPulse/issues/848) (the risk rulings on the photoparoxysmal detector, `OI-FWHUB-29`, whose interim refusal this zone is)
+
 **From:** NeurOne Firmware Engineering (a Claude Code session). `OI-FWHUB-40` in `NP-FW-HUB-001` §13 and `docs/status/pending-decisions.md`, raised when `OI-FWHUB-38` checked the zone's citations. Drafted 2026-11-29, narrowed to the upper edge 2026-11-30; evidence read in the code on those days.
+
 **To:** the principal, with the risk owner (`NP-RM-001`) and a clinical reviewer. Names to be assigned.
+
 **Response needed:** an option below; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
 **How to read it.** **[E]** is established, with the file or source that shows it. **[A]** is assumed and not checked.

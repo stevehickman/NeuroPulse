@@ -1,18 +1,31 @@
 # Configuration Cost Model — Hex-Tile Re-derivation
 
 **Project:** NeurOne
+
 **Document:** NP-COST-001
+
 **Revision:** 3
+
 **Date:** 2026-09-09
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-16
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §2.1, §2.2, §3, §4.5; `NP-DRV-SHELL-002` Rev 4 §10.1, §10.2; `NP-HW-HEXTILE-001` Rev 6 §4.2, §4.3, §6.4, §8.2.1, §9; `NP-HW-HUB-001` Rev 6 §8, §8.1, §8.2, §8.4; `NP-HEX-ZM-001` §4a, §3.2; `NP-ART-001` §5; `NP-DB-005` Rev 5 §4; `docs/reference/competitive-position.md`
+
 **Related Issues:** OI-HUB-C08, OI-HEXTILE-02, OI-HEXTILE-06, OI-SHELL2-05, OI-COST-01…10, OI-TACS-02, OI-TCAP-03, OI-TCAP-04, OI-EEGNET-07
+
 **Gate:** REG-1 / ACT-1 (socket count is PROVISIONAL — every figure here inherits that)
+
 **IEC 62304 Class:** N/A (commercial model; no software)
+
 **Supersedes:** The BOM / COGS / GM% columns of CLAUDE.md §2.1 (Rev 35 and earlier) and `NP-DB-005` Rev 5 §4
+
 **Parent Document:** None
 
 ---

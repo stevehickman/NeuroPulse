@@ -1,9 +1,13 @@
 # OI-NVRAM-30 / OI-NVRAM-28: which opt-in and which window admit the per-channel totals
 
 **Status:** ANSWERED 2026-12-01 by the principal (§5): one characterisation opt-in, for everything. Option A, widened; B not taken.
+
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one. The session that wrote this did not open one unasked.
+
 **Sender:** the session that built the helmet's content gate and the schema exemption for `OI-NVRAM-28` (1), (3) and `OI-NVRAM-30` (a Claude agent), drafted 2026-11-29.
+
 **Addressee:** the Principal, with the Privacy Lead.
+
 **Owning open items:** `OI-NVRAM-30`, `OI-NVRAM-28` (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §13, D-39, D-42).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`). It has no serial, is not in `NP-DHF-001`, and writes no requirement (`CLAUDE.md` §18).
 

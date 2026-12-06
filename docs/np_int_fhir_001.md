@@ -1,18 +1,31 @@
 # FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile
 
 **Project:** NeurOne
+
 **Document:** NP-INT-FHIR-001
+
 **Revision:** 1
+
 **Date:** 2026-06-03
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-03
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-14; NP-PRIV-001 Rev 1 MEDIUM-01; HL7 FHIR R4 (4.0.1); 45 CFR §164.502(b) (HIPAA Minimum Necessary); NP-FW-ANON-001 Rev 1
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G3-09
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** NP-PRIV-REM-001  
 
 ---

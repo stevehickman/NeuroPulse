@@ -3,10 +3,15 @@
 **Status:** ANSWERED 2026-12-01 by the principal: **Q1 A, Q2 A, Q3 A**. Recorded under `OI-PRIV-78` in `docs/status/pending-decisions.md`, in `NP-SW-001` `SWR-MG-17` and in `docs/status/completed-decisions.md`. Not a controlled document; see `docs/human-input/README.md`.
 
 > **Answer, 2026-12-01 (the principal, asked in a Claude Code session with the options and recommendations of §3):** Q1: A, offer the erase on iOS and Android. Q2: A, on iOS purge the Keychain items on the first launch after a reinstall. Q3: A, tell people before they remove the app. No rationale was asked for: §4 item 2 asks for one only if Q1 is B. Nothing is built yet.
+
 **GitHub issue:** [#1060](https://github.com/stevehickman/NeuroPulse/issues/1060)
+
 **From:** NeurOne Software (`OI-PRIV-78` in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-13)
+
 **To:** The principal (no other addressee named)
+
 **Response needed:** a ruling on Q1 to Q3, and the date.
+
 **Why this is a human decision and not a code one:** `SWR-MG-17` (`docs/np_sw_001.md`) decided that phones are not offered the erase the desktop apps have, on the premise that "a phone's data goes with the app". This asks whether to reverse that scope. Offering an erase makes protection stronger, never weaker (`CLAUDE.md` §5.1), but it changes a decided requirement and adds a screen people will rely on.
 
 ## 1. The question

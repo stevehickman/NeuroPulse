@@ -1,19 +1,33 @@
 # Accessory and Companion-Software Priority Set
 
 **Project:** NeurOne
+
 **Document:** NP-ACC-PRIORITY-001
+
 **Revision:** 7
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT — awaiting principal + product sign-off. Ranks nothing that is locked; sets no price.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending principal + product review)
+
 **References:** NP-THERM-COOL-001 Rev 11 (§6.7 the two thermal accessories, §6.7.1 the binding-term argument, §8 D-3 the two-item precedent this generalises, §8/§9 the rejected options); NP-PWRSRC-001 Rev 1 (§5.5 CEM43 and time-at-ceiling, §8 mains siting, §12 the honest-source prohibition); NP-PWR-BUDGET-001 Rev 3 §3.4 (the efficacy floor); NP-APP-ROADMAP-001 Rev 3 (§3 core-app prerequisite, §4.2 the four Watch phases, §6 the regulatory declaration that sets the Watch app's class, §7/§10 OI-WA-02); NP-FMEA-GEOM-001 FMEA-G02-01 (electrode impedance cutoff); NP-FMEA-001 FMEA-M06 (pre-session and mid-session impedance); NP-DP-001 (partner optician network, Month 10); NP-TOOL-LENS-001 Rev 2 (lens and goggle-arm tooling); NP-TOOL-HUB-001 Rev 1 F-02 (port-cover anchor posts, OI-ART-07); NP-CONV-001 §4.0 (document naming), §8 (falsify before trusting); CLAUDE.md §1 (tier timelines), §2 (configurations, the cost floor and `OI-COST-10`), §3 (modality roster and the accessory-bearing modalities), §5 (measurement-triggered reminders), §6; `docs/reference/accessories-roadmap.md`; `docs/reference/modality-stack.md`; `docs/reference/commercial-model.md` §2.1/§2.2/§2.3; `docs/reference/service-network.md`; `docs/reference/hardware-detail.md`; `docs/status/pending-decisions.md` §13.2, §13.4; `docs/np_cost_001.md`; NP-HW-FITOVER-001 Rev 1 (the deferred fit-over assembly ranked at 19, and the decision that closes `OI-ACC-01`); NP-HFE-001 CT-03; NP-FW-BENCH-001 (`OI-VIS-03`/`-04`, `OI-BENCH-08`)
+
 **Related Issues:** GitHub Issue #344 (this document); #24 (cervical tcVNS), #25 (S3 Rx / optician network), #30 (HOPE Phase 3), #31 (mastoid pad), #32 (Watch app), #73 (T2 programme)
+
 **Gate:** No gate. Not tooling-blocking — with one exception recorded in §7: the mastoid-pad anchor boss is a first-cut provision whose window closes with shell tooling, independently of the ranking.
+
 **IEC 62304 Class:** — (planning document; no code changed, no requirement altered)
+
 **Supersedes:** None — new document.
+
 **Change Summary:** Rev 5 (2026-10-21) — **Rank 18, the Apple Watch sync app, is retired in place** (the principal, 2026-10-21; `NP-APP-ROADMAP-001` Rev 9). The row stays so the ranking's history is not lost (`CLAUDE.md` §18); it is no longer on the development plan, and the other ranks are unchanged (a retired item is not renumbered out). Rev 4 (2026-09-22) — **`OI-ACC-03` is closed: the cervical VNS gel pad has a row in `docs/reference/commercial-model.md` §2.3.** By principal decision, *"single-use"* is a performance guarantee, not a reuse prohibition: the pad is replaced **on failure**, detected by a **condition measurement** — the per-electrode ≤ 5.0 kΩ impedance check the safety MCU gates enable on (`NP-HW-CVNS-001` `REQ-CVNS-06`). Price and GM% **deliberately not set** (`OI-COST-10`; no COGS exists). Row 9's C3a placement is confirmed rather than moved: the blocking mechanism the row already named is the pad's trigger. **Raised: `OI-ACC-07`** — the refusal must reach the wearer naming the failing pad's location; the app half (message + neck diagram) is done, the hub half is open. No rank moved; §3 untouched. Rev 3 (2026-09-15) — **`OI-ACC-02` is closed by principal decision, and two claims this document made are falsified by it.** The foam's prompt was never a calendar in the product: the shipped app triggers it on a session count from the hub's SHDR-class `CONSUMABLE_STATUS`, and the headset has no `VBAT` rail, so a device-side calendar trigger is unimplementable. **This document's refusal to invent a trigger is upheld, not overturned — none was invented**; what was defective was the threshold's provenance, now relabelled an unvalidated placeholder (`OI-ACC-04`), and CLAUDE.md §2.3 gained a definition rather than an exception (Rev 48). **Falsified here:** §5 row 14's *"the one calendar-triggered consumable reminder in the document set"* (the mesh frame, interface covers and S3 Rx insert are all calendar-denominated in the Interval column) and §8's *"every other consumable in the table names a measurement"* (three rows name none, and the session counts live in the Interval column, not in Notes). The mesh frame is the worse case, its Notes naming a measurement that does not exist (`OI-ACC-05`). No rank moved; no item was added or removed; §3's criterion is untouched. Rev 2 (2026-09-14) — **`OI-ACC-01` is closed by principal decision, and the ranking gains its first cross-class falsification.** Corrective-eyewear users buy prescription lenses *for* the goggle assembly (the S3 Rx path); there is no intent to build a goggle that fits over the user's own glasses. Rank 2's class is therefore **confirmed C1 and derived rather than judged** (§5), and the deferred fit-over assembly is placed at **rank 19, bottom of the set** (`NP-HW-FITOVER-001`), by §3.5's procedure — reproducing the principal's "very low priority" without being told it (§4). 18 items → 19; 17 ranks → 18. No other row moved, which is §3.5's property working. Rev 1 (2026-09-13): first issue, closing the general TODO raised 2026-08-30 in `docs/status/pending-decisions.md` §13.2 by `NP-THERM-COOL-001` §8 D-3.
+
 **Review Cadence:** Re-run on the triggers in §6 — not on a calendar. A ranking re-run on a schedule invites re-litigation; a ranking re-run on a trigger does not.
 
 ---

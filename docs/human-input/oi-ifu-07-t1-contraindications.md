@@ -1,10 +1,15 @@
 # Clinical and regulatory question for review: OI-IFU-07, who must not use NeurOne Home, and what the warnings say
 
 **Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#849](https://github.com/stevehickman/NeuroPulse/issues/849)
+
 **From:** NeurOne Systems Engineering (`OI-IFU-07` and `IFU-33` in `docs/np_ifu_001.md`)
+
 **To:** Clinical adviser and Regulatory lead (names to be assigned; the item's owner column reads "Clinical + Regulatory")
+
 **Response needed:** for each of the five questions in section 4, a ruling or the list to use, a short rationale, conditions that would reopen it, and the reviewer's name, role and date.
+
 **Why now:** `IFU-19…22` tell a user how to use the goggles, the electrical modalities, the audio cups and the intranasal probe, and they are not issued until the warnings exist. The only T1 list in the repository is five lines in a risk plan. Nobody with clinical standing has reviewed it, and it says nothing per modality.
 
 ## 1. The question

@@ -1,16 +1,27 @@
 # PBM Irradiance and Temperature — Regulatory Limits and Safety Evidence Record
 
 **Project:** NeurOne
+
 **Document:** NP-BIB-PBMIRR-001
+
 **Revision:** 4
+
 **Date:** 2026-10-04
+
 **Status:** DRAFT — literature and regulatory review; asserts no measurement and sets no limit
+
 **Effective Date:** 2026-10-04
+
 **Author:** NeurOne Regulatory Affairs
+
 **Approved By:** Pending — outside regulatory counsel review under RISK-03 (`NP-REG-PBM1064-001` Rev 2 §6A)
+
 **References:** CLAUDE.md §3, §4.2; `NP-REG-PBM1064-001`; `NP-HW-HEXTILE-001` §2 (R-4, R-5), §4.3.1, `OI-HEXTILE-20`; `NP-SES-PWR-001` §2.3, `OI-SESPWR-02`; `NP-FEAS-PBMCH-001` `OI-PBMCH-07`; `NP-RISK-002` RISK-03, `OI-RISK2-04`; `docs/status/pending-decisions.md` §13.1a; `NP-BIB-1064-001`; FDA draft guidance *Photobiomodulation (PBM) Devices — Premarket Notification [510(k)] Submissions* (2023-01); FDA *General Wellness: Policy for Low Risk Devices* (2016, revised 2026-01-06); ICNIRP 2013 laser guidelines; ICNIRP 2013 incoherent visible/IR guidelines; IEC 60825-1; ANSI Z136.1; IEC 62471; IEC 60601-1; IEC 60601-2-57
+
 **Related Issues:** GitHub Issue #5 (RISK-03); GitHub Issue #56
+
 **Gate:** —
+
 **IEC 62304 Class:** — (evidence record, not device software)
 
 ---

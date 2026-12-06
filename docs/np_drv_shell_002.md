@@ -1,18 +1,31 @@
 # Shell Socket Interconnect Architecture
 
 **Project:** NeurOne
+
 **Document:** NP-DRV-SHELL-002
+
 **Revision:** 6
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Mechanical + Hardware Engineering
+
 **Approved By:** — (unapproved; see §1.2)
+
 **References:** NP-HEX-ZM-001 Rev 1 (§3.4 lattice, §4a taxonomy/SMART-1, §5 two-bowl shell + cluster clamps, §7 open items); NP-HELMET-GEOM-001 Rev 1 (§0 L0–L3 layer topology, §2 radial stack-up, §3.2 L1 material constraints); **NP-HW-HUB-001 Rev 5** (§3.1 cluster-controller tier, §5 three-tier I2C, §7.4 interface contract, §7.5 synthesis, §8.1 controller BOM, §8.3 STM32G071 selection, OI-HUB-C07/C15/C17/C18/C19); **NP-HW-HEXTILE-001 Rev 3** (D-3 on-module driver, D-4 on-module TIA — **not adopted**, D-5 **19-position** socket, D-6 24 V rail, D-7 32-segment I2C, §7.1–7.2 socket interface, §8.2.1 cluster derivation, §8.2.2 connector options, §8.4.1 enable class split, OI-HEXTILE-13/14); **NP-THERM-BEZEL-001 Rev 1** (§4.5 bezel height); **NP-THERM-CFD-C2-001 Rev 1** (§7 inter-bowl stagnant-air resistance); NP-HW-FPC-001 Rev 5 (superseded — dual-PD, TIA saturation analysis); NP-DRV-SHELL-001 Rev 2 (superseded — bend-radius basis, EEG separation); NP-OPT-PSF-001 Rev 1; CLAUDE.md §3, §4.1–4.5, §5.1; IPC-2223D; IEC 60068-2-21
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — this document is an input to shell tooling release
+
 **IEC 62304 Class:** N/A (hardware architecture; safety-MCU firmware implications flagged, not specified here)
+
 **Supersedes:** NP-DRV-SHELL-001 Rev 2 (architecture replaced, not revised — see §1.2)
+
 **Parent Document:** None
 
 ---

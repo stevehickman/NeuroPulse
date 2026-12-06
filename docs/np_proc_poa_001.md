@@ -1,19 +1,33 @@
 # Healthcare Power of Attorney Upload Procedure
 
-**Project:** NeurOne  
-**Document:** NP-PROC-POA-001  
+**Project:** NeurOne
+
+**Document:** NP-PROC-POA-001
+
 **Revision:** 1
-**Date:** 2026-06-02  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-02  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-REM-001 STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46; NP-QMS-CAPA-001 Rev 1  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46  
-**Next Review:** Annual; also triggered by any POA processing incident  
+
+**Date:** 2026-06-02
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-02
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-REM-001 STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46; NP-QMS-CAPA-001 Rev 1
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46
+
+**Next Review:** Annual; also triggered by any POA processing incident
+
 **Jurisdiction Scope:** US federal (HIPAA, Common Rule 45 CFR Part 46); EU/EEA (GDPR)
 
 ---

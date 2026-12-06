@@ -1,18 +1,31 @@
 # IEC 62304 Software Development Plan
 
-**Project:** NeurOne  
-**Document:** NP-SW-001  
+**Project:** NeurOne
+
+**Document:** NP-SW-001
+
 **Revision:** 257
-**Date:** 2026-12-04  
-**Status:** ACTIVE  
-**Effective Date:** 2026-07-27  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** GitHub Issue #33  
-**Gate:** —  
-**IEC 62304 Class:** SW-01 Class C, SW-02 Class B, SW-03 Class B, SW-04 Class B  
-**Applicable Standard:** IEC 62304:2006 + AMD1:2015 — Medical Device Software: Software Lifecycle Processes  
+
+**Date:** 2026-12-04
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-07-27
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** GitHub Issue #33
+
+**Gate:** —
+
+**IEC 62304 Class:** SW-01 Class C, SW-02 Class B, SW-03 Class B, SW-04 Class B
+
+**Applicable Standard:** IEC 62304:2006 + AMD1:2015 — Medical Device Software: Software Lifecycle Processes
+
 **Next Review:** 2027-05-13 or upon significant architecture change
 
 ---

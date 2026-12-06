@@ -1,18 +1,31 @@
 # NeurOne Naming and Notation Conventions
 
 **Project:** NeurOne
+
 **Document:** NP-CONV-001
+
 **Revision:** 11
+
 **Date:** 2026-10-01
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** NP-HW-HEXTILE-001 Rev 3 §7.4; NP-DRV-SHELL-002 Rev 2 §5.1.7; NP-HW-HUB-001 Rev 3; NP-FW-CVNS-001 Rev 2 §5.1; NP-FMEA-001 (OI-FMEA-01); `docs/FRONT_MATTER_TEMPLATES.md`; `docs/ABBREVIATIONS.md`
+
 **Related Issues:** GitHub #394 (Rev 9: `OI-CONV-02`, `-03`, `-07`, `-08` closed)
+
 **Gate:** — (applies continuously; binding at schematic capture and at firmware pin-table authoring)
+
 **IEC 62304 Class:** N/A (documentation convention; §3 has Class C consumers and is flagged accordingly)
+
 **Supersedes:** None — first consolidated statement. Individual rules were previously stated inline in NP-HW-HEXTILE-001 §7.4 and NP-DRV-SHELL-002 §5.1.7, which now point here.
+
 **Parent Document:** None
 
 ---
@@ -139,7 +152,7 @@ OI-FMEA-01 has a convention to adopt if it is ever closed.
 | Revision | **positive integer**, in the `**Revision:**` field only — **never in the title, never in the filename** | `**Revision:** 3` |
 | Status | `DRAFT` · `ACTIVE` · `BASELINED` · `SUPERSEDED` · `ARCHIVED` | |
 | Superseded documents | live in `docs/superseded/`, indexed by `docs/superseded/README.md` | |
-| Front matter | first 12 fields fixed and ordered | `docs/FRONT_MATTER_TEMPLATES.md` is normative |
+| Front matter | first 12 fields fixed and ordered; **each field starts on its own line, with a blank line between fields**, so each renders on its own line | `docs/FRONT_MATTER_TEMPLATES.md` is normative; `scripts/check-front-matter-lines.ts` enforces the line rule |
 
 ### 4.0 The filename IS the document serial (BINDING, added at Rev 3)
 

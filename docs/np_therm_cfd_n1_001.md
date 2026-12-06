@@ -1,18 +1,31 @@
 # N-Tile Aggregate Thermal Analysis — The Concurrency Ceiling on the Real Lattice
 
 **Project:** NeurOne
+
 **Document:** NP-THERM-CFD-N1-001
+
 **Revision:** 3
+
 **Date:** 2026-11-03
+
 **Status:** DRAFT — design study; **coupled N-tile resistance network on the delivered 80-socket lattice, validated against every published `NP-THERM-CFD-R1-001` figure.** It is **not** a mesh CFD and does not close `OI-R1-01`'s mesh-independence requirement. It closes the *question* `OI-PWR-01` was opened to answer, and finds that a mesh CFD could not have answered it — see §11.
+
 **Effective Date:** —
+
 **Author:** NeurOne Thermal / Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-THERM-CFD-R1-001 Rev 1 (§2 resistance network, §3 inward-flux ceiling, §4 τ_face, §5 BN-boss export study, §5.3 findings, OI-R1-01…05 — the anchor document); NP-THERM-CFD-001 (§4 heat-source model and η_wp, §5 BC spec, §9 decision logic); NP-THERM-CFD-C2-001 (§7 the 1D network, §2 stack-up); NP-THERM-COOL-001 Rev 10 (§5 aggregate cavity ceiling, §7 the 37.9 °C single-tile full-dose ceiling, D-4 the derate-termination rule, OI-THCOOL-08/16/17); NP-PWR-BUDGET-001 Rev 3 (§3.2 the 4–8 tile estimate, §3.3 export efficiency, §3.5 the N = 80 extrapolation, D-4, OI-PWR-01/08/10); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall, §5 thermal dose, §7.0 coverage 2/23, D-1/D-2, OI-PWRSRC-05/07); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, §4 cascading); NP-HW-HEXTILE-001 Rev 8 (§9.1–9.3 concurrency, OI-HEXTILE-06/09/21); NP-ENV-OPRANGE-001 (§2 ambient/duty envelope — full dose ≤ +30 °C, derate +30→+35, block > +35 °C, 1.0 °C hysteresis, per-protocol efficacy-floor clamp); NP-REQ-FANHEALTH-001 (SR-FAN-03/04); NP-HELMET-GEOM-001 (§2 radial stack, §8 THERM-1a); NP-HW-HUB-001 Rev 5 (OI-HUB-C19 hub thermal budget); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-SAFE-13); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); CLAUDE.md §3 (PBM ceilings), §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); IEC 60601-1 (42 °C applied part); `hardware/np_socket_map_v1.json`; `scripts/check-thermal-multitile.ts`; `scripts/check-pbm-power.ts`; `scripts/check-thermal-dose.ts`
+
 **Related Issues:** —
+
 **Gate:** Does not close THERM-1a. Raises one BLOCKING item (`OI-N1-02`) that gates any quoted tile count — **`OI-N1-02` was CLOSED 2026-09-08 by `NP-THERM-SINK-001`, and `N1-D-1` is lifted and replaced by `SINK-D-1`. Read the ⚠ note below §1 before quoting any figure in §4a, §5, §6a or §8.**
+
 **IEC 62304 Class:** — (analysis document; no code)
+
 **Supersedes:** None — extends NP-THERM-CFD-R1-001 to N tiles
+
 **Parent Document:** NP-PWR-BUDGET-001 §3.2 (`OI-PWR-01`)
 
 ---

@@ -1,6 +1,11 @@
 # OI-ANALYTICS-03: what "pin PostHog to one commit's images" means when no commit has a full set
 
-**Status:** ANSWERED 2026-11-27 by the principal, in session: option A · **From:** the OI-ANALYTICS-03 working session · **To:** the principal
+**Status:** ANSWERED 2026-11-27 by the principal, in session: option A
+
+**From:** the OI-ANALYTICS-03 working session
+
+**To:** the principal
+
 **GitHub issue:** #971 (the erasure-relay issue OI-ANALYTICS-03 grew from; no issue of its own).
 
 ## The question

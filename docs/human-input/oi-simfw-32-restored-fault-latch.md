@@ -1,8 +1,15 @@
 # OI-SIMFW-32: a fault restored after a warm reset loses its slot, and nothing clears it but power
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working for the principal (2026-11-11). **To:** the safety
+**Status:** DRAFT, not sent.
+
+**From:** a Claude Code session working for the principal (2026-11-11).
+
+**To:** the safety
+MCU's owner (not yet named), with Risk.
+
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
-MCU's owner (not yet named), with Risk. **Owning item:** `OI-SIMFW-32` (`docs/np_sim_fw_001.md` §22). Related:
+
+**Owning item:** `OI-SIMFW-32` (`docs/np_sim_fw_001.md` §22). Related:
 `OI-SIMFW-33`, `OI-SIMFW-27` (Q8, where a latch lives), GitHub #826, #467.
 
 **This is a proposal, not a decision.** No firmware was changed for it.

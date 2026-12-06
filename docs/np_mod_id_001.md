@@ -1,18 +1,31 @@
 # Module Identity, History Portability, and Fleet Characterisation Data Programme
 
 **Project:** NeurOne
+
 **Document:** NP-MOD-ID-001
+
 **Revision:** 6
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** TBD — pending principal approval and the two BLOCKING open items in §9
+
 **Author:** NeurOne Firmware + Data Architecture
+
 **Approved By:** Pending
+
 **References:** NP-FW-EMMC-002 Rev 1 (§A warranty token, §B factory reset, §C UKMD), NP-HEX-ZM-001 Rev 2 (§4 UID inventory, §4a SMART-1), NP-HW-HEXTILE-001 Rev 2 (§6.2 on-module driver, D-3/D-4/D-7), NP-THERM-CFD-001 (§4 zone power map), NP-HW-HUB-001 Rev 3 (OI-HUB-C06), CLAUDE.md §5.1 (UHDR/SHDR boundary), §5.2 (predictive maintenance), §6.0 (two consent subjects), `firmware/hub_control/include/np_module_map.h`
+
 **Related Issues:** PR #268 (SHDR schema Rev 4), OI-EMMC2-08
+
 **Gate:** NP-COORD-001 — new gate MOD-ID-1 proposed (§10)
+
 **IEC 62304 Class:** SW-02 Class B (hub control + on-module firmware); no Class C surface
+
 **Supersedes:** None
+
 **Parent Document:** NP-FW-EMMC-002 Rev 1
 
 ---

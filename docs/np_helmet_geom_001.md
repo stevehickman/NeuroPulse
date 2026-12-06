@@ -1,15 +1,20 @@
 # NP-HELMET-GEOM-001 — Helmet Layer Geometry & Material Constraints
 
 **Program:** NeurOne chassis / mechanical stack
+
 **Status:** DRAFT — design study; first physical-requirements derivation of the four-station
 layer stack. Geometry basis is the scan-grounded inner surface (offset-outward
 method, principal decision). NOT a locked tooling baseline; gated by REG-1
 (10-20 registration), the PDMS thermal-cycle qual, and FMEA reconciliation (§9).
+
 **Companion ISA:** `docs/np_helmet_geom_isa.md`
+
 **Sources reconciled:** `docs/np_hex_zm_001.md` (§3.4 scan geometry, §5 two-bowl
 shell), `CLAUDE.md` §4.2 (interlocks/thermal), §4.3 (EMF stack), §4.5 (power/heat),
 `docs/np_fmea_001.md`, `docs/np_opt_psf_001.md`, `docs/np_hw_hub_001.md`.
+
 **Revision:** 2 (Rev 1 was written as Rev A)
+
 **Date:** 2026-09-23 (Rev 1: 2026-07-21)
 
 ---

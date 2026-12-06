@@ -1,7 +1,12 @@
 # Market Sizing — use cases, primary TAM and a speculative secondary TAM
 
 **Status:** Reference analysis. Not a controlled document: no serial, no revision letter, and not in the DHF index (`docs/np_dhf_001.md`).
-**First written:** 2026-12-04 · **Scope:** United States only · **Owner of the figures:** the external sources listed at the end
+
+**First written:** 2026-12-04
+
+**Scope:** United States only
+
+**Owner of the figures:** the external sources listed at the end
 
 > **Read this first.**
 >

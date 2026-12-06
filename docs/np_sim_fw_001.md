@@ -1,18 +1,31 @@
 # Firmware-in-the-Loop Helmet Simulator — Design
 
 **Project:** NeurOne
+
 **Document:** NP-SIM-FW-001
+
 **Revision:** 72
+
 **Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Software Engineering
+
 **Approved By:** — (new document; decisions D-1…D-3 in §9 are the principal's)
+
 **References:** CLAUDE.md §4.1, §4.2 (safety MCU owns every enable line), §5.1 (UHDR is never accessible to NeurOne), §18 (a requirement must be required), §19 (unjustified choices), §20 (shared files), §21 (tests name the requirement they verify), §22 (Rust first); `NP-SIM-001` (the helmet simulator this extends; `simulator/HOWTO.md`); `NP-SW-CI-001` §4.8 (the SW-02 platform layer and its census); `NP-FW-HUB-001` (hub control program, module registry, socket dispatch); `NP-CONV-001` §4, §7.1; `NP-FW-BENCH-001` (bench and service mode; §8.3 is what a bench rig needs); `firmware/platform/include/np_platform_trap.h`; `firmware/platform/include/np_sw02_platform_hal.h`
+
 **Related Issues:** — (raised by the principal in the 2026-11-01 session; no GitHub issue yet)
+
 **Gate:** N/A — design study; nothing here gates a hardware release
+
 **IEC 62304 Class:** N/A — a development tool that is not part of the device, never linked into a device image (`REQ-SIMFW-01`) and never verification evidence (`REQ-SIMFW-06`). It changes no SW-01 or SW-02 source.
+
 **Supersedes:** None
+
 **Parent Document:** None
 
 ---

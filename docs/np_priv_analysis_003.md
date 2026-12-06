@@ -1,18 +1,31 @@
 # Privacy Analysis — Consumable Tracker Feature
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-003  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-003
+
 **Revision:** 3
-**Date:** 2026-06-08  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-08  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-001 Rev 2; NP-PRIV-ANALYSIS-002  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** All (US federal HIPAA/HBNR/FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA; global equivalents)  
+
+**Date:** 2026-06-08
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-08
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-001 Rev 2; NP-PRIV-ANALYSIS-002
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** All (US federal HIPAA/HBNR/FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA; global equivalents)
+
 **Change Summary:** Scope: `ConsumableCountsProviding.swift` (new), `ConsumableTracker.swift` (modified), `ConsumableInventory.swift` (modified), `NeurOneApp.swift` (modified call site)
 
 ---

@@ -1,9 +1,13 @@
 # Decision brief: OI-SW02-01: how the C bootloader computes the RPMB MAC (HMAC-SHA256)
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960) (shared with `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), which this item unblocks)
+
 **From:** NeurOne Firmware Engineering (`docs/status/pending-decisions.md` `OI-SW02-01`; `NP-SW-001` `REQ-SW02-16`)
+
 **To:** the principal (`CLAUDE.md` §22 is the principal's rule, and a choice of where a cryptographic primitive lives is a design decision under it). Firmware for the build. No name is assigned.
+
 **Response needed:** an option, a short reason (`CLAUDE.md` §18), what would reopen it, and a name, role and date.
 
 ## 1. The question

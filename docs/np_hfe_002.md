@@ -1,18 +1,31 @@
 # Accessible Zone-Module Position Identification and Guided Placement
 
 **Project:** NeurOne
+
 **Document:** NP-HFE-002
+
 **Revision:** 3
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-07-31
+
 **Author:** NeurOne Systems Engineering (Rev 2); Steve Hickman (CEO, interim Quality authority) (Rev 1)
+
 **Approved By:** — (Rev 2 pending review; Rev 1 approved by Steve Hickman, CEO, 2026-07-31)
+
 **References:** NP-HFE-001 Rev 1 (CT-01); NP-HEX-ZM-001 Rev 1 §3.2/§3.4/§4a/§5.4a; NP-DT-001 Rev 2 (DI-USE-05); NP-RM-001 Rev 1 (RISK-15, RISK-22); NP-FW-ZA-001 Rev 1 (superseded — bone-conduction supersession note); NP-TOOL-ZM-SM-001 Rev 1 (superseded — F-05/F-06 braille + tactile dots); IEC 62366-1:2015+AMD1:2020; FDA HFE Guidance 2016; ISO 17049:2013; ISO 21542:2021 §75 (tactile wayfinding); NP-HW-EEGNET-001 Rev 3 §1.7.4/§1.8 (fifth-type pressure on L3); WCAG 2.2 / Apple VoiceOver + Android TalkBack platform conventions
+
 **Related Issues:** PR #283 (Rev 2 — §7.3 L3 encoding, HFE-R-16/17, OI-HFE2-10/11)
+
 **Gate:** NP-COORD-001 G3 (VE-12), via NP-HFE-001 §7/§8
+
 **IEC 62304 Class:** SW-03 Class B (companion app guidance); SW-02 Class B (hub inventory reporting). No Class C content — no layer of this design is a safety interlock (see §10).
+
 **Supersedes:** RISK-15 Layers 3, 4 and 5 (braille + raised numeral on module; N tactile dots on shell; bone-conduction insertion confirmation) — retired, not re-scaled
+
 **Parent Document:** NP-HFE-001
 
 ---

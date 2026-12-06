@@ -1,9 +1,13 @@
 # Principal decision for review: OI-PRIV-65 (2), what the automatic backup keeps on the phone in place of the person's passphrase
 
 **Status:** ANSWERED 2026-11-24 by the principal: **option B** (section 4). Not a controlled document; see `docs/human-input/README.md`.
+
 **From:** NeurOne Software Engineering (`OI-PRIV-65` (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L21)
+
 **To:** The principal
+
 **Response needed:** an option for Q1 (and Q2 if Q1 is B or C), a short rationale, conditions that would reopen it, name, role and date.
+
 **Why now:** nothing is blocked, and the automatic backup works as it is. Every option except A changes either a rule the principal set for the shared core or the bundle format, so none is made as a detail. Each is cheapest before any backup made by a released app exists.
 
 ## 1. What is known

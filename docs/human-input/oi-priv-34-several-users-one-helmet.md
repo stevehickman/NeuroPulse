@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-34 (NP-PRIV-ANALYSIS-004), several people's UHDR on one helmet
 
 **Status:** ANSWERED 2026-11-23 by the principal (Q1, Q2, Q4 in §8; Q3, Q3a to Q3c in §10). The design is `NP-FW-EMMC-002` §C.8; the build is open. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#962](https://github.com/stevehickman/NeuroPulse/issues/962)
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M8)
+
 **To:** the principal, with Firmware and Software; Regulatory for Q4
+
 **Response needed:** an option for Q1, and for Q2 to Q4 where they apply; a short rationale; anything that would reopen it; your name, role and the date.
 
 ## 1. The question

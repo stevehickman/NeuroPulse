@@ -1,18 +1,31 @@
 # 21-Channel Clinical tACS Driver Stage (T2) — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TACSDRV-001
+
 **Revision:** 4
+
 **Date:** 2026-09-23
+
 **Status:** DRAFT — **requirements-grade. No silicon is named and none is named here; §7 states why selecting one is `OI-TCAP-03`'s act and not this document's.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions (clinical tACS ≤4 mA 21-ch; sLORETA-guided HD-tDCS), §3 hard-limits table (150 mC/cm² per session DC; 40 µC/cm² per phase charge-balanced), §4.2 (safety architecture), §2.1 (every cost figure is a floor; `OI-COST-10`); **NP-HW-TCAP-001 Rev 2 §2, §3 (`REQ-TCAP-02`), §4 (`REQ-TCAP-04`, `REQ-TCAP-05`), §7, §8** (the cap-side half of this interface, and the item this document completes); NP-FW-HD-001 Rev 6 §6.3, §6.4, §7.1, §12; NP-NPPS-REF-001 Rev 15 §4.12, §4.13; NP-DT-001 §3.2.1 DI-SAFE-01, DI-SAFE-01a; NP-SW-001 Rev 8 §5.1 SW01-M03; NP-COST-001 Rev 3 §5, **§5.1**; NP-HW-HUB-001 Rev 6 §7.4 (Hub PCB; `OI-HUB-C16`'s crosspoint residual; **`OI-HUB-C19`'s boost-placement rule**); NP-DRV-SHELL-002 Rev 2 §3.5, §4.2, §4.3 (network N4; the PAN; the one parting-plane aperture); **NP-HW-EEGNET-001 §6.2 `REQ-NET-16`**; NP-HW-TCAP-001 §4.3, §5; NP-ART-001 Rev 3 §1, §2, §6 (OI-ART-06, OI-ART-08); NP-FAI-001 Rev 3 §2; NP-CONV-001 Rev 6 §4, §5, §6; **NP-REG-UPG-001 Rev 1 §4, §5, §7.3** (the T1 → T2 upgrade model, `OI-TACSDRV-06`); `firmware/hub_control/include/np_hub_config.h`, `np_hub_types.h`; `firmware/sloreta_hdtdcs/include/np_hd_config.h`
+
 **Related Issues:** GitHub Issue #332 (`OI-TACS-02` — *"the 21-channel clinical tACS driver has no hardware source of truth and no costed BOM"*); `OI-TCAP-01`…`OI-TCAP-04`; `OI-TACS-01` (closed 2026-09-07, PR #318); PR #325
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) for the artifact; **G1 (PCB layout)** for §4's siting question
+
 **IEC 62304 Class:** N/A (hardware specification). The stage sits behind the Class C enable `NP_SAFETY_EN_CLIN_STIM` and is the hardware the Class C charge monitor's two ceilings act on.
+
 **Supersedes:** None — first issue. It removes the T2 firmware stubs and the wire format from the role of de-facto authority for a driver nobody had specified.
+
 **Parent Document:** None
 
 ---

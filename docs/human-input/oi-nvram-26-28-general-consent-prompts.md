@@ -1,9 +1,13 @@
 # OI-NVRAM-26 / OI-NVRAM-28: three choices the general-consent prompts leave to the principal
 
 **Status:** ANSWERED 2026-11-29 by the principal (§4): every recommendation accepted.
+
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one. The session that wrote this did not open one unasked.
+
 **Sender:** the session that built the app side of `OI-NVRAM-26` and `OI-NVRAM-28` (a Claude agent), drafted 2026-11-26.
+
 **Addressee:** the Principal, with the Privacy Lead.
+
 **Owning open items:** `OI-NVRAM-26`, `OI-NVRAM-28` (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §13).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`). It has no serial, is not in `NP-DHF-001`, and writes no requirement (`CLAUDE.md` §18).
 

@@ -1,18 +1,31 @@
 # Two-Bowl Headset Shell Tooling Specification
 
 **Project:** NeurOne
+
 **Document:** NP-TOOL-SHELL-002
+
 **Revision:** 2
+
 **Date:** 2026-11-24
+
 **Status:** DRAFT
+
 **Effective Date:** — (opens for sign-off when `MECH-1` delivers the §3 geometry)
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** —
+
 **References:** NP-TOOL-SHELL-001 Rev 3 (superseded predecessor, §2 dispositions every feature); NP-HEX-ZM-001 Rev 6 §5.1–§5.6.1, §7 (MECH-1, EMF-1, EMF-2, EMF-3); NP-HELMET-GEOM-001 Rev 2 §2, §3.1, §4; NP-DRV-SHELL-002 Rev 4 §4.1–§4.3, §12 (OI-SHELL2-02); NP-EMC-CAV-001 Rev 22 §8.2 (REQ-CAV-04); NP-REG-UPG-001 Rev 3 §7.4 (OI-UPG-05); NP-THERM-COOL-001 Rev 16 (OI-THCOOL-06); NP-HW-TACSDRV-001 Rev 4 (OI-TACSDRV-04); NP-FMEA-GEOM-001 G03, G05; NP-RISK-004 Rev 3 (RISK-20); NP-BIB-EMF-001 Rev 6 (OI-BIBEMF-01); NP-ART-001 Rev 9 (A5, A6, OI-ART-01); NP-CONV-001 Rev 9 §4, §6, §7.1
+
 **Related Issues:** GitHub Issue #331 (OI-ART-01, MECH-1, EMF-1); GitHub Issue #16 (closed predecessor); GitHub Issue #6 (RISK-20, blocks tooling release)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — shell tooling first cut. `NP-REV-SHELL-001` is the review record that gates the same cut
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** NP-TOOL-SHELL-001 Rev 3 (moved to `docs/superseded/`; every feature dispositioned in §2)
+
 **Parent Document:** NP-HEX-ZM-001 Rev 6 §5 (two-bowl shell architecture)
 
 ---

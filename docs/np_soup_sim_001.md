@@ -1,19 +1,33 @@
 # Simulator Page SOUP Inventory — Three.js and Fonts (Helmet Simulator)
 
 **Project:** NeurOne
+
 **Document:** NP-SOUP-SIM-001
+
 **Revision:** 1
+
 **Date:** 2026-11-26
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Software Engineering
+
 **Approved By:** — (DRAFT, not approved)
+
 **References:** `simulator/vendor/VENDOR.md` (the sources and each file's SHA-256), `simulator/index.html` (the importmap and the policy), `NP-SIM-FW-001` §35 and `REQ-SIMFW-30`, `NP-SOUP-NATIVE-001` and `NP-SOUP-KOTLIN-001` (the method precedent; §2a of the latter for the selection rules), `CLAUDE.md` §22
+
 **Related Issues:** `OI-PRIV-44` (`docs/status/pending-decisions.md`), GitHub #974 (the privacy review of `simulator/`, Finding S4)
+
 **Gate:** N/A — the simulator is a development and demonstration tool, not part of the device
+
 **IEC 62304 Class:** N/A — the page is never linked into a device image (`NP-SIM-FW-001` `REQ-SIMFW-01`) and is never verification evidence (`REQ-SIMFW-06`)
+
 **Supersedes:** None
+
 **Change Summary:** Rev 1 (2026-11-26) — first issue: Three.js 0.164.1 with OrbitControls, Inter 4.001 and JetBrains Mono 2.211, vendored into `simulator/vendor/` from the CDN loads they replace (`OI-PRIV-44`).
+
 **Review Cadence:** On any change to a file under `simulator/vendor/`
 
 ---

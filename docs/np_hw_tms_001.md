@@ -1,18 +1,31 @@
 # TMS Focal Figure-8 Coil Applicator (T2) — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TMS-001
+
 **Revision:** 1
+
 **Date:** 2026-09-20
+
 **Status:** DRAFT — **requirements-grade, and gated. Two BLOCKING items (`OI-PWRTH-01`, `OI-PWR-02`) sit upstream of every mechanical value this document would otherwise set; §5 says why writing them now would be writing them twice.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions (focal figure-8 TMS), §4.2 (TMS interlock row), §4.3 (non-conductive CFRP window at the coil site; active Helmholtz cancellation), §4.4 (fit system), §4.5 (power); NP-PWR-THERM-001 Rev 1 §7 (field vs threshold), **§8 (`SPEC-TMS-01…05`)**, §8.3 (topology), §8.4 (the thermal wall), §8.5 (cancellation duty), §11, §13, §15 (`RISK-PWRTH-01`, `RISK-PWRTH-03`), §16 (`OI-PWRTH-01…09`); NP-PWR-BUDGET-001 §4.1, §4.2 (`OI-PWR-02`, `OI-PWR-03`); NP-THERM-SINK-001 (`SPEC-SINK-01`, `SPEC-SINK-04`, `OI-SINK-01`); NP-ART-001 Rev 3 §2.4 A15, §3.2, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3; NP-CONV-001 Rev 6 §4, §5, §6; `docs/neuromod_neuro_protocols.md` (rTMS and iTBS protocol shapes); `firmware/hub_control/include/np_hub_config.h` (`NP_SAFETY_EN_TMS`)
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A15 has no owning document); GitHub Issue #336 (the power/thermal group that produced `SPEC-TMS`); GitHub Issue #73 (T2 prototype)
+
 **Gate:** **`OI-PWR-02` (BLOCKING) and `OI-PWRTH-01` (BLOCKING).** This document is A15's entry in the artifact register and a requirements frame; it is **not** a release, and §5.1 states the sequencing.
+
 **IEC 62304 Class:** N/A (hardware specification). The coil sits behind the Class C enable `NP_SAFETY_EN_TMS` and inside the Class C cancellation-gating interlock (`CLAUDE.md` §4.2).
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"concept only"*, and gives `SPEC-TMS-01…05` an owning artifact document rather than leaving an electrical specification lodged in a power-and-thermal study.
+
 **Parent Document:** None
 
 ---

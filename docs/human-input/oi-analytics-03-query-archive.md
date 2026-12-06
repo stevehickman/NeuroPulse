@@ -1,6 +1,11 @@
 # OI-ANALYTICS-03: keep PostHog's query archive at 3 days, or stop it altogether?
 
-**Status:** ANSWERED 2026-12-02 by the principal, in session: option B · **From:** the OI-ANALYTICS-03 working session · **To:** the principal
+**Status:** ANSWERED 2026-12-02 by the principal, in session: option B
+
+**From:** the OI-ANALYTICS-03 working session
+
+**To:** the principal
+
 **GitHub issue:** #971 (the erasure-relay issue OI-ANALYTICS-03 grew from; no issue of its own).
 
 ## The question

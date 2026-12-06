@@ -1,16 +1,27 @@
 # EMF Shielding — Evidence Base and Claim Substantiation Record
 
 **Project:** NeurOne
+
 **Document:** NP-BIB-EMF-001
+
 **Revision:** 6
+
 **Date:** 2026-09-23
+
 **Status:** ACTIVE — literature review and claim-substantiation record; asserts no measurement
+
 **Effective Date:** 2026-09-15
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Pending — principal review required (§7 recommendations)
+
 **References:** CLAUDE.md §1, §4.3, §4.2; `docs/reference/hardware-detail.md` §4.3; `NP-HEX-ZM-001` §5.2, §5.3, §5.3.1; `NP-DRV-SHELL-002` §9.1–§9.6; `NP-HELMET-GEOM-001` §2, §3.2; `NP-ENV-OPRANGE-001` §2; `NP-THERM-COOL-001` §6.2; `NP-HW-EEGNET-001` §5.4; `NP-PWR-THERM-001` §11–§12; `NP-THERM-SINK-001` `RISK-SINK-03`, `OI-SINK-07`; `NP-THERM-COOL-001` §2, §6.3; `NP-DT-001` `DI-PERF-22`, `DI-REG-05`; `docs/reference/competitive-position.md`; `docs/reference/regulatory-strategy.md`; **`NP-EMC-CAV-001`**; WHO EHC 238; ICNIRP 2010; IEC 60601-1-2; IEC 61000-4-8; FTC Health Products Compliance Guidance
+
 **Related Issues:** OI-BIBEMF-01…10; EMF-1; EMF-3; RISK-20; OI-THCOOL-04; OI-THCOOL-06; OI-THCOOL-15; OI-PWRTH-05; OI-SINK-01; OI-SINK-07
+
 **Gate:** —
+
 **IEC 62304 Class:** — (evidence record, not device software)
 
 ---

@@ -1,9 +1,13 @@
 # Question for Safety and the principal: OI-PRIV-25 (NP-PRIV-ANALYSIS-004), what a factory reset does to the safety MCU's cardiac-cutoff log
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#953](https://github.com/stevehickman/NeuroPulse/issues/953)
+
 **From:** NeurOne Firmware Engineering (`OI-PRIV-25` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding H5)
+
 **To:** Safety (the RISK-25 owner and the Quality Lead, who re-scores under `NP-RM-001` §8.2) and the principal
+
 **Response needed:** an option for Q1; yes or no on Q2; an option for Q3; a short rationale (CLAUDE.md §18); anything that would reopen it; your name, role and the date.
 
 > **ID note.** `docs/status/pending-decisions.md` holds two rows called `OI-PRIV-25`. This brief is the

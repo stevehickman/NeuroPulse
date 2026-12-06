@@ -1,18 +1,31 @@
 # Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HUB-001
+
 **Revision:** 11
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (DRAFT — not yet baselined)
+
 **References:** NP-HEX-ZM-001 §3.4/§4a/§5.4a/§7 (SMART-1, REG-1, MECH-2, OI-HUB-SOCKET-01); NP-HW-HUB-001 Rev 2 (retired, Appendix A); NP-HW-FPC-001 Rev 5 §5.3 (SUPERSEDED — TIA saturation physics retained); NP-FW-PBM1064-001 Rev 2 (SUPERSEDED); NP-SES-1064-001 Rev 1 (SUPERSEDED); CLAUDE.md §4.1/§4.2/§4.5
+
 **Related Issues:** GitHub Issue #62 (OI-PBM-HW-01, closed against Rev 2)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (hardware; allocates firmware to SW-02 Class B and a new cluster-controller unit, §9.6)
+
 **Supersedes:** NP-HW-HUB-001 Rev 2 (5-slot DG2788A gain switch + single PCA9546A I2C mux)
+
 **Parent Document:** —
 
 ---

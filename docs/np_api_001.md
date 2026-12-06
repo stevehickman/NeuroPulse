@@ -1,18 +1,31 @@
 # T2 Clinical Scripting API Specification
 
 **Project:** NeurOne
+
 **Document:** NP-API-001
+
 **Revision:** 2
+
 **Date:** 2026-12-01
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-06-07
+
 **Author:** SmartyPants / PAI
+
 **Approved By:** TBD (Privacy Lead sign-off required before external publication)
+
 **References:** NP-INT-FHIR-001 Rev 1, NP-PRIV-REM-001 Rev 1 (STEP-15), NP-LEGAL-BAA-001 Rev 1, np_npps_ref_001.md, NP-SW-001 Rev 1, NP-APP-TELEMETRY-001 Rev 2
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G1 (NP-PRIV-REM-001 STEP-15)
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** —
 
 ---

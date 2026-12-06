@@ -1,18 +1,31 @@
 # Auricular VNS / HRV Clip — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-VNSCLIP-001
+
 **Revision:** 5
+
 **Date:** 2026-11-29
+
 **Status:** DRAFT — **requirements-grade. The clip's electrode area is a PROVISIONAL firmware constant and its geometry is unspecified; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 modality ⑥ (VNS + HRV + HRV biofeedback), §3 T2 additions (21-ch qEEG linked-ear reference), §3 hard-limits table (VNS auricular; the 40 µC/cm² per-phase ceiling), §4.2 (VNS contact confirmation), §2.3 (consumables), §5.1 (UHDR/SHDR); `docs/reference/modality-stack.md` (modality 6 detail); `docs/reference/commercial-model.md` §2.3 (VNS clip pads row); NP-FW-HRV-001 Rev 1 §3.5, §5.2 (taVNS constants and interlocks); NP-FW-HUB-001 Rev 1 §8.4 (`np_mod_vns.c`); NP-HW-EEGNET-001 Rev 7 (EEG reference architecture); NP-DT-001 §3.2.1 DI-SAFE-01a (per-phase charge ceiling derivation); NP-SW-001 Rev 8 §5.1 SW01-M03 (charge monitor); NP-ART-001 Rev 3 §2.4 A13, §3.2, §4, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3 §4, OI-RISK2-02; NP-CONV-001 Rev 6 §4, §5, §6; `firmware/hub_control/modules/np_mod_vns.c`; `firmware/hub_control/include/np_hub_config.h` (`NP_VNS_ELECTRODE_AREA_MCM2`)
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A13 hardware has no owning document); `OI-CHARGE-07` (the clip pad area is an unmeasured firmware constant)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — A13's entry in the G2 completeness check, not a release of it
+
 **IEC 62304 Class:** N/A (hardware specification). It supplies a value the Class C charge monitor divides by (§5.2) and constrains SW-02 Class B code (`np_mod_vns.c`, `firmware/hrv_biofeedback/`).
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"firmware specified, hardware not"*: `NP-FW-HRV-001` remains the firmware specification and stops being the only document A13 has.
+
 **Parent Document:** None
 
 ---
