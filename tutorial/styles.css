@@ -153,3 +153,12 @@ dl.gloss dd { margin: 2px 0 0 0; color: var(--ink); }
   .diagram { overflow-x: auto; }
   .diagram svg { min-width: 640px; }
 }
+
+/* Classes that replace inline styles, so app.js carries no CSS text (the locale gate reads every literal there). */
+h3.flush { margin-top: 0; }
+.sim label.stack { flex-direction: column; gap: 2px; }
+.iconbtn.spaced { margin: 4px 10px; }
+.boot { padding: 20px; }
+.top select.lang { font-size: .85rem; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit;
+  flex: 0 1 auto; min-width: 0; max-width: 12em; }
+@media (max-width: 640px) { .top select.lang { max-width: 7.5em; } }

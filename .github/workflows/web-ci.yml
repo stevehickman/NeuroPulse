@@ -90,6 +90,8 @@ jobs:
         # sync-socket-map.ts lists hardware/ for every socket map and reads the helmet surface; it checks the
         # generated firmware layouts. The Rust tests read the firmware headers below.
         hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
         hardware/np_helmet_surface.json
         firmware/hub_control/src/np_socket_layouts.generated.c
         common/core/src/commonMain/kotlin/life/neurone/core/protocol/SocketLattice.generated.kt
@@ -212,6 +214,7 @@ jobs:
           # NP-SW-CI-001 §6.22.5: the Kotlin core is not read here; the socket map the Rust core builds from is.
           assert false common/core/src/jvmMain/kotlin/life/neurone/core/npps/NppsJni.kt
           assert true  hardware/np_socket_map_v1.json
+          assert true  hardware/profiles/hw-v1.json
 
       - name: Changed files
         id: diff

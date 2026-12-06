@@ -308,7 +308,10 @@ describe('the shipped library', () => {
   // boundaries UC-073..UC-077). Each needs its acknowledgement to compile, and is named here with the id it carries so a
   // new caution, or a changed dose, is a deliberate act and not a drift.
   const CAUTIONS: Record<string, string[]> = {
-    'ADHD Focus': ['1:tdcs:sessionChargeDensity=102.857'],
+    'ADHD Focus': ['1:tdcs:sessionChargeDensity=144.000'],
+    // 2 mA × 25 min on hardware version 1's 25 cm² pad (hardware/profiles/hw-v1.json) is 120 mC/cm²: in the caution band since the
+    // pad area became the profile's. It read 85.7 against the 35 cm² the protocol used to declare.
+    'tDCS — Depression (F3/F4)': ['0:tdcs:sessionChargeDensity=120.000'],
     'tACS — Sleep / Memory Consolidation (SO 0.75Hz)': ['0:bes_tacs:phaseChargeDensity=12.732'],
   };
 

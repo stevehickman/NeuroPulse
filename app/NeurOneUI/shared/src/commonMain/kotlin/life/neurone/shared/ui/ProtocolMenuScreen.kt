@@ -236,7 +236,8 @@ fun ProtocolMenuScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(protocols, key = { it.id }) { entry ->
-                        val validation = library.validationResult(entry, limits)
+                        // Checked for the connected helmet's version, whose profile the compile will use (REQ-NPPS-05).
+                        val validation = library.validationResult(entry, limits, helmetHardwareVersion)
                         // Red, grey, yellow or green, the worst first (SWR-TC-05).
                         val status = library.status(entry, validation.errors.size, unconsented)
                         val runnable = status.colour == ProtocolStatusColour.GREEN ||

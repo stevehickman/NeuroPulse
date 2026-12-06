@@ -29,7 +29,6 @@ fn refused(r: Result<Vec<u8>, String>, needle: &str) {
 fn a_missing_intensity_is_refused_not_compiled_to_the_ceiling() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "waveform": "sine" })), "intensityMilliamps is required");
     refused(compile("tdcs", json!({ "electrodePairs": [["F3", "F4"]] })), "intensityMilliamps is required");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1 })), "electrodeAreaCm2 is required");
     refused(compile("pbm_deep_1170nm", json!({ "frequencyHz": 10, "dutyCyclePercent": 50 })), "intensityMWcm2 is required");
     refused(compile("vibrotactile_40hz", json!({})), "intensityG is required");
     refused(compile("vns_hrv", json!({ "frequencyHz": 10 })), "intensityMilliamps is required");
@@ -43,9 +42,7 @@ fn a_missing_intensity_is_refused_not_compiled_to_the_ceiling() {
 #[test]
 fn an_out_of_range_value_is_refused_not_clamped() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 3 })), "refused, not reduced to fit");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 3, "electrodeAreaCm2": 25 })), "refused, not reduced to fit");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1, "electrodeAreaCm2": 70 })), "electrodeAreaCm2");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1, "electrodeAreaCm2": 0 })), "electrodeAreaCm2");
+    refused(compile("tdcs", json!({ "intensityMilliamps": 3 })), "refused, not reduced to fit");
     refused(compile("pbm_deep_1170nm", json!({ "intensityMWcm2": 1500, "frequencyHz": 10, "dutyCyclePercent": 50 })), "refused, not reduced to fit");
     refused(compile("vibrotactile_40hz", json!({ "intensityG": 2 })), "refused, not reduced to fit");
     refused(compile("clinical_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "channelCount": 24 })), "channelCount");

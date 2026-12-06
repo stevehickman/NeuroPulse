@@ -28,10 +28,11 @@ describe('cautionsOf', () => {
     const [c, ...rest] = cautionsOf(v.zones);
     expect(rest).toEqual([]);
     expect(c).toMatchObject({
-      ackId: '1:tdcs:sessionChargeDensity=102.857', modality: 'tdcs', axisNameKey: 'ZONE_AXIS_SESSION_CHARGE_DENSITY',
+      // 1.5 mA × 40 min on hardware version 1's 25 cm² pad (TES_PAD_AREA_CM2): 144 mC/cm².
+      ackId: '1:tdcs:sessionChargeDensity=144.000', modality: 'tdcs', axisNameKey: 'ZONE_AXIS_SESSION_CHARGE_DENSITY',
       unit: 'mC/cm²', caution: 100,
     });
-    expect(c.value).toBeCloseTo(102.857, 3);
+    expect(c.value).toBeCloseTo(144, 3);
   });
 
   // @verifies REQ-NPPS-21

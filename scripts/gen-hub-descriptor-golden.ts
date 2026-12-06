@@ -34,7 +34,7 @@ const cases: Record<string, any> = {
   eegAll: def(600, mod('eeg_neurofeedback', { channels: 'all', band: 'alpha', closedLoopEnabled: true })),
   eegCustom: def(600, mod('eeg_neurofeedback', { channels: 'custom', customChannels: ['Fp1','P4'], band: 'alpha', closedLoopEnabled: false })),
   bes: def(600, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' })),
-  tdcs: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 30, electrodeAreaCm2: 25.5 })),
+  tdcs: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 30 })),
   vns: def(600, mod('vns_hrv', { frequencyHz: 25, intensityMilliamps: 1.5, hrvProtocol: 'tavns_sync', resonanceBreathingRate: 6 })),
   audioBin: def(600, mod('audio_entrainment', { binauralBeatsHz: 20, carrierHz: 440, volumeDb: 75, eegAdaptive: true, boneConductionPacer: false })),
   audioPink: def(600, mod('audio_entrainment', { noiseType: 'pink', carrierHz: 440, volumeDb: 60, eegAdaptive: false, boneConductionPacer: true })),
@@ -48,7 +48,7 @@ const cases: Record<string, any> = {
   cvns: def(600, mod('cervical_vns', { frequencyHz: 25, intensityMilliamps: 1.5 })),
   vibro: def(600, mod('vibrotactile_40hz', { frequencyHz: 40, intensityG: 0.9, syncToAudio: true, syncToVisual: false })),
   interval: def(100, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'square' }, { intervalOnSeconds: 20, intervalOffSeconds: 10 }),
-                     mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['F3','F4']], rampSeconds: 45, electrodeAreaCm2: 10 }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: 30 })),
+                     mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['F3','F4']], rampSeconds: 45 }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: 30 })),
 };
 const out: Record<string,string> = {};
 for (const [k, d] of Object.entries(cases)) {
@@ -81,8 +81,8 @@ const errorDefs: Record<string, any> = {
   pbmFrequencyWraps: def(600, pbm('808nm', 100, { frequencyHz: 300 })),
   pbmFrequencyRoundsToCw: def(600, pbm('808nm', 100, { frequencyHz: 0.4 })),
   irradianceBelowOneStep: def(600, pbm('808nm', 0.5)),
-  tdcsRampShort: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 29, electrodeAreaCm2: 25 })),
-  tdcsRampMissing: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], electrodeAreaCm2: 25 })),
+  tdcsRampShort: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 29 })),
+  tdcsRampMissing: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']] })),
   tmsFrequencyTooHigh: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 66, intensityPercentMT: 80, target: 'M1_R', pulseCount: 600 })),
   tmsPulseCountTooHigh: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 10, intensityPercentMT: 80, target: 'M1_R', pulseCount: 4294967296 })),
   tmsIntervalTooLong: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 0.01, intensityPercentMT: 80, target: 'M1_R', pulseCount: 600 })),

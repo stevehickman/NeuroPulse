@@ -140,8 +140,10 @@ class NeurOneApplication : Application() {
 
     private companion object {
         /**
-         * Whether the app offers the presence gate (`NP-APP-PRESENCE-001`). False until `REQ-PRES-07` (moving an install that already holds
-         * sealed UHDR to the gated key) is built: offering it earlier would let a person turn on a gate that cannot keep their record.
+         * Whether the app offers the presence gate (`NP-APP-PRESENCE-001`). False until the Android binding has run on a device and passed
+         * (`OI-PRES-06`, `docs/human-input/oi-pres-06-android-device-run.md`): what the gate needs from the shared code is built
+         * (`REQ-PRES-07`; `OI-PRIV-19` and `OI-PRIV-62` closed), but the Keystore key and the prompt have never run on a phone. Set true
+         * in its own change once every box passes.
          */
         const val OFFER_PRESENCE_GATE = false
     }

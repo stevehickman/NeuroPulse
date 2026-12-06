@@ -1,6 +1,6 @@
 # Principal decision for review: OI-UI-KMP-10 (H3), a versioning scheme for the wavelength rules
 
-**Status:** DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-13 by the principal, in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Not built. *Was:* DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#564](https://github.com/stevehickman/NeuroPulse/issues/564)
 

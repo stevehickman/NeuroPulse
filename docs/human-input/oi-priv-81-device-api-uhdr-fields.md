@@ -1,6 +1,6 @@
 # OI-PRIV-81: NP-API-001's session messages name fields that §5.1 classes UHDR
 
-**Status:** DRAFT, put to the user in the session of 2026-11-27
+**Status:** ANSWERED 2026-12-06: option A (strict), with a gated live stream raised separately as `OI-PRIV-91`
 
 **From:** the session working `OI-PRIV-42`
 
@@ -63,3 +63,12 @@ table, and an app written against NP-API-001 expects them.
 
 The option, or another; a short rationale; and your name, role and date. Until then the simulator stays strict,
 because protection only goes up (`CLAUDE.md` §5.1).
+
+## Answer (2026-12-06)
+
+The principal chose **A, strict**, with option B kept as a separate open item rather than refused: a gated,
+end-to-end encrypted live stream for clinical monitoring is `OI-PRIV-91`. NP-API-001 §4.3 and §4.4 now give
+`SESSION_COMPLETE` as `{session_id, uhdr_written}` and `TELEMETRY` as `{session_id, phase, hub_temp_c}`, with the other
+fields retired in place, matching `REQ-SIMFW-31`. Two findings from reading NP-API-001 again were raised at the same
+time: the cloud-proxy endpoint runs through NeurOne infrastructure (`OI-PRIV-92`), and the direct-LAN endpoint is plain
+`ws://` (`OI-PRIV-93`).

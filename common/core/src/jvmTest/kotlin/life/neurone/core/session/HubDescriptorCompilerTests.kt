@@ -131,7 +131,7 @@ class HubDescriptorCompilerTests {
             channels = NPEEGNeurofeedbackParams.ChannelSelection.CUSTOM, customChannels = listOf("Fp1", "P4"), closedLoopEnabled = false)))))
         check("bes", def(600, mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8)))))
         check("tdcs", def(600, mod(NPModalityParams.Tdcs(NPTDCSParams(
-            intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")), electrodeAreaCm2 = 25.5)))))
+            intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")))))))
         check("vns", def(600, mod(NPModalityParams.VnsHRV(NPVNSHRVParams(hrvProtocol = NPVNSHRVParams.HRVProtocol.TAVNS_SYNC)))))
         check("audioBin", def(600, mod(NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = 20.0, isochronicTonesHz = null, noiseType = null, volumeDb = 75.0, boneConductionPacer = false)))))
@@ -162,7 +162,7 @@ class HubDescriptorCompilerTests {
         mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8, waveform = NPBESTacsParams.Waveform.SQUARE)),
             NPIntervalConfig(20, 10, null)),
         mod(NPModalityParams.Tdcs(NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")),
-            rampSeconds = 45, electrodeAreaCm2 = 10.0)), NPIntervalConfig(0, 0, null, startOffsetSeconds = 30))))
+            rampSeconds = 45)), NPIntervalConfig(0, 0, null, startOffsetSeconds = 30))))
 
     // @verifies REQ-FWHUB-08 DI-SAFE-06
     @Test fun signatureCoversTheRawRegionAndLandsInTheLast64Bytes() {
@@ -187,12 +187,16 @@ class HubDescriptorCompilerTests {
         val d = def(600, pbm("808nm", 100.0))
         // None given: the default, 1 (SWR-HV-07). Given: stamped as is, in the byte after the session length.
         assertEquals(listOf<Byte>(1, 0, 0, 0), compiler.build(d, null, null).blob.copyOfRange(64, 68).toList())
-        assertEquals(listOf<Byte>(3, 0, 0, 0), compiler.build(d, null, null, hardwareVersion = 3).blob.copyOfRange(64, 68).toList())
+        assertEquals(listOf<Byte>(1, 0, 0, 0), compiler.build(d, null, null, hardwareVersion = 1).blob.copyOfRange(64, 68).toList())
+        // The stamp names the hardware profile the descriptor was built from (hardware/profiles/hw-v<N>.json): a version
+        // with no profile is refused, not stamped onto another version's figures. Version 1 is the only profile so far.
+        val noProfile = assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 3) }
+        assertTrue(noProfile.message!!.contains("no hardware profile for hardware version 3"), noProfile.message)
         // The stamp is inside the signed region the signature covers.
         var seen: ByteArray? = null
         val c = HubDescriptorCompiler({ m -> seen = m; SignatureResult(ByteArray(64), "fp") }, { 1L }, { ByteArray(it) })
-        c.compile(d, hardwareVersion = 5)
-        assertEquals(5, seen!![64].toInt())
+        c.compile(d, hardwareVersion = 1)
+        assertEquals(1, seen!![64].toInt())
         // A version a helmet cannot have is refused, not clamped.
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 0) }
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 16) }

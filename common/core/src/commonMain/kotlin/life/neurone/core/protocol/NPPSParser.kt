@@ -186,7 +186,6 @@ object NPPSParser {
             electrodePairs = (p["electrodePairs"] as? JsonArray)?.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
                 ?: listOf(listOf("Fp1", "Fp2")),
             rampSeconds = p.int("rampSeconds", 30),
-            electrodeAreaCm2 = p.dbl("electrodeAreaCm2", NPHardwareLimits.TDCS_DEFAULT_ELECTRODE_AREA_CM2),
         ))
         "vns_hrv" -> NPModalityParams.VnsHRV(NPVNSHRVParams(
             frequencyHz = p.dbl("frequencyHz", 25.0),

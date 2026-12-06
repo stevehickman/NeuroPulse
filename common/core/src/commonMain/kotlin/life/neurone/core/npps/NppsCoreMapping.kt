@@ -99,7 +99,6 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
             params.electrodePairs.forEach { p -> add(buildJsonArray { p.forEach { add(JsonPrimitive(it)) } }) }
         })
         put("rampSeconds", params.rampSeconds)
-        put("electrodeAreaCm2", params.electrodeAreaCm2)
     }
     is NPModalityParams.VnsHRV -> "vns_hrv" to buildJsonObject {
         put("frequencyHz", params.frequencyHz)

@@ -1,6 +1,12 @@
 /*
  * NeurOne codebase tutorial: the page engine. Classic script (not a module) so the page works from file://.
- * Reads window.TUTORIAL_MODULES (questions.js) and window.TUTORIAL_DIAGRAMS / TUTORIAL_SIM (diagrams.js).
+ * Reads window.TUTORIAL_MODULES (questions.js) and window.TUTORIAL_DIAGRAMS / TUTORIAL_SIM (diagrams.js), which hold
+ * keys, and window.TUTORIAL_LOCALES, which `bun scripts/sync-locales.ts --tutorial` generates from tutorial/locales/*.json into
+ * the git-ignored tutorial/generated/locales.js.
+ *
+ * Every string a person reads is a key resolved here with t() / tPlural(), the rule of CLAUDE.md §17. The tutorial's
+ * keys live in tutorial/locales/, not in the apps' locales/: the tutorial changes as the architecture does, it is not a
+ * controlled document, and its text needs no legal or regulatory review (tutorial/README.md).
  * Progress is kept in localStorage only; nothing leaves the browser.
  */
 (function () {
@@ -9,8 +15,53 @@
   var MODULES = window.TUTORIAL_MODULES || [];
   var DIAGRAMS = window.TUTORIAL_DIAGRAMS || [];
   var SIM = window.TUTORIAL_SIM;
+  var LOCALES = window.TUTORIAL_LOCALES;
   var STORE_KEY = "neurone-tutorial-v1";
   var THEME_KEY = "neurone-tutorial-theme";
+  var LANG_KEY = "neurone-tutorial-lang";
+  var SOURCE = "en";
+
+  /* ── strings ───────────────────────────────────────────────────────────────── */
+  /* The locale: ?lang= first, then the one picked before, then the browser's languages, then English. A browser tag
+     matches a locale exactly, then by its language (fr-CA → fr, es-MX → es-419, zh-CN → zh-Hans). */
+  function pickLocale() {
+    if (!LOCALES) return SOURCE;
+    var have = Object.keys(LOCALES);
+    var asked = [];
+    var q = /[?&]lang=([^&#]+)/.exec(location.search);
+    if (q) asked.push(decodeURIComponent(q[1]));
+    try { var saved = localStorage.getItem(LANG_KEY); if (saved) asked.push(saved); } catch (e) { }
+    asked = asked.concat(navigator.languages || [navigator.language || SOURCE]);
+    for (var i = 0; i < asked.length; i++) {
+      var tag = asked[i], lang = tag.split("-")[0].toLowerCase();
+      var exact = have.filter(function (h) { return h.toLowerCase() === tag.toLowerCase(); })[0];
+      if (exact) return exact;
+      var same = have.filter(function (h) { return h.split("-")[0].toLowerCase() === lang; });
+      if (same.length) return same.indexOf(lang) >= 0 ? lang : same[0];
+    }
+    return SOURCE;
+  }
+  var LOCALE = pickLocale();
+  var STRINGS = (LOCALES && LOCALES[LOCALE]) || {};
+  var FALLBACK = (LOCALES && LOCALES[SOURCE]) || {};
+  /* A key missing from a locale falls back to English, then to the key itself, so a gap shows rather than hides. */
+  function t(key, args) {
+    var s = STRINGS[key] !== undefined ? STRINGS[key] : (FALLBACK[key] !== undefined ? FALLBACK[key] : key);
+    return args ? s.replace(/\{(\d+)\}/g, function (m, n) { return args[n] !== undefined ? String(args[n]) : m; }) : s;
+  }
+  /* Plural families end in _ZERO.._OTHER; the category comes from the locale's CLDR rules, as on the apps (§17.2). */
+  function tPlural(base, n, args) {
+    var cat = (typeof Intl !== "undefined" && Intl.PluralRules) ? new Intl.PluralRules(LOCALE).select(n).toUpperCase() : (n === 1 ? "ONE" : "OTHER");
+    var key = (n === 0 && FALLBACK[base + "_ZERO"] !== undefined) ? base + "_ZERO" : base + "_" + cat;
+    if (STRINGS[key] === undefined && FALLBACK[key] === undefined) key = base + "_OTHER";
+    return t(key, args || [n]);
+  }
+  /* A translated template whose arguments are already HTML: escape and mark up the template, then insert them. */
+  function tHtml(key, htmlArgs) {
+    return fmt(t(key)).replace(/\{(\d+)\}/g, function (m, n) { return htmlArgs[n] !== undefined ? htmlArgs[n] : m; });
+  }
+  /* Data tables hold keys; a bare repository path in a cite or file list is an identifier and stays as it is. */
+  function tx(v) { return /^[A-Z][A-Z0-9_]*$/.test(v) ? t(v) : v; }
 
   /* ── progress store ────────────────────────────────────────────────────────── */
   var progress = load();
@@ -59,7 +110,7 @@
     var x = a.slice().sort(), y = b.slice().sort();
     return x.every(function (v, i) { return v === y[i]; });
   }
-  var TYPE_LABEL = { single: "Choose one", multi: "Choose all that apply", order: "Put in order", walk: "Multi-step walkthrough" };
+  var TYPE_LABEL = { single: "TYPE_SINGLE", multi: "TYPE_MULTI", order: "TYPE_ORDER", walk: "TYPE_WALK" };
 
   /* ── scoring ───────────────────────────────────────────────────────────────── */
   function moduleScore(m) {
@@ -76,19 +127,20 @@
     return t;
   }
   function refreshScores() {
-    var t = totals();
+    var sum = totals();
     var meter = document.querySelector(".top .meter > span");
-    if (meter) meter.style.width = (t.total ? (100 * t.done / t.total) : 0) + "%";
+    if (meter) meter.style.width = (sum.total ? (100 * sum.done / sum.total) : 0) + "%";
     var sc = document.querySelector(".top .score");
-    if (sc) sc.textContent = t.right + " correct · " + t.done + "/" + t.total + " answered";
+    if (sc) sc.textContent = t("SCORE_TOTAL", [sum.right, sum.done, sum.total]);
     MODULES.forEach(function (m) {
-      var b = document.querySelector('nav.side a[data-id="' + m.id + '"] .badge');
+      var a = document.querySelector('nav.side a[data-id="' + m.id + '"]');
+      var b = a && a.querySelector(".badge");
       if (b) { var s = moduleScore(m); b.textContent = s.right + "/" + s.total; }
     });
     var ms = document.querySelector(".modscore");
     if (ms && ms.dataset.mod) {
       var mm = MODULES.filter(function (x) { return x.id === ms.dataset.mod; })[0];
-      if (mm) { var s2 = moduleScore(mm); ms.querySelector("span").textContent = s2.right + " correct of " + s2.total + " (" + s2.done + " answered)"; }
+      if (mm) { var s2 = moduleScore(mm); ms.querySelector("span").textContent = t("SCORE_MODULE", [s2.right, s2.total, s2.done]); }
     }
   }
 
@@ -96,9 +148,9 @@
   function renderQuestion(q, num) {
     var card = el("section", { "class": "card q", id: "q-" + q.id, "aria-labelledby": "qp-" + q.id });
     card.appendChild(el("div", { "class": "qhead" },
-      "<span class=\"qtype\">" + esc(TYPE_LABEL[q.type] || q.type) + "</span><span class=\"qtype\">Q" + num + "</span>"));
-    card.appendChild(el("p", { "class": "prompt", id: "qp-" + q.id }, fmt(q.prompt)));
-    if (q.code) card.appendChild(el("pre", null, "<code>" + esc(q.code) + "</code>"));
+      "<span class=\"qtype\">" + esc(TYPE_LABEL[q.type] ? t(TYPE_LABEL[q.type]) : q.type) + "</span><span class=\"qtype\">" + esc(t("QUESTION_NUMBER", [num])) + "</span>"));
+    card.appendChild(el("p", { "class": "prompt", id: "qp-" + q.id }, fmt(t(q.prompt))));
+    if (q.code) card.appendChild(el("pre", null, "<code>" + esc(t(q.code)) + "</code>"));
     var body = el("div");
     card.appendChild(body);
     if (q.type === "order") renderOrder(q, body);
@@ -112,10 +164,10 @@
     host.innerHTML = "";
     var multi = Array.isArray(spec.answer);
     var chosen = [];
-    var opts = el("div", { "class": "opts", role: "group", "aria-label": "Options" });
-    var buttons = spec.options.map(function (text, i) {
+    var opts = el("div", { "class": "opts", role: "group", "aria-label": t("OPTIONS_LABEL") });
+    var buttons = spec.options.map(function (key, i) {
       var b = el("button", { type: "button", "class": "opt" + (multi ? " multi" : ""), "aria-pressed": "false" },
-        "<span class=\"mark\" aria-hidden=\"true\"></span><span>" + fmt(text) + "</span>");
+        "<span class=\"mark\" aria-hidden=\"true\"></span><span>" + fmt(t(key)) + "</span>");
       b.addEventListener("click", function () {
         if (multi) {
           var at = chosen.indexOf(i);
@@ -129,7 +181,7 @@
     });
     host.appendChild(opts);
     var actions = el("div", { "class": "actions" });
-    var check = el("button", { type: "button", "class": "btn", disabled: "disabled" }, "Check answer");
+    var check = el("button", { type: "button", "class": "btn", disabled: "disabled" }, esc(t("CHECK_ANSWER")));
     var verdict = el("span", { "class": "verdict", role: "status", "aria-live": "polite" });
     actions.appendChild(check); actions.appendChild(verdict);
     host.appendChild(actions);
@@ -147,15 +199,15 @@
       });
       check.remove();
       verdict.className = "verdict " + (correct ? "ok" : "bad");
-      verdict.textContent = correct ? "Correct" : (multi ? "Not quite: dashed = a right answer you missed" : "Not quite");
-      explainHost.appendChild(explainBox(spec.explain, spec.cite || q.cite));
+      verdict.textContent = t(correct ? "VERDICT_CORRECT" : (multi ? "VERDICT_MISSED" : "VERDICT_WRONG"));
+      explainHost.appendChild(explainBox(t(spec.explain), spec.cite || q.cite));
       if (!fromStore) {
-        var retry = el("button", { type: "button", "class": "btn ghost" }, "Try again");
+        var retry = el("button", { type: "button", "class": "btn ghost" }, esc(t("TRY_AGAIN")));
         retry.addEventListener("click", function () { renderChoice(q, host, key, spec, onGraded, null, afterGrade); });
         actions.appendChild(retry);
         onGraded({ correct: correct, chosen: sel });
       } else {
-        var retry2 = el("button", { type: "button", "class": "btn ghost" }, "Try again");
+        var retry2 = el("button", { type: "button", "class": "btn ghost" }, esc(t("TRY_AGAIN")));
         retry2.addEventListener("click", function () { renderChoice(q, host, key, spec, onGraded, null, afterGrade); });
         actions.appendChild(retry2);
       }
@@ -168,7 +220,7 @@
 
   function explainBox(text, cite) {
     var box = el("div", { "class": "explain" }, fmt(text));
-    if (cite && cite.length) box.appendChild(el("div", { "class": "cite" }, "Read: " + cite.map(fmt).join(" · ")));
+    if (cite && cite.length) box.appendChild(el("div", { "class": "cite" }, tHtml("READ_CITES", [cite.map(function (c) { return fmt(tx(c)); }).join(" · ")])));
     return box;
   }
 
@@ -176,10 +228,10 @@
     host.innerHTML = "";
     var p = progress.q[q.id];
     var order = (p && p.done && p.order) ? p.order.slice() : shuffle(q.options.map(function (_, i) { return i; }), q.id);
-    var list = el("ol", { "class": "order-list", "aria-label": "Steps; use the arrows to reorder" });
+    var list = el("ol", { "class": "order-list", "aria-label": t("ORDER_LIST_LABEL") });
     host.appendChild(list);
     var actions = el("div", { "class": "actions" });
-    var check = el("button", { type: "button", "class": "btn" }, "Check order");
+    var check = el("button", { type: "button", "class": "btn" }, esc(t("CHECK_ORDER")));
     var verdict = el("span", { "class": "verdict", role: "status", "aria-live": "polite" });
     actions.appendChild(check); actions.appendChild(verdict);
     host.appendChild(actions);
@@ -192,11 +244,11 @@
       order.forEach(function (optIdx, pos) {
         var li = el("li");
         li.appendChild(el("span", { "class": "pos" }, String(pos + 1) + "."));
-        li.appendChild(el("span", { "class": "txt" }, fmt(q.options[optIdx])));
+        li.appendChild(el("span", { "class": "txt" }, fmt(t(q.options[optIdx]))));
         if (!locked) {
           var mv = el("span", { "class": "mv" });
-          var up = el("button", { type: "button", "aria-label": "Move step " + (pos + 1) + " up" }, "▲");
-          var dn = el("button", { type: "button", "aria-label": "Move step " + (pos + 1) + " down" }, "▼");
+          var up = el("button", { type: "button", "aria-label": t("MOVE_UP", [pos + 1]) }, "▲");
+          var dn = el("button", { type: "button", "aria-label": t("MOVE_DOWN", [pos + 1]) }, "▼");
           up.disabled = pos === 0; dn.disabled = pos === order.length - 1;
           up.addEventListener("click", function () { swap(pos, pos - 1); draw(pos - 1, "up"); });
           dn.addEventListener("click", function () { swap(pos, pos + 1); draw(pos + 1, "down"); });
@@ -218,13 +270,13 @@
       draw();
       check.remove();
       verdict.className = "verdict " + (correct ? "ok" : "bad");
-      verdict.textContent = correct ? "Correct order" : "Not quite: green steps are in the right place";
+      verdict.textContent = t(correct ? "CORRECT_ORDER" : "VERDICT_ORDER_WRONG");
       if (!correct) {
-        var ol = "<p><strong>Correct order</strong></p><ol>" + q.options.map(function (o) { return "<li>" + fmt(o) + "</li>"; }).join("") + "</ol>";
+        var ol = "<p><strong>" + esc(t("CORRECT_ORDER")) + "</strong></p><ol>" + q.options.map(function (o) { return "<li>" + fmt(t(o)) + "</li>"; }).join("") + "</ol>";
         explainHost.appendChild(el("div", { "class": "explain" }, ol));
       }
-      explainHost.appendChild(explainBox(q.explain, q.cite));
-      var retry = el("button", { type: "button", "class": "btn ghost" }, "Try again");
+      explainHost.appendChild(explainBox(t(q.explain), q.cite));
+      var retry = el("button", { type: "button", "class": "btn ghost" }, esc(t("TRY_AGAIN")));
       retry.addEventListener("click", function () { delete progress.q[q.id]; save(); renderOrder(q, host); });
       actions.appendChild(retry);
       if (!fromStore) record(q.id, { done: true, correct: correct, order: order.slice() });
@@ -238,7 +290,7 @@
     host.innerHTML = "";
     var p = progress.q[q.id];
     var state = (p && p.steps) ? p : { steps: [], done: false, correct: false };
-    var pills = el("div", { "class": "steps", "aria-label": "Steps" });
+    var pills = el("div", { "class": "steps", "aria-label": t("STEPS_LABEL") });
     host.appendChild(pills);
     var stage = el("div");
     host.appendChild(stage);
@@ -248,7 +300,7 @@
       q.steps.forEach(function (_, i) {
         var s = state.steps[i];
         var cls = s ? (s.correct ? "ok" : "bad") : (i === cur ? "cur" : "");
-        pills.appendChild(el("span", { "class": cls }, "Step " + (i + 1)));
+        pills.appendChild(el("span", { "class": cls }, esc(t("STEP_PILL", [i + 1]))));
       });
     }
     function show(i) {
@@ -256,8 +308,8 @@
       stage.innerHTML = "";
       if (i >= q.steps.length) { finish(); return; }
       var step = q.steps[i];
-      stage.appendChild(el("p", { "class": "prompt" }, "Step " + (i + 1) + " of " + q.steps.length + ": " + fmt(step.prompt)));
-      if (step.code) stage.appendChild(el("pre", null, "<code>" + esc(step.code) + "</code>"));
+      stage.appendChild(el("p", { "class": "prompt" }, tHtml("STEP_OF", [i + 1, q.steps.length, fmt(t(step.prompt))])));
+      if (step.code) stage.appendChild(el("pre", null, "<code>" + esc(t(step.code)) + "</code>"));
       var inner = el("div");
       stage.appendChild(inner);
       var stepKey = q.id + "#" + i;
@@ -270,7 +322,7 @@
           drawPills(i);
         }, priorStep,
         function (correct, actions) {
-          var next = el("button", { type: "button", "class": "btn" }, i + 1 < q.steps.length ? "Next step →" : "Finish walkthrough");
+          var next = el("button", { type: "button", "class": "btn" }, esc(t(i + 1 < q.steps.length ? "NEXT_STEP" : "FINISH_WALK")));
           next.addEventListener("click", function () { show(i + 1); var h = stage.querySelector(".prompt"); if (h) h.setAttribute("tabindex", "-1"), h.focus(); });
           actions.appendChild(next);
         });
@@ -284,9 +336,9 @@
       persist(true);
       var right = state.steps.filter(function (s) { return s && s.correct; }).length;
       stage.appendChild(el("p", { "class": "verdict " + (right === q.steps.length ? "ok" : "bad") },
-        "Walkthrough complete: " + right + " of " + q.steps.length + " steps right on the first try."));
-      if (q.cite) stage.appendChild(explainBox("Sources for this walkthrough.", q.cite));
-      var again = el("button", { type: "button", "class": "btn ghost" }, "Restart walkthrough");
+        esc(t("WALK_DONE", [right, q.steps.length]))));
+      if (q.cite) stage.appendChild(explainBox(t("WALK_SOURCES"), q.cite));
+      var again = el("button", { type: "button", "class": "btn ghost" }, esc(t("RESTART_WALK")));
       again.addEventListener("click", function () { delete progress.q[q.id]; save(); renderWalk(q, host); });
       stage.appendChild(again);
     }
@@ -315,7 +367,7 @@
   }
   function renderDiagram(d, host) {
     var wrap = el("div", { "class": "diagram" });
-    var s = svg("svg", { viewBox: "0 0 " + d.width + " " + d.height, role: "img", "aria-label": d.title });
+    var s = svg("svg", { viewBox: "0 0 " + d.width + " " + d.height, role: "img", "aria-label": t(d.title) });
     var defs = svg("defs", {});
     var mk = svg("marker", { id: "arrow-" + d.id, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" });
     mk.appendChild(svg("path", { d: "M0,0 L10,5 L0,10 z" }));
@@ -329,22 +381,23 @@
       var g = svg("g", { "class": "edge" });
       g.appendChild(svg("path", { d: "M" + pts[0][0] + "," + pts[0][1] + " L" + pts[1][0] + "," + pts[1][1], "marker-end": "url(#arrow-" + d.id + ")" }));
       if (e[2]) {
+        var label = t(e[2]);
         var len = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
-        var tip = svg("title", {}); tip.textContent = e[2]; g.appendChild(tip);
+        var tip = svg("title", {}); tip.textContent = label; g.appendChild(tip);
         /* a label wider than its edge would sit under the boxes: those edges keep the label as a tooltip only */
-        if (len >= e[2].length * 7.5 + 30) {
-          var t = svg("text", { x: (pts[0][0] + pts[1][0]) / 2 + 4, y: (pts[0][1] + pts[1][1]) / 2 - 5 });
-          t.textContent = e[2]; g.appendChild(t);
+        if (len >= label.length * 7.5 + 30) {
+          var txt = svg("text", { x: (pts[0][0] + pts[1][0]) / 2 + 4, y: (pts[0][1] + pts[1][1]) / 2 - 5 });
+          txt.textContent = label; g.appendChild(txt);
         }
       }
       s.appendChild(g);
       edgeEls[e[0] + ">" + e[1]] = g;
     });
     d.nodes.forEach(function (n) {
-      var g = svg("g", { "class": "node", tabindex: "0", role: "button", "aria-label": n.label + ": " + n.sub });
+      var g = svg("g", { "class": "node", tabindex: "0", role: "button", "aria-label": t(n.label) + ": " + t(n.sub) });
       g.appendChild(svg("rect", { x: n.x, y: n.y, width: n.w, height: n.h }));
-      var t1 = svg("text", { x: n.x + n.w / 2, y: n.y + n.h / 2 - 4, "text-anchor": "middle" }); t1.textContent = n.label;
-      var t2 = svg("text", { x: n.x + n.w / 2, y: n.y + n.h / 2 + 15, "text-anchor": "middle", "class": "sub" }); t2.textContent = n.sub;
+      var t1 = svg("text", { x: n.x + n.w / 2, y: n.y + n.h / 2 - 4, "text-anchor": "middle" }); t1.textContent = t(n.label);
+      var t2 = svg("text", { x: n.x + n.w / 2, y: n.y + n.h / 2 + 15, "text-anchor": "middle", "class": "sub" }); t2.textContent = t(n.sub);
       g.appendChild(t1); g.appendChild(t2);
       g.addEventListener("click", function () { select(n.id); });
       g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.id); } });
@@ -354,16 +407,16 @@
     wrap.appendChild(s);
 
     var ctl = el("div", { "class": "dctl" });
-    var prev = el("button", { type: "button", "class": "btn ghost" }, "◀ Back");
-    var play = el("button", { type: "button", "class": "btn" }, "▶ Play the flow");
-    var next = el("button", { type: "button", "class": "btn ghost" }, "Step ▶");
-    var reset = el("button", { type: "button", "class": "btn ghost" }, "Reset");
+    var prev = el("button", { type: "button", "class": "btn ghost" }, esc(t("DIAG_BACK")));
+    var play = el("button", { type: "button", "class": "btn" }, esc(t("DIAG_PLAY")));
+    var next = el("button", { type: "button", "class": "btn ghost" }, esc(t("DIAG_STEP")));
+    var reset = el("button", { type: "button", "class": "btn ghost" }, esc(t("DIAG_RESET")));
     var counter = el("span", { "class": "qtype" });
     [prev, play, next, reset, counter].forEach(function (b) { ctl.appendChild(b); });
     wrap.appendChild(ctl);
-    var caption = el("div", { "class": "caption", role: "status", "aria-live": "polite" }, "Press <strong>Play</strong> or <strong>Step</strong> to follow the flow, or click any box for its detail and the files behind it.");
+    var caption = el("div", { "class": "caption", role: "status", "aria-live": "polite" }, fmt(t("DIAG_HINT")));
     wrap.appendChild(caption);
-    var detail = el("div", { "class": "card detail" }, "<p class=\"lede\">Click a box to see what it does and where it lives in the repository.</p>");
+    var detail = el("div", { "class": "card detail" }, "<p class=\"lede\">" + fmt(t("DIAG_DETAIL_HINT")) + "</p>");
     wrap.appendChild(detail);
     host.appendChild(wrap);
 
@@ -374,28 +427,28 @@
       if (cur >= 0) {
         var st = d.steps[cur];
         st.on.forEach(function (id) { if (nodeEls[id]) nodeEls[id].classList.add("on"); if (edgeEls[id]) edgeEls[id].classList.add("on"); });
-        caption.innerHTML = "<strong>" + (cur + 1) + ".</strong> " + fmt(st.say);
-        counter.textContent = "Step " + (cur + 1) + " of " + d.steps.length;
+        caption.innerHTML = "<strong>" + (cur + 1) + ".</strong> " + fmt(t(st.say));
+        counter.textContent = t("DIAG_COUNTER", [cur + 1, d.steps.length]);
       } else { counter.textContent = ""; }
       prev.disabled = cur <= 0; next.disabled = cur >= d.steps.length - 1;
     }
     function go(i) { cur = Math.max(0, Math.min(d.steps.length - 1, i)); paint(); }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = "▶ Play the flow"; }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = t("DIAG_PLAY"); }
     prev.addEventListener("click", function () { stop(); go(cur - 1); });
     next.addEventListener("click", function () { stop(); go(cur + 1); });
-    reset.addEventListener("click", function () { stop(); cur = -1; paint(); caption.innerHTML = "Reset. Press <strong>Play</strong> to run it again."; });
+    reset.addEventListener("click", function () { stop(); cur = -1; paint(); caption.innerHTML = fmt(t("DIAG_RESET_DONE")); });
     play.addEventListener("click", function () {
       if (timer) { stop(); return; }
       if (cur >= d.steps.length - 1) cur = -1;
       go(cur + 1);
-      play.textContent = "❚❚ Pause";
+      play.textContent = t("DIAG_PAUSE");
       timer = setInterval(function () { if (cur >= d.steps.length - 1) { stop(); return; } go(cur + 1); }, 2600);
     });
     function select(id) {
       var n = byId[id];
       Object.keys(nodeEls).forEach(function (k) { nodeEls[k].classList.toggle("sel", k === id); });
-      detail.innerHTML = "<h4>" + esc(n.label) + " <span class=\"qtype\">" + esc(n.sub) + "</span></h4><p>" + fmt(n.detail) + "</p>" +
-        "<div class=\"qtype\">Files</div><ul class=\"files\">" + n.files.map(function (f) { return "<li>" + fmt("`" + f + "`") + "</li>"; }).join("") + "</ul>";
+      detail.innerHTML = "<h4>" + esc(t(n.label)) + " <span class=\"qtype\">" + esc(t(n.sub)) + "</span></h4><p>" + fmt(t(n.detail)) + "</p>" +
+        "<div class=\"qtype\">" + esc(t("DIAG_FILES")) + "</div><ul class=\"files\">" + n.files.map(function (f) { return "<li>" + fmt("`" + tx(f) + "`") + "</li>"; }).join("") + "</ul>";
     }
     paint();
     return { stop: stop };
@@ -404,8 +457,8 @@
   /* ── safety-gate simulator (teaching model of np_safety_main.c) ───────────── */
   function renderSim(host) {
     var box = el("div", { "class": "card" });
-    box.appendChild(el("h3", { style: "margin-top:0" }, "Safety-gate simulator"));
-    box.appendChild(el("p", { "class": "lede" }, fmt("Pick the channels the hub **requests** and the conditions on the safety MCU, then read the trace: one grant, then gates that can only remove. This is a simplified teaching model of the gate order in `firmware/safety_mcu/src/np_safety_main.c`. It is not the firmware, and the firmware wins.")));
+    box.appendChild(el("h3", { "class": "flush" }, esc(t("SIM_TITLE"))));
+    box.appendChild(el("p", { "class": "lede" }, fmt(t("SIM_LEDE"))));
     var grid = el("div", { "class": "sim" });
     var left = el("div"), right = el("div");
     grid.appendChild(left); grid.appendChild(right); box.appendChild(grid);
@@ -415,23 +468,23 @@
     var cond = {};
     SIM.conditions.forEach(function (c) { cond[c.id] = c.def; });
 
-    var fsCh = el("fieldset"); fsCh.appendChild(el("legend", null, "Requested channels (from the hub)"));
+    var fsCh = el("fieldset"); fsCh.appendChild(el("legend", null, esc(t("SIM_REQUESTED"))));
     SIM.channels.forEach(function (ch) {
       var id = "simch-" + ch.id;
       var lab = el("label", { "for": id });
       var cb = el("input", { type: "checkbox", id: id });
       cb.checked = !!req[ch.id];
       cb.addEventListener("change", function () { req[ch.id] = cb.checked; run(); });
-      lab.appendChild(cb); lab.appendChild(document.createTextNode(ch.label));
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(t(ch.label)));
       fsCh.appendChild(lab);
     });
-    var fsCo = el("fieldset"); fsCo.appendChild(el("legend", null, "Conditions on the safety MCU"));
+    var fsCo = el("fieldset"); fsCo.appendChild(el("legend", null, esc(t("SIM_CONDITIONS"))));
     SIM.conditions.forEach(function (c) {
       var id = "simco-" + c.id;
       if (c.kind === "select") {
-        var lab = el("label", { "for": id, style: "flex-direction:column;gap:2px" }, esc(c.label));
+        var lab = el("label", { "for": id, "class": "stack" }, esc(t(c.label)));
         var sel = el("select", { id: id });
-        c.options.forEach(function (o) { var opt = el("option", { value: o[0] }, esc(o[1])); if (o[0] === c.def) opt.selected = true; sel.appendChild(opt); });
+        c.options.forEach(function (o) { var opt = el("option", { value: o[0] }, esc(t(o[1]))); if (o[0] === c.def) opt.selected = true; sel.appendChild(opt); });
         sel.addEventListener("change", function () { cond[c.id] = sel.value; run(); });
         lab.appendChild(sel); fsCo.appendChild(lab);
       } else {
@@ -439,7 +492,7 @@
         var cb = el("input", { type: "checkbox", id: id });
         cb.checked = !!c.def;
         cb.addEventListener("change", function () { cond[c.id] = cb.checked; run(); });
-        lab2.appendChild(cb); lab2.appendChild(document.createTextNode(c.label));
+        lab2.appendChild(cb); lab2.appendChild(document.createTextNode(t(c.label)));
         fsCo.appendChild(lab2);
       }
     });
@@ -447,7 +500,9 @@
     var out = el("div", { "aria-live": "polite" });
     right.appendChild(out);
 
-    function names(set) { return set.length ? set.map(function (id) { return SIM.channels.filter(function (c) { return c.id === id; })[0].label; }).join(", ") : "none"; }
+    function names(set) { return set.length ? set.map(function (id) { return t(SIM.channels.filter(function (c) { return c.id === id; })[0].label); }).join(", ") : t("SIM_NONE"); }
+    /* " Withheld: …." after a sentence, only when something was cut */
+    function withheld(set) { return set.length ? " " + t("SIM_WITHHELD", [names(set)]) : ""; }
     function run() {
       var trace = [], status = [];
       var requested = SIM.channels.filter(function (c) { return req[c.id]; }).map(function (c) { return c.id; });
@@ -455,7 +510,7 @@
       function remove(pred, fn, why) {
         var cut = g.filter(pred);
         g = g.filter(function (id) { return cut.indexOf(id) < 0; });
-        trace.push({ fn: fn, cls: cut.length ? "cut" : "", text: cut.length ? why + " Withheld: " + names(cut) + "." : "No change." });
+        trace.push({ fn: fn, cls: cut.length ? "cut" : "", text: cut.length ? t(why) + withheld(cut) : t("SIM_NO_CHANGE") });
       }
       function ch(id) { return SIM.channels.filter(function (c) { return c.id === id; })[0]; }
 
@@ -471,51 +526,51 @@
       if (cond.beat === "live") {
         if (allFault) {
           g = [];
-          trace.push({ fn: "np_spi_watchdog_tick()", cls: "cut", text: "Live heartbeat, but an all-channel fault is active (FAULT / THERMAL / CHARGE / SIG_PENDING), so **nothing** is granted." });
+          trace.push({ fn: "np_spi_watchdog_tick()", cls: "cut", text: t("SIM_ALL_FAULT") });
         } else {
           g = requested.slice();
           var cardiacCut = cond.cardiac ? g.filter(function (id) { return ch(id).cardiac; }) : [];
           g = g.filter(function (id) { return cardiacCut.indexOf(id) < 0; });
-          trace.push({ fn: "np_spi_watchdog_tick()", cls: "grant", text: "The **only grant**: granted = requested (" + names(requested) + ")." + (cardiacCut.length ? " Cardiac cutoff withholds only " + names(cardiacCut) + "." : "") });
+          trace.push({ fn: "np_spi_watchdog_tick()", cls: "grant", text: t("SIM_GRANT", [names(requested)]) + (cardiacCut.length ? " " + t("SIM_CARDIAC_ONLY", [names(cardiacCut)]) : "") });
         }
       } else {
         g = requested.slice();
-        trace.push({ fn: "np_spi_watchdog_tick()", cls: "", text: (cond.beat === "replay" ? "Frames are well formed but replayed, so they are not acted on and do not reset the watchdog." : "No heartbeat arrives.") + " The last grant stands only until the watchdog expires." });
+        trace.push({ fn: "np_spi_watchdog_tick()", cls: "", text: t(cond.beat === "replay" ? "SIM_REPLAY" : "SIM_NO_BEAT") + " " + t("SIM_LAST_GRANT") });
       }
       if (cond.beat !== "live") {
         status.push("WATCHDOG", "CUTOFF");
         var before = g.slice(); g = [];
-        trace.push({ fn: "np_spi_watchdog_check()", cls: before.length ? "cut" : "", text: "1.5 s without a live heartbeat: granted = 0, WATCHDOG + CUTOFF. Withheld: " + names(before) + "." });
-      } else trace.push({ fn: "np_spi_watchdog_check()", cls: "", text: "Watchdog fresh. No change." });
+        trace.push({ fn: "np_spi_watchdog_check()", cls: before.length ? "cut" : "", text: t("SIM_WD_EXPIRED", [names(before)]) });
+      } else trace.push({ fn: "np_spi_watchdog_check()", cls: "", text: t("SIM_WD_FRESH") });
 
-      if (cond.tick) { var b2 = g.slice(); g = []; trace.push({ fn: "np_spi_watchdog_tick_liveness()", cls: b2.length ? "cut" : "", text: "SysTick disagrees with TIM2: all-channel FAULT latched (slot TICK); only a reset clears it." + (b2.length ? " Withheld: " + names(b2) + "." : "") }); }
-      else trace.push({ fn: "np_spi_watchdog_tick_liveness()", cls: "", text: "SysTick and TIM2 agree. No change." });
+      if (cond.tick) { var b2 = g.slice(); g = []; trace.push({ fn: "np_spi_watchdog_tick_liveness()", cls: b2.length ? "cut" : "", text: t("SIM_TICK_FAULT") + withheld(b2) }); }
+      else trace.push({ fn: "np_spi_watchdog_tick_liveness()", cls: "", text: t("SIM_TICK_OK") });
 
       if (cond.thermal) {
         var bt = g.slice(); g = [];
-        trace.push({ fn: "np_thermal_interlock_tick()", cls: "cut", text: "Over-temperature latches THERMAL + CUTOFF. A cranial sense domain cuts the PBM lattice at once (the hub NTC cuts everything), and while THERMAL is set the heartbeat grants nothing on any channel, until the sensor cools 7 °C (the hysteresis) below the cutoff." + (bt.length ? " Withheld: " + names(bt) + "." : "") });
-      } else trace.push({ fn: "np_thermal_interlock_tick()", cls: "", text: "Every NTC below the cutoff. No change." });
-      remove(function (id) { return cond.cardiac && ch(id).cardiac; }, "np_cardiac_interlock_tick()", "Cardiac cutoff holds cervical VNS only.");
-      remove(function (id) { return cond.geomLost && ch(id).geom; }, "np_charge_monitor_geom_gate()", "Geometry required but the area frame never arrived: the modality never starts.");
-      remove(function (id) { return cond.undeclared && ch(id).electrical; }, "np_charge_monitor_decl_gate()", "Undeclared electrical channel: an unmonitored channel must not be energised.");
-      remove(function (id) { return cond.impFail && ch(id).imp; }, "np_impedance_check_gate()", "Impedance-checked channel has not passed this session.");
-      remove(function (id) { return !cond.t2 && ch(id).t2; }, "np_tier_identity_gate()", "Unit is not a verified T2: every T2 line is withheld.");
+        trace.push({ fn: "np_thermal_interlock_tick()", cls: "cut", text: t("SIM_THERMAL_TRIP") + withheld(bt) });
+      } else trace.push({ fn: "np_thermal_interlock_tick()", cls: "", text: t("SIM_THERMAL_OK") });
+      remove(function (id) { return cond.cardiac && ch(id).cardiac; }, "np_cardiac_interlock_tick()", "SIM_WHY_CARDIAC");
+      remove(function (id) { return cond.geomLost && ch(id).geom; }, "np_charge_monitor_geom_gate()", "SIM_WHY_GEOM");
+      remove(function (id) { return cond.undeclared && ch(id).electrical; }, "np_charge_monitor_decl_gate()", "SIM_WHY_DECL");
+      remove(function (id) { return cond.impFail && ch(id).imp; }, "np_impedance_check_gate()", "SIM_WHY_IMP");
+      remove(function (id) { return !cond.t2 && ch(id).t2; }, "np_tier_identity_gate()", "SIM_WHY_TIER");
       if (cond.charge) {
         var bc = g.slice(); g = [];
-        trace.push({ fn: "np_charge_monitor_tick()", cls: "cut", text: "DC session budget exhausted: CHARGE is latched, and every heartbeat grants nothing on any channel until the next session starts, when `np_charge_monitor_reset_session()` clears it." + (bc.length ? " Withheld: " + names(bc) + "." : "") });
-      } else trace.push({ fn: "np_charge_monitor_tick()", cls: "", text: "DC budgets within their limits. No change." });
-      trace.push({ fn: "np_gpio_mgr_apply()", cls: g.length ? "grant" : "cut", text: "Drive the enables: " + (g.length ? names(g) + " LOW (enabled); everything else HIGH." : "every line HIGH (disabled).") });
+        trace.push({ fn: "np_charge_monitor_tick()", cls: "cut", text: t("SIM_CHARGE_TRIP") + withheld(bc) });
+      } else trace.push({ fn: "np_charge_monitor_tick()", cls: "", text: t("SIM_CHARGE_OK") });
+      trace.push({ fn: "np_gpio_mgr_apply()", cls: g.length ? "grant" : "cut", text: g.length ? t("SIM_APPLY_ON", [names(g)]) : t("SIM_APPLY_OFF") });
 
       var uniq = status.filter(function (s, i) { return status.indexOf(s) === i; });
       out.innerHTML = "";
       var ol = el("ol", { "class": "trace" });
       trace.forEach(function (t) { ol.appendChild(el("li", { "class": t.cls }, "<div class=\"fn\">" + esc(t.fn) + "</div>" + fmt(t.text))); });
       out.appendChild(ol);
-      out.appendChild(el("div", { "class": "statusbits" }, "status: " + (uniq.length ? uniq.join(" | ") : "OK")));
+      out.appendChild(el("div", { "class": "statusbits" }, esc(t("SIM_STATUS", [uniq.length ? uniq.join(" | ") : "OK"]))));
       var lines = el("div", { "class": "lines" });
       SIM.channels.forEach(function (c) {
         var on = g.indexOf(c.id) >= 0;
-        lines.appendChild(el("div", { "class": "line " + (on ? "on" : "off") }, esc(c.label) + ": " + (on ? "ENABLED" : "off")));
+        lines.appendChild(el("div", { "class": "line " + (on ? "on" : "off") }, esc(t(on ? "SIM_LINE_ON" : "SIM_LINE_OFF", [t(c.label)]))));
       });
       out.appendChild(lines);
     }
@@ -523,124 +578,87 @@
   }
 
   /* ── pages ─────────────────────────────────────────────────────────────────── */
+  /* folder, tracked files, description key */
   var REPO = [
-    ["firmware/", 570, "C, two safety classes. `safety_mcu/` is Class C (STM32G071, bare-metal); `hub_control/`, `application/`, `bootloader/` and the modality modules are Class B (i.MX RT1062, FreeRTOS). Host tests run on your machine."],
-    ["common/", 404, "The lowest layer. `npps-core/` (Rust: parser, validator, compiler, crypto primitives), `npps-jni`/`npps-ffi` bindings, `core/` (Kotlin Multiplatform: consent, session, signing), `npps/constants.json`, `lib/` (TypeScript)."],
-    ["app/", 342, "`NeurOneUI/` is the one Compose Multiplatform UI (desktop, iOS, web hosts); `web/` (React + Vite); `android/`; `NeurOneShared/` holds files common to apps (golden test data, resources)."],
-    ["docs/", 352, "Controlled documents (`np_*_NNN.md`, indexed in `np_dhf_001.md`), `reference/` (CLAUDE.md's detail files), `status/` (open items, decision log, registers), `revisions/` (fragments), `human-input/` (questions for people), `external-facing/` (documents for parties outside NeurOne)."],
-    ["protocols/", 77, "Shipped `.npps` presets and registries (conditions, zones, wavelength rules)."],
-    ["scripts/", 73, "The gates (`check-*.ts`), generators (`sync-*.ts`), `req-trace.ts`, `assign-revisions.ts`. Run with `bun`."],
-    ["editscripts/", 51, "Generated scripts used to edit documents. Not for human consumption (README)."],
-    ["npps/", 37, "NPPS grammar and fixtures."],
-    ["simulator/", 68, "Browser helmet simulator (ES modules + a Node server); runs the Rust core via WASM. See `simulator/HOWTO.md`."],
-    ["ci/", 28, "Test partitions and floors, `required-checks.txt`, SQL schema constraint tests for SHDR and warranty."],
-    [".github/", 25, "Workflows: firmware, safety MCU, web, Android, Kotlin/iOS, simulator, tooling, `assign-revisions`, `warranty-nojoin`, CodeQL…"],
-    ["infra/", 63, "Fleet, analytics and read-log infrastructure (`fleet/`, `posthog/`, `read-log-aws/`)."],
-    ["locales/", 12, "The only committed copy of user-facing text: 11 locales plus metadata (§17)."],
-    ["cad/", 7, "The helmet scan and the CAD parts list, with its dependency graph."],
-    ["tutorial/", 6, "This tutorial: a learning aid, not a controlled document."],
-    ["hardware/", 3, "Machine-readable hardware models: the helmet surface, the PBM power and thermal model, the socket map."]
+    ["firmware/", 570, "REPO_FIRMWARE"], ["common/", 404, "REPO_COMMON"], ["app/", 342, "REPO_APP"], ["docs/", 352, "REPO_DOCS"],
+    ["protocols/", 77, "REPO_PROTOCOLS"], ["scripts/", 73, "REPO_SCRIPTS"], ["editscripts/", 51, "REPO_EDITSCRIPTS"], ["npps/", 37, "REPO_NPPS"],
+    ["simulator/", 68, "REPO_SIMULATOR"], ["ci/", 28, "REPO_CI"], [".github/", 25, "REPO_GITHUB"], ["infra/", 63, "REPO_INFRA"],
+    ["locales/", 12, "REPO_LOCALES"], ["cad/", 7, "REPO_CAD"], ["tutorial/", 6, "REPO_TUTORIAL"], ["hardware/", 3, "REPO_HARDWARE"]
   ];
+  /* term key, definition key */
   var GLOSSARY = [
-    ["UHDR", "User Health Data Record: anything that tells you something about the person. Owned by the user; NeurOne never accesses it (§5.1)."],
-    ["SHDR", "System Health Data Record: device condition only, linked to device ID plus an opaque warranty token, never to a user. Owned by NeurOne."],
-    ["HDR", "Never use this for a health record: it does not say whose (§16). (In LittleFS and NVRAM docs, `HDR` means a binary header, which is fine.)"],
-    ["T1 / T2", "NeurOne Home (FDA-exempt wellness, 8 modalities) and NeurOne Pro (510(k) target, 11 modalities). T1 → T2 is a new unit, never a conversion (§1)."],
-    ["Safety MCU", "STM32G071, bare-metal, IEC 62304 Class C. Owns every stimulation enable line (§4.2)."],
-    ["Hub / main processor", "NXP i.MX RT1062 running FreeRTOS, Class B. Runs sessions and requests channels."],
-    ["NPPS / .npps", "The protocol language. One implementation: `common/npps-core` (Rust)."],
-    ["Hub descriptor", "The compiled, signed binary form of a protocol that the hub runs (NP-FW-HUB-001 section 4)."],
-    ["OI-…", "Open item, e.g. `OI-SWCI-49`. Lives in `docs/status/pending-decisions.md`, which a PR edits only through a fragment's `## OPEN` section."],
-    ["REQ-…", "A requirement row in a controlled document. Tests tag it: `@verifies REQ-X-NN#part` (§21)."],
-    ["UC-…", "A row in the unjustified-choices register: a figure with no derivation, measurement or external citation (§19)."],
-    ["DHF", "Design History File. `docs/np_dhf_001.md` is the single maintained index of controlled documents, gated by `check-dhf-index.ts`."],
-    ["Fragment", "`docs/revisions/pending/<slug>.md`: how a PR records revisions, decision-log entries, open-item edits and CLAUDE.md history. Applied at merge."],
-    ["Principal", "The person whose rulings settle locked decisions (dated, e.g. \"the principal, 2026-11-20\")."],
-    ["L1–L4", "Research consent layers: L1 contact, L2 category (9 areas), L3 blanket, L4 results. Layers are not screens (§6.2)."],
-    ["Warranty owner", "Whoever registered the device (possibly a clinic). Consents to SHDR, per helmet. Not assumed to be the wearer (§6.0)."],
-    ["Refuse, never reshape", "A protocol outside a ceiling is rejected before signing, never clamped (§3)."],
-    ["Fixed shape", "Output whose form does not depend on a sensitive predicate. The cure for conditional-redaction oracles (§5.1 rule 2)."],
-    ["SOUP", "Software of unknown provenance (IEC 62304): third-party code, listed in registers such as `docs/np_soup_rust_001.md`."],
-    ["Gate", "A `scripts/check-*.ts` check run in CI. Each header names what it scans (`CI-Scan-Paths`) and has a `--self-test`."]
+    ["GLOSS_UHDR_TERM", "GLOSS_UHDR_DEF"], ["GLOSS_SHDR_TERM", "GLOSS_SHDR_DEF"], ["GLOSS_HDR_TERM", "GLOSS_HDR_DEF"],
+    ["GLOSS_TIERS_TERM", "GLOSS_TIERS_DEF"], ["GLOSS_SAFETY_MCU_TERM", "GLOSS_SAFETY_MCU_DEF"], ["GLOSS_HUB_TERM", "GLOSS_HUB_DEF"],
+    ["GLOSS_NPPS_TERM", "GLOSS_NPPS_DEF"], ["GLOSS_DESCRIPTOR_TERM", "GLOSS_DESCRIPTOR_DEF"], ["GLOSS_OI_TERM", "GLOSS_OI_DEF"],
+    ["GLOSS_REQ_TERM", "GLOSS_REQ_DEF"], ["GLOSS_UC_TERM", "GLOSS_UC_DEF"], ["GLOSS_DHF_TERM", "GLOSS_DHF_DEF"],
+    ["GLOSS_FRAGMENT_TERM", "GLOSS_FRAGMENT_DEF"], ["GLOSS_PRINCIPAL_TERM", "GLOSS_PRINCIPAL_DEF"], ["GLOSS_LAYERS_TERM", "GLOSS_LAYERS_DEF"],
+    ["GLOSS_WARRANTY_TERM", "GLOSS_WARRANTY_DEF"], ["GLOSS_REFUSE_TERM", "GLOSS_REFUSE_DEF"], ["GLOSS_FIXED_SHAPE_TERM", "GLOSS_FIXED_SHAPE_DEF"],
+    ["GLOSS_SOUP_TERM", "GLOSS_SOUP_DEF"], ["GLOSS_GATE_TERM", "GLOSS_GATE_DEF"]
   ];
+  function list(keys, cls) {
+    return "<ol" + (cls ? " class=\"" + cls + "\"" : "") + ">" + keys.map(function (k) { return "<li>" + fmt(t(k)) + "</li>"; }).join("") + "</ol>";
+  }
 
   function pageStart(main) {
-    main.appendChild(el("h2", null, "Learn the NeurOne codebase"));
-    main.appendChild(el("p", { "class": "lede" }, "An interactive tour of the repository: how data and control flow, why the rules are shaped the way they are, and how to land a change. Every answer cites the file to read next."));
+    main.appendChild(el("h2", null, esc(t("START_TITLE"))));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t("START_LEDE"))));
     var why = el("div", { "class": "card why" });
-    why.innerHTML = "<h4>Why this matters</h4><p>" + fmt("NeurOne is a closed-loop neuromodulation wearable in a pre-tooling design phase: firmware for two processors, a Rust core, apps on five hosts, and a few hundred controlled documents that are the regulatory record. Most of the code looks ordinary. What makes it unusual is that almost every rule exists because a specific failure happened once, and the rules interact. This tutorial teaches those reasons, because rules learned without them get broken in the first PR.") + "</p>";
+    why.innerHTML = "<h4>" + esc(t("WHY_HEADING")) + "</h4><p>" + fmt(t("START_WHY")) + "</p>";
     main.appendChild(why);
-    main.appendChild(el("h3", null, "The three constraints that decide whether an answer is safe to give"));
+    main.appendChild(el("h3", null, esc(t("START_CONSTRAINTS_HEADING"))));
     var c = el("div", { "class": "card" });
-    c.innerHTML = "<ol>" + [
-      "**Every T1 configuration is gross-margin negative and every cost figure is a floor.** Retail is unlocked, and no price may be set before `OI-HEXTILE-06`. Never quote a price, BOM, COGS or GM% without reading `docs/np_cost_001.md`. (This tutorial quotes none.)",
-      "**UHDR is never accessible to NeurOne.** When in doubt about a new field, it is UHDR.",
-      "**The safety MCU owns every stimulation enable line.** No app-side path may bypass it."
-    ].map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ol>";
+    c.innerHTML = list(["START_CONSTRAINT_1", "START_CONSTRAINT_2", "START_CONSTRAINT_3"]);
     main.appendChild(c);
-    main.appendChild(el("h3", null, "How to use this tutorial"));
+    main.appendChild(el("h3", null, esc(t("START_HOW_HEADING"))));
     var how = el("div", { "class": "card" });
-    how.innerHTML = "<ol>" + [
-      "Start with the **Dataflow lab**: play each flow, click the boxes, then break things in the safety-gate simulator.",
-      "Take the modules in order: Code → Architecture → How to make a change → Code review → Tradeoffs → Legal & regulatory → How choices interact. Later modules assume earlier ones.",
-      "Wrong answers are the point. Every explanation names the file to read; open it next to the page.",
-      "Your progress is saved in this browser only (localStorage). Nothing is sent anywhere, and the page works offline."
-    ].map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ol>";
+    how.innerHTML = list(["START_HOW_1", "START_HOW_2", "START_HOW_3", "START_HOW_4"]);
     main.appendChild(how);
-    main.appendChild(el("h3", null, "Repository map: click a folder"));
+    main.appendChild(el("h3", null, esc(t("START_REPO_HEADING"))));
     var grid = el("div", { "class": "grid" });
     REPO.forEach(function (r) {
-      var t = el("button", { type: "button", "class": "tile", "aria-expanded": "false" },
-        "<span class=\"n\">" + r[1] + " files</span><div class=\"k\">" + esc(r[0]) + "</div><div class=\"d\" hidden>" + fmt(r[2]) + "</div>");
-      t.addEventListener("click", function () {
-        var d = t.querySelector(".d"), open = d.hasAttribute("hidden");
+      var tile = el("button", { type: "button", "class": "tile", "aria-expanded": "false" },
+        "<span class=\"n\">" + esc(tPlural("REPO_FILES", r[1])) + "</span><div class=\"k\">" + esc(r[0]) + "</div><div class=\"d\" hidden>" + fmt(t(r[2])) + "</div>");
+      tile.addEventListener("click", function () {
+        var d = tile.querySelector(".d"), open = d.hasAttribute("hidden");
         if (open) d.removeAttribute("hidden"); else d.setAttribute("hidden", "");
-        t.setAttribute("aria-expanded", open ? "true" : "false");
+        tile.setAttribute("aria-expanded", open ? "true" : "false");
       });
-      grid.appendChild(t);
+      grid.appendChild(tile);
     });
     main.appendChild(grid);
-    main.appendChild(el("p", { "class": "lede" }, fmt("Counts are tracked files per top-level folder on `origin/main` at `5693d066` (2026-12-06), this folder included (`git ls-files`).")));
-    main.appendChild(el("h3", null, "Reading order for a new engineer"));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t("START_REPO_NOTE"))));
+    main.appendChild(el("h3", null, esc(t("START_READING_HEADING"))));
     var ro = el("div", { "class": "card" });
-    ro.innerHTML = "<ol class=\"reading\">" + [
-      "`CLAUDE.md`: the invariants. Each section names the file that holds the detail. A section that names a file is a pointer, not a summary.",
-      "`BUILDING.md`: the exact commands CI runs.",
-      "`firmware/safety_mcu/src/np_safety_main.c`: read the main loop top to bottom; the comments are the design.",
-      "`common/npps-core/README.md`: why one core, and how it is verified.",
-      "`docs/reference/data-architecture-detail.md` and `docs/reference/consent-engine.md`: the per-field rulings and consent layers.",
-      "`docs/revisions/README.md`: how a change is numbered.",
-      "`docs/reference/claude-md-revision-history.md`: **why** an invariant reads the way it does. Read it before reopening anything a revision settled."
-    ].map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ol>";
+    ro.innerHTML = list(["START_READING_1", "START_READING_2", "START_READING_3", "START_READING_4", "START_READING_5", "START_READING_6", "START_READING_7"], "reading");
     main.appendChild(ro);
   }
 
   var activeDiagrams = [];
   function pageLab(main) {
-    main.appendChild(el("h2", null, "Dataflow lab"));
-    main.appendChild(el("p", { "class": "lede" }, "Three flows and a simulator. Play each flow step by step, click any box for its detail and source files, then use the simulator to see which gate holds which line."));
+    main.appendChild(el("h2", null, esc(t("LAB_TITLE"))));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t("LAB_LEDE"))));
     DIAGRAMS.forEach(function (d) {
-      main.appendChild(el("h3", null, esc(d.title)));
-      main.appendChild(el("p", null, fmt(d.intro)));
+      main.appendChild(el("h3", null, esc(t(d.title))));
+      main.appendChild(el("p", null, fmt(t(d.intro))));
       activeDiagrams.push(renderDiagram(d, main));
     });
-    main.appendChild(el("h3", null, "The safety MCU main loop: one grant, many removals"));
-    main.appendChild(el("p", null, fmt("Order is critical. Every interlock that reduces `granted_mask` runs **before** charge accumulation (so only granted channels accrue charge) and before the GPIO write. Try: request cervical VNS on a T1 unit, then set a cardiac cutoff, then lose the waveform frame.")));
+    main.appendChild(el("h3", null, esc(t("LAB_SIM_HEADING"))));
+    main.appendChild(el("p", null, fmt(t("LAB_SIM_INTRO"))));
     renderSim(main);
   }
 
   function pageModule(main, m) {
-    main.appendChild(el("h2", null, esc(m.title)));
-    main.appendChild(el("p", { "class": "lede" }, fmt(m.blurb)));
+    main.appendChild(el("h2", null, esc(t(m.title))));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t(m.blurb))));
     var why = el("div", { "class": "card why" });
-    why.innerHTML = "<h4>Why this matters</h4><p>" + fmt(m.why) + "</p><div class=\"qtype\">Read alongside</div><ul class=\"files\">" +
-      m.read.map(function (r) { return "<li>" + fmt("`" + r + "`") + "</li>"; }).join("") + "</ul>";
+    why.innerHTML = "<h4>" + esc(t("WHY_HEADING")) + "</h4><p>" + fmt(t(m.why)) + "</p><div class=\"qtype\">" + esc(t("READ_ALONGSIDE")) + "</div><ul class=\"files\">" +
+      m.read.map(function (r) { return "<li>" + fmt("`" + tx(r) + "`") + "</li>"; }).join("") + "</ul>";
     main.appendChild(why);
     var ms = el("div", { "class": "modscore", "data-mod": m.id });
     ms.innerHTML = "<span></span>";
-    var rs = el("button", { type: "button", "class": "iconbtn" }, "Reset this module");
+    var rs = el("button", { type: "button", "class": "iconbtn" }, esc(t("RESET_MODULE")));
     rs.addEventListener("click", function () {
-      if (!confirm("Clear your answers for “" + m.title + "”?")) return;
+      if (!confirm(t("RESET_MODULE_CONFIRM", [t(m.title)]))) return;
       m.questions.forEach(function (q) { delete progress.q[q.id]; });
       save(); route();
     });
@@ -649,15 +667,15 @@
     m.questions.forEach(function (q, i) { main.appendChild(renderQuestion(q, i + 1)); });
     var idx = MODULES.indexOf(m);
     var nav = el("div", { "class": "actions" });
-    if (idx + 1 < MODULES.length) nav.appendChild(el("a", { "class": "btn", href: "#/" + MODULES[idx + 1].id }, "Next: " + esc(MODULES[idx + 1].title) + " →"));
-    else nav.appendChild(el("a", { "class": "btn", href: "#/mixed" }, "Next: Mixed review →"));
+    if (idx + 1 < MODULES.length) nav.appendChild(el("a", { "class": "btn", href: "#/" + MODULES[idx + 1].id }, esc(t("NEXT_PAGE", [t(MODULES[idx + 1].title)]))));
+    else nav.appendChild(el("a", { "class": "btn", href: "#/mixed" }, esc(t("NEXT_PAGE", [t("MIXED_TITLE")]))));
     main.appendChild(nav);
   }
 
   function pageMixed(main) {
-    main.appendChild(el("h2", null, "Mixed review"));
-    main.appendChild(el("p", { "class": "lede" }, "Ten questions drawn from every module, single and multiple choice. Answers count toward their home module. Draw again for a new set."));
-    var again = el("button", { type: "button", "class": "btn" }, "Draw 10 new questions");
+    main.appendChild(el("h2", null, esc(t("MIXED_TITLE"))));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t("MIXED_LEDE"))));
+    var again = el("button", { type: "button", "class": "btn" }, esc(t("MIXED_DRAW")));
     again.addEventListener("click", function () { route(); });
     main.appendChild(again);
     var pool = [];
@@ -673,10 +691,10 @@
   }
 
   function pageGlossary(main) {
-    main.appendChild(el("h2", null, "Glossary"));
-    main.appendChild(el("p", { "class": "lede" }, "The project's own words. Naming rules are in `docs/np_conv_001.md`."));
+    main.appendChild(el("h2", null, esc(t("GLOSSARY_TITLE"))));
+    main.appendChild(el("p", { "class": "lede" }, fmt(t("GLOSSARY_LEDE"))));
     var dl = el("dl", { "class": "gloss card" });
-    GLOSSARY.forEach(function (g) { dl.appendChild(el("dt", null, esc(g[0]))); dl.appendChild(el("dd", null, fmt(g[1]))); });
+    GLOSSARY.forEach(function (g) { dl.appendChild(el("dt", null, esc(t(g[0])))); dl.appendChild(el("dd", null, fmt(t(g[1])))); });
     main.appendChild(dl);
   }
 
@@ -685,18 +703,18 @@
     var nav = document.querySelector("nav.side");
     nav.innerHTML = "";
     function link(id, label, badge) {
-      var a = el("a", { href: "#/" + id, "data-id": id }, "<span>" + esc(label) + "</span>" + (badge !== undefined ? "<span class=\"badge\">" + badge + "</span>" : ""));
+      var a = el("a", { href: "#/" + id, "data-id": id }, "<span>" + esc(t(label)) + "</span>" + (badge !== undefined ? "<span class=\"badge\">" + badge + "</span>" : ""));
       nav.appendChild(a);
     }
-    nav.appendChild(el("div", { "class": "group" }, "Orientation"));
-    link("start", "Start here"); link("lab", "Dataflow lab"); link("glossary", "Glossary");
-    nav.appendChild(el("div", { "class": "group" }, "Quiz modules"));
+    nav.appendChild(el("div", { "class": "group" }, esc(t("NAV_ORIENTATION"))));
+    link("start", "NAV_START"); link("lab", "LAB_TITLE"); link("glossary", "GLOSSARY_TITLE");
+    nav.appendChild(el("div", { "class": "group" }, esc(t("NAV_QUIZ"))));
     MODULES.forEach(function (m) { link(m.id, m.title, "0/" + m.questions.length); });
-    link("mixed", "Mixed review");
-    nav.appendChild(el("div", { "class": "group" }, "Progress"));
-    var reset = el("button", { type: "button", "class": "iconbtn", style: "margin:4px 10px" }, "Reset all progress");
+    link("mixed", "MIXED_TITLE");
+    nav.appendChild(el("div", { "class": "group" }, esc(t("NAV_PROGRESS"))));
+    var reset = el("button", { type: "button", "class": "iconbtn spaced" }, esc(t("RESET_ALL")));
     reset.addEventListener("click", function () {
-      if (!confirm("Clear every answer in this tutorial?")) return;
+      if (!confirm(t("RESET_ALL_CONFIRM"))) return;
       progress = { q: {} }; save(); route();
     });
     nav.appendChild(reset);
@@ -717,8 +735,8 @@
       if (a.dataset.id === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     document.querySelector("nav.side").classList.remove("open");
-    var title = m ? m.title : ({ lab: "Dataflow lab", glossary: "Glossary", mixed: "Mixed review" }[id] || "Start here");
-    document.title = title + " · NeurOne codebase tutorial";
+    var title = m ? m.title : ({ lab: "LAB_TITLE", glossary: "GLOSSARY_TITLE", mixed: "MIXED_TITLE" }[id] || "NAV_START");
+    document.title = t("DOC_TITLE", [t(title)]);
     refreshScores();
     window.scrollTo(0, 0);
     var h = main.querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
@@ -729,7 +747,7 @@
     var dark = saved ? saved === "dark" : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     var btn = document.querySelector(".theme-toggle");
-    function label() { btn.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "☀ Light" : "☾ Dark"; }
+    function label() { btn.textContent = t(document.documentElement.getAttribute("data-theme") === "dark" ? "THEME_LIGHT" : "THEME_DARK"); }
     label();
     btn.addEventListener("click", function () {
       var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -738,7 +756,38 @@
       label();
     });
   }
+  /* The language menu offers the tutorial's locales, each named in its own language (tutorial/locales/<bcp47>.json). */
+  var LOCALE_NAMES = {
+    "en": "LOCALE_NAME_EN", "en-GB": "LOCALE_NAME_EN_GB", "es-419": "LOCALE_NAME_ES_419", "ca": "LOCALE_NAME_CA",
+    "zh-Hans": "LOCALE_NAME_ZH_HANS", "ar": "LOCALE_NAME_AR", "fr": "LOCALE_NAME_FR", "hi": "LOCALE_NAME_HI",
+    "bn": "LOCALE_NAME_BN", "id": "LOCALE_NAME_ID", "ru": "LOCALE_NAME_RU"
+  };
+  var RTL = ["ar"];
+  function initLanguage() {
+    document.documentElement.setAttribute("lang", LOCALE);
+    document.documentElement.setAttribute("dir", RTL.indexOf(LOCALE.split("-")[0]) >= 0 ? "rtl" : "ltr");
+    var sel = el("select", { "class": "lang", "aria-label": t("LANGUAGE") });
+    Object.keys(LOCALES).sort().forEach(function (code) {
+      var opt = el("option", { value: code, lang: code }, esc(t(LOCALE_NAMES[code] || code)));
+      if (code === LOCALE) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", function () {
+      try { localStorage.setItem(LANG_KEY, sel.value); } catch (e) { }
+      var search = location.search.replace(/([?&])lang=[^&#]*&?/, "$1").replace(/[?&]$/, "");
+      location.search = search + (search ? "&" : "?") + "lang=" + encodeURIComponent(sel.value);
+    });
+    var theme = document.querySelector(".theme-toggle");
+    theme.parentNode.insertBefore(sel, theme);
+    document.querySelector(".top h1").textContent = t("APP_TITLE");
+    var menu = document.querySelector(".menu-toggle");
+    menu.textContent = t("MENU");
+    document.querySelector("nav.side").setAttribute("aria-label", t("NAV_LABEL"));
+  }
   document.addEventListener("DOMContentLoaded", function () {
+    /* Without the generated strings there is nothing to show: index.html carries the one instruction that says so. */
+    if (!LOCALES) { document.getElementById("no-strings").removeAttribute("hidden"); return; }
+    initLanguage();
     initTheme();
     buildNav();
     document.querySelector(".menu-toggle").addEventListener("click", function () {

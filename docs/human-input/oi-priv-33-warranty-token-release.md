@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-33 (NP-PRIV-ANALYSIS-004), who may read the hub's warranty token
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-26: Q2 is answered by the principal's answer to `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) Q10, which says it also answers this question: the warranty owner is the `OI-SIMFW-71` Q8 admin pairing (`oi-priv-27-factory-reset-command.md` §14; logged 2026-11-26). Q1 and Q3, the release rule, are DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#961](https://github.com/stevehickman/NeuroPulse/issues/961)
 

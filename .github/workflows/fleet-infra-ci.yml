@@ -61,6 +61,8 @@ jobs:
         common/npps/**
         !common/npps/bounds.json
         hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
         .github/workflows/fleet-infra-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
