@@ -378,6 +378,16 @@ class AppServices(
      * Starting at sign-in exists for the automatic backup, so it ends with it: while the backup is off the app is not set to start by
      * itself (`REQ-SW03-28`). A run that could not open the saved data knows nothing about whether the backup is on, and leaves it alone.
      */
+    /**
+     * Seal the acknowledgement points an earlier build kept in the clear under one key per person (`OI-PRIV-19` (3)). Those builds
+     * named a person by the profile's old tag, which every profile still has, so the keys can be found without listing the store.
+     * Run once the profiles can be read: at launch with no gate, and at each unlock with one.
+     */
+    private fun migrateLegacyFaultLedgers() {
+        if (!limitsStore.isReadable) return
+        gattManager.migrateLegacyFaultLedgers(limitsStore.profiles.mapNotNull { life.neurone.core.models.ActiveUserTag.legacy(it.id) })
+    }
+
     fun syncLoginItem() {
         val item = platform.loginItem ?: return
         if (!savedDataUnreadable && !scheduledBackup.isOn && item.isOn) item.set(false)
@@ -566,6 +576,7 @@ class AppServices(
                 backupFolder?.forget()
                 cloudBackup?.forget()
             } else {
+                migrateLegacyFaultLedgers()
                 scope.launch {
                     backupFolder?.reload()
                     cloudBackup?.reload()
@@ -575,6 +586,7 @@ class AppServices(
                 }
             }
         }
+        if (presenceLock == null || presenceLock.isUnlocked) migrateLegacyFaultLedgers()
         syncLoginItem()
         scope.launch { gattManager.session.collect { sessionRecorder.observe(it) { id -> runCatching { getString(Res.string.session_protocol_label, id) }.getOrDefault("") } } }
         syncBackgroundSchedule()
