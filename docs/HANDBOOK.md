@@ -412,7 +412,7 @@ is built.
 | Shared real-time and crypto core | `common/npps-core` (Rust) | Written **once** and reached from every platform (JNI, C ABI, WebAssembly) (`CLAUDE.md` §22) |
 | Shared app code and data | `app/NeurOneShared/`, `common/` | **One home per file**; never copy (`CLAUDE.md` §20) |
 | User interface | `app/NeurOneUI/` (Compose Multiplatform) | Written once for all platforms. A one-platform screen is a defect |
-| Platform apps | `app/android`, `app/web`, `app/NeurOneUI/iosApp`, `app/NeurOneUI/desktop` | iOS, Android, Windows and Mac, and the browser |
+| Platform apps | `app/android`, `app/NeurOneUI/iosApp`, `app/NeurOneUI/desktop`, `app/NeurOneUI/web` | iOS, Android, Windows and Mac, and the browser (the React app, `app/web`, is deleted) |
 | Protocol language (NPPS) | `npps/grammar/`, `protocols/predefined/` | Session protocols are written in NPPS, compiled and signed (`docs/np_npps_ref_001.md`) |
 | Simulator | `simulator/` | 3D helmet, session timeline, firmware in the loop (`simulator/HOWTO.md`) |
 | Fleet and analytics infrastructure | `infra/`, `ci/` | SHDR fleet ingestion, warranty registry and its no-join tests |

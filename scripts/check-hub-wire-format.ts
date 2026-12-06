@@ -3,7 +3,7 @@
  * check-hub-wire-format.ts — the hub session descriptor is diffed, not read.
  *
  * NP-FW-HUB-001 §4 specifies the wire format that the shared NPPS core
- * (`common/npps-core/src/compiler.rs`, run by the web app through `app/web/src/lib/hubCompiler.ts`)
+ * (`common/npps-core/src/compiler.rs`, run through the WebAssembly wrapper `common/lib/hubCompiler.ts`)
  * writes and `firmware/hub_control/src/np_protocol.c` parses. Until this gate the
  * two implementations agreed only by inspection (OI-FWHUB-03) — the state that
  * made OI-DOC-01 expensive, and one NP-CONV-001 §8 forbids for a cross-artifact
@@ -54,7 +54,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-hub-wire-format.ts --self-test
  * CI-Scans: NP-FW-HUB-001 §4's wire format against np_hub_config.h, np_hub_types.h and the Rust NPPS core's compiled output
- * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json app/web/src/lib/** scripts/check-hub-wire-format.ts
+ * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
  * CI-Self-Test-Reads-Tree: its fixtures are the real §4, headers and compiler source with one perturbation each, and the real compiler's output with one byte tampered — the compiler is RUN, and a hand-written fixture compiler would only test itself
  */
 
@@ -91,7 +91,7 @@ const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_TDCS_MIN_RAMP_S", "TDCS_RAMP_SECONDS", 1, SHARED],
 ];
 /** What runs it: the web wrapper over the WebAssembly build. Always the real tree's, since the self-test cannot rebuild Rust. */
-const RUNNER = "app/web/src/lib/hubCompiler.ts";
+const RUNNER = "common/lib/hubCompiler.ts";
 /** The names the gate speaks in, and the Rust constants that carry them. Null: not a constant in the core. */
 const RUST_NAME: Record<string, string | null> = {
   PROTO_MAGIC: "MAGIC", PROTO_VERSION: "VERSION", PROTO_UUID_LEN: null, PROTO_SERIAL_LEN: null,

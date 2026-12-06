@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the shared NPPS core's C ABI (common/npps-ffi, OI-NPPS-CORE-01) as WebAssembly for the web
-# app: app/web/src/generated/neurone_npps.wasm, a git-ignored build output that
-# app/web/src/lib/nppsCore.ts loads.
+# Builds the shared NPPS core's C ABI (common/npps-ffi, OI-NPPS-CORE-01) as WebAssembly for the
+# browser, the simulator and the test runner: common/generated/neurone_npps.wasm, a git-ignored build output that
+# common/lib/nppsCore.ts loads.
 #
 #   scripts/build-npps-wasm.sh
 #

@@ -4,7 +4,7 @@
  *
  * `NP-HW-HEXTILE-001` §9 states a concurrency ceiling of "~6 tiles" and §9.3 raises
  * OI-HEXTILE-09: nothing in the delivered v2 wire format stops a protocol naming
- * more sockets than the USB-C PD contract can feed. `app/web/src/lib/hubCompiler.ts`
+ * more sockets than the USB-C PD contract can feed. `common/lib/hubCompiler.ts`
  * has no power or budget check of any kind, so every over-budget protocol in
  * `protocols/predefined/` compiles clean today.
  *
@@ -32,7 +32,7 @@
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { TILE_W, AVAILABLE_W } from "./pbm-model";
-import { PBM_FULL_SCALE_MW_CM2 } from "../app/web/src/lib/pbmDrive";
+import { PBM_FULL_SCALE_MW_CM2 } from "../common/lib/pbmDrive";
 import { DEFAULT_WAVELENGTH_RULES, mapWavelength, parsePbmWavelength } from "../common/lib/wavelengthRules";
 
 const DIR = "protocols/predefined";
