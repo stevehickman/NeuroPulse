@@ -8,14 +8,16 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { canonicalJson, signedBytes, createVerifier, signDescriptorForTest, SessionGate, loadCore, DOMAIN } = require('./session-auth');
+const { canonicalJson, signedBytes, createVerifier, signDescriptorForTest, SessionGate, loadCore, DOMAIN, DEFAULT_TEST_SERIAL,
+  testDeviceSerial } = require('./session-auth');
 
 const PRIVATE = fs.readFileSync(path.join(__dirname, 'keys', 'test-private.pem'), 'utf8');
 const core = loadCore(path.join(__dirname, '..', 'js', 'generated', 'neurone_npps.wasm'));
 const verifier = createVerifier({ core });
 const sign = (d) => signDescriptorForTest(d, PRIVATE, { core });
 
-const DESCRIPTOR = { protocolId: '13-focus-prime',
+const SERIAL = DEFAULT_TEST_SERIAL;
+const DESCRIPTOR = { protocolId: '13-focus-prime', deviceSerial: SERIAL,
   zones: [{ zoneId: 'Frontal Left', config: { installed: true, wavelengths: ['660nm', '1064nm'], frequency: 40 } }] };
 
 // @verifies REQ-SIMFW-29#a
@@ -66,7 +68,7 @@ test('without the shared core every SESSION_START is refused (fail closed)', () 
 // @verifies REQ-SIMFW-29#b
 test('the signed bytes are framed and canonical: key order does not change them', () => {
   const reordered = { zones: [{ config: { frequency: 40, wavelengths: ['660nm', '1064nm'], installed: true }, zoneId: 'Frontal Left' }],
-    protocolId: '13-focus-prime' };
+    deviceSerial: SERIAL, protocolId: '13-focus-prime' };
   assert.deepStrictEqual(signedBytes(reordered), signedBytes(DESCRIPTOR));
   assert.deepStrictEqual(verifier.verify({ ...reordered, signature: sign(DESCRIPTOR).signature }), { ok: true });
 
@@ -88,7 +90,7 @@ test('a second SESSION_START and a ZONE_CONFIG are refused while a session runs,
   const gate = new SessionGate(verifier);
   assert.deepStrictEqual(gate.admitZoneConfig(), { ok: true }, 'zones change while nothing runs');
   assert.deepStrictEqual(gate.admitStart(sign(DESCRIPTOR)), { ok: true });
-  assert.strictEqual(gate.admitStart(sign({ protocolId: '01-gamma-focus' })).code, 'SESSION_ACTIVE');
+  assert.strictEqual(gate.admitStart(sign({ protocolId: '01-gamma-focus', deviceSerial: SERIAL })).code, 'SESSION_ACTIVE');
   assert.strictEqual(gate.admitZoneConfig().code, 'SESSION_ACTIVE');
 
   gate.noteTelemetry({ phase: 'paused' });
@@ -121,4 +123,39 @@ test('the shared core refuses a signing seed given as hex text, and the test aid
   assert.throws(() => core({ op: 'ed25519Sign', seed: '01'.repeat(32), message: '00' }), /hex_key_refused/);
   const bytes = core({ op: 'ed25519Sign', seed: { $secret: 0 }, message: '00' }, [Buffer.alloc(32, 1)]);
   assert.strictEqual(typeof bytes.signature, 'string');
+});
+
+// OI-PRIV-88: the hub refuses a protocol signed for another helmet (NP_HUB_ERR_WRONG_DEVICE, REQ-SIMFW-17 (e)).
+// @verifies REQ-SIMFW-29#d
+test('a descriptor signed for another device serial, or for none, is refused as WRONG_DEVICE and starts nothing', () => {
+  const gate = new SessionGate(verifier);
+  const other = sign({ ...DESCRIPTOR, deviceSerial: 'ab'.repeat(32) });
+  const v = gate.admitStart(other);
+  assert.strictEqual(v.code, 'WRONG_DEVICE');
+  assert.match(v.message, /another device serial/);
+  const { deviceSerial: _none, ...unbound } = DESCRIPTOR;
+  assert.strictEqual(gate.admitStart(sign(unbound)).code, 'WRONG_DEVICE', 'a missing serial fails closed, as the hub does');
+  assert.strictEqual(gate.running, false, 'nothing refused starts a session');
+
+  // The serial is inside the signed bytes: changing it after signing breaks the signature, so the refusal is not a gap.
+  assert.strictEqual(gate.admitStart({ ...sign(DESCRIPTOR), deviceSerial: 'ab'.repeat(32) }).code, 'INVALID_SIGNATURE');
+  // A serial that is not 32 bytes of hex is not a serial.
+  for (const bad of ['5a', SERIAL + '00', 'zz'.repeat(32), 42]) {
+    assert.strictEqual(gate.admitStart(sign({ ...DESCRIPTOR, deviceSerial: bad })).code, 'INVALID_DESCRIPTOR', String(bad));
+  }
+  // The same bytes in capitals name the same device.
+  assert.deepStrictEqual(gate.admitStart(sign({ ...DESCRIPTOR, deviceSerial: SERIAL.toUpperCase() })), { ok: true });
+});
+
+// @verifies REQ-SIMFW-29#d
+test('the simulator answers to the firmware twin\'s TEST serial, or to NP_SIM_DEVICE_SERIAL', () => {
+  assert.strictEqual(DEFAULT_TEST_SERIAL, '5a'.repeat(32), 'np_sim_proto.c NP_SIM_TEST_SERIAL_BYTE 0x5a, UC-137');
+  assert.strictEqual(testDeviceSerial({}), DEFAULT_TEST_SERIAL);
+  assert.strictEqual(testDeviceSerial({ NP_SIM_DEVICE_SERIAL: 'AB'.repeat(32) }), 'ab'.repeat(32));
+  assert.throws(() => testDeviceSerial({ NP_SIM_DEVICE_SERIAL: '1234' }), /64 hex digits/);
+
+  const elsewhere = createVerifier({ core, deviceSerial: 'ab'.repeat(32) });
+  assert.strictEqual(elsewhere.deviceSerial, 'ab'.repeat(32));
+  assert.deepStrictEqual(elsewhere.verify(sign({ ...DESCRIPTOR, deviceSerial: 'ab'.repeat(32) })), { ok: true });
+  assert.strictEqual(elsewhere.verify(sign(DESCRIPTOR)).code, 'WRONG_DEVICE', 'a descriptor for the default serial is another helmet here');
 });

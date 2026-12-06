@@ -44,7 +44,16 @@ const LOG_DETAIL = logDetailEnabled(process.env);
 // OI-PRIV-43, REQ-SIMFW-29: refuse what the hub refuses. A SESSION_START needs a valid signature (the shared
 // core's Ed25519 over framed canonical bytes, against the TEST key), and neither a second SESSION_START nor a
 // ZONE_CONFIG is taken while a session runs. The link itself is plain ws://: the CLAUDE.md §23 gap OI-SIMFW-71.
-const gate = new SessionGate(createVerifier());
+// OI-PRIV-88: a descriptor must be signed for this simulator's TEST device serial (NP_SIM_DEVICE_SERIAL, else the
+// firmware twin's), announced to every client in CONNECTED.
+let verifier;
+try {
+  verifier = createVerifier();
+} catch (e) {
+  console.error(`[NP-SIM] ${e.message}`);
+  process.exit(2);
+}
+const gate = new SessionGate(verifier);
 
 // ─── server setup ─────────────────────────────────────────────────────────────
 
@@ -77,6 +86,7 @@ wss.on('connection', (ws) => {
   send(ws, {
     type:         'CONNECTED',
     version:      SERVER_VERSION,
+    deviceSerial: gate.verifier.deviceSerial,   // the TEST serial a SESSION_START descriptor must be signed for (OI-PRIV-88)
     capabilities: ['SESSION_START', 'SESSION_PAUSE', 'SESSION_STOP',
                    'ZONE_CONFIG', 'ACCESSORY_CONFIG',
                    'TELEMETRY', 'FAULT', 'SESSION_COMPLETE'],

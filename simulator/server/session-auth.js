@@ -6,7 +6,15 @@
  * refuses (CLAUDE.md §4.2):
  *   - a SESSION_START whose descriptor carries no valid signature, or that arrives while a session runs
  *     (the hub's session lease, REQ-SIMFW-17 (e));
- *   - a ZONE_CONFIG while a session runs.
+ *   - a ZONE_CONFIG while a session runs;
+ *   - a SESSION_START signed for another device (OI-PRIV-88): the descriptor carries the device serial it was
+ *     signed for (`deviceSerial`, 32 bytes as 64 hex digits, inside the signed bytes), and one that names another
+ *     serial, or none, is refused as WRONG_DEVICE, as the hub's device-serial replay guard refuses a protocol for
+ *     another helmet (NP_HUB_ERR_WRONG_DEVICE, REQ-SIMFW-17 (e); it fails closed on a missing serial, REQ-FWHUB-90).
+ *     The simulator's own serial is a TEST serial, the firmware twin's by default (0x5a in every byte, UC-137), and
+ *     it is announced in CONNECTED as the hub publishes DEVICE_SERIAL to the app at link. There is no nonce or
+ *     expiry, because the hub checks none: a descriptor for this serial still replays while no session holds the
+ *     lease, on the simulator as on the hub (OI-PRIV-31 (NP-PRIV-ANALYSIS-004) owns that).
  *
  * What is signed. The bytes are framed the way the hub's transport frames an upload (REQ-SIMFW-17 (a)):
  * a 4-byte little-endian length, then the blob. The blob is a domain tag, a 0x00 byte, then the descriptor
@@ -33,6 +41,10 @@ const DOMAIN = 'NP-SIM-SESSION-START/1';
 const DEFAULT_WASM = path.join(__dirname, '..', 'js', 'generated', 'neurone_npps.wasm');
 const DEFAULT_PUBLIC_KEY = path.join(__dirname, 'keys', 'test-public.pem');
 const KEY_NOTE = 'checked against the simulator TEST key (simulator/server/keys/), never a production key';
+// The TEST device serial: the firmware twin's (np_sim_proto.c NP_SIM_TEST_SERIAL_BYTE, UC-137), so one descriptor
+// binds to both paths. NP_SIM_DEVICE_SERIAL overrides it, as the twin's `proto_serial` command does.
+const DEFAULT_TEST_SERIAL = '5a'.repeat(32);
+const SERIAL_HEX = /^[0-9a-fA-F]{64}$/;
 
 // DER prefixes of an Ed25519 key in SPKI (public) and PKCS#8 (private) form, RFC 8410 §4, §7: the key's 32
 // bytes follow them. Reading them is parsing, not cryptography.
@@ -124,7 +136,17 @@ const STRICT_BASE64 = /^[A-Za-z0-9+/]{86}==$/;   // 64 bytes, padded
  * The signature check. `core` may be injected (tests); otherwise the WebAssembly module is loaded, and if it
  * cannot be, `available` is false and every descriptor is refused.
  */
-function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core } = {}) {
+/** The serial this simulator answers to: NP_SIM_DEVICE_SERIAL (64 hex digits) if set, else the TEST serial. */
+function testDeviceSerial(env = process.env) {
+  const set = env.NP_SIM_DEVICE_SERIAL;
+  if (set === undefined || set === '') return DEFAULT_TEST_SERIAL;
+  if (!SERIAL_HEX.test(set)) throw new GateError('NP_SIM_DEVICE_SERIAL must be 32 bytes as 64 hex digits');
+  return set.toLowerCase();
+}
+
+function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core, deviceSerial = testDeviceSerial() } = {}) {
+  if (!SERIAL_HEX.test(deviceSerial)) throw new GateError('the device serial must be 32 bytes as 64 hex digits');
+  const serial = deviceSerial.toLowerCase();
   const publicKey = rawKey(publicKeyPem ?? fs.readFileSync(DEFAULT_PUBLIC_KEY, 'utf8'), SPKI_ED25519, 'public').toString('hex');
   let migration = core ?? null;
   let loadError = null;
@@ -134,6 +156,7 @@ function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core } = {}) {
   return {
     available: migration !== null,
     loadError,
+    deviceSerial: serial,
     verify(descriptor) {
       if (!migration) {
         return { ok: false, code: 'VERIFIER_UNAVAILABLE',
@@ -144,6 +167,10 @@ function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core } = {}) {
         if (!(e instanceof GateError)) throw e;
         return { ok: false, code: 'INVALID_DESCRIPTOR', message: e.message };
       }
+      if (descriptor.deviceSerial !== undefined
+          && (typeof descriptor.deviceSerial !== 'string' || !SERIAL_HEX.test(descriptor.deviceSerial))) {
+        return { ok: false, code: 'INVALID_DESCRIPTOR', message: 'deviceSerial must be 32 bytes as 64 hex digits' };
+      }
       if (typeof descriptor.signature !== 'string' || descriptor.signature === '') {
         return { ok: false, code: 'UNSIGNED', message: `A SESSION_START must carry a signature; the hub refuses an unsigned protocol (${KEY_NOTE})` };
       }
@@ -152,9 +179,19 @@ function createVerifier({ wasmPath = DEFAULT_WASM, publicKeyPem, core } = {}) {
       }
       const answer = migration({ op: 'ed25519Verify', publicKey, message: message.toString('hex'),
         signature: Buffer.from(descriptor.signature, 'base64').toString('hex') });
-      return answer.ok === true
-        ? { ok: true }
-        : { ok: false, code: 'INVALID_SIGNATURE', message: `Ed25519 signature failed (${KEY_NOTE})` };
+      if (answer.ok !== true) {
+        return { ok: false, code: 'INVALID_SIGNATURE', message: `Ed25519 signature failed (${KEY_NOTE})` };
+      }
+      // The device-serial replay guard, after the signature, as the hub's np_protocol_verify_and_parse orders them.
+      if (typeof descriptor.deviceSerial !== 'string') {
+        return { ok: false, code: 'WRONG_DEVICE',
+          message: 'The descriptor names no device serial; sign it for this simulator\'s serial (CONNECTED.deviceSerial), as the hub refuses a protocol not bound to it' };
+      }
+      if (descriptor.deviceSerial.toLowerCase() !== serial) {
+        return { ok: false, code: 'WRONG_DEVICE',
+          message: 'The descriptor was signed for another device serial; the hub refuses a protocol for another helmet' };
+      }
+      return { ok: true };
     },
   };
 }
@@ -213,4 +250,5 @@ class SessionGate {
   noteDisplays(count) { if (count === 0) this.noteStop(); }
 }
 
-module.exports = { DOMAIN, GateError, canonicalJson, signedBytes, createVerifier, signDescriptorForTest, SessionGate, loadCore };
+module.exports = { DOMAIN, DEFAULT_TEST_SERIAL, GateError, canonicalJson, signedBytes, createVerifier, testDeviceSerial,
+  signDescriptorForTest, SessionGate, loadCore };
