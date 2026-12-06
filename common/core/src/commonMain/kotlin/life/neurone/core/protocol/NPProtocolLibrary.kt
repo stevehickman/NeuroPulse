@@ -274,6 +274,8 @@ class NPProtocolLibrary(
     val allProtocols: List<NPProtocolEntry> get() = bundledProtocols + _userProtocols
 
     private val validationCache: MutableMap<UUID, NPValidationResult> = mutableMapOf()
+    /** The helmet hardware version [validationCache] was filled for: a result is a reading against one version's profile. */
+    private var validationCacheHardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION
 
     // The state the library rules decide over (declared before `init`, which loads it).
     private val usedFamilies: MutableSet<String> = linkedSetOf()
@@ -522,14 +524,27 @@ class NPProtocolLibrary(
 
     // MARK: Validation integration
 
+    /**
+     * [entry] checked against [limits] for a helmet of [hardwareVersion] (the connected helmet's, SWR-HV-08; its hardware
+     * profile gives the pad areas the charge checks divide by). A different version than the cached results were for clears
+     * them: the same protocol reads differently on another version's pads.
+     */
     fun validationResult(
         entry: NPProtocolEntry,
         limits: NPLimitsSet = NPLimitsSet(name = "unlimited"),
+        hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION,
     ): NPValidationResult {
+        forHardwareVersion(hardwareVersion)
         validationCache[entry.id]?.let { return it }
-        val result = NPProtocolValidator(limits).validate(entry, ::findSingle)
+        val result = NPProtocolValidator(limits, hardwareVersion = hardwareVersion).validate(entry, ::findSingle)
         validationCache[entry.id] = result
         return result
+    }
+
+    private fun forHardwareVersion(hardwareVersion: Int) {
+        if (hardwareVersion == validationCacheHardwareVersion) return
+        validationCache.clear()
+        validationCacheHardwareVersion = hardwareVersion
     }
 
     fun issueCount(entry: NPProtocolEntry): Pair<Int, Int> {
@@ -537,9 +552,13 @@ class NPProtocolLibrary(
         return result.errors.size to result.warnings.size
     }
 
-    fun revalidateAll(limits: NPLimitsSet = NPLimitsSet(name = "unlimited")) {
+    fun revalidateAll(
+        limits: NPLimitsSet = NPLimitsSet(name = "unlimited"),
+        hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION,
+    ) {
         validationCache.clear()
-        val validator = NPProtocolValidator(limits)
+        validationCacheHardwareVersion = hardwareVersion
+        val validator = NPProtocolValidator(limits, hardwareVersion = hardwareVersion)
         for (entry in allProtocols) validationCache[entry.id] = validator.validate(entry, ::findSingle)
     }
 

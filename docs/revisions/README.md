@@ -32,6 +32,20 @@ text: **…**
   `text:` of the fragment (a history row, a `## LOG` or `## CLAUDE.md` entry, an `## OPEN` hunk's lines) and anywhere in
   a bumped document, for example a callout `> **Rev {NP-FW-HUB-001 to} (2026-11-02) — …**`. X must have a section in
   the same fragment, or the fragment is refused.
+- **A token in a document's own text belongs to the PR that wrote it.** While another pending fragment also bumps the
+  document, the assigner fills in only the token lines (and `{date}`) that this fragment's own PR added: the lines its
+  squash or merge commit adds against that commit's first parent. The other PR's tokens look the same and are left for
+  its own fragment. With no other fragment pending for the document, every token in it is this fragment's. If the
+  commit that added the fragment cannot be found while another fragment is pending for the document, the run stops
+  with nothing changed rather than guess.
+  *Why:* on 2026-11-21, with some 50 fragments queued, #861's assignment (`aca664ff`) resolved every
+  `{NP-NPPS-REF-001 to}` in the document, so the callouts #876 and #925 had merged (`dd639516`, `33ca029b`) were
+  numbered Rev 38 instead of 39 and 42 (repaired by hand in #1109; the assigner fixed in #1165). The PR's own diff was
+  chosen over the alternatives because it asks nothing of the author: a token carrying the fragment's slug would make
+  every callout longer and depend on the slug being right, and refusing a PR whose document already holds another
+  pending fragment's token would block parallel work on a busy document, which is the case the scheme exists for.
+  The self-test case is "with a second fragment pending for the same document" in `assign-revisions.ts --self-test`;
+  `check-rev-callouts.ts` rule A catches two callouts with one number whatever produced them.
 - `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in the same places: every `text:` of
   the fragment and anywhere in a bumped document, so a callout can be written `> **Rev {NP-FW-HUB-001 to} ({date}) — …**`
   and take the date its revision gets.
@@ -179,5 +193,9 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
 - **An `## OPEN` hunk does not apply on `main`** (rule N passed, but something changed the page between the check and
   the merge): the run stops with nothing changed. Expand that edit by hand from the fragment on `main`, or revert the
   fragment, and run it again.
+- **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
+  added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
+  PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the
+  number by hand after the first is assigned.
 - **One fragment that cannot be assigned stops the ones behind it** (the numbers are a counter and the order matters): fix
   the cause and run it again.

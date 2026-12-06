@@ -89,7 +89,6 @@ protocol "All T1 Modalities" {
     tdcs {
         intensity: 1.5mA
         electrode_pairs: [["Fp1", "P3"]]
-        electrode_area_cm2: 35
         ramp: 30s
     }
 
@@ -294,7 +293,7 @@ describe('parser — new format', () => {
     if (tdcs.type === 'tdcs') {
       expect(tdcs.params.electrodePairs).toEqual([['Fp1', 'P3']]);
       expect(tdcs.params.rampSeconds).toBe(30);
-      expect(tdcs.params.electrodeAreaCm2).toBe(35);
+      expect('electrodeAreaCm2' in tdcs.params).toBe(false);
     }
   });
 
@@ -445,7 +444,7 @@ describe('serializer', () => {
     expect(out).toContain('electrode_pairs:');
     expect(out).toContain('"Fp1"');
     expect(out).toContain('"P3"');
-    expect(out).toContain('electrode_area_cm2: 35');
+    expect(out).not.toContain('electrode_area_cm2');
     expect(out).toContain('ramp: 30s');
   });
 
@@ -602,25 +601,20 @@ describe('canonical field names shared by every runtime', () => {
 
   const proto = (body: string) => `protocol "T" {\n    duration: 5m\n${body}\n}\n`;
 
-  // OI-CHARGE-04. The area is spelled with its unit in the key
-  // (electrode_area_cm2: 35), not as a unit-suffixed literal (35cm2): the
-  // lexer's suffixes are Hz/%/mA/s/m, and a digit-leading token that is not a
-  // number with a known suffix is a parse error by design (NP-NPPS-REF-001 §2).
+  // The pad area is a hardware design constant: TES_PAD_AREA_CM2 in the hardware profile of each helmet
+  // hardware version (hardware/profiles/hw-v<N>.json), taken by the compiler from the profile of the helmet
+  // it compiles for (NP-NPPS-REF-001 §4.5). A tdcs block states none, and one that does is refused, naming
+  // where the figure lives, rather than parsed and ignored.
   // @verifies REQ-NPPS-05
-  it('tdcs electrode_area_cm2 parses, and a cm2 suffix does not', () => {
-    const m = modalityOf(proto(`    tdcs {\n        electrode_area_cm2: 25\n    }`), 'tdcs');
-    expect((m.modalityParams.params as { electrodeAreaCm2: number }).electrodeAreaCm2).toBe(25);
-    expect(() => parseNPPS(proto(`    tdcs {\n        electrode_area_cm2: 35cm2\n    }`)))
-      .toThrow(NPPSParseError);
+  it('tdcs refuses electrode_area_cm2: the pad area is the hardware profile\'s', () => {
+    expect(() => parseNPPS(proto(`    tdcs {\n        electrode_area_cm2: 25\n    }`)))
+      .toThrow(/'electrode_area_cm2' is not a protocol field.*TES_PAD_AREA_CM2/);
   });
 
   // @verifies REQ-NPPS-05
-  it('tdcs refuses a block that authors no electrode area, rather than defaulting one', () => {
-    // The area is compiled into the signed descriptor and the safety MCU's charge limit divides by it
-    // (NP-NPPS-REF-001 §4.5, REQ-NPPS-05). A parser that supplied 35 would hand the device a ceiling
-    // nobody authored. The editor's new block still starts at 35: that is an authored value.
-    expect(() => parseNPPS(proto(`    tdcs {\n        intensity: 1mA\n    }`)))
-      .toThrow(/electrode_area_cm2 is required and is never defaulted/);
+  it('tdcs parses a block that states no electrode area', () => {
+    const m = modalityOf(proto(`    tdcs {\n        intensity: 1mA\n    }`), 'tdcs');
+    expect('electrodeAreaCm2' in m.modalityParams.params).toBe(false);
   });
 
   // @verifies REQ-NPPS-16
@@ -772,12 +766,11 @@ describe('serialize → parse round-trip holds for every modality', () => {
   // @verifies REQ-NPPS-11
   it.each(ids)('%s survives serialize → parse with all fields defaulted', (id) => {
     // The dose-bearing fields have no default (a defaulted irradiance or sound
-    // level, or tDCS electrode area, would deliver a stimulus nobody authored), so those blocks state them.
+    // level would deliver a stimulus nobody authored), so those blocks state them.
     const SEED: Record<string, string> = {
       pbm_transcranial: 'wavelength: "808nm"\n        irradiance: 300mW_cm2',
       pbm_intranasal: 'wavelength: "660nm"\n        irradiance: 60mW_cm2',
       audio_entrainment: 'volume: 72dB',
-      tdcs: 'electrode_area_cm2: 35',
     };
     const [entry] = parseNPPS(`protocol "T" {\n    duration: 5m\n    ${id} {\n        ${SEED[id] ?? ''}\n    }\n}\n`);
     const out = serializeProtocol(entry);

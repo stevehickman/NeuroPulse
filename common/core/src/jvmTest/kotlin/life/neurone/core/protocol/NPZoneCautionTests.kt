@@ -19,13 +19,14 @@ class NPZoneCautionTests {
     private val unlimited = NPProtocolValidator(NPLimitsSet(name = "unlimited"))
     private val compiler = HubDescriptorCompiler(ProtocolSigner { SignatureResult(ByteArray(64), "00") })
 
-    // 1.5 mA over 35 cm² for 2400 s is 102.857 mC/cm²: the caution band of the 150 mC/cm² session ceiling.
+    // 1.5 mA for 2400 s over hardware version 1's 25 cm² pad (TES_PAD_AREA_CM2) is 144 mC/cm²: the caution band of the
+    // 150 mC/cm² session ceiling. The pad area is the hardware profile's; the protocol states none.
     private fun tdcs(milliamps: Double) = NPProtocolDefinition(
         name = "g",
         timingMode = NPTimingMode.Duration(2400),
         modalities = listOf(
             NPProtocolModality(
-                params = NPModalityParams.Tdcs(NPTDCSParams(intensityMilliamps = milliamps, electrodeAreaCm2 = 35.0)),
+                params = NPModalityParams.Tdcs(NPTDCSParams(intensityMilliamps = milliamps)),
                 interval = NPIntervalConfig.CONTINUOUS,
             ),
         ),
@@ -59,7 +60,7 @@ class NPZoneCautionTests {
     @Test fun theIdsItListsAreWhatLetTheProtocolCompile() {
         val def = tdcs(1.5)
         val cautions = unlimited.validate(def).zoneCautions
-        assertEquals(listOf("0:tdcs:sessionChargeDensity=102.857"), cautions.map { it.ackId })
+        assertEquals(listOf("0:tdcs:sessionChargeDensity=144.000"), cautions.map { it.ackId })
         assertFailsWith<IllegalArgumentException> { compiler.compile(def) }
         compiler.compile(def, acknowledgedCautions = cautions.map { it.ackId })
     }

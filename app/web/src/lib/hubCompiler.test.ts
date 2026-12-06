@@ -14,6 +14,7 @@ import { compileProtocol } from './hubCompiler';
 import { DEFAULT_WAVELENGTH_RULES } from '../../../../common/lib/wavelengthRules';
 import { NP_SOCKETS } from '../../../../common/lib/socketMap.generated';
 import { NPHardwareLimits } from '../../../../common/lib/constants.generated';
+import { NPHardwareProfiles } from '../../../../common/lib/hardwareProfiles.generated';
 import { defaultParams, MODALITY_META } from '../../../../common/types/protocol';
 import type {
   NPProtocolDefinition,
@@ -176,11 +177,18 @@ describe('hub protocol v4 wire format', () => {
     const p = pbmProtocol({ zoneRefs: ['Frontal Left'] });
     const dflt = compileProtocol(p, { zones }).blob;
     expect([...dflt.slice(64, 68)]).toEqual([1, 0, 0, 0]);
-    const three = compileProtocol(p, { zones, hardwareVersion: 3 }).blob;
-    expect([...three.slice(64, 68)]).toEqual([3, 0, 0, 0]);
-    // Nothing else in the header moves with it (uuid and clock are random and the time moves, so compare the rest).
-    expect(three.length).toBe(dflt.length);
-    expect([...three.slice(68)]).toEqual([...dflt.slice(68)]);
+    // The stamp names the hardware profile the descriptor was built from (hardware/profiles/hw-v<N>.json), so a
+    // version with no profile is refused rather than stamped onto another layout's figures.
+    for (let v = 2; v <= 15; v++) {
+      if (NPHardwareProfiles[v]) {
+        const b = compileProtocol(p, { zones, hardwareVersion: v }).blob;
+        expect([...b.slice(64, 68)]).toEqual([v, 0, 0, 0]);
+        // Nothing else in the header moves with it (uuid and clock are random and the time moves, so compare the rest).
+        expect([...b.slice(68)]).toEqual([...dflt.slice(68)]);
+      } else {
+        expect(() => compileProtocol(p, { zones, hardwareVersion: v })).toThrow(new RegExp(`no hardware profile for hardware version ${v}`));
+      }
+    }
   });
 
   // @verifies SWR-HV-03#a
@@ -439,7 +447,7 @@ describe('parameter block sizes match the firmware structs', () => {
     pbm_intranasal:     { size: 5,  slot: 9,    params: { wavelength: '660nm', irradianceMWcm2: 60, frequencyHz: 10, dutyCyclePercent: 25 } },
     eeg_neurofeedback:  { size: 5,  slot: 5,    params: { channels: 'all', band: 'alpha', closedLoopEnabled: false } },
     bes_tacs:           { size: 7,  slot: 17,   params: { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' } },
-    tdcs:               { size: 8,  slot: 18,   params: { intensityMilliamps: 1.5, electrodePairs: [['F3', 'F4']], rampSeconds: 30, electrodeAreaCm2: 35 } },
+    tdcs:               { size: 8,  slot: 18,   params: { intensityMilliamps: 1.5, electrodePairs: [['F3', 'F4']], rampSeconds: 30 } },
     vns_hrv:            { size: 14, slot: 8,    params: { frequencyHz: 20, intensityMilliamps: 1, hrvProtocol: 'standalone' } },
     audio_entrainment:  { size: 20, slot: 6,    params: { carrierHz: 200, binauralBeatsHz: 10, volumeDb: 65, boneConductionPacer: false, eegAdaptive: false } },
     visual_stimulation: { size: 9,  slot: 7,    params: { mode: 'binocular', frequencyHz: 10, emdrCadenceHz: 1, enableIrlt: false } },

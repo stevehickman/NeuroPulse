@@ -1,6 +1,6 @@
 # Decision for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004) (f), whether the factory reset's eMMC SANITIZE is NeurOne's approved Purge
 
-**Status:** ANSWERED 2026-11-30 by the principal for Q1: option A, with the four conditions as written; the removal-type check (condition 2) is built. Q2 is with regulatory review (not yet named) and unanswered. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-30 by the principal for Q1: option A, with the four conditions as written; the removal-type check (condition 2) is built. Q2 is with regulatory review (not yet named) and unanswered. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 

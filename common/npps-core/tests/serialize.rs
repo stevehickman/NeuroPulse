@@ -15,10 +15,12 @@ fn golden() -> Value {
     serde_json::from_str(&fs::read_to_string(p).expect("golden file")).expect("golden JSON")
 }
 
-/// The golden text without the protocol-level `hardware_version: N` line (4-space indent; a zone's block has no colon).
+/// The golden text without the lines the grammar has retired since it was frozen: the protocol-level `hardware_version: N`
+/// (4-space indent; a zone's block has no colon, SWR-HV-05) and a tdcs block's `electrode_area_cm2: N` (8-space indent), which
+/// is a hardware design constant now (`hardware/profiles/hw-v<N>.json`) and is never written.
 fn without_hardware_version(text: &str) -> String {
     text.lines()
-        .filter(|l| !(l.starts_with("    hardware_version: ")))
+        .filter(|l| !(l.starts_with("    hardware_version: ") || l.starts_with("        electrode_area_cm2: ")))
         .map(|l| format!("{l}\n"))
         .collect::<String>()
         .trim_end_matches('\n')
@@ -38,8 +40,9 @@ fn every_block_of_the_library_is_written_as_the_web_serializer_wrote_it() {
         for item in items.as_array().unwrap() {
             n += 1;
             let got = serialize_json(&json!({ "items": [item["item"]] }).to_string());
-            // The frozen web output stated `hardware_version: N` on every protocol and composite. Only a zone states one now
-            // (SWR-HV-05), so those lines are set aside.
+            // The frozen web output stated `hardware_version: N` on every protocol and composite, and `electrode_area_cm2: N` in
+            // every tdcs block. Only a zone states a version now (SWR-HV-05), and the pad area is the hardware profile's, so those
+            // lines are set aside.
             let want = without_hardware_version(item["text"].as_str().unwrap());
             match got {
                 Ok(t) if t == want => {}

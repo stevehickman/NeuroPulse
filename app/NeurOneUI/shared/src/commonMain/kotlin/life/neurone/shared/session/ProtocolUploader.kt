@@ -200,9 +200,12 @@ class ProtocolUploader internal constructor(
      * What the author must acknowledge before [upload] will compile this protocol (docs/reference/safety-zones.md).
      * Empty when it is safe; a protocol in the danger zone is a validation error and is refused whatever is
      * acknowledged. The caller shows the acknowledgement screen and passes the ids back; nothing is kept between calls.
+     * Read for the connected helmet's hardware version, the one [upload] compiles for: a caution is a reading against that
+     * version's pad areas, and an acknowledgement of another version's reading would not be the one the compile asks for.
      */
     fun cautions(definition: NPProtocolDefinition): List<NPZoneCaution> =
-        NPProtocolValidator(NPLimitsSet(name = "unlimited")).validate(definition).zoneCautions
+        NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = gatt.hardwareVersion.value)
+            .validate(definition).zoneCautions
 
     /**
      * NP-SW-FAULTMSG-001 P4 and the per-user cardiac scope (parity with the SessionProtocolUploader of the retired SwiftUI app).
