@@ -37,6 +37,7 @@ pub mod primitives;
 pub mod pulse_shape;
 pub mod reset_blob;
 pub mod resolve;
+pub mod qr;
 pub mod rpmb_provision;
 pub mod secret_io;
 pub mod sigv4;
