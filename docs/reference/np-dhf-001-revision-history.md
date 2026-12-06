@@ -593,3 +593,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 557 | 2026-12-06 | NeurOne Software Engineering | **57 → 58: editing a pulse shape clones it, and a draft whose shape no longer fits is flagged on the protocol menu (`REQ-NPPS-38`, `OI-AUDIOHW-19`).** |
 | 558 | 2026-12-06 | NeurOne Software Engineering | **258 → 259: `SWR-MG-32` (h) on in every build with no feature to turn it off (`OI-PRIV-12` (i)).** |
 | 559 | 2026-12-06 | NeurOne Software Engineering | **259 → 260: `SWR-MG-28` (f) extended to the remaining UHDR classes (`OI-PRIV-12` (7)).** |
+| 560 | 2026-12-06 | NeurOne Software Engineering | **{NP-NPPS-REF-001 from → to; NP-SOUP-RUST-001 from → to}: a creator's key is shown as a QR code made once in the core (`REQ-NPPS-42`), and the web app keeps pulse shapes, the creator key and trusted keys, with screens (`REQ-NPPS-43`, `OI-AUDIOHW-19`); `qrcodegen` joins the core's crates.** |

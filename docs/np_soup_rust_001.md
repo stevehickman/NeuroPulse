@@ -4,7 +4,7 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 22
+**Revision:** 23
 
 **Date:** 2026-12-06
 
@@ -294,3 +294,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 20 | 2026-11-30 | NeurOne Software Engineering | **§6.1b: RUSTSEC-2026-0620 (an AVX-512 backend defect in `curve25519-dalek` 1.1.0 to 5.0.0, patched in 5.1.0) is accepted until 2027-02-28 (`UC-239`), because in 4.1.3 that backend compiles only on a nightly compiler and every build here uses the pinned stable toolchain. The acceptance holds only while no build uses nightly or overrides the backend. Not upgraded: 5.x needs `spake2` past 0.4.0, the §6.1a blocker (GitHub #689).** |
 | 21 | 2026-12-02 | NeurOne Software Engineering | **§4: the gateway and the new fleet ingest keep lock files of their own, depend on the core by path and add serde_json only, so no crate joins the record; the ingest's PostgreSQL client is its own code because a driver crate would bring third-party password and TLS cryptography (OI-PRIV-76).** |
 | 22 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 23 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `qrcodegen` 1.8.0 (MIT, no dependencies of its own) joins the core for the QR code of a creator's key; 62 crates (was 61). `cargo audit` (1,617 advisories, 2026-12-05) reports no advisory for it; the one vulnerability it reports is the accepted RUSTSEC-2026-0620 on `curve25519-dalek` (§6.1b).** |
