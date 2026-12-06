@@ -2,7 +2,7 @@
 
 **Project:** NeurOne  
 **Document:** NP-SW-001  
-**Revision:** 255
+**Revision:** 257
 **Date:** 2026-12-04  
 **Status:** ACTIVE  
 **Effective Date:** 2026-07-27  
@@ -994,3 +994,5 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 253 | 2026-12-03 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-20` added. Every random byte comes from the RT1062 TRNG through one driver: NXP's limits with raw sampling; SP 800-90B Repetition Count and Adaptive Proportion Tests on every bit after a 1024-sample start-up test; any failure wipes the buffer and a test failure refuses output until reset; nothing is kept between calls (`OI-RESET-04`, `OI-SW02-03`).** |
 | 254 | 2026-12-03 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-21` added. R-6 and R-7 write zeros over every sector of SHDR and Config, each chunk confirmed by CMD13 in the transfer state with no error bit, and any write error, error bit, wrong state or timeout fails the step (`OI-RESET-02`, `OI-RESET-03`).** |
 | 255 | 2026-12-04 | NeurOne Software Engineering | **§6.3 `SWR-UP-02`: the helmet's refusal of a protocol that asks for IRLT while the firmware has it switched off (reason 50) has a cause of its own, `irlt_not_cleared`, and a string in the Compose app (the user, 2026-12-04).** |
+| 256 | 2026-12-04 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-16` (a): the `hostPlain` exception is the presence gate's own records, now three: the held-change record (`NP-APP-PRESENCE-001` `REQ-PRES-12`) joins the flag and the passphrase record; it is written while locked and seals itself.** |
+| 257 | 2026-12-04 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-19` (h): where the host offers the erase (`SWR-MG-17` (d)), the analytics section's notice before removing the app names it as the other way to have the relay asked; where it does not, the notice names only the switch (`OI-PRIV-78`, the principal's Q3 wording "turn analytics off, or erase"). One string, English in all eleven locales and marked for legal review.** |
