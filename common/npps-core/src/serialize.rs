@@ -491,6 +491,12 @@ fn pulse_shape(s: &Value) -> R<String> {
             lines.push(format!("{INDENT}{k}: {}", q(text(s, k))));
         }
     }
+    // The creator's signature travels with the shape (REQ-NPPS-37); a shape not signed writes neither.
+    for (k, j) in [("creator_key", "creatorKey"), ("signature", "signature")] {
+        if !text(s, j).is_empty() {
+            lines.push(format!("{INDENT}{k}: {}", q(text(s, j))));
+        }
+    }
     lines.push("}".into());
     Ok(lines.join("\n"))
 }

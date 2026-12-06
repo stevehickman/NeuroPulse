@@ -531,7 +531,8 @@ class AppServices(
      */
     val protocolLibrary: NPProtocolLibrary by lazy {
         // The owner's offered set is the owner's, per helmet, and the library asks for it (SWR-WO-01, OI-PRIV-60); it stores none of it.
-        NPProtocolLibrary(keyValueStore, lock = presenceLock, heldChanges = heldChanges, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) })
+        NPProtocolLibrary(keyValueStore, lock = presenceLock, heldChanges = heldChanges, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) },
+            ownerWithdrawnShapes = { warrantyOwnerStore.withdrawnShapes(gattManager.hubIdentifier.value) })
     }
 
     /**

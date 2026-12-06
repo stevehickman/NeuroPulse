@@ -10,6 +10,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import life.neurone.core.npps.NppsCore
+import life.neurone.core.npps.toNppsCoreJson
 
 /**
  * The one namespace every loaded `.npps` file shares (NP-NPPS-REF-001 §1.6).
@@ -23,6 +24,8 @@ data class NPNamespace(
     val entries: List<NPProtocolEntry> = emptyList(),
     val zones: Map<String, NPZoneDefinition> = emptyMap(),
     val conditions: Map<String, NPConditionDefinition> = emptyMap(),
+    /** Pulse shapes by name (§7b): defined once across the tree, like a zone, and referenced by an isochronic tone. */
+    val pulseShapes: Map<String, NPPulseShapeDefinition> = emptyMap(),
 ) {
     /** Protocol and composite entries only — what a library lists. */
     val runnableEntries: List<NPProtocolEntry>
@@ -52,7 +55,8 @@ data class NPNamespaceBuild(
 fun buildNamespace(entries: List<NPProtocolEntry>): NPNamespaceBuild {
     val zoneDefs = entries.filterIsInstance<NPProtocolEntry.Zone>().map { it.zone }
     val conditionDefs = entries.filterIsInstance<NPProtocolEntry.Condition>().map { it.condition }
-    val result = NppsCore.namespace(listOf(namespaceRequestFile(entries, zoneDefs.map { it.name }, conditionDefs.map { it.name })))
+    val shapeDefs = entries.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape }
+    val result = NppsCore.namespace(listOf(namespaceRequestFile(entries, zoneDefs.map { it.name }, conditionDefs.map { it.name }, shapeDefs)))
     val zones = LinkedHashMap<String, NPZoneDefinition>()
     for (z in result["zones"]!!.jsonArray) {
         val name = z.jsonObject["name"]!!.jsonPrimitive.content
@@ -63,8 +67,13 @@ fun buildNamespace(entries: List<NPProtocolEntry>): NPNamespaceBuild {
         val name = c.jsonObject["name"]!!.jsonPrimitive.content
         conditions[name] = conditionDefs.first { it.name == name }
     }
+    val pulseShapes = LinkedHashMap<String, NPPulseShapeDefinition>()
+    for (s in result["pulseShapes"]!!.jsonArray) {
+        val name = s.jsonObject["name"]!!.jsonPrimitive.content
+        pulseShapes[name] = shapeDefs.first { it.name == name }
+    }
     val errors = result["errors"]!!.jsonArray.map { it.jsonPrimitive.content }
-    return NPNamespaceBuild(NPNamespace(entries, zones, conditions), errors)
+    return NPNamespaceBuild(NPNamespace(entries, zones, conditions, pulseShapes), errors)
 }
 
 /**
@@ -74,7 +83,7 @@ fun buildNamespace(entries: List<NPProtocolEntry>): NPNamespaceBuild {
  * references; empty means everything resolves.
  */
 fun validateNamespaceReferences(ns: NPNamespace): List<String> {
-    val file = namespaceRequestFile(ns.entries, ns.zones.keys.toList(), ns.conditions.keys.toList())
+    val file = namespaceRequestFile(ns.entries, ns.zones.keys.toList(), ns.conditions.keys.toList(), ns.pulseShapes.values.toList())
     return NppsCore.namespace(listOf(file))["referenceErrors"]!!.jsonArray.map { it.jsonPrimitive.content }
 }
 
@@ -86,6 +95,7 @@ private fun namespaceRequestFile(
     entries: List<NPProtocolEntry>,
     zoneNames: List<String>,
     conditionNames: List<String>,
+    shapes: List<NPPulseShapeDefinition>,
 ): JsonObject = buildJsonObject {
     putJsonArray("entries") {
         for (e in entries) when (e) {
@@ -96,6 +106,17 @@ private fun namespaceRequestFile(
                     putJsonArray("conditions") { e.protocol.conditions.forEach { add(JsonPrimitive(it)) } }
                     putJsonArray("modalities") {
                         for (m in e.protocol.modalities) {
+                            val audio = (m.params as? NPModalityParams.AudioEntrainment)?.params
+                            if (audio?.shape != null) {
+                                add(buildJsonObject {
+                                    put("type", "audio_entrainment")
+                                    putJsonObject("params") {
+                                        put("shape", audio.shape!!)
+                                        audio.shapeHash?.let { put("shapeHash", it) }
+                                    }
+                                })
+                                continue
+                            }
                             val target = ((m.params as? NPModalityParams.PbmTranscranial)?.params?.target) as? NPPBMTarget.Named
                                 ?: continue
                             add(buildJsonObject {
@@ -120,4 +141,5 @@ private fun namespaceRequestFile(
     }
     putJsonArray("zones") { zoneNames.forEach { add(buildJsonObject { put("name", it) }) } }
     putJsonArray("conditions") { conditionNames.forEach { add(buildJsonObject { put("name", it) }) } }
+    putJsonArray("pulseShapes") { shapes.forEach { add(it.toNppsCoreJson()) } }
 }
