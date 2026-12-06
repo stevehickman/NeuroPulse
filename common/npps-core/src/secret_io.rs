@@ -57,7 +57,6 @@
 //! [`test_support::migration_json`], which moves a request's secrets beside it as bytes before the call, so the code
 //! under test is the byte path and no test reads hex.
 
-use crate::migration::hex;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
