@@ -72,7 +72,7 @@ fn generate_key(req: &Value) -> R<Value> {
     let (sk, pk) = Kem::derive_keypair(&seed);
     Ok(json!({
         "publicKey": hex(&pk.to_bytes()),
-        "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec())),
+        "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec()))?,
     }))
 }
 
@@ -141,8 +141,10 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
 mod tests {
     use super::*;
 
-    fn ask(name: &str, v: Value) -> Value {
-        op(name, &v).unwrap().unwrap()
+    /// Asked as a test does, a key as hex moved beside the request as bytes (`secret_io::test_support`, `SWR-MG-32` (h)).
+    fn ask(name: &str, mut v: Value) -> Value {
+        v["op"] = json!(name);
+        serde_json::from_str(&crate::secret_io::test_support::migration_json(&v.to_string()).unwrap()).unwrap()
     }
     fn key(seed: u8) -> (String, String) {
         let r = ask("heldGenerateKey", json!({ "seed": hex(&[seed; 32]) }));

@@ -278,7 +278,9 @@ fn a_signed_shape_round_trips_through_the_file_form_and_still_verifies() {
 // @verifies REQ-NPPS-37#e
 #[test]
 fn the_shape_signing_operations_are_reached_through_the_one_entry_every_platform_uses() {
-    use neurone_npps_core::migration::migration_json;
+    #[path = "support/hex_to_bytes.rs"]
+    mod hex_to_bytes;
+    use hex_to_bytes::migration_json;
     let call = |req: Value| -> Result<Value, String> { migration_json(&req.to_string()).map(|s| serde_json::from_str(&s).unwrap()) };
     let seed = "11".repeat(32);
     let pk = call(json!({ "op": "shapePublicKey", "seed": seed })).unwrap();
