@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 258
+**Revision:** 259
 
 **Date:** 2026-12-06
 
@@ -1010,3 +1010,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 256 | 2026-12-04 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-16` (a): the `hostPlain` exception is the presence gate's own records, now three: the held-change record (`NP-APP-PRESENCE-001` `REQ-PRES-12`) joins the flag and the passphrase record; it is written while locked and seals itself.** |
 | 257 | 2026-12-04 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-19` (h): where the host offers the erase (`SWR-MG-17` (d)), the analytics section's notice before removing the app names it as the other way to have the relay asked; where it does not, the notice names only the switch (`OI-PRIV-78`, the principal's Q3 wording "turn analytics off, or erase"). One string, English in all eleven locales and marked for legal review.** |
 | 258 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 259 | 2026-12-06 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-32` (h): the core refuses a key, seed, passphrase, recovery code or cloud secret given as text in every build, and the `refuse-hex-keys` feature that held it off is removed, so there is no switch and no way back; the simulator's test aid and the tests that sent a secret as text now send bytes; the row's note (3) and its test list say so.** |
