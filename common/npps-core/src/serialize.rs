@@ -163,7 +163,6 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             vec![
                 format!("intensity: {}mA", p.n("intensityMilliamps")?),
                 format!("electrode_pairs: [{pairs}]"),
-                format!("electrode_area_cm2: {}", p.n("electrodeAreaCm2")?),
                 format!("ramp: {}s", p.n("rampSeconds")?),
             ]
         }

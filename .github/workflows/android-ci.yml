@@ -113,6 +113,8 @@ jobs:
         common/btle-jni/**
         !common/btle-jni/tests/**
         hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
         scripts/build-npps-wasm.sh
         locales/**
         scripts/sync-locales.ts

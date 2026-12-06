@@ -314,12 +314,14 @@ jobs:
       # The locale-string gate (CLAUDE.md §17). Three different edits break it,
       # so all three trees are listed: a literal added to a covered app file,
       # a key added to or removed from locales/, and a locale reference
-      # appearing under firmware/ (which the gate forbids outright).
+      # appearing under firmware/ (which the gate forbids outright). tutorial/
+      # is its fourth tree: its JavaScript and its own tutorial/locales/ (rule 6).
       NP_SCOPE_LOCALESTRINGS: |
         app/**
         common/**
         locales/**
         firmware/**
+        tutorial/**
         scripts/check-locale-strings.ts
         scripts/sync-locales.ts
         .github/workflows/tooling-ci.yml

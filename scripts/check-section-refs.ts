@@ -34,7 +34,7 @@
  *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-section-refs.ts --self-test
- * CI-Scans: CLAUDE.md section citations in every tracked file of 11 source extensions
+ * CI-Scans: CLAUDE.md section citations in every tracked file of 11 source extensions, and in the tutorial's locale files
  * CI-Scan-Paths: <tree>
  */
 
@@ -55,6 +55,11 @@ const SECTION = "§";
 const EXTENSIONS = [
   ".md", ".c", ".h", ".ts", ".tsx", ".swift", ".js", ".npps", ".kt", ".cs", ".yml",
 ];
+/**
+ * JSON is not a source extension, but the codebase tutorial keeps its text, and so its CLAUDE.md citations, in
+ * tutorial/locales/<bcp47>.json (CLAUDE.md §17). Those files are read; no other JSON is.
+ */
+const TEXT_JSON_DIR = join("tutorial", "locales");
 const SKIP_DIRS = new Set([
   ".git", "node_modules", "dist", "build", ".next", "out",
   "Pods", ".build", "DerivedData", ".venv", "__pycache__", ".claude",
@@ -85,6 +90,7 @@ function* walk(dir: string): Generator<string> {
     }
     if (st.isDirectory()) yield* walk(full);
     else if (EXTENSIONS.some((e) => entry.endsWith(e))) yield full;
+    else if (entry.endsWith(".json") && relative(ROOT, dir) === TEXT_JSON_DIR) yield full;
   }
 }
 
@@ -106,7 +112,10 @@ if (process.argv.includes("--self-test")) {
     const root = mkdtempSync(join(box, "t-"));
     mkdirSync(join(root, "docs"), { recursive: true });
     writeFileSync(join(root, "CLAUDE.md"), claudeMd);
-    for (const [rel, body] of Object.entries(files)) writeFileSync(join(root, rel), body);
+    for (const [rel, body] of Object.entries(files)) {
+      mkdirSync(join(root, rel, ".."), { recursive: true });
+      writeFileSync(join(root, rel), body);
+    }
     return root;
   };
 
@@ -157,6 +166,20 @@ if (process.argv.includes("--self-test")) {
     "unresolvable CLAUDE.md section citation",
   );
 
+  // The tutorial's text is JSON: its locale files are read, and no other JSON is.
+  expect(
+    "rule 1 reaches the tutorial's locale files",
+    build(HEADINGS, { "tutorial/locales/en.json": `{ "K": "See ${cite(9)}." }\n` }),
+    1,
+    "unresolvable CLAUDE.md section citation",
+  );
+  expect(
+    "other JSON is not read",
+    build(HEADINGS, { "common/x.json": `{ "K": "See ${cite(9)}." }\n` }),
+    0,
+    "All CLAUDE.md section citations resolve",
+  );
+
   // Rule 2 — the spaced form, which is invisible to a section-sign-plus-digit grep.
   expect(
     "rule 2 rejects the spaced marking",
@@ -181,7 +204,7 @@ if (process.argv.includes("--self-test")) {
     for (const f of failures) console.error("  " + f);
     process.exit(1);
   }
-  console.log("  5 case(s): both rules proven to reject, .kt reach proven, vacuity refused");
+  console.log("  7 case(s): both rules proven to reject, .kt and tutorial-locale reach proven, other JSON not read, vacuity refused");
   console.log("SELF-TEST PASS — the checker has teeth.");
   process.exit(0);
 }

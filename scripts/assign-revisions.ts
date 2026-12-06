@@ -43,6 +43,13 @@
  * history text, a LOG or CLAUDE.md entry, an OPEN hunk's `text:` lines (resolved after the hunk's anchor is matched,
  * so its hash is unaffected) and, for a bumped document, anywhere in the document's own text (a "> **Rev {X to} ({date})**" callout).
  *
+ * Which tokens in a document's own text a fragment resolves: the ones its own pull request wrote. While another pending
+ * fragment also bumps the document, only the token lines that the commit adding this fragment added are filled in
+ * (ownTokenLines); with none pending, every token is this fragment's. If that commit cannot be found in the contested
+ * case, the run refuses rather than guess. The PR's own diff was chosen over a slug in each token (longer callouts, a
+ * slug to get right) and over refusing a PR whose document holds another pending token (it blocks parallel work on a
+ * busy document). Why, and the 2026-11-21 NP-NPPS-REF-001 Rev 38 failure it fixes: docs/revisions/README.md.
+ *
  * Usage:
  *     bun scripts/assign-revisions.ts --mode      print the policy mode (hand | assign-at-merge)
  *     bun scripts/assign-revisions.ts --peek      print the oldest pending fragment; exit 3 if there is none

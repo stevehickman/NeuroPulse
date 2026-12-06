@@ -168,6 +168,24 @@ fn is_removed_zone(issue: &Value) -> bool {
     issue["message"].as_str().map_or(false, |m| m.contains("is in the photoparoxysmal high-risk zone"))
 }
 
+/// A tDCS finding that depends on the pad area: the authored area's own range check, and the session charge density and its
+/// zone axis, which divide by it. The golden divided by the area each case authored (35 cm², or an out-of-range one in the
+/// override cases); the core divides by the hardware profile's, so these are set aside on both sides and held instead by
+/// `tests/hardware_profile.rs`, `tests/zones.rs` and the per-runtime charge-density tests.
+fn is_area_dependent(issue: &Value) -> bool {
+    matches!(issue["parameterKey"].as_str(), Some("electrodeAreaCm2" | "chargeDensityMCcm2" | "sessionChargeDensity"))
+}
+
+/// The frozen inputs, without the tdcs `electrodeAreaCm2` every one carried: the pad area is a hardware design constant now
+/// (`hardware/profiles/hw-v<N>.json`), and a definition that states one is refused, which is not what these cases are about.
+fn without_area(v: &Value) -> Value {
+    match v {
+        Value::Object(o) => Value::Object(o.iter().filter(|(k, _)| k.as_str() != "electrodeAreaCm2").map(|(k, x)| (k.clone(), without_area(x))).collect()),
+        Value::Array(a) => Value::Array(a.iter().map(without_area).collect()),
+        other => other.clone(),
+    }
+}
+
 // @verifies REQ-NPPS-12
 #[test]
 fn every_case_gives_the_issues_the_web_validator_gave() {
@@ -180,13 +198,13 @@ fn every_case_gives_the_issues_the_web_validator_gave() {
         // `limits` names a set in the file's `limits`; `allProtocols` is null, a list, or "library".
         let limits = &g["limits"][c["limits"].as_str().expect("a named limits set")];
         let all = if c["allProtocols"] == "library" { &g["library"] } else { &c["allProtocols"] };
-        let req = json!({ "entry": c["entry"], "limits": limits, "allProtocols": all });
+        let req = json!({ "entry": without_area(&c["entry"]), "limits": limits, "allProtocols": without_area(all) });
         let got: Value = serde_json::from_str(&validate_json(&req.to_string()).unwrap()).unwrap();
         let issues: Vec<Value> =
-            got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i)).map(|i| resolve(i, &en)).collect();
+            got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i) && !is_area_dependent(i)).map(|i| resolve(i, &en)).collect();
         let covered = has_non_audio_block(&c["entry"]);
         let want: Vec<Value> =
-            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
+            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
         if issues != want {
             failures.push(format!("{}\n  core: {}\n  web:  {}", c["name"], Value::Array(issues), Value::Array(want)));
         }

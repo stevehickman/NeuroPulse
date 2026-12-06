@@ -95,6 +95,8 @@ jobs:
         common/npps-jni/Cargo.toml
         common/btle-jni/Cargo.toml
         hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
         locales/**
         scripts/sync-locales.ts
         # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.

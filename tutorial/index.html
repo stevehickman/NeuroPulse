@@ -3,23 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NeurOne codebase tutorial</title>
-  <meta name="description" content="Interactive tutorial for the NeurOne repository: dataflow diagrams, a safety-gate simulator and quizzes.">
+  <title></title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Every visible string comes from tutorial/locales/*.json through generated/locales.js (tutorial/README.md).
+       The two English sentences below are the only exceptions: each is shown exactly when no string can be loaded. -->
   <header class="top">
-    <button type="button" class="iconbtn menu-toggle" aria-expanded="false" aria-controls="side">☰ Menu</button>
-    <h1>NeurOne codebase tutorial</h1>
+    <button type="button" class="iconbtn menu-toggle" aria-expanded="false" aria-controls="side"></button>
+    <h1></h1>
     <div class="meter" role="presentation"><span></span></div>
     <span class="score"></span>
-    <button type="button" class="iconbtn theme-toggle">☾ Dark</button>
+    <button type="button" class="iconbtn theme-toggle"></button>
   </header>
   <div class="shell">
-    <nav class="side" id="side" aria-label="Tutorial sections"></nav>
-    <main id="main"></main>
+    <nav class="side" id="side"></nav>
+    <main id="main">
+      <p id="no-strings" class="boot" hidden>The tutorial's strings have not been generated yet. From the repository root, run <code>bun scripts/sync-locales.ts --tutorial</code>, then reload this page.</p>
+    </main>
   </div>
-  <noscript><p style="padding:20px">This tutorial needs JavaScript. Everything runs locally; nothing is fetched.</p></noscript>
+  <noscript><p class="boot">This tutorial needs JavaScript. Everything runs locally; nothing is fetched.</p></noscript>
+  <script src="generated/locales.js"></script>
   <script src="questions.js"></script>
   <script src="diagrams.js"></script>
   <script src="app.js"></script>

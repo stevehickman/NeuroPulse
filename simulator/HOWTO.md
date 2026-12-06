@@ -819,7 +819,7 @@ TELEMETRY carries no UHDR value (User Health Data Record, `CLAUDE.md` §5.1). Th
 coherence, impedance, dose, the protocol and its parameters, and the session's time stamps and elapsed time. The
 server relays these three fields only, whatever the page sends (`NP-SIM-FW-001` `REQ-SIMFW-31`, `OI-PRIV-42`). An
 app that needs the session's own values reads them from the user's record, under the user's key, and never from the
-device API. NP-API-001 §4.4 lists more fields than these, and how the two documents are to agree is `OI-PRIV-81`. The
+device API. NP-API-001 §4.4 gives the same three fields, having retired the rest (`OI-PRIV-81`). The
 page itself still draws every value on screen from its own snapshot. None of them leaves the page.
 
 ### 17.6 Zones: only inside a signed SESSION_START
@@ -962,8 +962,8 @@ Common fault codes:
 
 The session's end, and nothing about it. `uhdr_written` is `false` because the page writes no UHDR record. There is
 no summary, and nothing is labelled SHDR (System Health Data Record): a protocol, its modalities and its duration
-describe the person (`docs/reference/data-architecture-detail.md` §5.1). NP-API-001 §4.3 also lists `duration_s`,
-which §5.1 classes as UHDR, so the simulator leaves it out until `OI-PRIV-81` settles it.
+describe the person (`docs/reference/data-architecture-detail.md` §5.1). NP-API-001 §4.3 gives the same two fields:
+it retired `duration_s`, which §5.1 classes as UHDR (`OI-PRIV-81`).
 
 ### 17.11 File structure
 

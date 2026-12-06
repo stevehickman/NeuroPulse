@@ -4,7 +4,7 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 11
+**Revision:** 12
 
 **Date:** 2026-12-06
 
@@ -79,7 +79,7 @@ fleet.neurone.internal:443
   └── Writes to fleet analytics database
 ```
 
-The device token is a 256-bit TRNG opaque warranty token — it is never joined to user identity (no-join rule enforced by CI, see docs/status/pending-decisions.md §13.4 OI-EMMC2-07). The fleet DB links to the hub device only.
+The device token is a 256-bit TRNG opaque warranty token. The ingest joins it to nothing: the fleet DB links each record to the hub device only. **The warranty token also keys the helmet's warranty registration, and NeurOne may link a fleet record to the registered warranty owner, outside the ingest, to contact the owner about a fault the fleet predicts** (the principal, 2026-11-29, `OI-PRIV-55`; `NP-FW-EMMC-002` §A, the note before §A.6; §3.3d). It is never joined to a user's (wearer's) identity: the warranty owner is not assumed to be the user or the only one (`CLAUDE.md` §6.0), and SHDR must say nothing about anyone's use, which the fields are being checked against (`OI-PRIV-82`). `ci/test_warranty_nojoin.py` (`OI-EMMC2-06`) is a static check that neither schema references the other's tables and that SHDR holds no personal-data column.
 
 ### 3.3 API contract
 
@@ -94,7 +94,7 @@ The device token is a 256-bit TRNG opaque warranty token — it is never joined 
 | Success response | `200 OK` (body ignored by client) |
 | Error responses | `400` for a malformed token, or a record the ingest refuses (not stored); `415` for another content type; `503` while the ingest cannot read records (`OI-FLEET-02`) or the database is unavailable. The app deletes its staged record only on a `2xx` (`FleetUploader.uploadStaged`), so after any other answer, `400` included, it keeps the record and sends it again at its next USB-C connection. `200` is sent only once the upload is sealed and committed (§3.4 item 5, `REQ-SHDR-15`) |
 
-The server must not attempt to correlate `X-NP-Device-Token` with any user identity, email, or purchase record. The token is the sole linkage key between the SHDR blob and any warranty record. See NP-FW-EMMC-002 Rev 1 §A for the token architecture.
+The ingest does not correlate `X-NP-Device-Token` with any user identity, email or purchase record, and needs no such correlation to store a record: it holds no copy of the warranty registry and no role that reads it. The token is the sole linkage key between the SHDR blob and any warranty record. Linking a record to its warranty owner is a separate process with its own role and purpose (§3.3d), never the ingest. See NP-FW-EMMC-002 §A for the token architecture, and the note before its §A.6 for the ruling that allows that link.
 
 ### 3.3a What the ingest keeps and what it cannot hide (Rev 2, privacy review Finding 6)
 
@@ -106,7 +106,7 @@ The device token is permanent, and the server sees the connection's source addre
 
 `infra/fleet/Caddyfile` is the reference edge and `ci/test_fleet_ingest_config.py` (CI: `fleet-infra-ci.yml`) checks it. The deployed edge is not in this repository, so the check shows the reference does this, not that the deployment does.
 
-**What this does not remove, and what removes it.** The address still reaches whatever the phone connects to, because the connection needs it, and the network path (an internet provider, a corporate proxy) sees that a device talks to that host at some time and how much it sends. §3.3b moves that host from the fleet service to a relay, so the party that reads the record no longer sees the address. **The notice the warranty owner is shown before the first upload must say so:** that a relay run separately from the fleet service sees the connection's network address while it passes the report on, that it does not keep it and cannot read the report, that the fleet service does not see the address, and that the record carries a device token and no name. The Helmet owner screen shows it in a dialog before reports can be turned on, and turning on is the only call to `WarrantyAnalyticsGate.grant()` (`REQ-SW03-23`); the wording is `WARRANTY_FLEET_NOTICE_BODY` in `locales/en.json` and must be changed with this paragraph. **It is true only of a deployment that meets §3.3b**, which none yet does (`OI-FLEET-01`).
+**What this does not remove, and what removes it.** The address still reaches whatever the phone connects to, because the connection needs it, and the network path (an internet provider, a corporate proxy) sees that a device talks to that host at some time and how much it sends. §3.3b moves that host from the fleet service to a relay, so the party that reads the record no longer sees the address. **The notice the warranty owner is shown before the first upload must say so:** that a relay run separately from the fleet service sees the connection's network address while it passes the report on, that it does not keep it and cannot read the report, that the fleet service does not see the address, that the record carries a device token and no name, and that NeurOne can match that token to the helmet's warranty registration and may use the report to contact the registered owner about a fault it predicts, if the owner agreed to be contacted (§3.3d). The Helmet owner screen shows it in a dialog before reports can be turned on, and turning on is the only call to `WarrantyAnalyticsGate.grant()` (`REQ-SW03-23`); the wording is `WARRANTY_FLEET_NOTICE_BODY` in `locales/en.json` and must be changed with this paragraph. **It is true only of a deployment that meets §3.3b**, which none yet does (`OI-FLEET-01`).
 
 ### 3.3b The Oblivious HTTP relay and gateway (Rev 5, `OI-FLEET-01` (1), `REQ-SHDR-07`)
 
@@ -146,6 +146,16 @@ The phone must use the gateway's real key, and nobody on the path may be able to
 **To build:** the core operation and its tests; the fetch, cache and fallback in `FleetOhttp` (Kotlin and Swift); the relay route (`REQ-SHDR-07` (g) must be extended: `GET /keys` only, still no log); a multi-key gateway and a signing tool. None exists.
 
 **The interim token.** Until the hub delivers its own (OI-BLE-01), the app sends a token it made for the connected helmet, kept per helmet and never per phone (`REQ-SHDR-05`).
+
+### 3.3d Warranty contact from a fleet prediction (designed, not built; `OI-PRIV-82`)
+
+The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is allowed and wanted, so NeurOne can contact the owner when the fleet predicts a warranty fault (`NP-FW-EMMC-002` §A, the note before §A.6; `OI-PRIV-55`). That contact is the only purpose this section serves. No part of it is built, and no process anywhere in the repository contacts an owner today.
+
+1. **It is not the ingest.** It runs under a role that reads the warranty registry and the fleet database, or a query that joins them, used for this stated purpose with Privacy Lead sign-off, and every read of either database is audited (`NP-FW-EMMC-002` §A.5 as reworded; read auditing is not built). The ingest keeps no such role (§3.3).
+2. **It contacts only an owner who agreed to be contacted.** A registration is contacted about a predicted fault only when its `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c), `docs/reference/data-architecture-detail.md` §5.7). That column is opt-in, `FALSE` by default, and turned off when the helmet changes hands (`REQ-WARR-07`); a token with no registration has no one to contact. **Not checked before 2026-12-06:** the column existed, and only its default was tested; nothing conditioned any contact on it, because no contact process exists.
+3. **It tells the owner the truth beforehand.** The owner notice says that NeurOne may use the report for this contact, if the owner agreed to be contacted (`WARRANTY_FLEET_BODY`, `WARRANTY_FLEET_NOTICE_BODY`, §3.3a; `REQ-SW03-23`).
+
+**Waiting on the principal** (`docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md`): which fleet fields stay now that a record can be read beside a name (the brief's §5); whether this process reads only a table of predictions rather than the fleet tables, and what a message may say (Q8: the recommendation is the part and the predicted fault, never how much or when the helmet was used, because the owner may not be the one who used it); and whether a field safety notice or recall is outside the opt-in (Q9).
 
 ### 3.4 Infrastructure setup
 
@@ -468,3 +478,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-29 | NeurOne Software Engineering | **§3.3b: the hop from the Oblivious HTTP gateway to the ingest is mutual TLS 1.3 (OI-PRIV-49, the principal 2026-11-26, option A; REQ-SHDR-07 (j)). The gateway trusts only the CA it is given, checks the ingest's name, presents a client certificate and has no plain mode; the reference ingest edge requires and verifies a gateway client certificate. The certificates, a separate CA for gateway client certificates, and what it does not protect against (either host, a stolen client key until expiry, classical key exchange under OI-PRIV-73) are stated.** |
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3.3: the error answers now say 400 for a refused record, 415 and 503, and that the app keeps its record after any answer that is not 2xx. §3.4 item 5 (new): the ingest stages each upload sealed under a month key held outside the database and destroyed after the month's batch, writes each closed calendar month in one transaction in random order, merges by each device's own counters, and checks the server's settings and access at every connection (log_error_verbosity = terse among them); the key directory stays out of backups; what the ingest cannot check is listed. Item 3 points at item 5 (REQ-SHDR-14, REQ-SHDR-15, OI-PRIV-76, OI-FLEET-02).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |

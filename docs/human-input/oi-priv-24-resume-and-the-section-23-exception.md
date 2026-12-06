@@ -1,6 +1,6 @@
 # Question for the principal and Safety: OI-PRIV-24 (NP-PRIV-ANALYSIS-004), resume on the open pause characteristic, and the §23 exception
 
-**Status:** Q1, Q2 and Q3 ruled by the principal, 2026-11-23 (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by the principal: Q1, Q2 and Q3 are ruled (§0). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#952](https://github.com/stevehickman/NeuroPulse/issues/952)
 
