@@ -121,7 +121,7 @@ fun ModalityEditorScreen(
         modalities = modalities.mapIndexed { i, m -> if (i == index) transform(m) else m }
     }
 
-    CompositionLocalProvider(LocalUnreadFields provides unreadFields) {
+    CompositionLocalProvider(LocalUnreadFields provides unreadFields, LocalShapeLibrary provides library) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         refusal?.let { (e, r) ->
             SaveRefusalDialog(library, e, r, onResolved = { refusal = null; onSaved() }, onDismiss = { refusal = null })
@@ -287,6 +287,9 @@ private fun Vns(p: NPVNSHRVParams, on: (NPVNSHRVParams) -> Unit) {
 private fun Audio(p: NPAudioEntrainmentParams, on: (NPAudioEntrainmentParams) -> Unit) {
     OptionalTone(stringResource(Res.string.modality_binaural_beats), stringResource(Res.string.and_modality_binaural_beat_hz), p.binauralBeatsHz, BINAURAL_START_HZ) { on(p.copy(binauralBeatsHz = it)) }
     OptionalTone(stringResource(Res.string.modality_isochronic_tones), stringResource(Res.string.and_modality_isochronic_tone_hz), p.isochronicTonesHz, ISOCHRONIC_START_HZ, mustExceedZero = true) { on(p.copy(isochronicTonesHz = it)) }
+    if (p.isochronicTonesHz != null) {
+        PulseShapePicker(p.shape, p.isochronicTonesHz!!) { name, hash -> on(p.copy(shape = name, shapeHash = hash)) }
+    }
     NumField(stringResource(Res.string.and_modality_volume_db), p.volumeDb) { on(p.copy(volumeDb = it)) }
     ToggleRow(stringResource(Res.string.and_modality_eeg_adaptive), p.eegAdaptive) { on(p.copy(eegAdaptive = it)) }
     ToggleRow(stringResource(Res.string.and_modality_bone_conduction_pacer), p.boneConductionPacer) { on(p.copy(boneConductionPacer = it)) }
@@ -340,7 +343,7 @@ private fun AddModalityButton(onAdd: (NPModalityType) -> Unit) {
 
 /** Reports whether the calling field holds unread text, and stops reporting when the field leaves the screen. */
 @Composable
-private fun ReportUnread(unread: Boolean) {
+internal fun ReportUnread(unread: Boolean) {
     val registry = LocalUnreadFields.current
     val key = remember { Any() }
     DisposableEffect(unread) {
