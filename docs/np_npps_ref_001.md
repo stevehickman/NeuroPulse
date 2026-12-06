@@ -493,6 +493,7 @@ The following short names are accepted anywhere and map to the canonical name:
 | `emdr_cadence` | `emdr_cadence_hz` |
 
 The `intensity` alias is context-dependent: it maps to `intensity_milliamps` for electrical modalities (`bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`, `tms`). **It is refused on the optical modalities** (`pbm_transcranial`, `pbm_intranasal`, `visual_stimulation`): their intensity is `irradiance` (§4.1b), and `visual_stimulation` has no percentage intensity and, so far, no absolute one. For `pbm_deep_1170nm` use `intensity_mw_cm2:` directly; for `vibrotactile_40hz` use `intensity_g:` directly.
+
 ---
 
 ### 4.1 PBM Transcranial
