@@ -25,6 +25,8 @@ import { t } from '../../../../common/lib/i18n';
 import { INTERVAL_BOUNDS, PARAM_BOUNDS } from '../lib/paramBounds';
 import type { ParamBound } from '../lib/paramBounds';
 import { ParamGrid, ParamInput, RangeEditor, SelectField, CheckboxField } from './ParamInputs';
+import { shapeLibrary } from '../lib/shapeLibrary';
+import { WaveformPreview } from './PulseShapes';
 
 // ─── Interval Controls ─────────────────────────────────────────────────────────
 
@@ -334,6 +336,11 @@ export function ParamControls({ params, onChange }: ParamControlsProps) {
             placeholder={t('UI_NONE')}
             onChange={v => update<typeof params>({ ...p, isochronicTonesHz: v })}
           />
+          {p.isochronicTonesHz !== undefined && (
+            // An isochronic tone has no default shape: until one is chosen the field is empty and the protocol is refused
+            // (OI-AUDIOHW-19 (d)). The hash is pinned on choosing, so an edit to the shape cannot change what this plays.
+            <ShapePick params={p} onPick={(shape, shapeHash) => update<typeof params>({ ...p, shape, shapeHash })} />
+          )}
           <SelectField label={t('WEB_MOD_NOISE_TYPE')} value={p.noiseType ?? ''} onChange={v => update<typeof params>({ ...p, noiseType: v ? v as AudioEntrainmentParams['noiseType'] : undefined })}
             options={[
               { value: '', label: t('UI_NONE') },
@@ -647,5 +654,29 @@ export function ModalityPicker({ onSelect, onClose }: ModalityPickerProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+
+/** The pulse shape an isochronic tone uses: the shapes a new protocol may name (active and offered), and the one already named. */
+function ShapePick({ params, onPick }: { params: AudioEntrainmentParams; onPick: (shape: string | undefined, shapeHash: string | undefined) => void }) {
+  const named = params.shape;
+  const options = shapeLibrary.pickable.map((s) => s.name);
+  // A shape already named stays in the list even when it can no longer be chosen for a new protocol: it is not silently re-pointed.
+  if (named && !options.includes(named)) options.push(named);
+  const current = shapeLibrary.shapes.find((s) => s.name === named);
+  return (
+    <>
+      <SelectField
+        label={t('SHAPE_PICKER_LABEL')}
+        value={named ?? ''}
+        onChange={(v) => {
+          const picked = shapeLibrary.shapes.find((s) => s.name === v);
+          onPick(picked?.name, picked ? shapeLibrary.hash(picked) ?? undefined : undefined);
+        }}
+        options={[{ value: '', label: t('SHAPE_PICKER_CHOOSE') }, ...options.map((n) => ({ value: n, label: n }))]}
+      />
+      {current && params.isochronicTonesHz !== undefined && <WaveformPreview shape={current} rateHz={params.isochronicTonesHz} />}
+    </>
   );
 }

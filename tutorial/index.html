@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeurOne codebase tutorial</title>
+  <meta name="description" content="Interactive tutorial for the NeurOne repository: dataflow diagrams, a safety-gate simulator and quizzes.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <button type="button" class="iconbtn menu-toggle" aria-expanded="false" aria-controls="side">☰ Menu</button>
+    <h1>NeurOne codebase tutorial</h1>
+    <div class="meter" role="presentation"><span></span></div>
+    <span class="score"></span>
+    <button type="button" class="iconbtn theme-toggle">☾ Dark</button>
+  </header>
+  <div class="shell">
+    <nav class="side" id="side" aria-label="Tutorial sections"></nav>
+    <main id="main"></main>
+  </div>
+  <noscript><p style="padding:20px">This tutorial needs JavaScript. Everything runs locally; nothing is fetched.</p></noscript>
+  <script src="questions.js"></script>
+  <script src="diagrams.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

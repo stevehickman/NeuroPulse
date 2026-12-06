@@ -7,6 +7,8 @@
 //! Covers every block of an `.npps` file (`protocol`, `composite`, `limits`, `zone`, `condition`,
 //! `wavelength_rules`) and the descriptor compiler.
 
+#[cfg(test)]
+extern crate self as neurone_npps_core;
 pub mod active_user_tag;
 pub mod analytics;
 pub mod archive;
@@ -37,6 +39,7 @@ pub mod primitives;
 pub mod pulse_shape;
 pub mod reset_blob;
 pub mod resolve;
+pub mod qr;
 pub mod rpmb_provision;
 pub mod secret_io;
 pub mod sigv4;

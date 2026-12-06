@@ -30,7 +30,9 @@ data class ResearchSuggestion(
     val hasParticipationIntent: Boolean = false,
     val pledgeAmount: Int? = null,     // null = no pledge
     val fundingStatus: FundingStatus = FundingStatus.OPEN,
-)
+) {
+    override fun toString(): String = "ResearchSuggestion(<redacted>)"
+}
 
 // Local, pre-server draft.
 data class ResearchSuggestionDraft(
@@ -40,6 +42,8 @@ data class ResearchSuggestionDraft(
     val hasParticipationIntent: Boolean = false,
     val pledgeAmount: Int = 0,         // 0 = no pledge
 ) {
+    override fun toString(): String = "ResearchSuggestionDraft(<redacted>)"
+
     val isValid: Boolean
         get() = title.isNotBlank() && body.isNotBlank() && categories.isNotEmpty()
 }

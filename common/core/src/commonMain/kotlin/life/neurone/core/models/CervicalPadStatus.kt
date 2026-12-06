@@ -35,6 +35,8 @@ data class CervicalPadStatus(
     val failedPadSides: List<NeckSide>,
     val check: Check,
 ) {
+    override fun toString(): String = "CervicalPadStatus(<redacted>)"
+
     enum class Check(val rawValue: Int) {
         PRE_ENABLE(0x00),
         MID_SESSION(0x01);

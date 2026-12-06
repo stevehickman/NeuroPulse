@@ -187,31 +187,28 @@ class NoKeyInARequestTests {
     @Test
     fun anObliviousRequestsEntropyAndResponseSecretAreInNoRequestAndTheSecretIsGoneOnceTheAnswerIsOpenedOrGivenUp() {
         fun core(op: String, build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = NppsCore.migration(buildJsonObject { put("op", op); build() })
-        val gateway = core("ohttpGenerateKey") { put("seed", "05".repeat(32)); put("keyId", 1) }
-        val keyConfig = gateway["keyConfig"]!!.jsonPrimitive.content
+        val gateway = life.neurone.core.analytics.TestOhttpGateway()
+        val keyConfig = gateway.keyConfig
         val entropy = ByteArray(32) { (it * 11 + 5).toByte() }
-        // What the response secret is, worked out the older way (everything in the JSON), so it can be searched for.
-        val secretHex = core("ohttpSeal") {
+        // What the response secret is, worked out beside the answer as bytes, so it can be searched for.
+        val secretHex = NppsCore.migrationSecret(buildJsonObject {
+            put("op", "ohttpSeal"); put("entropy", NppsCore.secretRef(0))
             put("keyConfig", keyConfig); put("method", "POST"); put("scheme", "https"); put("authority", "fleet.example"); put("path", "/v1/shdr")
             put("headers", kotlinx.serialization.json.JsonArray(listOf(
                 kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive("X-NP-Device-Token"), kotlinx.serialization.json.JsonPrimitive("tok"))),
                 kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive("content-type"), kotlinx.serialization.json.JsonPrimitive("application/octet-stream"))),
             )))
-            put("body", hex("record".encodeToByteArray())); put("entropy", hex(entropy))
-        }["secret"]!!.jsonPrimitive.content
+            put("body", hex("record".encodeToByteArray()))
+        }, listOf(entropy.copyOf())).secrets[0].let { hex(it) }
         recording({
-            // An answer that is opened: the gateway's reply, made the older way so this test holds no handle of its own.
+            // An answer that is opened: the gateway's reply, made by the test's own stand-in so this test holds no handle of its own.
             val sealed = life.neurone.core.analytics.FleetOhttp.seal(keyConfig, "fleet.example", "/v1/shdr", "X-NP-Device-Token", "tok", "record".encodeToByteArray(), entropy.copyOf())
             assertFalse(sealed.toString().contains(secretHex.take(16)))
-            // The gateway below is this test's own stand-in, made the older way: it is not a host request, so it is not recorded.
+            // The gateway below is this test's own stand-in: it is not a host request, so it is not recorded.
             NppsCore.requestObserver = null
-            val g = core("ohttpGatewayOpen") { put("keyConfig", keyConfig); put("privateKey", gateway["privateKey"]!!); put("request", hex(sealed.request)) }
-            val reply = core("ohttpGatewaySeal") {
-                put("enc", g["enc"]!!); put("secret", g["secret"]!!); put("status", 204)
-                put("headers", kotlinx.serialization.json.JsonArray(emptyList())); put("body", ""); put("entropy", "01".repeat(16))
-            }["response"]!!.jsonPrimitive.content
+            val reply = gateway.reply(gateway.open(sealed.request), 204)
             NppsCore.requestObserver = { seen += it }
-            val answer = life.neurone.core.analytics.FleetOhttp.open(sealed, reply.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+            val answer = life.neurone.core.analytics.FleetOhttp.open(sealed, reply)
             assertEquals(204, answer.status)
             sealed.close()   // after the answer: nothing left to do, and it does not throw
             // One whose answer never comes, and one the relay refuses: the secret is given up.

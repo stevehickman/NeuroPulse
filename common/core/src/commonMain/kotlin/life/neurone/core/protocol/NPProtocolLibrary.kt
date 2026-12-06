@@ -25,6 +25,7 @@ import life.neurone.core.common.UUID
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreItem
+import life.neurone.core.npps.toNppsCoreJson
 
 // Ported from the NPProtocolLibrary of the retired SwiftUI app, OI-UI-KMP-05.
 // Pure-JVM: bundled + user protocol store, device-tier/EEG-consent availability, and
@@ -162,6 +163,8 @@ data class ProtocolStatus(
     val unconsented: List<NPModalityType>,
     val eegConsentRequired: Boolean,
     val errorCount: Int,
+    /** A draft whose pulse shape no longer fits (`REQ-NPPS-38` (o)); it is counted in [errorCount], so the colour is red. */
+    val shapeError: NPProtocolLibrary.ShapeDraftError? = null,
 ) {
     companion object {
         fun of(
@@ -169,6 +172,7 @@ data class ProtocolStatus(
             unconsented: List<NPModalityType>,
             eegConsentRequired: Boolean,
             errorCount: Int,
+            shapeError: NPProtocolLibrary.ShapeDraftError? = null,
         ): ProtocolStatus = ProtocolStatus(
             colour = when {
                 errorCount > 0 -> ProtocolStatusColour.RED
@@ -180,6 +184,7 @@ data class ProtocolStatus(
             unconsented = unconsented,
             eegConsentRequired = eegConsentRequired,
             errorCount = errorCount,
+            shapeError = shapeError,
         )
     }
 }
@@ -390,11 +395,25 @@ class NPProtocolLibrary(
         entry: NPProtocolEntry,
         errorCount: Int,
         unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
+    ): ProtocolStatus {
+        val shapeError = (entry as? NPProtocolEntry.Single)?.let { e ->
+            shapeDraftErrors().firstOrNull { it.protocolId == e.protocol.id.toString() }
+        }
+        return statusWith(entry, errorCount, unconsented, shapeError)
+    }
+
+    private fun statusWith(
+        entry: NPProtocolEntry,
+        errorCount: Int,
+        unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
+        shapeError: ShapeDraftError?,
     ): ProtocolStatus = ProtocolStatus.of(
         hardware = hardwareAvailability(entry),
         unconsented = unconsented(modalitiesOf(entry)),
         eegConsentRequired = eegConsentRequired(entry),
-        errorCount = errorCount,
+        // A draft that names a shape now missing, inactive, not offered or edited is erroneous, never re-pointed (REQ-NPPS-38 (o)).
+        errorCount = errorCount + (if (shapeError != null) 1 else 0),
+        shapeError = shapeError,
     )
 
     /** Every modality [entry] runs, a composite's layers included, in the order they first appear. */
@@ -649,6 +668,42 @@ class NPProtocolLibrary(
         return ShapeResult.Saved
     }
 
+    /** What editing a shape did (`REQ-NPPS-38` (l)). */
+    sealed interface ShapeEditResult {
+        /** A new shape was made and saved; the original is as it was. It is unsigned: its creator signs it when it is shared. */
+        data class Cloned(val shape: NPPulseShapeDefinition) : ShapeEditResult
+        /** The edit changes no figure, or the figures cannot be rendered; [message] is the core's. */
+        data class Refused(val message: String) : ShapeEditResult
+        data object NotFound : ShapeEditResult
+        data object Locked : ShapeEditResult
+    }
+
+    /**
+     * Edit a shape by cloning it: [edited] carries the new figures and labels. The original stays as it was and the clone gets a
+     * name no other shape has ([newName], or the original's with " (edited)"), no creator key and no signature. An edit that changes
+     * no figure is refused. Protocols that pinned the original keep their shape, since the clone is a different one.
+     */
+    fun editPulseShape(name: String, edited: NPPulseShapeDefinition, newName: String? = null): ShapeEditResult {
+        if (!loaded) return ShapeEditResult.Locked
+        if (pulseShapes.none { it.name == name }) return ShapeEditResult.NotFound
+        val answer = try {
+            NppsCore.library(buildJsonObject {
+                put("op", "shapeEditClone"); put("name", name); put("shape", edited.toNppsCoreJson()); put("shapes", shapeRows())
+                newName?.let { put("newName", it) }
+            })
+        } catch (e: IllegalArgumentException) {
+            return ShapeEditResult.Refused(e.message.orEmpty())
+        }
+        val cloned = edited.copy(
+            name = answer["shape"]!!.jsonObject["name"]!!.jsonPrimitive.content,
+            id = null, creatorKey = null, signature = null,
+        )
+        _userProtocols.add(NPProtocolEntry.PulseShape(cloned))
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeEditResult.Cloned(cloned)
+    }
+
     /** The person's creator key and the keys they trust (`REQ-NPPS-39`), kept in the person's own store with the person's shapes. */
     val shapeTrust: NPShapeTrust by lazy { NPShapeTrust(kv) }
 
@@ -748,7 +803,18 @@ class NPProtocolLibrary(
         get() = pulseShapes.filter { shapePickRefusal(it.name) == null }
 
     /** A draft protocol and why its shape no longer fits: `shape_missing`, `shape_inactive`, `shape_not_offered` or `shape_edited` (`REQ-NPPS-38` (o)). */
-    data class ShapeDraftError(val protocolId: String, val shape: String, val error: String)
+    data class ShapeDraftError(val protocolId: String, val shape: String, val error: String) {
+        enum class Kind { MISSING, INACTIVE, NOT_OFFERED, EDITED }
+
+        /** The reason as a value a screen can choose its message by. */
+        val kind: Kind
+            get() = when (error) {
+                "shape_missing" -> Kind.MISSING
+                "shape_inactive" -> Kind.INACTIVE
+                "shape_not_offered" -> Kind.NOT_OFFERED
+                else -> Kind.EDITED
+            }
+    }
 
     fun shapeDraftErrors(): List<ShapeDraftError> =
         (NppsCore.library(buildJsonObject {

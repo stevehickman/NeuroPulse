@@ -25,14 +25,17 @@ const BUNDLE_MAGIC_HEX = '4e50424b'; // "NPBK", the core's bundle magic
 const NONCE_BYTES = 12;
 const hex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Seal .npps text as a file. `secret` comes from `bundleKey.ts` for `method`, and stays the caller's to overwrite. */
-export function sealFile(item: SealedItem, npps: string, secret: Uint8Array, method: BundleKeyMethod, random: RandomBytes = systemRandom): string {
+/**
+ * Seal .npps text as a file. `secret` comes from `bundleKey.ts` for `method`, and stays the caller's to overwrite. `extra` is more of the
+ * item's own content, sealed beside the text (the protocol backup carries the person's pulse shape state this way, protocolBackup.ts).
+ */
+export function sealFile(item: SealedItem, npps: string, secret: Uint8Array, method: BundleKeyMethod, random: RandomBytes = systemRandom, extra: Record<string, unknown> = {}): string {
   const kdf = newKdf(method, random);
   const nonce = random(NONCE_BYTES);
   if (nonce.length !== NONCE_BYTES) throw new Error(`The random source gave ${nonce.length} bytes, not ${NONCE_BYTES}`);
   const key = deriveBundleKey(secret, kdf);
   try {
-    return nppsMigration({ op: 'sealBundle', kind: 'migrate', epoch: 1, key, nonce: hex(nonce), kdf, items: { [item]: { npps } } }).bundle;
+    return nppsMigration({ op: 'sealBundle', kind: 'migrate', epoch: 1, key, nonce: hex(nonce), kdf, items: { [item]: { ...extra, npps } } }).bundle;
   } finally {
     releaseBundleKey(key);
   }
@@ -52,6 +55,12 @@ export function sealedFileMethod(text: string): { method: BundleKeyMethod; kdf: 
 
 /** Open a sealed file with the person's secret. The .npps text comes back only when the file opened and carries `item`. */
 export function openSealedFile(item: SealedItem, text: string, secret: Uint8Array): { ok: true; npps: string } | { ok: false; reason: OpenFailure } {
+  const r = openSealedItem(item, text, secret);
+  return r.ok ? { ok: true, npps: r.npps } : r;
+}
+
+/** `openSealedFile`, and the whole item as well: what was sealed beside the text (the protocol backup's pulse shape state, protocolBackup.ts). */
+export function openSealedItem(item: SealedItem, text: string, secret: Uint8Array): { ok: true; npps: string; item: Record<string, unknown> } | { ok: false; reason: OpenFailure } {
   const header = sealedFileMethod(text);
   if (header === null) return { ok: false, reason: 'malformed' };
   if ('refused' in header) return { ok: false, reason: header.refused };
@@ -67,7 +76,7 @@ export function openSealedFile(item: SealedItem, text: string, secret: Uint8Arra
     if (r.ok !== true) return { ok: false, reason: r.reason === 'authentication_failed' ? 'authentication_failed' : r.reason === 'newer_version' ? 'newer_version' : 'malformed' };
     const npps = r.items?.[item]?.npps;
     if (typeof npps !== 'string') return { ok: false, reason: 'wrong_file' };
-    return { ok: true, npps };
+    return { ok: true, npps, item: r.items[item] };
   } finally {
     releaseBundleKey(key);
   }

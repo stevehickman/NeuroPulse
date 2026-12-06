@@ -21,8 +21,9 @@ import { ConditionChips } from './ConditionLinkDialog';
 import { getPredefinedNamespace } from '../lib/predefinedProtocols';
 import type { NPConditionDefinition } from '../../../../common/types/protocol';
 import { t, tPlural } from '../../../../common/lib/i18n';
-import { BACKUP_FILE_NAME, SHARE_FILE_NAME, sealedBackup, shareText, openBackup } from '../lib/protocolBackup';
-import { openSealedFile, sealedFileMethod } from '../lib/sealedFile';
+import { BACKUP_FILE_NAME, SHARE_FILE_NAME, sealedBackup, shareText, openBackup, restoreShapeState } from '../lib/protocolBackup';
+import { shapeLibrary } from '../lib/shapeLibrary';
+import { openSealedItem, sealedFileMethod } from '../lib/sealedFile';
 import { SealDialog } from './SealDialog';
 import type { BundleKeyMethod } from '../../../../common/lib/bundleKey';
 
@@ -75,7 +76,8 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
   // The app keeps nothing in the browser (REQ-SW03-18 (b)); these two are how the person keeps their protocols. The backup
   // is sealed under a code or passphrase only the person holds (REQ-SW03-18 (d)), so saving asks for one first.
   function saveBackup() {
-    if (protocolLibrary.userProtocols.length === 0) {
+    // Pulse shapes of the person's own, and keys they trust, are kept in the same file (protocolBackup.ts).
+    if (protocolLibrary.userProtocols.length === 0 && shapeLibrary.userShapes.length === 0 && shapeLibrary.trust.trustedKeys.length === 0) {
       setBackupMessage(t('WEB_PROTOCOLS_BACKUP_NONE'));
       return;
     }
@@ -133,6 +135,8 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
   const { limits: resolvedLimits, sources: limitSources } = limitsStore.resolve();
   const activeProfile = limitsStore.activeProfile;
   const allProtocols = protocolLibrary.allProtocols;
+  // A draft whose pulse shape is missing, inactive, not offered or edited since it was named is flagged, never re-pointed. Not before the shipped shapes have loaded: until then every shape would read as missing.
+  const shapeErrors = new Map((protocolLibrary.isLoaded ? shapeLibrary.draftErrors() : []).map(e => [e.protocolId, e]));
 
   function filterEntries(entries: NPProtocolEntry[]): NPProtocolEntry[] {
     const q = search.trim().toLowerCase();
@@ -278,9 +282,10 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
           mode="open"
           method={opening.method}
           onOpen={(secret) => {
-            const r = openSealedFile('protocols', opening.text, secret);
+            const r = openSealedItem('protocols', opening.text, secret);
             if (!r.ok) return r.reason;
             showOpened(openBackup(protocolLibrary, r.npps));
+            restoreShapeState(r.item);
             return null;
           }}
           onClose={() => setOpening(null)}
@@ -333,7 +338,7 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
                   key={entryId(entry)}
                   entry={entry}
                   availability={protocolLibrary.checkAvailability(entry)}
-                  validation={validateEntry(entry, resolvedLimits, allProtocols, limitSources)}
+                  validation={validateEntry(entry, resolvedLimits, allProtocols, limitSources, shapeLibrary.shapes)}
                   onEdit={() => onEdit(entry)}
                   onDuplicate={() => handleDuplicate(entry)}
                   onDelete={null}
@@ -353,12 +358,13 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
                   key={entryId(entry)}
                   entry={entry}
                   availability={protocolLibrary.checkAvailability(entry)}
-                  validation={validateEntry(entry, resolvedLimits, allProtocols, limitSources)}
+                  validation={validateEntry(entry, resolvedLimits, allProtocols, limitSources, shapeLibrary.shapes)}
                   onEdit={() => onEdit(entry)}
                   onDuplicate={() => handleDuplicate(entry)}
                   onDelete={protocolLibrary.canDelete(entry) ? () => handleDelete(entry) : null}
                   canEdit={protocolLibrary.canEdit(entry)}
                   archived={protocolLibrary.isArchived(entry)}
+                  shapeError={shapeErrors.get(entryId(entry))}
                   onToggleArchive={() => (protocolLibrary.isArchived(entry)
                     ? protocolLibrary.unarchiveFamily(entry)
                     : protocolLibrary.archiveFamily(entry))}
@@ -405,6 +411,8 @@ export function ProtocolMenu({ onEdit, onNewProtocol, onOpenComposer }: Protocol
 interface ProtocolCardProps {
   archived?: boolean;
   onToggleArchive?: () => void;
+  /** Why a draft's pulse shape no longer fits (`shape_missing`, `shape_inactive`, `shape_not_offered`, `shape_edited`), or undefined (`REQ-NPPS-38` (o)). */
+  shapeError?: { shape: string; error: string };
   entry: NPProtocolEntry;
   availability: ProtocolAvailability;
   validation: NPValidationResult;
@@ -414,7 +422,14 @@ interface ProtocolCardProps {
   canEdit?: boolean;
 }
 
-function ProtocolCard({ entry, availability, validation, onEdit, onDuplicate, onDelete, canEdit = true, archived = false, onToggleArchive }: ProtocolCardProps) {
+const SHAPE_ERROR_KEY: Record<string, string> = {
+  shape_missing: 'PROTOCOL_STATUS_SHAPE_MISSING',
+  shape_inactive: 'PROTOCOL_STATUS_SHAPE_INACTIVE',
+  shape_not_offered: 'PROTOCOL_STATUS_SHAPE_NOT_OFFERED',
+  shape_edited: 'PROTOCOL_STATUS_SHAPE_EDITED',
+};
+
+function ProtocolCard({ entry, availability, validation, onEdit, onDuplicate, onDelete, canEdit = true, archived = false, onToggleArchive, shapeError }: ProtocolCardProps) {
   const name = entryName(entry);
   const description = entryDescription(entry);
   const tags = entryTags(entry);
@@ -486,6 +501,11 @@ function ProtocolCard({ entry, availability, validation, onEdit, onDuplicate, on
           )}
         </div>
         <div className="card-description">{description}</div>
+        {shapeError && (
+          <div role="alert" style={{ color: 'var(--danger, #c0392b)', fontSize: 12 }}>
+            {t(SHAPE_ERROR_KEY[shapeError.error] ?? 'PROTOCOL_STATUS_SHAPE_MISSING', { 0: shapeError.shape })}
+          </div>
+        )}
         <ConditionChips
           conditions={entry.kind === 'single' ? entry.protocol.conditions : entry.composite.conditions}
           registry={conditionRegistry}

@@ -106,6 +106,11 @@ export interface CompileOptions {
    * the core.
    */
   uploadChallenge?: Uint8Array;
+  /**
+   * The pulse shapes the person has made, beside the shipped ones the core already knows (`REQ-NPPS-36` (h)). An isochronic tone
+   * naming a shape defined in neither is refused, and so is one whose shape was edited since the protocol pinned its hash.
+   */
+  pulseShapes?: readonly object[];
 }
 
 const hex = (bytes: Uint8Array): string => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -152,6 +157,7 @@ export function compileProtocol(
       ? { name: opts.wavelengthRules.name, channels: opts.wavelengthRules.channels }
       : null,
     acknowledgedCautions: opts.acknowledgedCautions ? [...opts.acknowledgedCautions] : [],
+    ...(opts.pulseShapes === undefined ? {} : { pulseShapes: [...opts.pulseShapes] }),
     ...(opts.hardwareVersion === undefined ? {} : { hardwareVersion: opts.hardwareVersion }),
     ...(opts.uploadChallenge === undefined ? {} : { uploadChallengeHex: hex(opts.uploadChallenge) }),
   });

@@ -226,6 +226,8 @@ export function nppsValidate(request: {
   allProtocols?: readonly object[] | null;
   /** Where each configured limit came from (`nppsResolveLimits(...).sources`); a limit with no entry takes the set's level. */
   limitSources?: object | null;
+  /** The pulse shapes the protocol may name (the shipped ones and the person's): a shape it names that none of them defines is an error (`REQ-NPPS-36` (e)). */
+  pulseShapes?: readonly object[] | null;
 }): NppsValidation {
   return JSON.parse(new TextDecoder().decode(call('npps_validate_json', JSON.stringify(request))));
 }
