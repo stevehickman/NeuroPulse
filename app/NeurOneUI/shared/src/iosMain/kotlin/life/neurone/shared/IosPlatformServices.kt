@@ -137,5 +137,10 @@ class UserDefaultsKeyValueStore(
     override fun remove(key: String) = defaults.removeObjectForKey(key)
 }
 
-/** Whether the iOS app offers the presence gate (`NP-APP-PRESENCE-001`); false until `REQ-PRES-07` is built. */
+/**
+ * Whether the iOS app offers the presence gate (`NP-APP-PRESENCE-001`). False until the iOS binding has run on an iPhone and passed
+ * (`OI-PRES-07`, `docs/human-input/oi-pres-07-ios-device-run.md`): what the gate needs from the shared code is built (`REQ-PRES-07`;
+ * `OI-PRIV-19` and `OI-PRIV-62` closed), but the Keychain item and the prompt have never run on a device. Set true in its own change
+ * once every box passes.
+ */
 private const val OFFER_PRESENCE_GATE = false
