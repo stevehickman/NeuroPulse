@@ -81,8 +81,51 @@ fn a_version_with_no_profile_is_refused_not_given_another_versions_figures() {
     let Some(v) = missing else { return }; // every version has a profile: nothing to refuse
     let e = compile(&def, Some(v as u64)).expect_err("no profile, no descriptor");
     assert!(e.contains(&format!("no hardware profile for hardware version {v}")), "{e}");
-    let e = validate(&def, Some(v as u64)).expect_err("no profile, no validation");
-    assert!(e.contains(&format!("no hardware profile for hardware version {v}")), "{e}");
+    // The validator answers, so a menu can say why: one error naming the version, nothing checked, and the protocol in the
+    // danger zone, never the figures of another version.
+    let got = validate(&def, Some(v as u64)).expect("a helmet with no profile is an answer, not a malformed request");
+    assert_eq!(got["isValid"], false, "{got}");
+    assert_eq!(got["zone"], "danger", "{got}");
+    assert_eq!(got["zones"], json!([]), "{got}");
+    let issues = got["issues"].as_array().unwrap();
+    assert_eq!(issues.len(), 1, "{got}");
+    assert_eq!(issues[0]["parameterKey"], "hardwareVersion");
+    assert_eq!(issues[0]["message"]["key"], "VALIDATE_MSG_NO_HARDWARE_PROFILE");
+    assert_eq!(issues[0]["message"]["args"], json!([v.to_string()]), "args are numbers as text, as every message has them");
+}
+
+// @verifies REQ-NPPS-05
+#[test]
+fn a_validate_request_names_a_version_from_1_to_15_or_none() {
+    let def = tdcs(json!({ "intensityMilliamps": 1, "electrodePairs": [["F3", "F4"]], "rampSeconds": 30 }));
+    for bad in [json!(0), json!(16), json!(1.5), json!("1")] {
+        let req = json!({ "entry": { "kind": "single", "protocol": def }, "limits": {}, "hardwareVersion": bad });
+        let e = validate_json(&req.to_string()).expect_err("a malformed version is refused");
+        assert!(e.contains("not a whole number from 1 to 15"), "{bad}: {e}");
+    }
+}
+
+// @verifies REQ-NPPS-05
+#[test]
+fn validation_reads_the_profile_of_the_version_it_is_given() {
+    // The tDCS session axis is the protocol's session charge over the pad area of the version named: the charge is the
+    // protocol's, the area the profile's, so value × area is the same for every version with a profile; with none named,
+    // version 1's.
+    let def = tdcs(json!({ "intensityMilliamps": 1, "electrodePairs": [["F3", "F4"]], "rampSeconds": 30 }));
+    let session = |got: &Value| -> f64 {
+        got["zones"].as_array().unwrap().iter().flat_map(|b| b["axes"].as_array().cloned().unwrap_or_default())
+            .find(|a| a["id"] == "sessionChargeDensity")
+            .and_then(|a| a["value"].as_f64())
+            .unwrap_or_else(|| panic!("the tDCS session axis is reported: {got}"))
+    };
+    let v1 = for_version(1).unwrap();
+    let default = session(&validate(&def, None).unwrap());
+    assert_eq!(default, session(&validate(&def, Some(1)).unwrap()), "no version named is version 1");
+    let charge = default * v1.TES_PAD_AREA_CM2;
+    for p in PROFILES {
+        let got = validate(&def, Some(p.hardware_version as u64)).unwrap();
+        assert!((session(&got) * p.TES_PAD_AREA_CM2 - charge).abs() < 1e-6, "version {}: {got}", p.hardware_version);
+    }
 }
 
 // @verifies REQ-NPPS-05

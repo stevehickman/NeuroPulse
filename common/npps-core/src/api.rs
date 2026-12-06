@@ -312,15 +312,17 @@ pub fn serialize_json(request: &str) -> Result<String, String> {
 
 /// The hardware profile a validate request is checked against: the one of its `hardwareVersion`, 1 when it names none (the
 /// same default as a compile request, so a protocol validates against the figures it would be compiled with).
-fn request_profile(req: &Value) -> Result<&'static crate::constants::hardware_profile::HardwareProfile, String> {
-    let v = match req["hardwareVersion"].as_u64() {
-        None if req["hardwareVersion"].is_null() => 1,
-        Some(v) => u8::try_from(v).unwrap_or(0),
-        None => 0,
-    };
-    crate::constants::hardware_profile::for_version(v).ok_or_else(|| {
-        format!("There is no hardware profile for hardware version {v} (hardware/profiles/hw-v{v}.json), so the pad areas the charge checks divide by are unknown.")
-    })
+/// The target helmet's hardware version in a validate request: 1 when absent (SWR-HV-07), otherwise a whole number from 1
+/// to 15 (SWR-HV-08). Anything else is a malformed request, not a helmet.
+fn request_version(req: &Value) -> Result<u8, String> {
+    let v = &req["hardwareVersion"];
+    if v.is_null() {
+        return Ok(1);
+    }
+    v.as_u64()
+        .filter(|v| (1..=15).contains(v))
+        .map(|v| v as u8)
+        .ok_or_else(|| format!("validate request: hardwareVersion {v} is not a whole number from 1 to 15 (SWR-HV-08)"))
 }
 
 /// Validate an entry against the resolved limits (`validateEntry` of the web reference).
@@ -329,7 +331,10 @@ fn request_profile(req: &Value) -> Result<&'static crate::constants::hardware_pr
 /// PBM targets against the namespace), "limitSources":{<modalityProperty>:{<limitField>:tier}}|null (optional),
 /// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits),
 /// "hardwareVersion":n (optional, 1 when absent, as for a compile: the target helmet's version, whose hardware profile gives the
-/// pad areas the charge checks divide by; a version with no profile is refused)}`. Returns
+/// pad areas the charge checks divide by; a version outside 1 to 15 is a malformed request)}`. A version in range that has no
+/// profile is a helmet this build cannot check: the reply is one error issue saying so (`VALIDATE_MSG_NO_HARDWARE_PROFILE`),
+/// `isValid` false and zone `danger`, so a menu shows the protocol as one it may not run, with the reason, rather than
+/// failing or borrowing another version's figures. Returns
 /// `{"issues":[…], "isValid":bool, "hasWarnings":bool, "zone":"safe"|"caution"|"danger", "zones":[…]}`; an issue is
 /// `{severity, modality?, parameterKey, parameterName, actualValueDescription, limitValueDescription,
 /// limitSource, message}` where every text is a plain string or a `{key, args}` message for the caller to
@@ -341,7 +346,15 @@ pub fn validate_json(request: &str) -> Result<String, String> {
     }
     let all: Option<Vec<Value>> = req["allProtocols"].as_array().cloned();
     let limits = if req["limits"].is_null() { json!({}) } else { req["limits"].clone() };
-    let profile = request_profile(&req)?;
+    let version = request_version(&req)?;
+    let Some(profile) = crate::constants::hardware_profile::for_version(version) else {
+        // Fail closed: nothing about this helmet's pads or emitters is known, so nothing is checked and nothing may run.
+        return Ok(json!({
+            "issues": crate::validate::no_profile_issues(version), "isValid": false, "hasWarnings": false,
+            "zone": "danger", "zones": [],
+        })
+        .to_string());
+    };
     let ctx = crate::validate::Context {
         zones: Some(&req["zones"]).filter(|z| z.is_object()),
         limit_sources: Some(&req["limitSources"]).filter(|z| z.is_object()),

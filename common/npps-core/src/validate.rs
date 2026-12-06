@@ -868,6 +868,16 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
 
 /// Validate one entry against the resolved limits. `all_protocols` is the library a composite's layers
 /// resolve against; `None` skips layer-reference checks, as the web does when it has no library to offer.
+/// The one issue a validation for a helmet of hardware version `version` returns when no hardware profile defines that
+/// version (`hardware/profiles/hw-v<N>.json`): the pad areas and full-scale figures every check divides by are unknown, so
+/// the protocol is refused rather than checked against another version's figures (`REQ-NPPS-05`).
+pub fn no_profile_issues(version: u8) -> Vec<Value> {
+    let mut out = Issues(Vec::new());
+    out.push(Sev::Error, None, "hardwareVersion", "VALIDATE_PARAM_HARDWARE_VERSION", s(version.to_string()), s("—"), "hardware",
+        msg("VALIDATE_MSG_NO_HARDWARE_PROFILE", vec![n(f64::from(version))]));
+    out.0
+}
+
 pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Value]>, ctx: &Context) -> Vec<Value> {
     use Sev::Error;
     if entry["kind"] == "single" {

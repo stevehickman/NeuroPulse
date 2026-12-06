@@ -13,6 +13,7 @@ import { validateEntry } from './protocolValidator';
 import { parseNPPSLimits } from './nppsParser';
 import type { NPProtocolEntry } from '../types/protocol';
 import type { NPLimitsSet } from '../types/limits';
+import { NPHardwareProfiles } from './hardwareProfiles.generated';
 
 const data = (name: string) =>
   JSON.parse(readFileSync(new URL(`../../app/NeurOneShared/TestData/${name}`, import.meta.url), 'utf8'));
@@ -158,6 +159,26 @@ describe('validator wrapper', () => {
           params: { frequencyHz: 10, intensityMilliamps: 2, waveform: 'square' } }] } })],
     );
     expect(r.errors[0]!.message.startsWith('[Bad] ')).toBe(true);
+  });
+});
+
+describe('validate wrapper: the helmet hardware version', () => {
+  const tdcs = { kind: 'single', protocol: { name: 'T', timingMode: { type: 'duration', seconds: 600 },
+    modalities: [{ type: 'tdcs', enabled: true, interval: { intervalOnSeconds: 0 },
+      params: { intensityMilliamps: 1, electrodePairs: [['F3', 'F4']], rampSeconds: 30 } }] } };
+
+  // @verifies REQ-NPPS-05
+  it('carries the version to the core: one with no profile is one error naming it, one outside 1 to 15 is refused', () => {
+    const missing = Array.from({ length: 15 }, (_, i) => i + 1).find(v => !(v in NPHardwareProfiles));
+    expect(nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: 1 }).isValid).toBe(true);
+    if (missing !== undefined) {
+      const r = nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: missing });
+      expect(r.isValid).toBe(false);
+      expect(r.zone).toBe('danger');
+      expect(r.issues.map(i => i.parameterKey)).toEqual(['hardwareVersion']);
+      expect(r.issues[0]!.message).toEqual({ key: 'VALIDATE_MSG_NO_HARDWARE_PROFILE', args: [String(missing)] });
+    }
+    expect(() => nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: 16 })).toThrow(/1 to 15/);
   });
 });
 

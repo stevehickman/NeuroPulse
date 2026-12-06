@@ -2,6 +2,7 @@ package life.neurone.core.protocol
 
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -190,6 +191,28 @@ class NPProtocolValidatorTests {
                 .errors.any { it.parameterKey == "chargeDensityMCcm2" },
             "4000 mC on the 25 cm² profile pad is 160 mC/cm² and must be rejected.",
         )
+    }
+
+    /**
+     * The validator is told the helmet's hardware version and reads that version's profile (REQ-NPPS-05). Version 1 has one;
+     * a version this build has none for is one error naming the version, with no zone reading and no cautions, so the menu
+     * shows the protocol as one that may not run, and why.
+     */
+    // @verifies REQ-NPPS-05
+    @Test
+    fun aHelmetVersionWithNoHardwareProfileIsOneErrorNamingIt() {
+        val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")))
+        val def = protocolWith(NPModalityParams.Tdcs(tdcs))
+        val v1 = NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = 1).validate(def)
+        assertTrue(v1.isValid && v1.issues.none { it.parameterKey == "hardwareVersion" }, "version 1 has a profile")
+        for (v in 2..15) {
+            val result = NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = v).validate(def)
+            if (result.issues.none { it.parameterKey == "hardwareVersion" }) continue // this version has a profile
+            assertFalse(result.isValid)
+            assertEquals(1, result.issues.size, "nothing else is checked: version $v")
+            assertTrue(result.zoneCautions.isEmpty())
+            assertTrue("hardware version $v" in result.issues.single().message, result.issues.single().message)
+        }
     }
 
     // ── OI-CHARGE-05 (b): per-phase charge density for charge-balanced modalities ──
