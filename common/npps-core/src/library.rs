@@ -685,7 +685,10 @@ pub fn library_json(request: &str) -> R<String> {
         "mapVariant" => map_variant(&req)?,
         "familyTree" => family_tree(&req)?,
         "importFamilies" => import_families(&req)?,
-        other => return Err(format!("unknown library operation '{other}'")),
+        other => match crate::shape_library::op(other, &req) {
+            Some(answer) => answer?,
+            None => return Err(format!("unknown library operation '{other}'")),
+        },
     };
     Ok(out.to_string())
 }
