@@ -51,9 +51,9 @@ Two layers, because they disagree.
 
 | Layer | Source | State |
 |-------|--------|-------|
-| The fleet schema | `ci/shdr/shdr_fleet_schema.sql` Rev G, 22 tables keyed on `warranty_token` | Not deployed; the ingest stores nothing yet (`NP-INFRA-001` §3.4). **Not reconciled with the firmware rulings since 2026-09-27** (§6) |
+| The fleet schema | `ci/shdr/shdr_fleet_schema.sql` Rev G, 22 tables keyed on `warranty_token` | Not deployed: no project is deployed and no record exists (`NP-FW-EMMC-002` §A, the note before §A.6). **Not reconciled with the firmware rulings since 2026-09-27** (§6) |
 | What the hub writes to SHDR | `firmware/hub_control/include/np_session_log.h:45`–`:53` (tags `0x80`, `0x82`, `0x83`, `0x86`, `0x87`, `0x88`); `np_session_log.c`; the per-module running totals (`np_module_usage.c`, `REQ-FWHUB-93`) | Built and host-tested |
-| What SHDR is ruled to carry | `docs/reference/data-architecture-detail.md` §5.1 (lines 24, 33–75) | The authority per field |
+| What SHDR is ruled to carry | `docs/reference/data-architecture-detail.md` §5.1 (its contents lists and boundary resolutions) | The authority per field |
 
 **The cross-cutting finding, which no single column ruling fixes.** Every SHDR record the hub writes carries the device
 session count: the session-open marker (`0x86`) and session-end record (`0x80`) once per session, the PBM count record
@@ -80,7 +80,7 @@ number of sessions since the last one. Hence Q2 and Q3.
 - **A. No (recommended).** The hub keeps its per-session SHDR records (`0x80`, `0x86`, `0x88`, the per-gap accelerometer
   rows, the placement events) on the helmet, and the upload carries a latest-state snapshot: condition fields, running
   totals of faults, and the coarsened counts of Q4. This is the shape you ruled for the per-module totals on 2026-11-23
-  and 2026-11-24 (§5.1 line 45: "one upserted record, no per-session row, no session number, no time stamp"), extended
+  and 2026-11-24 (§5.1, the per-module running totals row: "one upserted record, no per-session row, no session number, no time stamp"), extended
   to every SHDR record. *Costs:* the fleet loses the order of faults relative to sessions and the per-session sequence
   that the §5.2 Phase 2 model (a fleet-trained LSTM) would train on; Phase 2 then trains on snapshots of condition, or
   in the characterisation window (Q7). The session-open/end pairing (`OI-FMEA-09`) still detects an unclean end on the
@@ -114,7 +114,7 @@ read them.
 The schema's acceptance of the raw UID (`OI-EMMC2-08`, schema lines 143–172 and 386–393) rests on *"it links DEVICES, not
 people; warranty_token→person still requires the consented warranty_db, which the no-join rule (§3) blocks"*. That no longer
 holds: a UID seen under two tokens now links two named owners (a tile resold, lent, or moved between a clinic's
-helmets), and a T1 tile carried to its owner's T2 says the person moved to a medical device (§5.1 line 53).
+helmets), and a T1 tile carried to its owner's T2 says the person moved to a medical device (§5.1, the Module UID row).
 
 - **A. `module_ref` = a keyed hash of the UID under a device-local key (recommended).** It is the drop-in swap the
   schema already costs, and `MODID-1` already names it for the running totals. *Costs:* a module's history no longer
@@ -124,7 +124,7 @@ helmets), and a T1 tile carried to its owner's T2 says the person moved to a med
 
 **Q6. A fault in a part that runs for only one modality says that modality was used. Accept it?**
 
-A stimulation driver fault, a delivery-divergence flag (slot and modality, §5.1 line 39), an intranasal reader fault:
+A stimulation driver fault, a delivery-divergence flag (slot and modality, §5.1, the delivery-divergence row), an intranasal reader fault:
 each can occur only while that modality runs, so its presence says someone on the helmet uses that treatment.
 
 - **A. Accept (recommended).** A fault is the device's condition, and contacting the owner about it is the purpose of
@@ -168,7 +168,7 @@ T2 (the brief for `OI-PRIV-55` §4 asked the same of FDA correction and removal)
 ## 5. Field by field (recommendations under Q1 B, Q2 A, Q3 A)
 
 "Owner-linked" means read beside the registered owner's name. Line numbers are in `ci/shdr/shdr_fleet_schema.sql`
-unless another file is named; "§5.1" is `docs/reference/data-architecture-detail.md`.
+unless another file is named; "§5.1" is `docs/reference/data-architecture-detail.md`, whose rows are named rather than numbered.
 
 ### 5.1 The `devices` row
 
@@ -200,16 +200,16 @@ unless another file is named; "§5.1" is `docs/reference/data-architecture-detai
 | Record | Owner-linked, it says | Recommendation | Reason | Cost |
 |--------|-----------------------|----------------|--------|------|
 | `0x86` session open, `0x80` session end (count, firmware version), `0x88` PBM counts per session | One record per session: how many sessions, and with Q3 B in which months | **Do not upload** (Q2 A); the helmet keeps them | Activity; §3's finding | Per-session sequences (Q2 A's cost) |
-| `0x80.stopped_early` (§5.1 line 42) | How often a session on the helmet stopped early: a person's stop, a panic, a cardiac cutoff and a device fault alike | **Remove** from the fleet | Its stated purpose was usage accounting ("a stop changed the hardware's usage"), which leaves with Q1 B; a rate of stops is behaviour | None the fleet uses |
+| `0x80.stopped_early` (§5.1, the session-end row) | How often a session on the helmet stopped early: a person's stop, a panic, a cardiac cutoff and a device fault alike | **Remove** from the fleet | Its stated purpose was usage accounting ("a stop changed the hardware's usage"), which leaves with Q1 B; a rate of stops is behaviour | None the fleet uses |
 | Unclean ends (an OPEN with no END) | Power loss or watchdog, and also a cable pull, which is the accepted safety stop | **Remove** from the fleet | A cable pull is a person's act, and the count cannot tell it from a fault | Fleet view of power-loss rates |
-| `0x88`'s throttle, pre-drive refusal and drive-fault counts (`np_session_log.c:516`) | How hard PBM was driven per session | **Running totals** of drive faults only, in the latest-state record; throttle counts only in the window (Q7) | Faults are condition; throttling follows dose | Per-session diagnosis |
+| `0x88`'s throttle, pre-drive refusal and drive-fault counts (`np_session_log.c:515`) | How hard PBM was driven per session | **Running totals** of drive faults only, in the latest-state record; throttle counts only in the window (Q7) | Faults are condition; throttling follows dose | Per-session diagnosis |
 
 ### 5.4 Modules, sockets and placement
 
 | Field | Owner-linked, it says | Recommendation | Reason | Cost |
 |-------|-----------------------|----------------|--------|------|
-| `module_inventory`: socket, part type, module firmware (422–428); idle tile record `0x87` | What is fitted where | **Keep** | Configuration, not use; already ruled SHDR (F14, §5.1 line 54) | — |
-| `module_uid` in every table (426, 590, 714, 855, 946, 1053) | Links helmets, now owners, across devices | **`module_ref`** (Q5 A) | §5.1 line 53 already holds raw UIDs back until `OI-UPG-07` | Q5 |
+| `module_inventory`: socket, part type, module firmware (422–428); idle tile record `0x87` | What is fitted where | **Keep** | Configuration, not use; already ruled SHDR (F14, §5.1, the socket-lattice row) | — |
+| `module_uid` in every table (426, 590, 714, 855, 946, 1053) | Links helmets, now owners, across devices | **`module_ref`** (Q5 A) | The Module UID row of §5.1 already holds raw UIDs back until `OI-UPG-07` | Q5 |
 | `placement_index` (432, 625), `module_placement_events` (583–652), `power_cycle_index` (624) | Every insertion and removal, and the number of power-ups: how the helmet is handled and how often it is switched on. A clinic swapping tiles per patient shows its patient flow | **Do not upload** the event log (Q2 A); `NO_RESPONSE` and cluster faults become fault totals | Activity; power cycles track uses (no battery) | Event-level diagnosis of cluster faults moves to the helmet or service |
 | `socket_life`: `socket_present_in_shell`, contact trend, flags, `remaining_life_bucket` (486–511) | Socket condition | **Keep** | Condition | — |
 | `socket_life.socket_mate_cycles_observed` (492) | Handling | **Coarsen** to a bucket of the ≥500-cycle rating | The rating question is the warranty one; `mate_cycle_limit_flag` is its verdict | Field evidence for `OI-HEXTILE-11` is banded; exact counts go to the window |
@@ -220,8 +220,8 @@ unless another file is named; "§5.1" is `docs/reference/data-architecture-detai
 | `module_life.module_session_count`, `module_mate_cycles_observed` (730, 742) | How much each tile was used | **Coarsen** to rated-life buckets | Activity; the trends and bucket carry the condition | Survival analysis per part is banded |
 | `module_life.distinct_socket_count` (744) | How often a tile moved | **Remove** | Handling | — |
 | `module_rotation_advice` (1046–1106) | Which socket a tile should leave and why: `DERATE_BALANCE` and `THERMAL_BALANCE` mark the sockets that work hardest, which is the montage; `snooze_count` and `outcome` are how a person answered a reminder | **Do not upload**; the advice stays on the helmet, and evaluating the advice model is window work (Q7) | The advice is computed on the helmet from duty, which is UHDR (schema DOSE-01 note), and its sockets carry that duty out; a person's response to reminders is behaviour | The fleet cannot tell whether rotation advice works outside enrolled helmets |
-| Per-module running totals (`REQ-FWHUB-93`, §5.1 line 45): sessions and time present, sessions and time used, per tile and per accessory port | How much each tile and each accessory (VNS clip, intranasal probe, audio cup) was used; lifetime per-tile use at fixed sockets is the habitual montage | **Coarsen** the four exposure totals to rated-life buckets; **keep** the count per fault code and `detail_lost` | You ruled these SHDR on 2026-11-24 because they need no session; they still say how much each part, and so each modality, was used | The warranty-lifetime position per module is banded; exact totals stay on the helmet and go to the window |
-| Per-channel on-time and sessions; `throttle_count`; temperature bands (§5.1 line 74) | Emitter use; total powered seconds (the bands' sum) | **Window only** (Q7 A), as now; when general consent is widened by the §7.4 review gate, bands as **shares** of powered time, never seconds | The sum of the bands is total powered time, a usage figure; the shares describe the environment | Absolute exposure in hot or humid bands |
+| Per-module running totals (`REQ-FWHUB-93`, §5.1, the per-module running totals row): sessions and time present, sessions and time used, per tile and per accessory port | How much each tile and each accessory (VNS clip, intranasal probe, audio cup) was used; lifetime per-tile use at fixed sockets is the habitual montage | **Coarsen** the four exposure totals to rated-life buckets; **keep** the count per fault code and `detail_lost` | You ruled these SHDR on 2026-11-24 because they need no session; they still say how much each part, and so each modality, was used | The warranty-lifetime position per module is banded; exact totals stay on the helmet and go to the window |
+| Per-channel on-time and sessions; `throttle_count`; temperature bands (§5.1, the Map 3 dose and emitter row) | Emitter use; total powered seconds (the bands' sum) | **Window only** (Q7 A), as now; when general consent is widened by the §7.4 review gate, bands as **shares** of powered time, never seconds | The sum of the bands is total powered time, a usage figure; the shares describe the environment | Absolute exposure in hot or humid bands |
 
 ### 5.5 Per-session telemetry tables in the schema
 
@@ -244,8 +244,8 @@ unless another file is named; "§5.1" is `docs/reference/data-architecture-detai
 | `irlt_telemetry` (1388–1401): `irlt_session_count`; `irlt_enabled` | How often retinal NIR therapy ran; whether it is on | **Remove** the count; **keep** `regulatory_cleared` (a build flag); `irlt_enabled` **removed** unless shown to be a hardware or build fact | Per-modality use. Nothing in the documents says what sets `irlt_enabled` (searched 2026-12-06) | — |
 | `shdr_accel_records` (1256–1271) | One row per between-session gap: the gap count is the session count; drop counts by aggregate (`OI-EMMC2-11`) | **One upserted row**: `drop_detected` and `maintenance_alert` as latest state | Activity per gap; also closes `OI-EMMC2-11` outside the window | Per-gap sequence outside the window |
 | `shdr_accel_characterisation` (1339–1373) | Per gap, within the window | **Q7** | — | — |
-| `anonymization_failed` (ruled allowed, §5.1 line 69; in no table) | That a research extract ran on the helmet: someone in the household takes part in research | **Never add** | It can be true only when a study ran, so its presence leaks participation, which §5.1 line 69 already keeps out of SHDR | None |
-| `CHAR_WINDOW` (§5.1 line 59), `NVSTATE` fault slot (line 68), fault-latch `{status, count}` (line 75) | Enrolment state; device faults | **Keep** | The owner's own choice; condition | — |
+| `anonymization_failed` (ruled allowed, §5.1, the study audit trail row; in no table) | That a research extract ran on the helmet: someone in the household takes part in research | **Never add** | It can be true only when a study ran, so its presence leaks participation, which §5.1, the study audit trail row already keeps out of SHDR | None |
+| `CHAR_WINDOW` (§5.1, the `CHAR_WINDOW` row), `NVSTATE` fault slot (the `NVSTATE` row), fault-latch `{status, count}` (the fault-latch row) | Enrolment state; device faults | **Keep** | The owner's own choice; condition | — |
 
 ## 6. Already outside an existing ruling, whatever is decided here
 
@@ -253,9 +253,9 @@ The schema predates the firmware rulings of 2026-09-27 onward and has not been b
 ruling, only the rebuild in §7:
 
 - `pbm_module_telemetry` and `module_thermal_telemetry` hold per-session, per-socket values that F1, F7, F9 and
-  `REQ-FWHUB-48` put in UHDR or keep out of session data (§5.1 line 54).
-- `module_uid` columns in six tables, against §5.1 line 53 (no module UID uploaded until `OI-UPG-07`).
-- `accessory_auth_log.session_index`, against `REQ-NASAL-16` (§5.1 line 72).
+  `REQ-FWHUB-48` put in UHDR or keep out of session data (§5.1, the socket-lattice row).
+- `module_uid` columns in six tables, against the Module UID row of §5.1 (no module UID uploaded until `OI-UPG-07`).
+- `accessory_auth_log.session_index`, against `REQ-NASAL-16` (§5.1, the accessory authentication row).
 - No table holds the per-module running totals or the session-end record the firmware writes.
 - The schema header's rule 3 and `OI-EMMC2-08` mitigation text, and the warranty schema's header, still describe a
   prohibited join (`ci/shdr/shdr_fleet_schema.sql:143`–`:172`, `:229`–`:232`, `:386`–`:393`; `ci/warranty/warranty_registration_schema.sql:5`).
