@@ -737,6 +737,7 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 {
   "type": "CONNECTED",
   "version": "0.1.0-sim",
+  "deviceSerial": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
   "capabilities": ["SESSION_START", "SESSION_PAUSE", "SESSION_STOP",
                    "ZONE_CONFIG", "ACCESSORY_CONFIG",
                    "TELEMETRY", "FAULT", "SESSION_COMPLETE"]
@@ -749,8 +750,9 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 {
   "type": "SESSION_START",
   "descriptor": {
-    "protocolId": "01-gamma-focus",
-    "signature":  "<base64-encoded Ed25519 signature — required>"
+    "protocolId":   "01-gamma-focus",
+    "deviceSerial": "<the deviceSerial from CONNECTED — required, signed>",
+    "signature":    "<base64-encoded Ed25519 signature — required>"
   }
 }
 ```
@@ -763,11 +765,14 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 |--------|-----|
 | `UNSIGNED` | No `signature`, or an empty one |
 | `INVALID_SIGNATURE` | Not 64 bytes of padded base64, or it does not verify (another key, or the descriptor changed after signing) |
-| `INVALID_DESCRIPTOR` | `descriptor` is missing, is not an object, or holds a value JSON cannot carry exactly (a non-finite number) |
+| `INVALID_DESCRIPTOR` | `descriptor` is missing, is not an object, holds a value JSON cannot carry exactly (a non-finite number), or has a `deviceSerial` that is not 32 bytes as 64 hex digits |
+| `WRONG_DEVICE` | The signature is good, but the descriptor names another device serial, or none (`OI-PRIV-88`) |
 | `SESSION_ACTIVE` | A session is already running (paused included); send `SESSION_STOP` first |
 | `VERIFIER_UNAVAILABLE` | The NPPS core is not built (`scripts/build-npps-wasm.sh`) |
 
 **What is signed.** Not the JSON text you send, so key order and whitespace do not matter. The signed bytes are framed the way the hub frames an upload: a 4-byte little-endian length, then the blob. The blob is `NP-SIM-SESSION-START/1`, a zero byte, then the descriptor without `signature` as RFC 8785 canonical JSON (members sorted, no whitespace). `signedBytes()` in `simulator/server/session-auth.js` builds them. The descriptor names a protocol by slug: it is not the compiled protocol the hub verifies, which only the firmware-in-the-loop path carries (`NP-SIM-FW-001` §26).
+
+**The descriptor is bound to one device.** Like the hub, which refuses a protocol signed for another helmet's serial, the simulator refuses a descriptor whose `deviceSerial` is not its own (`NP-SIM-FW-001` `REQ-SIMFW-29` (d)). Its serial is a **test** serial, announced in `CONNECTED` as the hub publishes `DEVICE_SERIAL` at link: `0x5a` in every byte by default, the same as the firmware-in-the-loop twin, or `NP_SIM_DEVICE_SERIAL` (64 hex digits) when the server starts. Read it from `CONNECTED` and sign it into the descriptor; do not hard-code it. As on the hub, there is no nonce or expiry: a descriptor for this serial can be sent again whenever no session is running.
 
 **Available protocol IDs:** every filename slug under `protocols/predefined/*.npps` except `00-zones`, `00-conditions`, and the `composite-*` files (see §11). Run `bun scripts/generate-simulator-data.ts` and check `Object.keys(PROTOCOLS)` in `simulator/js/protocols.generated.js` for the exact current list.
 
@@ -794,7 +799,8 @@ const { signDescriptorForTest } = require('./simulator/server/session-auth');
 const privateKey = fs.readFileSync('simulator/server/keys/test-private.pem', 'utf8');
 
 // A simulator test aid: it signs through the shared NPPS core, with the TEST key.
-const descriptor = signDescriptorForTest({ protocolId: '01-gamma-focus' }, privateKey);
+// `connected` is the CONNECTED message the server sent when the socket opened.
+const descriptor = signDescriptorForTest({ protocolId: '01-gamma-focus', deviceSerial: connected.deviceSerial }, privateKey);
 ws.send(JSON.stringify({ type: 'SESSION_START', descriptor }));
 ```
 
@@ -876,10 +882,15 @@ const ws = new WebSocket('ws://localhost:9000');
 ws.on('open', () => {
   // Identify as controller
   ws.send(JSON.stringify({ type: 'CLIENT_HELLO', role: 'controller', version: '1.0.0' }));
+});
+
+ws.on('message', (raw) => {
+  const msg = JSON.parse(raw);
+  if (msg.type !== 'CONNECTED') return;
 
   // Start a session that includes PBM so the probe LEDs glow on arrival.
-  // The descriptor must be signed (§17.4); an unsigned one is refused.
-  const descriptor = signDescriptorForTest({ protocolId: '02-alpha-calm' }, privateKey);
+  // The descriptor must be signed for this simulator's serial (§17.4); an unsigned or unbound one is refused.
+  const descriptor = signDescriptorForTest({ protocolId: '02-alpha-calm', deviceSerial: msg.deviceSerial }, privateKey);
   ws.send(JSON.stringify({ type: 'SESSION_START', descriptor }));
 
   // Insert the intranasal probe 2 seconds into the session
