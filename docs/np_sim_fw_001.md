@@ -2,8 +2,8 @@
 
 **Project:** NeurOne
 **Document:** NP-SIM-FW-001
-**Revision:** 71
-**Date:** 2026-12-04
+**Revision:** 72
+**Date:** 2026-12-06
 **Status:** DRAFT
 **Effective Date:** —
 **Author:** NeurOne Software Engineering
@@ -1289,3 +1289,4 @@ refused WebSocket, because the device API server was not running.
 | 69 | 2026-12-03 | NeurOne Firmware Engineering | **§30: the four TRNG seams left the SW-02 contract because the target drives them (`OI-RESET-04`). The `infra` row goes from 14 to 13, `firmware-host` from 15 to 13 and `absent` from 25 to 24, and their seam-route rows are deleted.** |
 | 70 | 2026-12-03 | NeurOne Firmware Engineering | **§30: `np_factory_reset_hal_zero_shdr` and `_zero_config` left the SW-02 contract because the target drives them (`OI-RESET-02`, `OI-RESET-03`). The `firmware-host` row goes from 13 to 11, and their seam-route rows are deleted.** |
 | 71 | 2026-12-04 | NeurOne Firmware Engineering | **§25: the reason table gains `NP_HUB_ERR_IRLT_NOT_CLEARED` (−50), the goggles' refusal of IRLT while it is compiled out (`NP-FW-HUB-001` `REQ-FWHUB-22`) (the user, 2026-12-04).** |
+| 72 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (d): a SESSION_START descriptor names the device serial it was signed for, and the device API refuses another serial or none as WRONG_DEVICE, after the signature, as the hub does; the serial is the twin's TEST serial (UC-137) or NP_SIM_DEVICE_SERIAL, announced in CONNECTED; no nonce or expiry, as on the hub (OI-PRIV-31) (OI-PRIV-88).** |
