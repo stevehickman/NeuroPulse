@@ -72,7 +72,7 @@ class MemoryOnlyKeysKeyValueStore(
          * SWR-MG-16); the browser has no keystore, and `localStorage` is readable in the clear by every script on the page and every
          * extension, so it holds none of them. That is the session history, the consent state, the saved protocols and limits, the
          * research enrolment, the onboarding records (age, biometric-privacy consent) and the per-install keys. Using the core's one
-         * list means a key added to it is covered here without a second edit. **The presence gate's two records (`hostPlain`), which no
+         * list means a key added to it is covered here without a second edit. **The presence gate's own records (`hostPlain`), which no
          * host seals (`REQ-PRES-11` (a)), are kept in memory here as well**: the browser has no gate and never writes them, and leaving
          * them out would only let a stray write reach `localStorage` (`OI-PRIV-62`).
          *

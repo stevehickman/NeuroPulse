@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 96 (2026-12-04) — §6.0: the open item for telling parties apart at the presence gate is `OI-PRIV-89`, not `OI-PRIV-85`. No locked decision changed.**
+
+**What changed.** The last bullet but one of §6.0 cites `OI-PRIV-89`. The item was raised as `OI-PRIV-85` in Rev 94's change (stevehickman/NeuroPulse#1196) while `OI-PRIV-85` was being raised in parallel for the warranty registry's retention periods (stevehickman/NeuroPulse#1186), which merged first and keeps the ID.
+
+**Why.** Two open items with one ID make every citation of either ambiguous. The earlier history entry still says `OI-PRIV-85`, as history.
+
 **Rev 95 (2026-12-03) — §6.4 (new): one consent to treatment covers every modality until counsel directs that a modality needs its own; the separate IRLT consent is retired. No other locked decision changed.**
 
 **What changed.** A new §6.4 points at `NP-SW-001` §6.3.10. One screen states what is known about each modality, grouped by modality, and the person consents in general or modality by modality. `.npps` protocols may use any modality. A protocol that uses a modality without consent is refused, never run in part, and the app offers the consent screen. The protocol menu shows red, grey, yellow or green, the worst first. The EEG biometric-data consent stays separate. The wording is a draft pending Clinical review.

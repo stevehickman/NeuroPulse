@@ -3,6 +3,8 @@ package life.neurone.core.consent
 import life.neurone.core.platform.todayIso
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.research.ResearchSuggestionStore
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -82,8 +84,17 @@ class ConsentStore(
      * here is: the lock listener and the operations below do not interleave.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A change this store holds while locked is written there
+     * as well, so it survives the end of the process; at the next unlock it comes back through [replay]. Null keeps the change in
+     * memory only, as before; so does a record that is full or not made yet.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "consent"
+
         const val GRANTS_KEY = "np.consent.clinician-grants"
         const val RESEARCH_KEY = "np.consent.research"
         const val EXPANSIONS_KEY = "np.consent.clinician-expansions"
@@ -181,11 +192,35 @@ class ConsentStore(
         lock?.onStateChanged { state -> if (state == PresenceState.LOCKED) forget() else reload() }
     }
 
-    /** Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. */
-    private fun deferred(op: () -> Unit): Boolean {
+    /**
+     * Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. It is
+     * written to the held-change record as [name] with [args] when it can be (`REQ-PRES-12` (a)), and kept in memory only otherwise;
+     * [replay] maps [name] back to the operation, which must give the same result if it runs twice.
+     */
+    private fun deferred(name: String, args: JsonObject = JsonObject(emptyMap()), op: () -> Unit): Boolean {
         if (loaded) return false
-        held += op
+        if (heldChanges?.hold(HELD_STORE, name, args) != true) held += op
         return true
+    }
+
+    private fun args(vararg pairs: Pair<String, String>): JsonObject = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }
+
+    /** Apply a change read back from the held-change record, by the name [deferred] wrote it under. An unknown name is dropped. */
+    private fun replay(change: HeldChange) {
+        val a = change.args
+        fun str(key: String) = a[key]!!.jsonPrimitive.content
+        when (change.op) {
+            "revokeClinicianAccess" -> revokeClinicianAccess(str("grantId"))
+            "addExpansionRequest" -> addExpansionRequest(json.decodeFromJsonElement(ClinicianAccessExpansionRequest.serializer(), a["request"]!!))
+            "denyExpansion" -> denyExpansion(str("requestId"))
+            "askQuestionAboutExpansion" -> askQuestionAboutExpansion(str("requestId"))
+            "withdrawBlanketResearchConsent" -> withdrawBlanketResearchConsent()
+            "withdrawCategory" -> ResearchCategory.entries.firstOrNull { it.name == str("category") }?.let { setCategoryConsent(it, false) }
+            "applyWithdrawals" -> applyWithdrawals(a["value"]!!)
+            "declineInvitation" -> declineInvitation(str("studyId"))
+            "askQuestionAboutInvitation" -> askQuestionAboutInvitation(str("studyId"))
+            "withdrawFromStudy" -> withdrawFromStudy(str("studyId"))
+        }
     }
 
     /** The lock closed: nothing of the person's consent stays decrypted in this store. */
@@ -204,6 +239,8 @@ class ConsentStore(
     private fun reload() {
         load()
         loaded = true
+        // What was written to the held-change record first: anything in memory was held after the record filled, so it came later.
+        heldChanges?.takeFor(HELD_STORE)?.forEach(::replay)
         val operations = held.toList()
         held.clear()
         operations.forEach { it() }
@@ -242,7 +279,7 @@ class ConsentStore(
      * it reaches nothing and cannot be widened. Revoking one already revoked changes nothing, so the first day stands.
      */
     fun revokeClinicianAccess(grantId: String) {
-        if (deferred { revokeClinicianAccess(grantId) }) return
+        if (deferred("revokeClinicianAccess", args("grantId" to grantId)) { revokeClinicianAccess(grantId) }) return
         val day = todayIso()
         clinicianGrants = clinicianGrants.map {
             if (it.id == grantId && it.revokedOnDay == null) it.copy(isActive = false, revokedOnDay = day) else it
@@ -276,7 +313,7 @@ class ConsentStore(
      * are left alone, because they are history rather than an inbox.
      */
     fun addExpansionRequest(request: ClinicianAccessExpansionRequest) {
-        if (deferred { addExpansionRequest(request) }) return
+        if (deferred("addExpansionRequest", buildJsonObject { put("request", json.encodeToJsonElement(ClinicianAccessExpansionRequest.serializer(), request)) }) { addExpansionRequest(request) }) return
         expansionRequests =
             expansionRequests.filterNot { it.grantId == request.grantId && it.isPending } + request
         save()
@@ -329,7 +366,7 @@ class ConsentStore(
      * the clinician may raise a fresh request.
      */
     fun denyExpansion(requestId: String) {
-        if (deferred { denyExpansion(requestId) }) return
+        if (deferred("denyExpansion", args("requestId" to requestId)) { denyExpansion(requestId) }) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -353,7 +390,7 @@ class ConsentStore(
      * plainly rather than implying a message was sent.
      */
     fun askQuestionAboutExpansion(requestId: String) {
-        if (deferred { askQuestionAboutExpansion(requestId) }) return
+        if (deferred("askQuestionAboutExpansion", args("requestId" to requestId)) { askQuestionAboutExpansion(requestId) }) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -486,7 +523,7 @@ class ConsentStore(
             // is written on the sealed state at the unlock, where "was it granted" can be read (`REQ-PRES-01` (b)).
             revokeResearchAnalytics()
             forgetPortalIdentity()
-            held += { withdrawBlanketResearchConsent() }
+            deferred("withdrawBlanketResearchConsent") { withdrawBlanketResearchConsent() }
             return
         }
         // Guarded on the transition, like updateResearchConsent: calling this when blanket consent
@@ -574,7 +611,7 @@ class ConsentStore(
 
     fun setCategoryConsent(category: ResearchCategory, granted: Boolean) {
         if (!loaded) {
-            if (!granted) held += { setCategoryConsent(category, false) } // a withdrawal is held; a grant is not made locked
+            if (!granted) deferred("withdrawCategory", args("category" to category.name)) { setCategoryConsent(category, false) } // a withdrawal is held; a grant is not made locked
             return
         }
         researchConsent = withTimes(
@@ -728,7 +765,7 @@ class ConsentStore(
      * grant on.
      */
     fun applyWithdrawals(value: JsonElement) {
-        if (deferred { applyWithdrawals(value) }) return
+        if (deferred("applyWithdrawals", buildJsonObject { put("value", value) }) { applyWithdrawals(value) }) return
         // Only well-formed marks are taken from a bundle. Anything else would be stored as received and would
         // order against real marks by accident of its text (`REQ-CONSENT-24` a).
         val incoming = buildJsonObject {
@@ -902,7 +939,7 @@ class ConsentStore(
      * to withdraw.
      */
     fun declineInvitation(studyId: String) {
-        if (deferred { declineInvitation(studyId) }) return
+        if (deferred("declineInvitation", args("studyId" to studyId)) { declineInvitation(studyId) }) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (!invitation.isOpen) return
 
@@ -933,7 +970,7 @@ class ConsentStore(
      * sent.
      */
     fun askQuestionAboutInvitation(studyId: String) {
-        if (deferred { askQuestionAboutInvitation(studyId) }) return
+        if (deferred("askQuestionAboutInvitation", args("studyId" to studyId)) { askQuestionAboutInvitation(studyId) }) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (invitation.posture != StudyInvitation.Posture.CONSENT_REQUEST || !invitation.isOpen) return
 
@@ -976,7 +1013,7 @@ class ConsentStore(
 
     /** Per-study withdrawal — stops that study only; research analytics unaffected. */
     fun withdrawFromStudy(studyId: String) {
-        if (deferred { withdrawFromStudy(studyId) }) return
+        if (deferred("withdrawFromStudy", args("studyId" to studyId)) { withdrawFromStudy(studyId) }) return
         if (studyParticipations.any { it.studyId == studyId && it.isActive }) {
             studyWithdrawals = studyWithdrawals + (studyId to WithdrawalMark.next(studyWithdrawals[studyId], today()))
         }

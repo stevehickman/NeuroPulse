@@ -423,7 +423,11 @@ private fun SettingsContent(
 
         Spacer(Modifier.height(24.dp))
 
-        ResearchAnalyticsSection(app.consentStore, warnBeforeRemoval = app.platform.removalRunsNoCode)
+        ResearchAnalyticsSection(
+            app.consentStore,
+            warnBeforeRemoval = app.platform.removalRunsNoCode,
+            eraseOffered = app.eraseDevice != null && app.platform.restartAfterErase != null,
+        )
 
         Spacer(Modifier.height(24.dp))
         Text(stringResource(Res.string.and_ui_neurone_home_0_1_0), style = MaterialTheme.typography.bodySmall)
@@ -474,10 +478,16 @@ internal fun SessionHistorySection(store: life.neurone.core.session.SessionHisto
  *
  * With [warnBeforeRemoval] (a phone, [life.neurone.shared.PlatformServices.removalRunsNoCode]) and the switch on, the section says to
  * turn it off before removing the app: removal sends the vendor nothing, so the events stay until its retention period ends
- * (`REQ-SW03-19` (h); the principal, 2026-12-01, `OI-PRIV-78` Q3). While it is off there is no ID in use to warn about.
+ * (`REQ-SW03-19` (h); the principal, 2026-12-01, `OI-PRIV-78` Q3). While it is off there is no ID in use to warn about. With
+ * [eraseOffered] (the phone's erase is in these settings, `SWR-MG-17` (d)) it names the erase as the other way, which also asks the
+ * relay before the wipe (`REQ-SW03-19` (d)); without it the text names only the switch, so it never points at a control that is not there.
  */
 @Composable
-internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentStore, warnBeforeRemoval: Boolean = false) {
+internal fun ResearchAnalyticsSection(
+    store: life.neurone.core.consent.ConsentStore,
+    warnBeforeRemoval: Boolean = false,
+    eraseOffered: Boolean = false,
+) {
     var on by remember { mutableStateOf(store.researchAnalyticsGranted) }
     var withdrawnAt by remember { mutableStateOf(store.researchAnalyticsWithdrawnAt) }
     var asking by remember { mutableStateOf(false) }
@@ -502,7 +512,9 @@ internal fun ResearchAnalyticsSection(store: life.neurone.core.consent.ConsentSt
     WithdrawnNote(withdrawnDay(on, withdrawnAt))
     if (on && warnBeforeRemoval) {
         Text(
-            stringResource(Res.string.research_analytics_before_removal),
+            stringResource(
+                if (eraseOffered) Res.string.research_analytics_before_removal_or_erase else Res.string.research_analytics_before_removal,
+            ),
             modifier = Modifier.testTag(ANALYTICS_BEFORE_REMOVAL_TAG), style = MaterialTheme.typography.bodySmall,
         )
     }
