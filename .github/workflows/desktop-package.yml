@@ -88,6 +88,8 @@ jobs:
         !common/btle-jni/tests/**
         common/npps-ffi/Cargo.toml
         hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
         # :shared's syncLocales runs scripts/sync-locales.ts over locales/ into the Compose resources.
         locales/**
         scripts/sync-locales.ts

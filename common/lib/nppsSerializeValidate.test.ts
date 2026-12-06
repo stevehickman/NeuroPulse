@@ -13,6 +13,7 @@ import { validateEntry } from './protocolValidator';
 import { parseNPPSLimits } from './nppsParser';
 import type { NPProtocolEntry } from '../types/protocol';
 import type { NPLimitsSet } from '../types/limits';
+import { NPHardwareProfiles } from './hardwareProfiles.generated';
 
 const data = (name: string) =>
   JSON.parse(readFileSync(new URL(`../../app/NeurOneShared/TestData/${name}`, import.meta.url), 'utf8'));
@@ -33,7 +34,8 @@ describe('serializer wrapper', () => {
       for (const { item, text } of items) {
         n++;
         // The frozen web output stated `hardware_version: N` on every protocol and composite; only a zone does now (SWR-HV-05).
-        expect(nppsSerialize([item])).toBe(text.replace(/^ {4}hardware_version: \d+\n/gm, ''));
+        // It also stated `electrode_area_cm2: N` in every tdcs block; the pad area is the hardware profile's now and is never written.
+        expect(nppsSerialize([item])).toBe(text.replace(/^ {4}hardware_version: \d+\n/gm, '').replace(/^ {8}electrode_area_cm2: [\d.]+\n/gm, ''));
       }
     }
     expect(n).toBeGreaterThan(100);
@@ -91,6 +93,16 @@ function hasNonAudioBlock(v: unknown): boolean {
   return Object.values(o).some(hasNonAudioBlock);
 }
 
+/** The frozen inputs without the tdcs `electrodeAreaCm2` every one carried: the pad area is a hardware design constant now
+ *  (hardware/profiles/hw-v<N>.json), and a definition that states one is refused, which is not what these cases are about. */
+const withoutArea = (v: any): any =>
+  Array.isArray(v) ? v.map(withoutArea)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'electrodeAreaCm2').map(([k, x]) => [k, withoutArea(x)]))
+    : v;
+/** A tDCS finding that depends on the pad area. The golden divided by the area each case authored; the core divides by the
+ *  hardware profile's, so these are set aside on both sides, as in common/npps-core/tests/validate.rs. */
+const AREA_DEPENDENT = new Set(['electrodeAreaCm2', 'chargeDensityMCcm2', 'sessionChargeDensity']);
+
 describe('validator wrapper', () => {
   // @verifies REQ-NPPS-12
   it('reports what the web validator reported, in English, over the whole corpus', () => {
@@ -99,8 +111,8 @@ describe('validator wrapper', () => {
     for (const c of g.cases) {
       // `limits` names a set in the file's `limits`; `allProtocols` is null, a list, or "library".
       const limits = g.limits[c.limits];
-      const entry = toModel(c.entry);
-      const all = (c.allProtocols === 'library' ? g.library : c.allProtocols)?.map(toModel);
+      const entry = toModel(withoutArea(c.entry));
+      const all = withoutArea(c.allProtocols === 'library' ? g.library : c.allProtocols)?.map(toModel);
       const r = validateEntry(entry, limits, all);
       // The same call, unresolved, says which issues are the added checks (same order).
       const raw = nppsValidate({
@@ -110,7 +122,7 @@ describe('validator wrapper', () => {
         const m = raw[i]!.message;
         return !ADDED.has(typeof m === 'string' ? m : m.key) && !isZoneMessage(m);
       });
-      const got = kept.map(({ id, ...rest }) => rest);
+      const got = kept.map(({ id, ...rest }) => rest).filter(i => !AREA_DEPENDENT.has(i.parameterKey));
       // undefined `modality` is absent in the golden.
       // The frozen golden still holds the 2 mA auricular VNS hardware ceiling, replaced by the 40 mA one on the principal's
       // instruction (OI-VNSCLIP-09, issues #554 and #559); it is set aside here as in common/npps-core/tests/validate.rs.
@@ -118,7 +130,8 @@ describe('validator wrapper', () => {
       // of SWR-SS-02 instead (a session with a block that is not audio); an audio-only session keeps it.
       const covered = hasNonAudioBlock(c.entry);
       const want = c.expected.filter((i: { modality?: string; parameterKey?: string; limitSource?: string; message: string }) =>
-        !(covered && i.message === 'Session is very long (> 2 hours). Verify this is intentional.')
+        !AREA_DEPENDENT.has(i.parameterKey ?? '')
+        && !(covered && i.message === 'Session is very long (> 2 hours). Verify this is intentional.')
         && !(i.modality === 'vns_hrv' && i.parameterKey === 'intensityMilliamps' && i.limitSource === 'hardware'
           && i.message.startsWith('VNS intensity'))
         // ...and "PBM frequency cannot be negative.", which the PBM range check now states with its range (REQ-NPPS-23).
@@ -146,6 +159,26 @@ describe('validator wrapper', () => {
           params: { frequencyHz: 10, intensityMilliamps: 2, waveform: 'square' } }] } })],
     );
     expect(r.errors[0]!.message.startsWith('[Bad] ')).toBe(true);
+  });
+});
+
+describe('validate wrapper: the helmet hardware version', () => {
+  const tdcs = { kind: 'single', protocol: { name: 'T', timingMode: { type: 'duration', seconds: 600 },
+    modalities: [{ type: 'tdcs', enabled: true, interval: { intervalOnSeconds: 0 },
+      params: { intensityMilliamps: 1, electrodePairs: [['F3', 'F4']], rampSeconds: 30 } }] } };
+
+  // @verifies REQ-NPPS-05
+  it('carries the version to the core: one with no profile is one error naming it, one outside 1 to 15 is refused', () => {
+    const missing = Array.from({ length: 15 }, (_, i) => i + 1).find(v => !(v in NPHardwareProfiles));
+    expect(nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: 1 }).isValid).toBe(true);
+    if (missing !== undefined) {
+      const r = nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: missing });
+      expect(r.isValid).toBe(false);
+      expect(r.zone).toBe('danger');
+      expect(r.issues.map(i => i.parameterKey)).toEqual(['hardwareVersion']);
+      expect(r.issues[0]!.message).toEqual({ key: 'VALIDATE_MSG_NO_HARDWARE_PROFILE', args: [String(missing)] });
+    }
+    expect(() => nppsValidate({ entry: tdcs, limits: {}, hardwareVersion: 16 })).toThrow(/1 to 15/);
   });
 });
 

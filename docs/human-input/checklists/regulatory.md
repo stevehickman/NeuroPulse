@@ -1,0 +1,41 @@
+# Checklist: Regulatory
+
+**Who:** the regulatory lead or reviewer, and counsel (regulatory or legal) where a request asks for counsel. No name is
+assigned in any file.
+
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+
+**Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
+
+## Not yet answered (4)
+
+- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
+  - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a T1 wellness ceiling for tDCS; Q2, does it apply to T2 HD-tDCS; Q3, should a current-density criterion sit beside it; Q4, how this relates to IEC 60601-2-10 and VE-11.
+  - **With:** a clinical reviewer on Q2.
+- [ ] **`OI-IFU-07`**, T1 contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
+  - **Asked of you:** Q4, is the instruction a contraindication list, a warning, or both?
+  - **Others:** Clinical (Q1, Q2, Q3 with Risk, Q5).
+- [ ] **`OI-IFU-09`**, body-contact cleaning: [oi-ifu-09-body-contact-cleaning.md](../oi-ifu-09-body-contact-cleaning.md). *DRAFT, ready to send; leans to option B on Q1.*
+  - **Asked of you:** Q1 with the principal (a single-person device, reprocessed between uses?); Q2, which disinfection levels for which parts if shared use is allowed; Q4, the cervical gel pad's reuse by one person.
+  - **Others:** Risk (Q3, the nasal probe).
+
+- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.* **Counsel, under the RISK-03 engagement** (the Regulatory Lead post is unfilled).
+  - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
+  - **Lead:** the principal, with the Quality Lead.
+
+## Partly answered: what is left for you (3)
+
+- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
+  - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
+- [ ] **`OI-PRIV-27`** (BIPA text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
+  - **Left for you (counsel):** review Draft 2b, the long release restored in Draft 1b's form, and Draft 3, the published policy the principal approved subject to your review (§9.2), with the two caveats of §6 that still apply; and decide Q4: does the policy need a BIPA 15(a) retention schedule? Nothing ships until counsel answers.
+- [ ] **`OI-PRIV-27`** (f), the factory reset's eMMC SANITIZE as the approved Purge: [oi-priv-27-sanitize-purge-approval.md](../oi-priv-27-sanitize-purge-approval.md). *PARTLY ANSWERED 2026-11-30 (Q1, option A, by the principal).*
+  - **Left for you (regulatory review):** Q2: IEEE 2883 Annex C makes no recommendation for medical equipment, so does the Q1 approval extend to T2, or does T2's regulatory route need its own basis for sanitization?
+
+## Noted, not counted
+
+- **`OI-NPPS-CLAMP-01`** ([oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md)): no regulatory addressee is named; the file says Q1 may need one.
+- **`OI-RISK2-04`** ([oi-risk2-04-counsel-engagement.md](../oi-risk2-04-counsel-engagement.md)): asks the CEO whether to commission outside regulatory counsel; counsel is engaged only if the CEO says so.
+- **`OI-PRIV-54`** ([oi-priv-54-warranty-retention-and-erasure.md](../oi-priv-54-warranty-retention-and-erasure.md)), answered: the retention periods may need regulatory counsel per market; the file notes it and asks counsel nothing.
+- **`OI-PRIV-83`** (1) ([oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md)), partly answered: Q5's raw-EEG question was asked of counsel under the answers of 2026-12-03; the user's answers of 2026-12-04 replaced Q5 with option B (no raw EEG kept), so nothing is left for counsel.

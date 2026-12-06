@@ -1,6 +1,7 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
-**Status:** ANSWERED 2026-12-04 (the user; §8), replacing the answers of 2026-12-03. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-04 (the user; §8), replacing the answers of 2026-12-03: Q1 to Q5 are answered. Still open (§8): the risk owner's view on Q1 and Q2, the re-scoring of hazard 25-c, and the `NP-RISK-002` risk control for the residual app-less cervical VNS risk (Q2). Not a controlled document; see `docs/human-input/README.md`.
+
 
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
 
@@ -161,8 +162,9 @@ beyond "the user"; the risk owner's view on 25-c (Q1, Q2) has not been given.
 | **Q4** | **A** | The long-session acknowledgement carries over: it confirms the protocol's length, which belongs to the protocol. If a research-established health limit is ever defined (`OI-HLIM-01`), a protocol beyond it should not be repeatable |
 | **Q5** | **B** | No raw EEG in a guest log. The closed loop may use live EEG during the session, but the guest log keeps only the start time, the protocol name, the duration and the stimulation actually delivered; a claimed log has no EEG record |
 
-**Open after these answers:** the risk owner's record of the residual app-less cervical VNS risk in `NP-RISK-002` (Q2),
-and the re-scoring of 25-c (Q1).
+**Open after these answers:** the risk owner's view on Q1 and Q2, asked for beside the user's; the risk owner's record of
+the residual app-less cervical VNS risk in `NP-RISK-002` (Q2); and the re-scoring of 25-c (Q1). Counsel's question on
+raw EEG (Q5) and Clinical's screening list (Q2), owed under the answers of 2026-12-03, are no longer needed.
 
 ### 8.1 Superseded: the answers of 2026-12-03
 

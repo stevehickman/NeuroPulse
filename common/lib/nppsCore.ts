@@ -228,6 +228,12 @@ export function nppsValidate(request: {
   limitSources?: object | null;
   /** The pulse shapes the protocol may name (the shipped ones and the person's): a shape it names that none of them defines is an error (`REQ-NPPS-36` (e)). */
   pulseShapes?: readonly object[] | null;
+  /**
+   * The hardware version of the helmet the entry is checked for (1 to 15, SWR-HV-08; 1 when absent, SWR-HV-07): its hardware
+   * profile gives the pad areas the charge checks divide by (`REQ-NPPS-05`). A version this build has no profile for is one
+   * error issue (`VALIDATE_MSG_NO_HARDWARE_PROFILE`), the entry invalid; one outside 1 to 15 throws.
+   */
+  hardwareVersion?: number;
 }): NppsValidation {
   return JSON.parse(new TextDecoder().decode(call('npps_validate_json', JSON.stringify(request))));
 }

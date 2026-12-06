@@ -15,19 +15,6 @@ object NPHardwareLimits {
     // Aggregate PBM irradiance ceiling (OI-PBM-05, three-channel combined). Pending RISK-03 regulatory
     // opinion scope expansion (Q4–Q6).
     const val PBM_AGGREGATE_MAX_MW_CM2: Double = 600.0
-    // Peak scalp irradiance one 660 nm channel delivers at full drive (register 255): NP-HW-HEXTILE-001
-    // §4.3.1, T1-A, 45 emitters × 95 mW over 10.61 cm² at 150 mA. A DESIGN TARGET: OI-HEXTILE-02 has
-    // selected no emitter (UC-064). The one copy of the table that turns an absolute irradiance into a
-    // register (OI-NPPS-ABS-02).
-    const val PBM_FULL_SCALE_660_MW_CM2: Double = 403.0
-    // As PBM_FULL_SCALE_660_MW_CM2, for an 808 nm channel (UC-064).
-    const val PBM_FULL_SCALE_808_MW_CM2: Double = 403.0
-    // As PBM_FULL_SCALE_660_MW_CM2, for the 1064 nm smart-module channel: NP-HW-HEXTILE-001 §4.3.2, T1-C
-    // CH_C = 28 mW/cm², the emitter-efficiency wall of OI-HEXTILE-21 (UC-064).
-    const val PBM_FULL_SCALE_1064_MW_CM2: Double = 28.0
-    // PROVISIONAL PLACEHOLDER (UC-065): the intranasal probe has no owning specification (OI-ART-04), so
-    // 100 stands in for a measurement. It is not a capability claim.
-    const val INTRANASAL_FULL_SCALE_MW_CM2: Double = 100.0
     // Acoustic output ceiling, dB SPL at the ear, absolute (NP-HW-AUDIO-001 REQ-AUDIO-19). The hub's
     // NP_AUDIO_MAX_LEVEL_HALF_DB is twice it; scripts/check-hub-wire-format.ts holds the two together.
     const val AUDIO_MAX_DB_SPL: Double = 85.0
@@ -43,21 +30,21 @@ object NPHardwareLimits {
     // tDCS (consumer: Cortical Priming Stimulation)
     const val TDCS_MIN_MILLIAMPS: Double = 0.1
     const val TDCS_MAX_MILLIAMPS: Double = 2.0
-    // OI-CHARGE-04 (closed 2026-09-09): this IS checked here now. There is no web electrode-area constant
-    // to add, because there is no longer a global electrode area on any client — the area is authored per
-    // protocol (TDCSParams.electrodeAreaCm2), travels in the signed session descriptor, and the safety MCU
-    // derives its charge limit from that same declared number. What used to be a 35-vs-25 disagreement
-    // between the app's assumption and the enforcer's is now one transmitted value. OI-CHARGE-05 (a)(d)
-    // 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a misnomer
-    // that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40
-    // mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND the period, because
-    // both were ambiguous and each hid a different defect: the unit hid the 1000×, and the missing period
-    // hid that a per-phase pulsed figure was being applied to a DC session dose. 150 mC/cm² per session
-    // per electrode, derived rather than asserted (the old 40 had no source anywhere in the tree — the
-    // citation chain was circular). Bounds the conventional large-pad human tDCS envelope: the
-    // most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017 at 2
-    // mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat epicranial
-    // DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+    // Per electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
+    // hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor
+    // and the safety MCU derives its charge limit from it, so the app and the enforcer divide by one
+    // transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the
+    // hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
+    // OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2:
+    // 40.0`, a misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the
+    // clients enforced 40 mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND
+    // the period, because both were ambiguous and each hid a different defect: the unit hid the 1000×, and
+    // the missing period hid that a per-phase pulsed figure was being applied to a DC session dose. 150
+    // mC/cm² per session per electrode, derived rather than asserted (the old 40 had no source anywhere in
+    // the tree — the citation chain was circular). Bounds the conventional large-pad human tDCS envelope:
+    // the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017
+    // at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat
+    // epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
     const val TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2: Double = 150.0
     // Per-PHASE ceiling for the charge-balanced biphasic modalities — BES/tACS, VNS, cervical VNS,
     // clinical tACS (OI-CHARGE-05 (b)). 40 µC/cm² is a real and correct figure in this form (Shannon 1992
@@ -65,27 +52,10 @@ object NPHardwareLimits {
     // applied to the waveform class it is actually about. Net charge on these modalities is ~zero by
     // construction, so a session-cumulative dose is not a physical quantity for them and is not checked.
     const val PULSED_MAX_PHASE_CHARGE_DENSITY_UC_CM2: Double = 40.0
-    // Electrode areas for the modalities whose electrodes are FIXED PARTS OF THE PRODUCT rather than a
-    // user-chosen consumable. The tDCS pad is authored per protocol precisely because the user picks it
-    // (OI-CHARGE-04); the BES pads, auricular clip and cervical collar are not swappable, so their area is
-    // a device property both the app and firmware may hold. ⚠ PROVISIONAL — NOT MEASURED (OI-CHARGE-07).
-    // Mirrors firmware/hub_control/include/np_hub_config.h. A SMALLER area is a SMALLER charge budget, so
-    // these may be revised down freely and may only be revised up against a measurement.
-    const val BES_ELECTRODE_AREA_CM2: Double = 25.0
-    const val VNS_ELECTRODE_AREA_CM2: Double = 0.5
-    const val CERVICAL_VNS_ELECTRODE_AREA_CM2: Double = 2.0
     // Pulse width (seconds) the firmware substitutes when a descriptor declares none: np_mod_cvns.c and
     // np_session_runner.c both default to 250 µs. The pre-flight must use the same number or it validates
     // a different waveform than the one that runs.
     const val VNS_DEFAULT_PULSE_WIDTH_SECONDS: Double = 0.00025
-    // Largest declarable per-electrode area: the wire field (np_mod_tdcs_params_t.electrode_area_mcm2) is
-    // a uint16 of milli-cm², so 65535 mcm². Not a clinical limit — an encoding ceiling, well above any
-    // real pad (a large sponge is 35 cm²).
-    const val TDCS_MAX_ELECTRODE_AREA_CM2: Double = 65.535
-    // What a NEW tDCS block is seeded with in an editor (a large sponge pad). It is not a limit: the area
-    // is authored per protocol, travels in the signed descriptor, and the safety MCU derives its charge
-    // limit from that declared number (OI-CHARGE-04).
-    const val TDCS_DEFAULT_ELECTRODE_AREA_CM2: Double = 35.0
     // hardware-enforced minimum ramp
     const val TDCS_RAMP_SECONDS: Int = 30
     const val TDCS_MAX_ELECTRODE_PAIRS: Int = 3
@@ -168,9 +138,6 @@ object NPHardwareLimits {
     // quantity as pulsedMaxPhaseChargeDensityUCcm2, kept separate because the T2 software abort is a
     // distinct control from the Class C interlock.
     const val HD_TDCS_MAX_CHARGE_DENSITY_UC_CM2: Double = 40.0
-    // HD-tDCS 3.5mm Ag/AgCl sintered electrode: π × (0.175 cm)². Mirrors NP_HD_ELECTRODE_AREA_CM2.
-    // Measured geometry, unlike the three above.
-    const val HD_TDCS_ELECTRODE_AREA_CM2: Double = 0.0962
     // Cervical VNS (T2 accessory, cardiac interlock always active)
     const val CERVICAL_VNS_MAX_MILLIAMPS: Double = 2.0
     // 40Hz Vibrotactile (provisional accessory)
