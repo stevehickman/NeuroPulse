@@ -469,6 +469,9 @@ class NeurOneGattManager(
         _cervicalFaultStatus.value?.let { _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(it.records) }
     }
 
+    /** Seal the acknowledgement points an earlier build left in the clear under per-person keys, for [legacyTags] (`OI-PRIV-19` (3)). */
+    fun migrateLegacyFaultLedgers(legacyTags: Collection<Long>) = faultLedgers.migrateLegacy(legacyTags)
+
     /** The person using the device: the active individual profile and how it is named to a helmet (`REQ-FAULTMSG-01`). */
     data class ActiveUser(val profileId: String, val tagState: ProfileTagState)
 
