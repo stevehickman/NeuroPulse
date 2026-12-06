@@ -4,7 +4,7 @@
 
 **Document:** NP-APP-PRESENCE-001
 
-**Revision:** 25
+**Revision:** 26
 
 **Date:** 2026-12-06
 
@@ -155,3 +155,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 23 | 2026-12-04 | NeurOne Software Engineering | **§3: the open item for parties, the role record and a key bound to the owner's login is `OI-PRIV-89`, not `OI-PRIV-85` (an ID collision).** |
 | 24 | 2026-12-04 | NeurOne Software Engineering | **§2, §3, §4: `REQ-PRES-12` (a) and (b) built for the consent store and the session history (`OI-PRIV-62` (5); the principal, 2026-12-04).** The held-change record (`np.presence.held-changes`, `hostPlain`) is 32 slots of 2,048 bytes (`UC-255`), each sealed by the core's HPKE (`held.rs`) to a public key whose private half is wrapped under the gated key, or random bytes; it is made at the first unlock at which the gated key exists. Its cursor (`np.presence.held-cursor`) is a device-tier key (§4, the principal, 2026-12-04). The unlock replays each store's changes by the store's own idempotent operation and re-randomises the used slots. A change the record cannot take is held in memory as before, and the (c) notice stays. The other stores move to the record next. |
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 26 | 2026-12-06 | NeurOne Software Engineering | **§2, §3, §4: `REQ-PRES-12` (a) built for the remaining stores (`OI-PRIV-62` (5), stage 2 of the principal's 2026-12-04 staging): the limits, the protocol library, the wavelength rules, the consumable tracker and its reset queue, the cervical fault ledger, the treatment consent and the research suggestion store.** Each store now empties its own slots after it has written what it took back, so the lazily built protocol library loses nothing to another store's unlock; slots are reused lowest-free first with the order sealed in the entry, and the §4 cursor row says so. Replays stay idempotent: a snooze is not counted twice, a reset the hub was told of while locked is not queued again, and a replayed token blanking leaves the token the device holds. |
