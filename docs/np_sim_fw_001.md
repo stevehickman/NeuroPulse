@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 74
+**Revision:** 75
 
 **Date:** 2026-12-06
 
@@ -1305,3 +1305,4 @@ refused WebSocket, because the device API server was not running.
 | 72 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (d): a SESSION_START descriptor names the device serial it was signed for, and the device API refuses another serial or none as WRONG_DEVICE, after the signature, as the hub does; the serial is the twin's TEST serial (UC-137) or NP_SIM_DEVICE_SERIAL, announced in CONNECTED; no nonce or expiry, as on the hub (OI-PRIV-31) (OI-PRIV-88).** |
 | 73 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 74 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (e): the device API takes no ZONE_CONFIG and no ACCESSORY_CONFIG from any client, refused as NOT_A_HUB_COMMAND, not announced in CONNECTED, nothing relayed; zones only inside a signed SESSION_START, zones and accessories from the page's own controls; (c) keeps the lease for a second SESSION_START only; the §1 table says so (OI-PRIV-87).** |
+| 75 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-31: NP-API-001 §4.3 and §4.4 now give the same two messages, its extra fields retired (`OI-PRIV-81`); a gated live stream is `OI-PRIV-91`.** |

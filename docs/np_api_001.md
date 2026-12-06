@@ -4,7 +4,7 @@
 
 **Document:** NP-API-001
 
-**Revision:** 4
+**Revision:** 5
 
 **Date:** 2026-12-06
 
@@ -450,3 +450,4 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change. Also, carried from #1179, whose fragment could not apply after #1178: §5.3.1 `REQ-SW03-19` (h) and §6.3.7 `SWR-MG-30` (g): on a host whose removal runs none of the app's code (iOS and Android), the Settings analytics section, while analytics is on, says to turn it off while online before removing the app, or the vendor keeps the events until its retention period ends; the cloud accounts screen, while an account is kept, says to sign out first, or the access may remain at the provider (the principal, 2026-12-01, `OI-PRIV-78` Q3). Computers and the browser show neither. Two strings, English in all eleven locales and marked for legal review.** |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-06 | NeurOne Software Engineering | **§4.3: `ZONE_CONFIG` and `ACCESSORY_CONFIG` retired in place (struck through, kept). The hub has neither command: it finds zone modules by UID auto-inventory and detects accessories on its slots, and a zone layout travels only inside the signed `SESSION_START`. Now agrees with `NP-SIM-FW-001` `REQ-SIMFW-29` (e) (`OI-PRIV-90`, the principal, 2026-12-06).** |
+| 5 | 2026-12-06 | NeurOne Software Engineering | **§4.3 and §4.4: no UHDR value crosses the session socket, gated or not (the principal, 2026-12-06, `OI-PRIV-81`, option A). `SESSION_COMPLETE` is `{session_id, uhdr_written}`, with `duration_s` retired in place. `TELEMETRY` is `{session_id, phase, hub_temp_c}`: `phase` is `running`, `paused` or `stopped`, and `hub_temp_c` is `null` until `OI-NVRAM-24` has its demonstration. The other fields are retired in place, each with its §5.1 reason. §1 and §4.1 say so, and §4.1 names both endpoints as open (`OI-PRIV-92`, `OI-PRIV-93`). A gated live stream is `OI-PRIV-91`.** |
