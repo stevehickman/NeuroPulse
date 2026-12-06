@@ -286,7 +286,7 @@ class AppServices(
      * upload refuses a protocol using a modality without it (`SWR-TC-04`) and the protocol menu shows it yellow (`SWR-TC-05`).
      */
     val treatmentConsentStore: life.neurone.core.consent.TreatmentConsentStore =
-        life.neurone.core.consent.TreatmentConsentStore(keyValueStore, presenceLock)
+        life.neurone.core.consent.TreatmentConsentStore(keyValueStore, presenceLock, heldChanges = heldChanges)
 
     /**
      * The folder the person has chosen to keep a backup in, for a host that offers the choice ([PlatformServices.folderPlaces]);
@@ -396,12 +396,12 @@ class AppServices(
     /** Given the lock, so it holds no history while locked and merges a session that finishes then (`REQ-PRES-01` (d)). */
     val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
 
-    // After every store that writes to the held-change record: its unlock listener must run after theirs, so it empties the record
-    // only once each has taken its changes back (`HeldChanges.listen`).
+    // Makes the record at the first unlock at which the gated key exists. Each store empties its own slots once it has written what
+    // it took back (`HeldChanges.done`), so where this runs among the stores' listeners does not matter.
     init { heldChanges?.listen() }
-    val researchSuggestionStore: ResearchSuggestionStore = ResearchSuggestionStore(keyValueStore, portalOptedIn = { consentStore.researchConsent.suggestionPortalOptIn }, lock = presenceLock)
+    val researchSuggestionStore: ResearchSuggestionStore = ResearchSuggestionStore(keyValueStore, portalOptedIn = { consentStore.researchConsent.suggestionPortalOptIn }, lock = presenceLock, heldChanges = heldChanges)
 
-    val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock)
+    val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
      * Firmware updates (`DI-PERF-21`): the manifest and image come from the firmware host through a transport pinned to its
@@ -472,7 +472,7 @@ class AppServices(
 
     /** Programming upload: compile, sign with the platform's signer, chunk, write to the hub. */
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
-    val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock)
+    val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
 
     val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, platform.protocolSigner)
 
@@ -484,9 +484,10 @@ class AppServices(
         onReplaced = { gattManager.requestConsumableReset(it) },
         onReminderNotification = { reminder -> platform.reminderNotifier?.let { notifier -> scope.launch { notifier.showReminder(reminder) } } },
         lock = presenceLock,
+        heldChanges = heldChanges,
     )
 
-    val limitsStore = NPLimitsStore(keyValueStore, lock = presenceLock).also { limits ->
+    val limitsStore = NPLimitsStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges).also { limits ->
         // Per-user cardiac scope (NP-SW-FAULTMSG-001): the active individual profile names the person on
         // the device, by a tag worked out per helmet (REQ-FAULTMSG-01). Until a profile is chosen the device
         // keeps assuming whoever it last knew.
@@ -530,7 +531,7 @@ class AppServices(
      */
     val protocolLibrary: NPProtocolLibrary by lazy {
         // The owner's offered set is the owner's, per helmet, and the library asks for it (SWR-WO-01, OI-PRIV-60); it stores none of it.
-        NPProtocolLibrary(keyValueStore, lock = presenceLock, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) })
+        NPProtocolLibrary(keyValueStore, lock = presenceLock, heldChanges = heldChanges, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) })
     }
 
     /**

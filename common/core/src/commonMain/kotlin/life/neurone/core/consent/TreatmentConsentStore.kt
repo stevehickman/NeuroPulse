@@ -1,5 +1,10 @@
 package life.neurone.core.consent
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -34,8 +39,17 @@ class TreatmentConsentStore(
     /** The day a decision is marked with; injectable so a test can fix it. */
     private val today: () -> String = ::todayIso,
     private val json: Json = Json { ignoreUnknownKeys = true },
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A withdrawal made while locked is written there, so it
+     * survives the process ending before the unlock, and is kept in memory only when it cannot be. Each takes modalities out of the
+     * consent, so applying it twice changes nothing.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "treatmentConsent"
+
         /** The person's treatment consent, one JSON value ([TreatmentConsent]). */
         const val KEY = "np.consent.treatment"
 
@@ -71,9 +85,18 @@ class TreatmentConsentStore(
                 loaded = false
             } else {
                 load()
+                // What was written to the held-change record first: anything in memory was held after the record filled.
+                heldChanges?.takeFor(HELD_STORE)?.forEach { c ->
+                    when (c.op) {
+                        "withdraw" -> c.args["modality"]?.jsonPrimitive?.contentOrNull
+                            ?.let { raw -> NPModalityType.entries.firstOrNull { it.rawValue == raw } }?.let { withdraw(it) }
+                        "withdrawAll" -> withdrawAll()
+                    }
+                }
                 val ops = held.toList()
                 held.clear()
                 ops.forEach { it() }
+                if (lock?.isUnlocked == true) heldChanges?.done(HELD_STORE)
             }
             notifyChanged()
         }
@@ -124,7 +147,7 @@ class TreatmentConsentStore(
      */
     fun withdraw(modality: NPModalityType) {
         if (!loaded) {
-            held += { withdraw(modality) }
+            if (heldChanges?.hold(HELD_STORE, "withdraw", buildJsonObject { put("modality", modality.rawValue) }) != true) held += { withdraw(modality) }
             return
         }
         val c = consent ?: return
@@ -137,7 +160,7 @@ class TreatmentConsentStore(
     /** Withdraw every treatment consent. Held while locked, like [withdraw]. */
     fun withdrawAll() {
         if (!loaded) {
-            held += { withdrawAll() }
+            if (heldChanges?.hold(HELD_STORE, "withdrawAll") != true) held += { withdrawAll() }
             return
         }
         val c = consent ?: return
