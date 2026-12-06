@@ -8,7 +8,7 @@
 regulatory questions go to counsel under the existing RISK-03 engagement, GitHub #5, as `NP-REG-PBM1064-001` §1 requires).
 The Privacy Lead (interim: the principal) is consulted on Q3 and Q4.
 
-**GitHub issue:** none yet.
+**GitHub issue:** [#1244](https://github.com/stevehickman/NeuroPulse/issues/1244)
 
 **What is asked.** The warranty registry (`ci/warranty/warranty_registration_schema.sql`) has no claim kind for an injury
 or a symptom, on purpose (`REQ-WARR-02`): health statements are not to be collected beside an owner's name, email and
