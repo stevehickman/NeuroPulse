@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 119
+**Revision:** 120
 
 **Date:** 2026-12-06
 
