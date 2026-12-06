@@ -711,6 +711,9 @@ function checkKeyUsage(files: string[], keys: Set<string>): string[] {
       !/\.(test|spec)\.[tj]sx?$/.test(f) &&
       !f.includes("Tests/") &&
       !f.includes("/test/") &&
+      // The codebase tutorial teaches the lookup forms by quoting them (`t('SESSION_PAUSED_CONTACT_LOST', …)` as a quiz answer);
+      // a quotation is not a lookup, and no app builds from it.
+      !f.startsWith("tutorial/") &&
       f !== "scripts/check-locale-strings.ts",
   );
   let blob = "";
