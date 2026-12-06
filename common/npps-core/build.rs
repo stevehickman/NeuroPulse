@@ -14,6 +14,67 @@ fn read(path: &PathBuf) -> Value {
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
+/// `hardware/profiles/hw-v<N>.json` → `pub mod hardware_profile`: one `HardwareProfile` per helmet hardware version, and
+/// `for_version`. Every profile must define the same constants, so the struct is the set every version has; a profile that
+/// leaves one out, adds one, or names a version its file name does not is a build error, not a runtime surprise.
+fn hardware_profiles(root: &PathBuf) -> String {
+    let dir = root.join("hardware/profiles");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().map_or(false, |x| x == "json"))
+        .collect();
+    files.sort();
+    assert!(!files.is_empty(), "hardware/profiles holds no profile");
+
+    let mut names: Option<Vec<String>> = None;
+    let mut rows = String::new();
+    let mut seen = Vec::new();
+    for path in &files {
+        let profile = read(path);
+        let v = profile["hardwareVersion"].as_u64().unwrap_or_else(|| panic!("{}: no hardwareVersion", path.display()));
+        assert!((1..=15).contains(&v), "{}: hardwareVersion {v} is not 1 to 15 (SWR-HV-08)", path.display());
+        let file = path.file_name().unwrap().to_string_lossy().to_string();
+        assert_eq!(file, format!("hw-v{v}.json"), "{}: a profile is named for its version", path.display());
+        assert!(!seen.contains(&v), "hardware version {v} has two profiles");
+        seen.push(v);
+        let constants = profile["constants"].as_array().unwrap_or_else(|| panic!("{}: no constants", path.display()));
+        let these: Vec<String> = constants.iter().map(|c| c["name"].as_str().expect("a profile constant has a name").to_string()).collect();
+        match &names {
+            None => names = Some(these.clone()),
+            Some(first) => assert_eq!(first, &these, "{}: every profile defines the same constants, in the same order", path.display()),
+        }
+        rows.push_str(&format!("        HardwareProfile {{\n            hardware_version: {v},\n"));
+        for c in constants {
+            let value = c["value"].as_f64().unwrap_or_else(|| panic!("{}: {} is not a number", path.display(), c["name"]));
+            assert!(value.is_finite() && value > 0.0, "{}: {} must be a positive number", path.display(), c["name"]);
+            rows.push_str(&format!("            {}: {:?},\n", c["name"].as_str().unwrap(), value));
+        }
+        rows.push_str("        },\n");
+    }
+
+    let first = read(&files[0]);
+    let mut fields = String::new();
+    for c in first["constants"].as_array().unwrap() {
+        if let Some(note) = c["note"].as_str() {
+            fields.push_str(&format!("    /// {note}\n"));
+        }
+        fields.push_str(&format!("    pub {}: f64,\n", c["name"].as_str().unwrap()));
+    }
+    format!(
+        "/// The hardware design constants of each helmet hardware version, from hardware/profiles/hw-v<N>.json. A protocol\n\
+         /// never states one: the compiler and the validator look the profile up by the target helmet's hardware version.\n\
+         pub mod hardware_profile {{\n\
+         #[allow(non_snake_case)]\n\
+         #[derive(Debug, Clone, PartialEq)]\n\
+         pub struct HardwareProfile {{\n    /// The version the helmet reports and the descriptor header carries (SWR-HV-08), 1 to 15.\n    pub hardware_version: u8,\n{fields}}}\n\n\
+         pub const PROFILES: &[HardwareProfile] = &[\n{rows}];\n\n\
+         /// The profile of one hardware version, or `None` when no profile defines it.\n\
+         pub fn for_version(v: u8) -> Option<&'static HardwareProfile> {{\n    PROFILES.iter().find(|p| p.hardware_version == v)\n}}\n}}\n\n"
+    )
+}
+
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let root = manifest.join("../..");
@@ -41,6 +102,8 @@ fn main() {
         }
         out.push_str("}\n\n");
     }
+
+    out.push_str(&hardware_profiles(&root));
 
     // The helmet's socket numbering: `scripts/sync-socket-map.ts` writes it, and the parser's "is this a socket" check reads it.
     let map = read(&root.join("hardware/np_socket_map_v1.json"));

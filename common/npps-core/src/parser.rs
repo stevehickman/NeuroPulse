@@ -607,6 +607,16 @@ impl Parser {
                 _ => {}
             }
 
+            // A hardware design constant is the helmet's, not the protocol's: refused with where it lives now.
+            if let Some(constant) = table().hardware_constant(&key, type_name) {
+                return Err(ParseError::at(
+                    format!(
+                        "{type_name}: '{key}' is not a protocol field. It is a hardware design constant ({constant}), held in the hardware profile of each helmet hardware version (hardware/profiles/hw-v<N>.json) and taken from the profile of the helmet the protocol is compiled for. Remove it (NP-NPPS-REF-001 §4.5)."
+                    ),
+                    key_tok.line,
+                ));
+            }
+
             if let Some((canonical, value)) = self.read_absolute_quantity(type_name, &key, key_tok.line)? {
                 authored.push((canonical.clone(), key.clone(), key_tok.line));
                 raw.insert(canonical, number(value));

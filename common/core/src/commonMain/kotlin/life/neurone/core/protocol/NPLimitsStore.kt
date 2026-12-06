@@ -288,9 +288,10 @@ class NPLimitsStore(
         individual = activeProfileId?.let { individualLimits[it] },
     )
 
-    fun makeValidator(): NPProtocolValidator {
+    /** A validator for the resolved limits, checking for a helmet of [hardwareVersion] (the connected helmet's, SWR-HV-08). */
+    fun makeValidator(hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION): NPProtocolValidator {
         val (limits, sources) = resolve()
-        return NPProtocolValidator(limits, sources)
+        return NPProtocolValidator(limits, sources, hardwareVersion)
     }
 
     // MARK: Mutations

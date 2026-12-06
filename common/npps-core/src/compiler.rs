@@ -4,6 +4,7 @@
 //! blob ends with a zeroed 64-byte slot for.
 
 use crate::constants::hardware_limits as hw;
+use crate::constants::hardware_profile::{self, HardwareProfile};
 use crate::constants::socket_lattice::{NP_SOCKET_ID_MAX, NP_SOCKET_ID_MIN};
 use crate::js::{js_round, num_string};
 use crate::wavelength::{resolve_one_channel, Channel, WavelengthRules};
@@ -71,14 +72,34 @@ const MOD_VIBROTACTILE: u8 = 0x10;
 const FLAG_T2_TIER: u8 = 1;
 const FLAG_AUTONOMOUS: u8 = 1 << 1;
 
-/// Full-scale irradiance per channel, mW/cm² (NP-HW-HEXTILE-001 §4.3; register rows UC-064, UC-065). The figures
-/// are `common/npps/constants.json`'s, shared with the web's `pbmDrive.ts` (OI-NPPS-ABS-02): this file holds none.
-const PBM_FULL_SCALE: [(Channel, f64); 3] = [
-    (Channel::Led660, hw::PBM_FULL_SCALE_660_MW_CM2),
-    (Channel::Led808, hw::PBM_FULL_SCALE_808_MW_CM2),
-    (Channel::Led1064, hw::PBM_FULL_SCALE_1064_MW_CM2),
-];
-const INTRANASAL_FULL_SCALE: f64 = hw::INTRANASAL_FULL_SCALE_MW_CM2;
+/// Full-scale irradiance of a channel, mW/cm² (NP-HW-HEXTILE-001 §4.3; register rows UC-064, UC-065). The figures are the
+/// target helmet's hardware profile's (`hardware/profiles/hw-v<N>.json`), shared with the web's `pbmDrive.ts`
+/// (OI-NPPS-ABS-02): this file holds none.
+fn pbm_full_scale(profile: &HardwareProfile, ch: Channel) -> f64 {
+    match ch {
+        Channel::Led660 => profile.PBM_FULL_SCALE_660_MW_CM2,
+        Channel::Led808 => profile.PBM_FULL_SCALE_808_MW_CM2,
+        Channel::Led1064 => profile.PBM_FULL_SCALE_1064_MW_CM2,
+    }
+}
+
+/// The hardware profile of the helmet the descriptor is compiled for: its design constants (pad areas, emitter full scale),
+/// which no protocol states. The version is stamped in the header, so the descriptor names the profile it was built from.
+/// A version with no profile is refused: compiling against figures of another layout would sign a dose nobody checked.
+fn profile(opts: &CompileOptions) -> R<&'static HardwareProfile> {
+    if !(1..=15).contains(&opts.hardware_version) {
+        return Err(format!(
+            "The hardware version {} is not one a helmet can have (1 to 15). Give the version of the helmet the protocol is compiled for.",
+            opts.hardware_version
+        ));
+    }
+    hardware_profile::for_version(opts.hardware_version).ok_or_else(|| {
+        format!(
+            "There is no hardware profile for hardware version {} (hardware/profiles/hw-v{}.json), so its pad areas and emitter figures are unknown. The protocol is refused.",
+            opts.hardware_version, opts.hardware_version
+        )
+    })
+}
 /// Acoustic output ceiling, dB SPL at the ear: absolute, not a fraction of any driver's range
 /// (NP-HW-AUDIO-001 REQ-AUDIO-19). Equals `NP_AUDIO_MAX_LEVEL_HALF_DB` / 2 in `np_hub_config.h`.
 const AUDIO_MAX_DB_SPL: f64 = hw::AUDIO_MAX_DB_SPL;
@@ -416,7 +437,7 @@ fn serialize_target(t: &Target) -> R<SerializedTarget> {
 fn zone_gate(proto: &Value, opts: &CompileOptions) -> R<()> {
     use crate::zones::{evaluate, Zone};
     let mut unacknowledged = Vec::new();
-    for b in evaluate(proto) {
+    for b in evaluate(proto, profile(opts)?) {
         for a in &b.axes {
             match a.zone() {
                 Zone::Danger => {
@@ -452,12 +473,7 @@ fn zone_gate(proto: &Value, opts: &CompileOptions) -> R<()> {
 pub fn compile_protocol(proto: &Value, opts: &CompileOptions) -> R<Compiled> {
     // SWR-HV-08 / UC-080: the version is a nibble of the helmet's tier byte, so 1 to 15; 0 is no version. A value
     // outside it is refused, never clamped, because a descriptor stamped for a layout that cannot exist is a mistake.
-    if !(1..=15).contains(&opts.hardware_version) {
-        return Err(format!(
-            "The hardware version {} is not one a helmet can have (1 to 15). Give the version of the helmet the protocol is compiled for.",
-            opts.hardware_version
-        ));
-    }
+    profile(opts)?;
     let timing = &proto["timingMode"];
     let is_duration = timing["type"] == "duration";
     let session_ms = if is_duration { f(timing, "seconds") * 1000.0 } else { 0.0 };
@@ -618,12 +634,7 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
 /// different layers are refused, except transcranial PBM on sockets that share none; nothing is summed, taken as a
 /// maximum or reduced to fit (`CLAUDE.md` §3).
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
-    if !(1..=15).contains(&opts.hardware_version) {
-        return Err(format!(
-            "The hardware version {} is not one a helmet can have (1 to 15). Give the version of the helmet the protocol is compiled for.",
-            opts.hardware_version
-        ));
-    }
+    profile(opts)?;
     let def = crate::composite::plan(composite, members)?;
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
     let mods = def["modalities"].as_array().cloned().unwrap_or_default();
@@ -869,7 +880,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
         "eeg_neurofeedback" => Ok(encode_eeg(p)),
         "bes_tacs" => encode_bes(p),
-        "tdcs" => encode_tdcs(p),
+        "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
@@ -926,7 +937,7 @@ fn encode_pbm_transcranial(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let default_rules = WavelengthRules::default_rules();
     let rules = opts.wavelength_rules.unwrap_or(&default_rules);
     let ch = resolve_one_channel(s(p, "wavelength"), rules, &Channel::ALL, "PBM")?;
-    let full = PBM_FULL_SCALE.iter().find(|(c, _)| *c == ch).map(|(_, v)| *v).unwrap();
+    let full = pbm_full_scale(profile(opts)?, ch);
     let cur = irradiance_to_register(f(p, "irradianceMWcm2"), full, ch.name())?;
     Ok(match ch {
         Channel::Led660 => Encoded { mod_type: MOD_PBM_BASE, target, params: [&mhz[..], &[duty, cur, 0]].concat() },
@@ -939,7 +950,7 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let default_rules = WavelengthRules::default_rules();
     let rules = opts.wavelength_rules.unwrap_or(&default_rules);
     let ch = resolve_one_channel(s(p, "wavelength"), rules, &[Channel::Led660, Channel::Led808], "Intranasal PBM")?;
-    let cur = irradiance_to_register(f(p, "irradianceMWcm2"), INTRANASAL_FULL_SCALE, "the intranasal probe")?;
+    let cur = irradiance_to_register(f(p, "irradianceMWcm2"), profile(opts)?.INTRANASAL_FULL_SCALE_MW_CM2, "the intranasal probe")?;
     let hz = f(p, "frequencyHz");
     let fc = freq_code(hz, "Intranasal PBM")?;
     let duty = duty_reg(hz, f(p, "dutyCyclePercent"), "Intranasal PBM")?;
@@ -999,15 +1010,21 @@ fn resolve_electrode_pair(p: &Value) -> u8 {
     }
 }
 
-fn encode_tdcs(p: &Value) -> R<Encoded> {
+fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let cur_ua = scaled(p, "intensityMilliamps", "tDCS", 1000.0, 2000.0, "mA")?;
-    // The area is the denominator of the safety MCU's charge-density ceiling: a missing or oversized one is refused.
-    let area_cm2 = required(p, "electrodeAreaCm2", "tDCS")?;
+    // The pad area is the denominator of the safety MCU's charge-density ceiling. It is a property of the pads the helmet
+    // ships with, so it comes from the target helmet's hardware profile and never from the protocol. A definition that
+    // still carries an area is refused rather than ignored: it was written to say something about the hardware, and
+    // the descriptor would say something else.
+    if !p["electrodeAreaCm2"].is_null() {
+        return Err("tDCS: electrodeAreaCm2 is not a protocol field. The pad area is a hardware design constant, taken from the hardware profile of the helmet the protocol is compiled for (TES_PAD_AREA_CM2). Remove it from the protocol.".into());
+    }
+    let area_cm2 = profile(opts)?.TES_PAD_AREA_CM2;
     let area = (area_cm2 * 1000.0).floor();
-    // Under 0.001 cm² the field would be 0, "not declared", which the safety MCU never grants.
-    if area_cm2 <= 0.0 || area < 1.0 || area > 65535.0 {
+    // Under 0.001 cm² the field would be 0, "not declared", which the safety MCU never grants; over 65.535 cm² it does not fit.
+    if area < 1.0 || area > 65535.0 {
         return Err(format!(
-            "tDCS: electrodeAreaCm2 {} is outside what the descriptor can declare (0.001 to 65.535 cm²). The protocol is refused, not reduced to fit.",
+            "tDCS: the hardware profile's pad area {} cm² is outside what the descriptor can declare (0.001 to 65.535 cm²). The protocol is refused.",
             num_string(area_cm2)
         ));
     }
@@ -1028,7 +1045,7 @@ fn encode_tdcs(p: &Value) -> R<Encoded> {
     put16(&mut buf, 1, cur_ua, "tDCS intensityMilliamps")?;
     buf[3] = 0;
     put16(&mut buf, 4, ramp, "tDCS rampSeconds")?;
-    put16(&mut buf, 6, area, "tDCS electrodeAreaCm2")?;
+    put16(&mut buf, 6, area, "tDCS pad area")?;
     Ok(slot(MOD_TDCS, SLOT_TDCS, buf))
 }
 
