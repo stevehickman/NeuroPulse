@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 562
+**Revision:** 564
 
 **Date:** 2026-12-06
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 562 | 2026-12-06 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 564 | 2026-12-06 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 9 | 2026-12-06 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 261 | 2026-12-06 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -180,8 +180,8 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 27 | 2026-12-06 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 59 | 2026-12-06 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
-| NP-API-001 | T2 Clinical Scripting API Specification | 3 | 2026-12-06 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
+| NP-NPPS-REF-001 | NPPS Language Reference | 60 | 2026-12-06 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-API-001 | T2 Clinical Scripting API Specification | 4 | 2026-12-06 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 74 | 2026-12-06 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
 
@@ -259,7 +259,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-CLIN-001 | Clinical Trials Strategy | 5 | 2026-12-06 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
+| NP-CLIN-001 | Clinical Trials Strategy | 6 | 2026-12-06 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
 | NP-CLIN-001 (Rev 1, Word) | Clinical Trials Strategy | 1 | 2026-05-02 | [np_clin_001.docx](./superseded/np_clin_001.docx) | SUPERSEDED 2026-11-25 by the Markdown issue | CLIN |
 | NP-MOD-EXT-001 | Additional Modalities Specification | 1 | 2026-05-02 | [np_mod_ext_001.docx](./superseded/np_mod_ext_001.docx) | SUPERSEDED by individual firmware specs and CLAUDE.md | CLIN |
 | NP-BIB-001 | Clinical Evidence Bibliography (39 entries, 12 modality sections) | — | 2026-05-02 | [np_bib_001.docx](./np_bib_001.docx) | ACTIVE | CLIN |
@@ -337,7 +337,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-PRIV-ANALYSIS-007 | Privacy Analysis and Repair — Shared Code (`common/`), Second Pass | 6 | 2026-12-06 | [np_priv_analysis_007.md](./np_priv_analysis_007.md) | DRAFT | PRIV |
 | NP-PRIV-KEYSPLIT-001 | Analytics Gate Architecture — Design Spec | 2 | 2026-12-06 | [np_priv_keysplit_001.md](./np_priv_keysplit_001.md) | ACTIVE | PRIV |
 | NP-PWR-BUDGET-001 | Power Budget — Reverse-Engineered from Safety Ceilings (Design Study) | 6 | 2026-12-06 | [np_pwr_budget_001.md](./np_pwr_budget_001.md) | DRAFT | SPEC-HW |
-| NP-SES-PWR-001 | PBM Session Power Audit — Predefined Protocol Library Against the Concurrency Ceiling | 5 | 2026-12-06 | [np_ses_pwr_001.md](./np_ses_pwr_001.md) | DRAFT | SES |
+| NP-SES-PWR-001 | PBM Session Power Audit — Predefined Protocol Library Against the Concurrency Ceiling | 6 | 2026-12-06 | [np_ses_pwr_001.md](./np_ses_pwr_001.md) | DRAFT | SES |
 | NP-SOUP-BTLE-001 | btleplug SOUP Inventory — Desktop Hub Link (Companion App) | 3 | 2026-12-06 | [np_soup_btle_001.md](./np_soup_btle_001.md) | DRAFT | APP |
 | NP-SOUP-CMSIS-001 | CMSIS SOUP Anomaly Evaluation — Safety MCU (SW-01, Class C) | 2 | 2026-12-06 | [np_soup_cmsis_001.md](./np_soup_cmsis_001.md) | DRAFT | SPEC-FW |
 | NP-SOUP-LFS-001 | LittleFS SOUP Record and Hazard Analysis — Hub Storage (SW-02, Class B) | 22 | 2026-12-06 | [np_soup_lfs_001.md](./np_soup_lfs_001.md) | DRAFT | SPEC-FW |
