@@ -189,7 +189,7 @@ data. Answered in §8.1.
 
 These replace the line of §8 that had the owner's records read while the app is locked: they are closed while the gate is locked
 (`OwnerLoginGateKeyValueStore`, `REQ-SHDR-10` (i)). Telling parties apart at the gate, the role record and a key bound to the owner's
-login are `OI-PRIV-85`. One question asked on 2026-12-01, whether the fleet upload may read the owner's consent and the hub token while the
+login are `OI-PRIV-89`. One question asked on 2026-12-01, whether the fleet upload may read the owner's consent and the hub token while the
 owner is logged out, was answered on 2026-12-01:
 
 > If the warranty owner has consented in the past, then SHDR should upload on connection even if the warranty owner is not present.

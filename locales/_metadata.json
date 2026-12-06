@@ -157,6 +157,9 @@
   "RESEARCH_ANALYTICS_BEFORE_REMOVAL": {
     "legal_review_required": true
   },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL_OR_ERASE": {
+    "legal_review_required": true
+  },
   "RESEARCH_ANALYTICS_CONSENT_BODY": {
     "legal_review_required": true
   },
