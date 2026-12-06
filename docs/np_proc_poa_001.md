@@ -4,9 +4,9 @@
 
 **Document:** NP-PROC-POA-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-06-02
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -230,3 +230,11 @@ If the patient regains capacity and wishes to revoke the POA holder's authorisat
 ## 8. Incident Response
 
 Any unauthorised access to the POA vault, or any suspected exfiltration of a POA document, is treated as a P1 incident under NP-SEC-BR-001. Given the nature of POA documents, the incident commander must engage legal counsel within 30 minutes regardless of the number of documents potentially affected.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

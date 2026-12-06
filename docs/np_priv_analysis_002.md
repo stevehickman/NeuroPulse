@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-002
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-06-05
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -34,6 +34,7 @@
 |-----|------|---------|
 | 1 | 2026-06-05 | Initial analysis. Six of twelve findings repaired on PR #112; six carried forward. |
 | 2 | 2026-06-05 | All twelve findings repaired (session 2). MEDIUM-08 promoted from "could not review" to explicit finding. Recommended next steps updated. |
+| 3 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 
 ---
 

@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-SIM-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-11-26
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -97,3 +97,11 @@ The licences were read from the package's own file and from `google/fonts` (`ofl
 - A change to a file under `simulator/vendor/` changes `VENDOR.md` and §2 in the same change, and for Three.js the
   importmap and its hash in the CSP of `simulator/index.html`.
 - A new third-party item the page uses is vendored and added here; it is never loaded from a CDN (`REQ-SIMFW-30`).
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

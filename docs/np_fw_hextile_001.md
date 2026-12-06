@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HEXTILE-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-11-21
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -620,3 +620,4 @@ Nothing below has been run, because no tile firmware exists.
 | 3 | 2026-09-29 | NeurOne Firmware Engineering | **R-4's average term restated after `NP-HW-HEXTILE-001` D-10 (`OI-HEXTILE-32` closed, principal).** The per-channel 200 mW/cm² is removed from §2 and §5.5 (the Rev 2 banner keeps it as history); the weighted sum is the whole average term. No register, behaviour or requirement of U1 changes |
 | 4 | 2026-11-11 | NeurOne Firmware Engineering, NeurOne Software Engineering | **§5.5: the hub row of the duty table and the paragraph under it say the hub refuses a duty above 25 % (it clamped until 2026-11-11, NP-FW-HUB-001 REQ-FWHUB-78); the compiler still clamps. No tile requirement changes. Shared core (#843): §5.5: the compiler refuses a duty above 25 % where it clamped, and so refuses a CW block, which it used to sign with the duty register at 0x32. The paragraph on what can reach a tile is corrected to say so. No tile requirement changes.** |
 | 5 | 2026-11-21 | NeurOne Firmware Engineering | **§5.2, §5.2a, `REQ-FWTILE-15`: `PWM_FREQ_A/B/C` (`0x05`–`0x07`) are retired and reserved; `FREQ_A/B/C` at `0x12`, `0x16`, `0x1A` hold a 32-bit millihertz frequency (0 = CW, reset 40000). A frequency the tile cannot realise is refused and the previous value kept; the range and resolution are open (`OI-PBMTILE-03`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

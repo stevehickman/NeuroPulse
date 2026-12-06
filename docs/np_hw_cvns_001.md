@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-CVNS-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-11-24
+**Date:** 2026-12-06
 
 **Status:** DRAFT — **requirements-grade. The electrode assembly is undimensioned and its area is a PROVISIONAL firmware constant; §8 names each absence rather than supplying a value.**
 
@@ -362,3 +362,4 @@ after the dash is what this document changes.
 | 4 | 2026-11-08 | NeurOne Firmware Engineering | **`REQ-CVNS-14` added: the owner may make the cardiac interlock more sensitive and never less.** `REQ-CVNS-09` as presented to FDA is the level-0 behaviour and is not changed. |
 | 5 | 2026-11-11 | NeurOne Firmware Engineering | **§3 REQ-CVNS-04: the session part (60-120 s) is retired in place by the principal's decision of 2026-11-11, because it had no documented health or safety source, only a gammaCore equivalence figure. The length of a cervical block is the one the signed protocol authors. The frequency, current and pulse-width parts are unchanged.** |
 | 6 | 2026-11-24 | NeurOne Firmware Engineering | **§4.1 (impedance cross-validation row): a divergence faults the session and SHDR records it only as a safety-MCU refusal; the former flag 0xC7 is retired (OI-PRIV-40 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-92).** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

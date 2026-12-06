@@ -4,9 +4,9 @@
 
 **Document:** NP-PMS-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-07-27
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -174,3 +174,11 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 ## 12. Change Control
 
 Any change to the complaint severity classification, MDR decision tree, or SHDR alert-threshold policy is a significant change under NP-QMS-DC-001 and requires Quality Lead sign-off (or CEO, while the role is interim).
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

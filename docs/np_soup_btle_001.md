@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-BTLE-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-10-08
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -233,3 +233,11 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 4. **Whether the hub has a link-independent stop** (§5.3).
 5. Build-script and procedural-macro crates are outside the normal-dependency tree of §4.
 6. Registering this record in a companion-app SOUP list, which does not exist yet.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

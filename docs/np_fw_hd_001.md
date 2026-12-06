@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-11-30
+**Date:** 2026-12-06
 
 **Status:** BASELINED
 
@@ -703,3 +703,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 7 | 2026-11-24 | **§8.2: the session writes no SHDR record; np_hd_shdr_summary_t (montage, anode electrode, current, duration, mean impedance, impedance pass flag, abort reason) is removed, and the ruling that the anode electrode index is SHDR is retired (OI-PRIV-75 (NP-PRIV-ANALYSIS-004)).** |
 | 8 | 2026-11-25 | **§8.2: HD-tDCS contributes to SHDR through the hub's per-module running totals (sessions present and used, their time, faults), with no session-level detail (the principal, 2026-11-24).** |
 | 9 | 2026-11-30 | **§8.2: the reference to NP-FW-HUB-001's accessory-identity item now reads OI-FWHUB-39 (renumbered from OI-FWHUB-38, a duplicate ID). No requirement or decision changed.** |
+| 10 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

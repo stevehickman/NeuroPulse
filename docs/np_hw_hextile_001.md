@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 30
+**Revision:** 31
 
-**Date:** 2026-11-21
+**Date:** 2026-12-06
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -1558,3 +1558,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-11-11 | NeurOne Firmware Engineering, NeurOne Software Engineering | **§13 OI-HEXTILE-31: item (iii) notes that the hub clamp is a refusal at the same 25 % since 2026-11-11 (NP-FW-HUB-001 REQ-FWHUB-78). The item stays open: the 25 % bound is still in the hub and is removed only after the pre-signing check exists. Shared core (#843): §13 OI-HEXTILE-31: item (ii), the compiler's duty clamp, is a refusal at the same 25 % (NP-NPPS-REF-001 REQ-NPPS-33 (a)). No place reshapes a duty any more; the validator, the compiler and the hub still hold the 25 % the item removes. The item stays open.** |
 | 29 | 2026-11-21 | NeurOne Hardware Engineering | **§Frame capacity: the active heartbeat is 42 bytes; the 4-byte tail added by `OI-UINT16-01` is a zero reply-window tail and not channel data, so the finding that the channel array has no spare bytes stands.** |
 | 30 | 2026-11-21 | NeurOne Firmware Engineering | **§8.4.2 frame capacity: the safety heartbeat is 66 bytes, with a 32-bit `current_ua[]` and no zero tail (`OI-UINT16-01`, the principal, 2026-11-20); still no reserved byte.** |
+| 31 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

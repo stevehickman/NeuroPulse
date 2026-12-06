@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-HUB-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-09-25
+**Date:** 2026-12-06
 
 **Status:** BASELINED — **F-01's probe-contact geometry is GATED on `NP-HW-NASAL-001` OI-NASAL-09 (Rev 2; see F-01)**
 
@@ -205,3 +205,4 @@ Taken together, these three facts place the hub enclosure **externally mounted a
 | 3 | 2026-09-23 | NeurOne Systems Engineering | **`OI-ART-07` closed: this document owns every tethered cover on the hub; `NP-TOOL-SHELL-001` F-02 retired (SHELL Rev 3).** No geometry, tether limit, checklist item or FAI item changes. §3 F-02 gains the resolution note, which also corrects the "2.5×" magnitude carried by the 2026-08-18 records (SHELL's 50 mm is a loop *circumference*, reach ≈ 25 mm, ≈ 1.25× the limit). **Two open items raised rather than invented:** `OI-HTOOL-08` — F-02's port list names a DFU/service port no other document has and omits the hub accessory port(s) four accessory specs connect to; `OI-HTOOL-09` — the F-02 boss dimension is borrowed from an alignment boss and has no derivation against `FAI-HUB-19`'s 10 N tether pull. HUB-MDR-04 and HUB-MDR-05 statuses cite them. |
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **F-01's probe-contact geometry recorded as GATED on `NP-HW-NASAL-001` OI-NASAL-09 — closes that document's `OI-NASAL-01` by its second branch.** Rev 1 was baselined with the saddle radius, insert-pad placement and retention test stated as relations to features of the intranasal probe (A12) that no document dimensions; `NP-HW-NASAL-001` Rev 1 (2026-09-20) made that visible. Adds the gate note to §3 F-01, gates HUB-MDR-01…03 and FAI-HTOOL-01, extends OI-HTOOL-06, and raises **OI-HTOOL-07** with a recommended — not executed — route to release the hub mould without waiting for the probe. **No F-01 value, material, feature or BOM line is changed**; the ≤ 2 N detent's provenance stays with `NP-CONV-001` OI-CONV-08 (c). Status remains BASELINED: a gate added to a baselined document narrows what it can release, it does not reopen what it says. |
 | 1 | 2026-07-27 | NeurOne Mechanical Engineering | Initial release (F-01…F-04, §4 checklist HUB-MDR-01…11, FAI-HTOOL-01…04, OI-HTOOL-01…06). Approved by Steve Hickman, CEO. In-place correction to §3 F-02 on 2026-08-18 (tether/boss conflict with `NP-TOOL-SHELL-001` F-02, `OI-ART-07`), made without a revision increment. |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-03
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -1134,3 +1134,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
 | 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

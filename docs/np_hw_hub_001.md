@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HUB-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -2230,3 +2230,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
 | 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-006
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -417,3 +417,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-11-30 | NeurOne Software Engineering | **§8 F-12: the Android flag and the iOS cover now have automated tests (CI only); device behaviour is still unverified.** |
 | 9 | 2026-11-30 | NeurOne Software Engineering | **§8: the F-14 row records the backup and limits downloads sealed (`REQ-SW03-18` (d), `OI-PRIV-79` closed, option A).** |
 | 10 | 2026-12-01 | NeurOne Software Engineering | **§8: `OI-PRIV-80` ruled; the F-16 (EEG revoke) row updated: the withdrawal and the deletion are separate, and what remains (the headset's and the backups' copies) is `OI-PRIV-80`, narrowed.** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

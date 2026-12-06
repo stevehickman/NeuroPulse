@@ -4,9 +4,9 @@
 
 **Document:** NP-FEAS-PBMCH-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-09-29
+**Date:** 2026-12-06
 
 **Status:** DRAFT — exploratory; costed feasibility study. Creates no locked decision and no design input. Feeds a go/no-go on making CH_A (660 nm) and CH_B (808 nm) independently commandable end to end.
 
@@ -948,3 +948,4 @@ Append-only per `NP-CONV-001` §6.
 | 2 | 2026-09-26 | NeurOne Systems Engineering + Firmware | **GitHub #436: the three items that could be done now.** **`OI-PBMCH-04` closed:** `wavelength` reaches the session JSON on iOS, Windows and Android. Android was also affected, which Rev 1 missed. **`OI-PBMCH-06` closed:** the three unannotated single-NIR protocols carry the fidelity-gap note, and `clinical-07` (pediatric) also carries a caution. **`OI-PBMCH-03` actuator built:** a session-scoped per-channel disable latch on the socket path (setpoint 0 on base tiles, `CH_ENABLE` on smart tiles), with host test `np_mod_pbm_chlatch_tests`. Its trigger waits on `OI-FWHUB-10`. **Left open, each on its stated dependency:** `OI-PBMCH-01` / `OI-HEXTILE-07` (after `OI-HEXTILE-02`), `-02` (Option 2 only), `-05` (after `OI-SESPWR-03`) and `-07` (RISK-03 counsel). The study's findings and recommendation are unchanged |
 | 3 | 2026-09-28 | NeurOne Firmware Engineering | **`OI-PBMCH-01`'s firmware half answered by `NP-FW-HEXTILE-001` Rev 1 §5.3.** `CUR` = 0 holds the gate off on the tile, so a zero setpoint is a firmware "off", not a regulate-to-zero request. The hardware half (FET leakage into an unselected emitter, and so whether a `ch_mask` byte is needed) stays open after `OI-HEXTILE-02`. The row's owner and blocking cells are updated. No finding or recommendation of the study changes |
 | 4 | 2026-09-29 | NeurOne Firmware Engineering | **The language change is made** (`NP-NPPS-REF-001` Rev 17): one stated wavelength per block, user-editable wavelength rules, and `start` for series. It generalises §6.1 option (b), and separate blocks supply option (a)'s per-channel magnitude. §6.1's defaulting hazard is closed by refusal. Banner only; no finding changed |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

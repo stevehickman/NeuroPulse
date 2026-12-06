@@ -4,9 +4,9 @@
 
 **Document:** NP-INT-FHIR-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-06-03
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -221,3 +221,11 @@ The NeurOne T2 clinical platform must include a FHIR validator integration that 
 | OI-FHIR-03 | FHIR validator CI integration — IG package added to T2 backend build pipeline | T2 EHR integration development start |
 | OI-FHIR-04 | `effectivePeriod` precision policy — confirm 1-day precision is sufficient for clinical utility; no finer than 1-day permitted | First T2 data exchange |
 | OI-FHIR-05 | `Procedure.code` SNOMED CT mapping review — `229070002` (Biofeedback therapy) may not be the most precise code for TMS or tDCS; clinical informatics review required | T2 clinical mapping |
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

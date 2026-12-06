@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 26
+**Revision:** 27
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** BASELINED
 
@@ -1264,3 +1264,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-11-25 | NeurOne Firmware Engineering | **§4.6: the SHDR session summary is retired and REQ-CVNS-15 now requires that nothing of the session is written to SHDR; §5.6 safety MCU fault-log entry retired; §8.2 and §11: cutoff flag and impedance pass/fail move to UHDR; §14 OI-CVNS-04 closed, nothing to write (OI-PRIV-22 (NP-PRIV-ANALYSIS-004), the principal 2026-11-23). No threshold, timing, lockout or interlock behaviour changes.** |
 | 25 | 2026-11-25 | NeurOne Firmware Engineering | **§8.2: the accessory's wear (sessions present and used, their time, faults per code) reaches SHDR as the hub's per-module running totals, never a per-session record (the principal, 2026-11-24, REQ-FWHUB-93).** |
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

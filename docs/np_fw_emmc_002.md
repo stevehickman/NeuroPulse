@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 42
+**Revision:** 43
 
-**Date:** 2026-12-04
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -1831,6 +1831,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 40 | 2026-12-03 | **§B.3: a callout records that R-6 and R-7 run on the target by writing zeros, every chunk confirmed by CMD13 and every CMD24 response read (`REQ-SW02-21`), with an unmeasured per-chunk bound (`UC-252`). It records the erase alternative as not decided, since erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`).** |
 | 41 | 2026-12-04 | **§C.8.3: the per-person controls of a guest session are ruled (the user, 2026-12-03, `OI-PRIV-83` (1)).** A guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown until a user claims the session (Q5), and whether a guest's raw EEG may be kept before a release is counsel's open question. An absolute dose limit is checked against the last known user's totals plus every guest session (Q3), so the helmet keeps those running totals with no app present; they are UHDR-class and share the guest log's open key question. Not built. |
 | 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
+| 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 
 Open items created by this document:
 

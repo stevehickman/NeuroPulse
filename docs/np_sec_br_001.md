@@ -4,9 +4,9 @@
 
 **Document:** NP-SEC-BR-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-06-02
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -331,3 +331,11 @@ Within 14 days of incident closure (or as soon as containment is confirmed if so
 - Identify timeline risks: can the 72-hour GDPR window be met with current team capacity?
 
 **Record:** Document exercise date, attendees, scenario used, gaps identified, and any NP-SEC-BR-001 updates triggered. File in DHF.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

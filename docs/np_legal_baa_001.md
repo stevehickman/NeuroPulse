@@ -4,9 +4,9 @@
 
 **Document:** NP-LEGAL-BAA-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-06-03
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -296,3 +296,11 @@ Date: ___________________________
 
 **Purpose of Business Associate's use/disclosure:**
 [e.g., "To provide the Business Associate's EHR platform with NeurOne clinical data for integration into the treating clinician's patient record."]
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

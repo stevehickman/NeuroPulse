@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-TMS-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-09-20
+**Date:** 2026-12-06
 
 **Status:** DRAFT — **requirements-grade, and gated. Two BLOCKING items (`OI-PWRTH-01`, `OI-PWR-02`) sit upstream of every mechanical value this document would otherwise set; §5 says why writing them now would be writing them twice.**
 
@@ -316,3 +316,4 @@ geometry is the study's, not ME's), which are the only hazard rows the artifact 
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 1 | 2026-09-20 | NeurOne Systems Engineering | Initial release, against GitHub #332 / `NP-ART-001` OI-ART-04, written — as that item requires — **against `OI-PWRTH-01` and `OI-PWRTH-09`**. **Gives artifact A15 an owning document for the first time** and re-seats `SPEC-TMS-01…05` as adopted requirements (§3) rather than leaving a coil's electrical specification lodged inside a power-and-thermal study, with their **design-study status and re-derivability stated** (`REQ-TMS-09`). **§5.1 states the sequencing explicitly and sets no mechanical value**: `OI-PWR-02` (BLOCKING) leaves two candidate supply answers **17× apart**, and `OI-PWRTH-01` (BLOCKING) leaves 33 W with no path and **516 admissible pulses against a 3,000-pulse protocol** — a placeholder envelope would be consumed immediately by the item that asks ME for the real one. **Three absent requirement classes are recorded (§6):** no acoustic requirement or hearing-protection provision for the coil click, and none to inherit (`OI-TMS-02`); **`CLAUDE.md` §4.2's TMS row is titled *Coil protection* and names no patient-facing control** — no dose, train, interval or contraindication limit exists anywhere in the set (`OI-TMS-03`); and **no safety case exists for a 28 µF / 1,600 V energy store on a head-worn device** (`OI-TMS-04`). §5.2 records that coil mass is **coupled** — lighter means fewer admissible pulses — so it is not an ME output (`OI-TMS-01`). §7 notes A15 has no risk register entry of any kind, and that `RISK-PWRTH-01`/`-03` sit in `NP-PWR-THERM-001` §15, a thermal study, rather than a per-artifact register. §8.1: **`NP-FAI-TMS-001` still cannot be written**, and A15 is the furthest of the five from F1 for a programme reason, not a documentation one. **No engineering value is set, no figure in `SPEC-TMS` is changed, no locked decision moves.** Raises OI-TMS-01…06. |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-AUDIT-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-06-03
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -345,3 +345,11 @@ The following items must all be verified before first external beta (TestFlight 
 | OI-AUDIT-02 | Vendor SDK privacy manifest review — conduct at vendor selection | NP-PRIV-AUDIT-001 Rev 1 | High |
 | OI-AUDIT-03 | T2 clinical backend privacy audit (FHIR, scripting API, BAA cascade) — separate scope from this document | NP-PRIV-AUDIT-001 Rev 1 | Medium |
 | OI-AUDIT-04 | NP-PRIV-AUDIT-001 Rev 2 — re-audit against first implementation build; target Month 9 | NP-PRIV-AUDIT-001 Rev 1 | High |
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

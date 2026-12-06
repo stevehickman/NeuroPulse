@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-SINK-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT — design study; **specification of the term `NP-THERM-CFD-N1-001` `OI-N1-02` declares BLOCKING.** It is a resistance-network study on the delivered 80-socket lattice, not a mesh CFD and not a bench measurement; `OI-R1-01` (mesh independence) and `OI-R1-02` (THERM-1b correlation) both remain open. It closes `OI-N1-02` by *recovering* the number rather than choosing one, and it changes the answer to `N1-D-1`.
 
@@ -842,3 +842,4 @@ specifying is worth a check that it still follows from the document it was recov
 | 3 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **Re-baselined for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391) — and the one result in the thermal set that goes the wrong way is recorded, not absorbed.** The deletion changes two inputs here and they have opposite signs: the 3 mm foam leaves the `C → X` leg (**0.0651 → 0.0051** m²K/W, cavity leg only), and the binding **3 mm re-loft moves the exterior skin inward**, shrinking the rejecting area **1180 → 1125 cm² (−4.6 %)**. **`SPEC-SINK-01` 1.08 → 1.14 K/W** (band 0.87–1.66), `SPEC-SINK-02` 1.48 → 1.55. Net at N = 6, library floor, S3, 25 °C: max face **40.7 → 40.9 °C**, occlusion crossing **φ 0.72 → 0.64**; bare-shell floor ceiling **2 → 1**; aggregate **31.4 → 30.5 W**, N = 6 **8.9 → 8.8 W** (S3) and **4.7 → 4.6 W** (S0), +35 °C **17.9 → 17.5 W**. Attribution (new §3a): foam alone −0.02 K, smaller exterior alone +0.19 K. **`NP-EMC-CAV-001` §8.2's per-area 0.335 is right per unit area; no other model has an exterior area to see this with.** New **`OI-SINK-10`** to the principal (accept, or take the re-loft on the inner face only, or other); **no limit adjusted**, Path B1 and the 42 °C interlock unchanged. §3.1–§3.2's R1 corroboration (8.18 vs 7.81, 4.7 %) is kept at R1's geometry — it is a statement about R1. §3.1 now records that this table's foam (k 0.05, 0.060) is not `NP-THERM-COOL-001`'s (k 0.04, 0.075): on R1's film the deletion lands at 0.350, and `--validate` asserts the 0.015 is exactly that k difference. §6, §7 (S2 8 → 6 tiles), §8, §8.1, §9, §11 and RISK-SINK-01 carry *was → now*. Script: `OUT_STACK` is now current and `OUT_STACK_R1` historical; `SinkOpts.asWas` / `foamIn` / `exteriorR1`; constants from `scripts/thermal-outward-path.ts`. **No locked section modified; no firmware, app or protocol changed.** |
 | 4 | 2026-11-03 | NeurOne Thermal / Systems Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

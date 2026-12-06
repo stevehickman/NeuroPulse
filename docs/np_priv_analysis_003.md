@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-003
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-06-08
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -114,3 +114,11 @@ All findings resolved. All open items resolved (Rev C, 2026-06-08). No remaining
 ---
 
 *All code-level findings in NP-PRIV-ANALYSIS-003 are LOW severity. No Critical, High, or Medium findings. No blocking items for App Store submission or external beta beyond those already tracked in NP-PRIV-REM-001.*
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PROC-FPC-1064-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-09-25
+**Date:** 2026-12-06
 
 **Status:** BASELINED
 
@@ -486,3 +486,4 @@ Silicon PD pair in base module: ~$1.50–3.00 total. InGaAs PD pair adds **+$17�
 | 3 | 2026-09-25 | NeurOne Systems Engineering + Hardware Engineering | **Split in place (`NP-ART-001` `OI-ART-03`) and §7.1 audit clusters (a)–(b) dispositioned (`NP-CONV-001` `OI-CONV-08`), GitHub #394.** Part A (live): §3 emitter specification, §4.1–§4.2 PD requirements and evaluation, §6 part-supply actions. Part B (retired, retained): §3.5, §4.3, §4.4, §5, the 5-slot rows of §6, and `OI-PBM-HW-01…06`. The *"still-reusable"* ATtiny402 claim is corrected against `NP-HW-HEXTILE-001` §5.3. §3.3: lumen-maintenance ≤ 15 %, flux ≥ 45 mW and WPE ≥ 10 % **RETIRED** as unfounded. The flux target is `NP-HW-HEXTILE-001` §4.3's, and the tile's own basis (10 mW, 4.8 %) made the last two unmeetable. V_f bin and L70 **stand**, re-sourced. V_f nominal and the pulsed-current figures are **raised** (`OI-PBM-HW-10`). §4.1: the spectral-range rationale is false and is **escalated** (`OI-PBM-HW-09` → `NP-HW-HEXTILE-001` `OI-HEXTILE-26`). Four unfounded PD numbers **stay binding** as dose-metering inputs pending re-derivation, and response time **stands**. No part selected or de-selected. |
 | 2 | 2026-09-21 | NeurOne Hardware Engineering | §3.2 / §3.7 thermal and wavelength argument corrected; `OI-PBM-HW-08` raised (GitHub #333). Recorded in the Rev 2 banner. |
 | 1 | 2026-05-13 | NeurOne Hardware Engineering | Initial release (GitHub Issue #54). Superseded in part on 2026-07-28 (module count, BOM, pricing). |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

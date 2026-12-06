@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-007
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -289,3 +289,4 @@ About fifteen further Low items are in §3.3.
 | 3 | 2026-11-22 | NeurOne Software Engineering | **§3.2 M1 and M4 marked fixed with what remains; §3.3 L17 marked checked and not fixed (the clear destroys the key that seals the records first, and `SWR-MG-09`), both under `OI-PRIV-63`.** |
 | 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |
 | 5 | 2026-12-01 | NeurOne Software Engineering | **§3.3 L17 ruled and fixed: a user's clear leaves the warranty owner's records (`OI-PRIV-63` (3)).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

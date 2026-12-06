@@ -4,9 +4,9 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** ACTIVE — pre-decisional strategy document. It sets no requirement, and nothing in it is a product claim.
 
@@ -246,3 +246,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 2 | 2026-11-25 | NeurOne Clinical | **Carried from Word into Markdown, the Rev 1 text kept verbatim apart from the 40 Hz content (OI-CLIN-01). §2: 40 Hz visual for Alzheimer's rated Mixed, no longer Very Strong. §3.2, §3.6: HOPE Phase 3 missed its primary endpoint (iADMARS, n = 673), the mild subgroup is nominal, seizures 0.9 % vs 0.3 %, and NeurOne is no longer called a replication of GENUS. §5.4: drops the positive-HOPE conditional and points the tactile pad at OI-ACC-10. §6 priority 5: post-HOPE design note, rank unchanged. §7: HOPE entry added, bibliography filename corrected.** |
 | 3 | 2026-11-29 | NeurOne Clinical | **§3.2: the stale "40 Hz is above the 3–30 Hz refusal zone" sentence is replaced; the helmet refuses photic driving at 3–60 Hz until the Oz detector exists, so no 40 Hz visual flicker is delivered and the shipped gamma protocols run 40 Hz audio and PBM without the goggles (OI-NPPS-LIMITS-01).** |
 | 4 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-VNSCLIP-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-11-29
+**Date:** 2026-12-06
 
 **Status:** DRAFT — **requirements-grade. The clip's electrode area is a PROVISIONAL firmware constant and its geometry is unspecified; §8 names each absence rather than supplying a value.**
 
@@ -341,3 +341,4 @@ corrected in `NP-ART-001` Rev 3.
 | 3 | 2026-11-09 | NeurOne Firmware Engineering | **New REQ-VNSC-14: a refused start leaves nothing running, and a lost stop is reported and retried (OI-SIMFW-18).** No figure changes. |
 | 4 | 2026-11-09 | NeurOne Firmware Engineering | **`REQ-VNSC-14`: the register citation reads `UC-129`; no requirement text or figure changed.** |
 | 5 | 2026-11-29 | NeurOne Systems Engineering | **§9: `OI-VNSCLIP-06` widened: the connector must also give the hub a presence signal a wearer cannot produce, since the hub detects the clip by its contact impedance and that presence reaches SHDR in the per-module totals (`OI-PRIV-84`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

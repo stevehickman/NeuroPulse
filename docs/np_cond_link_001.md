@@ -2,9 +2,9 @@
 
 **Document:** NP-COND-LINK-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-11-26
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -160,3 +160,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 2 | 2026-11-22 | NeurOne Software Engineering | **§3 rule 8: a numeric host must be a canonical dotted quad; CGNAT (100.64/10), multicast and reserved IPv4 are refused; an IPv6 literal must parse, carry no zone identifier, and any IPv4 address it embeds passes the rule; one trailing dot is ignored (`OI-PRIV-66` (1), NP-PRIV-ANALYSIS-007 L14).** |
 | 3 | 2026-11-26 | NeurOne Software Engineering | **§4: the confirmation shows the whole address below the host, so a query string or fragment is seen before leaving (`REQ-SW03-38`, NP-PRIV-ANALYSIS-006 F-16); the link policy of §3 is unchanged.** |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 21
+**Revision:** 22
 
-**Date:** 2026-12-02
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -289,3 +289,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 19 | 2026-11-29 | NeurOne Software Engineering | **New §2a, the fleet gateway's own crates: rustls 0.23.46 (ring provider; no aws-lc-rs, no TLS 1.2) and ring 0.17.14, with rustls-webpki, rustls-pki-types, untrusted, once_cell and the build-time cc, shlex and find-msvc-tools; rcgen 0.14.10 and its tree for the tests only; none copyleft. §7 gains a rustls / ring row (OI-PRIV-49, REQ-SHDR-07 (j)).** |
 | 20 | 2026-11-30 | NeurOne Software Engineering | **§6.1b: RUSTSEC-2026-0620 (an AVX-512 backend defect in `curve25519-dalek` 1.1.0 to 5.0.0, patched in 5.1.0) is accepted until 2027-02-28 (`UC-239`), because in 4.1.3 that backend compiles only on a nightly compiler and every build here uses the pinned stable toolchain. The acceptance holds only while no build uses nightly or overrides the backend. Not upgraded: 5.x needs `spake2` past 0.4.0, the §6.1a blocker (GitHub #689).** |
 | 21 | 2026-12-02 | NeurOne Software Engineering | **§4: the gateway and the new fleet ingest keep lock files of their own, depend on the core by path and add serde_json only, so no crate joins the record; the ingest's PostgreSQL client is its own code because a driver crate would bring third-party password and TLS cryptography (OI-PRIV-76).** |
+| 22 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

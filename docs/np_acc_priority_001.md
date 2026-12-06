@@ -4,9 +4,9 @@
 
 **Document:** NP-ACC-PRIORITY-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT — awaiting principal + product sign-off. Ranks nothing that is locked; sets no price.
 
@@ -438,3 +438,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 6 | 2026-11-24 | NeurOne Systems Engineering | **§5 rank 1: Gate cell now reads UNRESOLVED (OI-ACC-10). HOPE missed its primary endpoint and never tested a tactile channel. Rank unchanged (§3.3). §7: records that the read-out went as the section foresaw, and the boss is retained. §8: OI-ACC-10 raised (what evidence releases the pad).** |
 | 7 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 8 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

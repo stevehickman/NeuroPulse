@@ -4,9 +4,9 @@
 
 **Document:** NP-QMS-CAPA-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-05-13
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -299,3 +299,4 @@ CAPA records are confidential quality records and are not routinely shared exter
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 1 | 2026-05-13 | Interim Quality (CEO) | Initial release. CAPA procedure established at QMS formation. |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

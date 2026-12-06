@@ -4,9 +4,9 @@
 
 **Document:** NP-DP-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-05-17
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -670,3 +670,4 @@ Responsibility for maintaining this document: Quality Lead (from Month 6) or CEO
 | Rev | Date | Author | Description |
 |-----|------|--------|-------------|
 | 1 | 2026-05-17 | Steve Hickman | Initial release. Formalises design and development plan per 21 CFR §820.30(b) and ISO 13485:2016 §7.3.1. Incorporates all design decisions made during pre-formation concept phase (pre-2026-05-13). |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

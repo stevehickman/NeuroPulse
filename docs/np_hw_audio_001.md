@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-AUDIO-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-03
+**Date:** 2026-12-06
 
 **Status:** DRAFT — **requirements-grade. Every geometric and acoustic value an FAI would inspect is absent, and §8 says which, rather than supplying a placeholder.**
 
@@ -1313,3 +1313,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 25 | 2026-11-30 | NeurOne Firmware Engineering | **§9 `OI-AUDIOHW-19`: the trust model for creator keys decided (a trusted-keys contact list, an "unverified creator" label that never blocks use, an unsigned shape refused on import, the creator key in the platform keystore and the migration bundle, signing in `common/npps-core`), and new `OI-AUDIOHW-20` for key rotation and revocation. Also: three readings confirmed (a protocol already naming an inactive shape keeps working and can be signed again; an unused shape can be deleted; an owner's withdrawal acts as an inactivation for that helmet), and two decisions added (an inactive shape can be re-enabled; a draft protocol whose shape is inactivated is flagged erroneous).** |
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 27 | 2026-12-03 | NeurOne Firmware Engineering | **§5.3 requirements table: new `REQ-AUDIO-30` (an isochronic command carries its pulse shape; the hub refuses a bad one; the driver passes it to the HAL; the synthesis renders the raised-cosine and linear curves with a ramp in microseconds or as a share of the period).** |
+| 28 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

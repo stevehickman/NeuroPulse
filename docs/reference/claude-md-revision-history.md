@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 97 (2026-12-06) — header: the front-matter fields (Project, Revision, Status) are separated by blank lines instead of trailing-space hard breaks. No locked decision changed.**
+
+**What changed.** Formatting of the three header lines only, to match `docs/FRONT_MATTER_TEMPLATES.md` rule 6 (each field on its own line, with a blank line between fields), applied across the document set in the same change.
+
+**Why.** Trailing two-space hard breaks are invisible, editors strip them, and the assign-revisions workflow rewrites a `**Revision:**` line whole; a blank line is the one separator that survives all three.
+
 **Rev 96 (2026-12-04) — §6.0: the open item for telling parties apart at the presence gate is `OI-PRIV-89`, not `OI-PRIV-85`. No locked decision changed.**
 
 **What changed.** The last bullet but one of §6.0 cites `OI-PRIV-89`. The item was raised as `OI-PRIV-85` in Rev 94's change (stevehickman/NeuroPulse#1196) while `OI-PRIV-85` was being raised in parallel for the warranty registry's retention periods (stevehickman/NeuroPulse#1186), which merged first and keeps the ID.

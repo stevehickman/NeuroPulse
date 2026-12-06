@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-NATIVE-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-11-24
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -98,3 +98,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 5 | 2026-11-24 | NeurOne Software Engineering | **The .NET (Windows) half is retired in place: `app/windows` is deleted, its four NuGet rows are marked retired, and a note records that the Swift half has had the same standing since `app/ios` was deleted (`OI-UI-KMP-05`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

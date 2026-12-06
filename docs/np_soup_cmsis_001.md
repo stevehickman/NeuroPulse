@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-CMSIS-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-08-09
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -210,3 +210,11 @@ the compiled artifact rather than trusted.
    the §4.2 and §6.3 artifact checks elsewhere in NP-SW-CI-001.
 3. This document is DRAFT and unapproved, consistent with NP-SW-CI-001. It must be
    approved before the G2 gate, and re-run if either pinned tag moves.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

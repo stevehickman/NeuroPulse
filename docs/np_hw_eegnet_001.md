@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-EEGNET-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-11-21
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -1778,3 +1778,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **Safety-MCU frame growth row: the extended heartbeat is 66 bytes (the 32-bit current array, `OI-UINT16-01`).** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

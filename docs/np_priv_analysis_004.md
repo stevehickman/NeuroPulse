@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-004
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-11-21
+**Date:** 2026-12-06
 
 **Status:** DRAFT
 
@@ -327,3 +327,11 @@ Each new finding is an open item in `docs/status/pending-decisions.md` (§13.2, 
 5. **Fix the EDF+ gate and spec §E.2/§E.4 (about 1 day)** (H6). Hand the crypto items (M9 XTS key length, M10 unlock limit, M4 replay, M5 anti-rollback) to the OI-EMMC2-02 cryptography reviewer as one package.
 
 The remaining items (M2, M6–M8, M11–M13 and the Low items) are tracked in the open items above. Re-run this review on `firmware/` once steps 1–4 land, so the next priorities are set against the reduced surface.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

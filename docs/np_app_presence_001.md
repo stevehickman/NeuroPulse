@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-PRESENCE-001
 
-**Revision:** 24
+**Revision:** 25
 
-**Date:** 2026-12-04
+**Date:** 2026-12-06
 
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 
@@ -154,3 +154,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 22 | 2026-12-01 | NeurOne Software Engineering | **§3: the warranty owner's keys are outside both tiers, sealed under the owner's own key, and open only when the owner has logged in through this gate, the same gate as the users', except to the SHDR upload after a past consent (the principal, 2026-11-30 and 2026-12-01, `OI-PRIV-63`, `OI-PRIV-85`); §4: `np.shdr.device-token` leaves the device tier for that key.** |
 | 23 | 2026-12-04 | NeurOne Software Engineering | **§3: the open item for parties, the role record and a key bound to the owner's login is `OI-PRIV-89`, not `OI-PRIV-85` (an ID collision).** |
 | 24 | 2026-12-04 | NeurOne Software Engineering | **§2, §3, §4: `REQ-PRES-12` (a) and (b) built for the consent store and the session history (`OI-PRIV-62` (5); the principal, 2026-12-04).** The held-change record (`np.presence.held-changes`, `hostPlain`) is 32 slots of 2,048 bytes (`UC-255`), each sealed by the core's HPKE (`held.rs`) to a public key whose private half is wrapped under the gated key, or random bytes; it is made at the first unlock at which the gated key exists. Its cursor (`np.presence.held-cursor`) is a device-tier key (§4, the principal, 2026-12-04). The unlock replays each store's changes by the store's own idempotent operation and re-randomises the used slots. A change the record cannot take is held in memory as before, and the (c) notice stays. The other stores move to the record next. |
+| 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

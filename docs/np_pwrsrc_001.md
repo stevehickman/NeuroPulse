@@ -4,9 +4,9 @@
 
 **Document:** NP-PWRSRC-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 
 **Status:** DRAFT — design study; not a tooling, firmware or release baseline. Every numeric value is derived from the cited specifications, from the authored protocol library, or from the two committed scripts named in §1; none is measured. **Modifies no locked section.** CLAUDE.md §2 (charger policy) and §4 (power table) are read, quoted and analysed but not edited — §12 and §13 say what they would have to become and route the change to the principal.
 
@@ -1728,3 +1728,4 @@ safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 | **3** | **2026-09-26** | NeurOne Systems Engineering + Firmware | **`OI-PWRSRC-13` closed (GitHub #440).** The PBM power and thermal model constants now have one source, `hardware/np_pbm_model.json`. It feeds the TypeScript audits (`scripts/pbm-model.ts`) and a generated C header for the hub governor (`np_pbm_model.generated.h`, included by `np_pbm_power_gov.c`). `scripts/check-pbm-model.ts` is the CI gate that proves they agree. Six scripts were moved onto it (`check-pbm-power`, `check-thermal-dose`, `check-power-source-coverage`, `check-power-envelope`, `check-thermal-bowl`, `check-thermal-network`), which removes 20 literal re-declarations, among them an 8.0 W / 7.0 W split in the non-PBM overhead. **Every script's output is byte-identical before and after**, so no figure in this document moves. §11 item 5 annotated and the `OI-PWRSRC-13` row struck. No other section changed |
 | **4** | **2026-10-28** | NeurOne Systems Engineering | **Annotation only: the open hold-up risk now also gates a user instruction.** The principal accepted the USB-C cable pull as the way for a wearer to stop a session when the link to the app is unavailable (`OI-UI-KMP-09`; `NP-SW-001` `SWR-SS-08`). `RISK-PWRSRC-01` and `OI-PWRSRC-11` now carry that dependency, and the instruction to users (`IFU-01`, `NP-IFU-001`) is held until the hold-up behaviour is measured. No design content of this study changes. |
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
