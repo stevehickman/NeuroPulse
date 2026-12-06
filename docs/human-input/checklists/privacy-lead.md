@@ -8,13 +8,16 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (3)
+## Not yet answered (4)
 
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the User Health Data Record (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
 - [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *DRAFT, ready to send; leans to "no" on Q3.*
   - **Asked of you:** with the principal (lead), Q1 to Q7, what the backup location can still learn (padding, object names, the claim and confirmation, the clear header, and the two follow-ons from the epoch).
 
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+  - **Asked of you:** with the principal, Q1 to Q8 and the field-by-field table (§5).
+  - **With:** the principal (lead); Quality or Regulatory for Q9.
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.*
   - **Asked of you (consulted):** Q3, what keeps an injury or symptom report out of the warranty claim's notes, and Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches.
   - **Lead:** the principal.

@@ -9,13 +9,16 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (12)
+## Not yet answered (13)
 
 - [ ] **`OI-LFS-15`**, replicated records and emission limits: [oi-lfs-15-replicated-records-and-emission.md](../oi-lfs-15-replicated-records-and-emission.md). *DRAFT, not sent.*
   - **Asked of you (the Quality Lead):** Q2, with Risk: an owner-cleared photoparoxysmal override can come back from its `REPLICATED` record. Not applied from storage (A), a `RISK-LFS-09` row now and a control later (B), or accepted with a Risk rating (C)?
   - **Lead:** Firmware (`NP-SOUP-LFS-001`'s owner), which also has Q1.
 - [ ] **`OI-PRIV-25`**, the safety MCU's cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent.*
   - **Asked of you:** the re-score under `NP-RM-001` §8.2 that each option implies, with Safety (the RISK-25 owner) and the principal.
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+  - **Asked of you:** Q9 only, with Regulatory: is a recall or field safety corrective action outside the warranty owner's contact opt-in (`support_contact_ok`)?
+  - **Others:** the principal and the Privacy Lead (Q1 to Q8).
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.*
   - **Asked of you (the Quality Lead):** with the principal (lead), Q1 to Q4 and the draft support instruction (§6). Under Q1's recommended option the report goes to the complaint process of `NP-PMS-001` §3, which the Quality Lead owns: classification, a CAPA, and the reportability decision.
   - **With:** Regulatory (counsel) and the Privacy Lead (Q3, Q4).

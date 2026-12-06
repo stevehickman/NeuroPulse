@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (22)
+## Not yet answered (23)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -43,6 +43,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Q1, what app analytics requires: its own consent, independent of L1 to L4 (A), blanket consent (L3) (B), or any research consent (C); Q2, if A, does a withdrawal of blanket consent still turn analytics off?
 - [ ] **`OI-PRIV-81`**, User Health Data Record (UHDR) fields in the device API: [oi-priv-81-device-api-uhdr-fields.md](../oi-priv-81-device-api-uhdr-fields.md). *DRAFT, put to you in the session of 2026-11-27.*
   - **Asked of you:** Q1, how `NP-API-001` §4.3 and §4.4, whose session messages name fields `CLAUDE.md` §5.1 classes UHDR, are brought into line: no UHDR value on the session socket (A), every UHDR field behind the §2.3 gate (B), or some fields ruled device data, each with §5.1's positive demonstration (C).
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+  - **Asked of you:** Q1 to Q8: how to read "says nothing about anyone's use" (condition passes, activity does not, recommended); whether any per-session or per-event record leaves the helmet; which month anchors stay; counts of use coarsened or removed; `module_ref` for module UIDs; accepting faults that reveal a modality; the characterisation window; what the warranty-contact role reads and may tell the owner; and a ruling per field (§5), or "accepted".
+  - **With:** the Privacy Lead; Quality or Regulatory for Q9.
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A with B and D, Q4 B.*
   - **Asked of you:** Q1, which process receives the report (the complaint process of `NP-PMS-001` §3, for both tiers, is recommended); Q2, what the warranty registry records of it, and under B whether every warranty claim opens a complaint record; Q3, what keeps the report out of the claim's notes; Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches; and approval of the draft support instruction (§6).
   - **With:** the Quality Lead, Regulatory (counsel, under the RISK-03 engagement) and the Privacy Lead on Q3 and Q4; Clinical words step 6 of the instruction.
