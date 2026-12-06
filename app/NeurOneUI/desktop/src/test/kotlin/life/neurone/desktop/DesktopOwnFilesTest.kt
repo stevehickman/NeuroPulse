@@ -40,7 +40,7 @@ class DesktopFolderPlacesTest {
         assertEquals(FolderProblem.HoldsAppData, places.refusal(data.path), "the data folder itself")
         assertEquals(FolderProblem.HoldsAppData, places.refusal(root.path), "a folder above it")
         assertEquals(FolderProblem.HoldsAppData, places.refusal(data.resolve("..").path), "spelled with ..")
-        assertEquals(FolderProblem.InsideAppData, places.refusal(data.resolve("backups").path), "a folder inside it other than the default: a locked erase would clear it")
+        assertEquals(FolderProblem.InsideAppData, places.refusal(data.resolve("mine").also { it.mkdirs() }.path), "a folder inside it other than the default: a locked erase would clear it")
         assertEquals(null, places.refusal(places.defaultFolder), "the default folder inside it is kept by every erase")
         assertEquals(null, places.refusal(temp().path), "a folder elsewhere")
     }
