@@ -157,7 +157,7 @@ fn a_session_duration_limit_is_checked_against_the_on_interval_of_each_modality(
     let cases = [
         ("pbm_intranasal", json!({ "wavelength": "660nm", "irradianceMWcm2": 5, "frequencyHz": 10, "dutyCyclePercent": 10 }), "pbmIntranasal", "VALIDATE_MSG_GENERAL_SESSIONDURATION_8"),
         ("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "square" }), "besTacs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_7"),
-        ("tdcs", json!({ "intensityMilliamps": 1, "electrodePairs": [["a", "b"]], "rampSeconds": 30, "electrodeAreaCm2": 25 }), "tdcs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_6"),
+        ("tdcs", json!({ "intensityMilliamps": 1, "electrodePairs": [["a", "b"]], "rampSeconds": 30 }), "tdcs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_6"),
         ("vns_hrv", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "hrvProtocol": "standalone", "resonanceBreathingRate": 6 }), "vnsHrv", "VALIDATE_MSG_GENERAL_SESSIONDURATION_5"),
         ("pbm_deep_1170nm", json!({ "intensityMWcm2": 100, "frequencyHz": 40, "dutyCyclePercent": 25 }), "pbmDeep1170nm", "VALIDATE_MSG_GENERAL_SESSIONDURATION_4"),
         ("clinical_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "channelCount": 4, "waveform": "square" }), "clinicalTacs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_3"),

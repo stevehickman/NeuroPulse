@@ -26,6 +26,8 @@
 
 ---
 
+> **Rev {NP-NPPS-REF-001 to} ({date}) — `electrode_area_cm2` is withdrawn: the tDCS pad area is a hardware design constant, held in the hardware profile of each helmet hardware version and never stated by a protocol (the principal: "all hardware design constants should be grouped together by hardware version — the entire set of constants for a particular hardware version should be referenced by a protocol, not specified in it"; `REQ-NPPS-05` rewritten).** Rev 16 made the area authored because the user was taken to pick the pad (`OI-CHARGE-04`). Two weeks later `NP-FW-MMSOCK-001` P-1 (2026-09-23) put T1 tDCS on the T1 tES pads (`NP-ART-001` A18), a part of the product, and `OI-CHARGE-07` makes a fixed part's area a device property. So one pad had two areas: BES/tACS on it was held to the 25 cm² device constant, tDCS to whatever the protocol declared (35 in every shipped protocol), a tDCS ceiling 1.4× the BES one and the permissive direction `NP-ART-001` §3 warns of (`OI-ART-11`). **The hardware design constants of a version now live together in `hardware/profiles/hw-v<N>.json`**: the tES pad area (`TES_PAD_AREA_CM2`, 25 cm² on version 1, one figure for tDCS and BES because it is one part), the auricular and cervical VNS pad areas, the HD-tDCS electrode area and the PBM and intranasal full-scale irradiances. **A protocol refers to the profile by the hardware version it is compiled for, not by any text:** the compile call is given the target helmet's version (as it already was for zones, Rev 30), the compiler takes the profile's figures and writes the area into the signed descriptor, and the version is stamped in the header, so the descriptor names the profile it was built from and the hub refuses it on a helmet of another version (`SWR-HV-08`). A version with no profile is refused by the compiler and the validator, never given another version's figures. A `tdcs` block that states `electrode_area_cm2` is a parse error naming the profile constant, and a definition carrying `electrodeAreaCm2` is refused by the compiler and the validator; the writer never writes it. The line is removed from the fourteen shipped tDCS protocols and the fixture. **No descriptor byte layout changes**; the tDCS area the descriptor carries moves from 35 to 25 cm², which is stricter. Rechecked on the profile pad, no shipped protocol reaches the 150 mC/cm² ceiling; `tDCS — Depression (F3/F4)` (2 mA × 25 min) moves from 85.7 to 120 mC/cm², into the caution band, and `ADHD Focus` from 102.9 to 144. §4.5, §12 and `REQ-NPPS-05` updated.
+>
 > **Rev 51 (2026-11-30) — Invisible Retinal Light Therapy (IRLT) is refused by the compiler until RISK-03 Q-13 clears it, and a visual block's mode is never guessed (`REQ-NPPS-35`; the principal, 2026-11-30).** §4.8 said `irlt` goes to the helmet as retinal PBM (mode 2) with the NIR flag set; the core sent it as mode 3, which the hub runs as combined photic + EMDR, so `09-retinal-health` ran steady visible red and 808 nm light at 50 % duty with the EMDR alternation, outside the IRLT gate. Mode 2 is no better while the hub compiles IRLT out (`NP_IRLT_REGULATORY_CLEARED` = 0, `NP-FW-HUB-001` `REQ-FWHUB-22`): it is a retinal PBM session at 50 % duty, five times IRLT's 10 %, behind the eye-open check but not the IRLT gate. So `mode: irlt` and `enable_irlt: true` are refused, a missing or unknown mode is refused where it was written as photic, and `09-retinal-health` joins the library's stated refusals. What stays open is `OI-NPPS-IRLT-01`.
 >
 > **Rev 50 (2026-11-30) — Mode F is Invisible Retinal Light Therapy (IRLT), in the language as well as the text (the user, 2026-11-30).** The visual `mode` value `mode_f` is now `irlt`, and the field `enable_mode_f` is `enable_irlt` (canonical `enableIrlt`). The old spellings are removed, not aliased (the Rev 8 rule): a protocol that still says `mode_f` or `enable_mode_f` no longer parses. The shipped `09-retinal-health` protocol, the fixtures and the goldens use the new tokens; every runtime, the firmware field (`irlt_enable`) and the compile-time gate (`NP_IRLT_REGULATORY_CLEARED`) follow. What the compiler sends for the mode is unchanged.
@@ -713,14 +715,12 @@ Cortical Priming Stimulation (consumer name) / transcranial direct current stimu
 |-------|-----------|------|--------|
 | `intensity` | `intensity_milliamps` | number | 0.1–2.0 |
 | `electrode_pairs` | `electrode_pairs` | array of `[anode, cathode]` pairs | 10-20 electrode labels |
-| `electrode_area_cm2` | `electrode_area_cm2` | number | 0 < A ≤ 65.535, area of **one** electrode |
 | `ramp` | `ramp_seconds` | number | 30 or more (default 30). A value under 30 is an error: 30 s is the hardware-enforced minimum. The compiler and the hub refuse it too; neither lengthens it (`REQ-NPPS-33` (a), `REQ-FWHUB-78` (b)). Whole seconds, at most 65535 |
 
 ```
 tdcs {
     intensity: 1.5mA
     electrode_pairs: [["F3", "Fp2"]]
-    electrode_area_cm2: 35
     ramp: 30s
     interval_on: 20m
     interval_off: 20m
@@ -730,24 +730,26 @@ tdcs {
 
 The safety MCU enforces the 40 µC/cm² charge density limit regardless of script values. The 30 s ramp is also hardware-enforced; the `ramp` field sets the firmware target.
 
-**`electrode_area_cm2` is the geometry that limit divides by (OI-CHARGE-04, 2026-09-09).** It has
-no short alias and carries its unit in the key, like `frequency_hz` and `ramp_seconds`, because the
-lexer's unit suffixes are `Hz` `%` `mA` `s` `m` — `35cm2` is a digit-leading token that is not a
-number with a known suffix, which §2 makes a parse error rather than a silent identifier.
-
-Three things about it are worth stating plainly, because each is a way of getting it wrong:
+**A `tdcs` block states no electrode area (Rev {NP-NPPS-REF-001 to}).** The pad is a part of the product (the T1
+tES pads, `NP-ART-001` A18, which BES/tACS uses too), so its area is a **hardware design constant**: `TES_PAD_AREA_CM2` in
+the hardware profile of each helmet hardware version, `hardware/profiles/hw-v<N>.json` (25 cm² on version 1, PROVISIONAL,
+`UC-006`). Three things about it are worth stating plainly, because each is a way of getting it wrong:
 
 - **It is the area of ONE electrode, not the montage total.** Charge density is a per-electrode
   quantity — the full session current passes through each electrode of a pair — so the value does
   not change when pairs are added. Every runtime divides by this number alone.
-- **`electrode_pairs` does not imply it.** Those are 10-20 *sites*; a site says nothing about the
-  size of the pad clipped to it, which is why the area has to be authored rather than derived.
-- **It is not advisory.** The value is compiled into the signed session descriptor
-  (`np_mod_tdcs_params_t.electrode_area_mcm2`, floored to milli-cm²) and delivered to the Class C
-  safety MCU, which derives its own charge limit from it. A protocol that declares no area is
-  refused by the hub and held out of `granted_mask` by the safety MCU's geometry gate — it does
-  **not** fall back to a default. Declaring an area larger than the pads actually fitted therefore
-  raises the real ceiling on the device; it must match the hardware.
+- **`electrode_pairs` does not imply it, and neither does the protocol.** Those are 10-20 *sites*; the
+  pad clipped to a site is the one the helmet ships with. A protocol refers to the profile only through
+  the hardware version it is compiled for: the compile call is given the target helmet's version, the
+  compiler takes the area from that version's profile, and the version is stamped in the descriptor
+  header (`SWR-HV-08`). A version with no profile is refused, never given another version's area.
+- **It is not advisory.** The compiler writes the profile's area into the signed session descriptor
+  (`np_mod_tdcs_params_t.electrode_area_mcm2`, floored to milli-cm²) and the Class C safety MCU derives
+  its charge limit from it. **`electrode_area_cm2` is not a field:** a block that states it is a parse
+  error naming `TES_PAD_AREA_CM2`, a definition carrying `electrodeAreaCm2` is refused by the compiler and
+  the validator, and the writer never writes it. From Rev 16 to Rev {NP-NPPS-REF-001 to} the area was authored
+  here (`OI-CHARGE-04`); it was withdrawn because the same pad was held to two areas, the protocol's for
+  tDCS and the device constant for BES.
 
 ---
 
@@ -1848,8 +1850,8 @@ Reading the table:
 | `eeg_biofeedback` | Enum value | `vns_hrv` → `hrv_protocol` | Dual HRV + EEG biofeedback; pacer rate adapts to alpha/theta. |
 | `eeg_electrode` | Element type | `zone` → `types` | Semi-dry hydrogel EEG electrode element. |
 | `eeg_neurofeedback` | Modality block | `protocol`, `limits` | Closed-loop neurofeedback via the EEG electrode array (§4.3). |
-| `electrode_area_cm2` | Modality field | `tdcs` | Area of ONE electrode, cm². Compiled into the signed descriptor and enforced by the safety MCU; not derivable from `electrode_pairs` (§4.5). |
-| `electrode_pairs` | Modality field | `tdcs` | Array of `[anode, cathode]` 10-20 label pairs. ≤3 pairs. Names sites, not pad geometry — see `electrode_area_cm2`. |
+| `electrode_area_cm2` | — | **not a field** | *(Rev 16; withdrawn Rev {NP-NPPS-REF-001 to})* The tDCS pad area is the hardware profile's `TES_PAD_AREA_CM2` (`hardware/profiles/hw-v<N>.json`), taken for the hardware version the protocol is compiled for. A block that states it is a parse error (§4.5). |
+| `electrode_pairs` | Modality field | `tdcs` | Array of `[anode, cathode]` 10-20 label pairs. ≤3 pairs. Names sites, not pad geometry: the pad area is the hardware profile's (§4.5). |
 | `emdr` | Enum value | `visual_stimulation` → `mode`; `limits` → `allowed_modes` | Bilateral left/right alternation. |
 | `emdr_cadence` | Modality field (alias) | `visual_stimulation` | Alias of `emdr_cadence_hz` — left/right alternation rate in Hz. |
 | `emdr_cadence_hz` | Modality field (canonical) | `visual_stimulation` | Canonical name behind `emdr_cadence`. |
@@ -2057,7 +2059,7 @@ Where a row lists (a), (b), (c), a test claims a part with `@verifies REQ-NPPS-N
 | **`REQ-NPPS-02`** | **`frequency: 0` is CW and CW has no duty cycle.** On `pbm_transcranial`, `pbm_intranasal` and `pbm_deep_1170nm`, `duty_cycle` is omitted or `100%` when `frequency` is `0`, and anything else is a parse error. A CW block parses with `duty_cycle_percent` 100 whether the duty was written or defaulted | One reader treats `frequency: 0Hz` with `duty_cycle: 25%` as CW and another as a 25 % pulse train, a 4× swing in power | §4.1, Rev 18 second change, `OI-SESPWR-03` | Test |
 | **`REQ-NPPS-03`** | **One wavelength per PBM block, and none is moved.** (a) A `pbm_transcranial` block states exactly one wavelength. (b) A wavelength no `wavelength_rules` window accepts is refused, never moved to the nearest channel and never driven on all channels. (c) Two blocks that share a tile at the same time must match in window, frequency and duty and drive different channels; anything else is refused | A tile takes one frequency, one duty and one schedule for all its channels, so delivering one block, averaging two, or driving every channel is a stimulus nobody authored. The web compiler drove all channels for any value other than `"660_808nm"` until Rev 17 | §4.1a, §7a, Rev 17, `NP-FW-HUB-001` §4 | Test |
 | **`REQ-NPPS-04`** | **The compiler refuses what the hardware cannot deliver and never clamps.** A PBM block asking for more irradiance than its channel delivers (a 250 mW/cm² block on the 1064 nm channel, which delivers 28) is refused | A reduced dose is a different stimulus from the one authored | §4.1b, CLAUDE.md §3 ("a PBM ceiling refuses a protocol; it never reshapes one") | Test. The channel table values are design targets, not measurements (UC-064 to UC-066), so this row verifies the refusal, not the figures |
-| **`REQ-NPPS-05`** | **A `tdcs` block states its electrode area, and a missing area is refused.** `electrode_area_cm2` is required and is never defaulted | The area is compiled into the signed descriptor and the safety MCU derives its charge limit from it. A runtime that supplies its own assumption (35 cm² on iOS and Android, none on the web) while the MCU assumes 25 cm² enforces a different ceiling from the one authored | §4.5, Rev 16, `OI-CHARGE-04`; CLAUDE.md §3 (charge ceilings) | Test |
+| **`REQ-NPPS-05`** | **A `tdcs` block states no electrode area: the pad area is the hardware profile's, and a block or definition that states one is refused.** The compiler takes `TES_PAD_AREA_CM2` from the profile of the hardware version it compiles for (`hardware/profiles/hw-v<N>.json`) and writes it into the descriptor; the validator and the zone model divide by the same figure; a version with no profile is refused by both, never given another version's area | The area is compiled into the signed descriptor and the safety MCU derives its charge limit from it. A protocol that states it can state a pad the helmet does not have: from Rev 16 every shipped protocol declared 35 cm² while the same pads were held to 25 cm² for BES, a tDCS ceiling 1.4× the device's own figure, in the permissive direction. A figure that changes only with the hardware belongs to the hardware version, not to each protocol | §4.5, Rev 16, Rev {NP-NPPS-REF-001 to}, `OI-CHARGE-04`, `OI-CHARGE-07`, `OI-ART-11`; `NP-FW-MMSOCK-001` P-1; CLAUDE.md §3 (charge ceilings) | Test |
 | **`REQ-NPPS-06`** | **`clinical_tacs.channel_count` is 1–21, validated and never clamped.** A value outside 1–21 is an error in every runtime | The encoder quietly reduced anything larger, so a file authoring more channels than the wire carried ran fewer than it said | §4.12, Rev 15, `OI-TACS-01` | Test |
 | **`REQ-NPPS-07`** | **A `vns_hrv` setting the hardware cannot honour is refused, never run as something else.** `trigger: movement_cue` parses, round-trips and validates as an error, and the compiler refuses it. (The threshold-relative `intensity_basis` that this row also named is retired in place, Rev 33.) | The hub has no movement-trigger input, so running it would deliver a continuous train in place of what the file says | §4.6, Rev 19, `OI-NPPS-VNS-01` | Test |
 | **`REQ-NPPS-08`** | **A zone has one origin and resolves exactly.** (a) The only definition of a zone is a `zone` block in a `.npps` file. (b) A zone defined twice in the loaded namespace is an error, not last-write-wins. (c) A `zones` or `conditions` reference that resolves to no block is refused. (d) A protocol for hardware version N that names a zone with no socket list for N is refused at namespace check | A zone is a wrong-site targeting path: a silent last-write-wins or a stale list stimulates the wrong sockets | §1.6, §8, Rev 13, Rev 20 | Test |

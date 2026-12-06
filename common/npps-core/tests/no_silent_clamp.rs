@@ -63,7 +63,7 @@ fn deep(hz: f64, duty: f64) -> Value {
     json!({ "intensityMWcm2": 500, "frequencyHz": hz, "dutyCyclePercent": duty })
 }
 fn tdcs(ma: f64, ramp: Value) -> Value {
-    json!({ "intensityMilliamps": ma, "electrodePairs": [["F3", "F4"]], "rampSeconds": ramp, "electrodeAreaCm2": 25 })
+    json!({ "intensityMilliamps": ma, "electrodePairs": [["F3", "F4"]], "rampSeconds": ramp })
 }
 fn tms(protocol: &str, hz: f64, pulses: f64) -> Value {
     json!({ "tmsProtocol": protocol, "frequencyHz": hz, "intensityPercentMT": 80, "target": "M1_R", "pulseCount": pulses })
@@ -272,10 +272,6 @@ fn a_value_above_zero_that_would_be_written_as_zero_is_refused() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.0004 })), &["BES/tACS", "intensityMilliamps 0.0004 mA", "smallest step", "0.001 mA"]);
     refused(compile("visual_stimulation", visual(json!(0.4), json!(1))), &["Visual", "frequencyHz 0.4 Hz", "smallest step"]);
     refused(compile("visual_stimulation", visual(json!(40), json!(0.04))), &["Visual", "emdrCadenceHz 0.04 Hz", "0.1 Hz"]);
-    // An electrode area under 0.001 cm² used to be declared as 0, "not declared".
-    let mut p = tdcs(1.0, json!(30));
-    p["electrodeAreaCm2"] = json!(0.0005);
-    refused(compile("tdcs", p), &["tDCS", "electrodeAreaCm2 0.0005", "0.001 to 65.535 cm²"]);
     // Zero itself is what was authored and still travels as zero.
     assert_eq!(ok("visual_stimulation", visual(json!(0), json!(0)))[1], 0);
 }

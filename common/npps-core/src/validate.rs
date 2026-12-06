@@ -19,6 +19,7 @@ use crate::wavelength::{parse_pbm_wavelength, Parsed};
 use serde_json::{json, Map, Value};
 
 use crate::constants::hardware_limits as hw;
+use crate::constants::hardware_profile::HardwareProfile;
 use crate::constants::validation as threshold;
 
 /// Whether the hub permits photic driving in the zone on any helmet. It does not: the hub ships evidence level NONE for its
@@ -336,7 +337,6 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             let ma = f(p, "intensityMilliamps");
             let pairs = p["electrodePairs"].as_array().map_or(0, Vec::len) as f64;
             let ramp = f(p, "rampSeconds");
-            let area = f(p, "electrodeAreaCm2");
             if ma < hw::TDCS_MIN_MILLIAMPS || ma > hw::TDCS_MAX_MILLIAMPS {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{}–{} mA", num_string(hw::TDCS_MIN_MILLIAMPS), num_string(hw::TDCS_MAX_MILLIAMPS))), "hardware",
@@ -352,13 +352,12 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}s", num_string(hw::TDCS_RAMP_SECONDS))), "hardware",
                     msg("VALIDATE_MSG_TDCS_RAMPSECONDS", vec![n(ramp), n(hw::TDCS_RAMP_SECONDS)]));
             }
-            // OI-CHARGE-04: the declared pad geometry the charge-density ceiling divides by. An undeclared or
-            // unencodable area is an error, not a fallback: the hub refuses a 0 area and the safety MCU's
-            // geometry gate holds tDCS off.
-            if !(area > 0.0) || area > hw::TDCS_MAX_ELECTRODE_AREA_CM2 {
-                out.push(Error, k, "electrodeAreaCm2", "VALIDATE_PARAM_ELECTRODE_AREA", s(format!("{} cm²", num_string(area))),
-                    s(format!("0 < A ≤ {} cm²", num_string(hw::TDCS_MAX_ELECTRODE_AREA_CM2))), "hardware",
-                    msg("VALIDATE_MSG_TDCS_ELECTRODEAREA", vec![n(area), n(hw::TDCS_MAX_ELECTRODE_AREA_CM2)]));
+            // The pad area is a hardware design constant (the hardware profile's TES_PAD_AREA_CM2), not a protocol field.
+            // A definition that still carries one is an error, as the compiler refuses it: it says something about the
+            // hardware that the descriptor would not.
+            if !p["electrodeAreaCm2"].is_null() {
+                out.push(Error, k, "electrodeAreaCm2", "VALIDATE_PARAM_ELECTRODE_AREA", s(p["electrodeAreaCm2"].to_string()),
+                    s("—"), "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEAREA", vec![]));
             }
             if let Some(m) = lim(l, "maxIntensityMilliamps").filter(|m| ma > *m) {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
@@ -670,8 +669,8 @@ fn modality_name_key(kind: &str) -> String {
     format!("MODALITY_{}_NAME", kind.to_ascii_uppercase())
 }
 
-/// What a validation may be told beyond the protocol and the resolved limits.
-#[derive(Default)]
+/// What a validation may be told beyond the protocol and the resolved limits. No `Default`: a validation always names the
+/// hardware profile it checks against, so there is no silent fallback to some version.
 pub struct Context<'a> {
     /// Zone name → its socket ids (the namespace, as the compiler takes it). When present, a PBM block that
     /// names a zone the namespace lacks, or names only empty zones, is an error; when absent that is not checked.
@@ -683,6 +682,9 @@ pub struct Context<'a> {
     /// shape the list lacks, names it by a hash the shape no longer has, or whose edge ramp does not fit at its pulse rate, is an
     /// error; when absent a named shape is not looked up.
     pub pulse_shapes: Option<&'a Value>,
+    /// The hardware profile of the target helmet (`hardware/profiles/hw-v<N>.json`): the pad areas the charge checks divide
+    /// by. A protocol states none of them.
+    pub profile: &'static HardwareProfile,
 }
 
 /// The tier a configured limit is attributed to: its entry in the source map, else the resolved set's level.
@@ -760,10 +762,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
             if kind_of(m) != "tdcs" {
                 continue;
             }
-            let area = f(&m["params"], "electrodeAreaCm2");
-            if !(area > 0.0) {
-                continue; // already reported by the per-modality check
-            }
+            let area = ctx.profile.TES_PAD_AREA_CM2;
             let density = (f(&m["params"], "intensityMilliamps") * dur) / area;
             if density >= hw::TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 {
                 out.push(Error, Some("tdcs"), "chargeDensityMCcm2", "VALIDATE_PARAM_CHARGE_DENSITY",
@@ -786,15 +785,15 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
             let p = &m["params"];
             let half_period = |hz: f64| if hz > 0.0 { 1.0 / (2.0 * hz) } else { 0.0 };
             let (amplitude, phase, area, waveform) = match kind.as_str() {
-                "bes_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), hw::BES_ELECTRODE_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
-                "clinical_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), hw::BES_ELECTRODE_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
+                "bes_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), ctx.profile.TES_PAD_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
+                "clinical_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), ctx.profile.TES_PAD_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
                 // The phase is the authored pulse width when there is one (it travels in the descriptor and the safety MCU declares
                 // it), and the firmware's own default when there is none.
                 "vns_hrv" => {
                     let width = p["pulseWidthUs"].as_f64().filter(|w| w.is_finite() && *w > 0.0).map_or(hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, |us| us * 1e-6);
-                    (f(p, "intensityMilliamps"), width, hw::VNS_ELECTRODE_AREA_CM2, "square")
+                    (f(p, "intensityMilliamps"), width, ctx.profile.VNS_ELECTRODE_AREA_CM2, "square")
                 }
-                "cervical_vns" => (f(p, "intensityMilliamps"), hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, hw::CERVICAL_VNS_ELECTRODE_AREA_CM2, "square"),
+                "cervical_vns" => (f(p, "intensityMilliamps"), hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, ctx.profile.CERVICAL_VNS_ELECTRODE_AREA_CM2, "square"),
                 _ => continue,
             };
             if !(amplitude > 0.0) || !(phase > 0.0) || !(area > 0.0) {
@@ -816,7 +815,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
     // The zone model (docs/reference/safety-zones.md): an axis in its caution band is a warning the author must
     // acknowledge before the compiler will sign it, and an axis past a danger boundary is an error. The danger on charge
     // per phase and on session charge is reported above as the hardware ceiling it is, so it is not repeated.
-    for b in crate::zones::evaluate(def) {
+    for b in crate::zones::evaluate(def, ctx.profile) {
         for a in &b.axes {
             let shown = |x: f64| s(format!("{}{}{}", fixed2(x), if a.unit.is_empty() { "" } else { " " }, a.unit));
             match a.zone() {

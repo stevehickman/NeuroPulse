@@ -146,7 +146,7 @@ fn a_field_the_block_does_not_have_is_an_error_naming_it() {
 #[test]
 fn a_field_that_belongs_to_another_modality_is_also_refused() {
     // `trigger` is a vns_hrv field; a tdcs block does not have it.
-    let text = "protocol \"x\" {\n    duration: 10m\n    tdcs {\n        intensity: 1mA\n        electrode_area_cm2: 35\n        trigger: movement_cue\n    }\n}\n";
+    let text = "protocol \"x\" {\n    duration: 10m\n    tdcs {\n        intensity: 1mA\n        trigger: movement_cue\n    }\n}\n";
     let e = parse_json(text).expect_err("refused");
     assert!(e.contains("tdcs: 'trigger' is not a field of this modality"), "{e}");
 }

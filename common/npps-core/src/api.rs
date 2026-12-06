@@ -310,11 +310,26 @@ pub fn serialize_json(request: &str) -> Result<String, String> {
     Ok(texts.join("\n\n"))
 }
 
+/// The hardware profile a validate request is checked against: the one of its `hardwareVersion`, 1 when it names none (the
+/// same default as a compile request, so a protocol validates against the figures it would be compiled with).
+fn request_profile(req: &Value) -> Result<&'static crate::constants::hardware_profile::HardwareProfile, String> {
+    let v = match req["hardwareVersion"].as_u64() {
+        None if req["hardwareVersion"].is_null() => 1,
+        Some(v) => u8::try_from(v).unwrap_or(0),
+        None => 0,
+    };
+    crate::constants::hardware_profile::for_version(v).ok_or_else(|| {
+        format!("There is no hardware profile for hardware version {v} (hardware/profiles/hw-v{v}.json), so the pad areas the charge checks divide by are unknown.")
+    })
+}
+
 /// Validate an entry against the resolved limits (`validateEntry` of the web reference).
 /// `request` is `{"entry":{"kind":"single","protocol":…}|{"kind":"composite","composite":…},
 /// "limits":<resolved NPLimitsSet>, "allProtocols":[<entry>…]|null, "zones":{name:[socket…]}|null (optional: check
 /// PBM targets against the namespace), "limitSources":{<modalityProperty>:{<limitField>:tier}}|null (optional),
-/// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits)}`. Returns
+/// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits),
+/// "hardwareVersion":n (optional, 1 when absent, as for a compile: the target helmet's version, whose hardware profile gives the
+/// pad areas the charge checks divide by; a version with no profile is refused)}`. Returns
 /// `{"issues":[…], "isValid":bool, "hasWarnings":bool, "zone":"safe"|"caution"|"danger", "zones":[…]}`; an issue is
 /// `{severity, modality?, parameterKey, parameterName, actualValueDescription, limitValueDescription,
 /// limitSource, message}` where every text is a plain string or a `{key, args}` message for the caller to
@@ -326,16 +341,18 @@ pub fn validate_json(request: &str) -> Result<String, String> {
     }
     let all: Option<Vec<Value>> = req["allProtocols"].as_array().cloned();
     let limits = if req["limits"].is_null() { json!({}) } else { req["limits"].clone() };
+    let profile = request_profile(&req)?;
     let ctx = crate::validate::Context {
         zones: Some(&req["zones"]).filter(|z| z.is_object()),
         limit_sources: Some(&req["limitSources"]).filter(|z| z.is_object()),
         pulse_shapes: Some(&req["pulseShapes"]).filter(|z| z.is_array()),
+        profile,
     };
     let issues = crate::validate::validate_entry(&req["entry"], &limits, all.as_deref(), &ctx);
     let is_valid = !issues.iter().any(|i| i["severity"] == "error");
     let has_warnings = issues.iter().any(|i| i["severity"] == "warning");
     // The zone model's reading of a single protocol: its worst zone, and every axis behind it.
-    let blocks = if req["entry"]["kind"] == "single" { crate::zones::evaluate(&req["entry"]["protocol"]) } else { Vec::new() };
+    let blocks = if req["entry"]["kind"] == "single" { crate::zones::evaluate(&req["entry"]["protocol"], profile) } else { Vec::new() };
     Ok(json!({
         "issues": issues, "isValid": is_valid, "hasWarnings": has_warnings,
         "zone": crate::zones::protocol_zone(&blocks).name(), "zones": crate::zones::to_json(&blocks),

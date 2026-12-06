@@ -238,17 +238,6 @@ export function ParamControls({ params, onChange }: ParamControlsProps) {
         <ParamGrid>
           <ParamInput label={t('WEB_MOD_INTENSITY')} value={p.intensityMilliamps} bound={PARAM_BOUNDS.tdcs.intensity} unit="mA" onChange={v => update<typeof params>({ ...p, intensityMilliamps: v })} />
           <ParamInput label={t('WEB_MOD_RAMP')} value={p.rampSeconds} bound={PARAM_BOUNDS.tdcs.ramp} unit="sec" onChange={v => update<typeof params>({ ...p, rampSeconds: v })} />
-          {/* OI-CHARGE-04: the geometry the 40 µC/cm² ceiling divides by. Not
-              derivable from the pairs below — those name 10-20 sites, not pad
-              sizes — and the device enforces against whatever is declared
-              here, so it has to be authored. */}
-          <ParamInput
-            label={t('MODALITY_TDCS_ELECTRODE_AREA_LABEL')}
-            value={p.electrodeAreaCm2}
-            bound={PARAM_BOUNDS.tdcs.electrodeArea}
-            help={t('MODALITY_TDCS_ELECTRODE_AREA_HELP')}
-            onChange={v => update<typeof params>({ ...p, electrodeAreaCm2: v })}
-          />
           <div className="param-field" style={{ flex: '0 0 100%' }}>
             <label className="param-label">{t('WEB_MOD_ELECTRODE_PAIRS')}</label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

@@ -119,11 +119,6 @@ object NPBounds {
                 step = 1.0,
                 unbounded = "No maximum: the former 120 s was a form figure with no hardware, practical or safety source.",
             )
-            val electrodeArea = NPBound(
-                min = NPBoundEdge(0.001, "hardware", "The descriptor writes an area under 0.001 cm² as 0, which the compiler refuses (REQ-NPPS-33(c))."),
-                max = NPBoundEdge(65.535, "hardware", "Width of the descriptor field (np_mod_tdcs_params_t.electrode_area_mcm2, uint16)."),
-                step = 0.1,
-            )
         }
         object Vns {
             val frequency = NPBound(

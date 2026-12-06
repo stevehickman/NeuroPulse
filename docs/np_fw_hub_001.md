@@ -1443,7 +1443,7 @@ onto the Class B side.
 | Channel | Source of the area | Behaviour |
 |---|---|---|
 | `NP_SAFETY_CH_CLIN_STIM` (13) | implied by the HD-tDCS montage code — ring / bilateral 4×1 use 3.5 mm electrodes | fixed `NP_HD_SMALL_ELECTRODE_AREA_MCM2` = 96 milli-cm², **floored** so the derived limits can only err low |
-| `NP_SAFETY_CH_TDCS` (6) | declared per protocol in the signed descriptor (`electrode_area_mcm2`) | **the smallest declared area wins** across several tDCS commands |
+| `NP_SAFETY_CH_TDCS` (6) | the signed descriptor (`electrode_area_mcm2`), which carries the pad area of the hardware profile the descriptor was compiled for (`TES_PAD_AREA_CM2`, `hardware/profiles/hw-v<N>.json`; `NP-NPPS-REF-001` §4.5). A protocol states none | **the smallest declared area wins** across several tDCS commands |
 | `NP_SAFETY_CH_BES_TACS` (5) — **Rev 3** | the fixed pad constant `NP_BES_ELECTRODE_AREA_MCM2` (25 cm², PROVISIONAL, `OI-CHARGE-07`) | **gated** on its own bit (`OI-MMSOCK-02`): a pad is a fixed product part, so firmware may hold its area — but the MCU is no longer left to assume it |
 | `NP_SAFETY_CH_VNS_HRV` (7), `NP_SAFETY_CH_CVNS` (10) | fixed constants, 0.5 cm² and 2 cm² (`OI-CHARGE-07`) | not gated; **sent in every session that commands them** (Rev 3 — see below) |
 

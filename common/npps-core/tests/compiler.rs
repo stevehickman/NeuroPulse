@@ -172,13 +172,19 @@ fn the_descriptor_states_the_hardware_version_it_was_compiled_for() {
     // reserved bytes stay zero.
     let b = compile_protocol(case, &opts(&c, true)).unwrap().blob;
     assert_eq!(&b[64..68], &[1, 0, 0, 0]);
-    // Another version is stamped as given, and the rest of the header does not move.
-    let mut o = opts(&c, true);
-    o.hardware_version = 3;
-    let b3 = compile_protocol(case, &o).unwrap().blob;
-    assert_eq!(&b3[64..68], &[3, 0, 0, 0]);
-    assert_eq!(&b[..64], &b3[..64]);
-    assert_eq!(&b[68..], &b3[68..]);
+    // The stamp names the hardware profile the descriptor was built from, so a version with no profile is not stamped
+    // onto figures of another layout: it is refused. Every version that has a profile compiles and is stamped as given.
+    for v in 2u8..=15 {
+        let mut o = opts(&c, true);
+        o.hardware_version = v;
+        match neurone_npps_core::constants::hardware_profile::for_version(v) {
+            Some(_) => assert_eq!(&compile_protocol(case, &o).unwrap().blob[64..68], &[v, 0, 0, 0]),
+            None => {
+                let e = compile_protocol(case, &o).err().unwrap_or_else(|| panic!("version {v} has no profile and compiled"));
+                assert!(e.contains(&format!("no hardware profile for hardware version {v}")), "{v}: {e}");
+            }
+        }
+    }
 }
 
 // @verifies SWR-HV-08
@@ -193,7 +199,4 @@ fn a_hardware_version_a_helmet_cannot_have_is_refused_not_clamped() {
         let e = compile_protocol(case, &o).err().unwrap_or_else(|| panic!("{bad} compiled"));
         assert!(e.contains("hardware version"), "{bad}: {e}");
     }
-    let mut o = opts(&c, true);
-    o.hardware_version = 15;
-    assert!(compile_protocol(case, &o).is_ok());
 }
