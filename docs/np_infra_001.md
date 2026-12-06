@@ -4,7 +4,7 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 11
+**Revision:** 12
 
 **Date:** 2026-12-06
 
@@ -478,3 +478,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-29 | NeurOne Software Engineering | **§3.3b: the hop from the Oblivious HTTP gateway to the ingest is mutual TLS 1.3 (OI-PRIV-49, the principal 2026-11-26, option A; REQ-SHDR-07 (j)). The gateway trusts only the CA it is given, checks the ingest's name, presents a client certificate and has no plain mode; the reference ingest edge requires and verifies a gateway client certificate. The certificates, a separate CA for gateway client certificates, and what it does not protect against (either host, a stolen client key until expiry, classical key exchange under OI-PRIV-73) are stated.** |
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3.3: the error answers now say 400 for a refused record, 415 and 503, and that the app keeps its record after any answer that is not 2xx. §3.4 item 5 (new): the ingest stages each upload sealed under a month key held outside the database and destroyed after the month's batch, writes each closed calendar month in one transaction in random order, merges by each device's own counters, and checks the server's settings and access at every connection (log_error_verbosity = terse among them); the key directory stays out of backups; what the ingest cannot check is listed. Item 3 points at item 5 (REQ-SHDR-14, REQ-SHDR-15, OI-PRIV-76, OI-FLEET-02).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |

@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 261
+**Revision:** 262
 
 **Date:** 2026-12-06
 
@@ -1013,3 +1013,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 259 | 2026-12-06 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-32` (h): the core refuses a key, seed, passphrase, recovery code or cloud secret given as text in every build, and the `refuse-hex-keys` feature that held it off is removed, so there is no switch and no way back; the simulator's test aid and the tests that sent a secret as text now send bytes; the row's note (3) and its test list say so.** |
 | 260 | 2026-12-06 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-28` (f): the classes that hold UHDR (session state, consent, invitations, grants, cervical statuses, research suggestions) print `Name(<redacted>)` from `toString`.** |
 | 261 | 2026-12-06 | NeurOne Software Engineering | **§6.3 `SWR-MG-10`: a desktop backup folder inside the app's data folder other than the default is refused, and a choice an earlier build saved there starts the app on the default and says why (`OI-PRIV-19` (2); the user's decision, 2026-12-06).** An erase made while the presence gate is locked cannot read the sealed choice and keeps only the default folder, so a chosen folder inside the data folder would have been cleared with it. |
+| 262 | 2026-12-06 | NeurOne Software Engineering | **§5.3 `REQ-SW03-23` (a): the fleet notice also states that NeurOne can match the report's token to the helmet's warranty registration and may use the report to contact the registered owner about a fault it predicts, if the owner agreed to be contacted (`NP-INFRA-001` §3.3d; `OI-PRIV-82`; the principal's ruling of 2026-11-29 on `OI-PRIV-55`).** |
