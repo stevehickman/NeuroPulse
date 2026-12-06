@@ -6,7 +6,6 @@
  * refuses (CLAUDE.md §4.2):
  *   - a SESSION_START whose descriptor carries no valid signature, or that arrives while a session runs
  *     (the hub's session lease, REQ-SIMFW-17 (e));
- *   - a ZONE_CONFIG while a session runs;
  *   - a SESSION_START signed for another device (OI-PRIV-88): the descriptor carries the device serial it was
  *     signed for (`deviceSerial`, 32 bytes as 64 hex digits, inside the signed bytes), and one that names another
  *     serial, or none, is refused as WRONG_DEVICE, as the hub's device-serial replay guard refuses a protocol for
@@ -235,12 +234,6 @@ class SessionGate {
     const verdict = this.verifier.verify(descriptor);
     if (verdict.ok) this.started = true;
     return verdict;
-  }
-
-  admitZoneConfig() {
-    return this.running
-      ? { ok: false, code: 'SESSION_ACTIVE', message: 'Zones cannot change while a session runs (stop it first)' }
-      : { ok: true };
   }
 
   noteStop() { this.started = false; this.displayRunning = false; }
