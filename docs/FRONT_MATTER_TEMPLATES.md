@@ -20,6 +20,10 @@ Each field starts on a new line, separated from the next by a blank line (rule 6
    another field's wrapped value, and a field never follows a `>` quote line directly (it would render inside the
    quote): leave a blank line.
 
+Rules 6 and 7 are enforced, for every `.md` file in the repository, by `bun scripts/check-front-matter-lines.ts` (CI job
+`section-refs`). Rule B there (a second field on one line) knows field names from its `FIELD_NAMES` list: a new field
+name is added to that list in the change that introduces it.
+
 ## Common Base Fields (all document types, in this order)
 
 ```

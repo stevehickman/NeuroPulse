@@ -152,7 +152,7 @@ OI-FMEA-01 has a convention to adopt if it is ever closed.
 | Revision | **positive integer**, in the `**Revision:**` field only — **never in the title, never in the filename** | `**Revision:** 3` |
 | Status | `DRAFT` · `ACTIVE` · `BASELINED` · `SUPERSEDED` · `ARCHIVED` | |
 | Superseded documents | live in `docs/superseded/`, indexed by `docs/superseded/README.md` | |
-| Front matter | first 12 fields fixed and ordered; **each field starts on its own line, with a blank line between fields**, so each renders on its own line | `docs/FRONT_MATTER_TEMPLATES.md` is normative |
+| Front matter | first 12 fields fixed and ordered; **each field starts on its own line, with a blank line between fields**, so each renders on its own line | `docs/FRONT_MATTER_TEMPLATES.md` is normative; `scripts/check-front-matter-lines.ts` enforces the line rule |
 
 ### 4.0 The filename IS the document serial (BINDING, added at Rev 3)
 
