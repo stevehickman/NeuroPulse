@@ -720,8 +720,8 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 | `SESSION_START` | `descriptor` object, signed | Start a session. The descriptor must carry a valid signature; one without is refused, as the hub refuses it. Refused while a session runs. See §17.4. |
 | `SESSION_PAUSE` | _(none)_ | Toggle pause. Idempotent if already paused. |
 | `SESSION_STOP` | _(none)_ | Stop and reset to 0:00. |
-| `ZONE_CONFIG` | `zoneId`, `config` | Install or reconfigure a zone module. Refused while a session runs (paused included); stop the session first. |
-| `ACCESSORY_CONFIG` | `name`, `visible` | Trigger an accessory state change. `name` is one of `goggles`, `vnsClip`, `hapticPad`, `intranasal`. For `intranasal`, toggles the Y-probe insertion / removal animation. See §17.7. |
+
+There is no `ZONE_CONFIG` and no `ACCESSORY_CONFIG`. The hub has neither: a zone module or an accessory is hardware the hub detects, not something an app tells it. The server refuses both with `ERROR` code `NOT_A_HUB_COMMAND`, and nothing reaches the page (`NP-SIM-FW-001` `REQ-SIMFW-29` (e), `OI-PRIV-87`). Zones go inside a signed `SESSION_START` (§17.6); accessories follow the session's protocol (§17.7). The page's own controls set both (§5).
 
 #### Simulator → App (display → controller)
 
@@ -739,7 +739,6 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
   "version": "0.1.0-sim",
   "deviceSerial": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
   "capabilities": ["SESSION_START", "SESSION_PAUSE", "SESSION_STOP",
-                   "ZONE_CONFIG", "ACCESSORY_CONFIG",
                    "TELEMETRY", "FAULT", "SESSION_COMPLETE"]
 }
 ```
@@ -823,54 +822,26 @@ app that needs the session's own values reads them from the user's record, under
 device API. NP-API-001 §4.4 lists more fields than these, and how the two documents are to agree is `OI-PRIV-81`. The
 page itself still draws every value on screen from its own snapshot. None of them leaves the page.
 
-### 17.6 ZONE_CONFIG message
+### 17.6 Zones: only inside a signed SESSION_START
+
+The device API has no message that installs or removes a zone module. An app that wants a zone layout puts it in the descriptor's `zones` member (§17.4), where the signature covers it, and the layout applies when the session starts. A `SESSION_START` is refused while a session runs, so zones never change under one. To change zones by hand, use the page's own Hardware Configuration panel (§5).
+
+A `ZONE_CONFIG` is refused:
 
 ```json
-{
-  "type": "ZONE_CONFIG",
-  "zoneId": "Temporal Right",
-  "config": {
-    "installed":   true,
-    "wavelengths": ["660nm", "808nm"],
-    "frequency":   40
-  }
-}
+{ "type": "ERROR", "code": "NOT_A_HUB_COMMAND",
+  "message": "The hub takes no ZONE_CONFIG: a zone module is hardware it detects. Send the zones inside a signed SESSION_START (its zones member), or set them with the page's own controls" }
 ```
 
-`zoneId` is a zone name from `protocols/predefined/00-zones.npps` (§5.1) — installing a zone installs every hex-tile socket it contains. Set `installed: false` to remove that zone's modules. Changes take effect immediately in the 3D view.
+Why: on the hub a zone module is physical hardware it detects, not a command an app sends. An unsigned `ZONE_CONFIG` also bypassed the signature on `zones`, because both reached the page the same way (`OI-PRIV-87`).
 
-### 17.7 ACCESSORY_CONFIG message
+### 17.7 Accessories: driven by the protocol
 
-Controls optional accessories visible on the 3D helmet. For `intranasal`, the simulator plays the full insertion / removal animation rather than a simple show/hide — see §5.2 and §9a.
+The device API has no message that shows, hides or moves an accessory. An accessory is drawn while the session uses it (§19): the intranasal Y-probe while the protocol's `pbm_intranasal` block is active, the goggles while its visual block is, and so on. With the firmware in the loop (§18), it follows the modules the firmware reports instead. The haptic pad, which no shipped protocol drives, has a switch in the page's Accessories panel (§5.2), and §9a demonstrates the probe from that panel.
 
-```json
-{
-  "type":    "ACCESSORY_CONFIG",
-  "name":    "intranasal",
-  "visible": true
-}
-```
+An `ACCESSORY_CONFIG` is refused with `ERROR` code `NOT_A_HUB_COMMAND`, as a `ZONE_CONFIG` is.
 
-**Valid `name` values:**
-
-| `name` | Accessory | Animation behaviour |
-|--------|-----------|---------------------|
-| `goggles` | Visual goggle assembly | Instant show/hide |
-| `vnsClip` | Auricular VNS + HRV clip | Instant show/hide |
-| `hapticPad` | Mastoid 40 Hz LRA pad | Instant show/hide |
-| `intranasal` | Bilateral Y-probe | Animated insertion / removal (~1 s arc) |
-| `tmsCoil` | T2 focal figure-8 TMS coil | Instant show/hide; pulses when TMS session active |
-
-**Intranasal probe states driven by `visible`:**
-
-| `visible` | Effect |
-|-----------|--------|
-| `true` | Probe animates from hub dock → face insertion position. LEDs ramp up on arrival. |
-| `false` | Probe animates from insertion position → hub dock. LEDs cut immediately on reversal. |
-
-Mid-animation reversal is supported: sending the opposite `visible` value while the probe is in motion reverses direction from the current position.
-
-**Minimal intranasal insertion sequence (Node.js):**
+**Running a session that uses the intranasal probe (Node.js, from the repository root):**
 
 ```js
 const fs = require('fs');
@@ -888,20 +859,13 @@ ws.on('message', (raw) => {
   const msg = JSON.parse(raw);
   if (msg.type !== 'CONNECTED') return;
 
-  // Start a session that includes PBM so the probe LEDs glow on arrival.
+  // A protocol with a pbm_intranasal block: the probe is drawn while that block is active.
   // The descriptor must be signed for this simulator's serial (§17.4); an unsigned or unbound one is refused.
-  const descriptor = signDescriptorForTest({ protocolId: '02-alpha-calm', deviceSerial: msg.deviceSerial }, privateKey);
+  const descriptor = signDescriptorForTest({ protocolId: '15-full-t1-immersive', deviceSerial: msg.deviceSerial }, privateKey);
   ws.send(JSON.stringify({ type: 'SESSION_START', descriptor }));
 
-  // Insert the intranasal probe 2 seconds into the session
-  setTimeout(() => {
-    ws.send(JSON.stringify({ type: 'ACCESSORY_CONFIG', name: 'intranasal', visible: true }));
-  }, 2000);
-
-  // Retract the probe after 10 seconds
-  setTimeout(() => {
-    ws.send(JSON.stringify({ type: 'ACCESSORY_CONFIG', name: 'intranasal', visible: false }));
-  }, 10000);
+  // Stop after 10 seconds; the probe is put away with the session.
+  setTimeout(() => ws.send(JSON.stringify({ type: 'SESSION_STOP' })), 10000);
 });
 ```
 
@@ -921,12 +885,13 @@ class NeurOneAPI: NSObject, URLSessionWebSocketDelegate {
         send(["type": "CLIENT_HELLO", "role": "controller", "version": "1.0.0"])
     }
 
-    func insertProbe() {
-        send(["type": "ACCESSORY_CONFIG", "name": "intranasal", "visible": true])
+    // `signedDescriptor` is the descriptor with its signature (§17.4); an unsigned one is refused.
+    func start(signedDescriptor: [String: Any]) {
+        send(["type": "SESSION_START", "descriptor": signedDescriptor])
     }
 
-    func retractProbe() {
-        send(["type": "ACCESSORY_CONFIG", "name": "intranasal", "visible": false])
+    func stop() {
+        send(["type": "SESSION_STOP"])
     }
 
     private func send(_ dict: [String: Any]) {
@@ -969,13 +934,9 @@ await Send(new { type = "CLIENT_HELLO", role = "controller", version = "1.0.0" }
 // Start session: `signedDescriptor` is the descriptor with its signature (§17.4); an unsigned one is refused.
 await Send(new { type = "SESSION_START", descriptor = signedDescriptor });
 
-// Insert probe
-await Task.Delay(2000);
-await Send(new { type = "ACCESSORY_CONFIG", name = "intranasal", visible = true });
-
-// Retract probe
-await Task.Delay(8000);
-await Send(new { type = "ACCESSORY_CONFIG", name = "intranasal", visible = false });
+// Stop after 10 seconds
+await Task.Delay(10000);
+await Send(new { type = "SESSION_STOP" });
 ```
 
 ### 17.8 FAULT message

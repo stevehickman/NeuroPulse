@@ -76,6 +76,8 @@ data class ClinicianConsentGrant(
      */
     val useCaseIds: List<String>? = null,
 ) {
+    override fun toString(): String = "ClinicianConsentGrant(<redacted>)"
+
     /**
      * Whether the clinician may see anything under this grant on [today] ("yyyy-MM-dd"): it is active, it has an
      * expiry, and that day has not passed. The expiry day itself is the last day in force, which is what
@@ -340,6 +342,8 @@ data class ResearchConsentState(
     val suggestionPortalOptInWithdrawnAt: String? = null,
     val categoryWithdrawnAt: Map<ResearchCategory, String> = emptyMap(),
 ) {
+    override fun toString(): String = "ResearchConsentState(<redacted>)"
+
     val hasAnyResearchConsent: Boolean
         get() = contactConsentGranted || blanketConsentGranted ||
             categoryConsents.values.any { it }
@@ -430,6 +434,8 @@ data class StudyParticipationRecord(
      */
     val withdrawnAtDay: String? = null,
 ) {
+    override fun toString(): String = "StudyParticipationRecord(<redacted>)"
+
     val isActive: Boolean get() = withdrawnAtDay == null
 
     /**
@@ -652,6 +658,8 @@ data class StudyInvitation(
     val expiresOnDay: String? = null,
     val decision: StudyDecision? = null,
 ) {
+    override fun toString(): String = "StudyInvitation(<redacted>)"
+
     /**
      * **Which question the device is putting to the user, and what silence means.**
      *

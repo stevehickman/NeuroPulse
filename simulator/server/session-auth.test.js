@@ -86,30 +86,28 @@ test('the signed bytes are framed and canonical: key order does not change them'
 });
 
 // @verifies REQ-SIMFW-29#c
-test('a second SESSION_START and a ZONE_CONFIG are refused while a session runs, paused or not', () => {
+test('a second SESSION_START is refused while a session runs, paused or not', () => {
   const gate = new SessionGate(verifier);
-  assert.deepStrictEqual(gate.admitZoneConfig(), { ok: true }, 'zones change while nothing runs');
+  assert.strictEqual(gate.running, false);
   assert.deepStrictEqual(gate.admitStart(sign(DESCRIPTOR)), { ok: true });
   assert.strictEqual(gate.admitStart(sign({ protocolId: '01-gamma-focus', deviceSerial: SERIAL })).code, 'SESSION_ACTIVE');
-  assert.strictEqual(gate.admitZoneConfig().code, 'SESSION_ACTIVE');
 
   gate.noteTelemetry({ phase: 'paused' });
-  assert.strictEqual(gate.admitZoneConfig().code, 'SESSION_ACTIVE', 'a paused session still runs');
+  assert.strictEqual(gate.admitStart(sign(DESCRIPTOR)).code, 'SESSION_ACTIVE', 'a paused session still runs');
 
   gate.noteStop();
-  assert.deepStrictEqual(gate.admitZoneConfig(), { ok: true });
+  assert.strictEqual(gate.running, false);
 
   // A session the page started from its own controls, reported in TELEMETRY.
   gate.noteTelemetry({ phase: 'running' });
-  assert.strictEqual(gate.admitZoneConfig().code, 'SESSION_ACTIVE');
   assert.strictEqual(gate.admitStart(sign(DESCRIPTOR)).code, 'SESSION_ACTIVE');
   gate.noteComplete();
-  assert.deepStrictEqual(gate.admitZoneConfig(), { ok: true });
+  assert.strictEqual(gate.running, false);
 
   // A relayed session stays running though a TELEMETRY says otherwise (the display may not have taken it yet).
   assert.deepStrictEqual(gate.admitStart(sign(DESCRIPTOR)), { ok: true });
   gate.noteTelemetry({ phase: 'stopped' });
-  assert.strictEqual(gate.admitZoneConfig().code, 'SESSION_ACTIVE');
+  assert.strictEqual(gate.admitStart(sign(DESCRIPTOR)).code, 'SESSION_ACTIVE');
 
   // With no display left, nothing runs.
   gate.noteDisplays(1);

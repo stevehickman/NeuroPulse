@@ -20,6 +20,14 @@ enum class FolderProblem {
     /** The folder is the app's own data folder, or holds it: a backup there would be cleared with the data it protects. */
     HoldsAppData,
 
+    /**
+     * The folder is inside the app's own data folder and is not the default one there. An erase keeps the backup folder, but an
+     * erase made while the presence gate is locked cannot read which folder was chosen (the choice is sealed, and an erase never
+     * asks for the person, `REQ-PRES-01` (b)), so it keeps only the default and would clear this one (`OI-PRIV-19` (2); the
+     * user's decision, 2026-12-06).
+     */
+    InsideAppData,
+
     /** The folder could not be written to, or what was written could not be read back. */
     NotWritable,
 }
@@ -68,6 +76,11 @@ class BackupFolderModel(
     private fun startState(): Start {
         if (!readable()) return Start(null, null, null)
         val saved: String? = keys.getString(BACKUP_FOLDER_KEY)?.takeIf { it.isNotBlank() }
+        // A choice an earlier build allowed and this one refuses (a folder inside the app's data folder, `OI-PRIV-19` (2)) is not used:
+        // the app starts on the default and says why. The choice is kept, so nothing the person set is lost; they choose again.
+        saved?.let { places.refusal(it) }?.let { why ->
+            return Start(places.defaultFolder, places.defaultFolder?.let { places.placeAt(it) }, why)
+        }
         val savedPlace: MigrationPlace? = saved?.let { f -> runCatching { places.placeAt(f) }.getOrNull() }
         return if (saved != null && savedPlace != null) {
             Start(saved, savedPlace, null)

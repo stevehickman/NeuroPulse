@@ -70,4 +70,27 @@ class CervicalFaultLedgerStoreTests {
         next.unlock()
         assertEquals(41L, again.ledgerFor(7L).lastAcknowledgedSession, "and the value is what was sealed")
     }
+
+    // The defect: an old key was moved only when its person was next the active user, so the others stayed in the clear for good.
+    // @verifies REQ-PRES-01#d
+    @Test fun every_old_per_person_key_the_caller_names_is_sealed_at_once_and_a_point_already_sealed_stands() {
+        val install = installWith(8L to 30L)
+        install.host.putString("$key.7", "41")
+        install.host.putString("$key.8", "2") // older than the sealed point
+        install.host.putString("$key.unnamed", "9")
+        install.host.putString("$key.6", "not a number")
+        val run = install.Run()
+        val store = CervicalFaultLedgerStore(run.kv, run.lock)
+
+        store.migrateLegacy(listOf(6L, 7L, 8L))
+        assertEquals("41", install.host.getString("$key.7"), "locked: nothing is read or removed")
+
+        run.unlock()
+        store.migrateLegacy(listOf(6L, 7L, 8L))
+
+        assertEquals(41L, store.ledgerFor(7L).lastAcknowledgedSession)
+        assertEquals(30L, store.ledgerFor(8L).lastAcknowledgedSession, "the sealed point is not replaced by an older copy")
+        assertEquals(9L, store.ledgerFor(null).lastAcknowledgedSession)
+        listOf("6", "7", "8", "unnamed").forEach { assertNull(install.host.getString("$key.$it"), "$it: nothing left in the clear") }
+    }
 }
