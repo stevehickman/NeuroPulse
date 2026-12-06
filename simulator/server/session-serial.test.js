@@ -1,6 +1,8 @@
 'use strict';
 /**
- * The device API binds a SESSION_START to this simulator's device serial (NP-SIM-FW-001 REQ-SIMFW-29 (d), OI-PRIV-88).
+ * The device API end to end: it binds a SESSION_START to this simulator's device serial (NP-SIM-FW-001 REQ-SIMFW-29 (d),
+ * OI-PRIV-88), and it takes no ZONE_CONFIG or ACCESSORY_CONFIG, which the hub has no such command for (REQ-SIMFW-29 (e),
+ * OI-PRIV-87).
  * Run: node --test server/. Starts index.js in its default mode on a free port; needs `ws` installed in simulator/server
  * (bun install) and the shared core as WebAssembly (scripts/build-npps-wasm.sh).
  */
@@ -97,4 +99,34 @@ test('NP_SIM_DEVICE_SERIAL sets the serial, and a malformed one stops the server
   assert.strictEqual((await next(controller.inbox, 'CONNECTED')).deviceSerial, 'ab'.repeat(32));
 
   await assert.rejects(startServer({ NP_SIM_DEVICE_SERIAL: 'not-a-serial' }), (e) => e.code === 2 && /64 hex digits/.test(e.message));
+});
+
+// @verifies REQ-SIMFW-29#e
+test('ZONE_CONFIG and ACCESSORY_CONFIG are refused by name, are not announced, and nothing reaches the display', async (t) => {
+  const { child, port } = await startServer();
+  t.after(() => child.kill());
+  const display = await join(port, 'display');
+  const controller = await join(port, 'controller');
+  t.after(() => { display.ws.close(); controller.ws.close(); });
+
+  const { capabilities } = await next(controller.inbox, 'CONNECTED');
+  assert.deepStrictEqual(capabilities.filter((c) => /CONFIG/.test(c)), [], 'neither is a capability');
+  await new Promise((r) => setTimeout(r, 100));   // both hellos are handled before the controller speaks
+
+  // Between sessions, which is when the old server took both.
+  controller.ws.send(JSON.stringify({ type: 'ZONE_CONFIG', zoneId: 'frontal', config: { type: 'pbm' } }));
+  const zone = await next(controller.inbox, 'ERROR');
+  assert.strictEqual(zone.code, 'NOT_A_HUB_COMMAND');
+  assert.match(zone.message, /signed SESSION_START/);
+
+  controller.ws.send(JSON.stringify({ type: 'ACCESSORY_CONFIG', name: 'intranasal', visible: true }));
+  assert.strictEqual((await next(controller.inbox, 'ERROR')).code, 'NOT_A_HUB_COMMAND');
+
+  // A display page is refused too: no client reaches another through either.
+  display.ws.send(JSON.stringify({ type: 'ZONE_CONFIG', zoneId: 'frontal', config: { type: 'pbm' } }));
+  assert.strictEqual((await next(display.inbox, 'ERROR')).code, 'NOT_A_HUB_COMMAND');
+
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepStrictEqual(display.inbox.filter((m) => /CONFIG/.test(m.type)), [], 'nothing reached the display');
+  assert.deepStrictEqual(controller.inbox.filter((m) => /CONFIG/.test(m.type)), [], 'nor the controller');
 });

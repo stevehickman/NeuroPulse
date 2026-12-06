@@ -5,7 +5,7 @@
  * macOS/iOS/Windows apps can target this server instead of real hardware.
  *
  * Two client roles connect to ws://127.0.0.1:9000 (loopback only, Origin-checked: origin.js, OI-SIMFW-07):
- *   controller — external apps (send SESSION_START / ZONE_CONFIG, receive TELEMETRY)
+ *   controller — external apps (send SESSION_START / SESSION_PAUSE / SESSION_STOP, receive TELEMETRY)
  *   display    — browser simulator tab (receives commands, sends TELEMETRY back)
  *
  * Usage:
@@ -42,8 +42,11 @@ const { logDetailEnabled, connectedLine, helloLine, sessionStartLine } = require
 const LOG_DETAIL = logDetailEnabled(process.env);
 
 // OI-PRIV-43, REQ-SIMFW-29: refuse what the hub refuses. A SESSION_START needs a valid signature (the shared
-// core's Ed25519 over framed canonical bytes, against the TEST key), and neither a second SESSION_START nor a
-// ZONE_CONFIG is taken while a session runs. The link itself is plain ws://: the CLAUDE.md §23 gap OI-SIMFW-71.
+// core's Ed25519 over framed canonical bytes, against the TEST key), and no second SESSION_START is taken while a
+// session runs. The link itself is plain ws://: the CLAUDE.md §23 gap OI-SIMFW-71.
+// OI-PRIV-87 (REQ-SIMFW-29 (e)): there is no ZONE_CONFIG or ACCESSORY_CONFIG. On the hub a zone module or an
+// accessory is hardware the hub detects, not a command an app sends, so the simulator takes zones only inside a signed
+// SESSION_START (its `zones`) or from the page's own controls, and accessories from the protocol or the page.
 // OI-PRIV-88: a descriptor must be signed for this simulator's TEST device serial (NP_SIM_DEVICE_SERIAL, else the
 // firmware twin's), announced to every client in CONNECTED.
 let verifier;
@@ -88,7 +91,6 @@ wss.on('connection', (ws) => {
     version:      SERVER_VERSION,
     deviceSerial: gate.verifier.deviceSerial,   // the TEST serial a SESSION_START descriptor must be signed for (OI-PRIV-88)
     capabilities: ['SESSION_START', 'SESSION_PAUSE', 'SESSION_STOP',
-                   'ZONE_CONFIG', 'ACCESSORY_CONFIG',
                    'TELEMETRY', 'FAULT', 'SESSION_COMPLETE'],
   });
 
@@ -164,21 +166,13 @@ function handleMessage(ws, msg) {
       break;
     }
 
-    case 'ZONE_CONFIG': {
-      const verdict = gate.admitZoneConfig();
-      if (!verdict.ok) {
-        send(ws, { type: 'ERROR', code: verdict.code, message: verdict.message });
-        return;
-      }
-      console.log(`[NP-SIM] ZONE_CONFIG  zone=${msg.zoneId}`);
-      broadcast(msg, { exclude: ws, toRole: 'display' });
-      break;
-    }
-
+    // OI-PRIV-87, REQ-SIMFW-29 (e): the hub has no such commands. Refused by name, so a client written for an older
+    // simulator learns why, and nothing reaches the display.
+    case 'ZONE_CONFIG':
     case 'ACCESSORY_CONFIG': {
-      console.log(`[NP-SIM] ACCESSORY_CONFIG  name=${msg.name}  visible=${msg.visible}`);
-      broadcast(msg, { exclude: ws, toRole: 'display' });
-      break;
+      console.log(`[NP-SIM] ${msg.type} refused: not a hub command`);
+      send(ws, { type: 'ERROR', code: 'NOT_A_HUB_COMMAND', message: NOT_A_HUB_COMMAND[msg.type] });
+      return;
     }
 
     // Firmware bridge (opt-in): fault injection and spike commands
@@ -219,6 +213,11 @@ function handleMessage(ws, msg) {
       send(ws, { type: 'ERROR', code: 'UNKNOWN_TYPE', message: `Unknown message type: ${msg.type}` });
   }
 }
+
+const NOT_A_HUB_COMMAND = {
+  ZONE_CONFIG: 'The hub takes no ZONE_CONFIG: a zone module is hardware it detects. Send the zones inside a signed SESSION_START (its zones member), or set them with the page\'s own controls',
+  ACCESSORY_CONFIG: 'The hub takes no ACCESSORY_CONFIG: an accessory is hardware it detects. Whether one is in use follows the session\'s protocol or the firmware, or set it with the page\'s own controls',
+};
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
