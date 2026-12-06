@@ -8,7 +8,7 @@ import type { NPProtocolDefinition, NPProtocolEntry } from '../../../../common/t
 import { validateEntry } from '../../../../common/lib/protocolValidator';
 import { MemoryStorage } from './appStorage';
 import { ShapeLibrary, type ShapeProtocolRow } from './shapeLibrary';
-import { ShapeTrust, CREATOR_SEED_KEY, TRUSTED_KEYS_KEY, qrModules } from './shapeTrust';
+import { ShapeTrust, CREATOR_SEED_KEY, TRUSTED_KEYS_KEY, qrModules, qrRead, isKeyText } from './shapeTrust';
 import { openSealedItem } from './sealedFile';
 import { restoreShapeState, sealedBackup } from './protocolBackup';
 
@@ -234,3 +234,39 @@ describe('a protocol is checked against the shapes the person has', () => {
   });
 });
 
+describe('reading a key code (REQ-NPPS-44)', () => {
+  beforeAll(async () => { await initNppsCore(); });
+
+  const picture = (text: string, scale: number) => {
+    const m = qrModules(text)!;
+    const w = (m.size + 8) * scale;
+    const px = new Uint8ClampedArray(w * w * 4).fill(255);
+    for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.rows[y][x] === '1') {
+      for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) {
+        const i = (((y + 4) * scale + dy) * w + (x + 4) * scale + dx) * 4;
+        px[i] = px[i + 1] = px[i + 2] = 0;
+      }
+    }
+    return { w, px };
+  };
+
+  // @verifies REQ-NPPS-44#a
+  it('reads back the key a code was made from', () => {
+    const key = '3c'.repeat(32);
+    const { w, px } = picture(key, 4);
+    expect(qrRead(w, w, px)).toBe(key);
+  });
+
+  // @verifies REQ-NPPS-44#b
+  it('finds nothing in a blank picture and refuses a wrong-sized one', () => {
+    expect(qrRead(30, 30, new Uint8ClampedArray(30 * 30 * 4).fill(255))).toBeNull();
+    expect(qrRead(3000, 3000, new Uint8ClampedArray(4))).toBeNull();
+  });
+
+  // @verifies REQ-NPPS-44#d
+  it('accepts only 64 hexadecimal digits as a key', () => {
+    expect(isKeyText('ab'.repeat(32))).toBe(true);
+    expect(isKeyText('https://example.com/' + 'ab'.repeat(32))).toBe(false);
+    expect(isKeyText('ab'.repeat(31))).toBe(false);
+  });
+});
