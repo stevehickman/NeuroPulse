@@ -34,7 +34,7 @@
 
 The NeurOne T2 Clinical Scripting API enables authorised researchers and clinicians to:
 - Upload and compile custom NPPS session protocols to a patient's NeurOne T2 device
-- Monitor live session telemetry via WebSocket
+- Follow a live session's progress (phase only, no UHDR, §4.4) via WebSocket
 - Retrieve FHIR R4-formatted session outcome data
 - Query SHDR device health metrics for fleet monitoring
 
@@ -254,6 +254,8 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 
 **Endpoint:** `wss://hub.neurone.life/t2/session` (cloud proxy) or `ws://{device-ip}:9000` (direct LAN)
 
+**Both endpoints are open questions (2026-12-06).** The cloud proxy runs through NeurOne infrastructure, which must never see UHDR (`OI-PRIV-92`). The direct-LAN endpoint is plain `ws://`, which `CLAUDE.md` §23 does not allow (`OI-PRIV-93`).
+
 **Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`
 
 ### 4.2 Client Roles
@@ -274,29 +276,41 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 | ~~`ACCESSORY_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** An accessory is hardware the hub detects on its accessory slots (`task_module_detect`, NP-FW-HUB-001), not a state an app sets; `visible` had meaning only in the simulator's 3D view. Was ~~`{ "name": "intranasal_probe", "visible": true }`~~ |
 | `TELEMETRY` | Hub → Controller | See §4.4 — ≥10 Hz during active session |
 | `FAULT` | Hub → Controller | `{ "fault_code": "CHARGE_DENSITY_LIMIT", "module": "SW01-M03", "session_id": "..." }` |
-| `SESSION_COMPLETE` | Hub → Controller | `{ "session_id": "...", "uhdr_written": true, "duration_s": 1800 }` |
+| `SESSION_COMPLETE` | Hub → Controller | `{ "session_id": "...", "uhdr_written": true }`. `duration_s` is retired (2026-12-06, `OI-PRIV-81`): a session's duration is UHDR (`data-architecture-detail.md` §5.1). Was ~~`"duration_s": 1800`~~ |
 | `ERROR` | Server → Client | `{ "np_error_code": "...", "message": "...", "request_id": "..." }` |
 
 ### 4.4 Telemetry Payload
 
 ```json
 {
-  "ts_ms": 1749286400000,
   "session_id": "sess_a1b2c3d4",
-  "phase": "steady",
-  "elapsed_s": 342,
-  "eeg_bands": { "alpha": 0.42, "theta": 0.31, "gamma": 0.18, "delta": 0.09 },
-  "hrv_rmssd_ms": 48.2,
-  "coherence_x100": 712,
-  "pbm_dose_j_cm2": [1.2, 1.1, 0.9, 1.3, 1.0],
-  "bes_charge_uc_cm2": 12.4,
-  "hub_temp_c": 36.8,
-  "impedance_ok": true,
-  "adaptation_events_since_last": 0
+  "phase": "running",
+  "hub_temp_c": null
 }
 ```
 
-**Privacy note:** `eeg_bands`, `hrv_rmssd_ms`, and `coherence_x100` are UHDR-class fields. They are only present in telemetry if the UHDR three-condition gate (§2.3) is satisfied for the requesting caller at session-start time.
+- `session_id` is random, one per session. It names no protocol, person, device or time.
+- `phase` is `running`, `paused` or `stopped`.
+- `hub_temp_c` is `null` until `OI-NVRAM-24` shows the hub temperature carries no user biology; until then it is not
+  device data on this path (`CLAUDE.md` §5.1, rule 1).
+
+**No UHDR value crosses this socket, gated or not (the principal, 2026-12-06, `OI-PRIV-81`, option A).** The fields
+below are retired in place. Each is UHDR under `docs/reference/data-architecture-detail.md` §5.1. The §2.3 gate was
+written for REST requests and had no form for a live stream. A clinician reads their tier's elements (§2.2) through the
+REST API, behind §2.3. A gated live stream for clinical monitoring is not specified: it is `OI-PRIV-91`. This matches the
+simulator (`NP-SIM-FW-001` `REQ-SIMFW-31`).
+
+| Field | Why it is UHDR | Was |
+|-------|----------------|-----|
+| ~~`ts_ms`~~, ~~`elapsed_s`~~ | Session time stamps and duration | ~~ungated~~ |
+| ~~`impedance_ok`~~ | The in-session impedance check (`OI-PRIV-40`) | ~~ungated~~ |
+| ~~`bes_charge_uc_cm2`~~ | Protocol parameters used (the commanded dose) | ~~ungated~~ |
+| ~~`pbm_dose_j_cm2`~~ | PBM dose per zone | ~~ungated~~ |
+| ~~`adaptation_events_since_last`~~ | Closed-loop adaptation events | ~~ungated~~ |
+| ~~`eeg_bands`~~, ~~`hrv_rmssd_ms`~~, ~~`coherence_x100`~~ | EEG, neurofeedback and HRV values | ~~behind the §2.3 gate, evaluated at session start~~ |
+
+`phase` was ~~`"steady"`~~: a protocol's own stages (ramp, steady) describe the protocol, so only whether the session
+is running, paused or stopped is sent.
 
 ### 4.5 Connection Lifecycle
 

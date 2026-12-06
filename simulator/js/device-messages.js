@@ -10,10 +10,9 @@
  *                                                       hub_temp_c is null because the simulator models no hub NTC
  *   SESSION_COMPLETE  { session_id, uhdr_written }       uhdr_written is false: the page writes no UHDR record
  *
- * NP-API-001 §4.3 and §4.4 name more fields than these (duration_s, ts_ms, elapsed_s, impedance_ok, bes_charge_uc_cm2,
- * adaptation_events_since_last, and the gated eeg_bands, hrv_rmssd_ms, coherence_x100, pbm_dose_j_cm2). §5.1 classes
- * each of them UHDR, and the simulator has no NP-API-001 §2.3 gate, so they are left out until the specification is
- * reconciled (OI-PRIV-81, docs/human-input/oi-priv-81-device-api-uhdr-fields.md).
+ * NP-API-001 §4.3 and §4.4 give the same two messages. The fields they once named beyond these (duration_s, ts_ms,
+ * elapsed_s, impedance_ok, bes_charge_uc_cm2, adaptation_events_since_last, pbm_dose_j_cm2, and the gated eeg_bands,
+ * hrv_rmssd_ms, coherence_x100) are retired there, each UHDR under §5.1 (OI-PRIV-81, option A, 2026-12-06).
  *
  * The server keeps only these fields of whatever a display sends (simulator/server/device-messages.js), so a page that
  * sends more still delivers no more.
