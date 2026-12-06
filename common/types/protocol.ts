@@ -602,6 +602,9 @@ export interface NPPulseShape {
   description?: string;
   author?: string;
   source?: string;
+  /** The creator's Ed25519 public key (64 hex digits) and the signature over the shape's content hash (128), NP-NPPS-REF-001 §7b, `REQ-NPPS-37`. */
+  creatorKey?: string;
+  signature?: string;
 }
 
 export interface NPNamespace {

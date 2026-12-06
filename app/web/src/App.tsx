@@ -7,6 +7,7 @@ import { ProtocolMenu } from './components/ProtocolMenu';
 import { ProtocolEditor } from './components/ProtocolEditor';
 import { ProtocolComposer } from './components/ProtocolComposer';
 import { HelmetConfig } from './components/HelmetConfig';
+import { PulseShapes } from './components/PulseShapes';
 import { t } from '../../../common/lib/i18n';
 
 // ─── Protocol Context ─────────────────────────────────────────────────────────
@@ -49,6 +50,7 @@ export function useLimitsContext() {
 type AppView =
   | { view: 'menu' }
   | { view: 'configure' }
+  | { view: 'shapes' }
   | { view: 'editor'; entry?: NPProtocolEntry }
   | { view: 'composer'; composite?: NPCompositeProtocol };
 
@@ -150,11 +152,13 @@ export default function App() {
     { id: 'configure', label: 'Configure Helmet', icon: '🪖' },
     { id: 'editor', label: t('WEB_NAV_EDITOR'), icon: '✏️' },
     { id: 'composer', label: t('WEB_NAV_COMPOSER'), icon: '🎛️' },
+    { id: 'shapes', label: t('SHAPES_SCREEN_TITLE'), icon: '〰️' },
   ] as const;
 
   const activeNavId =
     appView.view === 'menu' ? 'menu' :
     appView.view === 'configure' ? 'configure' :
+    appView.view === 'shapes' ? 'shapes' :
     appView.view === 'editor' ? 'editor' : 'composer';
 
   return (
@@ -186,6 +190,7 @@ export default function App() {
                 onClick={() => {
                   if (item.id === 'menu') setAppView({ view: 'menu' });
                   else if (item.id === 'configure') setAppView({ view: 'configure' });
+                  else if (item.id === 'shapes') setAppView({ view: 'shapes' });
                   else if (item.id === 'editor') setAppView({ view: 'editor' });
                   else setAppView({ view: 'composer' });
                 }}
@@ -236,6 +241,7 @@ export default function App() {
           {appView.view === 'configure' && (
             <HelmetConfig entries={protocolLibrary.allProtocols} />
           )}
+          {appView.view === 'shapes' && <PulseShapes />}
           {appView.view === 'editor' && (
             <ProtocolEditor
               existing={appView.entry}
