@@ -161,6 +161,11 @@ private fun TrustedKeys(trust: NPShapeTrust, version: Int, changed: () -> Unit) 
                 Text(publicKey, style = MaterialTheme.typography.bodySmall)
             }
         }
+        Spacer(Modifier.height(8.dp))
+        // The key as the trusted-keys field takes it (64 hexadecimal digits), so a colleague's scan fills that field.
+        val qrNote = stringResource(Res.string.shapes_keys_qr_note)
+        QrCodeView(publicKey, qrNote)
+        Text(qrNote, style = MaterialTheme.typography.bodySmall)
     }
     Spacer(Modifier.height(8.dp))
     val keys = remember(version) { trust.trustedKeys }
