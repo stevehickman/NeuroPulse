@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
-**Status:** ANSWERED 2026-12-03 (the user; §8). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-03 (the user; §8): Q1 to Q5 are answered. Still open (§8): counsel on keeping a guest's raw EEG (Q5), the risk owner's view on Q1 and Q2 and the re-scoring of hazard 25-c, and Clinical's list of the modalities that need eligibility screening (Q2). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
 

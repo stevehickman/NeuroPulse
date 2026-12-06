@@ -1,0 +1,20 @@
+# Checklist: the cryptography reviewer
+
+**Who:** the independent cryptography reviewer that `OI-EMMC2-02` calls for. Not yet named.
+
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+
+**Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
+
+## Not yet answered (1)
+
+- [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
+  - **Asked of you:** Q2, whether the phone-to-phone migration link follows the principal's answer for the helmet channel; Q3, whether the System Health Data Record (SHDR) fleet upload (HPKE with X25519) changes now or follows the relay ecosystem; Q4, whether firmware signature verification (Ed25519) is made replaceable or hybrid before the first production key.
+  - **Others:** the principal (Q1, the helmet channel).
+
+## Partly answered: what is left for you (1)
+
+- [ ] **`OI-PRIV-35`**, the UHDR key and Argon2id: [oi-priv-35-uhdr-xts-key-and-argon2id.md](../oi-priv-35-uhdr-xts-key-and-argon2id.md). *Q1 answered 2026-11-23; Q2 settled 2026-11-24 (option C).*
+  - **Left for you:** confirm Q2's two-stage Argon2id for the User Health Data Record (UHDR) key (64 MiB on the phone, 256 KiB on the hub; §2.5); Q3, confirm or replace the built back-off (5 free attempts, then 30 s doubling to 24 h); Q4, whether the failed-attempt count should be anchored in something an eMMC rewrite cannot reset.
+  - **Others:** the principal (the "is it a weakening" part of Q2, and Q5).
