@@ -53,6 +53,8 @@ package-lock.json
 # (Android's output lands under app/android/app/build/, already ignored above.)
 app/NeurOneShared/Resources/Localizable.xcstrings
 common/generated/
+# The codebase tutorial's strings, generated from tutorial/locales/*.json into one classic script (file:// cannot fetch JSON).
+tutorial/generated/
 
 # ── Xcode ─────────────────────────────────────────────────────────────────────
 build/ios/
