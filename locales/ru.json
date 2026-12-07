@@ -1428,6 +1428,7 @@
   "WARRANTY_OWNER_STEALTH_TITLE": "Stealth mode",
   "WARRANTY_OWNER_TITLE": "Helmet owner",
   "WARRANTY_OWNER_VARIANTS": "{0} versions",
+  "WARRANTY_OWNER_WEB_NOTE": "This page keeps what the browser holds: which protocols and pulse shapes are offered. It lasts until the page is closed. Helmet health reports, stealth mode and the pause limit are set from the phone app, which connects to the helmet.",
   "WEB_ACTIVE": "ACTIVE",
   "WEB_ACTIVE_PROFILE_TOOLTIP": "Active individual profile: {0}",
   "WEB_ADD_HELMET": "+ Add Helmet",

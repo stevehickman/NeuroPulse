@@ -7,6 +7,7 @@ import { ProtocolMenu } from './components/ProtocolMenu';
 import { ProtocolEditor } from './components/ProtocolEditor';
 import { ProtocolComposer } from './components/ProtocolComposer';
 import { HelmetConfig } from './components/HelmetConfig';
+import { WarrantyOwner } from './components/WarrantyOwner';
 import { PulseShapes } from './components/PulseShapes';
 import { t } from '../../../common/lib/i18n';
 
@@ -51,6 +52,7 @@ type AppView =
   | { view: 'menu' }
   | { view: 'configure' }
   | { view: 'shapes' }
+  | { view: 'owner' }
   | { view: 'editor'; entry?: NPProtocolEntry }
   | { view: 'composer'; composite?: NPCompositeProtocol };
 
@@ -153,12 +155,14 @@ export default function App() {
     { id: 'editor', label: t('WEB_NAV_EDITOR'), icon: '✏️' },
     { id: 'composer', label: t('WEB_NAV_COMPOSER'), icon: '🎛️' },
     { id: 'shapes', label: t('SHAPES_SCREEN_TITLE'), icon: '〰️' },
+    { id: 'owner', label: t('WARRANTY_OWNER_TITLE'), icon: '🔑' },
   ] as const;
 
   const activeNavId =
     appView.view === 'menu' ? 'menu' :
     appView.view === 'configure' ? 'configure' :
     appView.view === 'shapes' ? 'shapes' :
+    appView.view === 'owner' ? 'owner' :
     appView.view === 'editor' ? 'editor' : 'composer';
 
   return (
@@ -191,6 +195,7 @@ export default function App() {
                   if (item.id === 'menu') setAppView({ view: 'menu' });
                   else if (item.id === 'configure') setAppView({ view: 'configure' });
                   else if (item.id === 'shapes') setAppView({ view: 'shapes' });
+                  else if (item.id === 'owner') setAppView({ view: 'owner' });
                   else if (item.id === 'editor') setAppView({ view: 'editor' });
                   else setAppView({ view: 'composer' });
                 }}
@@ -242,6 +247,7 @@ export default function App() {
             <HelmetConfig entries={protocolLibrary.allProtocols} />
           )}
           {appView.view === 'shapes' && <PulseShapes />}
+          {appView.view === 'owner' && <WarrantyOwner />}
           {appView.view === 'editor' && (
             <ProtocolEditor
               existing={appView.entry}

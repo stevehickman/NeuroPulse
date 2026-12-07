@@ -291,9 +291,6 @@ export function PulseShapes() {
           <label style={{ display: 'block' }}>
             <input type="checkbox" checked={shapeLibrary.isActive(s.name)} onChange={(e) => shapeLibrary.setActive(s.name, e.target.checked)} /> {t('SHAPES_ACTIVE')}
           </label>
-          <label style={{ display: 'block' }} title={t('WARRANTY_OWNER_SHAPES_BODY')}>
-            <input type="checkbox" checked={shapeLibrary.isOffered(s.name)} onChange={(e) => { shapeLibrary.setOffered(s.name, e.target.checked); bump(); }} /> {t('WARRANTY_OWNER_SHAPES_TITLE')}
-          </label>
           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
             <button className="btn btn-secondary btn-sm" onClick={() => setEditor({ editing: s })}>{t('SHAPES_EDIT')}</button>
             <button className="btn btn-secondary btn-sm" onClick={() => {
