@@ -4,9 +4,9 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 568
+**Revision:** 569
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** ACTIVE
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 568 | 2026-12-06 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 569 | 2026-12-07 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 9 | 2026-12-06 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 262 | 2026-12-06 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -155,7 +155,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-FW-EMMC-001 | eMMC Partition Architecture and Storage Encryption | 3 | 2026-09-24 | [np_fw_emmc_001.docx](./np_fw_emmc_001.docx) | ACTIVE | SPEC-FW |
 | NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 43 | 2026-12-06 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
 | NP-FW-ANON-001 | Research Anonymisation Engine Firmware Specification | 5 | 2026-12-06 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | SPEC-FW |
-| NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 120 | 2026-12-06 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
+| NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 121 | 2026-12-07 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
 | NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 4 | 2026-12-06 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HRV-001 | HRV Biofeedback Protocol Firmware Specification | 8 | 2026-12-06 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
 | NP-FW-ZA-001 | Zone Module Bone Conduction Announcement Firmware | 1 | 2026-05-11 | [np_fw_za_001.md](./superseded/np_fw_za_001.md) | SUPERSEDED | SPEC-FW |
@@ -181,9 +181,9 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 27 | 2026-12-06 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-NPPS-REF-001 | NPPS Language Reference | 61 | 2026-12-06 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
-| NP-API-001 | T2 Clinical Scripting API Specification | 5 | 2026-12-06 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
+| NP-API-001 | T2 Clinical Scripting API Specification | 6 | 2026-12-07 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
-| NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 75 | 2026-12-06 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
+| NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 76 | 2026-12-07 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
 
 **Note on NP-APP-ROADMAP-001 Rev 2:** The §9 Privacy Constraints added in Rev 2 are binding engineering constraints enforceable under NP-QMS-DC-001. They cannot be overridden without a formal design change order with Privacy Lead sign-off. Open items OI-PA-01 through OI-PA-04 must be resolved before the corresponding features ship.
 
@@ -259,7 +259,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-CLIN-001 | Clinical Trials Strategy | 6 | 2026-12-06 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
+| NP-CLIN-001 | Clinical Trials Strategy | 7 | 2026-12-07 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
 | NP-CLIN-001 (Rev 1, Word) | Clinical Trials Strategy | 1 | 2026-05-02 | [np_clin_001.docx](./superseded/np_clin_001.docx) | SUPERSEDED 2026-11-25 by the Markdown issue | CLIN |
 | NP-MOD-EXT-001 | Additional Modalities Specification | 1 | 2026-05-02 | [np_mod_ext_001.docx](./superseded/np_mod_ext_001.docx) | SUPERSEDED by individual firmware specs and CLAUDE.md | CLIN |
 | NP-BIB-001 | Clinical Evidence Bibliography (39 entries, 12 modality sections) | — | 2026-05-02 | [np_bib_001.docx](./np_bib_001.docx) | ACTIVE | CLIN |
@@ -282,7 +282,7 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 2 | 2026-12-06 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 9 | 2026-12-06 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
 | NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 6 | 2026-12-06 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
-| NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 2 | 2026-12-06 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |
+| NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 3 | 2026-12-07 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |
 
 Also privacy-relevant, indexed once in their own subsection: NP-APP-TELEMETRY-001 (§5.5) and NP-FW-EMMC-002 (§5.4).
 

@@ -4,9 +4,9 @@
 
 **Document:** NP-INT-FHIR-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** ACTIVE
 
@@ -229,3 +229,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-07 | NeurOne Software Engineering | **§8: the LSL stream is published by the NeurOne app in the room, carries only the elements of the person's clinician grant and stops when the grant ends; NeurOne does not publish it and no NeurOne server carries it (`REQ-CONSENT-29`, `OI-PRIV-91`).** |

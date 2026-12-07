@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 75
+**Revision:** 76
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** DRAFT
 
@@ -1306,3 +1306,4 @@ refused WebSocket, because the device API server was not running.
 | 73 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 74 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-29 (e): the device API takes no ZONE_CONFIG and no ACCESSORY_CONFIG from any client, refused as NOT_A_HUB_COMMAND, not announced in CONNECTED, nothing relayed; zones only inside a signed SESSION_START, zones and accessories from the page's own controls; (c) keeps the lease for a second SESSION_START only; the §1 table says so (OI-PRIV-87).** |
 | 75 | 2026-12-06 | NeurOne Software Engineering | **§5 REQ-SIMFW-31: NP-API-001 §4.3 and §4.4 now give the same two messages, its extra fields retired (`OI-PRIV-81`); a gated live stream is `OI-PRIV-91`.** |
+| 76 | 2026-12-07 | NeurOne Software Engineering | **§5 REQ-SIMFW-31: its pointer to `OI-PRIV-91` now names the ruling: a clinician's live view is in the room, in the app, never over the device API (`REQ-CONSENT-29`).** |

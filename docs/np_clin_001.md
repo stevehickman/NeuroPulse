@@ -4,9 +4,9 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** ACTIVE — pre-decisional strategy document. It sets no requirement, and nothing in it is a product claim.
 
@@ -250,3 +250,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 4 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-06 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No clinical content changes.** |
+| 7 | 2026-12-07 | NeurOne Clinical | **§6: a note after the trial table: a clinician sees session data live only in the room; a home-based trial is supervised by the site's own call and by the data afterwards; a trial protocol that needs a clinician outside the room to see data while a session runs is raised to the principal before it is fixed, and reopens `OI-PRIV-94` (the principal, 2026-12-07, option B). No clinical content changes.** |
