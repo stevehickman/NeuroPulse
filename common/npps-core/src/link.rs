@@ -294,7 +294,7 @@ fn strip(st: &mut Value, fields: &[&str]) {
 }
 
 fn seal(st: &mut Value, msg: &Value) -> R<Vec<u8>> {
-    let body = msg.to_string().into_bytes();
+    let body = crate::migration::json_text(msg).into_bytes();
     let c = &st["ctx"];
     if c.is_null() {
         return Ok(framed(&body));
