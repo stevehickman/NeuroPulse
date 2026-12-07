@@ -103,7 +103,7 @@
   "DIAG_DATA_SHDR_SUB": "device condition",
   "DIAG_DATA_STEP_1": "A session produces data.",
   "DIAG_DATA_STEP_10": "Device-only fields → SHDR (NeurOne's), linked to device ID plus a warranty token.",
-  "DIAG_DATA_STEP_11": "Upload needs the warranty owner's consent, per helmet: a different person from the wearer.",
+  "DIAG_DATA_STEP_11": "Upload needs the warranty owner's consent, per helmet. The owner is not assumed to be the wearer.",
   "DIAG_DATA_STEP_12": "The fleet database cannot be joined to warranty registration. CI checks it.",
   "DIAG_DATA_STEP_2": "Each field is classified. When in doubt, UHDR.",
   "DIAG_DATA_STEP_3": "About the person → UHDR, under a key only the user's biometric releases. NeurOne never reads it.",

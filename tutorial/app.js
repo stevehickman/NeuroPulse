@@ -419,6 +419,16 @@
     var detail = el("div", { "class": "card detail" }, "<p class=\"lede\">" + fmt(t("DIAG_DETAIL_HINT")) + "</p>");
     wrap.appendChild(detail);
     host.appendChild(wrap);
+    /* A label wider than its box (a long translation) shrinks until it fits; the box keeps its size. Measured after
+       insertion, since text has no length before it is laid out. */
+    Array.prototype.forEach.call(s.querySelectorAll("g.node"), function (g) {
+      var room = g.querySelector("rect").width.baseVal.value - 8;
+      Array.prototype.forEach.call(g.querySelectorAll("text"), function (tx) {
+        for (var i = 0, w; i < 3 && (w = tx.getComputedTextLength()) > room; i++) {   /* glyphs do not scale exactly linearly */
+          tx.style.fontSize = (parseFloat(getComputedStyle(tx).fontSize) * 0.98 * room / w).toFixed(2) + "px";
+        }
+      });
+    });
 
     var cur = -1, timer = null;
     function paint() {

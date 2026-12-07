@@ -150,8 +150,9 @@ and is not a target.
 **`tutorial/` is covered** (rule 6 in the gate's header). The gate scans its JavaScript for embedded prose. Every text
 field of its data tables must name a key in `tutorial/locales/en.json`, every key there must be used, and each of the
 eleven tutorial locale files must carry exactly those keys, sorted, with the English's placeholders. Translations of
-the tutorial are not recorded in the ledger, for the reason above. `check-section-refs.ts` reads the tutorial's locale
-files too, since that is where its CLAUDE.md citations now live.
+the tutorial are not recorded in the ledger, for the reason above. The ten were machine-made and are unreviewed, and
+no gate detects one that has gone stale against its English (`tutorial/README.md`). `check-section-refs.ts` reads the
+tutorial's locale files too, since that is where its CLAUDE.md citations now live.
 
 ### 17.7 Translation (GitHub #191)
 
