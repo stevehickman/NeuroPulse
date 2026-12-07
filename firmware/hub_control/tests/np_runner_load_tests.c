@@ -659,6 +659,17 @@ static void test_a_refusal_after_a_good_load_does_not_disturb_it(void)
 }
 
 /* The goggles' parameter block for a photic drive at `mode`, `freq_hz`. */
+static void blob_visual_emdr(blob_t *b, uint8_t mode, uint8_t freq_hz, uint8_t cadence_dhz)
+{
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = mode;
+    p.freq_hz = freq_hz;
+    p.duty_pct = 50U;
+    p.emdr_cadence_dhz = cadence_dhz;
+    blob_make(b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+}
+
 static void blob_visual(blob_t *b, uint8_t hw_version, uint8_t mode, uint8_t freq_hz)
 {
     np_mod_visual_params_t p;
@@ -717,7 +728,31 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 0 Hz is continuous light, below the zone, and loads");
     fresh();
     blob_visual(&b, 1U, 1U, 20U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz, so it loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: EMDR with no alternation does not drive at freq_hz, so it loads");
+}
+
+/* @verifies REQ-FWHUB-66 */
+static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing(void)
+{
+    /* The descriptor 10-ptsd-emdr-support compiles to: mode 1, 1 Hz written as freq 1 (unused by EMDR), cadence byte 10. */
+    fresh();
+    blob_t b;
+    blob_visual_emdr(&b, 1U, 1U, 10U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE,
+          "emdr: the shipped PTSD protocol's 1 Hz alternation, two flashes a second across the field, is refused at load");
+    expect_nothing_left_behind("emdr 1 Hz");
+    blob_visual_emdr(&b, 1U, 0U, 5U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "emdr: 0.5 Hz, one flash a second across the field, is refused");
+    expect_nothing_left_behind("emdr 0.5 Hz");
+    blob_visual_emdr(&b, 1U, 0U, 255U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "emdr: the byte's largest cadence, 25.5 Hz, is refused");
+    expect_nothing_left_behind("emdr 25.5 Hz");
+    blob_visual_emdr(&b, 3U, 70U, 10U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE,
+          "emdr: the combined mode is refused for its alternation even when its photic rate is outside the zone");
+    expect_nothing_left_behind("emdr combined");
+    blob_visual_emdr(&b, 1U, 0U, 4U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "emdr: 0.4 Hz, 0.8 flashes a second across the field, loads");
 }
 
 /* @verifies REQ-FWHUB-66 */
@@ -1104,6 +1139,7 @@ int main(void)
     test_the_tier_refusal_comes_before_the_hardware_version_one();
     test_a_refusal_after_a_good_load_does_not_disturb_it();
     test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
+    test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
     test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing();
     test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name();
     test_a_load_without_the_challenge_is_refused_and_leaves_nothing();

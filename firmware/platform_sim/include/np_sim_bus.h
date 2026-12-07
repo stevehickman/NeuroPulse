@@ -165,7 +165,7 @@ typedef struct {
     /* the goggles (NP_SIM_KIND_VISUAL) */
     bool              vis_seated, vis_eye_open, vis_mpe_ok;       /* what the sensors read; caller-set           */
     uint16_t          vis_zone_mask;
-    uint8_t           vis_wl, vis_freq_hz, vis_duty_pct, vis_emdr_rate_mhz;
+    uint8_t           vis_wl, vis_freq_hz, vis_duty_pct, vis_emdr_cadence_dhz;
     bool              vis_emitting;                    /* the LEDs are lit                                       */
     bool              vis_emdr_on;
     void            (*vis_isr)(void);                  /* the not-seated edge handler the firmware registered    */
