@@ -636,7 +636,7 @@ fn seal_bundle(req: &Value) -> R<Value> {
     aad.extend_from_slice(MAGIC);
     aad.extend_from_slice(&(header.len() as u32).to_be_bytes());
     aad.extend_from_slice(&header);
-    let plain = json!({ "epoch": epoch, "items": items }).to_string().into_bytes();
+    let plain = json_text(&json!({ "epoch": epoch, "items": items })).into_bytes();
     let ct = cipher(req)?
         .encrypt(Nonce::from_slice(&nonce), Payload { msg: &plain, aad: &aad })
         .map_err(|_| "encryption failed".to_string())?;
@@ -694,12 +694,23 @@ fn open_bundle(req: &Value) -> R<Value> {
     Ok(json!({ "ok": true, "kind": kind, "formatVersion": checked["formatVersion"], "epoch": epoch, "items": items, "bundleHash": bundle_hash(&bundle) }))
 }
 
+/// A JSON value as text, written through the heap.
+///
+/// Not `Value::to_string()`: from `serde_json` 1.0.155 the display of a `Value` collects its output in a 128-byte array on the
+/// stack, and the wiping allocator (`wipe_alloc`) never sees the stack, so the last bytes written outlive the call. For a
+/// value that carries a secret or a person's data (an answer, a bundle, a link message) that is a copy left in the module's
+/// memory (`SWR-MG-28` (g); `common/lib/nppsCoreWipe.test.ts` finds it). `serde_json::to_string` writes into a heap buffer
+/// that grows by reallocation, which the allocator wipes as it releases each block.
+pub(crate) fn json_text(v: &Value) -> String {
+    serde_json::to_string(v).expect("a JSON value is always text")
+}
+
 pub fn migration_json(request: &str) -> Result<String, String> {
     let req: Value = serde_json::from_str(request).map_err(|e| format!("bad migration request: {e}"))?;
     let op = req["op"].as_str().ok_or("op is required")?;
     let out = if op == "flow" { crate::migration_flow::flow(&req)? } else { dispatch(op, &req)? };
     let _: &Map<String, Value> = out.as_object().ok_or("a migration answer is an object")?;
-    Ok(out.to_string())
+    Ok(json_text(&out))
 }
 
 /// One operation by name, for `migration_json` and for the flows (`migration_flow`), which ask the same rules in order.
