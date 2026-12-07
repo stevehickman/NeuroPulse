@@ -31,6 +31,7 @@
 #include "task.h"
 
 #include "np_chan_decl.h"
+#include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-104: which versions the hub carries a profile for */
 #include "np_cmd_limits.h"
 #include "np_consumables.h"
 #include "np_cvns_reenable.h"
@@ -552,11 +553,45 @@ static void test_a_protocol_for_another_hardware_version_is_refused_and_leaves_n
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
 static void test_a_matching_hardware_version_loads(void)
 {
+    /* Every version the hub carries a hardware profile for (np_hw_profiles.h): a stamp that matches the helmet loads. */
+    unsigned tried = 0U;
+    for (uint8_t v = 1U; v <= 15U; v++) {
+        if (np_hw_profile_find(v) == NULL) {
+            continue;
+        }
+        fresh();
+        g_hw_version = v;
+        blob_t b;
+        blob_t1(&b, v, 60000U);
+        check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
+        tried++;
+    }
+    check(tried >= 1U, "hwver: at least one version has a profile to load on");
+}
+
+/* REQ-FWHUB-104: a helmet whose version has a socket layout but no hardware profile loads nothing, with the no-layout
+ * status, and leaves nothing behind: the hub cannot look up its fixed electrode areas. */
+/* @verifies REQ-FWHUB-104 */
+static void test_a_helmet_whose_version_has_no_hardware_profile_loads_nothing(void)
+{
+    uint8_t v = 0U;
+    for (uint8_t c = 2U; c <= 15U && v == 0U; c++) {
+        if (np_hw_profile_find(c) == NULL) {
+            v = c;
+        }
+    }
+    if (v == 0U) {
+        check(1, "profile: every version has a profile, so none is refused for the lack of one");
+        return;
+    }
     fresh();
-    g_hw_version = 2U;
+    g_hw_version = v;                               /* the layout double answers OK: only the profile is missing */
     blob_t b;
-    blob_t1(&b, 2U, 60000U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
+    blob_t1(&b, v, 60000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
+          "profile: a matching protocol on a helmet whose version has no hardware profile is refused, no-layout status");
+    expect_nothing_left_behind("profile refused");
+    check(held_duration_ms(NULL) == 0U, "profile refused: the descriptor is cleared, not left installed");
 }
 
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
@@ -577,15 +612,15 @@ static void test_before_the_first_report_the_helmet_version_is_unverified_and_no
 static void test_a_helmet_whose_version_has_no_bound_layout_loads_nothing(void)
 {
     fresh();
-    g_hw_version = 2U;
-    g_layout_rc = NP_HUB_ERR_NO_LAYOUT;             /* the hub holds no layout for version 2 */
+    g_hw_version = 1U;                              /* a version the hub carries a hardware profile for */
+    g_layout_rc = NP_HUB_ERR_NO_LAYOUT;             /* but no layout is bound for it */
     blob_t b;
-    blob_t1(&b, 2U, 60000U);                        /* the stamp matches the helmet: only the layout is missing */
+    blob_t1(&b, 1U, 60000U);                        /* the stamp matches the helmet: only the layout is missing */
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
           "layout: a protocol that matches the helmet is refused, with the no-layout status, when none is bound for the helmet's version");
     check(NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_MISMATCH && NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_UNVERIFIED,
           "layout: the status is its own, neither a protocol mismatch nor a retry");
-    check(g_layout_arg == 2U, "layout: the admission asked about the version the safety MCU reports");
+    check(g_layout_arg == g_hw_version, "layout: the admission asked about the version the safety MCU reports");
     expect_nothing_left_behind("layout refused");
     check(held_duration_ms(NULL) == 0U, "layout refused: the descriptor is cleared, not left installed");
     g_layout_rc = NP_HUB_OK;
@@ -1096,6 +1131,7 @@ int main(void)
     test_a_t1_protocol_loads_on_a_unit_whose_tier_is_not_yet_known();
     test_a_protocol_for_another_hardware_version_is_refused_and_leaves_nothing();
     test_a_matching_hardware_version_loads();
+    test_a_helmet_whose_version_has_no_hardware_profile_loads_nothing();
     test_before_the_first_report_the_helmet_version_is_unverified_and_nothing_loads();
     test_a_helmet_whose_version_has_no_bound_layout_loads_nothing();
     test_a_protocol_that_names_an_address_the_helmet_lacks_is_refused_whole();

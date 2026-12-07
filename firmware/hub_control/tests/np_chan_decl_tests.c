@@ -24,6 +24,7 @@
 
 #include "../include/np_chan_decl.h"
 #include "../include/np_cmd_limits.h"   /* REQ-FWHUB-78 (j): the frequency floors */
+#include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-104: each version's fixed electrode areas */
 
 static int g_failures = 0;
 
@@ -39,9 +40,16 @@ static void check(int cond, const char *name)
 
 static np_session_desc_t g_desc;
 
+/* The profile the cases below are read against: version 1's, the descriptor's version unless a case says otherwise. */
+static const np_hw_profile_t *v1(void)
+{
+    return np_hw_profile_find(1U);
+}
+
 static void reset(void)
 {
     memset(&g_desc, 0, sizeof g_desc);
+    g_desc.hardware_version = 1U;   /* a loaded descriptor always carries one (SWR-HV-08) */
 }
 
 static void add(np_hub_mod_type_t t, const void *params, uint16_t len)
@@ -70,6 +78,14 @@ static void add_tdcs(uint16_t area_mcm2)
     add(NP_MOD_TDCS, &p, sizeof p);
 }
 
+static void add_cvns(uint16_t pw_us)
+{
+    np_mod_cvns_params_t p;
+    memset(&p, 0, sizeof p);
+    p.freq_mhz = 25000U; p.amplitude_ua = 2000U; p.pulse_width_us = pw_us;
+    add(NP_MOD_CVNS, &p, sizeof p);
+}
+
 static void add_vns(uint16_t pw_us)
 {
     np_mod_vns_hrv_params_t p;
@@ -87,7 +103,7 @@ static void test_bes_arms_its_gate_and_sends_its_area(void)
     np_chan_decl_build(&g_desc, &d);
     check(d.geom_bes, "BES/tACS arms GEOM_REQ_BES (OI-MMSOCK-02)");
     check(!d.geom_tdcs && !d.geom_clin_stim, "BES/tACS arms no other gate");
-    check(d.area_mcm2[NP_SAFETY_CH_BES_TACS] == NP_BES_ELECTRODE_AREA_MCM2,
+    check(d.area_mcm2[NP_SAFETY_CH_BES_TACS] == v1()->tes_pad_area_mcm2,
           "BES/tACS area is the fixed pad constant");
     check(d.send_limits, "BES-only session SENDS the area frame (was dropped)");
     check(d.wave_class[NP_SAFETY_CH_BES_TACS] == NP_CHARGE_WAVE_SINE,
@@ -103,7 +119,7 @@ static void test_vns_only_session_sends_its_area(void)
     reset();
     add_vns(0U);                    /* 0 -> 250 us default */
     np_chan_decl_build(&g_desc, &d);
-    check(d.area_mcm2[NP_SAFETY_CH_VNS_HRV] == NP_VNS_ELECTRODE_AREA_MCM2,
+    check(d.area_mcm2[NP_SAFETY_CH_VNS_HRV] == v1()->vns_electrode_area_mcm2,
           "VNS area is the 0.5 cm² clip constant");
     check(d.send_limits,
           "VNS-only session SENDS the area frame — else the MCU enforces 25 cm² (50x loose)");
@@ -136,7 +152,7 @@ static void test_cvns_only_session_sends_its_area(void)
     p.freq_mhz = 25000U; p.amplitude_ua = 2000U; p.pulse_width_us = 1000U;
     add(NP_MOD_CVNS, &p, sizeof p);
     np_chan_decl_build(&g_desc, &d);
-    check(d.area_mcm2[NP_SAFETY_CH_CVNS] == NP_CVNS_ELECTRODE_AREA_MCM2 && d.send_limits,
+    check(d.area_mcm2[NP_SAFETY_CH_CVNS] == v1()->cervical_vns_electrode_area_mcm2 && d.send_limits,
           "cervical-VNS-only session sends its area");
 }
 
@@ -192,7 +208,7 @@ static void test_hd_and_clinical_tacs(void)
     add(NP_MOD_HD_TDCS, &hd, sizeof hd);
     np_chan_decl_build(&g_desc, &d);
     check(d.geom_clin_stim &&
-          d.area_mcm2[NP_SAFETY_CH_CLIN_STIM] == NP_HD_SMALL_ELECTRODE_AREA_MCM2,
+          d.area_mcm2[NP_SAFETY_CH_CLIN_STIM] == v1()->hd_tdcs_electrode_area_mcm2,
           "HD-tDCS ring: CLIN_STIM gate armed with the 3.5 mm electrode area");
 }
 
@@ -208,8 +224,8 @@ static void test_mixed_session_arms_each_gate_independently(void)
     check(d.geom_tdcs && d.geom_bes && !d.geom_clin_stim,
           "tDCS + BES session arms exactly the tDCS and BES gates");
     check(d.area_mcm2[NP_SAFETY_CH_TDCS] == 35000U &&
-          d.area_mcm2[NP_SAFETY_CH_BES_TACS] == NP_BES_ELECTRODE_AREA_MCM2 &&
-          d.area_mcm2[NP_SAFETY_CH_VNS_HRV] == NP_VNS_ELECTRODE_AREA_MCM2,
+          d.area_mcm2[NP_SAFETY_CH_BES_TACS] == v1()->tes_pad_area_mcm2 &&
+          d.area_mcm2[NP_SAFETY_CH_VNS_HRV] == v1()->vns_electrode_area_mcm2,
           "each channel carries its own area");
     check(d.wave_class[NP_SAFETY_CH_BES_TACS] == NP_CHARGE_WAVE_PULSE,
           "square waveform declared as PULSE");
@@ -239,6 +255,55 @@ static void test_nothing_electrical(void)
     np_chan_decl_build(&g_desc, &d);
     check(!d.geom_bes && !d.send_limits,
           "a BES command with truncated params is ignored, not half-read");
+}
+
+/* REQ-FWHUB-104: a fixed part's area is the hardware profile's, for the version the descriptor was compiled for, and the
+ * profile is generated from hardware/profiles, the file the apps compile against.  Every version with a profile declares
+ * that profile's areas; a version without one is refused at load, and a descriptor that reached the scan anyway declares
+ * the smallest area the field carries (never 0, which is the MCU's 25 cm² default), with every gate still armed. */
+/* @verifies REQ-FWHUB-104 */
+static void test_fixed_areas_are_the_profile_of_the_descriptors_version(void)
+{
+    np_chan_decl_t d;
+    unsigned profiled = 0U;
+    np_mod_hd_tdcs_params_t hd;
+    memset(&hd, 0, sizeof hd);
+    hd.montage = NP_HD_MONTAGE_RING_4X1; hd.current_ua = 2000U; hd.ramp_s = 30U;
+
+    check(v1() != NULL, "hardware version 1 has a profile");
+    check(v1()->tes_pad_area_mcm2 == NP_HW_V1_TES_PAD_AREA_MCM2 &&
+          NP_HW_V1_TES_PAD_AREA_MCM2 == (uint16_t)(NP_HW_V1_TES_PAD_AREA_CM2 * 1000.0f),
+          "version 1's tES pad area is the generated figure, in milli-cm²");
+
+    for (uint16_t v = 0U; v <= 16U; v++) {
+        const np_hw_profile_t *p = np_hw_profile_find((uint8_t)v);
+        reset();
+        g_desc.hardware_version = (uint8_t)v;
+        add_bes(6000U, 1U);
+        add_vns(200U);
+        add_cvns(0U);
+        add(NP_MOD_HD_TDCS, &hd, sizeof hd);
+        np_chan_decl_build(&g_desc, &d);
+        const uint16_t want_tes  = (p != NULL) ? p->tes_pad_area_mcm2 : NP_CHAN_DECL_AREA_UNKNOWN_MCM2;
+        const uint16_t want_vns  = (p != NULL) ? p->vns_electrode_area_mcm2 : NP_CHAN_DECL_AREA_UNKNOWN_MCM2;
+        const uint16_t want_cvns = (p != NULL) ? p->cervical_vns_electrode_area_mcm2 : NP_CHAN_DECL_AREA_UNKNOWN_MCM2;
+        const uint16_t want_hd   = (p != NULL) ? p->hd_tdcs_electrode_area_mcm2 : NP_CHAN_DECL_AREA_UNKNOWN_MCM2;
+        if (d.area_mcm2[NP_SAFETY_CH_BES_TACS] != want_tes || d.area_mcm2[NP_SAFETY_CH_VNS_HRV] != want_vns ||
+            d.area_mcm2[NP_SAFETY_CH_CVNS] != want_cvns || d.area_mcm2[NP_SAFETY_CH_CLIN_STIM] != want_hd ||
+            !d.geom_bes || !d.geom_clin_stim || !d.send_limits) {
+            printf("  version %u: tes %u vns %u cvns %u hd %u\n", (unsigned)v, d.area_mcm2[NP_SAFETY_CH_BES_TACS],
+                   d.area_mcm2[NP_SAFETY_CH_VNS_HRV], d.area_mcm2[NP_SAFETY_CH_CVNS], d.area_mcm2[NP_SAFETY_CH_CLIN_STIM]);
+            check(0, "a fixed part's area is the profile's for the descriptor's version, or the smallest the field carries");
+        }
+        check((np_chan_decl_admit((uint8_t)v) == NP_HUB_OK) == (p != NULL),
+              "load admits a version exactly when a profile defines it");
+        if (p != NULL) {
+            profiled++;
+        }
+    }
+    check(profiled >= 1U, "at least one version is admitted");
+    check(np_chan_decl_admit(0U) == NP_HUB_ERR_NO_LAYOUT, "version 0 is refused with the no-layout status (no profile, and outside 1..15)");
+    check(NP_CHAN_DECL_AREA_UNKNOWN_MCM2 > 0U, "the area for an unknown version is never 0, the MCU's 25 cm² default");
 }
 
 /* @verifies REQ-FWHUB-37 */
@@ -303,6 +368,7 @@ int main(void)
     test_mixed_session_arms_each_gate_independently();
     test_nothing_electrical();
     test_half_period();
+    test_fixed_areas_are_the_profile_of_the_descriptors_version();
     test_every_frequency_declares_its_true_half_period_and_the_ranges_are_refused();
 
     if (g_failures != 0) {

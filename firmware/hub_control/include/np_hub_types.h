@@ -85,7 +85,9 @@ typedef enum {
      * hardware version, or the one it bound at bring-up is another version's, so it does not know which socket
      * addresses this helmet has and runs no session.  Not a protocol mismatch (SWR-HV-08 says the protocol is for
      * another version) and not "retry" (UNVERIFIED): nothing the person sends changes it, and a later heartbeat
-     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|). */
+     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|).  OI-HWPROF-01 (1): the
+     * same status when the hub holds no hardware profile for the version (np_chan_decl_admit), so it cannot look up
+     * the fixed electrode areas: the same cause (the firmware does not know this version) and the same remedy. */
     NP_HUB_ERR_NO_LAYOUT            = -29,
     /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (visual modes 0 or 3)
      * at a frequency in the photoparoxysmal risk zone, 1 to 60 Hz, which the hub refuses outright until the Oz detector
