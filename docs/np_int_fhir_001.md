@@ -186,7 +186,7 @@ Available on Full Clinical tier only. Records the neuromodulation session as a c
 
 ## 8. LSL (Lab Streaming Layer) Security Requirement
 
-If the Business Associate implements real-time LSL streaming from the NeurOne hub for research or clinical monitoring purposes, the following security requirements apply:
+If the Business Associate implements real-time LSL streaming for research or clinical monitoring purposes, the following security requirements apply. The stream is published by the NeurOne app on the device the helmet is connected to, in the room, carries only the elements of the person's clinician grant, and stops when the grant ends (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`, the principal, 2026-12-07); NeurOne does not publish it and no NeurOne server carries it.
 
 (a) **Encrypted transport required.** All LSL streams carrying NeurOne data must be tunnelled through TLS 1.2 or higher. Acceptable implementations: `stunnel` with TLS certificate pinning, WireGuard VPN with certificate-based authentication, or OpenVPN with TLS mutual authentication.
 
