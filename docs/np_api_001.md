@@ -252,9 +252,9 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 
 ### 4.1 Connection
 
-**Endpoint:** `wss://hub.neurone.life/t2/session` (cloud proxy) or `ws://{device-ip}:9000` (direct LAN)
+**Endpoint:** `ws://{device-ip}:9000` (direct, in the room or on the clinic's network). It is plain `ws://`, which `CLAUDE.md` §23 does not allow: an open question (`OI-PRIV-93`).
 
-**Both endpoints are open questions (2026-12-06).** The cloud proxy runs through NeurOne infrastructure, which must never see UHDR (`OI-PRIV-92`). The direct-LAN endpoint is plain `ws://`, which `CLAUDE.md` §23 does not allow (`OI-PRIV-93`).
+**Retired 2026-12-07 (the principal, `OI-PRIV-92`, option A):** ~~`wss://hub.neurone.life/t2/session` (cloud proxy)~~. TLS ended on a NeurOne server, so the proxy saw the clinic, the device, the `patient_token` in `SESSION_START` and when each session started, paused and stopped. A session's time is UHDR (`docs/reference/data-architecture-detail.md` §5.1), and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). This socket is used only where the clinician is with the helmet; a clinician elsewhere schedules a session through §3.2. A relay comes back only if a remote live stream is designed (`OI-PRIV-94`). The REST API's own handling of UHDR on NeurOne servers is `OI-PRIV-96`.
 
 **Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`
 
