@@ -84,6 +84,12 @@ If **any** condition is false: return `403 Forbidden` with `"np_error_code": "UH
 
 ## §3 REST API Endpoints
 
+**Ruling 2026-12-07 (the principal, `OI-PRIV-96`, option A): the cloud behind this API holds UHDR only as ciphertext,
+under keys the person and their granted clinician hold.** NeurOne holds no key to it (`CLAUDE.md` §5.1). §3.1 to §3.7 as
+written do not meet the ruling. §3.1 compiles and signs protocols on a NeurOne server, §3.2 stores a schedule against a
+`patient_token`, and §3.4 to §3.7 build and serve FHIR resources from data the server can read. They are under redesign
+(`OI-PRIV-96`), and none of them may be built as written.
+
 **Base URL:** `https://api.neurone.life/t2/v1`
 
 All requests require:
