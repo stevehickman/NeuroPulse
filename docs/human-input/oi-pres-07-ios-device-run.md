@@ -64,7 +64,7 @@ Requires a Mac with Xcode (the project compiles on `macos-15` CI with Xcode 16.4
 ### 1e. Removing the passcode (key must be deleted)
 - [ ] Do this only after the 1d item exists-check. Turn the passcode off in system settings (this erases some on-device credentials; iOS will warn you).
 - [ ] Reopen the app → with no passcode, `LAPolicyDeviceOwnerAuthentication` fails, so **expect the lock screen to stay up** ("It could not be unlocked"). Nothing opens in the clear or ungated (REQ-PRES-09 b). Record exactly what is shown.
-- [ ] Set a passcode again and reopen. The item is gone, so the read finds no item (`Read.NoItem`) and `unlock` reports unlocked with no key. **Record what the app does:** it must not open ungated or as if empty, must not write, and must say the data cannot be read (open issue: what the core does with an unlocked gate that has no key).
+- [ ] Set a passcode again and reopen. The item is gone, so the read finds no item (`Read.NoItem`) and `unlock` reports unlocked with no key. **Expected, since #936 was decided (2026-12-07, `REQ-PRES-09` (d)):** the app opens gated with the earlier health data absent, writes nothing in the clear, seals what is written from now on under a new Keychain item, and shows a notice that some saved health data could not be opened and the backup brings it back; **OK** dismisses it and it does not return at the next launch. Record what each screen shows.
 - [ ] **Restore from the backup** → data returns.
 
 ### 1f. Migration (REQ-PRES-07) on an install with data

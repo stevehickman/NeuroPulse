@@ -37,6 +37,7 @@
     "np.presence.passphrase-wrap",
     "np.presence.held-changes",
     "np.presence.held-cursor",
+    "np.presence.unreadable-acknowledged",
     "np.cloud.accounts",
     "np.backup.cloud-account",
     "np.backup.cloud-target",
