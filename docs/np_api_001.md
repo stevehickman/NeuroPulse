@@ -258,11 +258,21 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 
 ### 4.1 Connection
 
-**Endpoint:** `ws://{device-ip}:9000` (direct, in the room or on the clinic's network). It is plain `ws://`, which `CLAUDE.md` §23 does not allow: an open question (`OI-PRIV-93`).
+**Endpoint:** `ws://{device-ip}:9000` (direct, in the room or on the clinic's network).
+
+**The socket carries the `CLAUDE.md` §23 secure channel, and nothing outside it (the principal, 2026-12-07, `OI-PRIV-93`,
+option B).** `ws://` is framing only. Every WebSocket message is a record of the `OI-SIMFW-71` channel, the same channel
+the helmet speaks over Bluetooth and USB-C (`docs/human-input/oi-simfw-71-secure-channel-design.md`). The first
+connection pairs with the code printed on the helmet, and every later connection opens a fresh session. Each message
+listed in §4.3 travels inside it. The keys are held by the two ends and never by NeurOne. A client speaks the channel
+through the shared core (`CLAUDE.md` §22: its C ABI or WebAssembly), never through its own implementation. The helmet
+refuses anything that is not a record of a paired session. **Not built:** the channel (`OI-SIMFW-71`) and any network
+path on the hub, either Wi-Fi (`OI-FWHUB-43`) or wired through a USB-C Ethernet adapter (`OI-FWHUB-44`). Until both
+exist, this endpoint does not exist.
 
 **Retired 2026-12-07 (the principal, `OI-PRIV-92`, option A):** ~~`wss://hub.neurone.life/t2/session` (cloud proxy)~~. TLS ended on a NeurOne server, so the proxy saw the clinic, the device, the `patient_token` in `SESSION_START` and when each session started, paused and stopped. A session's time is UHDR (`docs/reference/data-architecture-detail.md` §5.1), and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). This socket is used only where the clinician is with the helmet; a clinician elsewhere schedules a session through §3.2. A relay comes back only if a remote live stream is designed (`OI-PRIV-94`). The REST API's own handling of UHDR on NeurOne servers is `OI-PRIV-96`.
 
-**Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`
+**Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`. On the direct endpoint the secure channel's pairing authenticates the client to the helmet; what the API key adds there, and how a helmet checks it with no NeurOne server, is settled with the channel's build (`OI-FWHUB-44`).
 
 ### 4.2 Client Roles
 
@@ -420,8 +430,8 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 
 ## §9 Security Requirements
 
-1. **TLS 1.3 mandatory** — all REST and WebSocket connections; no TLS 1.2 fallback; permitted cipher suites: TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256
-2. **Certificate pinning** — hub WebSocket clients pin the NeurOne intermediate CA certificate (SPKI SHA-256 hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11
+1. **TLS 1.3 mandatory** — all REST connections; no TLS 1.2 fallback; permitted cipher suites: TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256. The WebSocket session socket (§4) is encrypted by the `CLAUDE.md` §23 secure channel instead, end to end between client and helmet (2026-12-07, `OI-PRIV-93`)
+2. **Certificate pinning** — REST clients pin the NeurOne intermediate CA certificate (SPKI SHA-256 hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11. ~~Hub WebSocket clients pin the NeurOne intermediate CA~~: retired 2026-12-07 (`OI-PRIV-92`, `OI-PRIV-93`). The cloud proxy is gone, and a session-socket client trusts the helmet through the secure channel's pairing, not a NeurOne CA
 3. **Key vault required** — API keys must never be stored in source code, config files, or logs; key vault injection at runtime required for all automated callers
 4. **Independent security audit** — NP-SEC-PENTEST-002 scope and execution required before any external clinical API key is issued; audit must cover: authentication bypass, UHDR gate bypass, rate-limit bypass, key expiry bypass, SPI injection via WebSocket
 5. **CI boundary enforcement** — the following must have automated tests in the API server's CI pipeline:
