@@ -11,6 +11,13 @@
 //! | `op` | request | answer |
 //! |------|---------|--------|
 //! | `qrEncode` | `text` | `{size, rows}`: `rows` is `size` strings of `size` characters, `1` for a dark module, `0` for a light one, without the quiet zone (the screen adds four light modules on each side) |
+//! | `qrDecode` | `width`, `height`, `luma` (`width * height` brightness bytes, row by row, as hex; 0 black, 255 white) | `{found: false}`, or `{found: true, text}` for the first code in the picture |
+//!
+//! # Reading a code (`REQ-NPPS-44`)
+//! A camera is the platform's, and it hands the core one still picture as brightness bytes. The reading is the `rqrr` crate's,
+//! once, here, so no platform carries its own reader (`CLAUDE.md` §22). The core answers the text the code holds and never
+//! acts on it: a scan fills the trusted-keys field and the person still compares the fingerprint before trusting the key, so a
+//! code that was swapped for another key, or for text that is no key, is caught by the same checks as a typed one.
 
 use qrcodegen::{QrCode, QrCodeEcc};
 use serde_json::{json, Value};
@@ -31,6 +38,22 @@ pub fn encode(text: &str) -> R<Vec<String>> {
     Ok((0..size).map(|y| (0..size).map(|x| if code.get_module(x, y) { '1' } else { '0' }).collect()).collect())
 }
 
+/// The most pixels of a picture the reader takes (`UC-257`). A host scales its camera frame down to fit.
+pub const MAX_PIXELS: usize = 2_000_000;
+
+/// The text of the first QR code in a picture of `width` by `height` brightness bytes, or `None` when there is none that reads.
+pub fn decode(width: usize, height: usize, luma: &[u8]) -> R<Option<String>> {
+    if width == 0 || height == 0 {
+        return Err("the picture is empty".into());
+    }
+    let pixels = width.checked_mul(height).filter(|n| *n <= MAX_PIXELS).ok_or_else(|| "the picture is too large".to_string())?;
+    if luma.len() != pixels {
+        return Err("luma is not width * height bytes".into());
+    }
+    let mut img = rqrr::PreparedImage::prepare_from_greyscale(width, height, |x, y| luma[y * width + x]);
+    Ok(img.detect_grids().iter().find_map(|g| g.decode().ok().map(|(_, text)| text)))
+}
+
 /// The operations of `migration_json` that are the QR code.
 pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
     Some(match name {
@@ -39,7 +62,17 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
             .ok_or_else(|| "text is required".to_string())
             .and_then(encode)
             .map(|rows| json!({ "size": rows.len(), "rows": rows })),
+        "qrDecode" => decode_op(req),
         _ => return None,
+    })
+}
+
+fn decode_op(req: &Value) -> R<Value> {
+    let dim = |k: &str| req[k].as_u64().map(|n| n as usize).ok_or_else(|| format!("{k} is required"));
+    let luma = crate::migration::unhex(req["luma"].as_str().ok_or("luma is required")?, "luma")?;
+    Ok(match decode(dim("width")?, dim("height")?, &luma)? {
+        Some(text) => json!({ "found": true, "text": text }),
+        None => json!({ "found": false }),
     })
 }
 
@@ -93,5 +126,54 @@ mod tests {
         let a = op("qrEncode", &json!({ "text": "hello" })).unwrap().unwrap();
         assert_eq!(a["size"].as_u64().unwrap() as usize, a["rows"].as_array().unwrap().len());
         assert!(op("shapeSign", &json!({})).is_none());
+    }
+
+    /// A picture of a code: each module `scale` pixels square, with a quiet zone, dark 0 and light 255.
+    fn picture(text: &str, scale: usize) -> (usize, usize, Vec<u8>) {
+        let rows = encode(text).unwrap();
+        let w = (rows.len() + 8) * scale;
+        let mut px = vec![255u8; w * w];
+        for (y, r) in rows.iter().enumerate() {
+            for (x, c) in r.bytes().enumerate() {
+                if c == b'1' {
+                    for dy in 0..scale {
+                        for dx in 0..scale {
+                            px[((y + 4) * scale + dy) * w + (x + 4) * scale + dx] = 0;
+                        }
+                    }
+                }
+            }
+        }
+        (w, w, px)
+    }
+
+    // @verifies REQ-NPPS-44#a
+    #[test]
+    fn a_picture_of_a_key_s_code_reads_back_as_the_key() {
+        let key = "3c".repeat(32);
+        let (w, h, px) = picture(&key, 4);
+        assert_eq!(decode(w, h, &px).unwrap().as_deref(), Some(key.as_str()));
+    }
+
+    // @verifies REQ-NPPS-44#b
+    #[test]
+    fn a_blank_picture_has_no_code_and_a_wrong_sized_one_is_refused() {
+        assert_eq!(decode(40, 40, &vec![255; 1600]).unwrap(), None);
+        assert!(decode(0, 5, &[]).is_err());
+        assert!(decode(10, 10, &[0; 99]).unwrap_err().contains("width * height"));
+        assert!(decode(3000, 3000, &[]).unwrap_err().contains("too large"));
+    }
+
+    // @verifies REQ-NPPS-44#c
+    #[test]
+    fn the_operation_takes_hex_brightness_and_answers_the_text() {
+        let (w, h, px) = picture("hello", 3);
+        let luma: String = px.iter().map(|b| format!("{b:02x}")).collect();
+        let a = op("qrDecode", &json!({"width": w, "height": h, "luma": luma})).unwrap().unwrap();
+        assert_eq!((a["found"].clone(), a["text"].clone()), (json!(true), json!("hello")));
+        let blank = "ff".repeat(100);
+        let b = op("qrDecode", &json!({"width": 10, "height": 10, "luma": blank})).unwrap().unwrap();
+        assert_eq!(b["found"], json!(false));
+        assert!(op("qrDecode", &json!({"width": 10, "height": 10})).unwrap().is_err());
     }
 }

@@ -27,4 +27,21 @@ object NPQrCode {
         val rows = answer["rows"]?.jsonArray?.map { it.jsonPrimitive.content } ?: return null
         return Modules(rows)
     }
+
+    /**
+     * The text of the first code in a camera picture, or null when none reads or the picture is refused (`REQ-NPPS-44`).
+     * [luma] is [width] * [height] brightness bytes, row by row (0 black, 255 white), at most 2,000,000 pixels. The text is
+     * the platform camera's to offer to the trusted-keys field only; nothing is trusted by it.
+     */
+    fun decode(width: Int, height: Int, luma: ByteArray): String? {
+        val hex = "0123456789abcdef"
+        val digits = StringBuilder(luma.size * 2)
+        for (b in luma) { val v = b.toInt() and 0xff; digits.append(hex[v shr 4]).append(hex[v and 15]) }
+        val answer = try {
+            NppsCore.migration(buildJsonObject { put("op", "qrDecode"); put("width", width); put("height", height); put("luma", digits.toString()) })
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        return if (answer["found"]?.jsonPrimitive?.content == "true") answer["text"]?.jsonPrimitive?.content else null
+    }
 }

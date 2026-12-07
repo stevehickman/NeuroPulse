@@ -6,6 +6,3 @@ members = ["npps-core", "npps-jni", "npps-ffi", "btle-jni"]
 # it, so these two are always optimised.
 [profile.dev.package.argon2]
 opt-level = 3
-
-[profile.dev.package.blake2]
-opt-level = 3

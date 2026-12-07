@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../../common/lib/i18n';
 import type { NPPulseShape } from '../../../../common/types/protocol';
 import { NppsRefusal } from '../../../../common/lib/nppsCore';
 import { shapeLibrary, type ShapeImportOffer } from '../lib/shapeLibrary';
-import { qrModules } from '../lib/shapeTrust';
+import { isKeyText, qrModules, qrRead, QR_MAX_PIXELS } from '../lib/shapeTrust';
 
 // Pulse shapes: the person's shapes, sharing and importing them, and the keys the person trusts (`REQ-NPPS-41`, `REQ-NPPS-42`).
 // What a shape may and may not do is the core's (shape rules and the import check); this screen asks and shows. Trust is shown and
@@ -171,6 +171,51 @@ function ShapeImport({ onChanged }: { onChanged: () => void }) {
 
 // ─── Trusted keys ────────────────────────────────────────────────────────────
 
+/** A camera view that reads a colleague's key code and hands back its text. Nothing is trusted by it (`REQ-NPPS-44`). */
+function QrScanner({ onKey, onClose }: { onKey: (key: string) => void; onClose: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    let stream: MediaStream | null = null;
+    let timer = 0;
+    if (!navigator.mediaDevices?.getUserMedia) { setProblem('SHAPES_KEYS_SCAN_UNSUPPORTED'); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((s) => {
+      if (stop) { s.getTracks().forEach((x) => x.stop()); return; }
+      stream = s;
+      const v = video.current!;
+      v.srcObject = s;
+      void v.play();
+      const canvas = document.createElement('canvas');
+      const tick = () => {
+        if (stop) return;
+        if (v.videoWidth > 0) {
+          const scale = Math.min(1, Math.sqrt(QR_MAX_PIXELS / (v.videoWidth * v.videoHeight)), 640 / v.videoWidth);
+          canvas.width = Math.floor(v.videoWidth * scale);
+          canvas.height = Math.floor(v.videoHeight * scale);
+          const g = canvas.getContext('2d', { willReadFrequently: true })!;
+          g.drawImage(v, 0, 0, canvas.width, canvas.height);
+          const text = qrRead(canvas.width, canvas.height, g.getImageData(0, 0, canvas.width, canvas.height).data);
+          if (text !== null) {
+            if (isKeyText(text)) { onKey(text.trim().toLowerCase()); return; }
+            setProblem('SHAPES_KEYS_SCAN_NOT_KEY');
+          }
+        }
+        timer = window.setTimeout(tick, 200);
+      };
+      tick();
+    }).catch(() => setProblem('SHAPES_KEYS_SCAN_DENIED'));
+    return () => { stop = true; window.clearTimeout(timer); stream?.getTracks().forEach((x) => x.stop()); };
+  }, [onKey]);
+  return (
+    <div>
+      <video ref={video} playsInline muted style={{ maxWidth: '100%' }} />
+      {problem && <p role="alert">{t(problem)}</p>}
+      <button className="btn btn-ghost btn-sm" onClick={onClose}>{t('SHAPES_KEYS_SCAN_STOP')}</button>
+    </div>
+  );
+}
+
 function TrustedKeys({ version, changed }: { version: number; changed: () => void }) {
   const trust = shapeLibrary.trust;
   const identity = useMemo(() => trust.creatorIdentity(), [trust, version]);
@@ -178,6 +223,7 @@ function TrustedKeys({ version, changed }: { version: number; changed: () => voi
   const [key, setKey] = useState('');
   const [name, setName] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const typedFingerprint = useMemo(() => {
     try { return trust.fingerprint(key.trim().toLowerCase()); } catch (e) { if (e instanceof NppsRefusal) return null; throw e; }
   }, [trust, key]);
@@ -202,6 +248,8 @@ function TrustedKeys({ version, changed }: { version: number; changed: () => voi
           <button className="btn btn-ghost btn-sm" onClick={() => { trust.untrust(k.publicKey); changed(); }}>{t('SHAPES_KEYS_REMOVE')}</button>
         </div>
       ))}
+      <button className="btn btn-ghost btn-sm" onClick={() => setScanning(true)} disabled={scanning}>{t('SHAPES_KEYS_SCAN')}</button>
+      {scanning && <QrScanner onKey={(k) => { setKey(k); setInvalid(false); setScanning(false); }} onClose={() => setScanning(false)} />}
       <label className="form-label">{t('SHAPES_KEYS_ADD_PUBLIC')}
         <input className="form-input" value={key} onChange={(e) => { setKey(e.target.value); setInvalid(false); }} />
       </label>

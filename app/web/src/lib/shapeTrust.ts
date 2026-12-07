@@ -150,3 +150,32 @@ export function qrModules(text: string): { size: number; rows: string[] } | null
     throw e;
   }
 }
+
+/** The most pixels of a picture the core reads (`MAX_PIXELS` in `qr.rs`, `UC-257`). */
+export const QR_MAX_PIXELS = 2_000_000;
+
+/**
+ * The text of the first QR code in a picture, or null when there is none (`REQ-NPPS-44`). `rgba` is a canvas's pixels; the
+ * brightness the core reads is made here, as the plain average of red, green and blue. A picture over `QR_MAX_PIXELS` is the
+ * caller's to scale down first.
+ */
+export function qrRead(width: number, height: number, rgba: Uint8ClampedArray): string | null {
+  const hex = '0123456789abcdef';
+  let luma = '';
+  for (let i = 0; i < width * height; i++) {
+    const v = Math.round((rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3);
+    luma += hex[v >> 4] + hex[v & 15];
+  }
+  try {
+    const a = nppsMigration({ op: 'qrDecode', width, height, luma });
+    return a.found ? (a.text as string) : null;
+  } catch (e) {
+    if (e instanceof NppsRefusal) return null;
+    throw e;
+  }
+}
+
+/** True when `text` is what a creator's key code carries: 64 hexadecimal digits, which the trusted-keys field takes. */
+export function isKeyText(text: string): boolean {
+  return /^[0-9a-fA-F]{64}$/.test(text.trim());
+}
