@@ -19,7 +19,6 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-IFU-09`**, body-contact cleaning: [oi-ifu-09-body-contact-cleaning.md](../oi-ifu-09-body-contact-cleaning.md). *DRAFT, ready to send; leans to option B on Q1.*
   - **Asked of you:** Q1 with the principal (a single-person device, reprocessed between uses?); Q2, which disinfection levels for which parts if shared use is allowed; Q4, the cervical gel pad's reuse by one person.
   - **Others:** Risk (Q3, the nasal probe).
-
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
   - **Asked of you:** Q9 only, with Quality: is a recall or field safety corrective action outside the warranty owner's contact opt-in (`support_contact_ok`)?
   - **Others:** the principal and the Privacy Lead (Q1 to Q8).
