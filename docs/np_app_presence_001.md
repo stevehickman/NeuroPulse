@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-PRESENCE-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 
@@ -157,3 +157,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 26 | 2026-12-06 | NeurOne Software Engineering | **§2, §3, §4: `REQ-PRES-12` (a) built for the remaining stores (`OI-PRIV-62` (5), stage 2 of the principal's 2026-12-04 staging): the limits, the protocol library, the wavelength rules, the consumable tracker and its reset queue, the cervical fault ledger, the treatment consent and the research suggestion store.** Each store now empties its own slots after it has written what it took back, so the lazily built protocol library loses nothing to another store's unlock; slots are reused lowest-free first with the order sealed in the entry, and the §4 cursor row says so. Replays stay idempotent: a snooze is not counted twice, a reset the hub was told of while locked is not queued again, and a replayed token blanking leaves the token the device holds. |
 | 27 | 2026-12-06 | NeurOne Software Engineering | **§3, §7: `OI-PRIV-19` closed: the unlock's wiring is tested, a backup folder a locked erase could clear is refused, the old per-person fault-ledger keys are sealed at each unlock, and the engagement tier is not known while locked. What keeps a host from offering the gate is each host's own run (`OI-PRES-06`, `OI-PRES-07`).** |
+| 28 | 2026-12-07 | NeurOne Software Engineering | **§6 increment 3: the Android binding makes and wraps the data key at the unlock when there is none to unwrap (`OI-PRES-06`, found reading the code for the device run, 2026-12-06).** The Keystore window bounds encrypting as well as decrypting, so leaving the key to the first write meant a write more than 15 s after the prompt could not keep it, and a restore after the key was lost could not be written. A Keystore key Android has permanently invalidated is removed so a new one can be made. Not yet run on a device. |
