@@ -4,9 +4,9 @@
 
 **Document:** NP-API-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** DRAFT
 
@@ -83,6 +83,12 @@ If **any** condition is false: return `403 Forbidden` with `"np_error_code": "UH
 ---
 
 ## §3 REST API Endpoints
+
+**Ruling 2026-12-07 (the principal, `OI-PRIV-96`, option A): the cloud behind this API holds UHDR only as ciphertext,
+under keys the person and their granted clinician hold.** NeurOne holds no key to it (`CLAUDE.md` §5.1). §3.1 to §3.7 as
+written do not meet the ruling. §3.1 compiles and signs protocols on a NeurOne server, §3.2 stores a schedule against a
+`patient_token`, and §3.4 to §3.7 build and serve FHIR resources from data the server can read. They are under redesign
+(`OI-PRIV-96`), and none of them may be built as written.
 
 **Base URL:** `https://api.neurone.life/t2/v1`
 
@@ -252,11 +258,21 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 
 ### 4.1 Connection
 
-**Endpoint:** `wss://hub.neurone.life/t2/session` (cloud proxy) or `ws://{device-ip}:9000` (direct LAN)
+**Endpoint:** `ws://{device-ip}:9000` (direct, in the room or on the clinic's network).
 
-**Both endpoints are open questions (2026-12-06).** The cloud proxy runs through NeurOne infrastructure, which must never see UHDR (`OI-PRIV-92`). The direct-LAN endpoint is plain `ws://`, which `CLAUDE.md` §23 does not allow (`OI-PRIV-93`).
+**The socket carries the `CLAUDE.md` §23 secure channel, and nothing outside it (the principal, 2026-12-07, `OI-PRIV-93`,
+option B).** `ws://` is framing only. Every WebSocket message is a record of the `OI-SIMFW-71` channel, the same channel
+the helmet speaks over Bluetooth and USB-C (`docs/human-input/oi-simfw-71-secure-channel-design.md`). The first
+connection pairs with the code printed on the helmet, and every later connection opens a fresh session. Each message
+listed in §4.3 travels inside it. The keys are held by the two ends and never by NeurOne. A client speaks the channel
+through the shared core (`CLAUDE.md` §22: its C ABI or WebAssembly), never through its own implementation. The helmet
+refuses anything that is not a record of a paired session. **Not built:** the channel (`OI-SIMFW-71`) and any network
+path on the hub, either Wi-Fi (`OI-FWHUB-43`) or wired through a USB-C Ethernet adapter (`OI-FWHUB-44`). Until both
+exist, this endpoint does not exist.
 
-**Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`
+**Retired 2026-12-07 (the principal, `OI-PRIV-92`, option A):** ~~`wss://hub.neurone.life/t2/session` (cloud proxy)~~. TLS ended on a NeurOne server, so the proxy saw the clinic, the device, the `patient_token` in `SESSION_START` and when each session started, paused and stopped. A session's time is UHDR (`docs/reference/data-architecture-detail.md` §5.1), and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). This socket is used only where the clinician is with the helmet; a clinician elsewhere schedules a session through §3.2. A relay comes back only if a remote live stream is designed (`OI-PRIV-94`). The REST API's own handling of UHDR on NeurOne servers is `OI-PRIV-96`.
+
+**Authentication:** Present API key in HTTP upgrade header: `Authorization: Bearer NP-T2-{key}`. On the direct endpoint the secure channel's pairing authenticates the client to the helmet; what the API key adds there, and how a helmet checks it with no NeurOne server, is settled with the channel's build (`OI-FWHUB-44`).
 
 ### 4.2 Client Roles
 
@@ -297,7 +313,7 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 **No UHDR value crosses this socket, gated or not (the principal, 2026-12-06, `OI-PRIV-81`, option A).** The fields
 below are retired in place. Each is UHDR under `docs/reference/data-architecture-detail.md` §5.1. The §2.3 gate was
 written for REST requests and had no form for a live stream. A clinician reads their tier's elements (§2.2) through the
-REST API, behind §2.3. A gated live stream for clinical monitoring is not specified: it is `OI-PRIV-91`. This matches the
+REST API, behind §2.3. A clinician's live view is in the room only, in the NeurOne app on the device the helmet is connected to, never over this API (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`, `OI-PRIV-91`); a remote live stream is `OI-PRIV-94`. This matches the
 simulator (`NP-SIM-FW-001` `REQ-SIMFW-31`).
 
 | Field | Why it is UHDR | Was |
@@ -414,8 +430,8 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 
 ## §9 Security Requirements
 
-1. **TLS 1.3 mandatory** — all REST and WebSocket connections; no TLS 1.2 fallback; permitted cipher suites: TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256
-2. **Certificate pinning** — hub WebSocket clients pin the NeurOne intermediate CA certificate (SPKI SHA-256 hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11
+1. **TLS 1.3 mandatory** — all REST connections; no TLS 1.2 fallback; permitted cipher suites: TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256. The WebSocket session socket (§4) is encrypted by the `CLAUDE.md` §23 secure channel instead, end to end between client and helmet (2026-12-07, `OI-PRIV-93`)
+2. **Certificate pinning** — REST clients pin the NeurOne intermediate CA certificate (SPKI SHA-256 hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11. ~~Hub WebSocket clients pin the NeurOne intermediate CA~~: retired 2026-12-07 (`OI-PRIV-92`, `OI-PRIV-93`). The cloud proxy is gone, and a session-socket client trusts the helmet through the secure channel's pairing, not a NeurOne CA
 3. **Key vault required** — API keys must never be stored in source code, config files, or logs; key vault injection at runtime required for all automated callers
 4. **Independent security audit** — NP-SEC-PENTEST-002 scope and execution required before any external clinical API key is issued; audit must cover: authentication bypass, UHDR gate bypass, rate-limit bypass, key expiry bypass, SPI injection via WebSocket
 5. **CI boundary enforcement** — the following must have automated tests in the API server's CI pipeline:
@@ -437,8 +453,8 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | OI-API-03 | Define NP-SEC-PENTEST-002 audit scope document; enumerate all endpoints, auth flows, UHDR gate bypass scenarios | Security + Privacy Lead | Month 12 |
 | OI-API-04 | Research tier: define IRB protocol ID validation API flow with institutional IRB offices | Clinical | Month 9 |
 | OI-API-05 | Specify webhook push model for session-complete notifications (§3.2 `notify_webhook_url`) — HMAC-SHA256 signature on webhook payload | Engineering | Month 8 |
-| OI-API-06 | FHIR Subscription resource support for real-time observation streaming — Full Clinical tier; FHIR R4 Subscription backport | Engineering | Month 12 |
-| OI-API-07 | LSL streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5 | Engineering | Month 10 |
+| OI-API-06 | FHIR Subscription resource support for real-time observation streaming — Full Clinical tier; FHIR R4 Subscription backport. **Waits on `OI-PRIV-94` (2026-12-07):** real-time observations to a remote clinician are a remote live stream, which is not decided; `OI-PRIV-94` is dormant until a named use case needs a remote live view (the principal, 2026-12-07, option B), and this item is dormant with it | Engineering | Month 12 |
+| ~~OI-API-07~~ | ~~LSL streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5~~ **Retired 2026-12-07 (`OI-PRIV-91`):** this API has no LSL endpoint. LSL is published by the NeurOne app in the room onto the clinic's network (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29` (e)) | Engineering | — |
 
 ---
 
@@ -451,3 +467,4 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-06 | NeurOne Software Engineering | **§4.3: `ZONE_CONFIG` and `ACCESSORY_CONFIG` retired in place (struck through, kept). The hub has neither command: it finds zone modules by UID auto-inventory and detects accessories on its slots, and a zone layout travels only inside the signed `SESSION_START`. Now agrees with `NP-SIM-FW-001` `REQ-SIMFW-29` (e) (`OI-PRIV-90`, the principal, 2026-12-06).** |
 | 5 | 2026-12-06 | NeurOne Software Engineering | **§4.3 and §4.4: no UHDR value crosses the session socket, gated or not (the principal, 2026-12-06, `OI-PRIV-81`, option A). `SESSION_COMPLETE` is `{session_id, uhdr_written}`, with `duration_s` retired in place. `TELEMETRY` is `{session_id, phase, hub_temp_c}`: `phase` is `running`, `paused` or `stopped`, and `hub_temp_c` is `null` until `OI-NVRAM-24` has its demonstration. The other fields are retired in place, each with its §5.1 reason. §1 and §4.1 say so, and §4.1 names both endpoints as open (`OI-PRIV-92`, `OI-PRIV-93`). A gated live stream is `OI-PRIV-91`.** |
+| 6 | 2026-12-07 | NeurOne Software Engineering | **§4.4: a clinician's live view is in the room only, in the NeurOne app, never over this API (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`); a remote live stream is `OI-PRIV-94`. §10: `OI-API-07` (an LSL endpoint) retired in place, LSL being published by the app on the clinic's network; `OI-API-06` (real-time FHIR observations) waits on `OI-PRIV-94` (the principal, 2026-12-07, `OI-PRIV-91`). §4.1: the cloud-proxy endpoint `wss://hub.neurone.life/t2/session` is retired in place: it ended TLS on a NeurOne server and saw the `patient_token` and each session's timing, which is UHDR; the socket is used only where the clinician is with the helmet, and a clinician elsewhere schedules through §3.2 (the principal, 2026-12-07, `OI-PRIV-92`, option A). The REST API's handling of UHDR is `OI-PRIV-96`. §3: the principal ruled on `OI-PRIV-96` (option A): the cloud behind this API holds UHDR only as ciphertext under keys the person and their granted clinician hold, NeurOne holding no key; §3.1 to §3.7 as written do not meet it, are under redesign and may not be built as written. §4.1: the direct endpoint carries the `CLAUDE.md` §23 secure channel inside the WebSocket and nothing outside it: every message a record of the `OI-SIMFW-71` channel, paired with the printed code, keys held by the two ends, spoken through the shared core; it does not exist until the channel and a network path on the hub (Wi-Fi `OI-FWHUB-43`, USB-C Ethernet `OI-FWHUB-44`) are built. §9: TLS 1.3 is required of REST, and the session socket's pinning to a NeurOne CA is retired (the principal, 2026-12-07, `OI-PRIV-93`, option B). §10: `OI-API-06` is dormant with `OI-PRIV-94`, which stays open until a named use case needs a remote live view (the principal, 2026-12-07, option B).** |

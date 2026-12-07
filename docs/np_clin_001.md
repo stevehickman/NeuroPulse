@@ -4,9 +4,9 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** ACTIVE — pre-decisional strategy document. It sets no requirement, and nothing in it is a product claim.
 
@@ -190,6 +190,8 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 5 | EEG-Adaptive 40Hz AV <br> (GENUS Replication + EEG) | Tsai lab (SAB, not PI) <br> or Rashidi-Ranjbar | NeurOne 40Hz visual + audio (GENUS protocol) + EEG-adaptive closed-loop vs Cognito fixed-schedule. Mild AD, n=30–50. Tests whether EEG guidance improves on fixed GENUS delivery. **After HOPE (2026-11-16):** the only signal HOPE found was in its mild subgroup (MMSE 21–28), so enrolment should be limited to that range. The study needs seizure monitoring and a stopping rule (`OI-FWHUB-37`). A 30–50 person study cannot confirm a subgroup effect that a 673-person trial could not establish on its primary endpoint. Its rank is not changed here; that is Clinical's decision | $350K–$500K \| 18 months | YEAR 2 |
 | 6 | T2 — EEG-Synchronized <br> TMS for TRD | George (MUSC) <br> Target: SBIR Phase II | EEG phase-locked rTMS via NeurOne T2 platform vs standard rTMS. Extends George's 2023 first-in-human RCT with larger n and NeurOne-specific hardware. Generates T2 TMS data. | $800K–$2M \| 24–36 months \| SBIR Phase II | YEAR 3 |
 
+**Remote supervision (the principal, 2026-12-07, `OI-PRIV-94`).** A clinician sees a session's data live only in the room (`docs/reference/consent-engine.md` §6.5). A home-based trial (trial 2) is supervised by the site's own video or phone call and by the data after the session. If a trial protocol needs a clinician outside the room to see session data while it runs, raise it to the principal before the protocol is fixed: that need is the trigger that reopens `OI-PRIV-94`, and no such path exists until it is designed.
+
 ## 7. Key Bibliography
 
 *Cite-ready format. See `np_bib_001.docx` for the full 33-entry bibliography.*
@@ -248,3 +250,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 4 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-06 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No clinical content changes.** |
+| 7 | 2026-12-07 | NeurOne Clinical | **§6: a note after the trial table: a clinician sees session data live only in the room; a home-based trial is supervised by the site's own call and by the data afterwards; a trial protocol that needs a clinician outside the room to see data while a session runs is raised to the principal before it is fixed, and reopens `OI-PRIV-94` (the principal, 2026-12-07, option B). No clinical content changes.** |

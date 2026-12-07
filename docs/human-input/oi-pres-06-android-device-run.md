@@ -1,6 +1,6 @@
 # OI-PRES-06 — run the presence gate on Android devices
 
-**Status:** DRAFT, not sent.
+**Status:** DRAFT, not sent. **Reviewed against the code 2026-12-06** (Claude Code session): boxes added for what was built since 2026-10-22 (`REQ-PRES-10` to `-12`; `OI-PRIV-19` and `OI-PRIV-62` are closed, so this run is what keeps the flag false), §1c corrected, and two outcomes predicted by reading the code (§1f). Each is marked **[review 2026-12-06]**.
 
 **From:** Software (Claude Code session, 2026-10-22).
 
@@ -17,8 +17,8 @@
 ## 0. Common set-up (both platforms)
 
 - [ ] Branch from `main`. In the **test build only**, flip the flag to `true`:
-  - Android: `OFFER_PRESENCE_GATE` in `app/android/app/src/main/kotlin/life/neurone/app/NeurOneApplication.kt:126`
-  - iOS: `OFFER_PRESENCE_GATE` in `app/NeurOneUI/shared/src/iosMain/kotlin/life/neurone/shared/IosPlatformServices.kt:128`
+  - Android: `OFFER_PRESENCE_GATE` in `app/android/app/src/main/kotlin/life/neurone/app/NeurOneApplication.kt` (a `const val` in the companion object)
+  - iOS: `OFFER_PRESENCE_GATE` in `app/NeurOneUI/shared/src/iosMain/kotlin/life/neurone/shared/IosPlatformServices.kt` (a `private const val` at the end of the file)
   - Never commit it as `true` until the boxes below pass (the open items say `OFFER_PRESENCE_GATE` stays false until then).
 - [ ] You need a device **with a screen lock set** (PIN/passcode), one **biometric enrolled**, and a second biometric you can add/remove.
 - [ ] Use a fresh install, then a second pass over an **existing install with data** (for the migration, REQ-PRES-07).
@@ -46,10 +46,14 @@ For **each** API level:
 - [ ] Wrong PIN/biometric → stays locked, no crash, no data shown.
 - [ ] Background the app for **less than 5 minutes**, return → still unlocked. Background for **more than 5 minutes**, return → asks again (REQ-PRES-03, UC-105).
 - [ ] Unlock, put the screen to sleep, wake → behaves as foreground/background as above.
+- [ ] **[review 2026-12-06]** The unlock screen shows, every time, the line that what is recorded while health data is locked is lost if the app closes before you unlock (`REQ-PRES-12` (c)), whether or not anything happened while locked.
+- [ ] **[review 2026-12-06] Unlock, then force-stop and reopen, twice** → it asks and unlocks each time, and the data is there each time (`REQ-PRES-11` (a)). This is the restart the shared-code fix of `OI-PRIV-62` (1) could not run on Android: the flag is in this app's own preferences (`np-uhdr-key`), so record that the state reads **On** after each restart.
+- [ ] **[review 2026-12-06]** Unlock, background the app, set the device clock **back** by an hour, return within 5 minutes → it asks again (`REQ-PRES-11` (c): a clock going backwards locks).
 
 ### 1c. The 15-second window (UC-107)
-- [ ] After a successful prompt, open the data-reading screens repeatedly for ~10 s → no second prompt.
-- [ ] Wait **>15 s** after a prompt, then do something that needs the key (e.g. cold start of a screen reading consent) → a new prompt is shown, or the app stays locked until you unlock. Record exactly which, and the observed window length.
+**[review 2026-12-06] Corrected.** The first draft expected a second prompt after 15 s. The code does not do that: `AndroidGatedSecretKeyStore.unlock` unwraps the data key once, inside the Keystore's 15-second window, and holds it in memory until the lock closes, so nothing asks again while unlocked. The window only bounds the **first use of the Keystore key after a prompt**: unwrapping at the unlock, and wrapping a new data key the first time one is kept.
+- [ ] After a successful prompt, use the app for **more than a minute**, reading consent and history → no second prompt, nothing fails to load.
+- [ ] **The first launch after turning the gate on:** the prompt, then the data shows. That unlock moves the values sealed before the gate onto the new key, and the new key is wrapped inside the window; if the data is missing or the app shows "could not be unlocked", record the logcat line (`UserNotAuthenticatedException` means the window closed first).
 
 ### 1d. Migration (REQ-PRES-07) — existing install with data
 - [ ] Before the update/turn-on: note your consent ticks and onboarding state.
@@ -63,15 +67,17 @@ For **each** API level:
 
 ### 1f. Removing the screen lock (key must be lost; backup is the way back)
 - [ ] Remove the screen lock in system settings (set to None). Reopen the app.
-- [ ] Expected: the gate key is **gone**; UHDR data cannot be read; the app says so and does **not** open ungated or unsealed, and writes nothing in the clear (REQ-PRES-09 b).
-- [ ] Set a lock again and **restore from the backup** you made under the recovery code → data returns.
+- [ ] Expected: the gate key is **gone**; UHDR data cannot be read; the app does **not** open ungated or unsealed, and writes nothing in the clear (REQ-PRES-09 b).
+  **[review 2026-12-06] Predicted by reading the code, not run:** with no screen lock the system prompt cannot be shown, so `unlock` answers false and the app stays on its unlock screen with "could not be unlocked". The unlock screen offers no erase, so the only ways on are setting a lock again or Android's own *Clear storage*. Record what the screen says and whether anything else is reachable.
+- [ ] Set a lock again, reopen and unlock. **[review 2026-12-06] Predicted:** the prompt passes, the wrapped key opens under nothing (Android deleted the Keystore key), and the app opens with the earlier health data absent, not as an error. Record what each screen shows. This is the Android side of the question in [#936](https://github.com/stevehickman/NeuroPulse/issues/936) (what a gated install does when its key is gone).
+- [ ] **Restore from the backup** you made under the recovery code → data returns. **[review 2026-12-06] Predicted to fail:** after the key is lost the app holds no data key, and the first write makes one; the Keystore lets the new wrapping key be used only within 15 s of the prompt (`UC-107`), so a restore run later than that cannot keep its key (`AndroidGatedSecretKeyStore.store` gets `UserNotAuthenticatedException`) and the restored values are not written. If the restore fails, record the logcat line; if it succeeds, record how long after the unlock you started it.
 
 ### 1g. The gate cannot be turned off (REQ-PRES-09 a)
 - [ ] Look in Settings → there is **no switch to turn it off**.
 - [ ] **Erase** (Settings → erase) → device returns to factory state; after that the gate is **Off** again (OI-PRES-10), and a new run starts clean.
 
 ### 1h. What must still work while locked (device tier, REQ-PRES-05)
-- [ ] With the app locked: a consumable reminder notification still fires; the fleet/warranty upload still runs (the device-tier list in NP-APP-PRESENCE-001 §4).
+- [ ] With the app locked: a consumable reminder notification still fires; the fleet/warranty upload still runs when the warranty owner consented in the past (the device-tier list in NP-APP-PRESENCE-001 §4; `REQ-SHDR-10` (l)).
 - [ ] Nothing about the person (consent, history, profiles) is shown while locked.
 
 ### 1i. Record

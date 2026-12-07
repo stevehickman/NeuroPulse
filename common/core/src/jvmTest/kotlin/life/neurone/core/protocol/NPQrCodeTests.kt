@@ -39,4 +39,25 @@ class NPQrCodeTests {
         assertEquals(NPQrCode.encode(publicKey)!!.rows, NPQrCode.encode(publicKey)!!.rows)
         assertTrue(NPQrCode.encode(publicKey)!!.size <= 41)
     }
+
+    // @verifies REQ-NPPS-44#a
+    @Test
+    fun aPictureOfTheCodeReadsBackAsItsText() {
+        val key = "3c".repeat(32)
+        val m = assertNotNull(NPQrCode.encode(key))
+        val scale = 4
+        val w = (m.size + 8) * scale
+        val px = ByteArray(w * w) { 255.toByte() }
+        for (y in 0 until m.size) for (x in 0 until m.size) if (m.isDark(x, y)) {
+            for (dy in 0 until scale) for (dx in 0 until scale) px[((y + 4) * scale + dy) * w + (x + 4) * scale + dx] = 0
+        }
+        assertEquals(key, NPQrCode.decode(w, w, px))
+    }
+
+    // @verifies REQ-NPPS-44#b
+    @Test
+    fun aBlankOrWrongSizedPictureReadsAsNothing() {
+        assertNull(NPQrCode.decode(40, 40, ByteArray(1600) { 255.toByte() }))
+        assertNull(NPQrCode.decode(10, 10, ByteArray(99)))
+    }
 }
