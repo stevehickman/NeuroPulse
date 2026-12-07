@@ -518,8 +518,9 @@ test('end to end: the real goggle driver emits, and the Hall edge cuts it throug
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   bridge.handle({ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'vis_init' });
-  // 61 Hz: outside the 1 to 60 Hz photic refusal (REQ-FWHUB-65; it was 2 Hz until the lower edge moved to 1, OI-FWHUB-38).
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 61, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0, shade: 0 });
+  // 66 Hz: outside the 1 to 65 Hz photic refusal (REQ-FWHUB-65; it was 2 Hz until the lower edge moved to 1, OI-FWHUB-38,
+  // and 61 Hz until the upper edge moved to 65, OI-FWHUB-40).
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 66, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0, shade: 0 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'vis_lift' });
   await wait(500);
   bridge.stop();

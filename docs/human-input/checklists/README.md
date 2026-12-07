@@ -35,7 +35,7 @@ controlled document; see [`../README.md`](../README.md).
 - **`OI-PRIV-83` is partly answered**, not answered: every question has the user's answer, but counsel's part of Q5,
   the risk owner's view on Q1 and Q2 and Clinical's screening list are still owed (§8).
 - **`OI-FWHUB-29` (C), item 3** (the zone's bounds) is still listed. The principal has since sourced the zone and moved
-  it to 1 to 60 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`), but the request does not say whether that answers item 3.
+  it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`), but the request does not say whether that answers item 3.
 
 ## The checklists
 
@@ -66,12 +66,13 @@ controlled document; see [`../README.md`](../README.md).
 
 ## Every request, by state on 2026-12-06
 
-**Answered: every question ruled (46).**
+**Answered: every question ruled (47).**
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
 [`OI-ANALYTICS-03` (query archive)](../oi-analytics-03-query-archive.md),
 [`OI-FWHUB-29`](../oi-fwhub-29-photoparoxysmal-detector-not-built.md),
 [`OI-FWHUB-35` (d)](../oi-fwhub-35-safety-mcu-phase-clamp-proposal.md) (review owed),
+[`OI-FWHUB-40`](../oi-fwhub-40-photic-zone-edges.md) (2026-12-07, after the snapshot),
 [`OI-HLIM-01`](../oi-hlim-01-rule-where-no-limit-exists.md),
 [`OI-NVRAM-22` (c)](../oi-nvram-22-dose-accum-wavelengths.md),
 [`OI-NVRAM-24` (sensor cost)](../oi-nvram-24-environment-sensing-cost.md),
@@ -114,10 +115,9 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
 [`OI-VNSCLIP-08`](../oi-vnsclip-08-frequency-ceiling.md).
 
-**Partly answered: some questions ruled, some open (16).**
+**Partly answered: some questions ruled, some open (15).**
 [`OI-FWHUB-29` (C)](../oi-fwhub-29-c-detection-criterion.md),
 [`OI-FWHUB-35`](../oi-fwhub-35-zone-mask-and-cvns-duration.md),
-[`OI-FWHUB-40`](../oi-fwhub-40-photic-zone-edges.md),
 [`OI-HLIM-02`](../oi-hlim-02-health-or-hardware-limit.md),
 [`OI-PRIV-27` (BIPA text)](../oi-priv-27-bipa-release-wording.md),
 [`OI-PRIV-27` (f)](../oi-priv-27-sanitize-purge-approval.md),

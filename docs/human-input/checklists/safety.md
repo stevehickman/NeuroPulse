@@ -51,7 +51,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 ## Partly answered: what is left for you (4)
 
 - [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.* **FW Hub / Safety.**
-  - **Left for you:** with Clinical (lead) and Risk, item 2 (the rates) and item 3 (the source of the zone's bounds; the principal has since sourced the zone and moved it to 1 to 60 Hz, `OI-FWHUB-37`, `OI-FWHUB-38`).
+  - **Left for you:** with Clinical (lead) and Risk, item 2 (the rates) and item 3 (the source of the zone's bounds; the principal has since sourced the zone and moved it to 1 to 65 Hz, `OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`).
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.* **Embedded safety team.**
   - **Left for you:** Q1, with the Quality Lead: does hazard 25-c still hold when any encrypted central can name an active-user tag? If the answer reopens the per-user scope decision of 2026-09-22, the principal is asked too.
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.* **Embedded safety team.**
