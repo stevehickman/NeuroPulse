@@ -53,7 +53,7 @@ The core (`common/npps-core/Cargo.toml`) names fifteen crates. The FFI crate add
 
 | Crate | Version | Features | Role in the core | Licence |
 |-------|---------|----------|------------------|---------|
-| serde_json | 1.0.157 | default | Every operation of the core takes and returns JSON (`api.rs`, `library.rs`, `migration.rs`, `bundle_key.rs`); also a build dependency, reading `common/npps/constants.json` | MIT OR Apache-2.0 |
+| serde_json | 1.0.154 | default | Every operation of the core takes and returns JSON (`api.rs`, `library.rs`, `migration.rs`, `bundle_key.rs`); also a build dependency, reading `common/npps/constants.json` | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | default | SHA-256: the protocol identity hash (`identity.rs`), the bundle hash a migration claim and confirmation carry, the recovery code's check characters, and the SHA-256 of the canonical request in the AWS Signature Version 4 signer (`sigv4.rs`) | MIT OR Apache-2.0 |
 | aes-gcm | 0.10.3 | `aes`, `alloc`, `zeroize` (added for `SWR-MG-28` (c): the cipher wipes its key schedule and GHASH key when dropped; it enables `aes/zeroize` and links no crate that was not already in the tree); default features **off** | AES-256-GCM sealing and opening of a migration or backup bundle (`migration.rs`, `SWR-MG-02`). Default features are off so the `getrandom` crate is not linked: the WebAssembly build stays free of a random source, and the core takes its key and nonce as arguments | Apache-2.0 OR MIT |
 | argon2 | 0.5.3 | `alloc`, `zeroize`; default features **off** (no `std`, no `password-hash` string API, no `rand`) | Argon2id (RFC 9106, version 0x13) at the fixed cost of the bundle key: 64 MiB, 4 passes, 1 lane, 32 bytes out (`bundle_key.rs`, `derive_key`, `SWR-MG-02`). One implementation for every app; the device-bound UHDR key is derived here too on Kotlin (`derive_uhdr_key`, 64 bytes out, `REQ-SW03-08`); the Swift app uses it too since Rev 8, and its vendored PHC argon2 is gone; a known-answer test pins the output to that reference (`NP-FW-EMMC-001` §6). Pulls `blake2`, `base64ct` and `password-hash` | MIT OR Apache-2.0 |
@@ -163,7 +163,7 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | serde | 1.0.229 | MIT OR Apache-2.0 |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
-| serde_json | 1.0.157 | MIT OR Apache-2.0 |
+| serde_json | 1.0.154 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | signature | 2.2.0 | Apache-2.0 OR MIT |
 | spake2 | 0.4.0 | MIT OR Apache-2.0 |
