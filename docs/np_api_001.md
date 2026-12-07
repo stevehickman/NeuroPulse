@@ -297,7 +297,7 @@ Returns the caller's own API audit log entries. Query parameters: `from`, `to` (
 **No UHDR value crosses this socket, gated or not (the principal, 2026-12-06, `OI-PRIV-81`, option A).** The fields
 below are retired in place. Each is UHDR under `docs/reference/data-architecture-detail.md` §5.1. The §2.3 gate was
 written for REST requests and had no form for a live stream. A clinician reads their tier's elements (§2.2) through the
-REST API, behind §2.3. A gated live stream for clinical monitoring is not specified: it is `OI-PRIV-91`. This matches the
+REST API, behind §2.3. A clinician's live view is in the room only, in the NeurOne app on the device the helmet is connected to, never over this API (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`, `OI-PRIV-91`); a remote live stream is `OI-PRIV-94`. This matches the
 simulator (`NP-SIM-FW-001` `REQ-SIMFW-31`).
 
 | Field | Why it is UHDR | Was |
@@ -437,8 +437,8 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | OI-API-03 | Define NP-SEC-PENTEST-002 audit scope document; enumerate all endpoints, auth flows, UHDR gate bypass scenarios | Security + Privacy Lead | Month 12 |
 | OI-API-04 | Research tier: define IRB protocol ID validation API flow with institutional IRB offices | Clinical | Month 9 |
 | OI-API-05 | Specify webhook push model for session-complete notifications (§3.2 `notify_webhook_url`) — HMAC-SHA256 signature on webhook payload | Engineering | Month 8 |
-| OI-API-06 | FHIR Subscription resource support for real-time observation streaming — Full Clinical tier; FHIR R4 Subscription backport | Engineering | Month 12 |
-| OI-API-07 | LSL streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5 | Engineering | Month 10 |
+| OI-API-06 | FHIR Subscription resource support for real-time observation streaming — Full Clinical tier; FHIR R4 Subscription backport. **Waits on `OI-PRIV-94` (2026-12-07):** real-time observations to a remote clinician are a remote live stream, which is not decided | Engineering | Month 12 |
+| ~~OI-API-07~~ | ~~LSL streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5~~ **Retired 2026-12-07 (`OI-PRIV-91`):** this API has no LSL endpoint. LSL is published by the NeurOne app in the room onto the clinic's network (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29` (e)) | Engineering | — |
 
 ---
 
