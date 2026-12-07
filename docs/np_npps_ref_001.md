@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 61
+**Revision:** 62
 
 **Date:** 2026-12-06
 
@@ -2126,3 +2126,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 59 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-42`: the core's `qrEncode` makes the QR code of a creator's key, and the shared UI draws the modules it is given. `REQ-NPPS-43`: the web app keeps a person's pulse shapes, creator key and trusted keys in memory, asks the core for every rule, and carries them in the sealed backup (never the owner's withdrawn list).** |
 | 60 | 2026-12-06 | NeurOne Software Engineering | **§14 REQ-NPPS-18: the zone the helmet refuses at upload is stated as 1 to 60 Hz, not 3 to 60 (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). The requirement is unchanged: it names VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which already hold 1 and 60.** |
 | 61 | 2026-12-06 | NeurOne Software Engineering | **§4.5, §12, REQ-NPPS-05: electrode_area_cm2 is withdrawn. The tDCS pad area is TES_PAD_AREA_CM2 in the hardware profile of the version the protocol is compiled for (25 cm² on version 1, the same figure BES/tACS is held to on the same A18 pad); a block that states it is a parse error, a definition that carries it is refused by the compiler and the validator, and a version with no profile is refused by the compiler and reported by the validator as one error naming the version. The Compose app validates for the connected helmet's version. The descriptor layout is unchanged; the area it carries moves from the 35 cm² the shipped protocols declared to 25 cm².** |
+| 62 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-44`: the core's `qrDecode` reads a creator's key code from one camera picture, and a scan only fills the trusted-keys field (64 hexadecimal digits only; nothing is trusted by it).** |

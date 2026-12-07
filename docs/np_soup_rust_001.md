@@ -4,7 +4,7 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 23
+**Revision:** 24
 
 **Date:** 2026-12-06
 
@@ -299,3 +299,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 21 | 2026-12-02 | NeurOne Software Engineering | **§4: the gateway and the new fleet ingest keep lock files of their own, depend on the core by path and add serde_json only, so no crate joins the record; the ingest's PostgreSQL client is its own code because a driver crate would bring third-party password and TLS cryptography (OI-PRIV-76).** |
 | 22 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 23 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `qrcodegen` 1.8.0 (MIT, no dependencies of its own) joins the core for the QR code of a creator's key; 62 crates (was 61). `cargo audit` (1,617 advisories, 2026-12-05) reports no advisory for it; the one vulnerability it reports is the accepted RUSTSEC-2026-0620 on `curve25519-dalek` (§6.1b).** |
+| 24 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `rqrr` 0.11.0 (MIT OR Apache-2.0) and its six crates join the core for reading a creator's key code; 69 crates (was 62). `cargo audit` (1,617 advisories) reports no advisory for any of them.** |
