@@ -32,7 +32,7 @@ otherwise the page follows the browser's languages and falls back to English.
 | `app.js` | Rendering, grading, progress, the router, the diagram player, the simulator logic and the string lookup (`t()`, `tPlural()`) |
 | `questions.js` | The question bank's structure: seven modules, their questions, answers and citations, as keys |
 | `diagrams.js` | The three dataflow diagrams (node positions, the files behind each, the animated steps) and the simulator's channels and conditions, as keys |
-| `locales/<bcp47>.json` | Every string a reader sees, one file per language. `en.json` is the source; the others start as copies of it |
+| `locales/<bcp47>.json` | Every string a reader sees, one file per language. `en.json` is the source; the other ten are translations of it |
 | `generated/locales.js` | Built from `locales/` by `bun scripts/sync-locales.ts --tutorial`. Git-ignored: never edit or commit it |
 
 ## Strings
@@ -44,10 +44,14 @@ never ships in an app. So its strings stay out of the apps' files, their transla
 (`locales/_translations.json`) and their bundles.
 
 - **Adding or changing text:** edit `tutorial/locales/en.json` and reference the key from the code or data. Add the same
-  key, with the English value, to the ten other files, so every file has the same keys in the same sorted order
-  (2-space JSON with a trailing newline). Then rerun `bun scripts/sync-locales.ts --tutorial`.
-- **Translating:** replace the English in a language's file. Keep every placeholder (`{0}`, `{1}`) and every inline mark.
-  Translations need no ledger entry or reviewer record.
+  key to the ten other files, so every file has the same keys in the same sorted order (2-space JSON with a trailing
+  newline), and translate it there; a value left in English shows in English until it is translated. **Changing the
+  English leaves the other ten stale:** no gate compares a translation with the English it was made from, so change
+  them in the same commit. Then rerun `bun scripts/sync-locales.ts --tutorial`.
+- **Translating:** the ten translations were machine-made (Claude, December 2026) and have not been read by native
+  speakers, so a correction from one is welcome. Keep every placeholder (`{0}`, `{1}`), every `code` span, every
+  identifier and § citation, and every inline mark, exactly as the English has them. `LOCALE_NAME_*` and `*_CODE`
+  values are never translated. Translations need no ledger entry or reviewer record.
 - **Placeholders** are `{0}`, `{1}`. A count that changes the noun uses a plural family (`REPO_FILES_ONE`,
   `REPO_FILES_OTHER`) and `tPlural()`, which picks the form by the language's CLDR rules.
 - **Data tables hold keys.** A `cite`, `read` or `files` entry that is a bare repository path stays literal, because a

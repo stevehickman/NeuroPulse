@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 97 (current)
+**Revision:** 98 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -448,6 +448,12 @@ committed copy. There are 11 locales, flat and sorted. The web, Apple and Androi
   description (`MODALITY_<ID>_NAME`, `MODALITY_<ID>_DESC`; conventions in `localization.md` §17.3).
 - **Firmware renders no text and references no locale file.** If one appears under `firmware/`,
   that is a design decision, not a detail.
+- **One recorded exception: the codebase tutorial** (the principal, 2026-12-06). Its code carries
+  only keys, as above, but its text lives in its own files, `tutorial/locales/<bcp47>.json`, in the
+  apps' eleven locales, never in `locales/`. It changes whenever the architecture does, is not
+  controlled like the apps' text and needs no legal or regulatory review. Its page reads the
+  git-ignored `tutorial/generated/locales.js` that `bun scripts/sync-locales.ts --tutorial` builds
+  (detail: `localization.md` §17.4). No other target is excepted.
 
 Gates: `bun scripts/check-locale-strings.ts` · `bun scripts/sync-locales.ts --verify-untracked`.
 
