@@ -10,6 +10,7 @@
     "np.consent.research-analytics-withdrawn",
     "np.consent.clinician-grants",
     "np.consent.clinician-expansions",
+    "np.consent.clinician-views",
     "np.consent.study-invitations",
     "np.consent.study-participations",
     "np.consent.study-withdrawals",
