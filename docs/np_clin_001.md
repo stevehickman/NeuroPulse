@@ -190,6 +190,8 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 5 | EEG-Adaptive 40Hz AV <br> (GENUS Replication + EEG) | Tsai lab (SAB, not PI) <br> or Rashidi-Ranjbar | NeurOne 40Hz visual + audio (GENUS protocol) + EEG-adaptive closed-loop vs Cognito fixed-schedule. Mild AD, n=30–50. Tests whether EEG guidance improves on fixed GENUS delivery. **After HOPE (2026-11-16):** the only signal HOPE found was in its mild subgroup (MMSE 21–28), so enrolment should be limited to that range. The study needs seizure monitoring and a stopping rule (`OI-FWHUB-37`). A 30–50 person study cannot confirm a subgroup effect that a 673-person trial could not establish on its primary endpoint. Its rank is not changed here; that is Clinical's decision | $350K–$500K \| 18 months | YEAR 2 |
 | 6 | T2 — EEG-Synchronized <br> TMS for TRD | George (MUSC) <br> Target: SBIR Phase II | EEG phase-locked rTMS via NeurOne T2 platform vs standard rTMS. Extends George's 2023 first-in-human RCT with larger n and NeurOne-specific hardware. Generates T2 TMS data. | $800K–$2M \| 24–36 months \| SBIR Phase II | YEAR 3 |
 
+**Remote supervision (the principal, 2026-12-07, `OI-PRIV-94`).** A clinician sees a session's data live only in the room (`docs/reference/consent-engine.md` §6.5). A home-based trial (trial 2) is supervised by the site's own video or phone call and by the data after the session. If a trial protocol needs a clinician outside the room to see session data while it runs, raise it to the principal before the protocol is fixed: that need is the trigger that reopens `OI-PRIV-94`, and no such path exists until it is designed.
+
 ## 7. Key Bibliography
 
 *Cite-ready format. See `np_bib_001.docx` for the full 33-entry bibliography.*
