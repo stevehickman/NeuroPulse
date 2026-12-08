@@ -371,7 +371,7 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  *   (d) mpe_check judges the drive it is given, the drive control() is about to start, against the IEC 62471 MPE
  *       ceiling, EMDR flashes included, and answers false when that drive would exceed it or cannot be judged. */
 
-/* (a)'s floor: full on-off switching at this rate or faster.  UNVALIDATED (UC-260, OI-FWHUB-46): 3 kHz is where full
+/* (a)'s floor: full on-off switching at this rate or faster.  UNVALIDATED (UC-262, OI-FWHUB-46): 3 kHz is where full
  * modulation meets the stricter of IEEE 1789-2015's two lines, modulation % <= 0.0333 x f, as search-result snippets of
  * US DOE summaries give it (100 / 0.0333 = 3003 Hz); neither the standard nor a summary was read in full. */
 #define NP_VISUAL_DIM_SWITCH_MIN_HZ 3000U
