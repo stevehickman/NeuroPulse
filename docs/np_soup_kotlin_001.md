@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-KOTLIN-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -416,3 +416,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 10 | 2026-11-11 | NeurOne Software Engineering | **§2a, point 4: the sentence that the hub firmware is C is changed to say the main processor may also include `no_std` Rust (CLAUDE.md §22, Rev 81) and the safety MCU stays C; no Kotlin library, version or finding changed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2, §7: `androidx.camera` (camera-core, camera-camera2, camera-lifecycle, camera-view) 1.4.1 joins `:app` for the key-code scan. Its transitive set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |

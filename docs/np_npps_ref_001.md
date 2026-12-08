@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 67
+**Revision:** 68
 
-**Date:** 2026-12-07
+**Date:** 2026-12-08
 
 **Status:** ACTIVE
 
@@ -2183,3 +2183,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 65 | 2026-12-06 | NeurOne Software Engineering | **§14: `REQ-NPPS-34` and `REQ-NPPS-43` lose their only tests with the React app and are marked untested, gaps listed under `OI-UI-KMP-05`; `REQ-NPPS-33` test paths follow the compiler to `common/lib`.** |
 | 66 | 2026-12-08 | NeurOne Software Engineering | **REQ-NPPS-14 (h): an emdr block whose alternation's flash rate across the field is in the photic zone (cadence 0.5 Hz or more) is a hardware error, with a message in all eleven locales; emdr_cadence is one full left-right cycle per period; the EMDR example runs at 0.4 Hz; block_high_risk_range covers the alternation once a helmet may permit the zone (the principal, NP-FW-HUB-001 OI-FWHUB-41). No grammar or wire change.** |
 | 67 | 2026-12-07 | NeurOne Software Engineering | **Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.** |
+| 68 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (f), (g): a camera frame is brought down to at most 640 samples wide before the core reads it, and the Android scanner asks for the camera only when the person taps Scan, keeps no frame and releases the camera when the view leaves.** |
