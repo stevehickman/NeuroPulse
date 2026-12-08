@@ -15,8 +15,8 @@ name: Tooling CI (scripts, doc naming, simulator, python, consent, redaction)
 #   scripts/*.py                 2   document generators
 #   generate_privacy_report.py   1
 #
-# The sharp end is `scripts/`. web-ci.yml runs with `working-directory: app/web`
-# and that tsconfig is `"include": ["src"]`, so scripts/ has never been
+# The sharp end is `scripts/`. web-ci.yml type-checks common/ with common/tsconfig.json (formerly app/web's,
+# before the React app was retired, OI-UI-KMP-05), whose `"include"` never reached scripts/, so scripts/ was not
 # type-checked by anything. The scripts that appear in web-ci's relevance list
 # are covered only in the sense that they are EXECUTED as steps; the six that
 # are not executed had no build, no check, no type-check. Two of those six are
@@ -286,7 +286,6 @@ jobs:
       NP_SCOPE_WIREFMT: |
         docs/np_fw_hub_001.md
         firmware/hub_control/include/**
-        app/web/src/lib/**
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-core/**
@@ -592,19 +591,19 @@ jobs:
           assert scope.docnaming.paths true  scripts/check-rev-callouts.ts
           assert scope.docnaming.paths true  scripts/check-wavelength-register.ts
           assert scope.docnaming.paths true  common/npps/wavelength-rules-register.json
-          assert scope.docnaming.paths false app/web/src/main.ts
+          assert scope.docnaming.paths false vitest.config.mts
           assert scope.simulator.paths true  simulator/server/index.js
           assert scope.simulator.paths true  simulator/js/ui.js
-          assert scope.simulator.paths false app/web/src/main.ts
+          assert scope.simulator.paths false vitest.config.mts
           assert scope.python.paths    true  editscripts/fix_risk_table.py
           assert scope.python.paths    true  generate_privacy_report.py
-          assert scope.python.paths    false app/web/src/main.ts
+          assert scope.python.paths    false vitest.config.mts
           assert scope.consent.paths   true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
           assert scope.consent.paths   true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsentDashboardScreen.kt
           assert scope.consent.paths   false simulator/js/ui.js
           assert scope.redaction.paths true  firmware/safety_mcu/src/np_fault_latch.c
           assert scope.redaction.paths true  firmware/hub_control/include/np_hub_config.h
-          assert scope.redaction.paths false app/web/src/main.ts
+          assert scope.redaction.paths false vitest.config.mts
           # The T2 cap map gate. Both halves of its population are asserted
           # because the gate compares them to each other: a list that saw only
           # one side would let the other drift silently, which is the failure
@@ -612,12 +611,12 @@ jobs:
           assert scope.tcapmap.paths   true  docs/np_hw_tcap_001.md
           assert scope.tcapmap.paths   true  firmware/sloreta_hdtdcs/src/np_hd_montage.c
           assert scope.tcapmap.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.tcapmap.paths   false app/web/src/main.ts
+          assert scope.tcapmap.paths   false vitest.config.mts
           # The wire-format gate: one case per corner, and the compiler's
           # runtime import, because the gate executes it.
           assert scope.wirefmt.paths   true  docs/np_fw_hub_001.md
           assert scope.wirefmt.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.wirefmt.paths   true  app/web/src/lib/hubCompiler.ts
+          assert scope.wirefmt.paths   true  common/lib/hubCompiler.ts
           assert scope.wirefmt.paths   true  common/lib/socketMap.generated.ts
           assert scope.wirefmt.paths   false firmware/safety_mcu/src/np_safety_main.c
 
@@ -634,7 +633,7 @@ jobs:
           assert scope.seamdecls.paths true  firmware/application/src/np_app_main.c
           assert scope.seamdecls.paths true  firmware/platform/include/np_sw02_platform_hal.h
           assert scope.seamdecls.paths true  firmware/safety_mcu/include/np_safety_hal.h
-          assert scope.seamdecls.paths false app/web/src/main.ts
+          assert scope.seamdecls.paths false vitest.config.mts
           # The consumable-trigger gate. The document and both enums are the two
           # sides it compares; a firmware file is the edit that flips a declared
           # absence; any other document is outside what it opens.
@@ -642,7 +641,7 @@ jobs:
           assert scope.consumables.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.consumables.paths true  firmware/hub_control/src/np_session_log.c
           assert scope.consumables.paths false docs/reference/modality-stack.md
-          assert scope.consumables.paths false app/web/src/main.ts
+          assert scope.consumables.paths false vitest.config.mts
           # The littlefs caller-rules gate. The store is the file it parses; a
           # limit consumer in another tree is where R6 bites; a document is
           # outside what it opens.
@@ -650,7 +649,7 @@ jobs:
           assert scope.lfscallers.paths true  firmware/pbm/src/np_pbm_drive.c
           assert scope.lfscallers.paths true  scripts/check-lfs-caller-rules.ts
           assert scope.lfscallers.paths false docs/np_soup_lfs_001.md
-          assert scope.lfscallers.paths false app/web/src/main.ts
+          assert scope.lfscallers.paths false vitest.config.mts
           # The bench-boundary gate. A safety-MCU source is where a bypass would
           # land; the G071 toolchain file is where a build flag would; the hub
           # config declares two session_status bits; a document is outside it.
@@ -660,14 +659,14 @@ jobs:
           assert scope.benchboundary.paths true  firmware/hub_control/include/np_hub_config.h
           assert scope.benchboundary.paths true  scripts/check-bench-boundary.ts
           assert scope.benchboundary.paths false docs/np_fw_bench_001.md
-          assert scope.benchboundary.paths false app/web/src/main.ts
+          assert scope.benchboundary.paths false vitest.config.mts
 
           # The Map 2 / SHDR boundary gate. An app source is where a Map 2
           # reader would land, a firmware SHDR source is where an upload field
           # is first named, and the schema is the upload's field list; a
           # document is outside it.
           assert scope.map2shdr.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt
-          assert scope.map2shdr.paths true  app/web/src/main.ts
+          assert scope.map2shdr.paths true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/SessionScreen.kt
           assert scope.map2shdr.paths true  firmware/shdr/src/np_accel_shdr.c
           assert scope.map2shdr.paths true  ci/shdr/shdr_fleet_schema.sql
           assert scope.map2shdr.paths true  scripts/check-map2-shdr-boundary.ts
@@ -863,9 +862,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # tsconfig.scripts.json exists because app/web/tsconfig.json structurally
-      # cannot cover this: web-ci runs tsc from app/web and that config is
-      # `"include": ["src"]`.
+      # tsconfig.scripts.json exists because common/tsconfig.json structurally
+      # cannot cover this: web-ci runs tsc with it and its `"include"` is common/ and the
+      # simulator runtime only.
       - name: TypeScript type-check (scripts/)
         run: bun x tsc -p tsconfig.scripts.json
 

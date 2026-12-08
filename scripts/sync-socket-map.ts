@@ -1035,7 +1035,7 @@ const SINGLE_HEMISPHERE_RE = /^(.+) (Left|Right)$/;
  * Legal non-list values for `zones:`. Anything else is a typo and must fail the audit
  * rather than being waved through — an unrecognised scalar previously passed silently,
  * which is the exact failure mode this check exists to prevent.
- * Mirrors the selector handling in app/web/src/lib/protocolEligibility.ts.
+ * Mirrors the selector handling in common/lib/protocolEligibility.ts.
  */
 const LEGAL_ZONE_TOKENS = new Set([
   "named", "all", "front", "rear", "custom", "clinician_selected",
