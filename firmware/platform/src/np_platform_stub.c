@@ -621,14 +621,18 @@ bool np_mod_visual_hal_goggle_seated(void)
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
 {
     (void)cadence_dhz;
+    (void)zone_mask;
+    (void)wl_sel;
+    (void)duty_pct;
     NP_PLATFORM_TRAP();
 }
 
-bool np_mod_visual_hal_mpe_check(void)
+bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
 {
+    (void)drive;
     NP_PLATFORM_TRAP();
 }
 
