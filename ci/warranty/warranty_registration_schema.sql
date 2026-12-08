@@ -30,7 +30,9 @@
 --   * Q5: free-text notes are kept, as above.
 -- The periods themselves are counsel's, per market (OI-PRIV-85). warranty_retention_policy
 -- ships with NO row, so until counsel sets a market's periods no registration in that
--- market is accepted: the registry fails closed rather than keep data with no end.
+-- market is accepted: the registry fails closed rather than keep data with no end. A
+-- market's row is accepted only with the source of each figure beside it, and a period
+-- changed later only with a new source (REQ-WARR-05 (f); CLAUDE.md §18, §19).
 --
 -- The functions are what the registry service calls: np_warranty_erase(token) for an
 -- erasure request and np_warranty_expire() once a day for the deletion job. Every date
@@ -38,10 +40,35 @@
 
 -- The periods, per market (Q1, Q2). Holds no personal data. A market is an ISO 3166-1
 -- alpha-2 country code (UC-243).
+--
+-- Each figure carries its source (REQ-WARR-05 (f), OI-PRIV-85): a period with nothing
+-- beside it is a figure nothing requires (CLAUDE.md §18), and the controller must be able
+-- to show why it keeps an owner's data as long as it does (GDPR Art. 5(2)). So a row
+-- cannot be written without:
+--   registration_period_source  the law, regulation or written advice the registration
+--                               period rests on (Q1);
+--   note_period_source          the same for the note period (Q2);
+--   contact_floor_source        counsel's answer on whether a recall or safety-notice
+--                               duty obliges NeurOne to keep an owner's contact details
+--                               longer, setting a floor under the registration period, and
+--                               where it comes from; an answer of "none" cites the advice
+--                               that says so;
+--   confirmed_by                who confirmed the figures for this market: the counsel
+--                               engagement, named as an organisation or by NeurOne's
+--                               reference to its written advice, never a private person's
+--                               details (the table stays free of personal data, REQ-WARR-04);
+--   confirmed_on                the day they confirmed them.
+-- A blank source is refused like a missing one. np_warranty_policy_source() refuses a
+-- period changed without a new source for it.
 CREATE TABLE warranty_retention_policy (
-    market                            CHAR(2)  PRIMARY KEY CHECK (market ~ '^[A-Z]{2}$'),
-    registration_months_after_expiry  INTEGER  NOT NULL CHECK (registration_months_after_expiry > 0),
-    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0)
+    market                            CHAR(2)       PRIMARY KEY CHECK (market ~ '^[A-Z]{2}$'),
+    registration_months_after_expiry  INTEGER       NOT NULL CHECK (registration_months_after_expiry > 0),
+    note_days_after_resolution        INTEGER       NOT NULL CHECK (note_days_after_resolution > 0),
+    registration_period_source        TEXT          NOT NULL CHECK (btrim(registration_period_source) <> ''),
+    note_period_source                TEXT          NOT NULL CHECK (btrim(note_period_source) <> ''),
+    contact_floor_source              TEXT          NOT NULL CHECK (btrim(contact_floor_source) <> ''),
+    confirmed_by                      VARCHAR(128)  NOT NULL CHECK (btrim(confirmed_by) <> ''),
+    confirmed_on                      DATE          NOT NULL
 );
 
 CREATE TABLE warranty_registrations (
@@ -217,6 +244,31 @@ $fn$;
 
 CREATE TRIGGER warranty_policy_follow AFTER UPDATE ON warranty_retention_policy
     FOR EACH ROW EXECUTE FUNCTION np_warranty_policy_follow();
+
+-- A period changed keeps no source unless its source changes with it (REQ-WARR-05 (f)):
+-- the old citation explains the old figure, not the new one. Changing a period also needs
+-- a new confirmation day, because a figure counsel has not confirmed has no one behind it.
+CREATE FUNCTION np_warranty_policy_source() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NEW.registration_months_after_expiry IS DISTINCT FROM OLD.registration_months_after_expiry
+       AND NEW.registration_period_source IS NOT DISTINCT FROM OLD.registration_period_source THEN
+        RAISE EXCEPTION 'market %: the registration period changed without a new source', NEW.market;
+    END IF;
+    IF NEW.note_days_after_resolution IS DISTINCT FROM OLD.note_days_after_resolution
+       AND NEW.note_period_source IS NOT DISTINCT FROM OLD.note_period_source THEN
+        RAISE EXCEPTION 'market %: the note period changed without a new source', NEW.market;
+    END IF;
+    IF (NEW.registration_months_after_expiry, NEW.note_days_after_resolution)
+         IS DISTINCT FROM (OLD.registration_months_after_expiry, OLD.note_days_after_resolution)
+       AND NEW.confirmed_on IS NOT DISTINCT FROM OLD.confirmed_on THEN
+        RAISE EXCEPTION 'market %: a period changed without a new confirmation day', NEW.market;
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_policy_source BEFORE UPDATE ON warranty_retention_policy
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_policy_source();
 
 -- ---------------------------------------------------------------------------
 -- Transfer (Q4; REQ-WARR-07)
