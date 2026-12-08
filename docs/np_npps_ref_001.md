@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 66
+**Revision:** 67
 
-**Date:** 2026-12-08
+**Date:** 2026-12-07
 
 **Status:** ACTIVE
 
@@ -2182,3 +2182,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 64 | 2026-12-08 | NeurOne Software Engineering | **Revision notes: one per revision. Notes added for Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63, each copying its history row's number, date and text; the letter note Rev B relabelled Rev 2 (NP-CONV-001 §4.1), as is the §4.1 mention "Zones are module sets (Rev B)". Rev 1 (first issue, 2026-05-17) has no row and gets no note. No design content changed.** |
 | 65 | 2026-12-06 | NeurOne Software Engineering | **§14: `REQ-NPPS-34` and `REQ-NPPS-43` lose their only tests with the React app and are marked untested, gaps listed under `OI-UI-KMP-05`; `REQ-NPPS-33` test paths follow the compiler to `common/lib`.** |
 | 66 | 2026-12-08 | NeurOne Software Engineering | **REQ-NPPS-14 (h): an emdr block whose alternation's flash rate across the field is in the photic zone (cadence 0.5 Hz or more) is a hardware error, with a message in all eleven locales; emdr_cadence is one full left-right cycle per period; the EMDR example runs at 0.4 Hz; block_high_risk_range covers the alternation once a helmet may permit the zone (the principal, NP-FW-HUB-001 OI-FWHUB-41). No grammar or wire change.** |
+| 67 | 2026-12-07 | NeurOne Software Engineering | **Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.** |

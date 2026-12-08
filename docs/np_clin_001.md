@@ -4,7 +4,7 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 8
+**Revision:** 9
 
 **Date:** 2026-12-07
 
@@ -252,3 +252,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 6 | 2026-12-06 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No clinical content changes.** |
 | 7 | 2026-12-07 | NeurOne Clinical | **§6: a note after the trial table: a clinician sees session data live only in the room; a home-based trial is supervised by the site's own call and by the data afterwards; a trial protocol that needs a clinician outside the room to see data while a session runs is raised to the principal before it is fixed, and reopens `OI-PRIV-94` (the principal, 2026-12-07, option B). No clinical content changes.** |
 | 8 | 2026-12-07 | NeurOne Clinical | **§3.2: the Tsai lab tactile study is whole-body vibration in mice, not a wristband; "no human RCT of 40 Hz tactile stimulation" narrowed to no sham-controlled trial with a clinical endpoint, with Bae 2025 named; the pad's gate is the OI-ACC-10 decision. §5.4: today NeurOne delivers 40 Hz audio only (the photic refusal), and the pad waits on internal bench, limit and tolerability gates, not on human outcome evidence.** |
+| 9 | 2026-12-07 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No clinical content changes.** |

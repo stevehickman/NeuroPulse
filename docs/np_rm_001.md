@@ -4,9 +4,9 @@
 
 **Document:** NP-RM-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-08
+**Date:** 2026-12-07
 
 **Status:** ACTIVE
 
@@ -367,5 +367,6 @@ A Risk Management Report (per ISO 14971:2019 §9) shall be authored and approved
 | 8 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 10 | 2026-12-08 | NeurOne Firmware Engineering | **Optical hazard row and §10.1: EMDR's alternation is refused in the photic zone counted across the field (REQ-FWHUB-65 (b), OI-FWHUB-41, the principal); new hazard input (4) on one-eye, hemifield and alternating flashing, with what was and was not read. No risk score changes; restating the acceptance remains the principal's and Risk's.** |
+| 11 | 2026-12-07 | NeurOne Risk | **§7 and §10.1: the photic refusal is 1 to 65 Hz; hazard input (5), above 60 Hz, added (OI-FWHUB-40, the principal, 2026-12-07). No risk score changes; restating the acceptance remains the principal's and Risk's.** |
 | A (in-doc note) | 2026-07-31 | Interim Quality (CEO) | §7 usability hazard row and §8.1 updated for **NP-HFE-002 Rev 1**: RISK-15's accessible position-identification gap is closed by the layered design (tactile landmark grid, module-type tactile marking, companion-app guided placement) with `np_module_map_check_placement()` as the primary control. Severity re-rating to S2 is **recommended and flagged, not applied** — it requires a change order per §8.2 / NP-QMS-DC-001 §8.1. No rating in the risk file has been changed by this note. |
 | B (in-doc note) | 2026-09-20 | Interim Quality (CEO) | §8's *"Gap surfaced by the re-baseline"* note is updated: `OI-RISK2-02` is **unblocked** — A11, A12 and A13 gained owning hardware specifications on 2026-09-20 (GitHub #332), so the stated blocker (*"those artifacts have no specification to analyse"*) no longer holds, and the item is extended to A15. **The gap itself is unchanged: no hazard analysis has been performed for any of them**, and no risk is added, removed, re-scored or re-classified by this note. File of record for the change is `NP-RISK-002` Rev 3 §4.1. |

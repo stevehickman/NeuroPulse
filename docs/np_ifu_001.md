@@ -4,9 +4,9 @@
 
 **Document:** NP-IFU-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 
@@ -297,3 +297,4 @@ it closes.
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-03 | NeurOne Regulatory Affairs | **New §2.15, IFU-34 to IFU-49: the consent screen's per-modality wording, drafted from the documents named in each row, held for clinical, regulatory and legal review (OI-IFU-07); §4 records the one exception to "no help key while the gate is open" (the principal, 2026-12-03); IFU-07 lists the consent refusal; OI-IFU-01, -02a and -07 updated.** |
 | 14 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 15 | 2026-12-07 | NeurOne Clinical | **§2.15 IFU-42: the goggles do not flash between 1 and 65 times a second, not 60 (OI-FWHUB-40). The wording stays a draft pending Clinical review (OI-IFU-07).** |
