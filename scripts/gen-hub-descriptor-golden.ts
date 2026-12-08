@@ -3,13 +3,32 @@
  * gen-hub-descriptor-golden.ts — the web compiler's own descriptors, as the Android
  * compiler's golden vectors (OI-AND-WIRE-01).
  *
- *   bun scripts/gen-hub-descriptor-golden.ts   # rewrites common/testdata/hub-descriptor-golden.json
+ *   bun scripts/gen-hub-descriptor-golden.ts           # rewrites both outputs below
+ *   bun scripts/gen-hub-descriptor-golden.ts --check   # fails if either committed file is stale
+ *   bun scripts/gen-hub-descriptor-golden.ts <path>    # writes the descriptor golden to <path> instead
+ *
+ * Outputs: common/testdata/hub-descriptor-golden.json (the hex descriptors) and
+ * app/NeurOneShared/TestData/hub-descriptor-cases.json (the same cases in the shared core's
+ * shape, with the refusals). An argument starting with `-` is never taken as the path: any
+ * flag other than `--check` is a usage error (a run with `--check` once wrote a file named
+ * `--check` at the repository root, before this mode existed).
  *
  * The session UUID and compile time are pinned (0xAB x16, 1700000000) so the bytes are
  * reproducible. Run it when hubCompiler.ts changes, then update HubDescriptorCompilerTests.
  * Needs `bun scripts/sync-locales.ts` first (hubCompiler.ts reaches i18n).
  */
 import fs from 'node:fs';
+const USAGE = 'usage: bun scripts/gen-hub-descriptor-golden.ts [--check | <output path>]';
+const argv = process.argv.slice(2);
+const CHECK = argv.includes('--check');
+const unknownFlags = argv.filter(a => a.startsWith('-') && a !== '--check');
+const paths = argv.filter(a => !a.startsWith('-'));
+if (unknownFlags.length || paths.length > 1 || (CHECK && paths.length)) {
+  console.error(unknownFlags.length ? `unknown option ${unknownFlags.join(', ')}\n${USAGE}` : USAGE);
+  process.exit(2);
+}
+const GOLDEN = paths[0] ?? new URL('../common/testdata/hub-descriptor-golden.json', import.meta.url).pathname;
+const CASES = new URL('../app/NeurOneShared/TestData/hub-descriptor-cases.json', import.meta.url).pathname;
 // Loaded by computed specifier: the compiler wrapper reaches generated locales (git-ignored), which
 // the scripts/ type-check (tsconfig.scripts.json) has not built, so it must not follow them.
 const LIB = new URL('../common/lib/', import.meta.url).pathname;
@@ -55,8 +74,7 @@ for (const [k, d] of Object.entries(cases)) {
   const r = compileProtocol(d, { zones, clinicianSockets: [7, 3] });
   out[k] = Buffer.from(r.blob).toString('hex');
 }
-fs.writeFileSync(process.argv[2] ?? new URL('../common/testdata/hub-descriptor-golden.json', import.meta.url).pathname, JSON.stringify(out, null, 1));
-console.log(Object.keys(out).length);
+const goldenText = JSON.stringify(out, null, 1);
 
 // The same definitions, in the normalised shape the shared NPPS core takes (common/npps-core),
 // with the zone namespace they were compiled against and the refusals the compiler writes.
@@ -124,4 +142,19 @@ const casesOut = {
   cases: Object.fromEntries(Object.entries(cases).map(([k, d]) => [k, { def: flat(d), hex: out[k] }])),
   errors,
 };
-fs.writeFileSync(new URL('../app/NeurOneShared/TestData/hub-descriptor-cases.json', import.meta.url).pathname, JSON.stringify(casesOut, null, 1) + '\n');
+const casesText = JSON.stringify(casesOut, null, 1) + '\n';
+
+if (CHECK) {
+  const stale = [[GOLDEN, goldenText], [CASES, casesText]]
+    .filter(([p, text]) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '') !== text)
+    .map(([p]) => p);
+  if (stale.length) {
+    for (const p of stale) console.error(`${p} is stale: run \`bun scripts/gen-hub-descriptor-golden.ts\` and commit it.`);
+    process.exit(1);
+  }
+  console.log(`hub-descriptor goldens are current (${Object.keys(out).length} descriptors, ${Object.keys(errors).length} refusals)`);
+} else {
+  fs.writeFileSync(GOLDEN, goldenText);
+  fs.writeFileSync(CASES, casesText);
+  console.log(Object.keys(out).length);
+}
