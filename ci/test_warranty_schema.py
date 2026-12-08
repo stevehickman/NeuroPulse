@@ -26,8 +26,9 @@ an email and a postal address. This gate checks those columns:
                or is deleted with the row it belongs to (ON DELETE CASCADE).  REQ-WARR-04 (a)
   CASCADE-01   every foreign key into a personal-data table cascades on
                delete, and none into the policy table does.                   REQ-WARR-04 (b)
-  POLICY-01    the retention policy table holds a market code and whole
-               numbers only: no personal data.                                REQ-WARR-04 (a)
+  POLICY-01    the retention policy table holds a market code, whole-number
+               periods, the named sources of those periods and the day they
+               were confirmed, and no other column: no personal data.         REQ-WARR-04 (a)
   TABLESET-01  the tables the schema declares are exactly the ones this gate
                classifies, so a new table cannot arrive unexamined.
   STRUCT-01    every column is declared inside CREATE TABLE (no ALTER TABLE
@@ -99,6 +100,21 @@ FREE_CHARACTER_COLUMNS: frozenset[tuple[str, str]] = frozenset({
     (REGISTRATIONS, "market"),
     (POLICY_TABLE, "market"),
 })
+
+# The policy table's sources (REQ-WARR-05 (f), OI-PRIV-85): a citation for each period,
+# counsel's answer on a recall-contact floor, and who confirmed the figures. They are
+# free text by nature (a statute, a regulation, a reference to written advice) and sit
+# in a table with no identity in it, so they are listed here rather than enumerated.
+# Nothing else in the policy table may be character: POLICY-01 names every column.
+POLICY_SOURCE_COLUMNS: frozenset[str] = frozenset({
+    "registration_period_source",
+    "note_period_source",
+    "contact_floor_source",
+    "confirmed_by",
+})
+FREE_CHARACTER_COLUMNS = FREE_CHARACTER_COLUMNS | {(POLICY_TABLE, c) for c in POLICY_SOURCE_COLUMNS}
+POLICY_PERIOD_COLUMNS: frozenset[str] = frozenset({"registration_months_after_expiry", "note_days_after_resolution"})
+POLICY_DATE_COLUMNS: frozenset[str] = frozenset({"confirmed_on"})
 
 CHARACTER_TYPE_RE = re.compile(
     r"^(TEXT|CITEXT|VARCHAR|CHARACTER\s+VARYING|CHARACTER|CHAR|BPCHAR|NAME|JSONB?|XML|HSTORE|TSVECTOR)\b"
@@ -393,16 +409,23 @@ def check_cascades(sql: str) -> list[Failure]:
 
 
 def check_policy_holds_no_personal_data(cols: list[ColumnDef]) -> list[Failure]:
-    """POLICY-01 — the policy table is a market code and whole numbers."""
+    """POLICY-01 — the policy table is a market code, whole-number periods, their named sources and a day."""
     failures = []
     for c in cols:
         if c.table != POLICY_TABLE:
             continue
+        t = c.col_type.upper()
         if c.column == "market":
             continue
-        if not re.match(r"^(INTEGER|INT|SMALLINT|BIGINT)\b", c.col_type.upper()):
-            failures.append(Failure("POLICY-01", f"'{c.table}.{c.column}' is '{c.col_type.rstrip(',')}'; the policy table holds "
-                                    "a market code and periods only", f"{c.table}.{c.column}:{c.line_no}"))
+        if c.column in POLICY_PERIOD_COLUMNS and re.match(r"^(INTEGER|INT|SMALLINT|BIGINT)\b", t):
+            continue
+        if c.column in POLICY_SOURCE_COLUMNS and is_character(c):
+            continue
+        if c.column in POLICY_DATE_COLUMNS and re.match(r"^DATE\b", t):
+            continue
+        failures.append(Failure("POLICY-01", f"'{c.table}.{c.column}' ({c.col_type.rstrip(',')}) is not one of the policy "
+                                "table's columns (a market code, whole-number periods, their named sources, the day they "
+                                "were confirmed); the policy table holds no personal data", f"{c.table}.{c.column}:{c.line_no}"))
     return failures
 
 
@@ -600,9 +623,12 @@ def test_retention_column_missing_fails():
 
 # @verifies REQ-WARR-04#a
 def test_policy_table_with_personal_data_fails():
-    _fires("POLICY-01", _mutate("    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0)",
-                                "    note_days_after_resolution        INTEGER  NOT NULL CHECK (note_days_after_resolution > 0),\n"
+    _fires("POLICY-01", _mutate("    confirmed_on                      DATE          NOT NULL",
+                                "    confirmed_on                      DATE          NOT NULL,\n"
                                 "    counsel_contact                   VARCHAR(254)"))
+    # A listed column of the wrong kind: the confirmation day turned into free text.
+    _fires("POLICY-01", _mutate("    confirmed_on                      DATE          NOT NULL",
+                                "    confirmed_on                      TEXT          NOT NULL"))
 
 
 # @verifies REQ-WARR-04#b
