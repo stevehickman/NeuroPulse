@@ -4,9 +4,9 @@
 
 **Document:** NP-LEGAL-BAA-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -33,6 +33,15 @@
 ---
 
 ## Instructions for Use
+
+> **Do not execute this template for the T2 API until `OI-PRIV-99` is answered (2026-12-08, `OI-PRIV-96`).** Under
+> NP-API-001 §3 the T2 cloud holds health data only as ciphertext, sealed by the patient's app to the clinician, and
+> NeurOne holds no key. This template casts NeurOne as the covered entity that holds PHI and discloses it to the
+> counterparty. HHS guidance treats a cloud provider that keeps only encrypted ePHI without the key as a business
+> associate of the party it serves. On that reading the roles here would be reversed: the clinic the covered entity,
+> NeurOne its business associate. Which is right, and what a business associate with no key can undertake (§3.5 to §3.7
+> assume NeurOne can produce, amend and account for PHI it cannot read), is asked of counsel in
+> `docs/human-input/oi-priv-99-baa-role-ciphertext-cloud.md`. Nothing in this template has been changed pending that answer.
 
 This document is a master template. Before executing with any counterparty:
 
@@ -304,3 +313,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-08 | NeurOne Software Engineering | **Instructions for Use: a note that the template is not to be executed for the T2 API until `OI-PRIV-99` is answered. Under NP-API-001 §3 NeurOne holds T2 health data only as ciphertext with no key, and HHS's cloud guidance would make NeurOne the clinic's business associate, reversing the template's roles. The question is put to counsel in `docs/human-input/oi-priv-99-baa-role-ciphertext-cloud.md`. No clause is changed.** |

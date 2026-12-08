@@ -118,6 +118,7 @@ class NeurOneApplication : Application() {
             gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
             appInForeground = foreground.inForeground,
             screenCaptureBlocker = screenCapture,
+            qrScanner = AndroidQrScanner(),
             // After the erase the run is dropped and built again from the same platform (SWR-MG-17 (d)).
             restartAfterErase = { done -> restartable.restart(done) },
         )

@@ -40,8 +40,10 @@
  *   Where the element and its magnet are is not yet specified anywhere
  *   (OI-BENCH-12); the six shade-retention N42s per lens rim are the only
  *   magnets NP-TOOL-LENS-001 places, and they are not this magnet.
- *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz) — L/R alternation
- *   OI-VIS-06: np_mod_visual_hal_mpe_check() → bool (false = MPE exceeded)
+ *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz, zone_mask, wl, duty_pct) — L/R alternation
+ *   OI-VIS-06: np_mod_visual_hal_mpe_check(drive) → bool (false = MPE exceeded)
+ *   How the HAL may make the light (duty as current or synchronised switching at 3,000 Hz or more; each EMDR flash;
+ *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-105 (OI-FWHUB-45).
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */
 
@@ -230,13 +232,27 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         return NP_HUB_ERR_EYE_NOT_OPEN;
     }
 
-    /* Safety check 3: IEC 62471 MPE check */
-    if (!np_mod_visual_hal_mpe_check()) {
+    /* The whole drive, built once (REQ-FWHUB-105 (d); the principal, 2026-12-08, OI-FWHUB-45).  The MPE check judges it
+     * and the LED calls below pass on its fields and nothing else, so what was checked is what is emitted.  The mask is
+     * 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here.  Retinal PBM is
+     * 808 nm with no photic switching; a mode passes on no frequency or cadence it does not drive. */
+    const bool photic = (p->mode == 0U) || (p->mode == 3U);
+    const bool emdr   = (p->mode == 1U) || (p->mode == 3U);
+    const np_mod_visual_drive_t drive = {
+        .mode             = p->mode,
+        .zone_mask        = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8)),
+        .wl_sel           = (p->mode == 2U) ? 1U : p->wl_select,
+        .freq_hz          = photic ? p->freq_hz : 0U,
+        .duty_pct         = p->duty_pct,
+        .emdr_cadence_dhz = emdr ? p->emdr_cadence_dhz : 0U,
+        .irlt_enable      = p->irlt_enable,
+    };
+
+    /* Safety check 3: IEC 62471 MPE check, on the drive about to be commanded.  It used to take no argument and run
+     * before the drive existed, so it could not judge what was about to be emitted (OI-FWHUB-45). */
+    if (!np_mod_visual_hal_mpe_check(&drive)) {
         return NP_HUB_ERR_MPE_CHECK;
     }
-
-    /* The mask is 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here. */
-    uint16_t zone_mask = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8));
 
     /* OI-SIMFW-20: the status of every LED command is checked.  A command that did not land leaves the LEDs in a state the
      * session did not author, so the call fails closed: everything the call may have started is stopped, no enable is
@@ -248,25 +264,25 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     /* IRLT: NIR retinal PBM — gated on RISK-03 Q-13 regulatory opinion.
      * 808-830nm at ≤ MPE, runs concurrently with photic; wl=1 (808nm) only. */
     if (p->irlt_enable) {
-        led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, 10U); /* CW at 10% */
+        led_rc = np_mod_visual_hal_led_set(drive.zone_mask, 1U, 0U, 10U); /* CW at 10%; the drive's irlt_enable told the MPE check */
     }
 #endif
 
     if (led_rc == NP_HUB_OK) {
         switch (p->mode) {
         case 0: /* photic driving */
-            led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
+            led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             break;
-        case 1: /* EMDR */
-            np_mod_visual_hal_emdr_set(p->emdr_cadence_dhz);
+        case 1: /* EMDR: each flash is the drive's zones, wavelength and duty (REQ-FWHUB-105 (b)) */
+            np_mod_visual_hal_emdr_set(drive.emdr_cadence_dhz, drive.zone_mask, drive.wl_sel, drive.duty_pct);
             break;
         case 2: /* retinal PBM — 808-830nm dedicated */
-            led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, p->duty_pct);
+            led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             break;
-        case 3: /* combined photic + EMDR */
-            led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
+        case 3: /* combined photic + EMDR; how the two combine in the light is not stated (OI-FWHUB-46) */
+            led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             if (led_rc == NP_HUB_OK) {
-                np_mod_visual_hal_emdr_set(p->emdr_cadence_dhz);
+                np_mod_visual_hal_emdr_set(drive.emdr_cadence_dhz, drive.zone_mask, drive.wl_sel, drive.duty_pct);
             }
             break;
         default:

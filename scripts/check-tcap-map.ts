@@ -49,7 +49,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-tcap-map.ts --self-test
  * CI-Scans: NP-HW-TCAP-001 §3's electrode map against the sLORETA and hub firmware tables
- * CI-Scan-Paths: docs/** firmware/** scripts/check-tcap-map.ts
+ * CI-Scan-Paths: docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts
  */
 
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "fs";

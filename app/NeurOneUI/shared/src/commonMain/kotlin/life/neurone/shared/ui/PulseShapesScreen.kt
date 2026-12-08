@@ -26,6 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import life.neurone.core.protocol.NPQrCode
+import life.neurone.shared.QrScanProblem
+import life.neurone.shared.QrScanner
 import life.neurone.core.protocol.NPPSError
 import life.neurone.core.protocol.NPProtocolLibrary
 import life.neurone.core.protocol.NPShapeTrust
@@ -42,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
 // =============================================================================
 
 @Composable
-fun PulseShapesScreen(library: NPProtocolLibrary, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun PulseShapesScreen(library: NPProtocolLibrary, onDone: () -> Unit, modifier: Modifier = Modifier, scanner: QrScanner? = null) {
     var version by remember { mutableStateOf(0) }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(stringResource(Res.string.shapes_screen_title), style = MaterialTheme.typography.headlineMedium)
@@ -51,7 +54,7 @@ fun PulseShapesScreen(library: NPProtocolLibrary, onDone: () -> Unit, modifier: 
         Spacer(Modifier.height(24.dp))
         ShapeImport(library) { version++ }
         Spacer(Modifier.height(24.dp))
-        TrustedKeys(library.shapeTrust, version) { version++ }
+        TrustedKeys(library.shapeTrust, version, scanner) { version++ }
         Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.shapes_back)) }
     }
@@ -148,7 +151,7 @@ private fun RefusalText(message: org.jetbrains.compose.resources.StringResource)
 }
 
 @Composable
-private fun TrustedKeys(trust: NPShapeTrust, version: Int, changed: () -> Unit) {
+private fun TrustedKeys(trust: NPShapeTrust, version: Int, scanner: QrScanner?, changed: () -> Unit) {
     Text(stringResource(Res.string.shapes_keys_title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(Res.string.shapes_keys_note), style = MaterialTheme.typography.bodySmall)
     val identity = remember(version) { runCatching { trust.creatorIdentity() }.getOrNull() }
@@ -182,6 +185,28 @@ private fun TrustedKeys(trust: NPShapeTrust, version: Int, changed: () -> Unit) 
     var key by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
+    // A scan only fills the field below (`REQ-NPPS-44` (d)): the fingerprint is shown and the person still names the key and adds it.
+    if (scanner != null) {
+        var scanning by remember { mutableStateOf(false) }
+        var scanNote by remember { mutableStateOf<org.jetbrains.compose.resources.StringResource?>(null) }
+        if (scanning) {
+            scanner.Preview(
+                onText = { text ->
+                    if (NPQrCode.isKeyText(text)) { key = text.trim().lowercase(); invalid = false; scanNote = null; scanning = false }
+                    else scanNote = Res.string.shapes_keys_scan_not_key
+                },
+                onProblem = { why ->
+                    scanNote = if (why == QrScanProblem.DENIED) Res.string.shapes_keys_scan_denied else Res.string.shapes_keys_scan_unavailable
+                    scanning = false
+                },
+                modifier = Modifier.fillMaxWidth().height(280.dp),
+            )
+            TextButton(onClick = { scanning = false }) { Text(stringResource(Res.string.shapes_keys_scan_stop)) }
+        } else {
+            OutlinedButton(onClick = { scanNote = null; scanning = true }) { Text(stringResource(Res.string.shapes_keys_scan)) }
+        }
+        scanNote?.let { RefusalText(it) }
+    }
     OutlinedTextField(key, { key = it; invalid = false }, label = { Text(stringResource(Res.string.shapes_keys_add_public)) }, modifier = Modifier.fillMaxWidth())
     // The fingerprint of what was typed, so the person can compare it with what the creator read out before trusting it.
     runCatching { trust.fingerprint(key.trim().lowercase()) }.getOrNull()?.let { Text(stringResource(Res.string.shapes_keys_fingerprint, it), style = MaterialTheme.typography.bodySmall) }

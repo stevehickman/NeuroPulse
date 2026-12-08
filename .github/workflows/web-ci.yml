@@ -407,13 +407,12 @@ jobs:
 
       # OI-NPPS-CORE-01. The goldens are the web parser's and compiler's own output; the Rust
       # core is diffed against them below. A stale golden would make that diff test yesterday's
-      # web, so regenerate and fail if anything changed.
+      # web, so each regenerates in memory and fails if a committed file differs.
       - name: NPPS and hub-descriptor goldens are current
         working-directory: .
         run: |
           bun scripts/gen-npps-parse-golden.ts --check
-          bun scripts/gen-hub-descriptor-golden.ts
-          git diff --exit-code -- app/NeurOneShared/TestData
+          bun scripts/gen-hub-descriptor-golden.ts --check
 
       # The workspace includes common/btle-jni, whose btleplug links libdbus on Linux (BlueZ).
       - name: Install libdbus (btleplug on Linux)

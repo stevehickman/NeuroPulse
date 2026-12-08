@@ -235,6 +235,12 @@ interface PlatformServices {
     val screenCaptureBlocker: ScreenCaptureBlocker? get() = null
 
     /**
+     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Null on a host with no camera screen: the key is then
+     * typed or pasted, as before.
+     */
+    val qrScanner: QrScanner? get() = null
+
+    /**
      * An action that asks the operating system for whatever it needs before [bleCentral] may scan
      * (Android's runtime Bluetooth permissions) and then re-reads the adapter state. Composable
      * because Android registers its permission launcher with the composition; a platform with

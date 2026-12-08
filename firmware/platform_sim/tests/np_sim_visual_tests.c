@@ -82,8 +82,10 @@ static void test_each_mode_reaches_the_leds(void)
     run("vis 0 66 50 0 255 15 0 0 0");
     check(vis()->vis_zone_mask == 0x0FFFU, "photic: the 12-bit zone mask is the low byte plus the high nibble");
     run("vis_stop");
-    run("vis 1 0 0 0 0 0 4 0 0");
+    run("vis 1 0 40 2 63 0 4 0 0");
     check(vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U && !vis()->vis_emitting, "emdr: alternation runs and the photic LEDs do not");
+    check(vis()->vis_emdr_zone_mask == 63U && vis()->vis_emdr_wl == 2U && vis()->vis_emdr_duty_pct == 40U,
+          "emdr: each flash is told its zones, wavelength and duty (REQ-FWHUB-105 (b))");
     run("vis_stop");
     run("vis 2 0 40 0 7 0 0 0 0");
     check(vis()->vis_emitting && vis()->vis_wl == 1U && vis()->vis_freq_hz == 0U, "retinal: 808 nm continuous");

@@ -4,7 +4,7 @@
 > headings are unchanged, so a `CLAUDE.md §3` citation lands on the same material. CLAUDE.md §3
 > keeps the modality roster and the hard limits; everything below is the detail.
 >
-> **All modalities are locked.** Optional/provisional accessories (40 Hz mastoid vibrotactile pad,
+> **All modalities are locked.** Optional/provisional accessories (40 Hz vibrotactile pad,
 > Apple Watch sync app) live in `docs/reference/accessories-roadmap.md`.
 >
 > **Read this file when:** specifying, implementing or reviewing any modality; authoring `.npps`
@@ -135,7 +135,7 @@
   - Regulatory: 510(k) predicate = electroCore gammaCore (K163334 cluster headache, K173323 migraine); separate 510(k) required for T2 product launch; T1 uses auricular-only (no carotid proximity)
   - Connects via existing hub accessory port; separate cable + electrode assembly; gel pad consumable (5-pack), guaranteed for one use, reused until it fails the pre-enable impedance check — consumables row in `docs/reference/commercial-model.md` §2.3 (`OI-ACC-03`, closed 2026-09-22)
   - BOM delta: +$35–55 for cervical tcVNS accessory module
-- **HIPAA cloud + EHR** (the cloud holds UHDR only as ciphertext under keys the person and their granted clinician hold; NeurOne holds no key: the principal, 2026-12-07, `OI-PRIV-96`; a live view is in the room only, `docs/reference/consent-engine.md` §6.5)**:** FHIR R4 · multi-patient dashboard · sLORETA source imaging (also drives HD-tDCS targeting) · LSL streaming · scripting API
+- **HIPAA cloud + EHR** (the cloud holds UHDR only as ciphertext under keys the person and their granted clinician hold; NeurOne holds no key: the principal, 2026-12-07, `OI-PRIV-96`; a sealed mailbox in which the patient's app signs a clinician's protocol and seals the granted data, FHIR built on the clinic's side, 2026-12-08, NP-API-001 §3; NeurOne's HIPAA role is with counsel, `OI-PRIV-99`; a live view is in the room only, `docs/reference/consent-engine.md` §6.5)**:** FHIR R4 · multi-patient dashboard · sLORETA source imaging (also drives HD-tDCS targeting) · LSL streaming · scripting API
 - **anonymized session tag:** Random session identifier for clinical multi-patient environments — clinic holds patient-to-tag mapping, NeurOne cannot cross-reference
 
 ---

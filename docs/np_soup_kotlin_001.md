@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-KOTLIN-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -63,6 +63,7 @@ The version in the third column is what a `build.gradle.kts` declares; the resol
 | androidx.activity:activity-compose | `:app` | 1.9.3 | The activity that hosts the shared screens |
 | com.squareup.okhttp3:okhttp | `:app` | 4.12.0 | The SHDR fleet upload, with SPKI certificate pinning (the transport only; the token it sends is sealed by the Rust core) |
 | androidx.work:work-runtime-ktx | `:app` | 2.10.0 | The automatic backup's wake-up request to Android: a periodic job the system runs when it chooses (`SWR-MG-03`). The backup itself is the shared app's; the library only schedules the call |
+| androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view | `:app` | 1.4.1 | The camera that reads a colleague's creator key code (`AndroidQrScanner`, `REQ-NPPS-44`): it opens the camera, shows the preview and hands over brightness frames. The reading is the Rust core's (`qrDecode`), and no frame is kept, saved or sent |
 | Removed in Rev 2 | `:app` | — | `org.signal:argon2` 13.1 (GPLv3, unused), `androidx.security:security-crypto` 1.1.0-alpha06, `androidx.biometric:biometric` 1.2.0-alpha05, `androidx.navigation:navigation-compose`, `androidx.lifecycle:lifecycle-viewmodel-compose` and `lifecycle-runtime-compose`, `androidx.compose.ui:ui-tooling-preview`, `androidx.compose.material3:material3` |
 | Test only: kotlin-test, kotlinx-coroutines-test 1.9.0, junit 4.13.2, junit-jupiter 5.10.2, compose.uiTest, compose.desktop.currentOs | tests | as stated | Not shipped |
 
@@ -370,6 +371,7 @@ The inventory (§5) and a reading of each library's declared licence. Nothing el
   real-socket tests on the loopback address (`LanLinkTransportTest`); `kotlinx-serialization-json` by every store test;
   `okhttp` by none on a device. The sealing of the device token is the Rust core's and is tested there and through `EncryptedKeyValueStore`.
 - **No run on a device** of the Android keystore wrapping or the pinned-TLS path, and no run of the iOS socket code (`OI-SOUPKT-01`). The `:app` module itself was not compiled in the sandbox (no Android SDK); CI does.
+- **CameraX (`REQ-NPPS-44`, Rev 12):** the four `androidx.camera` libraries are declared at 1.4.1 and their resolved transitive set is **not** in §5 and the lock files are **not** regenerated: Gradle could not fetch the Kotlin compiler in the sandbox, so nothing resolved. The dependency scan job reports the drift until `gradle :shared:resolveAndLockAll … --write-locks` and the §5 regeneration of §8 are run. No advisory scan, no changelog read, and no run of the camera on a device.
 - **No check of the licence texts** against the declared identifiers. The Skia notices are an obligation of the release licence inventory (§5, end).
 
 ### 6.3 A licence finding, resolved: org.signal:argon2
@@ -392,6 +394,7 @@ Skia, the icon set) can draw a wrong screen and no more.
 | kotlinx-datetime | A wrong date or instant | A withdrawal is stamped with a wrong time, or a code's expiry is misjudged | The withdrawal times and the code's clock are tested with an injected clock; the core compares them as text |
 | ktor-network | Delivers bytes to the wrong peer, drops or reorders them, or reads past a bound | A phone receives another phone's frames, or a frame is lost mid-bundle | Nothing is trusted from it: the core proves the peer holds the code, seals every frame and refuses a replayed, altered or reordered one; the loopback tests carry 300 kB both ways |
 | okhttp | Accepts a certificate the pin should refuse | SHDR is uploaded to a party that is not NeurOne | The pin is the app's configuration, not the library's default; no test against a wrong certificate on a device (§6.2) |
+| androidx.camera | Leaves the camera open after the view closes, or hands a frame to something other than the scanner | The camera light stays on, or a picture of the room reaches code that keeps it | The app's own code binds the camera to the view and releases it when the view leaves; it copies only the brightness plane, once in five frames, keeps nothing and sends nothing; the permission is asked when the person taps Scan. No run on a device (§6.2) |
 | (none: the cryptography is the Rust core's) | A fault in AES-256-GCM sealing, Argon2id, SPAKE2, HMAC or HKDF | A stored value or a link is readable or alterable by another party | `NP-SOUP-RUST-001` §7 and the core's tests; the platform contributes only the Android Keystore wrapping of the data key (`AndroidSecretKeyStore`), which the app proves can keep, return and remove a key before it relies on it (`SWR-MG-06`). No device test (§6.2) |
 | the rest (§5) | A fault in a support library | As the library that depends on it | Nothing; no advisory scan was run (§6.2) |
 
@@ -413,3 +416,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 10 | 2026-11-11 | NeurOne Software Engineering | **§2a, point 4: the sentence that the hub firmware is C is changed to say the main processor may also include `no_std` Rust (CLAUDE.md §22, Rev 81) and the safety MCU stays C; no Kotlin library, version or finding changed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2, §7: `androidx.camera` (camera-core, camera-camera2, camera-lifecycle, camera-view) 1.4.1 joins `:app` for the key-code scan. Its transitive set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |

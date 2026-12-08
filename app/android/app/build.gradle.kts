@@ -203,6 +203,14 @@ dependencies {
     // SHDR fleet upload with SPKI certificate pinning.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
+    // The camera that reads a colleague's creator key code (REQ-NPPS-44): CameraX holds the camera and hands over frames; the reading
+    // is the Rust core's. Nothing is recorded, saved or sent.
+    val cameraX = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
+
     // The automatic backup's wake-up request to the system (SWR-MG-03): a periodic job the system runs when it chooses.
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 

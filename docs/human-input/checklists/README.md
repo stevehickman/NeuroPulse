@@ -47,7 +47,7 @@ controlled document; see [`../README.md`](../README.md).
 | Risk (the risk lead, reviewer or owner) | 18 | 5 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 16 | 4 | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 11 | 3 | [firmware.md](firmware.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 8 | 4 | [regulatory.md](regulatory.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 9 | 4 | [regulatory.md](regulatory.md) |
 | Electrical engineering | 5 | 1 | [electrical-engineering.md](electrical-engineering.md) |
 | Software (including the App Lead) | 4 | 2 | [software.md](software.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
