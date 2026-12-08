@@ -1,6 +1,6 @@
 # Question for the principal: OI-FWHUB-40, should the goggles' photic refusal reach 65 Hz rather than 60?
 
-**Status:** DRAFT, not sent. The lower edge, asked here first as Q1, was ANSWERED 2026-11-29 by the principal (1 Hz; `OI-FWHUB-38` part 2, [#1125](https://github.com/stevehickman/NeuroPulse/pull/1125)); only the upper edge is open. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-07 by the principal: **B, the upper edge is 65 Hz** (§8). The lower edge, asked here first as Q1, was ANSWERED 2026-11-29 by the principal (1 Hz; `OI-FWHUB-38` part 2, [#1125](https://github.com/stevehickman/NeuroPulse/pull/1125)). No risk owner or clinical reviewer is recorded as taking part. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#848](https://github.com/stevehickman/NeuroPulse/issues/848) (the risk rulings on the photoparoxysmal detector, `OI-FWHUB-29`, whose interim refusal this zone is)
 
@@ -124,3 +124,27 @@ This is a recommendation, not a ruling. Nothing in the repository acts on it unt
 - A sentence of rationale, and the source you want cited beside the edge.
 - What would reopen it (for example the 2005 review read, the goggles' luminance measured, or the detector armed).
 - Your name, role and the date, and the risk owner's and clinical reviewer's if they took part.
+
+## 8. The ruling (2026-12-07)
+
+**B: the upper edge is 65 Hz.** The principal, 2026-12-07, choosing it over keeping 60 Hz (A) and over waiting for the 2005
+review (C, which this brief recommended before the reading below). Recorded in `NP-FW-HUB-001` `OI-FWHUB-40` (closed),
+`REQ-FWHUB-65`, `-66`, and `VISUAL_HIGH_RISK_MAX_HZ` in `common/npps/constants.json`.
+
+**What was read before the choice was put (2026-12-07).**
+
+| Source | How read | What it says |
+|--------|----------|--------------|
+| Jordan and Vanderheiden, "International Guidelines for Photosensitive Epilepsy: Gap Analysis and Recommendations", *ACM TACCESS* 2024;17(3):1-35, PMC11872230 | **[E]** In full (Europe PMC full text), with Fig. 3 viewed | Fig. 3 replots Harding and Jeavons, *Photosensitive Epilepsy*, 1994 (n = 170): 2 % respond at 1 Hz, about 89 % at 16 Hz, **49 % at 50 Hz, 15 % at 60 Hz and 4 % at 65 Hz**, the last point plotted. §6.4.3: "The risk of PPR is low with fast flashing over 65 Hz"; "Only the ISO standard specifies 65 flashes or more in a second as safe" (ISO 9241-391). Critical flicker fusion "with typical rates of 50 Hz–90 Hz". |
+| Kasteleijn-Nolst Trenité et al. 2025 (PMC12371629, PMC12530017); Strzelecka et al. 2022 (PMC9267825); Tychsen and Thio 2020 (PMC7023866); Gasparini et al. 2026 (PMC13160388); Schwartzman et al. 2026 (PMC13667818) | **[E]** In full (Europe PMC) | Laboratory photic stimulation runs to 60 Hz and stops there; Schwartzman et al.: the review evidence identifies risk across about 3–60 Hz "rather than establishing a single universally safe upper-frequency threshold". None reports a test above 60 Hz. |
+| Fisher et al., *Epilepsia* 2005;46:1426-41 | **Not read.** Only its reference list (156 entries, Europe PMC) | The publisher's site served a challenge page; the paper is not in PubMed Central; mirror copies (ResearchGate, Academia) were not fetched. Its reference list includes Harding and Jeavons 1994, so its "1–65 Hz" plausibly rests on the same data, **[A]** not confirmed. |
+| Harding and Jeavons 1994; ISO 9241-391 | **Not read** in their own text | Known only as Jordan and Vanderheiden report them. |
+
+**What the reading changed.** The 49 % at 50 Hz and 15 % at 60 Hz that `OI-FWHUB-38` part 1 withdrew were real figures:
+Harding and Jeavons', cited through the 2005 review. At 65 Hz, 4 % still respond, more than the 2 % at 1 Hz that set the
+lower edge (§2.4), so A's cost in §4 was shown to be real. The data stops at 65 Hz, so the new edge is the end of the
+evidence, not a measured safe rate.
+
+**Reopens if:** the 2005 review or the 1994 book is read and shows responses above 65 Hz, or a stimulus unlike the goggles
+behind the 65 Hz point; the goggles' luminance is measured; or the detector is built and validated, which ends the interim
+refusal by a new ruling.

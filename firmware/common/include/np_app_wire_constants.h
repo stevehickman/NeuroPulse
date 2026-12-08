@@ -83,7 +83,7 @@
  * READ 2 B / WRITE 1 B, encrypted link only: the photoparoxysmal detector's clinician settings
  * (REQ-FWHUB-71). Read: flags, then the evidence level the detector has (0 none, 1 bench, 2 clinical;
  * REQ-FWHUB-70). Write: flags only. Flags: bit 0 stop on an occipital-only discharge (on by default),
- * bit 1 manual override of the 1 to 60 Hz refusal (off by default; it lifts the refusal only where the
+ * bit 1 manual override of the 1 to 65 Hz refusal (off by default; it lifts the refusal only where the
  * evidence level is 1). Any other bit set is refused. Set by the hardware owner.
  */
 #define NP_GATT_PPX_CONFIG_ID 0x001Eu
@@ -348,19 +348,24 @@
  * PMC11872230); 4 of 48 untreated patients responded at 2 Hz, the lowest frequency tested
  * (Kasteleijn-Nolst Trenite et al., Drugs Real World Outcomes 2025;12:503-20, PMC12381318); the
  * reported range is 1-65 Hz (Fisher et al., Epilepsia 2005;46:1426-41, abstract). The wire carries
- * whole hertz, so 1 Hz refuses every photic drive below 61 Hz but continuous light
+ * whole hertz, so 1 Hz refuses every photic drive below 66 Hz but continuous light
  */
 #define NP_VISUAL_PPX_RISK_MIN_HZ 1U
 /*
  * VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json: photoparoxysmal risk zone, upper edge
- * (inclusive), 60 Hz since 2026-11-25 (was 30, unsourced, UC-121). The European photic-stimulation
- * method tests photosensitivity up to 60 Hz (Kasteleijn-Nolst Trenite et al., Epilepsia
- * 2012;53:16-24), and the Epilepsy Foundation gives provocative flash frequencies as 3 to 60 per
- * second, 15-20 most provocative (Fisher et al., Epilepsia 2022;63:739-68), so 40 Hz gamma driving is
- * inside the range (OI-FWHUB-37). Both read in full 2026-11-29 (OI-FWHUB-38 part 1); the 49 % at 50 Hz
- * and 15 % at 60 Hz once cited from Fisher et al. 2005 were not confirmed and are withdrawn. Whether
- * the edge should be 65 Hz is OI-FWHUB-40
+ * (inclusive), 65 Hz since 2026-12-07 (was 60; the principal, OI-FWHUB-40): photic driving from
+ * VISUAL_HIGH_RISK_MIN_HZ to here is refused until the Oz detector is built and validated
+ * (REQ-FWHUB-65, -66). Of 170 photosensitive patients, 49 % responded at 50 Hz, 15 % at 60 Hz and 4 %
+ * at 65 Hz, the highest rate tested (Harding and Jeavons, Photosensitive Epilepsy, 1994, as replotted
+ * in Fig. 3 of Jordan and Vanderheiden, ACM TACCESS 2024;17(3), PMC11872230, read in full 2026-12-07;
+ * the book is not read), the same data that sets the 1 Hz lower edge at 2 %; ISO 9241-391 allows
+ * flashing only above 65 per second (as Jordan and Vanderheiden report it; the standard is not read);
+ * the 2005 review's abstract gives 1-65 Hz (Fisher et al., Epilepsia 2005;46:1426-41; its full text is
+ * not read). 60 Hz was where the European laboratory method stops testing (Kasteleijn-Nolst Trenite et
+ * al., Epilepsia 2012;53:16-24), a limit of the test, not of the response; it replaced 30 Hz,
+ * unsourced (UC-121), on 2026-11-25 (OI-FWHUB-37). The data stops at 65 Hz with 4 % still responding,
+ * so the edge is the end of the evidence, not a measured safe rate
  */
-#define NP_VISUAL_PPX_RISK_MAX_HZ 60U
+#define NP_VISUAL_PPX_RISK_MAX_HZ 65U
 
 #endif /* NP_APP_WIRE_CONSTANTS_H */

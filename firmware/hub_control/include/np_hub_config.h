@@ -361,13 +361,13 @@
 #define NP_DETECT_VISUAL_POLL_MS    200U  /* Hall sensor poll */
 
 /* The photoparoxysmal risk zone for photic driving, in whole hertz, inclusive (OI-FWHUB-29, REQ-FWHUB-65):
- * NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, 1 to 60 Hz.  The two edges are not written here: they are
+ * NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, 1 to 65 Hz.  The two edges are not written here: they are
  * VISUAL_HIGH_RISK_MIN_HZ / VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json, the numbers the protocol validator and
  * the apps use, and scripts/sync-constants.ts generates them into np_app_wire_constants.h (included above), so the firmware
  * and the validator cannot disagree (OI-FWHUB-38).  The goggles refuse photic driving inside the zone until the Oz detector
- * exists.  The upper edge is 60 Hz, not 30, since 2026-11-25 (the principal, OI-FWHUB-37), and the lower edge 1 Hz, not 3,
- * since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in the JSON notes, checked on 2026-11-29
- * (OI-FWHUB-38 part 1).  Whether the upper edge should be 65 Hz is OI-FWHUB-40. */
+ * exists.  The upper edge is 65 Hz since 2026-12-07 (the principal, OI-FWHUB-40; 60 Hz from 2026-11-25, OI-FWHUB-37, and
+ * 30 Hz before), and the lower edge 1 Hz, not 3, since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in
+ * the JSON notes (OI-FWHUB-38 part 1, OI-FWHUB-40). */
 #if !defined(NP_VISUAL_PPX_RISK_MIN_HZ) || !defined(NP_VISUAL_PPX_RISK_MAX_HZ)
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif

@@ -4,9 +4,9 @@
 
 **Document:** NP-SES-PWR-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
 
@@ -200,7 +200,7 @@ The mechanism those protocols claim is **network-wide coherent rhythmic drive** 
 **Two further classes degrade:**
 
 - **Closed-loop EEG-adaptive protocols** adapt to a global brain state. If 1/10 of the head is lit at any instant, the loop regulates against a signal it is largely not driving.
-- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and tACS **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 1–60 Hz until the Oz detector exists, `OI-NPPS-LIMITS-01`; the lower edge moved from 3 Hz on 2026-11-29, `OI-FWHUB-38`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
+- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and tACS **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 1–65 Hz until the Oz detector exists, `OI-NPPS-LIMITS-01`; the lower edge moved from 3 Hz on 2026-11-29, `OI-FWHUB-38`, and the upper from 60 Hz on 2026-12-07, `OI-FWHUB-40`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
 
 **Consequence: cascading needs a per-protocol declaration of whether time-multiplexing is admissible**, and it must default to *no*. A cascade primitive without that field is a mechanism for silently invalidating the strongest protocols in the library. **`OI-SESPWR-04`.**
 
@@ -265,3 +265,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-06 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No power figure changes.** |
 | 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
+| 8 | 2026-12-07 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No power figure changes.** |

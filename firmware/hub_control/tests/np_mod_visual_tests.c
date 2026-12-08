@@ -177,7 +177,7 @@ static np_mod_visual_params_t photic(void)
     np_mod_visual_params_t p;
     memset(&p, 0, sizeof(p));
     p.mode = 0U;
-    p.freq_hz = 70U;      /* outside the photoparoxysmal zone (OI-FWHUB-29, -37, -38): 1-60 Hz is refused */
+    p.freq_hz = 70U;      /* outside the photoparoxysmal zone (OI-FWHUB-29, -37, -38, -40): 1-65 Hz is refused */
     p.duty_pct = 50U;
     p.zone_mask_lo = 0xFFU;
     p.zone_mask_hi = 0x0FU;
@@ -349,10 +349,10 @@ static void armed(void)
 static void test_the_photoparoxysmal_zone_is_never_driven(void)
 {
     /* Both ends of the zone are inside it, and nothing is driven or enabled when the answer is a refusal. */
-    for (uint8_t f = 1U; f <= 60U; f++) {
+    for (uint8_t f = 1U; f <= 65U; f++) {
         armed();
         check(start_with(0U, f) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
-              "zone: photic driving at every whole hertz from 1 to 60 is refused, with no LED and no enable");
+              "zone: photic driving at every whole hertz from 1 to 65 is refused, with no LED and no enable");
     }
     armed();
     check(start_with(3U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
@@ -363,7 +363,10 @@ static void test_the_photoparoxysmal_zone_is_never_driven(void)
     armed();
     check(start_with(0U, 0U) == NP_HUB_OK && emitting(), "zone: 0 Hz is continuous light, not a flash, and drives");
     armed();
-    check(start_with(0U, 61U) == NP_HUB_OK && emitting(), "zone: 61 Hz is outside it, and drives");
+    check(start_with(0U, 61U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "zone: 61 Hz, above the old 60 Hz edge, is inside it and refused (OI-FWHUB-40)");
+    armed();
+    check(start_with(0U, 66U) == NP_HUB_OK && emitting(), "zone: 66 Hz is outside it, and drives");
     armed();
     check(start_with(0U, 40U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "zone: 40 Hz, the gamma protocols' frequency, is inside it and refused (OI-FWHUB-37)");
     armed();

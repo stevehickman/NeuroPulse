@@ -90,7 +90,7 @@ typedef enum {
      * the fixed electrode areas: the same cause (the firmware does not know this version) and the same remedy. */
     NP_HUB_ERR_NO_LAYOUT            = -29,
     /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (visual modes 0 or 3)
-     * at a frequency in the photoparoxysmal risk zone, 1 to 60 Hz, which the hub refuses outright until the Oz detector
+     * at a frequency in the photoparoxysmal risk zone, 1 to 65 Hz, which the hub refuses outright until the Oz detector
      * exists.  Refused at load so the person learns it when they send the protocol, not when the session runs.  Nothing
      * the helmet does changes it: the author must change the frequency.  Reason 30 in the upload-check frame. */
     NP_HUB_ERR_PHOTIC_ZONE          = -30,

@@ -1095,7 +1095,7 @@
      "protocol": {
       "id": "10000001-0000-0000-0000-000000000000",
       "name": "Gamma Focus",
-      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2346,7 +2346,7 @@
      "protocol": {
       "id": "1000000D-0000-0000-0000-000000000000",
       "name": "Focus Prime",
-      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2457,7 +2457,7 @@
      "protocol": {
       "id": "1000000E-0000-0000-0000-000000000000",
       "name": "Gamma + Theta Coupled",
-      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2608,7 +2608,7 @@
      "protocol": {
       "id": "1000000F-0000-0000-0000-000000000000",
       "name": "Full T1 Immersive",
-      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 60 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
+      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 65 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -9618,7 +9618,7 @@
      "protocol": {
       "id": "10000001-0000-0000-0000-000000000000",
       "name": "Gamma Focus",
-      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -10773,7 +10773,7 @@
      "protocol": {
       "id": "1000000D-0000-0000-0000-000000000000",
       "name": "Focus Prime",
-      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -10876,7 +10876,7 @@
      "protocol": {
       "id": "1000000E-0000-0000-0000-000000000000",
       "name": "Gamma + Theta Coupled",
-      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 60 Hz until it can watch for a seizure response.",
+      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -11019,7 +11019,7 @@
      "protocol": {
       "id": "1000000F-0000-0000-0000-000000000000",
       "name": "Full T1 Immersive",
-      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 60 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
+      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 65 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [

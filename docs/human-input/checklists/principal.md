@@ -76,7 +76,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** confirm or correct the agent's DRAFT reading of what the twelve mask bits mean per eye, which you asked for.
   - **Others:** FW Hub and Software (Q1's addressees) on the twelve bits; Clinical with FW Hub on the rest of Q2; EE on Q3 (added 2026-11-29: the goggles' drive channels), then FW Hub and Software for its wire definition.
-- [ ] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *DRAFT, not sent; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
+- [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
   - **Left for you:** should the refusal reach 65 Hz rather than 60: keep 60 Hz (A), raise it to 65 Hz now (B), or keep 60 Hz until the 2005 review is read (C, recommended).
   - **With:** the risk owner (`NP-RM-001`) and a clinical reviewer.
 - [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26; recommends A with B, and Q3 "never".*
