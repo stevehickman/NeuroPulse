@@ -168,9 +168,7 @@ private class FrameReader(private val onText: (String) -> Unit) : NSObject(), AV
             CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly)
         }
     }
-
-    private companion object {
-        /** Five reads a second, as on Android and the desktop (`UC-262`). */
-        const val MIN_GAP_S = 0.2
-    }
 }
+
+/** Five reads a second, as on Android and the desktop (`UC-262`). Top level: a companion of an Objective-C subclass may hold no fields. */
+private const val MIN_GAP_S = 0.2
