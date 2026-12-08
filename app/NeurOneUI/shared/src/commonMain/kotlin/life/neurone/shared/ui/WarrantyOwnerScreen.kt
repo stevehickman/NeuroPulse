@@ -227,6 +227,9 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         )
 
         Spacer(Modifier.height(24.dp))
+        BackupSection()
+
+        Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
     }
 
@@ -241,6 +244,17 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
             },
         )
     }
+}
+
+/**
+ * Says plainly where the owner's choices are kept, while the owner's own backup is not built (`REQ-SHDR-10` (m), `OI-PRIV-20`): on this
+ * phone, in no person's backup and in no person's move. It offers nothing, because there is nothing to offer: no bundle, key or route
+ * for the owner's data is designed, and one must not be invented here. Built so that a clinic does not rely on a backup that is not there.
+ */
+@Composable
+private fun BackupSection() {
+    Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
 }
 
 /**
