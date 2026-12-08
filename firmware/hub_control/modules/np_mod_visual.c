@@ -21,7 +21,7 @@
  * EMDR: alternating L/R LED activation at emdr_cadence_dhz (tenths of a hertz, one full left-right cycle per period).
  * Refused, as photic driving is, when its flash rate across the field (2 x cadence) is in the photic zone (REQ-FWHUB-65 (b)).
  * Each flash is the command's zone mask, wavelength and duty, handed to the HAL as led_set is, and the MPE check is handed
- * the drive it judges (REQ-FWHUB-104; the HAL contract, np_sw02_platform_hal.h, OI-FWHUB-45).
+ * the drive it judges (REQ-FWHUB-105; the HAL contract, np_sw02_platform_hal.h, OI-FWHUB-45).
  *
  * HAL stubs:
  *   OI-VIS-01: np_mod_visual_hal_led_set(zone_mask, wl, freq_hz, duty_pct)
@@ -235,7 +235,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     /* The mask is 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here. */
     uint16_t zone_mask = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8));
 
-    /* Safety check 3: IEC 62471 MPE check, of the drive about to start (REQ-FWHUB-104 (b); the HAL contract (d)).  It is
+    /* Safety check 3: IEC 62471 MPE check, of the drive about to start (REQ-FWHUB-105 (b); the HAL contract (d)).  It is
      * the drive the switch below starts: retinal PBM is 808 nm at 0 Hz, and a mode that does not alternate carries no
      * cadence.  Before 2026-12-08 the check was given nothing, so it could judge no particular drive (OI-FWHUB-45). */
     const bool alternates = (p->mode == 1U || p->mode == 3U);
@@ -270,7 +270,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         case 0: /* photic driving */
             led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
             break;
-        case 1: /* EMDR: each flash is the command's zones, wavelength and duty (REQ-FWHUB-104 (a)) */
+        case 1: /* EMDR: each flash is the command's zones, wavelength and duty (REQ-FWHUB-105 (a)) */
             led_rc = np_mod_visual_hal_emdr_set(p->emdr_cadence_dhz, zone_mask, p->wl_select, p->duty_pct);
             break;
         case 2: /* retinal PBM — 808-830nm dedicated */

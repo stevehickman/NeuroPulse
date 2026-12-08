@@ -78,12 +78,12 @@ static int      g_led_sets;          /* led_set() calls since reset */
 static uint16_t g_last_zone_mask;    /* the mask the last led_set() was given */
 static np_hub_status_t g_led_rc;     /* what led_set() answers (OI-SIMFW-20) */
 static int      g_emdr_sets;         /* emdr_set() calls since reset */
-static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;   /* what the last emdr_set() was given (REQ-FWHUB-104 (a)) */
+static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;   /* what the last emdr_set() was given (REQ-FWHUB-105 (a)) */
 static uint16_t g_emdr_zone_mask;
 static np_hub_status_t g_emdr_rc;    /* what emdr_set() answers */
 static int      g_mpe_checks;        /* mpe_check() calls since reset */
 static bool     g_mpe_saw_null;      /* the last mpe_check() was given no drive */
-static np_mod_visual_drive_t g_mpe_drive;   /* the drive the last mpe_check() judged (REQ-FWHUB-104 (b)) */
+static np_mod_visual_drive_t g_mpe_drive;   /* the drive the last mpe_check() judged (REQ-FWHUB-105 (b)) */
 static uint8_t  g_last_wl, g_last_freq, g_last_duty;
 static int      g_task_call_in_isr;   /* task-only API called from the ISR */
 static np_hub_status_t g_register_rc;
@@ -677,9 +677,9 @@ static void test_a_reserved_zone_mask_bit_is_refused_and_nothing_is_lit(void)
     (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
 }
 
-/* REQ-FWHUB-104 (a): an EMDR flash is what the command names.  The driver hands the HAL the command's zone mask, wavelength
+/* REQ-FWHUB-105 (a): an EMDR flash is what the command names.  The driver hands the HAL the command's zone mask, wavelength
  * and duty with the cadence, and a failed alternation fails closed as a failed LED command does (REQ-FWHUB-75). */
-/* @verifies REQ-FWHUB-104#a */
+/* @verifies REQ-FWHUB-105#a */
 static void test_an_emdr_flash_is_what_the_command_names(void)
 {
     np_mod_visual_params_t p;
@@ -731,9 +731,9 @@ static void test_an_emdr_flash_is_what_the_command_names(void)
           "emdr fault: a later command that lands is admitted");
 }
 
-/* REQ-FWHUB-104 (b): the MPE check is given the drive about to start, as the driver starts it, and a refusal leaves
+/* REQ-FWHUB-105 (b): the MPE check is given the drive about to start, as the driver starts it, and a refusal leaves
  * nothing driven. */
-/* @verifies REQ-FWHUB-104#b */
+/* @verifies REQ-FWHUB-105#b */
 static void test_the_mpe_check_is_given_the_drive_it_judges(void)
 {
     np_mod_visual_params_t p;

@@ -355,7 +355,7 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * third is a hardware current limit that no software can defeat, which is the
  * only reason a trap here is a safe failure rather than an unsafe one.
  *
- * The goggles' HAL contract (NP-FW-HUB-001 REQ-FWHUB-104; the principal, 2026-12-08, OI-FWHUB-45, closed).  Binding on
+ * The goggles' HAL contract (NP-FW-HUB-001 REQ-FWHUB-105; the principal, 2026-12-08, OI-FWHUB-45, closed).  Binding on
  * every implementation of the calls below, the device HAL (OI-VIS-01, OI-VIS-05, OI-VIS-06) included, before it is
  * written:
  *   (a) A level is never realised as flicker the protocol did not author.  Where a duty is a brightness level rather

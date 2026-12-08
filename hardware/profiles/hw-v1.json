@@ -1,5 +1,5 @@
 {
-  "$comment": "The hardware design constants of helmet hardware version 1: figures that change only when the hardware design changes, held together and keyed by the version the helmet reports (SWR-HV-08). A protocol never states one of these. The compiler is given the target helmet's hardware version (CompileOptions.hardware_version, `hardwareVersion` in a compile or validate request), looks the profile up by it, and writes into the signed descriptor what the profile says; the version itself is stamped in the descriptor header, so the descriptor names the profile it was compiled against and the hub refuses it on a helmet of another version. One file per version, named hw-v<N>.json; every profile defines exactly the same constants, so a new version cannot leave one out. common/npps-core/build.rs and scripts/sync-constants.ts read this directory; edit the JSON, never an output. `part` is the manufactured artifact the figure belongs to (NP-ART-001); a figure two modalities share is one constant, because it is one part.",
+  "$comment": "The hardware design constants of helmet hardware version 1: figures that change only when the hardware design changes, held together and keyed by the version the helmet reports (SWR-HV-08). A protocol never states one of these. The compiler is given the target helmet's hardware version (CompileOptions.hardware_version, `hardwareVersion` in a compile or validate request), looks the profile up by it, and writes into the signed descriptor what the profile says; the version itself is stamped in the descriptor header, so the descriptor names the profile it was compiled against and the hub refuses it on a helmet of another version. One file per version, named hw-v<N>.json; every profile defines exactly the same constants, so a new version cannot leave one out. common/npps-core/build.rs and scripts/sync-constants.ts read this directory (the latter writes the firmware's firmware/common/include/np_hw_profiles.h from every *_AREA_CM2 constant); edit the JSON, never an output. `part` is the manufactured artifact the figure belongs to (NP-ART-001); a figure two modalities share is one constant, because it is one part.",
   "hardwareVersion": 1,
   "status": "provisional",
   "constants": [
@@ -8,28 +8,28 @@
       "value": 25.0,
       "part": "A18",
       "modalities": ["tdcs", "bes_tacs", "clinical_tacs"],
-      "note": "Area of ONE T1 tES stimulation pad (NP-ART-001 A18, T1 tES stimulation pads and leads), cm². The tDCS and BES/tACS charge ceilings divide by it, per electrode. One part, so one number: NP-FW-MMSOCK-001 P-1 (2026-09-23) puts T1 tDCS and BES/tACS on these pads, and OI-CHARGE-07 makes a fixed product part's area a device property. Until this profile, BES enforced 25 cm² from a device constant while tDCS enforced whatever the protocol declared (35 in every shipped protocol), so the same pad had two areas and the tDCS ceiling was 1.4x the BES one. PROVISIONAL: A18 has no specification, tolerance or incoming inspection (OI-ART-11; UC-006). A pad made larger than this figure under-reports density, the unsafe direction: a SMALLER area is a SMALLER charge budget, so this may be revised down freely and only revised up against a measurement. Mirrors NP_BES_ELECTRODE_AREA_MCM2 in firmware/hub_control/include/np_hub_config.h. clinical_tacs is listed because the validator and the zone model have always used this pad area for it; the T2 cap electrode it actually drives through is OI-TCAP's, not settled here."
+      "note": "Area of ONE T1 tES stimulation pad (NP-ART-001 A18, T1 tES stimulation pads and leads), cm². The tDCS and BES/tACS charge ceilings divide by it, per electrode. One part, so one number: NP-FW-MMSOCK-001 P-1 (2026-09-23) puts T1 tDCS and BES/tACS on these pads, and OI-CHARGE-07 makes a fixed product part's area a device property. Until this profile, BES enforced 25 cm² from a device constant while tDCS enforced whatever the protocol declared (35 in every shipped protocol), so the same pad had two areas and the tDCS ceiling was 1.4x the BES one. PROVISIONAL: A18 has no specification, tolerance or incoming inspection (OI-ART-11; UC-006). A pad made larger than this figure under-reports density, the unsafe direction: a SMALLER area is a SMALLER charge budget, so this may be revised down freely and only revised up against a measurement. The hub firmware reads it from firmware/common/include/np_hw_profiles.h, generated from this file (OI-HWPROF-01 (1)), and declares it to the safety MCU for BES/tACS; the tDCS area travels in the signed descriptor, compiled from this same figure. clinical_tacs is listed because the validator and the zone model have always used this pad area for it; the T2 cap electrode it actually drives through is OI-TCAP's, not settled here."
     },
     {
       "name": "VNS_ELECTRODE_AREA_CM2",
       "value": 0.5,
       "part": "A13",
       "modalities": ["vns_hrv"],
-      "note": "Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). Mirrors NP_VNS_ELECTRODE_AREA_MCM2."
+      "note": "Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). The hub firmware reads it from np_hw_profiles.h, generated from this file."
     },
     {
       "name": "CERVICAL_VNS_ELECTRODE_AREA_CM2",
       "value": 2.0,
       "part": "A14",
       "modalities": ["cervical_vns"],
-      "note": "Cervical VNS collar pad area, cm². PROVISIONAL (UC-006). Mirrors NP_CVNS_ELECTRODE_AREA_MCM2."
+      "note": "Cervical VNS collar pad area, cm². PROVISIONAL (UC-006). The hub firmware reads it from np_hw_profiles.h, generated from this file."
     },
     {
       "name": "HD_TDCS_ELECTRODE_AREA_CM2",
       "value": 0.0962,
       "part": "A17",
       "modalities": ["hd_tdcs"],
-      "note": "HD-tDCS 3.5 mm Ag/AgCl sintered electrode: pi x (0.175 cm)^2. Measured geometry. Mirrors NP_HD_ELECTRODE_AREA_CM2 (firmware/sloreta_hdtdcs/include/np_hd_config.h)."
+      "note": "HD-tDCS 3.5 mm Ag/AgCl sintered electrode: pi x (0.175 cm)^2. Measured geometry. The hub (milli-cm², floored to 96) and the HD-tDCS module (NP_HD_ELECTRODE_AREA_CM2) read it from np_hw_profiles.h, generated from this file."
     },
     {
       "name": "PBM_FULL_SCALE_660_MW_CM2",

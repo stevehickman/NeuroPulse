@@ -130,7 +130,7 @@ static void test_emdr_alternation_in_the_ppx_zone_is_refused(void)
     check(result_code_is(0) && vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U, "emdr zone: 0.4 Hz is below the zone and runs");
 }
 
-/* @verifies-none The goggles' HAL contract (REQ-FWHUB-104) is np_mod_visual.c's and the HAL's; the hub suite verifies the driver's part. Simulator evidence only (REQ-SIMFW-06): the simulated HAL receives each EMDR flash's zones, wavelength and duty, and the drive its MPE check judges. */
+/* @verifies-none The goggles' HAL contract (REQ-FWHUB-105) is np_mod_visual.c's and the HAL's; the hub suite verifies the driver's part. Simulator evidence only (REQ-SIMFW-06): the simulated HAL receives each EMDR flash's zones, wavelength and duty, and the drive its MPE check judges. */
 static void test_the_hal_is_given_what_it_drives(void)
 {
     setup();

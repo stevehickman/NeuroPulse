@@ -927,6 +927,17 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* OI-HWPROF-01 (1): the electrode areas the hub declares to the safety MCU for the fixed parts are the hardware
+     * profile's for this version (np_hw_profiles.h).  A helmet whose version has no profile refuses the session with the
+     * layout refusal's status (the firmware does not know this version), so no area is taken from another version's parts. */
+    rc = np_chan_decl_admit(np_safety_spi_get_hardware_version());
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* REQ-FWHUB-64: every socket address the protocol names must be one this helmet has.  Checked against the
      * bound layout, so after the admission above, and a protocol that names one that is not is refused whole
      * as an invalid address, not trimmed and not counted. */
