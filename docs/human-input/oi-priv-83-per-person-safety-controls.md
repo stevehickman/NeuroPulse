@@ -48,7 +48,7 @@ Plain form: **in a session that belongs to nobody yet, whose safety controls app
 ### 2.2 Controls that are not keyed to a person (unaffected)
 
 The charge ceilings (per session and per phase, per electrode, in the safety MCU), the PBM irradiance and thermal
-limits, the photic refusal (1 to 60 Hz, unconditional, `REQ-FWHUB-65`), the visual MPE ceiling, impedance and contact
+limits, the photic refusal (1 to 65 Hz, unconditional, `REQ-FWHUB-65`), the visual MPE ceiling, impedance and contact
 confirmation, the mandatory cervical baseline at each session start (`REQ-FWHUB-23`), the tier gate, and the global and
 helmet limit sets all apply to whoever wears the helmet. **The EEG-adaptive loop is not a per-person control:** it adapts
 from live EEG within the session (`eeg_adaptive`, `closed_loop_enabled`), and no stored per-person baseline was found.

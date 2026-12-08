@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 100 (2026-12-07) — §4.2: until the Oz detector is built the goggles refuse photic driving at 1–65 Hz, not 1–60 (`OI-FWHUB-40`, the principal, 2026-12-07). No other locked decision changed.**
+
+**What changed.** The EEG + Visual interlock row of §4.2 states the interim refusal as 1–65 Hz and cites `OI-FWHUB-40`. `VISUAL_HIGH_RISK_MAX_HZ` in `common/npps/constants.json` is 65, generated into the apps and the firmware; `REQ-FWHUB-65` and `-66` in `NP-FW-HUB-001` carry the edge.
+
+**Why.** of 170 photosensitive patients 49 % responded at 50 Hz, 15 % at 60 Hz and 4 % at 65 Hz, the highest rate plotted (Harding and Jeavons 1994, Fig. 3 of Jordan and Vanderheiden, ACM TACCESS 2024;17(3), PMC11872230, read in full 2026-12-07), the same data that set the lower edge at 1 Hz on 2 %. 60 Hz was where the European laboratory method stops testing, a limit of the test and not of the response. ISO 9241-391 allows flashing only above 65 per second (as Jordan and Vanderheiden report it). The 2005 Epilepsy Foundation review's abstract gives 1–65 Hz; its full text is still not read. The data stops at 65 Hz with 4 % still responding, so the edge is the end of the evidence, not a measured safe rate.
+
 **Rev 99 (2026-12-08) — §4.2: the EEG + Visual interlock row says the goggles also refuse EMDR alternation whose flash rate across both eyes is in the 1–60 Hz zone (`OI-FWHUB-41`, the principal). No other locked decision changed.**
 
 **What changed.** The row's interim control, until the Oz detector is built and validated, now reads: the goggles refuse photic driving at 1–60 Hz outright, and EMDR alternation whose flash rate across both eyes is in that range (two flashes per left-right cycle, so a cadence of 0.5 Hz or more). The rule is `NP-FW-HUB-001` `REQ-FWHUB-65` (b) and `REQ-FWHUB-66`, and the validator's `NP-NPPS-REF-001` `REQ-NPPS-14` (h).

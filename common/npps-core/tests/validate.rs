@@ -147,8 +147,8 @@ fn is_added(issue: &Value) -> bool {
     issue["message"]["key"].as_str().map_or(false, |k| ADDED.contains(&k)) || is_widened_zone(issue)
 }
 
-/// The photoparoxysmal zone is a hardware error for photic modes, at whole hertz, from 1 to 60 Hz (`REQ-NPPS-14` (g);
-/// OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and OI-FWHUB-38). The frozen web golden holds the zone as
+/// The photoparoxysmal zone is a hardware error for photic modes, at whole hertz, from 1 to 65 Hz (`REQ-NPPS-14` (g);
+/// OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37, OI-FWHUB-38 and OI-FWHUB-40). The frozen web golden holds the zone as
 /// a warning (an error only under `blockHighRiskRange`), for every mode, at 3 to 30 Hz. So zone issues are set aside on both
 /// sides, the core's here and the golden's in `is_removed_zone`, and `tests/photic_zone.rs` holds the zone on its own. EMDR's
 /// alternation is in the zone across the field since 2026-12-07 (`REQ-NPPS-14` (h), `OI-FWHUB-41`); the golden has no such

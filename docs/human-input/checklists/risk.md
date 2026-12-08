@@ -44,8 +44,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 ## Partly answered: what is left for you (5)
 
 - [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.*
-  - **Left for you:** with Clinical (lead) and FW Hub / Safety, item 2 (the acceptable miss and false-halt rates) and item 3 (the source of the zone's bounds). The principal has since sourced the zone and moved it to 1 to 60 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`); the file does not say whether that settles item 3.
-- [ ] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *DRAFT, not sent; the lower edge answered 2026-11-29 (1 Hz).*
+  - **Left for you:** with Clinical (lead) and FW Hub / Safety, item 2 (the acceptable miss and false-halt rates) and item 3 (the source of the zone's bounds). The principal has since sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`); the file does not say whether that settles item 3.
+- [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge answered 2026-11-29 (1 Hz).*
   - **Left for you (the risk owner, `NP-RM-001`):** with the principal (lead) and a clinical reviewer, should the refusal reach 65 Hz rather than 60 (A keep 60, B raise to 65 now, C keep 60 until the 2005 review is read, recommended)?
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
   - **Left for you:** with Clinical (lead) and Regulatory, confirm or correct Tables A and B and question Q-C.
