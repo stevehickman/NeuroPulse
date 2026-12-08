@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (14)
+## Not yet answered (15)
 
 - [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
   - **Asked of you:** the T2 question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to HD-tDCS (it does not fit the 3.5 mm electrode as declared)?
@@ -33,6 +33,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-NPPS-VNS-01`**, right-ear and bilateral auricular VNS: [oi-npps-vns-01-right-and-bilateral-side.md](../oi-npps-vns-01-right-and-bilateral-side.md). *DRAFT, ready to send; recommends B.*
   - **Asked of you, as adviser to Risk:** refuse right and bilateral (A), allow with a warning the clinician acknowledges (B), or allow ungated (C); and whether a right-ear ruling depends on current.
   - **Lead:** Risk.
+- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *DRAFT, not sent; recommends A for Q1 to Q5.*
+  - **Asked of you:** with Regulatory, Q5: whether the clinician grant, the research consent screens and the clinician's view should say that a profile's records can include other wearers' sessions and miss some of its own, and the draft sentence in §4.
+  - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.*
   - **Asked of you:** the wording of step 6 of the draft support instruction (§6), marked "Clinical to approve": asking the person not to use the helmet until Quality has been in touch, and to get medical help if they need it. "What to send back" asks for it; the addressee line does not name Clinical.
   - **Lead:** the principal.

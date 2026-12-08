@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (6)
+## Not yet answered (7)
 
 - [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a T1 wellness ceiling for tDCS; Q2, does it apply to T2 HD-tDCS; Q3, should a current-density criterion sit beside it; Q4, how this relates to IEC 60601-2-10 and VE-11.
@@ -22,6 +22,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
   - **Asked of you:** Q9 only, with Quality: is a recall or field safety corrective action outside the warranty owner's contact opt-in (`support_contact_ok`)?
   - **Others:** the principal and the Privacy Lead (Q1 to Q8).
+- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *DRAFT, not sent; recommends A for Q1 to Q5.*
+  - **Asked of you:** with Clinical, Q5: the same statement, as consent and clinician text, and the draft sentence in §4.
+  - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.* **Counsel, under the RISK-03 engagement** (the Regulatory Lead post is unfilled).
   - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
   - **Lead:** the principal, with the Quality Lead.
