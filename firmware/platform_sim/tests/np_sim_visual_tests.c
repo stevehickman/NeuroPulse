@@ -82,13 +82,13 @@ static void test_each_mode_reaches_the_leds(void)
     run("vis 0 61 50 0 255 15 0 0 0");
     check(vis()->vis_zone_mask == 0x0FFFU, "photic: the 12-bit zone mask is the low byte plus the high nibble");
     run("vis_stop");
-    run("vis 1 0 0 0 0 0 20 0 0");
-    check(vis()->vis_emdr_on && vis()->vis_emdr_rate_mhz == 20U && !vis()->vis_emitting, "emdr: alternation runs and the photic LEDs do not");
+    run("vis 1 0 0 0 0 0 4 0 0");
+    check(vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U && !vis()->vis_emitting, "emdr: alternation runs and the photic LEDs do not");
     run("vis_stop");
     run("vis 2 0 40 0 7 0 0 0 0");
     check(vis()->vis_emitting && vis()->vis_wl == 1U && vis()->vis_freq_hz == 0U, "retinal: 808 nm continuous");
     run("vis_stop");
-    run("vis 3 61 50 0 63 0 20 0 0");
+    run("vis 3 61 50 0 63 0 4 0 0");
     check(vis()->vis_emitting && vis()->vis_emdr_on, "combined: both");
     run("vis_stop");
     check(!vis()->driven && !enabled(), "stop: the LEDs go dark and the enable drops");
@@ -100,7 +100,7 @@ static void test_photic_driving_in_the_ppx_zone_is_refused(void)
     setup();
     run("vis 0 10 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: photic at 10 Hz is refused and nothing is driven, as on the device");
-    run("vis 3 60 50 0 63 0 20 0 0");
+    run("vis 3 60 50 0 63 0 4 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: combined at 60 Hz is refused too");
     run("vis 0 40 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
@@ -108,6 +108,22 @@ static void test_photic_driving_in_the_ppx_zone_is_refused(void)
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: 1 Hz, the lower edge since OI-FWHUB-38, is refused");
     run("vis 0 61 50 0 63 0 0 0 0");
     check(result_code_is(0) && vis()->vis_emitting, "zone: 61 Hz is outside it and drives");
+}
+
+/* @verifies-none The EMDR refusal (REQ-FWHUB-65 (b)) is np_mod_visual.c's; the hub suite verifies it. Simulator evidence only (REQ-SIMFW-06). The cadence is tenths of a hertz and counted across the field, two flashes a cycle, so the other EMDR tests use 0.4 Hz. */
+static void test_emdr_alternation_in_the_ppx_zone_is_refused(void)
+{
+    setup();
+    run("vis 1 1 50 0 63 0 10 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emdr_on && !vis()->vis_emitting,
+          "emdr zone: the shipped PTSD protocol's 1 Hz alternation is refused and nothing is driven, as on the device");
+    run("vis 1 0 50 0 63 0 5 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emdr_on, "emdr zone: 0.5 Hz, one flash a second across the field, is refused");
+    run("vis 3 70 50 0 63 0 10 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting && !vis()->vis_emdr_on,
+          "emdr zone: combined at 70 Hz is refused for its alternation");
+    run("vis 1 0 50 0 63 0 4 0 0");
+    check(result_code_is(0) && vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U, "emdr zone: 0.4 Hz is below the zone and runs");
 }
 
 /* @verifies-none The interlocks are np_mod_visual.c's; the hub suite verifies them. Simulator evidence only (REQ-SIMFW-06). */
@@ -291,6 +307,7 @@ int main(void)
     test_no_armed_handler_means_no_emission();
     test_each_mode_reaches_the_leds();
     test_photic_driving_in_the_ppx_zone_is_refused();
+    test_emdr_alternation_in_the_ppx_zone_is_refused();
     test_the_interlocks_refuse();
     test_a_faulted_sensor_reads_as_refusal();
     test_the_hall_edge_cuts_emission_at_once();
