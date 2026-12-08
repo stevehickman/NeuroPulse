@@ -372,6 +372,7 @@ The inventory (§5) and a reading of each library's declared licence. Nothing el
   `okhttp` by none on a device. The sealing of the device token is the Rust core's and is tested there and through `EncryptedKeyValueStore`.
 - **No run on a device** of the Android keystore wrapping or the pinned-TLS path, and no run of the iOS socket code (`OI-SOUPKT-01`). The `:app` module itself was not compiled in the sandbox (no Android SDK); CI does.
 - **CameraX (`REQ-NPPS-44`, Rev 12):** the four `androidx.camera` libraries are declared at 1.4.1 and their resolved transitive set is **not** in §5 and the lock files are **not** regenerated: Gradle could not fetch the Kotlin compiler in the sandbox, so nothing resolved. The dependency scan job reports the drift until `gradle :shared:resolveAndLockAll … --write-locks` and the §5 regeneration of §8 are run. No advisory scan, no changelog read, and no run of the camera on a device.
+- **AVFoundation (`REQ-NPPS-44` (i)):** the iOS scanner uses the system's camera frameworks (AVFoundation, CoreMedia, CoreVideo) through Kotlin/Native's bindings, so no library is added and nothing joins §5. It was not compiled here and has not run on a device or the simulator.
 - **No check of the licence texts** against the declared identifiers. The Skia notices are an obligation of the release licence inventory (§5, end).
 
 ### 6.3 A licence finding, resolved: org.signal:argon2

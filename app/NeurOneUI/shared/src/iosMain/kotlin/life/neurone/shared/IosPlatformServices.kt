@@ -45,6 +45,9 @@ class IosPlatformServices(
     override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
 
+    /** The phone's camera, for reading a colleague's key code (`REQ-NPPS-44` (i)); opened only while the scan view is on screen. */
+    override val qrScanner: QrScanner? = IosQrScanner()
+
     private val foreground = IosAppForeground()
 
     /** Whether an app scene is in the foreground, for the presence lock's background timeout; see [IosAppForeground]. */
