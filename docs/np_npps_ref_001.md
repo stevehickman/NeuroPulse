@@ -171,6 +171,8 @@
 > **Rev 64 (2026-12-08) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
 >
 > **Rev 66 (2026-12-08) — an EMDR alternation in the photic zone, counted across the field, is a hardware error (`REQ-NPPS-14` (h); the principal, `NP-FW-HUB-001` `OI-FWHUB-41`).** `emdr_cadence` is one full left-right cycle per period, so the field sees two flashes a cycle. The helmet refuses an EMDR block whose flash rate across the field is from 1 to 60 Hz, a cadence of 0.5 Hz or more (`REQ-FWHUB-65` (b), `-66`), and the validator now says so, with a message in all eleven locales. The shipped `10-ptsd-emdr-support` (1 Hz) is refused and left as authored (the principal). No grammar or wire change.
+>
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.15 and §12: the `vibrotactile_40hz` pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (`NP-ACC-PRIORITY-001` `OI-ACC-11`, `OI-ACC-13`).** No field, value or language rule changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -1103,7 +1105,7 @@ cervical_vns {
 
 ### 4.15 Vibrotactile 40 Hz
 
-Provisional. Mastoid-placement LRA pad.
+Provisional. Head-worn vibrotactile pad on the temporal wing (`docs/reference/accessories-roadmap.md`). It no longer sits on the mastoid, which the audio cup's bone-conduction element keeps (`NP-ACC-PRIORITY-001` `OI-ACC-13`), and its actuator is no longer an LRA (`OI-ACC-11`). The fields are unchanged.
 
 | Field | Type | Values |
 |-------|------|--------|
@@ -2034,7 +2036,7 @@ Reading the table:
 | `until_end` | Enum value | any modality block → `repeat` | Cycle the interval for the remainder of the session. |
 | `user` | Enum value | `wavelength_rules` → `level` | *(Rev 17)* A user's override of the shipped wavelength rules (§7a). |
 | `version` | Metadata field | `protocol`, `composite`; `wavelength_rules` | Semantic version string. Increment when protocol content changes. Default `"1.0"`. For `wavelength_rules` it is the rules' release version, stated by a `level: global` block only (§7a, §7a.1). |
-| `vibrotactile_40hz` | Modality block | `protocol`, `limits` | Provisional — mastoid-placement LRA vibrotactile pad (§4.15). |
+| `vibrotactile_40hz` | Modality block | `protocol`, `limits` | Provisional — head-worn vibrotactile pad on the temporal wing (§4.15). |
 | `visual_stimulation` | Modality block | `protocol`, `limits` | 108 micro-LEDs per lens with EMDR and IRLT support (§4.8). |
 | `VLPFC_L` | Enum value | `tms` / `hd_tdcs` → `target` | Left ventrolateral prefrontal cortex. |
 | `vns_contact` | Element type | `zone` → `types` | Auricular VNS clip contact element. |
