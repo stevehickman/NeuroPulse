@@ -140,7 +140,7 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
       if (profileNames.has(c.name)) fail(`${c.name} is both a profile constant and a value in ${SOURCE}: a hardware design constant lives in the profile only (name it there with "fromProfile": true and no value)`);
       continue;
     }
-    if ('value' in c) fail(`${g.name}.${c.name}: a fromProfile entry states no value; the profiles do`);
+    if ((c as { value?: unknown }).value !== undefined) fail(`${g.name}.${c.name}: a fromProfile entry states no value; the profiles do`);
     if (!profileNames.has(c.name)) fail(`${g.name}.${c.name}: fromProfile, but no profile in ${PROFILE_DIR} defines it`);
     const values = profiles.map(p => p.constants.find(k => k.name === c.name)!.value);
     if (new Set(values).size > 1) {
