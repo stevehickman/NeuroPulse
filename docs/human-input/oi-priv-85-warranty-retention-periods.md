@@ -84,7 +84,8 @@ nothing here.
 **Carried into the regulatory strategy (the principal, 2026-12-08).** T2 in the EU/EEA, the UK and Canada went beyond the
 regulatory record, which planned only the FDA 510(k). It is now recorded in `docs/reference/regulatory-strategy.md` (the
 route each market has in law, named, not planned, `OI-REGSTRAT-01`) and in `NP-PMS-001` §8 (post-market duties outside
-the US, required, not yet specified, `OI-PMS-05`). T1's markets outside the US are not yet in the strategy file.
+the US, required, not yet specified, `OI-PMS-05`). T1's markets are recorded there too, with whether T1 is a
+device outside the US open (`OI-REGSTRAT-02`).
 
 ## 3. The questions, the same for every market
 

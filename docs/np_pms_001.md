@@ -24,7 +24,7 @@
 
 **IEC 62304 Class:** N/A
 
-**Applicable Standard:** 21 CFR Part 803; ISO 13485:2016 §8.2; ISO 14971:2019 §10; for T2 in its non-US markets (§8): EU MDR 2017/745 Art. 83–92, the UK Medical Devices Regulations 2002, and the Canadian Medical Devices Regulations (SOR/98-282) ss. 59–65
+**Applicable Standard:** 21 CFR Part 803; ISO 13485:2016 §8.2; ISO 14971:2019 §10; for T1 and T2 in their non-US markets (§8): EU MDR 2017/745 Art. 83–92, the UK Medical Devices Regulations 2002, and the Canadian Medical Devices Regulations (SOR/98-282) ss. 59–65
 
 **Next Review:** Annual, and after any CAPA classified Critical or any regulatory reporting event
 
@@ -55,7 +55,7 @@ This plan defines how NeurOne systematically collects, analyzes, and acts on pos
 | ISO 13485:2016 §8.2.1 (feedback) | T1 + T2 | QMS-wide requirement regardless of regulatory tier |
 | 21 CFR §820.35(a) (records of complaints), with ISO 13485:2016 §8.2.2 (complaint handling) | T2 (binding); T1 by NeurOne's choice | US QMSR complaint handling requirement. Until 2026-02-02 this was §820.198 (complaint files), which the QMSR removed. **For T2 it binds** once T2 is a marketed device. **For T1 it is not binding in the US as long as T1 stays within FDA's general wellness policy** (January 2026 version): for a product intended only for general wellness use and of low risk, CDRH does not intend to enforce the device post-market requirements, the quality management system regulation and medical device reporting included. NeurOne applies this plan's complaint process to T1 anyway (§3). Whether T1 is within that policy is counsel's question (`OI-UPG-02` Q1, RISK-03); in the EU, MDR Annex XVI may make complaint and vigilance duties binding on T1 (`NP-REG-UPG-001` §6.5). Both are set out in `docs/human-input/oi-priv-86-injury-report-route.md` §2 |
 | 21 CFR Part 803 (MDR) | T2 only, post-510(k) clearance | Death/serious injury reports within 30 days (5 days if remedial action needed to prevent unreasonable risk); malfunction reports per schedule. T1 wellness-exempt devices are not subject to MDR, but any T1 complaint is still evaluated against the same severity criteria in case it reveals a hazard shared with T2 hardware (shared chassis, shared zone modules) |
-| EU MDR 2017/745 Art. 83–92 (post-market surveillance, PSUR, vigilance); UK Medical Devices Regulations 2002 (Great Britain; Northern Ireland under the EU MDR); Canadian Medical Devices Regulations ss. 59–65 (mandatory problem reporting, recall) | T2 in the EU/EEA, the UK and Canada, once marketed there | T2 launches in all four markets (the principal, 2026-12-08; `docs/reference/regulatory-strategy.md`). The routes are named, not planned, and the specific duties, deadlines and report formats are not yet set out here: §8 and `OI-REGSTRAT-01`. The PMS architecture (SHDR trending, complaint database, annual review) was built so that these can be added without a structural rework |
+| EU MDR 2017/745 Art. 83–92 (post-market surveillance, PSUR, vigilance); UK Medical Devices Regulations 2002 (Great Britain; Northern Ireland under the EU MDR); Canadian Medical Devices Regulations ss. 59–65 (mandatory problem reporting, recall) | T2 in the EU/EEA, the UK and Canada, once marketed there; T1 there too wherever it is a device (in the EU/EEA and Northern Ireland probably, under MDR Annex XVI) | T1 and T2 both launch in all four markets (the principal, 2026-12-08; `docs/reference/regulatory-strategy.md`). The routes are named, not planned, and the specific duties, deadlines and report formats are not yet set out here: §8 and `OI-REGSTRAT-01`. The PMS architecture (SHDR trending, complaint database, annual review) was built so that these can be added without a structural rework |
 | electroCore gammaCore predicate vigilance obligations | T2 cervical VNS only, post-clearance | Any post-market signal materially different from the predicate's known profile is evaluated for FDA notification per NP-REG-CVNS-001 |
 
 ---
@@ -136,15 +136,16 @@ If a single incident has both a privacy/security dimension and a device-safety d
 
 ---
 
-## 8. Post-Market Surveillance outside the US: EU/EEA, UK and Canada (T2; required, not yet specified)
+## 8. Post-Market Surveillance outside the US: EU/EEA, UK and Canada (T1 and T2; required, not yet specified)
 
-T2 launches in the United States, the EU/EEA, the United Kingdom and Canada (the principal, 2026-12-08; `docs/reference/regulatory-strategy.md`). Until then this section was a forward reference, because the strategy did not include EU CE marking. The architecture defined here (SHDR trending, complaint database, annual review cadence) carries over; what each market adds is set out below and is **not yet specified** in this plan, because the routes inside each market (classification, notified or approved body, representatives) are still open (`OI-REGSTRAT-01`). The list is an engineering reading for regulatory counsel to confirm:
+T1 and T2 both launch in the United States, the EU/EEA, the United Kingdom and Canada (the principal, 2026-12-08; `docs/reference/regulatory-strategy.md`). Until then this section was a forward reference, because the strategy did not include EU CE marking. The architecture defined here (SHDR trending, complaint database, annual review cadence) carries over; what each market adds is set out below and is **not yet specified** in this plan, because the routes inside each market (classification, notified or approved body, representatives) are still open (`OI-REGSTRAT-01` for T2, `OI-REGSTRAT-02` for T1). The list is an engineering reading for regulatory counsel to confirm:
 
 - **EU/EEA (EU MDR 2017/745):** a post-market surveillance plan and system per device (Art. 83, 84), a PSUR on the schedule its class sets (Art. 86), a PMCF plan (Annex XIV Part B), vigilance reporting of serious incidents and field safety corrective actions through EUDAMED with field safety notices (Art. 87 to 89), and reporting through the EU authorised representative where NeurOne is established outside the EU.
 - **United Kingdom:** in Great Britain, the UK Medical Devices Regulations 2002 as amended for post-market surveillance, with vigilance reports to the MHRA through the UK Responsible Person; in Northern Ireland, the EU MDR as above.
 - **Canada (Medical Devices Regulations, SOR/98-282):** mandatory problem reporting to Health Canada (ss. 59 to 61.1), distribution records (ss. 52 to 56) and recall (ss. 63 to 65).
+- **T1.** Where T1 is a device in a market (in the EU/EEA and Northern Ireland probably, under MDR Annex XVI), the duties above apply to it as to T2. Where it is not, consumer product-safety law applies instead: in the EU/EEA the General Product Safety Regulation (EU) 2023/988 (accident reporting through the Safety Business Gateway, recalls with direct notice to identifiable consumers); in Great Britain general product safety law; in Canada the Canada Consumer Product Safety Act (incident reporting within two days, s.14, and document keeping, s.13). Which applies is `OI-REGSTRAT-02`'s first question.
 
-Until each is specified, §5's decision tree covers the US only, and a T2 complaint from outside the US is handled in the quality system as any complaint is, with no non-US report filed by this plan. Placing T2 on the market in one of these before its duties are specified here would leave them unmet, so specifying them is a launch prerequisite for that market (`OI-PMS-05`).
+Until each is specified, §5's decision tree covers the US only, and a T1 or T2 complaint from outside the US is handled in the quality system as any complaint is, with no non-US report filed by this plan. Placing T1 or T2 on the market in one of these before its duties are specified here would leave them unmet, so specifying them is a launch prerequisite for that tier in that market (`OI-PMS-05`).
 
 ---
 
@@ -162,7 +163,7 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 | Support | Complaint intake triage (§3.1) |
 | Service network partners | Contractual reporting obligation for T2 safety-relevant field reports (2 business days) |
 | Engineering | SHDR trend model maintenance (CLAUDE.md §5.2 phases); root-cause support for CAPA |
-| Regulatory Lead | MDR filing (§5); non-US post-market surveillance, vigilance and PMCF for T2 (§8), once specified |
+| Regulatory Lead | MDR filing (§5); non-US post-market surveillance, vigilance, PMCF and product-safety reporting for T1 and T2 (§8), once specified |
 
 ---
 
@@ -174,7 +175,7 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 | OI-PMS-02 | Select complaint-handling database/tool (may be part of eQMS platform selection, NP-QMS-001 Month 9 item) | §3.2 record-keeping at scale | Month 9 |
 | OI-PMS-03 | Define concrete SHDR alert thresholds per predictive-maintenance model phase (currently governed by CLAUDE.md §5.2 reminder-engine rules at a policy level; needs numeric thresholds per fleet size phase) | §4.1 | Concurrent with Phase 1 fleet data (Year 1) |
 | OI-PMS-04 | Confirm service-network contract language includes the 2-business-day safety-report obligation in §3.1 | T2 launch | Before first T2 service partner contract signed |
-| OI-PMS-05 | Specify T2's post-market surveillance, vigilance and recall duties for the EU/EEA, the UK and Canada in §8 (report types, deadlines, channels, PSUR and PMCF schedule), once each market's route is set (`OI-REGSTRAT-01`) | T2 launch in that market | Before T2 is placed on the market there |
+| OI-PMS-05 | Specify T1's and T2's post-market surveillance, vigilance, product-safety reporting and recall duties for the EU/EEA, the UK and Canada in §8 (report types, deadlines, channels, PSUR and PMCF schedule where a device), once each market's route is set (`OI-REGSTRAT-01`, `OI-REGSTRAT-02`) | T1 or T2 launch in that market | Before that tier is placed on the market there |
 
 ---
 

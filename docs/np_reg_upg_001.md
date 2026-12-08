@@ -272,8 +272,9 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 
 ### 6.5 EU/EEA — raised, not analysed
 
-The record's only EU position is the charger note in `commercial-model.md` §2.2. **Two points look
-material and are raised for counsel, not asserted:**
+When this was written, the record's only EU position was the charger note in `commercial-model.md` §2.2. Since
+2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is
+`OI-REGSTRAT-02`). **Two points look material and are raised for counsel, not asserted:**
 
 1. EU MDR (Regulation (EU) 2017/745) **Annex XVI** brings certain products without a medical purpose
    into scope, including brain-stimulation equipment that applies electrical currents or magnetic
