@@ -321,7 +321,7 @@ configuration was cleared. `docs/reference/regulatory-strategy.md` does not addr
 
 | Parameter | Value | Source |
 |---|---|---|
-| Channel count | **21**, `NP_HD_DRIVER_CHANNELS` = `NP_CLIN_TACS_CHANNELS` = 21, asserted equal in `np_protocol_tests.c` | `np_hd_config.h`; `np_hub_types.h` |
+| Channel count | **21**, the hardware profile's `CLINICAL_TACS_MAX_CHANNELS` (`hardware/profiles/hw-v1.json`), generated into `np_app_wire_constants.h` as `NP_CLINICAL_TACS_MAX_CHANNELS`; `NP_HD_DRIVER_CHANNELS` and `NP_CLIN_TACS_CHANNELS` are both that macro, still asserted equal in `np_protocol_tests.c` (Rev {NP-HW-TACSDRV-001 to}, `OI-HWPROF-01` (3)) | `hw-v1.json`; `np_hd_config.h`; `np_hub_types.h` |
 | Channel map | **Identity** — electrode *i* ↔ channel *i* | `NP-HW-TCAP-001` `REQ-TCAP-02` |
 | Wire format | `np_mod_clin_tacs_params_t`, **8 bytes**: `channel_mask_lo` (0–7), `channel_mask_hi` (8–15), `channel_mask_ext` (16–20, bits 5–7 reserved and written clear), `waveform` at offset 7 | `np_hub_types.h`; `NP-NPPS-REF-001` §4.12 |
 | Validation | `channel_count` **validated, not clamped**, 1–21, in all three runtimes | `NP-NPPS-REF-001` §4.12 |
