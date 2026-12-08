@@ -15,8 +15,8 @@ been exercised in headless browsers and against a **mocked** `navigator.bluetoot
 
 ## B1. Get the build and serve it
 
-- [ ] **CI artifact:** the latest green `Android CI (Gradle)` run, artifact **`neurone-web-wasm-dist`** (a static folder). If the run has no such artifact,
-      its soft-failing build step warned: that is a finding for the owner, and you build it yourself instead (next box).
+- [ ] **CI artifact:** the latest green `Android CI (Gradle)` run, artifact **`neurone-web-wasm-dist`** (a static folder). The build step is strict, so a green
+      run that reached it has the artifact; a run whose job was skipped (nothing relevant changed) has none, so take an earlier one.
 - [ ] **Or build:** `cd app/android && gradle :web:wasmJsBrowserDistribution`; the folder is `app/NeurOneUI/web/build/dist/wasmJs/productionExecutable/`
       (`index.html`, `neurone-web.js`, `.wasm` files, `neurone-web.css`). Gradle downloads Node and yarn on first use. Build id = the commit (C0).
 - [ ] **Serve on the same computer:** in that folder run `python3 -m http.server 8080` (or `bunx serve .`) and open **`http://localhost:8080`**.

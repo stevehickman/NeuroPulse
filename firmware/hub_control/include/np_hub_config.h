@@ -174,14 +174,25 @@
 #define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
 #define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
 
-/* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02).
- * 3.5mm Ag/AgCl sintered electrode area = 0.0962 cm² (NP_HD_ELECTRODE_AREA_CM2
- * in sloreta_hdtdcs/include/np_hd_config.h).  Expressed in milli-cm² and
- * FLOORED (0.0962 × 1000 = 96.2 → 96) so the safety MCU's derived limit
- * (40µC/cm² × 96 = 3840nC = 3.84µC) never exceeds the true 40µC/cm² ceiling.  */
-#define NP_HD_SMALL_ELECTRODE_AREA_MCM2  96U
+/* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
+ * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
+ * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
+ * each helmet hardware version (hardware/profiles/hw-v<N>.json), and the hub
+ * reads it from np_hw_profiles.h, which scripts/sync-constants.ts writes from
+ * that file: hd_tdcs_electrode_area_mcm2, in milli-cm² and FLOORED (0.0962 ×
+ * 1000 = 96.2 → 96) so the safety MCU's derived limit (40µC/cm² × 96 = 3840nC
+ * = 3.84µC) never exceeds the true 40µC/cm² ceiling.                         */
 
 /* ── Electrode geometry for the channels that do not author their own ────────
+ *
+ * OI-HWPROF-01 (1): THE FIGURES ARE NOT HERE.  Each is a hardware design
+ * constant of the helmet hardware version (hardware/profiles/hw-v<N>.json:
+ * TES_PAD_AREA_CM2, VNS_ELECTRODE_AREA_CM2, CERVICAL_VNS_ELECTRODE_AREA_CM2),
+ * and np_chan_decl.c reads them from np_hw_profiles.h, generated from those
+ * files, for the version the descriptor was compiled for.  They used to be
+ * hand-written here, agreeing with the apps' figures by inspection only.  What
+ * follows is why a fixed part's area may be held by the device at all, and
+ * the margins, both unchanged.
  *
  * ⚠ PROVISIONAL — NOT MEASURED.  Recorded as OI-CHARGE-07, and marked here in
  * the same style as NP_IMP_SENSE_R_OHM ("UNCALIBRATED placeholder") and the
@@ -214,10 +225,9 @@
  * (np_chan_decl.c), so the safety MCU never applies its own fallback to BES.
  * It stays a device constant because T1 tES stays on the fixed pads
  * (NP-FW-MMSOCK-001 P-1); a lattice electrode's area comes with a tES socket
- * target (OI-MMSOCK-10), not from here.                                      */
-#define NP_BES_ELECTRODE_AREA_MCM2   25000U  /* 25 cm² pad — PROVISIONAL */
-#define NP_VNS_ELECTRODE_AREA_MCM2     500U  /* 0.5 cm² auricular clip pad — PROVISIONAL */
-#define NP_CVNS_ELECTRODE_AREA_MCM2   2000U  /* 2 cm² cervical collar pad — PROVISIONAL */
+ * target (OI-MMSOCK-10), not from here.  On version 1: the tES pad 25 cm²
+ * (also the tDCS pad, NP-NPPS-REF-001 §4.5), the auricular clip 0.5 cm², the
+ * cervical collar 2 cm², all PROVISIONAL (UC-006).                           */
 
 /* HD-tDCS montage codes (np_mod_hd_tdcs_params_t.montage).  Ring and bilateral
  * 4×1 use the 3.5mm small electrodes; standard 2-electrode uses the default

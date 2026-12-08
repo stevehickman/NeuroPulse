@@ -90,8 +90,8 @@ How to install each build: `docs/external-facing/install-guide.md`; how a develo
 
 ## C3. The presence gate (`NP-APP-PRESENCE-001`)
 
-**Throwaway data only** (`OI-PRIV-19` is open: stores other than the session history read once and write whole values, so a locked
-launch can overwrite sealed state). **Expect the migration box to fail until it closes.**
+**Throwaway data only**, as everywhere in this run. `OI-PRIV-19` and `OI-PRIV-62`, which made a locked launch able to overwrite sealed
+state, are closed (2026-12-06), so the migration box is **expected to pass**; a failure there is a finding.
 
 - [ ] **Default build.** With the flag at `false` (as shipped), **Settings has no "Lock my health data" control**, and the app never
       asks for a credential at launch. This is what is shipped; record it.
