@@ -38,7 +38,14 @@
  *     job, which is not traced; they are required in every list (§6.7, correspondence D) and need no read;
  *   - .github/actions/trace-reads/** is the tracer, which runs only on a traced run and is no build input;
  *   - a list entry carrying a `# not-read: <reason>` comment is exempt from LISTED, NOT READ for the files
- *     it matches. The reason is printed with every run, so the exemption stays visible.
+ *     it matches. The reason is printed with every run, so the exemption stays visible;
+ *   - a comment line in a list, `# copied: <pattern> (checked by <workflow>/<job>): <reason>`, exempts the
+ *     files the pattern matches from READ, NOT LISTED. It is for a file the jobs read only to copy it
+ *     unchanged into what they build (the user documents every package ships, scripts/stage-user-docs.ts):
+ *     nothing the job tests or compiles depends on its content, so a change to it can break only the copy,
+ *     and the named job checks the copy. The wiring check fails an entry whose pattern matches no tracked
+ *     file, whose files also start another job in the same workflow, or whose named job does not exist or is not
+ *     started by a change to every file the pattern matches. The reason is printed with every run.
  *
  * ── Default mode: the wiring ─────────────────────────────────────────────────
  *
@@ -46,7 +53,8 @@
  * workflow with a relevance list takes the input, traces every job that checks out, ends with this
  * script's job needing every other job, keeps traced runs out of the concurrency group of untraced ones,
  * and is in build-all.yml's NP_TRACE_WORKFLOWS. The exemptions are named in UNTRACED below, each with
- * its reason, and an exemption for want of a Linux job lapses the day the workflow gains one.
+ * its reason, and an exemption for want of a Linux job lapses the day the workflow gains one. It also checks
+ * every `# copied:` entry, in every workflow with a relevance list, traced or not.
  *
  * Usage:
  *   bun scripts/check-relevance-reads.ts                                   wiring (offline)
@@ -149,9 +157,54 @@ function notReadEntries(text: string): Map<string, string> {
   return out;
 }
 
+/** `# copied: <pattern> (checked by <workflow>/<job>): <reason>` — read only to be copied unchanged into a package. */
+type Copied = { pattern: string; wf: string; job: string; why: string };
+const COPIED = /^\s+#\s*copied:\s*(\S+)\s+\(checked by ([A-Za-z0-9_.-]+\.ya?ml)\/([A-Za-z0-9_-]+)\):\s*(\S.*?)\s*$/;
+
+function copiedEntries(text: string): { entries: Copied[]; malformed: string[] } {
+  const entries: Copied[] = [];
+  const malformed: string[] = [];
+  for (const l of text.split("\n")) {
+    if (!/^\s+#\s*copied:/.test(l)) continue;
+    const m = COPIED.exec(l);
+    if (m) entries.push({ pattern: m[1]!, wf: m[2]!, job: m[3]!, why: m[4]! });
+    else malformed.push(l.trim());
+  }
+  return { entries, malformed };
+}
+
+/** W6: each `# copied:` entry names files that exist, are not also listed here, and start the job named to check them. */
+function checkCopied(root: string, f: string, text: string, wf: Workflow, tracked: string[]): string[] {
+  const v: string[] = [];
+  const { entries, malformed } = copiedEntries(text);
+  for (const l of malformed) v.push(`${f}: '${l}' is not of the form '# copied: <pattern> (checked by <workflow>/<job>): <reason>'`);
+  for (const c of entries) {
+    const at = `${f}: '# copied: ${c.pattern}'`;
+    if (c.pattern.startsWith("!")) { v.push(`${at} is an exclusion; a copied entry names files`); continue; }
+    const files = tracked.filter((p) => listCovers([c.pattern], p));
+    if (files.length === 0) { v.push(`${at} matches no tracked file`); continue; }
+    // Listed for a job here other than the checker, the file starts that job anyway: listed or copied, not both.
+    for (const j of wf.jobs) {
+      if (isProducer(j) || (c.wf === f && j.id === c.job)) continue;
+      const fl = filtersFor(wf, j);
+      const listed = fl.length ? files.filter((p) => fl.every((l) => listCovers(l, p))) : [];
+      if (listed.length) v.push(`${at}: ${listed.join(", ")} is also in a relevance list here, which starts job '${j.id}'; a file is listed or copied, not both`);
+    }
+    const tf = join(root, ".github/workflows", c.wf);
+    if (!existsSync(tf)) { v.push(`${at} names .github/workflows/${c.wf}, which does not exist`); continue; }
+    const twf = c.wf === f ? wf : parseWorkflow(`.github/workflows/${c.wf}`, readFileSync(tf, "utf8"));
+    const job = twf.jobs.find((j) => j.id === c.job);
+    if (!job) { v.push(`${at} names job '${c.job}', which ${c.wf} does not have`); continue; }
+    const filters = filtersFor(twf, job);
+    const missed = files.filter((p) => !filters.every((l) => listCovers(l, p)));
+    if (missed.length) v.push(`${at}: a change to ${missed.join(", ")} does not start ${c.wf}/${c.job}, the job named to check the copy`);
+  }
+  return v;
+}
+
 // ── Wiring (default mode) ────────────────────────────────────────────────────
 
-function wiring(root: string): { violations: string[]; traced: string[]; scanned: number } {
+function wiring(root: string, tracked: string[] = trackedFiles(root)): { violations: string[]; traced: string[]; scanned: number } {
   const v: string[] = [];
   const dir = join(root, ".github/workflows");
   const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
@@ -171,6 +224,7 @@ function wiring(root: string): { violations: string[]; traced: string[]; scanned
     const wf = parseWorkflow(`.github/workflows/${f}`, text);
     if (!wf.jobs.some(isProducer)) continue;
     scanned++;
+    v.push(...checkCopied(root, f, text, wf, tracked));
     const jt = new Map(jobTexts(text).map((j) => [j.id, j.body]));
     const ex = UNTRACED[f];
     if (ex) {
@@ -328,6 +382,8 @@ function judge(wfFile: string, text: string, tracked: string[], rec: Records, ne
   }
 
   const trackedSet = new Set(tracked);
+  const copied = copiedEntries(text).entries;
+  for (const c of copied) notes.push(`copied exemption: ${c.pattern} (checked by ${c.wf}/${c.job}) — ${c.why}`);
   const wired = (j: Job) => !isProducer(j) && steps(jt.get(j.id) ?? []).some(isTrace);
   const consumers = new Map<string[], Job[]>();
   for (const j of wf.jobs) {
@@ -337,6 +393,7 @@ function judge(wfFile: string, text: string, tracked: string[], rec: Records, ne
     // READ, NOT LISTED — every traced job, whatever its result.
     for (const p of [...(rec.reads.get(j.id) ?? [])].sort()) {
       if (readExempt(p) || !trackedSet.has(p)) continue; // the tracer emits tracked paths only; a saved record may not
+      if (copied.some((c) => listCovers([c.pattern], p))) continue;
       for (const l of filters) {
         if (!listCovers(l, p)) v.push(`READ, NOT LISTED: job '${j.id}' read ${p}, which ${keyOf.get(l)} does not match`);
       }
@@ -391,7 +448,8 @@ function report(wfFile: string, verdict: Verdict, rec: Records): number {
     console.error(
       "NP-SW-CI-001 §6.22.9: add each READ, NOT LISTED file to the list (a missed input), and exclude each\n" +
         "LISTED, NOT READ file with `!` or narrow its entry (a needless rebuild). A file read only where the\n" +
-        "tracer cannot see takes `# not-read: <reason>` on its list entry.",
+        "tracer cannot see takes `# not-read: <reason>` on its list entry. A file read only to be copied unchanged into a\n" +
+        "package takes `# copied: <pattern> (checked by <workflow>/<job>): <reason>` in the list instead of an entry.",
     );
     return 1;
   }
@@ -416,7 +474,7 @@ if (import.meta.main && process.argv.includes("--self-test")) {
   };
 
   // A minimal traced workflow: one Relevance job with two lists, two jobs on `relevant`, one on `other`.
-  const wfText = (o: { aggNeeds?: string; group?: string; input?: boolean; traceIf?: string; skipTrace?: string; traceLate?: true; extraEntry?: string } = {}) => `name: Demo
+  const wfText = (o: { aggNeeds?: string; group?: string; input?: boolean; traceIf?: string; skipTrace?: string; traceLate?: true; extraEntry?: string; copied?: string } = {}) => `name: Demo
 on:
   pull_request:
   workflow_dispatch:
@@ -434,10 +492,12 @@ jobs:
         src/**
         !src/README.md
         tool.sh  # not-read: probed for existence only
+        ${o.copied ?? "# copied: pkg/** (checked by demo.yml/lint): packaged byte for byte"}
         .github/workflows/demo.yml
         scripts/ci-changed-scope.sh${o.extraEntry ?? ""}
       NP_SCOPE_OTHER: |
         other/**
+        pkg/**
         .github/workflows/demo.yml
     steps:
       - uses: actions/checkout@v4
@@ -482,13 +542,13 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
       - uses: actions/checkout@v4
       - run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/demo.yml --run "$GITHUB_RUN_ID" --attempt 1
 `;
-  const tracked = ["src/a.c", "src/b.c", "src/README.md", "tool.sh", "other/x", "docs/y.md", ".github/workflows/demo.yml", "scripts/ci-changed-scope.sh", `${TRACER}/start.js`];
+  const tracked = ["src/a.c", "src/b.c", "src/README.md", "tool.sh", "other/x", "pkg/doc.md", "docs/y.md", ".github/workflows/demo.yml", "scripts/ci-changed-scope.sh", `${TRACER}/start.js`];
   const ok: Needs = { changes: { result: "success" }, build: { result: "success" }, test: { result: "success" }, lint: { result: "success" } };
   const log = (lines: string[]) => lines.map((l) => `2026-12-02T06:00:00.0000000Z ${l}`).join("\n");
   const clean = [
     "np-trace-status build complete", "np-trace-read build src/a.c", `np-trace-read build ${TRACER}/start.js`,
     "np-trace-status test complete", "np-trace-read test src/b.c",
-    "np-trace-status lint complete", "np-trace-read lint other/x",
+    "np-trace-status lint complete", "np-trace-read lint other/x", "np-trace-read lint pkg/doc.md",
   ];
   const run = (lines: string[], needs: Needs = ok, text = wfText()) => judge("demo.yml", text, tracked, parseRecords(log(lines)), needs);
   const has = (vd: Verdict, re: RegExp) => vd.violations.some((x) => re.test(x));
@@ -516,6 +576,11 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   expect("a second matrix leg's status does not hide an unread file", has(r, /matches src\/b\.c/), r.violations.join("; "));
   r = run(clean, ok, wfText({ extraEntry: "\n        docs/**" }));
   expect("an entry added with no reader is LISTED, NOT READ", has(r, /matches docs\/y\.md/), r.violations.join("; "));
+  r = run([...clean, "np-trace-read build pkg/doc.md"]);
+  expect("a file read only to be copied into a package (# copied:) is not READ, NOT LISTED, and the exemption is printed",
+    r.violations.length === 0 && r.notes.some((n) => /copied exemption: pkg\/\*\* \(checked by demo\.yml\/lint\)/.test(n)), JSON.stringify(r));
+  r = run([...clean, "np-trace-read build pkg/doc.md"], ok, wfText({ copied: "# a plain comment" }));
+  expect("without the # copied: entry the same read is READ, NOT LISTED", has(r, /job 'build' read pkg\/doc\.md/), r.violations.join("; "));
   r = run(["np-trace-status build untraced:darwin", "np-trace-status test failed:timeout"]);
   expect("a run with no complete trace fails rather than passing over nothing", has(r, /no job produced a complete trace/), r.violations.join("; "));
   const recs = parseRecords("2026-12-02T06:00:00.1234567Z np-trace-read build a b/c d.txt\r\nnoise np-trace-read x y\nnp-trace-status build complete");
@@ -534,7 +599,7 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   };
   const buildAll = (list: string) => `name: Build All\non:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  traces:\n    runs-on: ubuntu-latest\n    env:\n      NP_TRACE_WORKFLOWS: |\n${list}\n    steps:\n      - run: true\n`;
   const noLinux = `name: Mac\non:\n  pull_request:\njobs:\n  changes:\n    runs-on: ubuntu-latest\n    env:\n      NP_SCOPE_PATHS: |\n        x/**\n    steps:\n      - run: printf '%s\\n' "$NP_SCOPE_PATHS" > scope.paths\n      - run: relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)\n  mac:\n    runs-on: RUNNER\n    needs: changes\n    if: \${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}\n    steps:\n      - uses: actions/checkout@v4\n`;
-  const wire = (files: Record<string, string>) => wiring(tree(files));
+  const wire = (files: Record<string, string>) => wiring(tree(files), tracked);
   const good = { ".github/workflows/demo.yml": wfText(), ".github/workflows/build-all.yml": buildAll("        demo.yml"), ".github/workflows/kotlin-ios-ci.yml": noLinux.replace("RUNNER", "macos-15") };
   let w = wire(good);
   expect("correct wiring passes, and a no-Linux exemption holds while there is no Linux job", w.violations.length === 0 && w.scanned === 2, w.violations.join("; "));
@@ -553,6 +618,13 @@ ${o.traceLate ? "      - uses: ./.github/actions/trace-reads\n        if: ${{ in
   caught("a workflow GitHub cannot parse is caught (a step inside the checkout's with:, PR #1210)",
     { ".github/workflows/demo.yml": wfText().replace("      - uses: actions/checkout@v4\n      - uses: ./.github/actions/trace-reads\n        if: ${{ inputs.trace_reads }}\n", "      - uses: actions/checkout@v4\n        with:\n      - uses: ./.github/actions/trace-reads\n        if: ${{ inputs.trace_reads }}\n          fetch-depth: 2\n") },
     /demo\.yml: is not valid YAML/);
+  const cp = (line: string) => ({ ".github/workflows/demo.yml": wfText({ copied: line }) });
+  caught("a malformed # copied: line is caught", cp("# copied: pkg/**"), /is not of the form/);
+  caught("a # copied: pattern that matches no tracked file is caught", cp("# copied: nope/** (checked by demo.yml/lint): x"), /matches no tracked file/);
+  caught("a # copied: file that a list here also matches is caught", cp("# copied: src/** (checked by demo.yml/lint): x"), /also in a relevance list here/);
+  caught("a # copied: entry naming a missing workflow is caught", cp("# copied: pkg/** (checked by gone.yml/lint): x"), /gone\.yml, which does not exist/);
+  caught("a # copied: entry naming a missing job is caught", cp("# copied: pkg/** (checked by demo.yml/nojob): x"), /names job 'nojob'/);
+  caught("a # copied: entry whose checking job a change to the file does not start is caught", cp("# copied: pkg/** (checked by demo.yml/build): x"), /does not start demo\.yml\/build/);
   caught("a no-Linux exemption lapses when the workflow gains a Linux job", { ".github/workflows/kotlin-ios-ci.yml": noLinux.replace("RUNNER", "ubuntu-latest") }, /no longer holds/);
 
   // The tracer itself, on a scratch repository (Linux only: it is inotify).

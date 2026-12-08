@@ -93,11 +93,14 @@ jobs:
         # :shared's syncLocales runs scripts/sync-locales.ts over locales/ into the Compose resources.
         locales/**
         scripts/sync-locales.ts
-        # The user documents every package ships (scripts/stage-user-docs.ts): docs/external-facing and the controlled ones it links.
-        docs/external-facing/**
-        docs/np_npps_ref_001.md
-        docs/np_ifu_001.md
-        docs/np_priv_notice_001.md
+        # The user documents every package ships: docs/external-facing and the controlled ones it links. The build reads them only
+        # to copy them unchanged into the package (scripts/stage-user-docs.ts, which stays listed), so no test or compile step here
+        # depends on their text and a change to one can break only the copy. tooling-ci's user-docs job checks that copy, and a
+        # document-only change does not start this workflow (NP-SW-CI-001 §6.22.10).
+        # copied: docs/external-facing/** (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_npps_ref_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_ifu_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_priv_notice_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
         scripts/stage-user-docs.ts
         .github/workflows/desktop-package.yml
         .github/toolchain.json

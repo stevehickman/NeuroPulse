@@ -163,6 +163,7 @@ jobs:
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
       toolchainpins: ${{ steps.scope.outputs.toolchainpins }}
       releasepins: ${{ steps.scope.outputs.releasepins }}
+      userdocs: ${{ steps.scope.outputs.userdocs }}
       unjustified: ${{ steps.scope.outputs.unjustified }}
       reqtrace: ${{ steps.scope.outputs.reqtrace }}
     env:
@@ -450,6 +451,17 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The user documents every package ships (NP-SW-CI-001 §6.22.10). The Android, iOS and desktop builds copy them unchanged
+      # and no longer start on a change to one; each of their lists names them as `# copied:`, checked by this job.
+      NP_SCOPE_USERDOCS: |
+        docs/external-facing/**
+        docs/np_npps_ref_001.md
+        docs/np_ifu_001.md
+        docs/np_priv_notice_001.md
+        scripts/stage-user-docs.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       NP_SCOPE_PBMMODEL: |
         hardware/np_pbm_model.json
         firmware/hub_control/include/np_pbm_model.generated.h
@@ -528,6 +540,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
           printf '%s\n' "$NP_SCOPE_TOOLCHAINPINS" > scope.toolchainpins.paths
           printf '%s\n' "$NP_SCOPE_RELEASEPINS" > scope.releasepins.paths
+          printf '%s\n' "$NP_SCOPE_USERDOCS" > scope.userdocs.paths
           printf '%s\n' "$NP_SCOPE_UNJUSTIFIED" > scope.unjustified.paths
           printf '%s\n' "$NP_SCOPE_REQTRACE" > scope.reqtrace.paths
 
@@ -537,7 +550,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -711,6 +724,14 @@ jobs:
           assert scope.releasepins.paths false common/core/src/commonMain/kotlin/life/neurone/core/session/SessionHistoryStore.kt
           assert scope.releasepins.paths false docs/np_art_001.md
 
+          # The user documents: the README, a linked controlled document and the staging script are in; a controlled
+          # document the README does not link is not, and neither is app code.
+          assert scope.userdocs.paths true  docs/external-facing/README.md
+          assert scope.userdocs.paths true  docs/np_npps_ref_001.md
+          assert scope.userdocs.paths true  scripts/stage-user-docs.ts
+          assert scope.userdocs.paths false docs/np_art_001.md
+          assert scope.userdocs.paths false app/android/app/build.gradle.kts
+
           # The unjustified-choices register gate. The register, a firmware
           # header that carries a marker, the hardware JSON, an app source and
           # the script are in; the locale files are not, because the gate reads
@@ -811,6 +832,7 @@ jobs:
           emit migrationkeys scope.migrationkeys.paths
           emit toolchainpins scope.toolchainpins.paths
           emit releasepins scope.releasepins.paths
+          emit userdocs  scope.userdocs.paths
           emit unjustified scope.unjustified.paths
           emit reqtrace  scope.reqtrace.paths
 
@@ -1762,13 +1784,52 @@ jobs:
       - name: Every firmware constant is defined once and named in UPPER_SNAKE_CASE
         run: bun scripts/check-firmware-constants.ts
 
+  # NP-SW-CI-001 §6.22.10. The Android, iOS and desktop builds copy the user documents into their packages unchanged and no
+  # longer start on a change to one alone; this is the copy they would have made, checked in seconds on Linux. A change to
+  # the staging script or to a build file still starts them, and each checks the documents are inside what it built.
+  user-docs:
+    name: every user document stages into the packages (scripts/stage-user-docs.ts)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.userdocs != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      # No `bun install`: the script copies files with node builtins.
+
+      - name: Every document the README links exists and is readable
+        run: bun scripts/stage-user-docs.ts --check
+
+      - name: The documents stage as every package carries them
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/user-docs-stage"
+          bun scripts/stage-user-docs.ts --out "$out"
+          d="$out/user-docs"
+          test -f "$d/MANIFEST.txt"
+          test -f "$d/docs/external-facing/install-guide.md"
+          # Every controlled document the README links is staged under its own name, where the packages look for it.
+          for f in $(grep -o '](\.\./np_[a-z0-9_]*\.md)' docs/external-facing/README.md | sed 's|](\.\./||; s|)$||' | sort -u); do
+            test -f "$d/docs/$f" || { echo "::error::docs/external-facing/README.md links ../$f, which was not staged"; exit 1; }
+          done
+          echo "staged $(find "$d" -type f | wc -l) file(s)"
+
   # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
   # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
   # file no job gated on it read. Needs every job, so it runs after their logs exist.
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read
