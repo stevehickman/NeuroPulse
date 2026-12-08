@@ -29,6 +29,7 @@ pub mod js;
 pub mod lexer;
 pub mod library;
 pub mod link;
+pub mod mailbox;
 pub mod migration;
 pub mod migration_flow;
 pub mod migration_text;

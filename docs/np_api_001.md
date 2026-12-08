@@ -78,8 +78,12 @@ This document is a G1 gate deliverable per NP-COORD-001 and NP-PRIV-REM-001 STEP
 
 **The tier is enforced on the patient's device, not by this API** (2026-12-08, `OI-PRIV-96`). The patient's app seals
 to a clinician only the elements the grant's use cases need (`docs/reference/consent-engine.md` `REQ-CONSENT-15`), so
-the server never holds an element outside the tier and has no tier to check. A queue (§3.0) carries no tier. How a
-clinic is billed per patient and per tier, when the server must not tie a queue to a tier, is `OI-PRIV-100` (5). The
+the server never holds an element outside the tier and has no tier to check. A queue (§3.0) carries no tier. ~~How a
+clinic is billed per patient and per tier, when the server must not tie a queue to a tier, is `OI-PRIV-100` (5).~~
+**API use is billed per queue pair per month, at one price for every tier** (the principal, 2026-12-08, `OI-PRIV-100`
+(5), option (b)): the server can count a clinic's queue pairs and nothing else. The per-tier fees in the table are the
+clinician tiers of `CLAUDE.md` §6.1 and no longer describe what this API bills. The price per queue pair is not set
+(`OI-CONSENT-08`). The
 Research row is not this API's: research data leaves the device only as the on-device anonymised extract (§6.4,
 `CLAUDE.md` §5.3).
 
@@ -123,8 +127,9 @@ written do not meet the ruling. §3.1 compiles and signs protocols on a NeurOne 
 clinician's tool seal everything to each other under keys only they hold. The server stores ciphertext and delivers it
 (§3.0). A clinician's protocol is compiled, shown to the patient and signed by the patient's own app, with the key the
 helmet already trusts (§3.1). FHIR resources are built on the clinic's side from what the clinic decrypts (§3.4,
-§3.5). §3.1 to §3.7 below give the redesigned endpoint first and keep the Rev 1 text, retired, after it. **Not built:**
-the whole of §3 (`OI-PRIV-100`). Which party the BAA casts as covered entity under this design is for counsel
+§3.5). §3.1 to §3.7 below give the redesigned endpoint first and keep the Rev 1 text, retired, after it. **Built:** the
+patient's side of §3.0, in the shared core and the consent store (`docs/reference/consent-engine.md` §6.6). **Not
+built:** the server, the clinician's tool and the rest of §3 (`OI-PRIV-100`). Which party the BAA casts as covered entity under this design is for counsel
 (`OI-PRIV-99`).
 
 **Base URL:** `https://api.neurone.life/t2/v1`
@@ -140,20 +145,39 @@ Rate limits apply globally (see §7).
 
 **Keys.** NeurOne holds no key of either party.
 
-- **The patient's app** makes a mailbox key pair for each clinician grant when the grant is made: one key to open what
-  is sealed to it, one to sign what it sends. The pair is kept with the grant in the patient's consent store, sealed
-  under the patient's key, so it is UHDR. It moves with the patient and is erased with them. Only the device that is
-  current for the patient (`CLAUDE.md` §6.3) sends and fetches, so one device speaks for the grant.
+- **The patient's app** makes a mailbox for each clinician grant when it scans the clinician's code: a random seed for
+  that grant, from which it derives one key to open what is sealed to it and one to sign what it sends. The seed is kept
+  with the grant in the patient's consent store, sealed under the patient's key, so it is UHDR, and it is erased when the
+  grant's queues close. ~~It moves with the patient and is erased with them. Only the device that is current for the
+  patient (`CLAUDE.md` §6.3) sends and fetches, so one device speaks for the grant.~~ **The device that holds the grant
+  sends and fetches** (the principal, 2026-12-08, `OI-PRIV-100` (4)). Grants are never carried by a migration (#569),
+  so the seed is not either: after a move the patient grants again on the new device, which makes a new mailbox, and
+  the old grant's queues close (`docs/reference/consent-engine.md` `REQ-CONSENT-30`).
 - **The clinician's tool** (the NeurOne clinician app, or clinic software built on the shared core) makes the
   clinician's pair on the clinician's device, and the private half never leaves it.
-- Sealing, signing and their primitives are the shared core's (`CLAUDE.md` §22), chosen when it is built
-  (`OI-PRIV-100` (1)).
+- Sealing, signing and their primitives are the shared core's (`CLAUDE.md` §22), `common/npps-core/src/mailbox.rs`:
+  HPKE (RFC 9180) with X25519, HKDF-SHA256 and AES-128-GCM for sealing, and Ed25519 (RFC 8032) for signing, the suite
+  the core already uses, with no new crate (the principal, 2026-12-08, `OI-PRIV-100` (1)).
 
-**Key exchange at the grant (item (vi)).** The patient grants in the room, with their presence established
-(`REQ-CONSENT-29` (b)). The two devices exchange public keys there, by QR code. Where only one side can scan, the
-keys that come back through the server are confirmed by a check code derived from both keys, compared on both screens
-before the grant is saved. No server is trusted for a key. The patient's code also carries the grant's queue
-identifiers, the patient's capabilities for them and the grant's expiry day.
+**Key exchange at the grant (item (vi))** (the principal, 2026-12-08, `OI-PRIV-100` (2)). The patient grants in the
+room, with their presence established (`REQ-CONSENT-29` (b)). ~~The two devices exchange public keys there, by QR code.
+Where only one side can scan, the keys that come back through the server are confirmed by a check code derived from
+both keys, compared on both screens before the grant is saved.~~ The exchange needs one camera, the patient's:
+
+1. The clinician's tool shows a code holding the clinician's public sealing and signing keys and a one-time random
+   128-bit nonce.
+2. The patient's phone scans it, makes the grant's mailbox (keys, the two queue identifiers and the patient's
+   capabilities for them) and seals a reply to the clinician's key, signed by the patient's new signing key. The reply
+   carries the nonce, the patient's public keys, the queue identifiers, a hash of each capability and the grant's
+   expiry day.
+3. The patient's app posts the reply under a handshake identifier derived from the nonce
+   (`POST /handshakes/{handshake_id}`, no account; the server keeps it a short while and then drops it).
+4. The clinician's tool, which knows the nonce, fetches the reply (`GET /handshakes/{handshake_id}`), opens it,
+   accepts it only if it carries its own nonce and the signature holds, and then registers the queues (`POST /queues`).
+
+No server is trusted for a key: the server can drop the reply but cannot read it, or substitute one the clinician
+would accept, because only the clinician's key opens it and only the nonce the clinician made matches. No check code
+is compared (`docs/reference/consent-engine.md` `REQ-CONSENT-31`).
 
 **Queues.** Each grant has two queues, one per direction, named by random identifiers the patient's app makes at the
 grant. A queue names no person, device, helmet, protocol, element or tier.
@@ -164,8 +188,12 @@ grant. A queue names no person, device, helmet, protocol, element or tier.
   patient has no NeurOne account.
 
 **Messages.** Each message is sealed to the recipient's key and signed inside by the sender's key, so the server can
-neither read nor alter one undetected. Every message on a queue is the same size: padded to the largest message the
-grant's elements can produce in a day, a size computed from the grant and never chosen (`OI-PRIV-100` (3)). The
+neither read nor alter one undetected. ~~Every message on a queue is the same size: padded to the largest message the
+grant's elements can produce in a day, a size computed from the grant and never chosen.~~ **Every message on every
+queue is the same size, 65,536 bytes**, whatever the tier and the direction, so a message's size reveals neither the
+tier nor the elements granted (the principal, 2026-12-08, `OI-PRIV-100` (3)). The size is a capacity choice with no
+derivation yet (`UC-265`). A day's data larger than one message is carried over, in order, to the following days'
+messages; none is dropped (`REQ-CONSENT-32`). The
 recipient fetches and then deletes (`GET` and `DELETE /queues/{queue_id}/messages`).
 
 **Timing (item (iv)).** The server must not learn when or how often sessions run, a session's time being UHDR
@@ -569,7 +597,7 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | ~~404~~ | ~~PATIENT_NOT_FOUND~~ | ~~patient_token not registered~~ Retired 2026-12-08 (`OI-PRIV-96`): the server knows no patient (§3.0) |
 | ~~409~~ | ~~SESSION_CONFLICT~~ | ~~Device already has a pending or active session~~ Retired 2026-12-08 (`OI-PRIV-96`): the server holds no schedule (§3.2) |
 | ~~422~~ | ~~DOSE_LIMIT_EXCEEDED~~ | ~~Protocol exceeds NeurOne safety dose limits~~ Retired 2026-12-08 (`OI-PRIV-96`): the patient's app refuses it before signing (§3.1) |
-| 400 | MESSAGE_SIZE_MISMATCH | A message is not the queue's fixed size (§3.0) |
+| 400 | MESSAGE_SIZE_MISMATCH | A message is not the fixed message size (§3.0) |
 | 401 | CAPABILITY_INVALID | The patient capability does not match the queue (§3.0) |
 | 404 | QUEUE_NOT_FOUND | No such queue |
 | 410 | QUEUE_CLOSED | The queue was closed by revocation or expiry (§3.0) |
@@ -589,7 +617,7 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
    - Expired key returns `401` (not `200`)
    - 1,001st request in one hour returns `429`
    - A queue is not reachable without its capability (`401 CAPABILITY_INVALID`) or from another clinic's key
-   - A message that is not the queue's fixed size is refused (`400 MESSAGE_SIZE_MISMATCH`)
+   - A message that is not the fixed message size is refused (`400 MESSAGE_SIZE_MISMATCH`)
    - No log line holds a client address
    - Retired 2026-12-08 (`OI-PRIV-96`), the gate having moved to the patient's device, where the app's own tests carry them: ~~`UHDR_ACCESS_DENIED` returned when any of the three gate conditions is false~~; ~~Bulk export with standard key returns `403 BULK_EXPORT_CREDENTIAL_REQUIRED`~~; ~~Consent withdrawal propagates to `403` within one request cycle~~ (in the app: nothing is sealed after a revocation, and the queues are closed)
 6. **SBOM** — all API server dependencies included in NP-SBOM-001 (Year 2, before 510(k) submission)

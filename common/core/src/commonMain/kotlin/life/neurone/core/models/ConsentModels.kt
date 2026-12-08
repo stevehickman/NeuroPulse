@@ -34,6 +34,41 @@ data class ClinicianAccessScope(
     val includesPriorData: Boolean,
 )
 
+/**
+ * A clinician grant's half of the T2 sealed mailbox (`NP-API-001` §3.0; `REQ-CONSENT-30` to `REQ-CONSENT-32`). Made on the device
+ * where the grant is made, when the person scans the clinician's code, and kept with the grant in the person's sealed consent
+ * store. Every value is hex. **[seed] is the grant's private key material**: it reaches the core only as a secret beside a
+ * request (`SWR-MG-32`), as the creator seed does, and it and the two capabilities are erased when the queues close.
+ */
+@Serializable
+data class GrantMailbox(
+    /** 32 random bytes the grant's two keys are derived from (`mailbox.rs`). Empty once closed. */
+    val seed: String,
+    /** The clinician's keys, from the code scanned in the room. */
+    val clinicianSealPublicKey: String,
+    val clinicianSignPublicKey: String,
+    /** Where the reply waits for the clinician's tool, derived from the code's nonce. */
+    val handshakeId: String,
+    /** The reply, sealed to the clinician, until the host reports it delivered; then null. */
+    val pendingReply: String?,
+    /** The two queues: the person's messages go to [toClinicianQueue], the clinician's come on [toPersonQueue]. */
+    val toClinicianQueue: String,
+    val toPersonQueue: String,
+    /** The person's bearer secrets for the two queues; the server holds only their hashes. Empty once closed. */
+    val toClinicianCapability: String,
+    val toPersonCapability: String,
+    /** The number the next message the person sends will carry. */
+    val nextSequence: Long = 0,
+    /** The number of the last message from the clinician that was opened, or -1 if none; an older or repeated one is refused. */
+    val lastReceivedSequence: Long = -1,
+    /** The day the host reported both queues deleted ("yyyy-MM-dd"), or null while they are open. */
+    val closedOnDay: String? = null,
+) {
+    val isClosed: Boolean get() = closedOnDay != null
+
+    override fun toString(): String = "GrantMailbox(<redacted>)"
+}
+
 @Serializable
 data class ClinicianConsentGrant(
     val id: String,
@@ -75,6 +110,11 @@ data class ClinicianConsentGrant(
      * convention [accessScopes] uses.
      */
     val useCaseIds: List<String>? = null,
+    /**
+     * The grant's half of the T2 sealed mailbox (`NP-API-001` §3.0), or null until the person has scanned the clinician's code
+     * in the room (`REQ-CONSENT-31`). It stays on the device where the grant was made: grants are never carried (issue #569).
+     */
+    val mailbox: GrantMailbox? = null,
 ) {
     override fun toString(): String = "ClinicianConsentGrant(<redacted>)"
 
