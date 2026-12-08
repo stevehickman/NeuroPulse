@@ -186,6 +186,8 @@ describe('validate wrapper: the helmet hardware version', () => {
 function isZoneMessage(m: unknown): boolean {
   if (!m || typeof m !== 'object') return false;
   const { key, args } = m as { key?: string; args?: unknown[] };
-  const zone = key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2' || key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3';
+  // The EMDR alternation's zone issue is new since 2026-12-07 (REQ-NPPS-14 (h), OI-FWHUB-41); the frozen golden has none.
+  const zone = key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2' || key === 'VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3'
+    || key === 'VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE';
   return zone || (Array.isArray(args) && args.some(isZoneMessage));
 }

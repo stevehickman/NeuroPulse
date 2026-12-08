@@ -324,12 +324,18 @@ static void test_irlt_is_compiled_out(void)
           "irlt: the same photic command without the flag is driven, so the refusal is the flag's");
 }
 
-static np_hub_status_t start_with(uint8_t mode, uint8_t freq_hz)
+static np_hub_status_t start_emdr(uint8_t mode, uint8_t freq_hz, uint8_t cadence_dhz)
 {
     np_mod_visual_params_t p = photic();
     p.mode = mode;
     p.freq_hz = freq_hz;
+    p.emdr_cadence_dhz = cadence_dhz;
     return np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
+}
+
+static np_hub_status_t start_with(uint8_t mode, uint8_t freq_hz)
+{
+    return start_emdr(mode, freq_hz, 0U);
 }
 
 /* A fresh, armed, seated goggle. */
@@ -339,7 +345,7 @@ static void armed(void)
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
 }
 
-/* @verifies REQ-FWHUB-65 */
+/* @verifies REQ-FWHUB-65#a */
 static void test_the_photoparoxysmal_zone_is_never_driven(void)
 {
     /* Both ends of the zone are inside it, and nothing is driven or enabled when the answer is a refusal. */
@@ -367,6 +373,46 @@ static void test_the_photoparoxysmal_zone_is_never_driven(void)
     check(start_with(1U, 10U) == NP_HUB_OK, "zone: EMDR does not drive at freq_hz, so a stray value there is not a photic drive");
     armed();
     check(start_with(2U, 10U) == NP_HUB_OK && emitting(), "zone: retinal PBM is not a photic drive either");
+}
+
+/* @verifies REQ-FWHUB-65#b */
+static void test_emdr_alternation_in_the_zone_is_never_driven(void)
+{
+    /* The cadence byte is tenths of a hertz, one full left-right cycle per period, so the field sees 2 x cadence flashes a
+     * second.  Every cadence from 0.5 Hz (one flash a second across the field) to the byte's 25.5 Hz is in the zone. */
+    for (unsigned c = 5U; c <= 255U; c++) {
+        armed();
+        check(start_emdr(1U, 0U, (uint8_t)c) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_emdr_sets == 0 && g_led_sets == 0,
+              "emdr zone: every cadence from 0.5 to 25.5 Hz is refused, with no alternation, no LED and no enable");
+    }
+    armed();
+    check(start_emdr(1U, 0U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "emdr zone: 1 Hz, the shipped PTSD protocol's cadence, is two flashes a second across the field and refused");
+    armed();
+    check(start_emdr(1U, 0U, 5U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "emdr zone: 0.5 Hz is one flash a second across the field, the zone's lower edge, and refused");
+    armed();
+    check(start_emdr(1U, 0U, 4U) == NP_HUB_OK && g_emdr_sets == 1,
+          "emdr zone: 0.4 Hz is 0.8 flashes a second across the field, below the zone, and runs");
+    armed();
+    check(start_emdr(1U, 0U, 1U) == NP_HUB_OK && g_emdr_sets == 1, "emdr zone: 0.1 Hz, the smallest cadence, runs");
+    armed();
+    check(start_emdr(1U, 0U, 0U) == NP_HUB_OK, "emdr zone: a cadence of 0 runs no alternation and is outside the zone");
+    armed();
+    check(start_emdr(3U, 0U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
+          "emdr zone: the combined mode alternates too, so continuous light with a 1 Hz alternation is refused");
+    armed();
+    check(start_emdr(3U, 70U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
+          "emdr zone: and so is the combined mode at 70 Hz, outside the photic zone, when its alternation is inside it");
+    armed();
+    check(start_emdr(3U, 70U, 4U) == NP_HUB_OK && emitting() && g_emdr_sets == 1,
+          "emdr zone: the combined mode with both rates outside the zone drives");
+    armed();
+    check(start_emdr(0U, 70U, 10U) == NP_HUB_OK && emitting() && g_emdr_sets == 0,
+          "emdr zone: photic mode does not alternate, so a stray cadence there is not an alternation");
+    armed();
+    check(start_emdr(2U, 0U, 10U) == NP_HUB_OK && emitting() && g_emdr_sets == 0,
+          "emdr zone: retinal PBM does not alternate either");
 }
 
 
@@ -452,6 +498,18 @@ static void test_a_discharge_during_a_zone_drive_cuts_the_leds_and_pauses_the_se
     check(g_panics == 1 && g_last_cause == NP_HOLD_DETECTOR_DISCHARGE, "halt: and the session is held paused, not aborted, with the detector's discharge as the cause");
     check(start_with(0U, 20U) == NP_HUB_ERR_PPX_HALT && start_with(0U, 70U) == NP_HUB_ERR_PPX_HALT,
           "halt: after a detection the goggles refuse every later drive in the session, as a halt");
+    unguard();
+}
+
+/* @verifies REQ-FWHUB-67 */
+static void test_a_discharge_during_an_emdr_zone_drive_halts_it(void)
+{
+    armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
+    check(start_emdr(1U, 0U, 10U) == NP_HUB_OK && np_mod_visual_photic_zone_active(),
+          "halt: with the evidence to permit it, a 1 Hz EMDR alternation is a zone drive the detector guards");
+    feed_quiet(2.0f, 300);
+    check(!emitting() && g_panics == 1 && g_last_cause == NP_HOLD_DETECTOR_DISCHARGE,
+          "halt: a discharge during it cuts the goggles and holds the session paused, as for photic driving");
     unguard();
 }
 
@@ -604,9 +662,11 @@ int main(void)
     test_telemetry_backstop();
     test_irlt_is_compiled_out();
     test_the_photoparoxysmal_zone_is_never_driven();
+    test_emdr_alternation_in_the_zone_is_never_driven();
     test_the_zone_is_driven_only_where_the_evidence_and_the_override_allow_it();
     test_the_zone_is_not_started_when_the_detector_cannot_see();
     test_a_discharge_during_a_zone_drive_cuts_the_leds_and_pauses_the_session();
+    test_a_discharge_during_an_emdr_zone_drive_halts_it();
     test_a_discharge_while_nothing_in_the_zone_is_driven_stops_nothing();
     test_losing_sight_during_a_zone_drive_halts_it();
     test_a_failed_led_command_is_not_a_running_session();

@@ -473,7 +473,10 @@ typedef struct __attribute__((packed)) {
      * mask".  The driver passes all twelve to np_mod_visual_hal_led_set() and gives them no meaning of its own. */
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
-    uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
+    /* EMDR left-right alternation cadence in tenths of a hertz (0.1 Hz per step, 0 to 25.5 Hz), one full left-right
+     * cycle per period; 0 runs no alternation.  It was named emdr_rate_mhz, but it never carried millihertz: the core writes
+     * cadence x 10 (encode_visual).  Inside the photic zone when counted across the field (NP_VISUAL_PPX_EMDR_ZONE). */
+    uint8_t  emdr_cadence_dhz;
     uint8_t  irlt_enable;    /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm); refused while compiled out (REQ-FWHUB-22) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;

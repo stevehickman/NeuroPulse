@@ -1122,6 +1122,27 @@ static void test_photic_admit(void)
     p.mode = 1U; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz");
+    /* EMDR alternation counted across the field, two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41). */
+    bool emdr_refused = true;
+    for (unsigned c = 5U; c <= 255U; c++) {
+        p.mode = 1U; p.freq_hz = 0U; p.emdr_cadence_dhz = (uint8_t)c;
+        memcpy(d.cmds[0].params, &p, sizeof p);
+        if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { emdr_refused = false; }
+    }
+    check(emdr_refused, "photic: an EMDR cadence from 0.5 to 25.5 Hz, 1 to 51 flashes a second across the field, is refused");
+    p.emdr_cadence_dhz = 4U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: an EMDR cadence of 0.4 Hz is below the zone across the field");
+    p.mode = 3U; p.freq_hz = 0U; p.emdr_cadence_dhz = 10U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode's alternation is checked too");
+    check(np_protocol_photic_admit(&d, true) == NP_HUB_OK,
+          "photic: where the detector may stand in for the refusal, an EMDR alternation in the zone is admitted, as photic driving is");
+    p.mode = 2U; p.emdr_cadence_dhz = 10U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not alternate, so a stray cadence is not read");
+    p.emdr_cadence_dhz = 0U;
+    p.mode = 1U; p.freq_hz = 10U;
     p.mode = 2U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not drive at freq_hz");

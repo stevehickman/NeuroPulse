@@ -30,13 +30,17 @@ class PresenceInstall(
     private val deviceSecrets = InMemorySecretKeyStore()
     private val gated = Gated()
 
+    /** The system deletes the gated key, as Android and iOS do when the screen lock or passcode is removed (#936). The gate stays on. */
+    fun loseGatedKey() = gated.destroy()
+
     inner class Run {
         val lock = PresenceLock(gated.also { it.lock() }, { 0L })
-        val kv: KeyValueStore = ProtectedStorage.openGated(
+        val storage: ProtectedStorage = ProtectedStorage.openGated(
             host, deviceSecrets, gated, lock,
             protectedKeys = sealedKeys,
             deviceTierKeys = deviceTier,
-        ).store
+        )
+        val kv: KeyValueStore = storage.store
 
         fun unlock() = runBlocking { assertTrue(lock.unlock("Unlock your health data")) }
 

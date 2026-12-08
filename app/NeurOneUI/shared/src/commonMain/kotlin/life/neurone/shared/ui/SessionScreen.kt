@@ -91,6 +91,11 @@ fun SessionScreen(
     finishedContent: (@Composable () -> Unit)? = null,
     /** Opens the protocol menu to program a protocol for Autonomous (no phone needed); null hides the offer (first-run setup not finished). */
     onProgramAutonomous: (() -> Unit)? = null,
+    /**
+     * Opens the in-room clinician live view (`REQ-CONSENT-29`); null hides the offer, which the host does when no grant of the person's
+     * would show anything live.
+     */
+    onShowClinician: (() -> Unit)? = null,
 ) {
     var showStopConfirm by remember { mutableStateOf(false) }
     // The controls follow the helmet's state (SWR-SS-05): a paused session is still a session in progress.
@@ -133,6 +138,12 @@ fun SessionScreen(
                 Spacer(Modifier.height(16.dp))
                 BreathingPacer(session.pacerPhase, session.pacerElapsedPercent)
                 Spacer(Modifier.height(16.dp))
+                if (onShowClinician != null) {
+                    OutlinedButton(onClick = onShowClinician, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(Res.string.clinician_view_open_button))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
                 Button(
                     onClick = { showStopConfirm = true },
                     modifier = Modifier.fillMaxWidth(),

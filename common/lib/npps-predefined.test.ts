@@ -165,6 +165,10 @@ describe('predefined NPPS library', () => {
       // Invisible Retinal Light Therapy is refused until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); Retinal Health stays in
       // the library meanwhile, shown red (OI-NPPS-IRLT-01 (3), decided 2026-12-04).
       'Retinal Health: mode = irlt (limit RISK-03 Q-13 (hardware))',
+      // EMDR's alternation is refused across the field until the Oz detector is validated (REQ-NPPS-14 (h), NP-FW-HUB-001
+      // REQ-FWHUB-65 (b)); its 1 Hz cadence is two flashes a second. The principal left the protocol as authored and refused,
+      // shown red, over removing its visual block or lowering its cadence (2026-12-07, OI-FWHUB-41).
+      'PTSD EMDR Support: emdrCadenceHz = 1 Hz (limit Under 0.5 Hz (hardware))',
     ];
 
     const failures: string[] = [];
