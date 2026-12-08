@@ -262,8 +262,11 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 - stop a protocol upload (refused by signature or never completed), leaving no session started;
 - stop the app learning session state, impedance or cervical fault records, which are display and acknowledgement paths;
 - **leave a stop request unsent.** `requestSessionStop` is a link write. Whether the hub offers a stop that does not
-  depend on the link is not established in this record, and it is the question that decides whether the hang defects
-  above are a hazard or an inconvenience. It is raised as an open item.
+  depend on the link was raised as `OI-UI-KMP-09`. **Decided 2026-10-28 (principal):** pulling the USB-C cable is the
+  accepted link-independent stop for now, and no hub or headset stop control or timeout is required (`NP-SW-001`
+  `SWR-SS-08`). That acceptance holds only as far as the loss of power is itself a controlled end of stimulation, which
+  `RISK-PWRSRC-01` and `OI-PWRSRC-11` say is not established yet. Until it is, a link hang during a session is an
+  inconvenience only as far as the cable is a safe stop.
 
 ### 5.4 Not done
 
@@ -272,7 +275,8 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 2. **Per-crate review** of the 99 other crates beyond RustSec. Most are `tokio`, `futures`, `windows` and `objc2`
    family crates whose defect history is wide; RustSec reports none.
 3. **The software safety class** (§3).
-4. **Whether the hub has a link-independent stop** (§5.3).
+4. ~~**Whether the hub has a link-independent stop**~~ Decided 2026-10-28 (§5.3, `SWR-SS-08`); what it rests on is
+   `OI-PWRSRC-11`.
 5. Build-script and procedural-macro crates are outside the normal-dependency tree of §4.
 6. Registering this record in a companion-app SOUP list, which does not exist yet.
 
