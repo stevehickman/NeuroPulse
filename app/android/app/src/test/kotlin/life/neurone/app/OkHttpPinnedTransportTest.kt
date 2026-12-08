@@ -38,5 +38,8 @@ class OkHttpPinnedTransportTest : PinnedTransportChecks() {
     @Test fun untrustedChainRefused() = aPinnedLeafWhoseChainDoesNotVerifyIsRefused()
 
     // @verifies REQ-SHDR-04#b
+    @Test fun plainHttpRefused() = aPlainHttpUrlIsRefusedBeforeTheRecordIsSent()
+
+    // @verifies REQ-SHDR-04#b
     @Test fun referencePins() = everyPinMatchesTheReference()
 }

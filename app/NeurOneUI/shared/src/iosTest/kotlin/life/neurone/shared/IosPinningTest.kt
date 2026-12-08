@@ -22,6 +22,7 @@ import platform.CoreFoundation.CFDateCreate
 import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeArrayCallBacks
+import platform.Foundation.NSURLAuthenticationMethodHTTPBasic
 import platform.Foundation.NSURLAuthenticationMethodServerTrust
 import platform.Security.SecCertificateCreateWithData
 import platform.Security.SecCertificateRef
@@ -97,9 +98,23 @@ class IosPinningTest {
                 assertTrue(verified, "$keyType: the CA-issued leaf verifies (the cases below depend on it)")
                 assertEquals(pin(leaf), leafSpkiPin(trust), keyType)
             } else {
-                assertNull(leafSpkiPin(trust), "$keyType has no pin on iOS, so a relay certificate of this type is refused")
+                assertNull(leafSpkiPin(trust), "$keyType gives no pin on iOS")
+                assertEquals(PinnedChallengeAnswer.REFUSE, answer(setOf(pin(leaf)), trust(leaf, ca)), "$keyType is refused even with its pin in the set")
             }
         }
+    }
+
+    // @verifies REQ-SHDR-04#b
+    @Test
+    fun thePinnedSessionLeavesNoServerTrustChallengeToTheSystem() {
+        val leaf = leaves.getValue("ec-p256")
+        val pins = setOf(pin(leaf))
+        assertEquals(PinnedChallengeAnswer.ACCEPT, pinnedChallengeAnswer(host, pins, host.uppercase(), NSURLAuthenticationMethodServerTrust, trust(leaf, ca)), "the pinned host, in capitals")
+        assertEquals(PinnedChallengeAnswer.REFUSE, pinnedChallengeAnswer(host, pins, "other.pinning.test", NSURLAuthenticationMethodServerTrust, trust(leaf, ca)), "another host, though the leaf is pinned")
+        assertEquals(PinnedChallengeAnswer.REFUSE, pinnedChallengeAnswer(host, pins, host, NSURLAuthenticationMethodServerTrust, null), "no trust to evaluate")
+        // Controls: a challenge that is not about the server's certificate, and an unpinned transport, stay the system's.
+        assertEquals(PinnedChallengeAnswer.SYSTEM, pinnedChallengeAnswer(host, pins, host, NSURLAuthenticationMethodHTTPBasic, trust(leaf, ca)), "an HTTP Basic challenge")
+        assertEquals(PinnedChallengeAnswer.SYSTEM, pinnedChallengeAnswer(null, pins, host, NSURLAuthenticationMethodServerTrust, trust(leaf, ca)), "an unpinned transport")
     }
 
     // @verifies REQ-SHDR-04#b

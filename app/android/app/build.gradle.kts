@@ -53,6 +53,12 @@ val syncLocales by tasks.registering(Exec::class) {
 // iteration); such an APK cannot upload a protocol.
 val nppsCoreJniLibs: Provider<Directory> = layout.buildDirectory.dir("generated/jniLibs/npps")
 
+// The pinning checks (common/cloudstore PinnedTransportChecks, run by OkHttpPinnedTransportTest) read the shared reference
+// certificates from disk, so a regenerated file reruns the unit tests rather than leaving them up to date (REQ-SHDR-04).
+tasks.withType<Test>().configureEach {
+    inputs.file(File(repoRoot, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 val buildNppsCoreNative by tasks.registering(Exec::class) {
     group = "build"
     description = "Builds libneurone_npps_jni.so for arm64-v8a, armeabi-v7a, x86_64 and x86 with cargo-ndk."

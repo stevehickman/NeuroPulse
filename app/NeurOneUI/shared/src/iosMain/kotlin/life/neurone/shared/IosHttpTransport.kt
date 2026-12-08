@@ -50,7 +50,10 @@ import kotlin.coroutines.resume
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosHttpTransport(
-    /** When set, a connection to this host is refused unless its leaf public key (SPKI SHA-256, `sha256/<base64>`) is among [pins]. */
+    /**
+     * When set, the session talks to this host only: a connection is refused unless its leaf public key (SPKI SHA-256,
+     * `sha256/<base64>`) is among [pins], and a server-trust challenge from any other host is refused.
+     */
     private val pinnedHost: String? = null,
     private val pins: Set<String> = emptySet(),
 ) : HttpTransport {
@@ -74,8 +77,8 @@ class IosHttpTransport(
             val trust = space.serverTrust
             val answer = pinnedChallengeAnswer(pinnedHost, pins, space.host, space.authenticationMethod, trust)
             when {
-                answer == PinnedChallengeAnswer.SYSTEM || trust == null -> completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
-                answer == PinnedChallengeAnswer.ACCEPT -> completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
+                answer == PinnedChallengeAnswer.ACCEPT && trust != null -> completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
+                answer == PinnedChallengeAnswer.SYSTEM -> completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
                 else -> completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
             }
         }
@@ -122,27 +125,28 @@ class IosHttpTransport(
     }
 }
 
-/** What [IosHttpTransport]'s delegate does with a server-trust challenge. */
+/** What [IosHttpTransport]'s delegate does with an authentication challenge. */
 internal enum class PinnedChallengeAnswer {
-    /** Not the pinned host, or not a server-trust challenge: the system's own handling. */
+    /** An unpinned transport, or a challenge that is not about the server's certificate: the system's own handling. */
     SYSTEM,
 
-    /** The chain verified and the leaf's key is pinned: the connection goes ahead. */
+    /** The pinned host, its chain verified and its leaf's key is pinned: the connection goes ahead. */
     ACCEPT,
 
-    /** The pinned host, and the chain did not verify or the leaf's key is not pinned: the connection is cancelled. */
+    /** A pinned session's server-trust challenge that is not ACCEPT, whatever the reason: the connection is cancelled. */
     REFUSE,
 }
 
 /**
- * The delegate's decision, apart from `NSURLSession` so a test can make it (`REQ-SHDR-04`): for [pinnedHost], the operating
- * system's trust evaluation first, then the pin on the leaf's public key.
+ * The delegate's decision, apart from `NSURLSession` so a test can make it (`REQ-SHDR-04`). A pinned session never leaves a
+ * server-trust challenge to the system: it talks to [pinnedHost] only (redirects are refused), so a challenge from any other host,
+ * or one with no trust to evaluate, is refused rather than left unpinned. For [pinnedHost] (compared as DNS does, without regard to
+ * case): the operating system's trust evaluation first, then the pin on the leaf's public key.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun pinnedChallengeAnswer(pinnedHost: String?, pins: Set<String>, host: String, authenticationMethod: String, trust: SecTrustRef?): PinnedChallengeAnswer {
-    if (pinnedHost == null || host != pinnedHost || authenticationMethod != NSURLAuthenticationMethodServerTrust || trust == null) {
-        return PinnedChallengeAnswer.SYSTEM
-    }
+    if (pinnedHost == null || authenticationMethod != NSURLAuthenticationMethodServerTrust) return PinnedChallengeAnswer.SYSTEM
+    if (trust == null || !host.equals(pinnedHost, ignoreCase = true)) return PinnedChallengeAnswer.REFUSE
     return if (SecTrustEvaluateWithError(trust, null) && leafSpkiPin(trust) in pins) PinnedChallengeAnswer.ACCEPT else PinnedChallengeAnswer.REFUSE
 }
 

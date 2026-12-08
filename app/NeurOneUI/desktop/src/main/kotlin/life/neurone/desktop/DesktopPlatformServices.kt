@@ -35,9 +35,9 @@ class DesktopPlatformServices(
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.DESKTOP,
 ) : PlatformServices {
 
-    /** The JDK client with the relay's SPKI pins (REQ-SHDR-04). */
+    /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
-        JdkHttpTransport(pinnedHttpClient(pins))
+        pinnedFleetTransport(pins)
 
     /** Where the hub's SHDR record waits, one file per helmet, beside the app's data (REQ-SHDR-01, REQ-SHDR-08 (f)). */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging =

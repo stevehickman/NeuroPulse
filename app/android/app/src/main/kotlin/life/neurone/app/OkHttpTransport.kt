@@ -61,7 +61,7 @@ class OkHttpTransport(
         fun defaultClient(): OkHttpClient = baseClient().build()
 
         /**
-         * A client that refuses any connection to [host] whose leaf key (SPKI SHA-256, `sha256/<base64>`) is not among [pins]
+         * A client for [host] that refuses any connection whose leaf key (SPKI SHA-256, `sha256/<base64>`) is not among [pins]
          * (`REQ-SHDR-04` (b)). OkHttp's [CertificatePinner] admits a pin that matches ANY certificate of the verified chain, the
          * issuing CA's included, so [LeafPin] checks the leaf itself before a request is written; the pinner stays, as the check
          * made during the handshake. `PinnedTransportChecks` holds this and the desktop's client to the same cases.
@@ -69,7 +69,7 @@ class OkHttpTransport(
         fun pinnedClient(host: String, pins: List<String>): OkHttpClient =
             baseClient()
                 .certificatePinner(CertificatePinner.Builder().apply { pins.forEach { add(host, it) } }.build())
-                .addNetworkInterceptor(LeafPin(host, pins))
+                .addNetworkInterceptor(LeafPin(pins))
                 .build()
 
         private fun baseClient(): OkHttpClient.Builder = OkHttpClient.Builder()
@@ -81,16 +81,15 @@ class OkHttpTransport(
     }
 
     /**
-     * Refuses an exchange with [host] unless the connection's leaf certificate's key is among [pins]. A network interceptor runs
-     * on the established connection and before the request is written, so a refused call sends nothing; a connection with no
-     * TLS handshake (plain HTTP) has no leaf and is refused too.
+     * Refuses every exchange on its client unless the connection's leaf certificate's key is among [pins]. A pinned client talks to
+     * its one host (redirects are off), so no host name is compared, and no spelling of the host (case, punycode, brackets) can
+     * step around the check. A network interceptor runs on the established connection and before the request is written, so a
+     * refused call sends nothing; a connection with no TLS handshake (plain HTTP) has no leaf and is refused too.
      */
-    private class LeafPin(private val host: String, private val pins: List<String>) : Interceptor {
+    private class LeafPin(private val pins: List<String>) : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
-            if (chain.request().url.host == host) {
-                val leaf = chain.connection()?.handshake()?.peerCertificates?.firstOrNull() as? X509Certificate
-                if (leaf == null || CertificatePinner.pin(leaf) !in pins) throw SSLPeerUnverifiedException("the leaf certificate's key is not pinned")
-            }
+            val leaf = chain.connection()?.handshake()?.peerCertificates?.firstOrNull() as? X509Certificate
+            if (leaf == null || CertificatePinner.pin(leaf) !in pins) throw SSLPeerUnverifiedException("the leaf certificate's key is not pinned")
             return chain.proceed(chain.request())
         }
     }

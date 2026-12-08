@@ -110,4 +110,6 @@ tasks.test {
     // The pin's SHA-256 is the Rust core's (JdkPinnedTransportTest), so the host copy of the core is built first.
     dependsOn(buildBtleJni, buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
+    // The pinning checks read the shared reference certificates from disk: a regenerated file reruns the tests.
+    inputs.file(File(repoCommon.parentFile, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

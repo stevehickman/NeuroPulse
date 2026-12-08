@@ -1,5 +1,6 @@
 package life.neurone.core.net
 
+import com.sun.net.httpserver.HttpServer
 import com.sun.net.httpserver.HttpsConfigurator
 import com.sun.net.httpserver.HttpsServer
 import kotlinx.coroutines.runBlocking
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.net.InetSocketAddress
+import java.net.URI
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -24,14 +26,15 @@ import kotlin.test.assertNull
  * What every platform's fleet transport must do with the relay's pins (`REQ-SHDR-04`), as real TLS handshakes against a
  * loopback HTTPS relay. The rule (`docs/reference/data-architecture-detail.md`): a handshake is refused unless the chain
  * verifies as usual and the LEAF certificate's SPKI SHA-256 is in the pinned set; any member of the set, the primary or a
- * backup, will do.
+ * backup, will do. A request with no handshake (plain HTTP) has no leaf to pin and is refused too.
  *
  * Plain functions, not tests, as in [HttpTransportChecks]: Android (OkHttp) and the desktop (the JDK client) each call them
  * from a test of their own, so the two JVM implementations are held to one set of assertions. iOS cannot run a JVM check; it
  * reads the same reference certificates (`app/NeurOneShared/TestData/tls-pin-cases.json`) in its own test.
  *
- * Every refusal is read against a control on the same relay that succeeds, and the relay counts what reaches it, so a
- * refusal is shown to be the pin's and to come before the record is sent, not a relay that never answered.
+ * Every refusal is read against a control on the same relay that succeeds, and the relay counts what reaches it. The count is
+ * read only after the relay has stopped and finished every exchange it took, so a transport that wrote the record and then
+ * gave up still shows in it: a refusal is shown to be the pin's, and to come before the record is sent.
  */
 abstract class PinnedTransportChecks {
 
@@ -44,17 +47,13 @@ abstract class PinnedTransportChecks {
     /** The pin the platform's own code computes for [certificate], the value it looks up in the pinned set. */
     protected abstract fun platformPin(certificate: X509Certificate): String
 
-    /** The relay: serves the chain's leaf (with its CA) on 127.0.0.1 and counts the requests that reach it. */
-    private class Relay(chain: TestPki.Chain) : AutoCloseable {
+    /**
+     * The relay: serves the chain's leaf (with its CA) on 127.0.0.1, or plain HTTP when [tls] is false, and counts the requests
+     * that reach it. Closing it waits up to a second for the exchanges it has taken to finish.
+     */
+    private class Relay(chain: TestPki.Chain, private val tls: Boolean = true) : AutoCloseable {
         val requests = AtomicInteger()
-        private val server: HttpsServer = HttpsServer.create(InetSocketAddress(HOST, 0), 0).apply {
-            val password = "check".toCharArray()
-            val keys = KeyStore.getInstance("PKCS12").apply {
-                load(null, null)
-                setKeyEntry("relay", chain.leaf.keys.private, password, arrayOf(chain.leaf.certificate, chain.ca.certificate))
-            }
-            val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, password) }.keyManagers
-            httpsConfigurator = HttpsConfigurator(SSLContext.getInstance("TLS").apply { init(managers, null, null) })
+        private val server: HttpServer = (if (tls) https(chain) else HttpServer.create(InetSocketAddress(HOST, 0), 0)).apply {
             createContext("/") { exchange ->
                 exchange.requestBody.readBytes()
                 requests.incrementAndGet()
@@ -65,8 +64,18 @@ abstract class PinnedTransportChecks {
             }
             start()
         }
-        val url: String get() = "https://$HOST:${server.address.port}/relay"
-        override fun close() = server.stop(0)
+        val url: String = "${if (tls) "https" else "http"}://$HOST:${server.address.port}/relay"
+        override fun close() = server.stop(1)
+
+        private fun https(chain: TestPki.Chain): HttpsServer = HttpsServer.create(InetSocketAddress(HOST, 0), 0).apply {
+            val password = "check".toCharArray()
+            val keys = KeyStore.getInstance("PKCS12").apply {
+                load(null, null)
+                setKeyEntry("relay", chain.leaf.keys.private, password, arrayOf(chain.leaf.certificate, chain.ca.certificate))
+            }
+            val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, password) }.keyManagers
+            httpsConfigurator = HttpsConfigurator(SSLContext.getInstance("TLS").apply { init(managers, null, null) })
+        }
     }
 
     private fun send(transport: HttpTransport, relay: Relay): HttpResponse? = runBlocking {
@@ -79,45 +88,65 @@ abstract class PinnedTransportChecks {
     /** The relay's own leaf is answered whether it is pinned as the primary or as the backup: any member of the set will do. */
     fun aPinnedLeafIsAnsweredAsThePrimaryOrTheBackup() {
         val chain = TestPki.chain()
-        Relay(chain).use { relay ->
+        val relay = Relay(chain)
+        relay.use {
             val anchors = TestPki.trustStore(chain.ca.certificate)
             assertEquals(200, send(pinnedTransport(HOST, listOf(chain.leaf.pin, strangerPin()), anchors), relay)?.status, "the leaf pinned as the primary")
             assertEquals(200, send(pinnedTransport(HOST, listOf(strangerPin(), chain.leaf.pin), anchors), relay)?.status, "the leaf pinned as the backup")
-            assertEquals(2, relay.requests.get(), "both calls reached the relay")
         }
+        assertEquals(2, relay.requests.get(), "both calls reached the relay")
     }
 
     /** A leaf whose key is in neither pin is refused, and the record never reaches the relay. */
     fun aLeafWhoseKeyIsNotPinnedIsRefusedBeforeTheRecordIsSent() {
         val chain = TestPki.chain()
-        Relay(chain).use { relay ->
+        val relay = Relay(chain)
+        relay.use {
             val anchors = TestPki.trustStore(chain.ca.certificate)
             assertEquals(200, send(pinnedTransport(HOST, listOf(chain.leaf.pin, strangerPin()), anchors), relay)?.status, "control: the same relay with its leaf pinned")
             assertNull(send(pinnedTransport(HOST, listOf(strangerPin(), strangerPin()), anchors), relay), "a leaf whose key is not in the pinned set")
-            assertEquals(1, relay.requests.get(), "only the control reached the relay")
         }
+        assertEquals(1, relay.requests.get(), "only the control reached the relay")
     }
 
     /** The pin is the leaf's: pinning the CA that issued it, on a chain that verifies, admits nothing. */
     fun pinningTheIssuingCaInsteadOfTheLeafIsRefused() {
         val chain = TestPki.chain()
-        Relay(chain).use { relay ->
+        val relay = Relay(chain)
+        relay.use {
             val anchors = TestPki.trustStore(chain.ca.certificate)
             assertEquals(200, send(pinnedTransport(HOST, listOf(chain.leaf.pin, strangerPin()), anchors), relay)?.status, "control: the leaf pinned")
             assertNull(send(pinnedTransport(HOST, listOf(chain.ca.pin, strangerPin()), anchors), relay), "only the issuing CA's key is pinned")
-            assertEquals(1, relay.requests.get(), "only the control reached the relay")
         }
+        assertEquals(1, relay.requests.get(), "only the control reached the relay")
     }
 
     /** A pin adds to the usual verification and never replaces it: a pinned leaf from a CA nobody trusts is refused. */
     fun aPinnedLeafWhoseChainDoesNotVerifyIsRefused() {
         val chain = TestPki.chain()
-        Relay(chain).use { relay ->
+        val relay = Relay(chain)
+        relay.use {
             val pins = listOf(chain.leaf.pin, strangerPin())
             assertEquals(200, send(pinnedTransport(HOST, pins, TestPki.trustStore(chain.ca.certificate)), relay)?.status, "control: its CA trusted")
             assertNull(send(pinnedTransport(HOST, pins, TestPki.trustStore(chain.otherCa.certificate)), relay), "the leaf is pinned but its CA is not trusted")
-            assertEquals(1, relay.requests.get(), "only the control reached the relay")
         }
+        assertEquals(1, relay.requests.get(), "only the control reached the relay")
+    }
+
+    /** A plain-HTTP URL is refused before the record is sent: there is no certificate for the pin to cover. */
+    fun aPlainHttpUrlIsRefusedBeforeTheRecordIsSent() {
+        val chain = TestPki.chain()
+        val relay = Relay(chain, tls = false)
+        relay.use {
+            // Control: the relay answers plain HTTP from any client, so the refusal below is the transport's.
+            val control = java.net.http.HttpClient.newHttpClient().send(
+                java.net.http.HttpRequest.newBuilder(URI.create(relay.url)).POST(java.net.http.HttpRequest.BodyPublishers.ofString("control")).build(),
+                java.net.http.HttpResponse.BodyHandlers.discarding(),
+            )
+            assertEquals(200, control.statusCode(), "control: the relay answers plain HTTP")
+            assertNull(send(pinnedTransport(HOST, listOf(chain.leaf.pin, strangerPin()), TestPki.trustStore(chain.ca.certificate)), relay), "a plain-HTTP URL to the pinned transport")
+        }
+        assertEquals(1, relay.requests.get(), "only the control reached the relay")
     }
 
     /**
