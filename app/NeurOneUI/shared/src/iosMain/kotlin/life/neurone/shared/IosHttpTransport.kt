@@ -72,16 +72,11 @@ class IosHttpTransport(
         ) {
             val space = didReceiveChallenge.protectionSpace
             val trust = space.serverTrust
-            if (pinnedHost == null || space.host != pinnedHost || space.authenticationMethod != NSURLAuthenticationMethodServerTrust || trust == null) {
-                completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
-                return
-            }
-            // The operating system's trust evaluation first, then the pin on the leaf's public key.
-            val trusted = SecTrustEvaluateWithError(trust, null) && leafSpkiPin(trust) in pins
-            if (trusted) {
-                completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
-            } else {
-                completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
+            val answer = pinnedChallengeAnswer(pinnedHost, pins, space.host, space.authenticationMethod, trust)
+            when {
+                answer == PinnedChallengeAnswer.SYSTEM || trust == null -> completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                answer == PinnedChallengeAnswer.ACCEPT -> completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
+                else -> completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
             }
         }
     }
@@ -127,13 +122,37 @@ class IosHttpTransport(
     }
 }
 
+/** What [IosHttpTransport]'s delegate does with a server-trust challenge. */
+internal enum class PinnedChallengeAnswer {
+    /** Not the pinned host, or not a server-trust challenge: the system's own handling. */
+    SYSTEM,
+
+    /** The chain verified and the leaf's key is pinned: the connection goes ahead. */
+    ACCEPT,
+
+    /** The pinned host, and the chain did not verify or the leaf's key is not pinned: the connection is cancelled. */
+    REFUSE,
+}
+
+/**
+ * The delegate's decision, apart from `NSURLSession` so a test can make it (`REQ-SHDR-04`): for [pinnedHost], the operating
+ * system's trust evaluation first, then the pin on the leaf's public key.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun pinnedChallengeAnswer(pinnedHost: String?, pins: Set<String>, host: String, authenticationMethod: String, trust: SecTrustRef?): PinnedChallengeAnswer {
+    if (pinnedHost == null || host != pinnedHost || authenticationMethod != NSURLAuthenticationMethodServerTrust || trust == null) {
+        return PinnedChallengeAnswer.SYSTEM
+    }
+    return if (SecTrustEvaluateWithError(trust, null) && leafSpkiPin(trust) in pins) PinnedChallengeAnswer.ACCEPT else PinnedChallengeAnswer.REFUSE
+}
+
 /**
  * `sha256/<base64>` of the leaf certificate's SubjectPublicKeyInfo, or null if its key type is not one of the four a fleet certificate
  * may use (RSA 2048 or 4096, ECDSA P-256 or P-384). The system gives the raw key; the fixed DER header that precedes it in an SPKI
  * is added here, chosen by the key's size (the same headers the Swift app's pinning used). The hash is the Rust core's.
  */
 @OptIn(ExperimentalForeignApi::class, kotlin.io.encoding.ExperimentalEncodingApi::class)
-private fun leafSpkiPin(trust: SecTrustRef): String? {
+internal fun leafSpkiPin(trust: SecTrustRef): String? {
     val certificate = SecTrustGetCertificateAtIndex(trust, 0) ?: return null
     val key = SecCertificateCopyKey(certificate) ?: return null
     try {

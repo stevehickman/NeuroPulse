@@ -107,6 +107,7 @@ tasks.matching { it.name.startsWith("package") || it.name.startsWith("prepareApp
 
 tasks.test {
     useJUnitPlatform()
-    dependsOn(buildBtleJni)
+    // The pin's SHA-256 is the Rust core's (JdkPinnedTransportTest), so the host copy of the core is built first.
+    dependsOn(buildBtleJni, buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
 }

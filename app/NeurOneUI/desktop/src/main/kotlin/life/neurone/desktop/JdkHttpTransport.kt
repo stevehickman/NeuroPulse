@@ -44,9 +44,15 @@ class JdkHttpTransport(
  * `sha256/<base64>`) is among [pins] (`REQ-SHDR-04`). A transport made with it is for the one host the pins belong to; any other
  * host fails the pin check, which is the intended direction. The hash is the Rust core's (`CLAUDE.md` §22).
  */
-fun pinnedHttpClient(pins: List<String>): HttpClient {
+fun pinnedHttpClient(pins: List<String>): HttpClient = pinnedHttpClient(pins, anchors = null)
+
+/**
+ * [pinnedHttpClient], verifying the chain against [anchors] in place of the system's roots when they are given. Only the tests'
+ * loopback relay passes them (`PinnedTransportChecks`): no system root signs for 127.0.0.1.
+ */
+internal fun pinnedHttpClient(pins: List<String>, anchors: java.security.KeyStore?): HttpClient {
     val factory = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
-    factory.init(null as java.security.KeyStore?)
+    factory.init(anchors)
     val system = factory.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first()
     val pinning = object : javax.net.ssl.X509TrustManager {
         override fun checkClientTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) = system.checkClientTrusted(chain, authType)
@@ -54,8 +60,7 @@ fun pinnedHttpClient(pins: List<String>): HttpClient {
         override fun checkServerTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) {
             system.checkServerTrusted(chain, authType)
             val leaf = chain.firstOrNull() ?: throw java.security.cert.CertificateException("no certificate")
-            val pin = "sha256/" + java.util.Base64.getEncoder().encodeToString(life.neurone.core.platform.Digests.sha256(leaf.publicKey.encoded))
-            if (pin !in pins) throw java.security.cert.CertificateException("the certificate's public key is not pinned")
+            if (spkiPin(leaf) !in pins) throw java.security.cert.CertificateException("the certificate's public key is not pinned")
         }
 
         override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = system.acceptedIssuers
@@ -67,6 +72,10 @@ fun pinnedHttpClient(pins: List<String>): HttpClient {
         .connectTimeout(Duration.ofSeconds(15))
         .build()
 }
+
+/** `sha256/<base64>` of [certificate]'s SubjectPublicKeyInfo: the form a pin takes, and the value looked up in the pinned set. */
+internal fun spkiPin(certificate: java.security.cert.X509Certificate): String =
+    "sha256/" + java.util.Base64.getEncoder().encodeToString(life.neurone.core.platform.Digests.sha256(certificate.publicKey.encoded))
 
 /** The build's analytics settings on a desktop run: environment variables, or system properties for a packaged app. */
 fun desktopAnalyticsConfig(): life.neurone.core.analytics.AnalyticsConfig = life.neurone.core.analytics.AnalyticsConfig(
