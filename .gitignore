@@ -37,8 +37,6 @@ dist/
 
 # ── Node / Web ────────────────────────────────────────────────────────────────
 node_modules/
-app/web/node_modules/
-app/web/dist/
 simulator/server/node_modules/
 # Bun lockfile is committed; npm lockfile is not (bun-only project)
 package-lock.json
