@@ -42,7 +42,7 @@
  *   magnets NP-TOOL-LENS-001 places, and they are not this magnet.
  *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz, zone_mask, wl, duty_pct) — L/R alternation
  *   OI-VIS-06: np_mod_visual_hal_mpe_check(drive) → bool (false = MPE exceeded)
- *   How the HAL may make the light (duty as current or synchronised switching at 1,250 Hz or more; each EMDR flash;
+ *   How the HAL may make the light (duty as current or synchronised switching at 3,000 Hz or more; each EMDR flash;
  *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-105 (OI-FWHUB-45).
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Warranty registry lifecycle tests, on a live PostgreSQL — OI-PRIV-54
-Requirements: REQ-WARR-05 (retention), REQ-WARR-06 (erasure), REQ-WARR-07 (transfer)
+Requirements: REQ-WARR-05 (retention, and the sources of its periods, OI-PRIV-85),
+REQ-WARR-06 (erasure), REQ-WARR-07 (transfer)
 (docs/reference/data-architecture-detail.md §5.7)
 
 The principal's ruling of 2026-11-30 on OI-PRIV-54 is carried by triggers and
@@ -15,7 +16,9 @@ checks one rule by what the tables hold afterwards.
                recomputed on every write; a market with no period is refused; the
                job deletes what is past its date unless a claim is open or held; a
                note's date follows its claim's resolution; a claim and its notes go
-               with their registration.
+               with their registration; a market's periods are refused without
+               the source of each figure, who confirmed them and when, and a
+               period changed later is refused without a new source.
   REQ-WARR-06  erasure removes the registration, its claims and their notes, except
                a claim under hold, which keeps itself, its notes and its registration
                until the hold ends.
@@ -131,8 +134,20 @@ def fresh():
 
 
 # Test periods only: GB keeps a registration 24 months past expiry and a note 30
-# days past resolution; US 12 months and 7 days. The shipped schema has no row.
-POLICY = "INSERT INTO warranty_retention_policy VALUES ('GB', 24, 30), ('US', 12, 7);"
+# days past resolution; US 12 months and 7 days. The shipped schema has no row, and
+# these figures and their "sources" are fixtures, not counsel's (OI-PRIV-85).
+POLICY_COLUMNS = ("market, registration_months_after_expiry, note_days_after_resolution, registration_period_source, "
+                  "note_period_source, contact_floor_source, confirmed_by, confirmed_on")
+
+
+def policy_row(market: str, months: int, days: int, reg_src: str = "'test fixture: registration'",
+               note_src: str = "'test fixture: note'", floor_src: str = "'test fixture: no floor'",
+               by: str = "'test fixture counsel'", on: str = "'2026-12-01'") -> str:
+    return f"('{market}', {months}, {days}, {reg_src}, {note_src}, {floor_src}, {by}, {on})"
+
+
+POLICY = (f"INSERT INTO warranty_retention_policy ({POLICY_COLUMNS}) VALUES "
+          f"{policy_row('GB', 24, 30)}, {policy_row('US', 12, 7)};")
 
 
 def tok(n: int) -> str:
@@ -170,7 +185,8 @@ def test_registration_date_is_expiry_plus_market_period():
         db.run(f"UPDATE warranty_registrations SET retain_until = '2099-01-01' WHERE warranty_token = {tok(1)};")
         assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2032-01-01", \
             "a hand-written retain_until survived"
-        db.run("UPDATE warranty_retention_policy SET registration_months_after_expiry = 36 WHERE market = 'GB';")
+        db.run("UPDATE warranty_retention_policy SET registration_months_after_expiry = 36, "
+               "registration_period_source = 'test fixture: revised', confirmed_on = '2026-12-02' WHERE market = 'GB';")
         assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2033-01-01", \
             "a change to the market's period did not reach its registrations"
 
@@ -249,6 +265,47 @@ def test_claim_and_notes_go_with_their_registration():
                f"DELETE FROM warranty_registrations WHERE warranty_token = {tok(1)};")
         assert count(db, "warranty_claims") == 1 and count(db, "warranty_claim_notes") == 0, \
             "a claim or note outlived its registration"
+
+
+# @verifies REQ-WARR-05#f
+def test_period_without_its_source_is_refused():
+    with fresh() as db:
+        # Each source, and who confirmed and when, missing or blank: the market gets no row.
+        for col, bad in (("reg_src", "NULL"), ("reg_src", "'  '"), ("note_src", "NULL"), ("note_src", "''"),
+                         ("floor_src", "NULL"), ("floor_src", "' '"), ("by", "NULL"), ("by", "''"), ("on", "NULL")):
+            row = policy_row("FR", 24, 30, **{col: bad})
+            assert db.refuses(f"INSERT INTO warranty_retention_policy ({POLICY_COLUMNS}) VALUES {row};"), \
+                f"a market's periods were accepted with {col} = {bad}"
+        # Periods alone, as the table took them before the source columns.
+        assert db.refuses("INSERT INTO warranty_retention_policy (market, registration_months_after_expiry, "
+                          "note_days_after_resolution) VALUES ('FR', 24, 30);"), "a market's periods were accepted with no source"
+        assert count(db, "warranty_retention_policy", "market = 'FR'") == 0
+        assert db.refuses(reg(1, market="FR")), "a registration was accepted in a market whose periods were refused"
+        # A source cannot be blanked on a row already in service.
+        assert db.refuses("UPDATE warranty_retention_policy SET contact_floor_source = '' WHERE market = 'GB';"), \
+            "a market's contact-floor source was blanked"
+
+
+# @verifies REQ-WARR-05#f
+def test_changed_period_needs_a_new_source():
+    with fresh() as db:
+        db.run(reg(1, expires="2030-01-01", market="GB"))
+        assert db.refuses("UPDATE warranty_retention_policy SET registration_months_after_expiry = 36, "
+                          "confirmed_on = '2026-12-02' WHERE market = 'GB';"), \
+            "the registration period changed with its old source"
+        assert db.refuses("UPDATE warranty_retention_policy SET note_days_after_resolution = 60, "
+                          "confirmed_on = '2026-12-02' WHERE market = 'GB';"), \
+            "the note period changed with its old source"
+        assert db.refuses("UPDATE warranty_retention_policy SET registration_months_after_expiry = 36, "
+                          "registration_period_source = 'test fixture: revised' WHERE market = 'GB';"), \
+            "a period changed with no new confirmation day"
+        assert db.one(f"SELECT retain_until FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "2032-01-01", \
+            "a refused period change still moved a registration's date"
+        # With its new source and day, the change is accepted; a source alone may be corrected.
+        db.run("UPDATE warranty_retention_policy SET note_days_after_resolution = 60, note_period_source = "
+               "'test fixture: revised', confirmed_on = '2026-12-02' WHERE market = 'GB';"
+               "UPDATE warranty_retention_policy SET confirmed_by = 'test fixture counsel (renamed)' WHERE market = 'GB';")
+        assert db.one("SELECT note_days_after_resolution FROM warranty_retention_policy WHERE market = 'GB';") == "60"
 
 
 # ---------------------------------------------------------------------------
@@ -353,6 +410,24 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
     ("test_market_without_period_is_refused",
      [("REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT", ""),
       ("RAISE EXCEPTION 'no retention period is set for market %', NEW.market;", "months := 0;")]),
+    # One mutant per protection, so each is shown to be load-bearing on its own.
+    ("test_period_without_its_source_is_refused",
+     [("TEXT          NOT NULL CHECK (btrim(registration_period_source) <> '')", "TEXT          NOT NULL")]),
+    ("test_period_without_its_source_is_refused",
+     [("note_period_source                TEXT          NOT NULL CHECK", "note_period_source                TEXT          CHECK")]),
+    ("test_period_without_its_source_is_refused",
+     [("TEXT          NOT NULL CHECK (btrim(contact_floor_source) <> '')", "TEXT          NOT NULL")]),
+    ("test_period_without_its_source_is_refused",
+     [("confirmed_by                      VARCHAR(128)  NOT NULL CHECK", "confirmed_by                      VARCHAR(128)  CHECK")]),
+    ("test_period_without_its_source_is_refused",
+     [("confirmed_on                      DATE          NOT NULL", "confirmed_on                      DATE")]),
+    ("test_changed_period_needs_a_new_source",
+     [("CREATE TRIGGER warranty_policy_source BEFORE UPDATE ON warranty_retention_policy\n"
+       "    FOR EACH ROW EXECUTE FUNCTION np_warranty_policy_source();", "")]),
+    ("test_changed_period_needs_a_new_source",
+     [("        RAISE EXCEPTION 'market %: the note period changed without a new source', NEW.market;", "        NULL;")]),
+    ("test_changed_period_needs_a_new_source",
+     [("        RAISE EXCEPTION 'market %: a period changed without a new confirmation day', NEW.market;", "        NULL;")]),
     ("test_job_deletes_expired_registration_unless_claim_open_or_held",
      [("AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));", "AND c.claim_status IN ('OPEN', 'IN_PROGRESS'));")]),
     ("test_note_date_follows_claim_resolution",

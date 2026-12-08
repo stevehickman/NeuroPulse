@@ -4,7 +4,7 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 5
+**Revision:** 6
 
 **Date:** 2026-12-08
 
@@ -122,7 +122,7 @@ awaiting `MECH-1`. **GATED** means the feature's existence or form waits on a na
 
 | ID | Feature | Part | Status | Governing source |
 |---|---|---|---|---|
-| **S2-F01** | Temporal wing anchor boss ×2 (PROVISIONAL) | wing | **SPECIFIED**, carried · **INACTIVE** (still tooled and inspected, TS2-01 to TS2-05; no released part uses it, `OI-TSHELL2-08`) | `NP-TOOL-SHELL-001` F-04 |
+| **S2-F01** | Temporal wing anchor boss ×2 (PROVISIONAL) | wing | **SPECIFIED**, carried, **except its location**, which is open and blocks first cut (`OI-TSHELL2-09`) · **INACTIVE** (still tooled and inspected, TS2-01 to TS2-05; no released part uses it, `OI-TSHELL2-08`) | `NP-TOOL-SHELL-001` F-04 |
 | **S2-F02** | Outer-bowl loft 3 mm inward; no absorber lamination | A6 | **SPECIFIED** as a loft rule | `REQ-CAV-04`; `NP-HELMET-GEOM-001` §2 |
 | **S2-F03** | Four rim latches AL / AR / PL / PR with hard-gold BeCu ground-bond fingers | A6 + A5 | **REQUIREMENTS ONLY** (`MECH-1`) | `NP-HEX-ZM-001` §5.3(b), §5.4 |
 | **S2-F04** | Layer-closed Hall / contact sensor at each latch | A6 + A5 | **REQUIREMENTS ONLY** (`MECH-1`) and **no electrical owner** (OI-TSHELL2-02) | `NP-HEX-ZM-001` §5.5 |
@@ -135,14 +135,20 @@ awaiting `MECH-1`. **GATED** means the feature's existence or form waits on a na
 ### 3.1 S2-F01 — Temporal wing anchor boss (×2 bilateral, PROVISIONAL)
 
 **Carried verbatim in substance from `NP-TOOL-SHELL-001` F-04 (§2.4), and nothing is re-derived
-here.** The boss provides the mechanical attachment point for the 40 Hz mastoid vibrotactile LRA pad
-(A19; `docs/reference/accessories-roadmap.md`). Moulding it at first cut costs nothing; retrofitting
+here.** The boss provides the mechanical attachment point for the 40 Hz vibrotactile pad (was the mastoid LRA pad;
+A19; `docs/reference/accessories-roadmap.md`). Moulding it at first cut costs nothing; retrofitting
 it costs $15,000–40,000 plus 6–8 weeks (F-04's own rationale). If the pad never ships, the boss is a
 non-functional recessed cavity.
 
 - **Count:** 2, one per temporal wing (left, right).
-- **Location:** the mastoid process contact point on the temporal stability wing: the
-  posterior-inferior area of the wing, where it contacts the skull behind the ear.
+- **Location: OPEN, to be set by ME before first cut (`OI-TSHELL2-09`).** ~~The mastoid process
+  contact point on the temporal stability wing: the posterior-inferior area of the wing, where it
+  contacts the skull behind the ear.~~ Withdrawn 2026-12-08: the audio cup's bone-conduction element
+  keeps the mastoid, and the pad moves to a skin site off it (`NP-ACC-PRIORITY-001` `OI-ACC-13`,
+  closed). **Criteria for the new location:** on the temporal wing; off the mastoid, the mastoid tip
+  and the neck muscles; clear of the audio cup's footprint when both are worn; the temple region of
+  the wing preferred. Pickup in the EEG at 40 Hz is measured on the bench wherever it goes
+  (`OI-ACC-11` (e)). The receiver geometry below is unchanged.
 - **Receiver:** external envelope 34 × 34 × 5 mm proud of the wing surface. Receiver opening
   Ø 30 mm. Snap detent: 0.5 mm undercut bead at 3 mm depth, 360°. Release force 3–6 N axial.
 - **Recessed when unused:** flush with, or 0.5 mm below, the wing outer surface. All entry radii
@@ -164,7 +170,7 @@ non-functional recessed cavity.
   (≈ 25 mm, `NP-TOOL-SHELL-001` Rev 3's own correction) has no hazard analysis on the wing. Size the
   loop under OI-TSHELL2-07, and do not copy it.
 - **Marking:** none indicating mastoid-pad compatibility. HOPE Phase 3 reported on 2026-11-16 and did not release the pad (OI-TSHELL2-08, closed). The pad's own release gate was decided on 2026-12-07 (`NP-ACC-PRIORITY-001` `OI-ACC-10`, closed): a wellness release once the bench (`OI-ACC-11`), limits and the risk file (`OI-HLIM-15`, `OI-ACC-12`) and a tolerability study (`OI-ACC-12`) pass. S2-F01 stays INACTIVE, and unmarked, until then. Nothing in tooling changes.
-- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element also claims the mastoid (`OI-ACC-13`). Neither finding changes S2-F01. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
+- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element kept the mastoid (`OI-ACC-13`, closed 2026-12-08), which moves the boss (`OI-TSHELL2-09`) but does not change its receiver. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
 - **Draft:** ≥ 1° on all boss interior surfaces.
 
 ### 3.2 S2-F02 — Outer-bowl loft: 3 mm inward, no absorber lamination
@@ -389,7 +395,7 @@ ID in the "Was" column**, so a citation of the old ID resolves.
 
 | # | Was | Check | Method | Pass criterion | Feature |
 |---|---|---|---|---|---|
-| TS2-01 | SH-15 | Both temporal wing bosses present at the mastoid location | CAD inspection | 2 bosses (L + R) at mastoid | S2-F01 |
+| TS2-01 | SH-15 | Both temporal wing bosses present at the location set under `OI-TSHELL2-09` (no longer the mastoid, `OI-ACC-13`) | CAD inspection | 2 bosses (L + R) at that location, meeting §3.1's criteria | S2-F01 |
 | TS2-02 | SH-16 | Receiver Ø 30 ± 0.3 mm; depth ≥ 5 mm; detent at 3 mm | CAD measurement | As stated | S2-F01 |
 | TS2-03 | SH-17 | Flush or recessed with no pad; entry radii ≥ 1.5 mm | CAD cross-section | As stated | S2-F01 |
 | TS2-04 | SH-18 | Connector pocket present with ≥ 1.5 mm clearance | CAD measurement | As stated | S2-F01 |
@@ -450,6 +456,7 @@ restates §1 to match §4.3.** The shielding is a design target, and the measure
 | **OI-TSHELL2-06** | Temporal wing boss load analysis: ≥ 15 N axial, ≥ 10 N lateral (TS2-05). Carried from `NP-TOOL-SHELL-001` OI-05 | ME | G2 |
 | **OI-TSHELL2-07** | Dust-cover tether anchor location on the wing, and **tether loop size from a reach analysis** rather than the retired F-01 loop (§3.1). Carried from `NP-TOOL-SHELL-001` OI-07, plus the F-04 half of its OI-06 (tether supply and ≥ 500-cycle tug test) | ME + Supply Chain | G2 |
 | **OI-TSHELL2-08** | ~~HOPE Phase 3 (Cognito Therapeutics, n = 670) was "expected mid-2026" and is now overdue as a monitoring item.~~ **CLOSED 2026-11-23: HOPE missed its primary endpoint, so this item's own rule applies. The boss stays and S2-F01 is marked inactive.** HOPE randomised 673 people with biomarker-confirmed mild-to-moderate Alzheimer's disease (663 in the primary analysis) to 12 months of 40 Hz light and sound or sham. The primary endpoint (iADMARS, MMSE and ADCS-ADL combined) did not differ from sham at month 12. A prespecified mild subgroup (MMSE 21–28, n = 395) favoured the device on every measure, with nominal statistics not adjusted for multiplicity (Cognito Therapeutics at CTAD, 2026-11-16, as reported by NeurologyLive, Medscape and Fierce Biotech; not yet checked against a peer-reviewed publication). **HOPE was never a test of the pad:** Spectris has no tactile channel, so the pad's release now waits on its own gate, `NP-ACC-PRIORITY-001` `OI-ACC-10`. Nothing in tooling changes: the boss is still cut and inspected (`NP-ACC-PRIORITY-001` §7). Carried from `NP-TOOL-SHELL-001` OI-08 | **CLOSED** — was Product / Programme | — |
+| **OI-TSHELL2-09** | **Set the anchor boss's location on the temporal wing (S2-F01), now that the pad leaves the mastoid.** Raised 2026-12-08 by the closure of `NP-ACC-PRIORITY-001` `OI-ACC-13` (the principal: relocate before cut). The audio cup's bone element keeps the mastoid, so a boss at the mastoid contact point would anchor the pad where it may not go, and the provision is free only if it is in the right place at first cut (retrofit $15,000–40,000 plus 6–8 weeks, F-04's own rationale, §3.1). **Criteria** (§3.1): on the wing; off the mastoid, the mastoid tip and the neck muscles; clear of the audio cup's footprint; the temple region of the wing preferred. **Needs:** wing geometry (none exists yet), the cup's footprint (`NP-HW-AUDIO-001` A11.3, no geometry), and the actuator's height (`OI-ACC-11`: 27–35 mm on the moving axis for every shortlisted part). TS2-01 inspects against the location this item sets. The receiver geometry is not reopened | ME | **G2**: blocks first cut |
 
 **Items this document tracks but does not own:** `MECH-1`, `MECH-2`, `EMF-1`, `EMF-2`, `EMF-3`
 (`NP-HEX-ZM-001` §7); `OI-SHELL2-02`; `OI-THCOOL-06`; `OI-TACSDRV-04`; `OI-UPG-05`; `OI-EMCCAV-08`;
@@ -479,3 +486,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-07 | NeurOne Systems Engineering | **§3.1: S2-F01 marking waits on the pad's release gates, decided under OI-ACC-10 (closed); the boss stays INACTIVE until they pass. §9: FAI-TW-01 runs once the pad passes its gates and a reference clip exists. No tooling change.** |
 | 5 | 2026-12-08 | NeurOne Systems Engineering | **§3.1 S2-F01: records that the receiver predates any actuator selection, that the shortlisted voice-coil parts fit the Ø 30 mm opening but stand 27–35 mm on their moving axis, and that the mastoid is also claimed by the audio cup (OI-ACC-13). No geometry or tooling change.** |
+| 6 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's location withdrawn from the mastoid contact point and left open under criteria (on the wing; off the mastoid, mastoid tip and neck muscles; clear of the audio cup; temple region preferred); receiver geometry unchanged. §8 TS2-01 inspects against the new location. §11: OI-TSHELL2-09 raised, blocking G2.** |

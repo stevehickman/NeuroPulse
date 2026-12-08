@@ -361,8 +361,10 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * every implementation of these calls is bound by the following:
  *   (a) A duty is realised as LED current, or as switching at NP_VISUAL_HAL_MIN_SWITCH_HZ or more, synchronised to the
  *       drive so that every drive period, and every EMDR flash, carries the same light.  It is never realised as switching
- *       below that rate.  The rate is IEEE 1789-2015's low-risk boundary for full-depth modulation (read from secondary
- *       sources; OI-FWHUB-47 checks it against the standard).  The zone's upper edge is a seizure-risk edge, not a
+ *       below that rate.  The rate is IEEE 1789-2015's no-observable-effect boundary for full-depth modulation
+ *       (modulation % <= 0.0333 x f, so 100 % at about 3,000 Hz), chosen over its low-risk boundary of 1,250 Hz (0.08 x f)
+ *       because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (OI-FWHUB-29; the
+ *       principal, 2026-12-08).  Both lines are read from secondary sources; OI-FWHUB-47 checks them against the standard.  The zone's upper edge is a seizure-risk edge, not a
  *       comfort limit, so switching just above it is not enough.  The synchronisation is what stops a beat between the
  *       switching and the drive, which could fall in the zone, from making the light of successive periods differ.
  *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
@@ -371,7 +373,7 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
  * Mode 3 (combined photic and EMDR) receives both calls, and how the two combine in the light is not stated
  * (OI-FWHUB-46). */
-#define NP_VISUAL_HAL_MIN_SWITCH_HZ 1250U
+#define NP_VISUAL_HAL_MIN_SWITCH_HZ 3000U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
  * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
