@@ -42,6 +42,20 @@
  *      the #1109 correction) and correcting its text (a removed callout line with the same number and date). A callout
  *      is a line that starts `**Rev N (`, with or without `> `, outside fenced code. New documents start by hand, as
  *      under H.
+ *      Two kinds of new callout record a revision already assigned, so they are not guesses and pass:
+ *        (a) a copy of a row. Its number, date and text repeat a row of the document's revision history table on the
+ *            base (or of docs/reference/<serial>-revision-history.md), the text being the row's description less a
+ *            leading `**`: `> **Rev 35 (2026-11-09) — <row text>`. The text is part of the match because the date is
+ *            not unique: a document often takes several revisions in one day (NP-NPPS-REF-001 took 57 to 62 on
+ *            2026-12-06), so a hand-written next number dated today could match another change's row on number and
+ *            date alone. Only a callout that also says what that row says is a record of it.
+ *        (b) a letter relabel. A removed callout line `**Rev B (` that is identical to the added line apart from the
+ *            letter, which becomes its integer under NP-CONV-001 §4.1 (positional and total: A=1 … Z=26, AA=27).
+ *      A revision older than the first table row (NP-NPPS-REF-001's first issue, Rev A of 2026-05-17) has no row, and
+ *      its only evidence is the document's front matter in git history. That is not exempt: the job that runs this gate
+ *      checks out two commits (tooling-ci.yml, fetch-depth: 2), so the gate could not see the evidence and would have to
+ *      take the callout on trust, which is the hole this rule closes. A first issue changes nothing that a callout could
+ *      mark, so its note is not missing; a row for it would be the record, added through a fragment's history text.
  *
  * Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly what H forbids.
  *
@@ -89,13 +103,51 @@ export const calloutLines = (t: string): string[] => {
   }
   return out;
 };
-/** Rule O: the callouts `h` adds to `b` with a hand-written number, less renumberings and text corrections of existing ones. */
-export function handNumberedCallouts(b: string, h: string): string[] {
+const LETTER_CALLOUT = /^((?:>\s*)?\*\*Rev\s+)([A-Z]{1,2})(?=\s*\()/;
+/** NP-CONV-001 §4.1: a letter revision's integer, positional and total (A=1 … Z=26, AA=27). */
+export const letterRev = (x: string): number => [...x].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+/** The letter-revision callout lines of a document (`**Rev B (`), outside fenced code. */
+const letterCalloutLines = (t: string): string[] => {
+  const out: string[] = [];
+  let fence = false;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && LETTER_CALLOUT.test(l)) out.push(l);
+  }
+  return out;
+};
+/** The callout text that copies a history row: `<number>|<date>|<description less a leading **>`. */
+const rowKey = (n: string, date: string, text: string): string => `${n}|${date}|${text.trim().replace(/^\*\*/, "")}`;
+/** Exemption (a): the rows of the given texts (a document and its linked history file, on the base) as callout keys. */
+export const assignedRows = (...texts: (string | null)[]): Set<string> => {
+  const s = new Set<string>();
+  for (const t of texts) for (const l of (t ?? "").split("\n")) {
+    const m = HISTORY_ROW.exec(l);
+    if (m) s.add(rowKey(m[1], m[2], m[4]));
+  }
+  return s;
+};
+const calloutRowKey = (l: string): string | null => {
+  const m = /^(?:>\s*)?\*\*Rev\s+(\d+)\s*\((\d{4}-\d{2}-\d{2})\)\s*—\s*(.*)$/.exec(l);
+  return m ? rowKey(m[1], m[2], m[3]) : null;
+};
+
+/**
+ * Rule O: the callouts `h` adds to `b` with a hand-written number, less renumberings and text corrections of existing
+ * ones, letter relabels (b), and copies of a row in `rows` (a, from assignedRows on the base).
+ */
+export function handNumberedCallouts(b: string, h: string, rows: Set<string> = new Set()): string[] {
   const removed = calloutLines(b), added: string[] = [];
   for (const l of calloutLines(h)) {
     const i = removed.indexOf(l);
     if (i >= 0) removed.splice(i, 1); else added.push(l);
   }
+  const lettersLeft = letterCalloutLines(h), lettersRemoved: string[] = [];
+  for (const l of letterCalloutLines(b)) {
+    const i = lettersLeft.indexOf(l);
+    if (i >= 0) lettersLeft.splice(i, 1); else lettersRemoved.push(l);
+  }
+  const relabel = (r: string): string => r.replace(LETTER_CALLOUT, (_, p: string, x: string) => `${p}${letterRev(x)}`);
   const key = (l: string): { rev: string; date: string | null; rest: string } => {
     const m = CALLOUT.exec(l) as RegExpExecArray;
     return { rev: m[1], date: /\d{4}-\d{2}-\d{2}/.exec(m[2])?.[0] ?? null, rest: l.replace(/\*\*Rev\s+\d+/, "**Rev #") };
@@ -103,9 +155,11 @@ export function handNumberedCallouts(b: string, h: string): string[] {
   return added.filter((l) => {
     const a = key(l);
     const i = removed.findIndex((r) => { const k = key(r); return k.rest === a.rest || (k.rev === a.rev && k.date === a.date); });
-    if (i < 0) return true;
-    removed.splice(i, 1);
-    return false;
+    if (i >= 0) { removed.splice(i, 1); return false; }
+    const j = lettersRemoved.findIndex((r) => relabel(r) === l);
+    if (j >= 0) { lettersRemoved.splice(j, 1); return false; }
+    const k = calloutRowKey(l);
+    return k === null || !rows.has(k);
   });
 }
 
@@ -145,9 +199,10 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (rb !== rh) v.push(`H: ${file} changes its **Revision:** from ${rb} to ${rh}; the workflow assigns it (docs/revisions/README.md)`);
     const newRows = [...historyNumbers(h)].filter((n) => !historyNumbers(b).has(n));
     if (newRows.length > 0) v.push(`H: ${file} adds history row(s) ${newRows.join(", ")}; the workflow writes them from the fragment`);
-    for (const l of handNumberedCallouts(b, h)) {
+    const rows = assignedRows(b, show(root, base, `docs/reference/${serial.toLowerCase()}-revision-history.md`));
+    for (const l of handNumberedCallouts(b, h, rows)) {
       const n = (CALLOUT.exec(l) as RegExpExecArray)[1];
-      v.push(`O: ${file} adds a callout numbered Rev ${n} by hand ("${l.slice(0, 60)}…"); write it as "**Rev {${serial === DHF_SERIAL ? "DHF" : serial} to} (date)" and the workflow numbers it at merge`);
+      v.push(`O: ${file} adds a callout numbered Rev ${n} by hand ("${l.slice(0, 60)}…"); write it as "**Rev {${serial === DHF_SERIAL ? "DHF" : serial} to} (date)" and the workflow numbers it at merge (a note for a revision already assigned passes as a copy of its history row: same number, date and text, docs/revisions/README.md)`);
     }
     const target = serial === DHF_SERIAL ? "DHF" : serial;
     if (file === DHF_FILE) {
@@ -289,6 +344,35 @@ function selfTest(): void {
     "correcting the text of an existing callout passes (same number and date)");
   check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body") + "\n> **Rev 1 (2026-10-01) — the first note.**\n"))(A)).includes("O"),
     "a second copy of an existing callout is a new callout and fails (O)");
+  // Rule O exemption (a): a note that copies a history row on the base. The fixture's row 2 is "| 2 | 2026-10-02 | Eng | text 2 |".
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — text 2"))) === "", "a note copying an assigned row's number, date and text passes (O, a)");
+  check(codes(oScenario(A, doc(2, "body\n\n**Rev 2 (2026-10-02) — text 2"))) === "", "and so does the same copy without the blockquote");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-03) — text 2"))).includes("O"), "near miss: the row's number and text with another date fails (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 1 (2026-10-02) — text 2"))).includes("O"), "near miss: the row's date and text under another number fails (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — another change made that day."))).includes("O"),
+    "near miss: the row's number and date with other text fails (O): a same-day guess of the next number");
+  check(codes(scenario(A, (w) => { w("docs/np_sw_001.md", doc(3, "body\n\n> **Rev 3 (2026-10-03) — text 3")); w(`${PENDING_DIR}/x.md`, frag); })).includes("O"),
+    "near miss: a copy of a row the same PR adds fails (O), as the row does (H)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body") + "\n> **Rev 2 (2026-10-02) — text 2\n"))(A)) === "",
+    "a note copying a row passes beside existing callouts too");
+  check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2) + "\n> **Rev 2 (2026-10-02) — text 2\n"); w(`${PENDING_DIR}/x.md`, frag); })) === "",
+    "a DHF note copying a row of its linked docs/reference history file passes (O, a)");
+  check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2) + "\n> **Rev 2 (2026-10-02) — text 9\n"); w(`${PENDING_DIR}/x.md`, frag); })).includes("O"),
+    "near miss: a DHF note whose text is no row of the linked history file fails (O)");
+  // Rule O exemption (b): a letter callout relabelled in place to its NP-CONV-001 §4.1 integer.
+  const ldoc = (callout: string): string => doc(2, `${callout}\n\nbody`);
+  const lScenario = (from: string, to: string): Verdict => scenario(A, (w, r) => {
+    w("docs/np_sw_001.md", ldoc(from)); git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "letter on main");
+    git(r, "branch", "-f", "main"); w("docs/np_sw_001.md", ldoc(to)); w(`${PENDING_DIR}/x.md`, frag);
+  });
+  check(letterRev("A") === 1 && letterRev("B") === 2 && letterRev("Z") === 26 && letterRev("AA") === 27, "the §4.1 mapping: A=1, B=2, Z=26, AA=27");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-17) — zones.** Text.")) === "", "relabelling Rev B to Rev 2 in place passes (O, b)");
+  check(codes(lScenario("**Rev AA (2026-07-17):** zones.", "**Rev 27 (2026-07-17):** zones.")) === "", "and Rev AA to Rev 27, without the blockquote");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 3 (2026-07-17) — zones.** Text.")).includes("O"), "near miss: Rev B relabelled to the wrong integer fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-18) — zones.** Text.")).includes("O"), "near miss: a relabel that also changes the date fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-17) — zones.** Text, edited.")).includes("O"), "near miss: a relabel that also changes the text fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev B (2026-07-17) — zones.** Text.\n\n> **Rev 2 (2026-07-17) — zones.** Text.")).includes("O"),
+    "near miss: a mapped copy that leaves the letter callout in place is a new callout and fails (O)");
   check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n\n> **Rev 1 (2026-10-01) — first.**\n"); })) === "",
     "a new document's callouts are numbered by hand, as its revision is");
   check(codes(oScenario("hand", doc(2, "body\n\n> **Rev 3 (2026-10-02) — a note.**"))).includes("O") === false, "in mode hand a hand-numbered callout passes");

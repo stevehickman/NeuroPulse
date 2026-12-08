@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 574
+**Revision:** 576
 
 **Date:** 2026-12-08
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 574 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 576 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 9 | 2026-12-06 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 262 | 2026-12-06 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -180,7 +180,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 28 | 2026-12-07 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 63 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | NPPS Language Reference | 64 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 6 | 2026-12-07 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 76 | 2026-12-07 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
@@ -197,7 +197,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-TOOL-HEXTILE-001** | Universal Hex-Tile Module Shell — Tooling Specification | 3 | 2026-12-06 | [np_tool_hextile_001.md](./np_tool_hextile_001.md) | DRAFT | SPEC-TOOL |
 | NP-TOOL-ZM-SM-001 | 1064nm Smart Zone Module — Mould Variant Specification | 1 | 2026-05-12 | [np_tool_zm_sm_001.md](./superseded/np_tool_zm_sm_001.md) | SUPERSEDED 2026-07-28 — see in-doc note | SPEC-TOOL |
 | NP-TOOL-SHELL-001 | Shell Tooling Specification | 3 | 2026-09-23 | [np_tool_shell_001.docx](./superseded/np_tool_shell_001.docx) | SUPERSEDED 2026-09-25 by NP-TOOL-SHELL-002 | SPEC-TOOL |
-| **NP-TOOL-SHELL-002** | Two-Bowl Headset Shell Tooling Specification | 3 | 2026-12-06 | [np_tool_shell_002.md](./np_tool_shell_002.md) | DRAFT | SPEC-TOOL |
+| **NP-TOOL-SHELL-002** | Two-Bowl Headset Shell Tooling Specification | 4 | 2026-12-07 | [np_tool_shell_002.md](./np_tool_shell_002.md) | DRAFT | SPEC-TOOL |
 | NP-TOOL-LENS-001 | Lens and Goggle Assembly Tooling Specification | 2 | 2026-05-10 | [np_tool_lens_001.docx](./np_tool_lens_001.docx) | ACTIVE | SPEC-TOOL |
 | NP-TOOL-HUB-001 | Hub Enclosure Tooling Specification | 5 | 2026-12-06 | [np_tool_hub_001.md](./np_tool_hub_001.md) | BASELINED | SPEC-TOOL |
 
@@ -259,7 +259,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-CLIN-001 | Clinical Trials Strategy | 7 | 2026-12-07 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
+| NP-CLIN-001 | Clinical Trials Strategy | 8 | 2026-12-07 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
 | NP-CLIN-001 (Rev 1, Word) | Clinical Trials Strategy | 1 | 2026-05-02 | [np_clin_001.docx](./superseded/np_clin_001.docx) | SUPERSEDED 2026-11-25 by the Markdown issue | CLIN |
 | NP-MOD-EXT-001 | Additional Modalities Specification | 1 | 2026-05-02 | [np_mod_ext_001.docx](./superseded/np_mod_ext_001.docx) | SUPERSEDED by individual firmware specs and CLAUDE.md | CLIN |
 | NP-BIB-001 | Clinical Evidence Bibliography (39 entries, 12 modality sections) | — | 2026-05-02 | [np_bib_001.docx](./np_bib_001.docx) | ACTIVE | CLIN |
@@ -319,7 +319,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-ACC-PRIORITY-001 | Accessory and Companion-Software Priority Set | 8 | 2026-12-06 | [np_acc_priority_001.md](./np_acc_priority_001.md) | DRAFT | COORD |
+| NP-ACC-PRIORITY-001 | Accessory and Companion-Software Priority Set | 9 | 2026-12-07 | [np_acc_priority_001.md](./np_acc_priority_001.md) | DRAFT | COORD |
 | NP-ANALYTICS-001 | NeurOne PostHog Analytics — Self-Hosted Configuration Reference | 25 | 2026-12-06 | [np_analytics_001.md](./np_analytics_001.md) | ACTIVE | APP |
 | NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 7 | 2026-12-06 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
 | NP-COND-LINK-001 | NP-COND-LINK-001 — Condition external-link UI | 4 | 2026-12-06 | [np_cond_link_001.md](./np_cond_link_001.md) | ACTIVE | CLIN |
