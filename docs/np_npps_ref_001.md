@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 71
+**Revision:** 72
 
 **Date:** 2026-12-08
 
@@ -2202,3 +2202,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 69 | 2026-12-08 | NeurOne Systems Engineering | **§4.15 and §12: the vibrotactile_40hz pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (OI-ACC-11, OI-ACC-13). No field, value or language rule changed.** |
 | 70 | 2026-12-08 | NeurOne Software Engineering | **Revision notes added for Rev 65, 67 and 68, each copying its history row's number, date and text (they had a row and no note). No design content changed.** |
 | 71 | 2026-12-08 | NeurOne Software Engineering | **§4.12, §15, REQ-NPPS-45, REQ-NPPS-46: the clinical tACS channel count is the hardware profile's CLINICAL_TACS_MAX_CHANNELS, refused per version by the compiler and the validator; CVNS_ELECTRODE_COUNT is a profile constant too; constants.json names a profile constant with fromProfile and no value, filled in by the generators only while every profile agrees; the versions with a profile must be those with a socket map. No figure, wire byte or descriptor changes.** |
+| 72 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (h): the desktop scanner opens the computer's camera only while the scan view is on screen, reads at most five frames a second as brightness through the core, keeps none, closes the camera when the view leaves and reports a missing or failing camera as unavailable.** |
