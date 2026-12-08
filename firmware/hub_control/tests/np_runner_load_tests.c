@@ -1137,6 +1137,29 @@ static void test_a_reserved_zone_mask_bit_is_refused_at_upload(void)
     blob_visual_mask(&b, 0x01U, 0x00U); expect_loads(&b, false, "zone mask: 0x00 in the hi byte");
 }
 
+/* The goggles accept modes 0, 1 and 2; mode 3 (combined photic and EMDR, no defined light) and every higher mode are
+ * refused at upload (the principal, 2026-12-08, OI-FWHUB-46).  Each command is outside the photic zone, so only the
+ * mode can refuse it. */
+static void blob_visual_mode(blob_t *b, uint8_t mode)
+{
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = mode; p.freq_hz = 70U; p.duty_pct = 50U; p.zone_mask_lo = 0xFFU; p.zone_mask_hi = 0x0FU;
+    blob_make(b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+}
+
+/* @verifies REQ-FWHUB-78#m */
+static void test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload(void)
+{
+    blob_t b;
+    blob_visual_mode(&b, 3U);   expect_refused_at_load(&b, false, "visual mode: 3, combined photic and EMDR");
+    blob_visual_mode(&b, 4U);   expect_refused_at_load(&b, false, "visual mode: 4");
+    blob_visual_mode(&b, 255U); expect_refused_at_load(&b, false, "visual mode: 255");
+    blob_visual_mode(&b, 0U);   expect_loads(&b, false, "visual mode: 0, photic");
+    blob_visual_mode(&b, 1U);   expect_loads(&b, false, "visual mode: 1, EMDR");
+    blob_visual_mode(&b, 2U);   expect_loads(&b, false, "visual mode: 2, retinal PBM");
+}
+
 /* The load-time refusal has a status of its own (the principal, 2026-11-11).  It is not the status a descriptor
  * built wrongly gets, and it is the one number the header gives it, which the upload-check frame carries as 40. */
 /* @verifies REQ-FWHUB-78#g */
@@ -1193,6 +1216,7 @@ int main(void)
     test_bes_frequency_eeg_gain_and_the_clinical_tacs_floor_are_refused_at_upload();
     test_the_load_time_limit_refusal_has_a_status_of_its_own();
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
+    test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload();
     test_a_reserved_zone_mask_bit_is_refused_at_upload();
 
     if (g_unexpected != 0U) {

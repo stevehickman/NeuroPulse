@@ -19,6 +19,11 @@
  *   - firmware/common/include/np_hw_profiles.h                                   (the hub firmware: each version's electrode
  *                                                                                areas, which it declares to the safety MCU)
  *
+ * A profile constant that a version-blind target must also read (an array size, a wire frame, a slider's maximum) is
+ * named in constants.json with "fromProfile": true and no value; its value is taken from the profiles, and only while
+ * every profile agrees on it (OI-HWPROF-01 (3)). The versions with a profile must be exactly those with a socket map,
+ * hardware/np_socket_map_v<N>.json.
+ *
  * It also writes the control bounds, from common/npps/bounds.json: every range the web and Compose apps apply
  * to a parameter, a clinician limit or a timing field, in one file (the principal, 2026-11-15):
  *
@@ -27,39 +32,78 @@
  *
  *   bun scripts/sync-constants.ts           # rewrite the outputs
  *   bun scripts/sync-constants.ts --check   # fail, writing nothing, if any is stale (CI)
+ *   bun scripts/sync-constants.ts --self-test   # prove the profile rules refuse what they should, on fixture trees
+ *   bun scripts/sync-constants.ts --root <dir> --check   # read and check another tree (the self-test's fixtures)
  *
  * The outputs are committed, as SocketLattice.generated.* are: Xcode, Gradle and MSBuild build from the tree. Edit the JSON,
  * never an output.
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
-const ROOT = join(import.meta.dir, '..');
+const rootAt = process.argv.indexOf('--root');
+const ROOT = rootAt > 0 ? process.argv[rootAt + 1] : join(import.meta.dir, '..');
 const SOURCE = 'common/npps/constants.json';
 
+// ─── Self-test ─────────────────────────────────────────────────────────────────
+//
+// Each fixture is a copy of this tree's inputs with one change, run with --check. A clean copy gets as far as the
+// outputs (which a fixture lacks, so it reports them stale); each broken one must stop at its rule, with its message.
+if (import.meta.main && process.argv.includes('--self-test')) {
+  const real = join(import.meta.dir, '..');
+  const box = mkdtempSync(join(tmpdir(), 'sync-constants-'));
+  type Edit = (root: string) => void;
+  const json = (root: string, rel: string, change: (j: any) => void) => {
+    const p = join(root, rel); const j = JSON.parse(readFileSync(p, 'utf8')); change(j); writeFileSync(p, JSON.stringify(j, null, 2));
+  };
+  const profileOf = (j: any, name: string) => j.constants.find((c: any) => c.name === name);
+  const entryOf = (j: any, name: string) => j.groups.flatMap((g: any) => g.constants).find((c: any) => c.name === name);
+  const fixture = (edit: Edit): string => {
+    const root = mkdtempSync(join(box, 't-'));
+    for (const rel of ['common/npps/constants.json', 'common/npps/bounds.json']) { mkdirSync(join(root, rel, '..'), { recursive: true }); cpSync(join(real, rel), join(root, rel)); }
+    cpSync(join(real, 'hardware/profiles'), join(root, 'hardware/profiles'), { recursive: true });
+    for (const n of readdirSync(join(real, 'hardware'))) if (/^np_socket_map_v\d+\.json$/.test(n)) writeFileSync(join(root, 'hardware', n), '{}');
+    edit(root);
+    return root;
+  };
+  /** A second version: version 1's profile and socket map copied as version 2, with `change` applied to the profile. */
+  const v2 = (change: (j: any) => void = () => {}, socketMap = true): Edit => root => {
+    const p = JSON.parse(readFileSync(join(root, 'hardware/profiles/hw-v1.json'), 'utf8'));
+    p.hardwareVersion = 2; change(p);
+    writeFileSync(join(root, 'hardware/profiles/hw-v2.json'), JSON.stringify(p, null, 2));
+    if (socketMap) writeFileSync(join(root, 'hardware/np_socket_map_v2.json'), '{}');
+  };
+  const cases: Array<[string, Edit, string]> = [
+    ['an unchanged copy passes every rule', () => {}, 'stale'],
+    ['a second version that agrees passes every rule', v2(), 'stale'],
+    ['a fromProfile constant two versions disagree on is refused', v2(p => { profileOf(p, 'CVNS_ELECTRODE_COUNT').value = 3; }), 'CVNS_ELECTRODE_COUNT differs between hardware versions'],
+    ['a fromProfile entry that states a value is refused', r => json(r, SOURCE, j => { entryOf(j, 'CVNS_ELECTRODE_COUNT').value = 2; }), 'a fromProfile entry states no value'],
+    ['a fromProfile entry no profile defines is refused', r => json(r, SOURCE, j => { entryOf(j, 'CVNS_ELECTRODE_COUNT').name = 'CVNS_PAD_COUNT'; }), 'no profile in hardware/profiles defines it'],
+    ['a profile constant given a value in constants.json is refused', r => json(r, SOURCE, j => { const c = entryOf(j, 'CVNS_ELECTRODE_COUNT'); delete c.fromProfile; c.value = 2; }), 'both a profile constant and a value'],
+    ['a profile with no socket map is refused', v2(() => {}, false), 'are not those with a socket map'],
+    ['a socket map with no profile is refused', r => writeFileSync(join(r, 'hardware/np_socket_map_v3.json'), '{}'), 'are not those with a socket map'],
+  ];
+  const failures: string[] = [];
+  for (const [label, edit, needle] of cases) {
+    const run = Bun.spawnSync(['bun', import.meta.path, '--root', fixture(edit), '--check']);
+    const out = run.stderr.toString() + run.stdout.toString();
+    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map/.test(out);
+    const ok = out.includes(needle) && (needle !== 'stale' || !ruleFired);
+    if (!ok) failures.push(`${label}: expected "${needle}", got: ${out.trim().split('\n')[0]}`);
+  }
+  rmSync(box, { recursive: true, force: true });
+  if (failures.length) { console.error(`sync-constants self-test FAIL\n  ${failures.join('\n  ')}`); process.exit(1); }
+  console.log(`sync-constants self-test PASS (${cases.length} fixtures)`);
+  process.exit(0);
+}
+
 type Target = 'ts' | 'kotlin' | 'c' | 'rust';
-interface Constant { name: string; value: number | string; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; hub?: boolean; required?: boolean; note?: string }
+interface Constant { name: string; value: number | string; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; hub?: boolean; required?: boolean; note?: string }
 interface Group { name: string; rust?: string; cPrefix?: string; uuidBase?: string; hexWidth?: number; firmwareHeader?: boolean; targets: Target[]; intTypes?: Partial<Record<Target, string>>; note?: string; constants: Constant[] }
 const groups = (JSON.parse(readFileSync(join(ROOT, SOURCE), 'utf8')) as { groups: Group[] }).groups;
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
-{
-  const seen = new Map<string, string>();
-  for (const g of groups) for (const c of g.constants) {
-    if (!UPPER_SNAKE.test(c.name)) fail(`${g.name}.${c.name} is not UPPER_SNAKE_CASE`);
-    const prior = seen.get(c.name);
-    if (prior) fail(`${c.name} is in both ${prior} and ${g.name}: one name, one meaning`);
-    seen.set(c.name, g.name);
-    if (c.int && !Number.isInteger(c.value)) fail(`${g.name}.${c.name} is marked int and is ${c.value}`);
-    // `firmware` sends one constant of a group the firmware does not otherwise read into np_app_wire_constants.h, so
-    // the hub has no hand-written copy to drift (OI-FWHUB-38). The firmware compares it as an unsigned whole number.
-    if (c.firmware) {
-      if (g.targets.includes('c')) fail(`${g.name}.${c.name}: firmware is for a constant whose group has no c target`);
-      if (!c.cName || !UPPER_SNAKE.test(c.cName)) fail(`${g.name}.${c.name}: a firmware constant names its C macro in an UPPER_SNAKE_CASE cName`);
-      if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < 0) fail(`${g.name}.${c.name}: a firmware constant is a non-negative whole number, and is ${c.value}`);
-    }
-  }
-}
 
 // ─── Hardware profiles ─────────────────────────────────────────────────────────
 //
@@ -86,8 +130,55 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
     if (p.constants.map(c => c.name).join(',') !== names) fail(`hw-v${p.hardwareVersion}.json: every profile defines the same constants, in the same order, as hw-v${profiles[0].hardwareVersion}.json`);
   }
   for (let i = 1; i < profiles.length; i++) if (profiles[i].hardwareVersion === profiles[i - 1].hardwareVersion) fail(`hardware version ${profiles[i].hardwareVersion} has two profiles`);
-  const constantNames = new Set(groups.flatMap(g => g.constants.map(c => c.name)));
-  for (const c of profiles[0].constants) if (constantNames.has(c.name)) fail(`${c.name} is both a profile constant and in ${SOURCE}: a hardware design constant lives in the profile only`);
+  // A hardware design constant lives in the profile only. A target that cannot ask which version it is for (an array
+  // size, a wire frame, a slider's maximum, a Kotlin decoder) reads it through a `fromProfile` entry in constants.json,
+  // which names it and states no value: the value is filled in here, and only while every profile agrees on it, because
+  // one value cannot speak for two versions that differ (OI-HWPROF-01 (3)). build.rs applies the same rule.
+  const profileNames = new Set(profiles[0].constants.map(c => c.name));
+  for (const g of groups) for (const c of g.constants) {
+    if (!c.fromProfile) {
+      if (profileNames.has(c.name)) fail(`${c.name} is both a profile constant and a value in ${SOURCE}: a hardware design constant lives in the profile only (name it there with "fromProfile": true and no value)`);
+      continue;
+    }
+    if ((c as { value?: unknown }).value !== undefined) fail(`${g.name}.${c.name}: a fromProfile entry states no value; the profiles do`);
+    if (!profileNames.has(c.name)) fail(`${g.name}.${c.name}: fromProfile, but no profile in ${PROFILE_DIR} defines it`);
+    const values = profiles.map(p => p.constants.find(k => k.name === c.name)!.value);
+    if (new Set(values).size > 1) {
+      fail(`${c.name} differs between hardware versions (${profiles.map((p, i) => `v${p.hardwareVersion}: ${values[i]}`).join(', ')}), but ${SOURCE} gives its ${g.targets.join(', ')} targets one value. Make the code that reads it take the helmet's version first, then drop the fromProfile entry.`);
+    }
+    c.value = values[0];
+  }
+}
+
+// Every version with a profile has a socket map, and every socket map a profile: hardware/np_socket_map_v<N>.json is
+// version N's socket geometry (the principal, 2026-11-02), and a helmet needs both to run (np_layout_admit,
+// np_chan_decl_admit). One set of versions, so a version cannot gain one without the other (OI-HWPROF-01 (3)).
+{
+  const maps = readdirSync(join(ROOT, 'hardware')).map(n => /^np_socket_map_v(\d+)\.json$/.exec(n)).filter(m => m).map(m => Number(m![1])).sort((a, b) => a - b);
+  const withProfile = profiles.map(p => p.hardwareVersion);
+  if (maps.join(',') !== withProfile.join(',')) {
+    fail(`the hardware versions with a profile (${withProfile.join(', ') || 'none'}, ${PROFILE_DIR}/hw-v<N>.json) are not those with a socket map (${maps.join(', ') || 'none'}, hardware/np_socket_map_v<N>.json): add the missing file`);
+  }
+}
+
+
+
+{
+  const seen = new Map<string, string>();
+  for (const g of groups) for (const c of g.constants) {
+    if (!UPPER_SNAKE.test(c.name)) fail(`${g.name}.${c.name} is not UPPER_SNAKE_CASE`);
+    const prior = seen.get(c.name);
+    if (prior) fail(`${c.name} is in both ${prior} and ${g.name}: one name, one meaning`);
+    seen.set(c.name, g.name);
+    if (c.int && !Number.isInteger(c.value)) fail(`${g.name}.${c.name} is marked int and is ${c.value}`);
+    // `firmware` sends one constant of a group the firmware does not otherwise read into np_app_wire_constants.h, so
+    // the hub has no hand-written copy to drift (OI-FWHUB-38). The firmware compares it as an unsigned whole number.
+    if (c.firmware) {
+      if (g.targets.includes('c')) fail(`${g.name}.${c.name}: firmware is for a constant whose group has no c target`);
+      if (!c.cName || !UPPER_SNAKE.test(c.cName)) fail(`${g.name}.${c.name}: a firmware constant names its C macro in an UPPER_SNAKE_CASE cName`);
+      if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < 0) fail(`${g.name}.${c.name}: a firmware constant is a non-negative whole number, and is ${c.value}`);
+    }
+  }
 }
 
 function fail(msg: string): never {

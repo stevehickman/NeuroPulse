@@ -469,7 +469,7 @@ typedef struct {
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined photic + EMDR */
+    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM; any other is refused (REQ-FWHUB-78 (m)) */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */
@@ -540,17 +540,19 @@ typedef struct __attribute__((packed)) {
  * at channel_mask_hi, so channels 16–20 could not be enabled over the hub wire
  * and every encoder clamped to 16 to match.  channel_mask_ext carries them.
  *
- * The mask width is a wire contract, so the count is spelled here rather than
- * derived: NP_HD_DRIVER_CHANNELS is the sLORETA/HD-tDCS module's view of the
- * shared driver and lives in a tree the hub does not include.  The two are
- * asserted equal in firmware/hub_control/tests/np_protocol_tests.c, which sees
- * both headers, so a change to either without the other fails the host tests.
+ * The channel count is a hardware design constant: the hardware profiles'
+ * CLINICAL_TACS_MAX_CHANNELS (hardware/profiles/hw-v<N>.json), generated into
+ * np_app_wire_constants.h as NP_CLINICAL_TACS_MAX_CHANNELS while every profile
+ * agrees on it (OI-HWPROF-01 (3)).  The sLORETA/HD-tDCS module's
+ * NP_HD_DRIVER_CHANNELS is the same macro, so the hub and the module no longer
+ * spell 21 separately; np_protocol_tests.c still asserts them equal.  The mask
+ * itself is three bytes, so no profile may give more than 24 channels.
  *
  * This is NOT the safety MCU's NP_SAFETY_MAX_CHANNELS (14).  That count is one
  * entry per NP_SAFETY_EN_* enable line — the whole clinical-stim driver is a
  * single safety channel (NP_SAFETY_CH_CLIN_STIM) — and is unrelated to how many
  * electrodes that driver energises. */
-#define NP_CLIN_TACS_CHANNELS       21U
+#define NP_CLIN_TACS_CHANNELS       NP_CLINICAL_TACS_MAX_CHANNELS
 #define NP_CLIN_TACS_MASK_EXT_BITS  (NP_CLIN_TACS_CHANNELS - 16U)  /* 5 */
 
 typedef struct __attribute__((packed)) {
