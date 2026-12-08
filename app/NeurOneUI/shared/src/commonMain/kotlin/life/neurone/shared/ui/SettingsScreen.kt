@@ -132,7 +132,7 @@ fun SettingsScreen(
                 stealthLockedByOwner = app.stealthForbidden(hub),
             )
         }
-        showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier)
+        showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)
         showZones -> ZoneEditorScreen(
             library = app.protocolLibrary,
             onDone = { showZones = false },

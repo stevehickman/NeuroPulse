@@ -83,7 +83,6 @@ val stageUserDocsForPackage by tasks.registering(Copy::class) {
 compose.desktop {
     application {
         mainClass = "life.neurone.desktop.MainKt"
-        jvmArgs += "-Djava.library.path=${File(repoCommon, "target/release").absolutePath}"
         nativeDistributions {
             appResourcesRootDir.set(nativeStage)
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
@@ -101,6 +100,12 @@ compose.desktop {
 }
 
 tasks.matching { it.name == "run" }.configureEach { dependsOn(buildNppsCoreHost, buildBtleJni) }
+// `gradle :desktop:run` finds the libraries where Cargo builds them. Only this task gets the path: as an application jvmArg it was
+// baked into every package's launcher configuration, where the Windows backslashes (`\t`, `\r`) split it into stray options and the
+// installed app could not start (OI-UI-KMP-02). A package loads its libraries from its own resources (`NativeLibrary.inAppResources`).
+tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+    systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
+}
 // Every packaging and bundling task reads the staged libraries.
 tasks.matching { it.name.startsWith("package") || it.name.startsWith("prepareAppResources") || it.name.startsWith("createDistributable") }
     .configureEach { dependsOn(stageNativeLibs, stageUserDocsForPackage) }
