@@ -456,10 +456,20 @@ function report(wfFile: string, verdict: Verdict, rec: Records): number {
   return 0;
 }
 
-const arg = (k: string): string | undefined => {
-  const i = process.argv.indexOf(k);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const arg = (k: string): string | undefined => flagValue(process.argv, k);
 
 const trackedFiles = (root: string): string[] =>
   new TextDecoder().decode(Bun.spawnSync(["git", "-C", root, "ls-files", "-z"], { stdout: "pipe" }).stdout).split("\0").filter(Boolean);

@@ -140,10 +140,20 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
-function argValue(args: string[], flag: string): string | undefined {
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
-  return i >= 0 ? args[i + 1] : undefined;
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
 }
+
+const argValue = flagValue;
 
 function requireLocale(code: string | undefined): string {
   if (!code) fail("a locale code is required");
