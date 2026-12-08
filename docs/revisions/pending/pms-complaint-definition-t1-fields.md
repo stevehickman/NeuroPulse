@@ -1,6 +1,0 @@
-## DHF
-author: NeurOne Quality
-text: **{NP-PMS-001 from → to}: the rest of the OI-PRIV-86 brief's finding F1. The complaint definition is ISO 13485:2016 §3.4 as the QMSR applies it through §820.3, not the QSR's §820.3(b); §2 states the complaint-record rule binds T2 and is applied to T1 by NeurOne's choice under FDA's general wellness policy; §3.2 lists the complainant's name, address and phone number (§820.35(a)(4)).**
-## NP-PMS-001
-author: NeurOne Quality
-text: **§3: the complaint definition is ISO 13485:2016 §3.4 (adds usability and services), which the QMSR applies through 21 CFR §820.3 since 2026-02-02, not the QSR's §820.3(b). §2: the §820.35(a) row applies to T2 as binding and to T1 by NeurOne's choice, since FDA's general wellness policy (January 2026) does not enforce device post-market requirements on low-risk wellness products; whether T1 is within it, and EU MDR Annex XVI, are counsel's (OI-UPG-02). §3.2: the record lists the complainant's name, address and phone number (§820.35(a)(4)), as the complainant gives them and never looked up through the warranty token, and states that the complaint record is its own store, whose access, retention and erasure are OI-PRIV-86's. No process, severity or reporting rule changes. Finding F1 of `docs/human-input/oi-priv-86-injury-report-route.md`.**
