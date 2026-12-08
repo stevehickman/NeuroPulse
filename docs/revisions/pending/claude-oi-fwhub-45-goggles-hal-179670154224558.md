@@ -1,0 +1,15 @@
+date: 2026-12-08
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-FW-HUB-001 from → to}, {NP-RM-001 from → to}: the goggles' HAL switching floor raised from 1,250 Hz to 3,000 Hz (the principal): IEEE 1789-2015's no-observable-effect line, chosen over its low-risk line (REQ-FWHUB-105 (a), OI-FWHUB-47).**
+## NP-FW-HUB-001
+author: NeurOne Firmware Engineering
+text: **§8.6, §13, REQ-FWHUB-105 (a): NP_VISUAL_HAL_MIN_SWITCH_HZ is 3,000 Hz, not 1,250 (the principal, 2026-12-08). A duty the HAL switches, rather than sets as LED current, switches at 3,000 Hz or more: IEEE 1789-2015's no-observable-effect line (modulation % ≤ 0.0333 × f, full depth from about 3,000 Hz), chosen over its low-risk line (0.08 × f, 1,250 Hz) because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (OI-FWHUB-29). OI-FWHUB-47 now checks both lines against the standard. No code path changes: (a) binds a device HAL that does not exist.**
+## NP-RM-001
+author: NeurOne Firmware Engineering
+text: **Optical hazard row and §10.1: the goggles' HAL switches a duty at 3,000 Hz or more, not 1,250 (IEEE 1789-2015's no-observable-effect line; REQ-FWHUB-105, OI-FWHUB-47, the principal). No risk score changes.**
+## LOG
+text: **{date} — `NP-FW-HUB-001` `REQ-FWHUB-105` (a): the goggles' HAL switching floor is 3,000 Hz, not 1,250 (the principal; `OI-FWHUB-47`).** A duty the HAL realises by switching, rather than as LED current, switches at `NP_VISUAL_HAL_MIN_SWITCH_HZ` = 3,000 Hz or more, synchronised to the drive. The figure is IEEE 1789-2015's no-observable-effect line (modulation % ≤ 0.0333 × f, full depth from about 3,000 Hz), chosen over the low-risk line (0.08 × f, 1,250 Hz) that `OI-FWHUB-45` had cited the same day, because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (`OI-FWHUB-29`); the cost is a narrower choice of LED driver. Both lines are read from secondary sources, and `OI-FWHUB-47` checks them against the standard. No code path changes: (a) binds a device HAL, which does not exist.
+## OPEN OI-FWHUB-47
+was: df261d07f69b6781 1
+text: - [ ] **`OI-FWHUB-47` (raised 2026-12-08, by `OI-FWHUB-45`; owning entry `NP-FW-HUB-001` §13 — decision owner: Firmware + Safety) — the 3,000 Hz switching floor of `REQ-FWHUB-105` (a) is cited from secondary sources.** The principal raised it from 1,250 Hz on 2026-12-08: IEEE 1789-2015's no-observable-effect line (modulation % ≤ 0.0333 × f, full depth from about 3,000 Hz), chosen over its low-risk line (0.08 × f, 1,250 Hz) because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (`OI-FWHUB-29`). IEEE 1789-2015 was not read (paywalled; IEEE lists it as inactive-reserved); the low-risk line comes from US Department of Energy summaries and the no-observable-effect line from search summaries of the same material, and the standard addresses general lighting, not a source at the eye. **What is owed:** both lines and the 3,000 Hz figure checked against the standard, and whether a near-eye source needs more.
