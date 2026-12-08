@@ -60,7 +60,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge answered 2026-11-29 (1 Hz).*
   - **Left for you, as the clinical reviewer:** should the goggles' refusal reach 65 Hz rather than 60 (A keep 60, B raise to 65 now, C keep 60 until the 2005 review is read, recommended)?
   - **Lead:** the principal, with the risk owner.
-- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
+- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** confirm or correct each row of Tables A and B and question Q-C (limits across modalities), with a source for each.
   - **With:** Risk and Regulatory.
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*

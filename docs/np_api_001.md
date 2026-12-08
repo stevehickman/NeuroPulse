@@ -192,7 +192,7 @@ neither read nor alter one undetected. ~~Every message on a queue is the same si
 grant's elements can produce in a day, a size computed from the grant and never chosen.~~ **Every message on every
 queue is the same size, 65,536 bytes**, whatever the tier and the direction, so a message's size reveals neither the
 tier nor the elements granted (the principal, 2026-12-08, `OI-PRIV-100` (3)). The size is a capacity choice with no
-derivation yet (`UC-265`). A day's data larger than one message is carried over, in order, to the following days'
+derivation yet (`UC-266`). A day's data larger than one message is carried over, in order, to the following days'
 messages; none is dropped (`REQ-CONSENT-32`). The
 recipient fetches and then deletes (`GET` and `DELETE /queues/{queue_id}/messages`).
 

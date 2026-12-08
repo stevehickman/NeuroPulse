@@ -51,7 +51,7 @@ use zeroize::Zeroizing;
 type R<T> = Result<T, String>;
 type Kem = X25519HkdfSha256;
 
-/// The size of every sealed message, in bytes, in both directions and for every grant. **PROVISIONAL** (`UC-265`): a capacity
+/// The size of every sealed message, in bytes, in both directions and for every grant. **PROVISIONAL** (`UC-266`): a capacity
 /// chosen on 2026-12-08 (`OI-PRIV-100` (3)), with no derivation behind it. A day's data larger than one message waits for the
 /// following days, so a larger figure shortens the wait and costs every person the same upload every day, whatever they send.
 pub const MESSAGE_BYTES: usize = 65_536;
