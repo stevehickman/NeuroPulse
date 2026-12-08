@@ -241,6 +241,18 @@ private fun MainScaffold(services: AppServices) {
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }
     var selected by remember { mutableStateOf(if (setupComplete) AppTab.SESSION else AppTab.SETTINGS) }
 
+    // The warranty owner's page is put first for a helmet whose owner has never been asked, once the first setup is done (`REQ-SHDR-10` (n)).
+    val hub by services.gattManager.hubIdentifier.collectAsState()
+    val ownerOffer = remember { OwnerFirstOffer(services.warrantyAnalyticsGate) }
+    var ownerFirst by remember { mutableStateOf(false) }
+    LaunchedEffect(hub, setupComplete) {
+        val h = hub
+        if (setupComplete && h != null && ownerOffer.due(h)) {
+            ownerOffer.markOffered(h)
+            ownerFirst = true
+        }
+    }
+
     val snackbar = remember { SnackbarHostState() }
     // A wide window (a tablet, a desktop window) puts the destinations in a rail at the side and keeps the content to a readable width;
     // a narrow one (a phone) keeps the bottom bar and the full width. The screens are the same either way.
@@ -282,7 +294,9 @@ private fun MainScaffold(services: AppServices) {
                 Column(Modifier.fillMaxHeight().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-                        when (selected) {
+                        if (ownerFirst) {
+                            WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
+                        } else when (selected) {
                             AppTab.SESSION -> SessionTab(services, modifier)
                             AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
                             AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)

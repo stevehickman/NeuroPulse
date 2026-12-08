@@ -64,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)
 
 @Composable
-fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier, first: Boolean = false) {
     val library = app.protocolLibrary
     val gatt = app.gattManager
     var version by remember { mutableIntStateOf(0) } // bump to re-read the (non-observable) library
@@ -106,6 +106,11 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         Text(stringResource(Res.string.warranty_owner_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.warranty_owner_intro), style = MaterialTheme.typography.bodyMedium)
+        if (first) {
+            // Shown first for a helmet whose owner has not been asked (`REQ-SHDR-10` (n)); leaving the page answers nothing.
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(Res.string.warranty_owner_first_intro), style = MaterialTheme.typography.bodyMedium)
+        }
         Spacer(Modifier.height(24.dp))
 
         Text(stringResource(Res.string.warranty_owner_offered_title), style = MaterialTheme.typography.titleMedium)
