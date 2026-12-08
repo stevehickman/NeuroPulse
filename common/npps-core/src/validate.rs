@@ -457,8 +457,8 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             // OI-FWHUB-38). The helmet refuses a protocol that drives the goggles photically inside the zone, at upload
             // (REQ-FWHUB-66) and again at the drive (REQ-FWHUB-65), so the validator gives the same rule as a hardware
             // error, never a warning: photic modes only (`binocular` and `irlt`, hub modes 0 and 3; EMDR and retinal PBM
-            // do not drive at this frequency), and the frequency rounded to whole hertz as the compiler encodes it
-            // (`encode_visual`).
+            // do not drive at this frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
+            // hertz as the compiler encodes it (`encode_visual`).
             let photic = matches!(p["mode"].as_str(), Some("binocular") | Some("irlt"));
             let whole = js_round(freq);
             if photic && whole >= hw::VISUAL_HIGH_RISK_MIN_HZ && whole <= hw::VISUAL_HIGH_RISK_MAX_HZ {
@@ -473,6 +473,33 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2_ARG1", vec![lo.clone(), hi.clone()]), "@blockHighRiskRange",
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2", vec![n(freq), lo, hi]));
+                }
+            }
+            // EMDR alternation in the zone (REQ-NPPS-14 (h); NP-FW-HUB-001 REQ-FWHUB-65 (b), the principal, 2026-12-07,
+            // OI-FWHUB-41). The cadence is one full left-right cycle per period, so each lens flashes once a cycle and the
+            // field sees two flashes a cycle; each eye's flash reaches both hemispheres, so the rate counted is the field's.
+            // Computed from the cadence byte as the compiler encodes it (`encode_visual`: tenths of a hertz, rounded), and
+            // refused as the helmet refuses it: a field rate from the zone's lower edge to its upper, inclusive.
+            if p["mode"].as_str() == Some("emdr") {
+                if let Some(cad) = p["emdrCadenceHz"].as_f64().filter(|c| c.is_finite() && *c > 0.0) {
+                    let field_dhz = 2.0 * js_round(cad * 10.0);
+                    if field_dhz >= 10.0 * hw::VISUAL_HIGH_RISK_MIN_HZ && field_dhz <= 10.0 * hw::VISUAL_HIGH_RISK_MAX_HZ {
+                        let (lo, hi) = (n(hw::VISUAL_HIGH_RISK_MIN_HZ), n(hw::VISUAL_HIGH_RISK_MAX_HZ));
+                        let under = n(hw::VISUAL_HIGH_RISK_MIN_HZ / 2.0);
+                        let args = vec![n(cad), n(field_dhz / 10.0), lo, hi, under.clone()];
+                        let cs = s(format!("{} Hz", num_string(cad)));
+                        if HUB_PPX_EVIDENCE_IS_NONE {
+                            out.push(Error, k, "emdrCadenceHz", "VALIDATE_PARAM_EMDR_CADENCE", cs,
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE_ARG1", vec![under]), "hardware",
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE", args));
+                        } else if l["blockHighRiskRange"].as_bool() == Some(true) {
+                            // As for photic driving: once validated evidence lets a helmet permit the zone, the clinician
+                            // limit is the per-person refusal of it. Unreachable while the hub ships evidence NONE.
+                            out.push(Error, k, "emdrCadenceHz", "VALIDATE_PARAM_EMDR_CADENCE", cs,
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE_ARG1", vec![under]), "@blockHighRiskRange",
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE", args));
+                        }
+                    }
                 }
             }
             if let Some(m) = lim(l, "maxFrequencyHz").filter(|m| freq > *m) {

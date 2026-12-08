@@ -130,19 +130,19 @@ bool np_mod_visual_hal_mpe_check(void)
     return read_bool(NP_SIM_OP_VIS_MPE, "vis_mpe", m != NULL && m->vis_mpe_ok, NULL);
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t rate_mhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz)
 {
     np_sim_module_t *m = resolve("vis_emdr");
     if (m == NULL) { return; }
     maybe_lift_now(m);
     char args[16];
-    (void)snprintf(args, sizeof args, "[%u]", rate_mhz);
+    (void)snprintf(args, sizeof args, "[%u]", cadence_dhz);
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_VIS_EMDR, &code)) {
         np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, code, "injected");
         return;
     }
-    m->vis_emdr_rate_mhz = rate_mhz; m->vis_emdr_on = (rate_mhz != 0U);
+    m->vis_emdr_cadence_dhz = cadence_dhz; m->vis_emdr_on = (cadence_dhz != 0U);
     m->driven = m->vis_emitting || m->vis_emdr_on;
     np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, (int)NP_HUB_OK, "default");
 }

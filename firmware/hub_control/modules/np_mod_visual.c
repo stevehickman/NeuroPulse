@@ -18,7 +18,8 @@
  * Invisible Retinal Light Therapy (IRLT; NIR retinal walk): 808-830nm at ≤ MPE during normal-looking wear.  The
  * shared core refuses to compile it (REQ-NPPS-35); a command with irlt_enable set is refused here while
  * NP_IRLT_REGULATORY_CLEARED is 0 (REQ-FWHUB-22).
- * EMDR: alternating L/R LED activation at emdr_rate_mhz.
+ * EMDR: alternating L/R LED activation at emdr_cadence_dhz (tenths of a hertz, one full left-right cycle per period).
+ * Refused, as photic driving is, when its flash rate across the field (2 x cadence) is in the photic zone (REQ-FWHUB-65 (b)).
  *
  * HAL stubs:
  *   OI-VIS-01: np_mod_visual_hal_led_set(zone_mask, wl, freq_hz, duty_pct)
@@ -39,7 +40,7 @@
  *   Where the element and its magnet are is not yet specified anywhere
  *   (OI-BENCH-12); the six shade-retention N42s per lens rim are the only
  *   magnets NP-TOOL-LENS-001 places, and they are not this magnet.
- *   OI-VIS-05: np_mod_visual_hal_emdr_set(rate_mhz) — L/R alternation
+ *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz) — L/R alternation
  *   OI-VIS-06: np_mod_visual_hal_mpe_check() → bool (false = MPE exceeded)
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */
@@ -62,7 +63,8 @@
 typedef struct {
     bool    active;
     bool    ppx_halt;    /* photoparoxysmal halt — set by the detector (np_ppx_detect.c) */
-    uint8_t last_freq;   /* freq_hz of the drive in progress, with last_mode: the zone test (NP_VISUAL_PPX_ZONE) */
+    uint8_t last_freq;   /* freq_hz of the drive in progress, with last_mode and last_cadence: the zone test (NP_VISUAL_PPX_ZONE) */
+    uint8_t last_cadence; /* emdr_cadence_dhz of the drive in progress */
     bool    hall_irq_armed;
     uint8_t last_mode;
 } np_mod_visual_state_t;
@@ -105,10 +107,10 @@ void np_mod_visual_ppx_halt(void)
     halt_for(NP_HOLD_DETECTOR_DISCHARGE);
 }
 
-/* Is the goggles' photic drive in the risk zone running now? The detector's halt means nothing otherwise. */
+/* Is a goggles drive in the risk zone running now, photic or EMDR alternation? The detector's halt means nothing otherwise. */
 bool np_mod_visual_photic_zone_active(void)
 {
-    return s_state.active && NP_VISUAL_PPX_ZONE(s_state.last_mode, s_state.last_freq);
+    return s_state.active && NP_VISUAL_PPX_ZONE(s_state.last_mode, s_state.last_freq, s_state.last_cadence);
 }
 
 /* The detector's hook (np_ppx_set_halt_fn).  A discharge, or a detector that can no longer see, matters only while the zone is
@@ -188,11 +190,12 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         return NP_HUB_ERR_IRLT_NOT_CLEARED;
     }
 
-    /* Safety check 0 (OI-FWHUB-29, REQ-FWHUB-65): photic driving inside the photoparoxysmal zone is refused outright.  The
-     * Oz detector that would halt a seizure-provoking drive is not built, so the zone is not driven at all; the protocol
-     * validator's check is a warning the author can dismiss, and the hub is the control.  Modes 0 (photic) and 3 (combined)
-     * drive at freq_hz; EMDR and retinal PBM do not.  Nothing is driven and no enable is requested. */
-    if (NP_VISUAL_PPX_ZONE(p->mode, p->freq_hz)) {
+    /* Safety check 0 (OI-FWHUB-29, REQ-FWHUB-65): a drive inside the photoparoxysmal zone is refused outright.  The Oz
+     * detector that would halt a seizure-provoking drive is not built, so the zone is not driven at all; the hub is the
+     * control.  (a) Modes 0 (photic) and 3 (combined) drive at freq_hz.  (b) Modes 1 (EMDR) and 3 alternate the lenses at
+     * emdr_cadence_dhz, counted across the field as two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41).  Retinal
+     * PBM does neither.  Nothing is driven and no enable is requested. */
+    if (NP_VISUAL_PPX_ZONE(p->mode, p->freq_hz, p->emdr_cadence_dhz)) {
         /* REQ-FWHUB-70: the refusal stands unless the detector has the evidence to stand in for it.  REQ-FWHUB-69: and even
          * then the drive does not start unless the detector can see. */
         if (!np_ppx_zone_permitted()) {
@@ -255,7 +258,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
             led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
             break;
         case 1: /* EMDR */
-            np_mod_visual_hal_emdr_set(p->emdr_rate_mhz);
+            np_mod_visual_hal_emdr_set(p->emdr_cadence_dhz);
             break;
         case 2: /* retinal PBM — 808-830nm dedicated */
             led_rc = np_mod_visual_hal_led_set(zone_mask, 1U, 0U, p->duty_pct);
@@ -263,7 +266,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         case 3: /* combined photic + EMDR */
             led_rc = np_mod_visual_hal_led_set(zone_mask, p->wl_select, p->freq_hz, p->duty_pct);
             if (led_rc == NP_HUB_OK) {
-                np_mod_visual_hal_emdr_set(p->emdr_rate_mhz);
+                np_mod_visual_hal_emdr_set(p->emdr_cadence_dhz);
             }
             break;
         default:
@@ -282,6 +285,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     s_state.active    = true;
     s_state.last_mode = p->mode;
     s_state.last_freq = p->freq_hz;
+    s_state.last_cadence = p->emdr_cadence_dhz;
     np_safety_spi_request_enable(NP_SAFETY_EN_VISUAL);
 
     /* The ISR may have fired between the seated read and here.  If so, it

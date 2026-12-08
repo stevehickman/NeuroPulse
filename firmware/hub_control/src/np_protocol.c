@@ -353,7 +353,7 @@ np_hub_status_t np_protocol_photic_admit(const np_session_desc_t *desc, bool zon
         }
         np_mod_visual_params_t p;
         memcpy(&p, c->params, sizeof p);          /* the block is packed and the buffer is byte-aligned */
-        if (NP_VISUAL_PPX_ZONE(p.mode, p.freq_hz)) {
+        if (NP_VISUAL_PPX_ZONE(p.mode, p.freq_hz, p.emdr_cadence_dhz)) {
             return NP_HUB_ERR_PHOTIC_ZONE;
         }
     }
