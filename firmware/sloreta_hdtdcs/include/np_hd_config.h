@@ -13,6 +13,7 @@
 #include <stdint.h>
 
 #include "../../common/include/np_shared_constants.h"
+#include "../../common/include/np_hw_profiles.h"   /* OI-HWPROF-01 (1): NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 */
 
 /* ── EEG acquisition ────────────────────────────────────────────────────────── */
 #define NP_HD_EEG_CHANNELS          21U     /* T2 21-ch qEEG wet gel cap         */
@@ -72,8 +73,14 @@
 /* ── Electrode geometry ─────────────────────────────────────────────────────── */
 /* Ag/AgCl sintered 3.5 mm diameter, dual-rated EEG recording + tDCS delivery. */
 #define NP_HD_ELECTRODE_DIAM_MM     3.5f
-#define NP_HD_ELECTRODE_AREA_CM2    0.0962f /* π × (0.175 cm)²                   */
-#define NP_HD_ELECTRODE_AREA_M2     9.621e-6f /* for A/m² computation            */
+/* OI-HWPROF-01 (1): the area is a hardware design constant, HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile
+ * (hardware/profiles/hw-v<N>.json, π × (0.175 cm)² = 0.0962 cm²), read from np_hw_profiles.h, which
+ * scripts/sync-constants.ts writes from it; the apps and the hub read the same figure.  This module has no
+ * hardware version of its own and takes version 1's, the only version there is; a second version whose HD
+ * electrode differs needs the module to be told its helmet's version (OI-HWPROF-01).  The m² figure is
+ * computed from it, never stated beside it (CLAUDE.md §18). */
+#define NP_HD_ELECTRODE_AREA_CM2    NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2
+#define NP_HD_ELECTRODE_AREA_M2     (NP_HD_ELECTRODE_AREA_CM2 * 1.0e-4f) /* for A/m² computation */
 
 /* ── Safety limits (enforced by safety MCU — app cannot override) ───────────── */
 /*
