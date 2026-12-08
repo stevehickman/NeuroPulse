@@ -139,7 +139,7 @@ describe('validator wrapper', () => {
         // ...and the auricular VNS "outside hardware range 1–25 Hz" error: the ceiling is removed (OI-VNSCLIP-08, 2026-10-29).
         && !(i.modality === 'vns_hrv' && i.parameterKey === 'frequencyHz' && i.limitSource === 'hardware'
           && i.message.startsWith('VNS frequency') && i.message.includes('outside hardware range'))
-        // ...and the photoparoxysmal zone: a hardware error for photic modes at 1–60 Hz now (REQ-NPPS-14 (g),
+        // ...and the photoparoxysmal zone: a hardware error for photic modes at 1–65 Hz now (REQ-NPPS-14 (g),
         // OI-NPPS-PHOTIC-01), a warning for every mode at 3–30 Hz in the frozen golden. Set aside on both sides, as in
         // validate.rs; common/npps-core/tests/photic_zone.rs holds the zone.
         && !i.message.includes('is in the photoparoxysmal high-risk zone'));
