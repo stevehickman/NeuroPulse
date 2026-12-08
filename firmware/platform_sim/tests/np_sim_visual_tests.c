@@ -91,8 +91,8 @@ static void test_each_mode_reaches_the_leds(void)
     check(vis()->vis_emitting && vis()->vis_wl == 1U && vis()->vis_freq_hz == 0U, "retinal: 808 nm continuous");
     run("vis_stop");
     run("vis 3 66 50 0 63 0 4 0 0");
-    check(vis()->vis_emitting && vis()->vis_emdr_on, "combined: both");
-    run("vis_stop");
+    check(!result_code_is(0) && !vis()->vis_emitting && !vis()->vis_emdr_on && !enabled(),
+          "combined: mode 3 has no defined light and is refused, nothing lit (REQ-FWHUB-106)");
     check(!vis()->driven && !enabled(), "stop: the LEDs go dark and the enable drops");
 }
 

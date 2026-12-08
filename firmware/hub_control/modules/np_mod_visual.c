@@ -179,8 +179,10 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
 
     /* REQ-FWHUB-78 (l) (the principal, 2026-11-11): the zone mask is 12 bits, and the upper four bits of zone_mask_hi
      * are reserved and must be zero.  A descriptor that sets one is refused; the bits used to be masked off, so such
-     * a descriptor lit a different set of zones from the one it named.  Before every other check, so nothing is
-     * driven, no enable is requested and a running command is left as it was. */
+     * a descriptor lit a different set of zones from the one it named.  REQ-FWHUB-106 (the principal, 2026-12-08,
+     * OI-FWHUB-46): and a mode other than 0, 1 or 2 is refused, mode 3 (combined photic and EMDR, whose light was never
+     * defined) included.  Before every other check, so nothing is driven, no enable is requested and a running command
+     * is left as it was. */
     if (np_cmd_limits_check(NP_MOD_VISUAL, params, len) != NP_HUB_OK) {
         return NP_HUB_ERR_INVALID_ARG;
     }
@@ -236,8 +238,8 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
      * and the LED calls below pass on its fields and nothing else, so what was checked is what is emitted.  The mask is
      * 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here.  Retinal PBM is
      * 808 nm with no photic switching; a mode passes on no frequency or cadence it does not drive. */
-    const bool photic = (p->mode == 0U) || (p->mode == 3U);
-    const bool emdr   = (p->mode == 1U) || (p->mode == 3U);
+    const bool photic = (p->mode == 0U);
+    const bool emdr   = (p->mode == 1U);
     const np_mod_visual_drive_t drive = {
         .mode             = p->mode,
         .zone_mask        = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8)),
@@ -279,14 +281,10 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         case 2: /* retinal PBM — 808-830nm dedicated */
             led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             break;
-        case 3: /* combined photic + EMDR; how the two combine in the light is not stated (OI-FWHUB-46) */
-            led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
-            if (led_rc == NP_HUB_OK) {
-                np_mod_visual_hal_emdr_set(drive.emdr_cadence_dhz, drive.zone_mask, drive.wl_sel, drive.duty_pct);
-            }
-            break;
         default:
-            np_mod_visual_hal_led_stop();
+            /* Unreachable: np_cmd_limits_check() refused every other mode above, mode 3 included (REQ-FWHUB-106).  Should
+             * one arrive, it fails closed through the path below: nothing is lit, no enable, no session. */
+            led_rc = NP_HUB_ERR_INVALID_ARG;
             break;
         }
     }

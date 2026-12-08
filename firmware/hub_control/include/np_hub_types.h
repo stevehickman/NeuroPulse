@@ -464,7 +464,7 @@ typedef struct {
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined photic + EMDR */
+    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM; 3 (combined photic + EMDR, never defined) and above are refused (REQ-FWHUB-106) */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */

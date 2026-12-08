@@ -793,6 +793,27 @@ static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leav
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "emdr: 0.4 Hz, 0.8 flashes a second across the field, loads");
 }
 
+/* @verifies REQ-FWHUB-106#a */
+static void test_a_goggles_mode_with_no_defined_light_is_refused_at_upload_and_leaves_nothing(void)
+{
+    /* Mode 3 (combined photic + EMDR, never defined) with a photic rate and a cadence both outside the photic zone, so
+     * only the mode refusal can stop it: the zone rule would let it through. */
+    fresh();
+    blob_t b;
+    blob_visual_emdr(&b, 3U, 70U, 4U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT,
+          "mode: the combined mode is refused at load even outside the photic zone");
+    expect_nothing_left_behind("mode 3");
+    blob_visual_emdr(&b, 4U, 0U, 0U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "mode: mode 4, which lights nothing, is refused at load");
+    expect_nothing_left_behind("mode 4");
+    blob_visual_emdr(&b, 255U, 0U, 0U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT, "mode: mode 255 is refused at load");
+    expect_nothing_left_behind("mode 255");
+    blob_visual_emdr(&b, 2U, 0U, 0U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "mode: retinal PBM, mode 2, loads");
+}
+
 /* @verifies REQ-FWHUB-66 */
 static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name(void)
 {
@@ -1179,6 +1200,7 @@ int main(void)
     test_a_refusal_after_a_good_load_does_not_disturb_it();
     test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
     test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
+    test_a_goggles_mode_with_no_defined_light_is_refused_at_upload_and_leaves_nothing();
     test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing();
     test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name();
     test_a_load_without_the_challenge_is_refused_and_leaves_nothing();

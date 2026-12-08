@@ -58,6 +58,12 @@
  * (the principal, 2026-11-11).  A width of the field, not a number with a source of its own. */
 #define NP_VISUAL_ZONE_MASK_HI_RESERVED 0xF0U
 
+/* Goggles mode: 0 photic, 1 EMDR, 2 retinal PBM, the only modes whose light is defined (REQ-FWHUB-106; the principal,
+ * 2026-12-08, OI-FWHUB-46).  Mode 3, combined photic and EMDR, had no defined light and nothing emitted it (the compiler
+ * writes 0 to 2 and refuses any other mode, NP-NPPS-REF-001 REQ-NPPS-35 (b)); a mode above 3 used to light nothing and
+ * still be reported as a running session with the goggles' enable requested.  Both are refused. */
+#define NP_VISUAL_MODE_MAX              2U
+
 /* tDCS ramp (CLAUDE.md §3: 30 s ramp).  A shorter authored ramp is refused, not
  * lengthened: a longer ramp is also a stimulus nobody authored. */
 #define STIM_MIN_RAMP_S       NP_TDCS_MIN_RAMP_S   /* np_shared_constants.h: the one definition */
@@ -144,6 +150,7 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_visual_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
+        if (p.mode > NP_VISUAL_MODE_MAX) { return NP_HUB_ERR_INVALID_ARG; }   /* REQ-FWHUB-106 */
         return ((p.zone_mask_hi & NP_VISUAL_ZONE_MASK_HI_RESERVED) != 0U) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_AUDIO: {
