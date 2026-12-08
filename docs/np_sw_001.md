@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 262
+**Revision:** 263
 
 **Date:** 2026-12-06
 
@@ -1014,3 +1014,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 260 | 2026-12-06 | NeurOne Software Engineering | **§6.3.7 `SWR-MG-28` (f): the classes that hold UHDR (session state, consent, invitations, grants, cervical statuses, research suggestions) print `Name(<redacted>)` from `toString`.** |
 | 261 | 2026-12-06 | NeurOne Software Engineering | **§6.3 `SWR-MG-10`: a desktop backup folder inside the app's data folder other than the default is refused, and a choice an earlier build saved there starts the app on the default and says why (`OI-PRIV-19` (2); the user's decision, 2026-12-06).** An erase made while the presence gate is locked cannot read the sealed choice and keeps only the default folder, so a chosen folder inside the data folder would have been cleared with it. |
 | 262 | 2026-12-06 | NeurOne Software Engineering | **§5.3 `REQ-SW03-23` (a): the fleet notice also states that NeurOne can match the report's token to the helmet's warranty registration and may use the report to contact the registered owner about a fault it predicts, if the owner agreed to be contacted (`NP-INFRA-001` §3.3d; `OI-PRIV-82`; the principal's ruling of 2026-11-29 on `OI-PRIV-55`).** |
+| 263 | 2026-12-06 | NeurOne Software Engineering | **§5.3.1, §6.3.8: the React app is deleted (`OI-UI-KMP-05`). `REQ-SW03-39` is rescoped to the Compose web page and its (c), the Vite dev server, is retired in place; `SWR-UI-01` (b) to (e), the React controls, are retired in place and its lead rewritten; `REQ-SW03-18` (d) is kept and marked untested, a decision for the principal (the Compose apps write plain `.npps`); `SWR-UI-01` and `SWR-UI-02` test paths point at the moved `common/lib/appBounds.test.ts`.** |

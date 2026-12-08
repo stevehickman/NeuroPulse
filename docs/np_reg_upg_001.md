@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 13
+**Revision:** 14
 
 **Date:** 2026-12-06
 
@@ -801,3 +801,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 11 | 2026-11-23 | NeurOne Firmware Engineering | **§7.10 (new): the factory step that programs the eMMC RPMB key for the rollback floor (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960), run in the §7.9 pass before the locks; REQ-RPMBK-01 to -06. Built: np_rpmb_key.h with a failing device source, and the host model rpmb_provision.rs. Not decided: the key source, field re-provisioning, C or Rust (brief). §9 cross-references OI-PRIV-32 and OI-SEC-02. No decision changed.** |
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |

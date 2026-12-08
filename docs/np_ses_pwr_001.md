@@ -4,7 +4,7 @@
 
 **Document:** NP-SES-PWR-001
 
-**Revision:** 6
+**Revision:** 7
 
 **Date:** 2026-12-06
 
@@ -264,3 +264,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-06 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No power figure changes.** |
+| 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |

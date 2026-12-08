@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 59
+**Revision:** 60
 
 **Date:** 2026-12-06
 
@@ -4933,3 +4933,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 57 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.9 added: the four TRNG seams are driven on the bootloader's `np_trng.c`, which `np_platform` compiles from its one source; the census goes from 130 to 126, falsified at 127 (`OI-RESET-04`).** |
 | 58 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.10 added: R-6's and R-7's seams are driven on `np_emmc_zero()`; the census goes from 126 to 124, falsified at 125 (`OI-RESET-02`, `OI-RESET-03`).** |
 | 59 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |

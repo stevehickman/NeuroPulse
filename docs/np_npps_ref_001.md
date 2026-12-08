@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 64
+**Revision:** 65
 
-**Date:** 2026-12-08
+**Date:** 2026-12-06
 
 **Status:** ACTIVE
 
@@ -2177,3 +2177,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 62 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-44`: the core's `qrDecode` reads a creator's key code from one camera picture, and a scan only fills the trusted-keys field (64 hexadecimal digits only; nothing is trusted by it).** |
 | 63 | 2026-12-08 | NeurOne Software Engineering | **Revision notes: put in ascending order, oldest first, in one block (they ran newest first in several). No note's text changed and no design content changed.** |
 | 64 | 2026-12-08 | NeurOne Software Engineering | **Revision notes: one per revision. Notes added for Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63, each copying its history row's number, date and text; the letter note Rev B relabelled Rev 2 (NP-CONV-001 §4.1), as is the §4.1 mention "Zones are module sets (Rev B)". Rev 1 (first issue, 2026-05-17) has no row and gets no note. No design content changed.** |
+| 65 | 2026-12-06 | NeurOne Software Engineering | **§14: `REQ-NPPS-34` and `REQ-NPPS-43` lose their only tests with the React app and are marked untested, gaps listed under `OI-UI-KMP-05`; `REQ-NPPS-33` test paths follow the compiler to `common/lib`.** |
