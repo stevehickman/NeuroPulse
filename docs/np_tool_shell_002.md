@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-07
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -478,3 +478,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 2 | 2026-11-24 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01 marked INACTIVE (still tooled and inspected), and its marking now waits on OI-ACC-10. §9: FAI-TW-01 runs only if the pad is released. §11: OI-TSHELL2-08 closed under its own rule, because HOPE missed its primary endpoint.** |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-07 | NeurOne Systems Engineering | **§3.1: S2-F01 marking waits on the pad's release gates, decided under OI-ACC-10 (closed); the boss stays INACTIVE until they pass. §9: FAI-TW-01 runs once the pad passes its gates and a reference clip exists. No tooling change.** |
+| 5 | 2026-12-08 | NeurOne Systems Engineering | **§3.1 S2-F01: records that the receiver predates any actuator selection, that the shortlisted voice-coil parts fit the Ø 30 mm opening but stand 27–35 mm on their moving axis, and that the mastoid is also claimed by the audio cup (OI-ACC-13). No geometry or tooling change.** |
