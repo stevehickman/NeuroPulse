@@ -35,6 +35,9 @@ class OkHttpPinnedTransportTest : PinnedTransportChecks() {
     @Test fun pinnedIssuerRefused() = pinningTheIssuingCaInsteadOfTheLeafIsRefused()
 
     // @verifies REQ-SHDR-04#b
+    @Test fun pinnedIssuerRefusedWhateverTheHostSpelling() = aPinnedIssuerIsRefusedWhateverSpellingTheHostIsGivenIn()
+
+    // @verifies REQ-SHDR-04#b
     @Test fun untrustedChainRefused() = aPinnedLeafWhoseChainDoesNotVerifyIsRefused()
 
     // @verifies REQ-SHDR-04#b

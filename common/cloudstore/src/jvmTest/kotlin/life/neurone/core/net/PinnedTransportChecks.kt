@@ -121,6 +121,24 @@ abstract class PinnedTransportChecks {
         assertEquals(1, relay.requests.get(), "only the control reached the relay")
     }
 
+    /**
+     * The leaf pin holds whatever spelling the transport's host is given in. Here 127.0.0.1 is given as an IPv4-mapped IPv6
+     * address, which a URL parser turns back into 127.0.0.1 before a request is seen. A leaf check that compared the spelling
+     * it was given with the request's host would find no match and skip itself, leaving only a pinner that admits the issuing
+     * CA. A DNS name in capitals or in Unicode is the same case; the loopback relay has no DNS name to present. A transport
+     * that compares no host passes by construction.
+     */
+    fun aPinnedIssuerIsRefusedWhateverSpellingTheHostIsGivenIn() {
+        val chain = TestPki.chain()
+        val relay = Relay(chain)
+        relay.use {
+            val anchors = TestPki.trustStore(chain.ca.certificate)
+            assertEquals(200, send(pinnedTransport(MAPPED_HOST, listOf(chain.leaf.pin, strangerPin()), anchors), relay)?.status, "control: the leaf pinned, the host given as $MAPPED_HOST")
+            assertNull(send(pinnedTransport(MAPPED_HOST, listOf(chain.ca.pin, strangerPin()), anchors), relay), "only the issuing CA's key is pinned, the host given as $MAPPED_HOST")
+        }
+        assertEquals(1, relay.requests.get(), "only the control reached the relay")
+    }
+
     /** A pin adds to the usual verification and never replaces it: a pinned leaf from a CA nobody trusts is refused. */
     fun aPinnedLeafWhoseChainDoesNotVerifyIsRefused() {
         val chain = TestPki.chain()
@@ -177,6 +195,9 @@ abstract class PinnedTransportChecks {
 
     private companion object {
         const val HOST = "127.0.0.1"
+
+        /** [HOST] as an IPv4-mapped IPv6 address: the same host, in a spelling a URL parser canonicalises to [HOST]. */
+        const val MAPPED_HOST = "::ffff:127.0.0.1"
         const val FIXTURE = "app/NeurOneShared/TestData/tls-pin-cases.json"
     }
 }
