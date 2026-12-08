@@ -12,17 +12,22 @@ import java.time.Duration
 
 /**
  * The desktop [HttpTransport]: the JDK's own client, with no cookie handler, no cache and no redirects. A request that is not
- * answered (no network, a timeout, a certificate that did not verify) gives null.
+ * answered (no network, a timeout, a certificate that did not verify) gives null, and so does a URL that is not `https` when
+ * [httpsOnly] is set.
  */
 class JdkHttpTransport(
     private val client: HttpClient = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
         .connectTimeout(Duration.ofSeconds(15))
         .build(),
+    private val httpsOnly: Boolean = false,
 ) : HttpTransport {
 
     override suspend fun post(request: HttpRequest): HttpResponse? = try {
-        val builder = JdkRequest.newBuilder(URI.create(request.url))
+        val uri = URI.create(request.url)
+        // A plain-HTTP request has no certificate for a pin to cover and would go out in the clear (REQ-SHDR-04).
+        if (httpsOnly && !uri.scheme.equals("https", ignoreCase = true)) throw IllegalArgumentException("not an https URL")
+        val builder = JdkRequest.newBuilder(uri)
             .timeout(Duration.ofSeconds(request.timeoutSeconds.toLong()))
         // Any method the caller names (the cloud object stores need DELETE and others); a GET or HEAD carries no body.
         if (request.method == "GET" || request.method == "HEAD") builder.method(request.method, JdkRequest.BodyPublishers.noBody())
@@ -40,13 +45,27 @@ class JdkHttpTransport(
 }
 
 /**
- * A client that accepts a server only if its certificate chain verifies as usual AND its leaf public key (SPKI SHA-256, as
- * `sha256/<base64>`) is among [pins] (`REQ-SHDR-04`). A transport made with it is for the one host the pins belong to; any other
- * host fails the pin check, which is the intended direction. The hash is the Rust core's (`CLAUDE.md` §22).
+ * The fleet and firmware transport (`DesktopPlatformServices.fleetTransport`, `REQ-SHDR-04`): the [pinnedHttpClient] for [pins],
+ * taking `https` URLs only.
  */
-fun pinnedHttpClient(pins: List<String>): HttpClient {
+fun pinnedFleetTransport(pins: List<String>): HttpTransport = pinnedFleetTransport(pins, anchors = null)
+
+/**
+ * [pinnedFleetTransport], verifying the chain against [anchors] in place of the system's roots when they are given. Only the tests'
+ * loopback relay passes them (`PinnedTransportChecks`): no system root signs for 127.0.0.1.
+ */
+internal fun pinnedFleetTransport(pins: List<String>, anchors: java.security.KeyStore?): HttpTransport =
+    JdkHttpTransport(pinnedHttpClient(pins, anchors), httpsOnly = true)
+
+/**
+ * A client that accepts a server only if its certificate chain verifies as usual (against [anchors], or the system's roots when
+ * null) AND its leaf public key (SPKI SHA-256, as `sha256/<base64>`) is among [pins] (`REQ-SHDR-04`). A transport made with it is
+ * for the one host the pins belong to; any other host fails the pin check, which is the intended direction. The hash is the Rust
+ * core's (`CLAUDE.md` §22).
+ */
+internal fun pinnedHttpClient(pins: List<String>, anchors: java.security.KeyStore?): HttpClient {
     val factory = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
-    factory.init(null as java.security.KeyStore?)
+    factory.init(anchors)
     val system = factory.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first()
     val pinning = object : javax.net.ssl.X509TrustManager {
         override fun checkClientTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) = system.checkClientTrusted(chain, authType)
@@ -54,8 +73,7 @@ fun pinnedHttpClient(pins: List<String>): HttpClient {
         override fun checkServerTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) {
             system.checkServerTrusted(chain, authType)
             val leaf = chain.firstOrNull() ?: throw java.security.cert.CertificateException("no certificate")
-            val pin = "sha256/" + java.util.Base64.getEncoder().encodeToString(life.neurone.core.platform.Digests.sha256(leaf.publicKey.encoded))
-            if (pin !in pins) throw java.security.cert.CertificateException("the certificate's public key is not pinned")
+            if (spkiPin(leaf) !in pins) throw java.security.cert.CertificateException("the certificate's public key is not pinned")
         }
 
         override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = system.acceptedIssuers
@@ -67,6 +85,10 @@ fun pinnedHttpClient(pins: List<String>): HttpClient {
         .connectTimeout(Duration.ofSeconds(15))
         .build()
 }
+
+/** `sha256/<base64>` of [certificate]'s SubjectPublicKeyInfo: the form a pin takes, and the value looked up in the pinned set. */
+internal fun spkiPin(certificate: java.security.cert.X509Certificate): String =
+    "sha256/" + java.util.Base64.getEncoder().encodeToString(life.neurone.core.platform.Digests.sha256(certificate.publicKey.encoded))
 
 /** The build's analytics settings on a desktop run: environment variables, or system properties for a packaged app. */
 fun desktopAnalyticsConfig(): life.neurone.core.analytics.AnalyticsConfig = life.neurone.core.analytics.AnalyticsConfig(
