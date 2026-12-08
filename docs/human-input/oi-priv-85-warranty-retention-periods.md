@@ -81,10 +81,10 @@ nothing here.
   states (K2; §7 option B).
 - **P3.** **Privacy and consumer-law counsel answers these questions**, not the RISK-03 regulatory engagement.
 
-**Not yet reflected elsewhere.** T2 in the EU/EEA, the UK and Canada goes beyond the regulatory record:
-`NP-PMS-001` §8 says EU CE marking for T2 is not in the regulatory strategy, and `docs/reference/regulatory-strategy.md`
-plans only the FDA 510(k). This answer sets the markets counsel is asked about for warranty retention; it does not by
-itself change the regulatory strategy, which is recorded where it is owned.
+**Carried into the regulatory strategy (the principal, 2026-12-08).** T2 in the EU/EEA, the UK and Canada went beyond the
+regulatory record, which planned only the FDA 510(k). It is now recorded in `docs/reference/regulatory-strategy.md` (the
+route each market has in law, named, not planned, `OI-REGSTRAT-01`) and in `NP-PMS-001` §8 (post-market duties outside
+the US, required, not yet specified, `OI-PMS-05`). T1's markets outside the US are not yet in the strategy file.
 
 ## 3. The questions, the same for every market
 
@@ -128,7 +128,7 @@ confirm, correct or replace each, and to name what is missing.
 | R1 | **Product liability.** Directive 85/374/EEC (three years from awareness, a ten-year long-stop) governs products placed on the market before 9 December 2026; **Directive (EU) 2024/2853** governs products placed on the market on or after that date (sources differ on "after" or "on or after"): three years from awareness, a ten-year expiry, extended to 25 years for latent personal injury. Every NeurOne unit would fall under the new directive. Transposition is uneven across member states | As in the US row: whether liability exposure is a reason to keep owner identity, or only device and design records |
 | R1, R5 | **GDPR** Art. 5(1)(e) (storage limitation), Art. 5(2) (accountability), Art. 13(2)(a) (the period, or the criteria, stated at collection), Art. 17(3)(e) (erasure yields to legal claims) | Whether "warranty expiry plus the period" satisfies Art. 13(2)(a) as a criterion |
 | R3 (T1) | **If T1 is in EU MDR scope** (Annex XVI, brain stimulation through the cranium; common specifications in Implementing Regulation (EU) 2022/2346; `OI-UPG-02`): MDR Art. 10(8) (technical documentation kept ten years after the last device is placed on the market), Art. 25 (supply-chain identification, which concerns economic operators and health institutions, not consumers), Art. 87 to 89 (vigilance, field safety corrective actions and field safety notices). **If not, the General Product Safety Regulation (EU) 2023/988**: Art. 35(1) appears to require economic operators to notify **directly** every affected consumer they can identify of a recall, making use of customer data they hold; Art. 35(4) other channels for the rest; Art. 36 and Implementing Regulation (EU) 2024/1435 the recall notice template. Whether the GPSR says anything about product-registration data being used for safety purposes only was not found | Whether either regime obliges *keeping* owner contact past the warranty, or only *using* what is held; whether contact kept for recalls must be separated from warranty data |
-| R3 (T2) | `NP-PMS-001` §8: EU CE marking for T2 is not in the strategy. If it is pursued, MDR Art. 83 to 92 | Only if P1 puts T2 in the EU |
+| R3 (T2) | T2 is an EU/EEA market (P1). `NP-PMS-001` §8: MDR Art. 83 to 92 (post-market surveillance, PSUR, vigilance, field safety notices), not yet specified (`OI-PMS-05`) | Whether these oblige keeping end-user contact for T2, or only using what is held; whether T2's sale through clinics changes it |
 | Unit | Sale-of-goods minimums are harmonised; limitation periods are national; GDPR is one regulation | §5 |
 
 ### 4.3 United Kingdom

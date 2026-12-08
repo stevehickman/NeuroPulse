@@ -76,7 +76,7 @@ Two-tier platform sharing a single chassis, processor stack, app, and USB-C conn
 | Tier | Name | Regulatory | Modalities | Price range | Timeline |
 |------|------|-----------|------------|-------------|----------|
 | T1 | NeurOne Home | FDA-exempt wellness | 8 | $449–$1,199 | 12–18 months |
-| T2 | NeurOne Pro | FDA 510(k) target | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
+| T2 | NeurOne Pro | FDA 510(k) target; EU/EEA, UK and Canada targets, routes open (`OI-REGSTRAT-01`) | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
 
 **Founding design principles:**
 - Shared platform (one production line, two markets)
