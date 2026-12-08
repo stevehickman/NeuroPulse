@@ -258,6 +258,22 @@ tasks.matching { it.name == "desktopTest" }.configureEach {
     (this as Test).systemProperty("java.library.path", File(repoRoot, "common/target/release").absolutePath)
 }
 
+// IosPinningTest (REQ-SHDR-04) evaluates certificate trust for real, with SecTrustEvaluateWithError. In a test binary spawned
+// standalone (`simctl spawn --standalone`, the Kotlin plugin's default) that evaluation fails for every chain, though the same
+// binary passes on a booted simulator. So the simulator tests run on a booted one: the device -PiosSimulatorDevice names
+// (kotlin-ios-ci.yml boots it first and passes its UDID), or else the device the plugin picks, booted here if it is not
+// already. A simulator this boots is left running, as Xcode leaves one.
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("iosSimulatorDevice").orNull?.let { device.set(it) }
+    device.finalizeValueOnRead()
+    standalone.set(false)
+    val simulator = device
+    doFirst {
+        val exit = ProcessBuilder("xcrun", "simctl", "bootstatus", simulator.get(), "-b").inheritIO().start().waitFor()
+        check(exit == 0) { "could not boot the simulator ${simulator.get()} (xcrun simctl bootstatus exited $exit)" }
+    }
+}
+
 compose.resources {
     packageOfResClass = "life.neurone.shared.resources"
     generateResClass = always
