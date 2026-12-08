@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 69
+**Revision:** 70
 
 **Date:** 2026-12-08
 
@@ -180,7 +180,7 @@
 >
 > **Rev 69 (2026-12-08) — §4.15 and §12: the `vibrotactile_40hz` pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (`NP-ACC-PRIORITY-001` `OI-ACC-11`, `OI-ACC-13`).** No field, value or language rule changed.
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — notes for Rev 65, 67 and 68.** Each copies its history row (number, date and text); those revisions had a row and no note. No design content changed.
+> **Rev 70 (2026-12-08) — notes for Rev 65, 67 and 68.** Each copies its history row (number, date and text); those revisions had a row and no note. No design content changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2195,3 +2195,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 67 | 2026-12-07 | NeurOne Software Engineering | **Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.** |
 | 68 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (f), (g): a camera frame is brought down to at most 640 samples wide before the core reads it, and the Android scanner asks for the camera only when the person taps Scan, keeps no frame and releases the camera when the view leaves.** |
 | 69 | 2026-12-08 | NeurOne Systems Engineering | **§4.15 and §12: the vibrotactile_40hz pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (OI-ACC-11, OI-ACC-13). No field, value or language rule changed.** |
+| 70 | 2026-12-08 | NeurOne Software Engineering | **Revision notes added for Rev 65, 67 and 68, each copying its history row's number, date and text (they had a row and no note). No design content changed.** |
