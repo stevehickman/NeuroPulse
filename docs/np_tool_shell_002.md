@@ -164,6 +164,7 @@ non-functional recessed cavity.
   (≈ 25 mm, `NP-TOOL-SHELL-001` Rev 3's own correction) has no hazard analysis on the wing. Size the
   loop under OI-TSHELL2-07, and do not copy it.
 - **Marking:** none indicating mastoid-pad compatibility. HOPE Phase 3 reported on 2026-11-16 and did not release the pad (OI-TSHELL2-08, closed). The pad's own release gate was decided on 2026-12-07 (`NP-ACC-PRIORITY-001` `OI-ACC-10`, closed): a wellness release once the bench (`OI-ACC-11`), limits and the risk file (`OI-HLIM-15`, `OI-ACC-12`) and a tolerability study (`OI-ACC-12`) pass. S2-F01 stays INACTIVE, and unmarked, until then. Nothing in tooling changes.
+- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element also claims the mastoid (`OI-ACC-13`). Neither finding changes S2-F01. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
 - **Draft:** ≥ 1° on all boss interior surfaces.
 
 ### 3.2 S2-F02 — Outer-bowl loft: 3 mm inward, no absorber lamination
