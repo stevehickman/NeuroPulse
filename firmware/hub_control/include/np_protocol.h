@@ -18,9 +18,10 @@
 /*
  * np_protocol_verify_and_parse
  *
- * Verifies the Ed25519 signature over buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1]
+ * Verifies the Ed25519 signature over the SHA-256 of buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1] (the signed portion)
  * using the device's stored protocol public key, then parses the header and
- * command list into *desc_out.
+ * command list into *desc_out, keeping that digest and the signature in desc_out->sig_hash and desc_out->signature
+ * for the safety MCU's own check at session start (REQ-FWHUB-18, OI-FWHUB-48).
  *
  * Also validates:
  *   - magic word and version

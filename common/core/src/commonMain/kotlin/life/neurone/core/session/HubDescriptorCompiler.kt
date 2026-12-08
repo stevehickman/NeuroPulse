@@ -1,5 +1,6 @@
 package life.neurone.core.session
 
+import life.neurone.core.platform.Digests
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreJson
@@ -81,11 +82,20 @@ class HubDescriptorCompiler(
         uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
         val unsigned = build(definition, deviceSerial, clinicianSockets, acknowledgedCautions, hardwareVersion, autonomous, uploadChallenge)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
         return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
     }
+
+    /**
+     * What the signature covers: the SHA-256 of the signed portion (every byte but the trailing signature slot), not the
+     * portion itself. The hub checks the signature over this digest, and so does the safety MCU, which is handed only the
+     * digest and the signature at session start (`REQ-FWHUB-18`, `NP-FW-HUB-001` §7.3); one signature then verifies at
+     * both (`OI-FWHUB-48`). The digest is the Rust core's (`CLAUDE.md` §22).
+     */
+    internal fun signedMessage(blob: ByteArray): ByteArray =
+        Digests.sha256(blob.copyOfRange(0, blob.size - HubDescriptorWire.SIG_LEN))
 
     /**
      * Compile a composite whose layers use [members] (`OI-NPPS-COMP-01`). The same checks as [compile] apply to the plan the
@@ -100,7 +110,7 @@ class HubDescriptorCompiler(
         uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
         val unsigned = buildComposite(composite, members, deviceSerial, acknowledgedCautions, hardwareVersion, uploadChallenge)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
         return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
