@@ -60,4 +60,49 @@ class NPQrCodeTests {
         assertNull(NPQrCode.decode(40, 40, ByteArray(1600) { 255.toByte() }))
         assertNull(NPQrCode.decode(10, 10, ByteArray(99)))
     }
+
+    // @verifies REQ-NPPS-44#f
+    @Test
+    fun aCameraPlaneIsBroughtDownToAPictureTheCoreTakes() {
+        // 1,280 by 720 with a row stride wider than the picture, as a camera's Y plane often is: every second sample is kept.
+        val w = 1280; val h = 720; val stride = 1344
+        val plane = ByteArray(stride * h) { (it % 251).toByte() }
+        val f = assertNotNull(NPQrCode.frameLuma(plane, w, h, stride, 1))
+        assertEquals(640, f.width); assertEquals(360, f.height)
+        assertEquals(f.width * f.height, f.luma.size)
+        assertEquals(plane[2 * stride + 4], f.luma[1 * f.width + 2])
+        // A small picture is kept whole, and a plane that is too short, or sizes that do not fit, give nothing.
+        val small = assertNotNull(NPQrCode.frameLuma(ByteArray(20 * 10) { 7 }, 20, 10, 20, 1))
+        assertEquals(20, small.width)
+        assertNull(NPQrCode.frameLuma(ByteArray(10), 20, 10, 20, 1))
+        assertNull(NPQrCode.frameLuma(ByteArray(200), 20, 10, 19, 1))
+        assertNull(NPQrCode.frameLuma(ByteArray(0), 0, 0, 0, 1))
+    }
+
+    // @verifies REQ-NPPS-44#f
+    @Test
+    fun aFrameFromTheCameraOfTheCodeReadsBack() {
+        val key = "5a".repeat(32)
+        val m = assertNotNull(NPQrCode.encode(key))
+        val scale = 20
+        val w = (m.size + 8) * scale
+        val stride = w + 16
+        val plane = ByteArray(stride * w) { 255.toByte() }
+        for (y in 0 until m.size) for (x in 0 until m.size) if (m.isDark(x, y)) {
+            for (dy in 0 until scale) for (dx in 0 until scale) plane[((y + 4) * scale + dy) * stride + (x + 4) * scale + dx] = 0
+        }
+        // The plane is wider than 640, so it is decimated: the code must still read.
+        val f = assertNotNull(NPQrCode.frameLuma(plane, w, w, stride, 1))
+        assertEquals(key, NPQrCode.decode(f.width, f.height, f.luma))
+    }
+
+    // @verifies REQ-NPPS-44#d
+    @Test
+    fun onlySixtyFourHexadecimalDigitsAreAKey() {
+        assertTrue(NPQrCode.isKeyText("ab".repeat(32)))
+        assertTrue(NPQrCode.isKeyText(" " + "AB".repeat(32) + "\n"))
+        assertTrue(!NPQrCode.isKeyText("ab".repeat(31)))
+        assertTrue(!NPQrCode.isKeyText("https://example.com/" + "ab".repeat(32)))
+        assertTrue(!NPQrCode.isKeyText("zz".repeat(32)))
+    }
 }
