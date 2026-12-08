@@ -62,6 +62,19 @@ export function collect(): { userDocs: string[]; controlled: Controlled[] } {
   return { userDocs, controlled };
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const { userDocs, controlled } = collect();
@@ -69,12 +82,12 @@ function main() {
     console.log(`stage-user-docs: ${userDocs.length} user document(s), ${controlled.length} controlled document(s) packaged`);
     return;
   }
-  const i = args.indexOf("--out");
-  if (i < 0 || !args[i + 1]) {
+  const out = flagValue(args, "--out");
+  if (out === undefined) {
     console.error("usage: bun scripts/stage-user-docs.ts --out <dir> | --check");
     process.exit(2);
   }
-  const dest = join(resolve(args[i + 1]), "user-docs");
+  const dest = join(resolve(out), "user-docs");
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(join(dest, "docs/external-facing"), { recursive: true });
   const lines = ["NeurOne user documents (staged by scripts/stage-user-docs.ts)", ""];
