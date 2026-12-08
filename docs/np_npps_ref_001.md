@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 63
+**Revision:** 64
 
 **Date:** 2026-12-08
 
@@ -168,7 +168,7 @@
 >
 > **Rev 63 (2026-12-08) — Revision notes: put in ascending order, oldest first, in one block (they ran newest first in several). No note's text changed and no design content changed.**
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
+> **Rev 64 (2026-12-08) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2176,3 +2176,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 61 | 2026-12-06 | NeurOne Software Engineering | **§4.5, §12, REQ-NPPS-05: electrode_area_cm2 is withdrawn. The tDCS pad area is TES_PAD_AREA_CM2 in the hardware profile of the version the protocol is compiled for (25 cm² on version 1, the same figure BES/tACS is held to on the same A18 pad); a block that states it is a parse error, a definition that carries it is refused by the compiler and the validator, and a version with no profile is refused by the compiler and reported by the validator as one error naming the version. The Compose app validates for the connected helmet's version. The descriptor layout is unchanged; the area it carries moves from the 35 cm² the shipped protocols declared to 25 cm².** |
 | 62 | 2026-12-06 | NeurOne Software Engineering | **§15, `REQ-NPPS-44`: the core's `qrDecode` reads a creator's key code from one camera picture, and a scan only fills the trusted-keys field (64 hexadecimal digits only; nothing is trusted by it).** |
 | 63 | 2026-12-08 | NeurOne Software Engineering | **Revision notes: put in ascending order, oldest first, in one block (they ran newest first in several). No note's text changed and no design content changed.** |
+| 64 | 2026-12-08 | NeurOne Software Engineering | **Revision notes: one per revision. Notes added for Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63, each copying its history row's number, date and text; the letter note Rev B relabelled Rev 2 (NP-CONV-001 §4.1), as is the §4.1 mention "Zones are module sets (Rev B)". Rev 1 (first issue, 2026-05-17) has no row and gets no note. No design content changed.** |
