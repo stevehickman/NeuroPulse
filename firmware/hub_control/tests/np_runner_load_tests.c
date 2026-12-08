@@ -31,6 +31,7 @@
 #include "task.h"
 
 #include "np_chan_decl.h"
+#include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-104: which versions the hub carries a profile for */
 #include "np_cmd_limits.h"
 #include "np_consumables.h"
 #include "np_cvns_reenable.h"
@@ -552,11 +553,45 @@ static void test_a_protocol_for_another_hardware_version_is_refused_and_leaves_n
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
 static void test_a_matching_hardware_version_loads(void)
 {
+    /* Every version the hub carries a hardware profile for (np_hw_profiles.h): a stamp that matches the helmet loads. */
+    unsigned tried = 0U;
+    for (uint8_t v = 1U; v <= 15U; v++) {
+        if (np_hw_profile_find(v) == NULL) {
+            continue;
+        }
+        fresh();
+        g_hw_version = v;
+        blob_t b;
+        blob_t1(&b, v, 60000U);
+        check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
+        tried++;
+    }
+    check(tried >= 1U, "hwver: at least one version has a profile to load on");
+}
+
+/* REQ-FWHUB-104: a helmet whose version has a socket layout but no hardware profile loads nothing, with the no-layout
+ * status, and leaves nothing behind: the hub cannot look up its fixed electrode areas. */
+/* @verifies REQ-FWHUB-104 */
+static void test_a_helmet_whose_version_has_no_hardware_profile_loads_nothing(void)
+{
+    uint8_t v = 0U;
+    for (uint8_t c = 2U; c <= 15U && v == 0U; c++) {
+        if (np_hw_profile_find(c) == NULL) {
+            v = c;
+        }
+    }
+    if (v == 0U) {
+        check(1, "profile: every version has a profile, so none is refused for the lack of one");
+        return;
+    }
     fresh();
-    g_hw_version = 2U;
+    g_hw_version = v;                               /* the layout double answers OK: only the profile is missing */
     blob_t b;
-    blob_t1(&b, 2U, 60000U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "hwver: a stamp that matches the helmet loads");
+    blob_t1(&b, v, 60000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
+          "profile: a matching protocol on a helmet whose version has no hardware profile is refused, no-layout status");
+    expect_nothing_left_behind("profile refused");
+    check(held_duration_ms(NULL) == 0U, "profile refused: the descriptor is cleared, not left installed");
 }
 
 /* @verifies REQ-FWHUB-62 SWR-HV-08 */
@@ -577,15 +612,15 @@ static void test_before_the_first_report_the_helmet_version_is_unverified_and_no
 static void test_a_helmet_whose_version_has_no_bound_layout_loads_nothing(void)
 {
     fresh();
-    g_hw_version = 2U;
-    g_layout_rc = NP_HUB_ERR_NO_LAYOUT;             /* the hub holds no layout for version 2 */
+    g_hw_version = 1U;                              /* a version the hub carries a hardware profile for */
+    g_layout_rc = NP_HUB_ERR_NO_LAYOUT;             /* but no layout is bound for it */
     blob_t b;
-    blob_t1(&b, 2U, 60000U);                        /* the stamp matches the helmet: only the layout is missing */
+    blob_t1(&b, 1U, 60000U);                        /* the stamp matches the helmet: only the layout is missing */
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT,
           "layout: a protocol that matches the helmet is refused, with the no-layout status, when none is bound for the helmet's version");
     check(NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_MISMATCH && NP_HUB_ERR_NO_LAYOUT != NP_HUB_ERR_HW_VERSION_UNVERIFIED,
           "layout: the status is its own, neither a protocol mismatch nor a retry");
-    check(g_layout_arg == 2U, "layout: the admission asked about the version the safety MCU reports");
+    check(g_layout_arg == g_hw_version, "layout: the admission asked about the version the safety MCU reports");
     expect_nothing_left_behind("layout refused");
     check(held_duration_ms(NULL) == 0U, "layout refused: the descriptor is cleared, not left installed");
     g_layout_rc = NP_HUB_OK;
@@ -659,6 +694,17 @@ static void test_a_refusal_after_a_good_load_does_not_disturb_it(void)
 }
 
 /* The goggles' parameter block for a photic drive at `mode`, `freq_hz`. */
+static void blob_visual_emdr(blob_t *b, uint8_t mode, uint8_t freq_hz, uint8_t cadence_dhz)
+{
+    np_mod_visual_params_t p;
+    memset(&p, 0, sizeof p);
+    p.mode = mode;
+    p.freq_hz = freq_hz;
+    p.duty_pct = 50U;
+    p.emdr_cadence_dhz = cadence_dhz;
+    blob_make(b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
+}
+
 static void blob_visual(blob_t *b, uint8_t hw_version, uint8_t mode, uint8_t freq_hz)
 {
     np_mod_visual_params_t p;
@@ -707,17 +753,44 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
     blob_visual(&b, 1U, 0U, 40U);
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
     expect_nothing_left_behind("photic gamma");
-    blob_visual(&b, 1U, 0U, 60U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the upper bound is refused");
-    expect_nothing_left_behind("photic upper");
     blob_visual(&b, 1U, 0U, 61U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 61 Hz loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 61 Hz, above the old 60 Hz edge, is refused (OI-FWHUB-40)");
+    expect_nothing_left_behind("photic 61");
+    blob_visual(&b, 1U, 0U, 65U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the upper bound, 65 Hz, is refused");
+    expect_nothing_left_behind("photic upper");
+    blob_visual(&b, 1U, 0U, 66U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 66 Hz loads");
     fresh();
     blob_visual(&b, 1U, 0U, 0U);
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: 0 Hz is continuous light, below the zone, and loads");
     fresh();
     blob_visual(&b, 1U, 1U, 20U);
-    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz, so it loads");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "photic: EMDR with no alternation does not drive at freq_hz, so it loads");
+}
+
+/* @verifies REQ-FWHUB-66 */
+static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing(void)
+{
+    /* The descriptor 10-ptsd-emdr-support compiles to: mode 1, 1 Hz written as freq 1 (unused by EMDR), cadence byte 10. */
+    fresh();
+    blob_t b;
+    blob_visual_emdr(&b, 1U, 1U, 10U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE,
+          "emdr: the shipped PTSD protocol's 1 Hz alternation, two flashes a second across the field, is refused at load");
+    expect_nothing_left_behind("emdr 1 Hz");
+    blob_visual_emdr(&b, 1U, 0U, 5U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "emdr: 0.5 Hz, one flash a second across the field, is refused");
+    expect_nothing_left_behind("emdr 0.5 Hz");
+    blob_visual_emdr(&b, 1U, 0U, 255U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE, "emdr: the byte's largest cadence, 25.5 Hz, is refused");
+    expect_nothing_left_behind("emdr 25.5 Hz");
+    blob_visual_emdr(&b, 3U, 70U, 10U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_PHOTIC_ZONE,
+          "emdr: the combined mode is refused for its alternation even when its photic rate is outside the zone");
+    expect_nothing_left_behind("emdr combined");
+    blob_visual_emdr(&b, 1U, 0U, 4U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "emdr: 0.4 Hz, 0.8 flashes a second across the field, loads");
 }
 
 /* @verifies REQ-FWHUB-66 */
@@ -1096,6 +1169,7 @@ int main(void)
     test_a_t1_protocol_loads_on_a_unit_whose_tier_is_not_yet_known();
     test_a_protocol_for_another_hardware_version_is_refused_and_leaves_nothing();
     test_a_matching_hardware_version_loads();
+    test_a_helmet_whose_version_has_no_hardware_profile_loads_nothing();
     test_before_the_first_report_the_helmet_version_is_unverified_and_nothing_loads();
     test_a_helmet_whose_version_has_no_bound_layout_loads_nothing();
     test_a_protocol_that_names_an_address_the_helmet_lacks_is_refused_whole();
@@ -1104,6 +1178,7 @@ int main(void)
     test_the_tier_refusal_comes_before_the_hardware_version_one();
     test_a_refusal_after_a_good_load_does_not_disturb_it();
     test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
+    test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing();
     test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing();
     test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name();
     test_a_load_without_the_challenge_is_refused_and_leaves_nothing();

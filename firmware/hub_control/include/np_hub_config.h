@@ -174,14 +174,25 @@
 #define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
 #define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
 
-/* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02).
- * 3.5mm Ag/AgCl sintered electrode area = 0.0962 cm² (NP_HD_ELECTRODE_AREA_CM2
- * in sloreta_hdtdcs/include/np_hd_config.h).  Expressed in milli-cm² and
- * FLOORED (0.0962 × 1000 = 96.2 → 96) so the safety MCU's derived limit
- * (40µC/cm² × 96 = 3840nC = 3.84µC) never exceeds the true 40µC/cm² ceiling.  */
-#define NP_HD_SMALL_ELECTRODE_AREA_MCM2  96U
+/* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
+ * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
+ * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
+ * each helmet hardware version (hardware/profiles/hw-v<N>.json), and the hub
+ * reads it from np_hw_profiles.h, which scripts/sync-constants.ts writes from
+ * that file: hd_tdcs_electrode_area_mcm2, in milli-cm² and FLOORED (0.0962 ×
+ * 1000 = 96.2 → 96) so the safety MCU's derived limit (40µC/cm² × 96 = 3840nC
+ * = 3.84µC) never exceeds the true 40µC/cm² ceiling.                         */
 
 /* ── Electrode geometry for the channels that do not author their own ────────
+ *
+ * OI-HWPROF-01 (1): THE FIGURES ARE NOT HERE.  Each is a hardware design
+ * constant of the helmet hardware version (hardware/profiles/hw-v<N>.json:
+ * TES_PAD_AREA_CM2, VNS_ELECTRODE_AREA_CM2, CERVICAL_VNS_ELECTRODE_AREA_CM2),
+ * and np_chan_decl.c reads them from np_hw_profiles.h, generated from those
+ * files, for the version the descriptor was compiled for.  They used to be
+ * hand-written here, agreeing with the apps' figures by inspection only.  What
+ * follows is why a fixed part's area may be held by the device at all, and
+ * the margins, both unchanged.
  *
  * ⚠ PROVISIONAL — NOT MEASURED.  Recorded as OI-CHARGE-07, and marked here in
  * the same style as NP_IMP_SENSE_R_OHM ("UNCALIBRATED placeholder") and the
@@ -214,10 +225,9 @@
  * (np_chan_decl.c), so the safety MCU never applies its own fallback to BES.
  * It stays a device constant because T1 tES stays on the fixed pads
  * (NP-FW-MMSOCK-001 P-1); a lattice electrode's area comes with a tES socket
- * target (OI-MMSOCK-10), not from here.                                      */
-#define NP_BES_ELECTRODE_AREA_MCM2   25000U  /* 25 cm² pad — PROVISIONAL */
-#define NP_VNS_ELECTRODE_AREA_MCM2     500U  /* 0.5 cm² auricular clip pad — PROVISIONAL */
-#define NP_CVNS_ELECTRODE_AREA_MCM2   2000U  /* 2 cm² cervical collar pad — PROVISIONAL */
+ * target (OI-MMSOCK-10), not from here.  On version 1: the tES pad 25 cm²
+ * (also the tDCS pad, NP-NPPS-REF-001 §4.5), the auricular clip 0.5 cm², the
+ * cervical collar 2 cm², all PROVISIONAL (UC-006).                           */
 
 /* HD-tDCS montage codes (np_mod_hd_tdcs_params_t.montage).  Ring and bilateral
  * 4×1 use the 3.5mm small electrodes; standard 2-electrode uses the default
@@ -351,23 +361,42 @@
 #define NP_DETECT_VISUAL_POLL_MS    200U  /* Hall sensor poll */
 
 /* The photoparoxysmal risk zone for photic driving, in whole hertz, inclusive (OI-FWHUB-29, REQ-FWHUB-65):
- * NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, 1 to 60 Hz.  The two edges are not written here: they are
+ * NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, 1 to 65 Hz.  The two edges are not written here: they are
  * VISUAL_HIGH_RISK_MIN_HZ / VISUAL_HIGH_RISK_MAX_HZ in common/npps/constants.json, the numbers the protocol validator and
  * the apps use, and scripts/sync-constants.ts generates them into np_app_wire_constants.h (included above), so the firmware
  * and the validator cannot disagree (OI-FWHUB-38).  The goggles refuse photic driving inside the zone until the Oz detector
- * exists.  The upper edge is 60 Hz, not 30, since 2026-11-25 (the principal, OI-FWHUB-37), and the lower edge 1 Hz, not 3,
- * since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in the JSON notes, checked on 2026-11-29
- * (OI-FWHUB-38 part 1).  Whether the upper edge should be 65 Hz is OI-FWHUB-40. */
+ * exists.  The upper edge is 65 Hz since 2026-12-07 (the principal, OI-FWHUB-40; 60 Hz from 2026-11-25, OI-FWHUB-37, and
+ * 30 Hz before), and the lower edge 1 Hz, not 3, since 2026-11-29 (the principal, OI-FWHUB-38 part 2); the citations are in
+ * the JSON notes (OI-FWHUB-38 part 1, OI-FWHUB-40). */
 #if !defined(NP_VISUAL_PPX_RISK_MIN_HZ) || !defined(NP_VISUAL_PPX_RISK_MAX_HZ)
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif
 
-/* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
- * (np_mod_visual_control, REQ-FWHUB-65): visual modes 0 (photic) and 3 (combined) drive at freq_hz; EMDR (1) and retinal
- * PBM (2) do not.  Evaluates its arguments more than once. */
-#define NP_VISUAL_PPX_ZONE(mode, hz)                                                  \
+/* Photic driving in the zone: visual modes 0 (photic) and 3 (combined) drive at freq_hz, in whole hertz.  Evaluates its
+ * arguments more than once. */
+#define NP_VISUAL_PPX_PHOTIC_ZONE(mode, hz)                                           \
     ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
+
+/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): visual modes 1 (EMDR) and 3
+ * (combined) alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
+ * period.  Each lens flashes once a cycle and each eye's flash reaches both hemispheres, so the rate counted is the flash
+ * rate across the whole field, two flashes a cycle: 2 x cadence, here in tenths of a hertz.  It is in the zone when it is
+ * from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ inclusive, so a cadence of 0.5 Hz (one flash a second
+ * across the field) is refused and 0.4 Hz is not.  A cadence of 0 runs no alternation.  Evaluates its arguments more than
+ * once. */
+#define NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz)  (2U * (uint32_t)(cadence_dhz))
+#define NP_VISUAL_PPX_EMDR_ZONE(mode, cadence_dhz)                                    \
+    ((((mode) == 1U) || ((mode) == 3U)) &&                                            \
+     (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) >= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MIN_HZ) && \
+     (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) <= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MAX_HZ))
+
+/* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
+ * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
+ * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
+ * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
+#define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
+    (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))
 
 /* ── IRLT regulatory gate ───────────────────────────────────────────────────── */
 

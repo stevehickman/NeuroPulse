@@ -621,9 +621,9 @@ bool np_mod_visual_hal_goggle_seated(void)
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t rate_mhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz)
 {
-    (void)rate_mhz;
+    (void)cadence_dhz;
     NP_PLATFORM_TRAP();
 }
 

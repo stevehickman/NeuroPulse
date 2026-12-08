@@ -85,10 +85,12 @@ typedef enum {
      * hardware version, or the one it bound at bring-up is another version's, so it does not know which socket
      * addresses this helmet has and runs no session.  Not a protocol mismatch (SWR-HV-08 says the protocol is for
      * another version) and not "retry" (UNVERIFIED): nothing the person sends changes it, and a later heartbeat
-     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|). */
+     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|).  OI-HWPROF-01 (1): the
+     * same status when the hub holds no hardware profile for the version (np_chan_decl_admit), so it cannot look up
+     * the fixed electrode areas: the same cause (the firmware does not know this version) and the same remedy. */
     NP_HUB_ERR_NO_LAYOUT            = -29,
     /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (visual modes 0 or 3)
-     * at a frequency in the photoparoxysmal risk zone, 1 to 60 Hz, which the hub refuses outright until the Oz detector
+     * at a frequency in the photoparoxysmal risk zone, 1 to 65 Hz, which the hub refuses outright until the Oz detector
      * exists.  Refused at load so the person learns it when they send the protocol, not when the session runs.  Nothing
      * the helmet does changes it: the author must change the frequency.  Reason 30 in the upload-check frame. */
     NP_HUB_ERR_PHOTIC_ZONE          = -30,
@@ -473,7 +475,10 @@ typedef struct __attribute__((packed)) {
      * mask".  The driver passes all twelve to np_mod_visual_hal_led_set() and gives them no meaning of its own. */
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
-    uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
+    /* EMDR left-right alternation cadence in tenths of a hertz (0.1 Hz per step, 0 to 25.5 Hz), one full left-right
+     * cycle per period; 0 runs no alternation.  It was named emdr_rate_mhz, but it never carried millihertz: the core writes
+     * cadence x 10 (encode_visual).  Inside the photic zone when counted across the field (NP_VISUAL_PPX_EMDR_ZONE). */
+    uint8_t  emdr_cadence_dhz;
     uint8_t  irlt_enable;    /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm); refused while compiled out (REQ-FWHUB-22) */
     uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
 } np_mod_visual_params_t;

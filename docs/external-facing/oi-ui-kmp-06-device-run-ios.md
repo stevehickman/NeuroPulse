@@ -54,7 +54,7 @@ Needs a Mac with Xcode 16.4 or newer, JDK 17+, Rust, bun and XcodeGen; an iPhone
 - [ ] Build to the **iPhone** (not a simulator). First launch: trust the developer certificate (Settings → General → VPN & Device Management).
 - [ ] Run C1, C2, C7, C8, C9.
 - [ ] **Presence gate:** with `OFFER_PRESENCE_GATE` set to `true` in a test build only (`IosPlatformServices.kt`), run **every box in
-      `../human-input/oi-pres-07-ios-device-run.md`** and record them there. Note **`OI-PRIV-19` and the two findings #935 and #936** in that file.
+      `../human-input/oi-pres-07-ios-device-run.md`** and record them there. That file is brought up to date by #1276: `OI-PRIV-19` is closed, #935 is fixed and #936 is decided.
 - [ ] **Bluetooth (CoreBluetooth).** With a hub: the first launch that scans asks "NeurOne would like to use Bluetooth" with the
       string above, once. Deny it: the app says Bluetooth is off for NeurOne and points to Settings; allow it from Settings and it works. Then C4 to C6.
 - [ ] **Notifications:** allow; the reminder text must not carry health data on the lock screen. Record *Show Previews* (C-rules).
