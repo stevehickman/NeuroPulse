@@ -4,9 +4,9 @@
 
 **Document:** NP-PMS-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** ACTIVE
 
@@ -53,7 +53,7 @@ This plan defines how NeurOne systematically collects, analyzes, and acts on pos
 | Requirement | Applies to | Notes |
 |---|---|---|
 | ISO 13485:2016 §8.2.1 (feedback) | T1 + T2 | QMS-wide requirement regardless of regulatory tier |
-| 21 CFR §820.35(a) (records of complaints), with ISO 13485:2016 §8.2.2 (complaint handling) | T1 + T2 | US QMSR complaint handling requirement. Until 2026-02-02 this was §820.198 (complaint files), which the QMSR removed |
+| 21 CFR §820.35(a) (records of complaints), with ISO 13485:2016 §8.2.2 (complaint handling) | T2 (binding); T1 by NeurOne's choice | US QMSR complaint handling requirement. Until 2026-02-02 this was §820.198 (complaint files), which the QMSR removed. **For T2 it binds** once T2 is a marketed device. **For T1 it is not binding in the US as long as T1 stays within FDA's general wellness policy** (January 2026 version): for a product intended only for general wellness use and of low risk, CDRH does not intend to enforce the device post-market requirements, the quality management system regulation and medical device reporting included. NeurOne applies this plan's complaint process to T1 anyway (§3). Whether T1 is within that policy is counsel's question (`OI-UPG-02` Q1, RISK-03); in the EU, MDR Annex XVI may make complaint and vigilance duties binding on T1 (`NP-REG-UPG-001` §6.5). Both are set out in `docs/human-input/oi-priv-86-injury-report-route.md` §2 |
 | 21 CFR Part 803 (MDR) | T2 only, post-510(k) clearance | Death/serious injury reports within 30 days (5 days if remedial action needed to prevent unreasonable risk); malfunction reports per schedule. T1 wellness-exempt devices are not subject to MDR, but any T1 complaint is still evaluated against the same severity criteria in case it reveals a hazard shared with T2 hardware (shared chassis, shared zone modules) |
 | EU MDR 2017/745 Art. 83–86 | Only if/when EU CE marking is pursued (not currently in the regulatory strategy — see `docs/reference/regulatory-strategy.md`) | Included here as a forward reference so the PMS architecture (SHDR trending, complaint database, PSUR-equivalent reporting cadence) is compatible with EU PMS/PMCF requirements without a structural rework if the EU strategy changes |
 | electroCore gammaCore predicate vigilance obligations | T2 cervical VNS only, post-clearance | Any post-market signal materially different from the predicate's known profile is evaluated for FDA notification per NP-REG-CVNS-001 |
@@ -62,7 +62,7 @@ This plan defines how NeurOne systematically collects, analyzes, and acts on pos
 
 ## 3. Complaint Definition and Intake
 
-A **complaint** is any written, electronic, or oral communication alleging deficiencies related to identity, quality, durability, reliability, safety, or performance of a NeurOne device after it has left NeurOne's control — the 21 CFR §820.3(b) definition, applied uniformly to T1 and T2.
+A **complaint** is any written, electronic, or oral communication alleging deficiencies related to the identity, quality, durability, reliability, usability, safety, or performance of a NeurOne device after it has left NeurOne's control, or related to a service that affects its performance. This is the ISO 13485:2016 §3.4 definition, paraphrased here (the standard's own text governs), which the QMSR applies through 21 CFR §820.3: since 2026-02-02 the clause 3 definitions of ISO 13485 apply except for the terms §820.3 defines itself, and "complaint" is not one of them. Until then the definition was the QSR's §820.3(b). It is applied uniformly to T1 and T2, for T1 by NeurOne's choice (§2).
 
 ### 3.1 Intake channels
 
@@ -79,7 +79,7 @@ A **complaint** is any written, electronic, or oral communication alleging defic
 
 ### 3.2 Complaint record (per 21 CFR §820.35(a) and ISO 13485:2016 §8.2.2)
 
-Each complaint record captures: device identification (warranty token — never the SHDR-linked identity resolved beyond what's needed for the specific investigation, per the UHDR/SHDR consent boundary in CLAUDE.md §5–§6), date received, nature of complaint, investigation performed (or documented rationale if no investigation), corrective action taken, and reply to complainant if applicable. Complaint records do not require or store UHDR — a complaint investigation that needs session-level data must go through the same per-element clinician consent gate as any other UHDR access (CLAUDE.md §6.1); it cannot bypass consent because "it's a complaint."
+Each complaint record captures: device identification (warranty token — never the SHDR-linked identity resolved beyond what's needed for the specific investigation, per the UHDR/SHDR consent boundary in CLAUDE.md §5–§6), date received, the complainant's name, address and phone number (§820.35(a)(4); the details the complainant gives, never looked up from the warranty registry through the token, and only the complainant's, not those of another person the complaint concerns unless the investigation needs them), nature of complaint, investigation performed (or documented rationale if no investigation), corrective action taken, and reply to complainant if applicable. The complaint record is a store of its own: it is not SHDR and not the warranty registry, and its access, retention and what an owner's erasure reaches are `OI-PRIV-86`'s decision. Complaint records do not require or store UHDR — a complaint investigation that needs session-level data must go through the same per-element clinician consent gate as any other UHDR access (CLAUDE.md §6.1); it cannot bypass consent because "it's a complaint."
 
 ---
 
@@ -183,3 +183,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-06 | NeurOne Quality | **References, §2 and §3.2: the complaint-record rule is cited as 21 CFR §820.35(a) with ISO 13485:2016 §8.2.2, not §820.198, which the QMSR removed on 2026-02-02, and Part 820 is named as the QMSR rather than the QSR (`docs/human-input/oi-priv-86-injury-report-route.md` finding F1). Citations only. Not changed here, and still open under OI-PRIV-86: the §3 definition's §820.3(b) citation, §2's statement that the rule applies to T1, and §3.2's field list against §820.35(a)(4).** |
+| 5 | 2026-12-08 | NeurOne Quality | **§3: the complaint definition is ISO 13485:2016 §3.4 (adds usability and services), which the QMSR applies through 21 CFR §820.3 since 2026-02-02, not the QSR's §820.3(b). §2: the §820.35(a) row applies to T2 as binding and to T1 by NeurOne's choice, since FDA's general wellness policy (January 2026) does not enforce device post-market requirements on low-risk wellness products; whether T1 is within it, and EU MDR Annex XVI, are counsel's (OI-UPG-02). §3.2: the record lists the complainant's name, address and phone number (§820.35(a)(4)), as the complainant gives them and never looked up through the warranty token, and states that the complaint record is its own store, whose access, retention and erasure are OI-PRIV-86's. No process, severity or reporting rule changes. Finding F1 of `docs/human-input/oi-priv-86-injury-report-route.md`.** |
