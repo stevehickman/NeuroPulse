@@ -1,18 +1,18 @@
 # OI-PRIV-85 — the warranty registry's retention periods, per market: the questions for counsel
 
-**Status:** DRAFT, not sent. Two parts: §2 asks the principal to confirm the launch markets (needed before anything goes to
-counsel); §3 to §5 are the questions for regulatory counsel, one pass per market. Not a controlled document; see
-`docs/human-input/README.md`.
+**Status:** §2 (P1 to P3) ANSWERED 2026-12-08 by the principal: T1 and T2 both launch in the US, the EU/EEA, the UK and
+Canada; the EU/EEA all at once; privacy and consumer-law counsel answers. §3 to §5 (R1 to R6, K1 to K3) DRAFT, not sent:
+they go to that counsel, one pass per market. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1290](https://github.com/stevehickman/NeuroPulse/issues/1290). The decision this follows, `OI-PRIV-54`, was tracked in [#1121](https://github.com/stevehickman/NeuroPulse/issues/1121) (closed).
 
 **From:** Software (Claude Code session, 2026-12-08).
 
-**To:** the principal (§2), then regulatory counsel through the principal (§3 to §5). No counsel is named in the record.
-The only counsel engagement in the record is the RISK-03 one (`docs/human-input/oi-risk2-04-counsel-engagement.md`,
-GitHub #5, not yet commissioned). `NP-REG-PBM1064-001` §1 asks that scope be added to that engagement rather than opening a
-parallel one. Whether data-protection and consumer-law questions belong with a PBM regulatory engagement, or with
-privacy counsel, is the principal's choice (§2, P3).
+**To:** the principal (§2, answered), then **privacy and consumer-law counsel** through the principal (§3 to §5; P3). No
+counsel is named in the record. These questions do not join the RISK-03 regulatory engagement
+(`docs/human-input/oi-risk2-04-counsel-engagement.md`, GitHub #5, not yet commissioned): the principal chose counsel
+matched to them, a departure from `NP-REG-PBM1064-001` §1's single-engagement rule for these questions only. R3 and R4
+(recall duties and the tier) may still need a device-regulatory view; counsel says if so.
 
 **Response needed:** per market, the three figures and their sources in the form of §6, the market unit (§5), and the
 name, role and date of whoever answers. Nothing here is an answer. Every "background" entry is **unconfirmed**: what a
@@ -71,6 +71,20 @@ nothing here.
 - **P3.** Which counsel: the RISK-03 regulatory engagement (single-engagement rule, `NP-REG-PBM1064-001` §1), or
   privacy and consumer-law counsel for these questions? They are mostly limitation periods, data-protection storage
   limitation and product-safety recall duties, not device regulation.
+
+**Answered 2026-12-08 by the principal:**
+
+- **P1.** **T1 and T2 both launch in all four markets: the United States, the EU/EEA, the United Kingdom and Canada.** No
+  other market is named. Counsel answers §3 to §5 for each, for both tiers (R4 asks where the tiers differ).
+- **P2.** **The EU/EEA launches all at once**, every member state together, with the EEA states (Iceland, Liechtenstein,
+  Norway). Counsel answers per member state, or gives one EU/EEA figure if they accept the longest period across the
+  states (K2; §7 option B).
+- **P3.** **Privacy and consumer-law counsel answers these questions**, not the RISK-03 regulatory engagement.
+
+**Not yet reflected elsewhere.** T2 in the EU/EEA, the UK and Canada goes beyond the regulatory record:
+`NP-PMS-001` §8 says EU CE marking for T2 is not in the regulatory strategy, and `docs/reference/regulatory-strategy.md`
+plans only the FDA 510(k). This answer sets the markets counsel is asked about for warranty retention; it does not by
+itself change the regulatory strategy, which is recorded where it is owned.
 
 ## 3. The questions, the same for every market
 
