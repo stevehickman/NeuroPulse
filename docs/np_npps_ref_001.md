@@ -908,7 +908,7 @@ audio_entrainment {
 | `intensity` | — | — | **Refused (Rev 18).** There is no percentage intensity and no absolute one yet (§4.1b) |
 | `frequency` | `frequency_hz` | number | 0–100 (0 = off / IRLT). Whole Hz on the wire. Above 100 the compiler refuses, where it wrote 100 (`REQ-NPPS-33` (a)) |
 | `mode` | `mode` | string | `binocular` `emdr` `retinal_pbm` `irlt`. **`irlt` parses and is refused by the compiler until RISK-03 Q-13 clears IRLT; a missing or unknown mode is refused** (`REQ-NPPS-35`) |
-| `emdr_cadence` | `emdr_cadence_hz` | number | L/R alternation rate in Hz: one full left-right cycle per period, so each eye sees one flash a cycle and the field two (`UC-258`). 0.1 Hz steps in one byte, so at most 25.5 Hz; above it the compiler refuses, where it wrote 25.5 (`REQ-NPPS-33` (a)). **0.5 Hz and above is refused by the helmet in `emdr` mode** until the Oz detector is armed, a flash rate of 1 Hz or more across the field (`REQ-NPPS-14` (h)) |
+| `emdr_cadence` | `emdr_cadence_hz` | number | L/R alternation rate in Hz: one full left-right cycle per period, so each eye sees one flash a cycle and the field two (`UC-259`). 0.1 Hz steps in one byte, so at most 25.5 Hz; above it the compiler refuses, where it wrote 25.5 (`REQ-NPPS-33` (a)). **0.5 Hz and above is refused by the helmet in `emdr` mode** until the Oz detector is armed, a flash rate of 1 Hz or more across the field (`REQ-NPPS-14` (h)) |
 | `enable_irlt` | `enable_irlt` | bool | Enable invisible NIR retinal PBM. **`true` is refused by the compiler until IRLT is cleared** (`REQ-NPPS-35`) |
 
 ```
