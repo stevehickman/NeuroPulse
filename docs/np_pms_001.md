@@ -24,7 +24,7 @@
 
 **IEC 62304 Class:** N/A
 
-**Applicable Standard:** 21 CFR Part 803; ISO 13485:2016 §8.2; ISO 14971:2019 §10; EU MDR 2017/745 Art. 83–86 (if/when EU CE marking is pursued — see §8)
+**Applicable Standard:** 21 CFR Part 803; ISO 13485:2016 §8.2; ISO 14971:2019 §10; EU MDR 2017/745 Art. 83–86 (post-market surveillance) and Art. 87–92 (vigilance): for T2 if EU CE marking is pursued, and for T1 if it is placed on the EU market and MDR Annex XVI covers it (see §8)
 
 **Next Review:** Annual, and after any CAPA classified Critical or any regulatory reporting event
 
@@ -55,7 +55,7 @@ This plan defines how NeurOne systematically collects, analyzes, and acts on pos
 | ISO 13485:2016 §8.2.1 (feedback) | T1 + T2 | QMS-wide requirement regardless of regulatory tier |
 | 21 CFR §820.35(a) (records of complaints), with ISO 13485:2016 §8.2.2 (complaint handling) | T2 (binding); T1 by NeurOne's choice | US QMSR complaint handling requirement. Until 2026-02-02 this was §820.198 (complaint files), which the QMSR removed. **For T2 it binds** once T2 is a marketed device. **For T1 it is not binding in the US as long as T1 stays within FDA's general wellness policy** (January 2026 version): for a product intended only for general wellness use and of low risk, CDRH does not intend to enforce the device post-market requirements, the quality management system regulation and medical device reporting included. NeurOne applies this plan's complaint process to T1 anyway (§3). Whether T1 is within that policy is counsel's question (`OI-UPG-02` Q1, RISK-03); in the EU, MDR Annex XVI may make complaint and vigilance duties binding on T1 (`NP-REG-UPG-001` §6.5). Both are set out in `docs/human-input/oi-priv-86-injury-report-route.md` §2 |
 | 21 CFR Part 803 (MDR) | T2 only, post-510(k) clearance | Death/serious injury reports within 30 days (5 days if remedial action needed to prevent unreasonable risk); malfunction reports per schedule. T1 wellness-exempt devices are not subject to MDR, but any T1 complaint is still evaluated against the same severity criteria in case it reveals a hazard shared with T2 hardware (shared chassis, shared zone modules) |
-| EU MDR 2017/745 Art. 83–86 | Only if/when EU CE marking is pursued (not currently in the regulatory strategy — see `docs/reference/regulatory-strategy.md`) | Included here as a forward reference so the PMS architecture (SHDR trending, complaint database, PSUR-equivalent reporting cadence) is compatible with EU PMS/PMCF requirements without a structural rework if the EU strategy changes |
+| EU MDR 2017/745 Art. 83–86 (post-market surveillance) and Art. 87–92 (vigilance) | **T1:** possibly from T1's EU launch, if MDR Annex XVI covers it (counsel's question, `OI-UPG-02`; §8). **T2:** only if/when EU CE marking is pursued (not currently in the regulatory strategy — see `docs/reference/regulatory-strategy.md`) | **T1.** MDR Annex XVI brings some products with no medical purpose into the MDR, among them equipment for brain stimulation that applies electrical currents or magnetic or electromagnetic fields that penetrate the cranium to modify neuronal activity. Implementing Regulation (EU) 2022/2346 (Annex VII) sets their common specifications, applicable from 22 June 2023. A T1 configuration with BES/tACS or tDCS (CLAUDE.md §3) looks like that equipment, so on an engineering reading T1 would be under the MDR in the EU, and its EU post-market duties would start when T1 is first placed on the EU market, not with any T2 CE marking (`NP-REG-UPG-001` §6.5). Whether that reading holds, and how far the MDR's vigilance articles reach Annex XVI products, are counsel's to confirm. If T1 is outside the MDR, the General Product Safety Regulation (EU) 2023/988 would govern it instead, with its own accident reporting through the Safety Business Gateway (Art. 20) and complaints register (Art. 9), also to be confirmed. Either way, the EU has a post-market regime for T1 (`OI-PMS-05`). **T2.** Included here as a forward reference so the PMS architecture (SHDR trending, complaint database, PSUR-equivalent reporting cadence) is compatible with EU PMS/PMCF requirements without a structural rework if the EU strategy changes |
 | electroCore gammaCore predicate vigilance obligations | T2 cervical VNS only, post-clearance | Any post-market signal materially different from the predicate's known profile is evaluated for FDA notification per NP-REG-CVNS-001 |
 
 ---
@@ -136,9 +136,11 @@ If a single incident has both a privacy/security dimension and a device-safety d
 
 ---
 
-## 8. EU Post-Market Surveillance and PMCF (forward reference, not currently active)
+## 8. EU Post-Market Surveillance, Vigilance and PMCF (T2: forward reference; T1: possibly from its EU launch)
 
-NeurOne's current regulatory strategy (`docs/reference/regulatory-strategy.md`) does not include EU CE marking. This section exists so that if that changes, the PMS architecture already defined here (SHDR trending, complaint database, annual review cadence) does not require a structural rebuild — only the addition of: a PSUR (Periodic Safety Update Report) on the EU-mandated schedule, a PMCF (Post-Market Clinical Follow-up) plan, and EU Authorized Representative reporting channels. Not further specified until the regulatory strategy activates this path.
+**T1.** The EU may not wait for T2. If T1 is placed on the EU market and MDR Annex XVI covers it (§2), the MDR's post-market surveillance and vigilance duties apply to T1 from its first EU sale: a post-market surveillance system and plan (Art. 83–84), a report on it (Art. 85 or 86, by risk class), serious-incident and field-safety-corrective-action reporting (Art. 87–92), and, for a manufacturer outside the EU, an EU authorised representative. If T1 is outside the MDR, the GPSR's accident reporting and complaints register apply instead (§2). Which regime applies, and which of these duties reach an Annex XVI product and in what form, are counsel's (`OI-UPG-02`), and none of it is specified here until counsel answers. It must be answered before T1 is first placed on the EU market (`OI-PMS-05`). The §5 decision tree is US reporting under 21 CFR Part 803 and does not cover EU vigilance for either tier.
+
+**T2.** NeurOne's current regulatory strategy (`docs/reference/regulatory-strategy.md`) does not include EU CE marking for T2. This section exists so that if that changes, the PMS architecture already defined here (SHDR trending, complaint database, annual review cadence) does not require a structural rebuild — only the addition of: a PSUR (Periodic Safety Update Report) on the EU-mandated schedule, a PMCF (Post-Market Clinical Follow-up) plan, and EU Authorized Representative reporting channels. Not further specified until the regulatory strategy activates this path.
 
 ---
 
@@ -156,7 +158,7 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 | Support | Complaint intake triage (§3.1) |
 | Service network partners | Contractual reporting obligation for T2 safety-relevant field reports (2 business days) |
 | Engineering | SHDR trend model maintenance (CLAUDE.md §5.2 phases); root-cause support for CAPA |
-| Regulatory Lead | MDR filing (§5); EU PMCF if/when activated (§8) |
+| Regulatory Lead | MDR filing (§5); EU vigilance and PMCF if/when activated (§8), for T1 as well as T2 if counsel confirms Annex XVI (`OI-PMS-05`) |
 
 ---
 
@@ -168,6 +170,7 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 | OI-PMS-02 | Select complaint-handling database/tool (may be part of eQMS platform selection, NP-QMS-001 Month 9 item) | §3.2 record-keeping at scale | Month 9 |
 | OI-PMS-03 | Define concrete SHDR alert thresholds per predictive-maintenance model phase (currently governed by CLAUDE.md §5.2 reminder-engine rules at a policy level; needs numeric thresholds per fleet size phase) | §4.1 | Concurrent with Phase 1 fleet data (Year 1) |
 | OI-PMS-04 | Confirm service-network contract language includes the 2-business-day safety-report obligation in §3.1 | T2 launch | Before first T2 service partner contract signed |
+| OI-PMS-05 | Before T1 is first placed on the EU market: have counsel confirm whether MDR Annex XVI brings T1 into the MDR (`OI-UPG-02`, `NP-REG-UPG-001` §6.5), which post-market and vigilance duties then apply to it, and, if T1 is outside the MDR, the GPSR's (§2, §8). Then specify the EU additions of §8 for T1 and give the Regulatory Lead the EU reporting route | T1 EU launch | Before T1 is first placed on the EU market |
 
 ---
 
