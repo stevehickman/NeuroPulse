@@ -4,7 +4,7 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 6
+**Revision:** 7
 
 **Date:** 2026-12-08
 
@@ -499,3 +499,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 4 | 2026-12-07 | NeurOne Systems Engineering | **§3.1: S2-F01 marking waits on the pad's release gates, decided under OI-ACC-10 (closed); the boss stays INACTIVE until they pass. §9: FAI-TW-01 runs once the pad passes its gates and a reference clip exists. No tooling change.** |
 | 5 | 2026-12-08 | NeurOne Systems Engineering | **§3.1 S2-F01: records that the receiver predates any actuator selection, that the shortlisted voice-coil parts fit the Ø 30 mm opening but stand 27–35 mm on their moving axis, and that the mastoid is also claimed by the audio cup (OI-ACC-13). No geometry or tooling change.** |
 | 6 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's location withdrawn from the mastoid contact point and left open under criteria (on the wing; off the mastoid, mastoid tip and neck muscles; clear of the audio cup; temple region preferred); receiver geometry unchanged. §8 TS2-01 inspects against the new location. §11: OI-TSHELL2-09 raised, blocking G2.** |
+| 7 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's region set to the temple, with its exclusions and clearances (temple status LEDs, goggle arm, audio cup); the coordinate stays open until the wing has geometry; the boss gates the wing's first cut, not A6's or A5's; the retrofit figure is marked underived (UC-265). §8 TS2-01 inspects the coordinate inside the region. §11: OI-TSHELL2-09 narrowed.** |
