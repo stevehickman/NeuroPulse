@@ -233,6 +233,10 @@ jobs:
           rc=0
           "$RUNNER_TEMP/NeurOne.app/Contents/MacOS/NeurOne" "--check-native=$report" || rc=$?
           cat "$report" || echo "::error::the installed app wrote no report (exit $rc)"
+          if [ "$rc" -ne 0 ]; then
+            echo "--- launcher configuration"; cat "$RUNNER_TEMP"/NeurOne.app/Contents/app/*.cfg || true
+            echo "--- resources"; ls "$RUNNER_TEMP/NeurOne.app/Contents/app/resources" || true
+          fi
           exit "$rc"
       - name: Install the MSI and check the installed app loads both libraries
         if: runner.os == 'Windows'
@@ -245,9 +249,20 @@ jobs:
           $exe = Get-ChildItem $env:ProgramFiles, $env:LOCALAPPDATA -Recurse -Filter NeurOne.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Get-Content $log -Tail 60; Write-Error 'NeurOne.exe was not found after the install'; exit 1 }
           $report = Join-Path $env:RUNNER_TEMP 'native-check.txt'
-          $run = Start-Process $exe.FullName -ArgumentList "--check-native=$report" -Wait -PassThru
-          if (Test-Path $report) { Get-Content $report } else { Write-Error "the installed app wrote no report (exit $($run.ExitCode))" }
-          exit $run.ExitCode
+          $out = Join-Path $env:RUNNER_TEMP 'native-check.out'
+          $err = Join-Path $env:RUNNER_TEMP 'native-check.err'
+          # A GUI launcher has no console: its output is only seen if it is redirected.
+          $run = Start-Process $exe.FullName -ArgumentList "--check-native=$report" -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          if (Test-Path $report) { Get-Content $report }
+          if ($run.ExitCode -ne 0 -or -not (Test-Path $report)) {
+            Write-Output "--- exit $($run.ExitCode); stdout"; Get-Content $out -ErrorAction SilentlyContinue
+            Write-Output '--- stderr'; Get-Content $err -ErrorAction SilentlyContinue
+            $dir = Split-Path $exe.FullName
+            Write-Output "--- installed in $dir"; Get-ChildItem $dir, (Join-Path $dir 'app') -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            Write-Output '--- launcher configuration'; Get-ChildItem (Join-Path $dir 'app') -Filter *.cfg -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+            Write-Error "the installed app did not pass the check (exit $($run.ExitCode))"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: neurone-desktop-${{ matrix.dir }}
