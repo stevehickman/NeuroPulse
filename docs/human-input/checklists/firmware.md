@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (9)
+## Not yet answered (8)
 
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and Software, Part 1 (the upload-check frame is full at 34 bytes: a status per limit, a longer frame, or a second characteristic) and Part 2 (where limits live if the protocol language carries none).
@@ -18,7 +18,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (FW Hub):** with Safety and a clinical adviser, Q1 to Q4: whether the cue comes from the app, a USB device or a new hub input, what the descriptor bounds, and what happens when a cue is missed, doubled or lost.
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with the Privacy Lead, Q1: where may the band totals counted before the worn and not-worn demonstration passes be kept: nowhere, RAM only as built (A), the User Health Data Record (UHDR) partition, moved to Config once it passes (B, which then goes to the principal), or a new store tied to no person (C)? Q2: will any helmet reach a customer before the demonstration passes?
-- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *DRAFT, not sent; recommends A for Q1 to Q5.*
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** with the principal, Q1 (a helmet-held guest key under the fused key, sealing each guest log in the built per-file format) and Q3 (`guest` as a holder outside the 24 profile slots).
   - **Others:** the principal (lead); the cryptography reviewer (Q1); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5).
 - [ ] **`OI-RISK2-05`**, confirming the closure: [oi-risk2-05-closure-confirmation.md](../oi-risk2-05-closure-confirmation.md). *DRAFT, not sent.*

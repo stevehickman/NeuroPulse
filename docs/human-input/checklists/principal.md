@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (24)
+## Not yet answered (23)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -46,7 +46,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
   - **Asked of you:** Q1 to Q8: how to read "says nothing about anyone's use" (condition passes, activity does not, recommended); whether any per-session or per-event record leaves the helmet; which month anchors stay; counts of use coarsened or removed; `module_ref` for module UIDs; accepting faults that reveal a modality; the characterisation window; what the warranty-contact role reads and may tell the owner; and a ruling per field (§5), or "accepted".
   - **With:** the Privacy Lead; Quality or Regulatory for Q9.
-- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *DRAFT, not sent; recommends A for Q1 to Q5.*
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** Q1 to Q5: the key that seals a guest log until it is claimed; who may see the guest list; whether `guest` is a profile slot; unclaimed guest logs at a factory reset and in the owner's backup; whether the clinician grant, the research consent screens and the clinician's view say that a profile's records may not match who wore the helmet.
   - **With:** Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5); the App Lead (Q2, Q5).
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A with B and D, Q4 B.*

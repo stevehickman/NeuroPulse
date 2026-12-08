@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-83 (2) to (4), the `guest` holder, its key, and what profiles' records are said to prove
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-08 (the user; §8): Q1 to Q5, each option A, as recommended. Still open (§8): Clinical's and Regulatory's reading of Q5's wording before it enters `locales/`, and the cryptography reviewer's check of the guest key's construction under `OI-EMMC2-02`. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`. Its part (1)
 is [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184) and `oi-priv-83-per-person-safety-controls.md`.
@@ -285,3 +285,24 @@ The clinician's version would say the same of the patient's records, and would n
 
 For each of Q1 to Q5: the option (or your own), a short rationale, what would reopen it, and your name, role and date.
 For Q5, if A or B: whether the §4 sentence goes to Clinical and Regulatory as drafted.
+
+## 8. Answers (the user, 2026-12-08)
+
+The user accepted every recommendation of §4 on 2026-12-08: **Q1 A, Q2 A, Q3 A, Q4 A, Q5 A.** No rationale beyond §3's
+was given, and nothing was named that would reopen an answer.
+
+| Question | Answer | Recorded in |
+|---|---|---|
+| Q1, the key that seals a guest log (part 3) | A: a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset; each log sealed in the §C.8.7 format; a claim re-seals it under the claimant's profile key | `NP-FW-EMMC-002` §C.8.3, §C.8.5, §C.8.8 |
+| Q2, who sees the guest list | A: only an app that has opened a profile on the helmet in the current connection | `NP-FW-EMMC-002` §C.8.3 |
+| Q3, whether `guest` is a profile (part 2) | A: a separate holder, outside the profile slots, with no credential, recovery code, export or receipt | `NP-FW-EMMC-002` §C.8.3 |
+| Q4, unclaimed guest logs at a reset and in the backup (part 2) | A: one counted row at a reset, always erased, never exported, left out of the owner's backup; the signed reset blob carries the count | `NP-FW-EMMC-002` §B.2, §C.8.4; `NP-FW-HUB-001` §4.7.5 |
+| Q5, what people are told (part 4) | A: on the clinician grant, the research consent screen S2 and the clinician's view once it exists | `OI-PRIV-83`; the wording is not yet in `locales/` |
+
+**Still open.**
+- **Q5's wording.** The §4 sentence goes to Clinical and Regulatory as drafted. It enters all eleven locales
+  (`CLAUDE.md` §17) once they have read it, with the clinician's version.
+- **Q1's construction.** The fused-key wrap of `GK` is the cryptography reviewer's, under `OI-EMMC2-02`, as the helmet
+  store key's is.
+
+Nothing is built by these answers. The guest log itself waits on the sealing-format problem of §C.8.8 (a).
