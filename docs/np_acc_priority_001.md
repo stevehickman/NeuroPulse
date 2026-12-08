@@ -4,7 +4,7 @@
 
 **Document:** NP-ACC-PRIORITY-001
 
-**Revision:** 10
+**Revision:** 11
 
 **Date:** 2026-12-08
 
@@ -446,3 +446,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 9 | 2026-12-07 | NeurOne Systems Engineering | **§5 rank 1: the Gate cell is INTERNAL and decided. The pad is released as a wellness accessory with no outcome claim once the bench, its limits and risk entry, and a tolerability study pass; its copy names no gamma, GENUS, cognition, memory, attention or Alzheimer's disease. Rank unchanged (§3.3). §7: the boss stays inactive until the gates pass. §8: OI-ACC-10 closed with the evidence review (no sham-controlled human trial of 40 Hz tactile stimulation with a clinical endpoint; Bae 2025 is the one randomised trial); OI-ACC-11 (actuator cannot reach 40 Hz as specified) and OI-ACC-12 (vestibular hazard and tolerability study) raised.** |
 | 10 | 2026-12-08 | NeurOne Systems Engineering | **§5 rank 1: the Gate cell says the specified LRA and driver cannot reach 40 Hz and a voice-coil shortlist goes to the bench. §8: OI-ACC-11 narrowed (architecture, shortlist, the five bench measurements including the pad's pickup in the helmet's EEG at 40 Hz; the actuators' 27–35 mm height against S2-F01; UC-260, UC-261). OI-ACC-12 depends on that EEG measurement. OI-ACC-13 raised (the mastoid is claimed by the pad and the audio cup's bone element).** |
+| 11 | 2026-12-08 | NeurOne Systems Engineering | **§5 rank 1: renamed the 40 Hz vibrotactile pad; the class cell's "mastoid placement couples to bone" withdrawn in place; the Gate cell's study runs at the pad's site. §7: the boss is free only in the right place and moves under OI-TSHELL2-09. §8: OI-ACC-13 closed with its sources (ISO 389-3 basis of REQ-AUDIO-21; skin receptors; the mastoid as the strongest vestibular site); OI-ACC-11 (e) and OI-ACC-12 follow the pad off the mastoid.** |

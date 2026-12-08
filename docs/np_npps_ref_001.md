@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 68
+**Revision:** 69
 
 **Date:** 2026-12-08
 
@@ -172,7 +172,7 @@
 >
 > **Rev 66 (2026-12-08) — an EMDR alternation in the photic zone, counted across the field, is a hardware error (`REQ-NPPS-14` (h); the principal, `NP-FW-HUB-001` `OI-FWHUB-41`).** `emdr_cadence` is one full left-right cycle per period, so the field sees two flashes a cycle. The helmet refuses an EMDR block whose flash rate across the field is from 1 to 60 Hz, a cadence of 0.5 Hz or more (`REQ-FWHUB-65` (b), `-66`), and the validator now says so, with a message in all eleven locales. The shipped `10-ptsd-emdr-support` (1 Hz) is refused and left as authored (the principal). No grammar or wire change.
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.15 and §12: the `vibrotactile_40hz` pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (`NP-ACC-PRIORITY-001` `OI-ACC-11`, `OI-ACC-13`).** No field, value or language rule changed.
+> **Rev 69 (2026-12-08) — §4.15 and §12: the `vibrotactile_40hz` pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (`NP-ACC-PRIORITY-001` `OI-ACC-11`, `OI-ACC-13`).** No field, value or language rule changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2186,3 +2186,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 66 | 2026-12-08 | NeurOne Software Engineering | **REQ-NPPS-14 (h): an emdr block whose alternation's flash rate across the field is in the photic zone (cadence 0.5 Hz or more) is a hardware error, with a message in all eleven locales; emdr_cadence is one full left-right cycle per period; the EMDR example runs at 0.4 Hz; block_high_risk_range covers the alternation once a helmet may permit the zone (the principal, NP-FW-HUB-001 OI-FWHUB-41). No grammar or wire change.** |
 | 67 | 2026-12-07 | NeurOne Software Engineering | **Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.** |
 | 68 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (f), (g): a camera frame is brought down to at most 640 samples wide before the core reads it, and the Android scanner asks for the camera only when the person taps Scan, keeps no frame and releases the camera when the view leaves.** |
+| 69 | 2026-12-08 | NeurOne Systems Engineering | **§4.15 and §12: the vibrotactile_40hz pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (OI-ACC-11, OI-ACC-13). No field, value or language rule changed.** |
