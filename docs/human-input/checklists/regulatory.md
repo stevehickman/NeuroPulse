@@ -36,7 +36,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
+- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
 - [ ] **`OI-PRIV-27`** (BIPA text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
   - **Left for you (counsel):** review Draft 2b, the long release restored in Draft 1b's form, and Draft 3, the published policy the principal approved subject to your review (§9.2), with the two caveats of §6 that still apply; and decide Q4: does the policy need a BIPA 15(a) retention schedule? Nothing ships until counsel answers.
