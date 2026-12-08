@@ -166,7 +166,9 @@
 >
 > **Rev 62 (2026-12-06) — §15, `REQ-NPPS-44`: the core's `qrDecode` reads a creator's key code from one camera picture, and a scan only fills the trusted-keys field (64 hexadecimal digits only; nothing is trusted by it).**
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60 and 62 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
+> **Rev 63 (2026-12-08) — Revision notes: put in ascending order, oldest first, in one block (they ran newest first in several). No note's text changed and no design content changed.**
+>
+> **Rev {NP-NPPS-REF-001 to} ({date}) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
