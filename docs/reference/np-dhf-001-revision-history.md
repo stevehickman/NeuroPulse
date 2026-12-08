@@ -612,3 +612,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 576 | 2026-12-08 | NeurOne Software Engineering | **63 → 64: one revision note per revision (notes copied from history rows; Rev B relabelled Rev 2). No design content changed.** |
 | 577 | 2026-12-06 | NeurOne Software Engineering | **262 → 263, 64 → 65, 59 → 60, 121 → 122, 4 → 5, 6 → 7, 13 → 14, 4 → 5: the React app (`app/web`) is retired and deleted (`OI-UI-KMP-05`, the principal, 2026-12-06); its shared TypeScript moved to `common/lib` and the repository root.** |
 | 578 | 2026-12-08 | NeurOne Software Engineering | **28 → 29: new `REQ-PRES-09` (d), what a gated install does when the system deleted its key (#936).** |
+| 579 | 2026-12-08 | NeurOne Software Engineering | **60 → 61: a file a build only copies into its package, such as a user document, no longer starts that build; a fast tooling-ci job checks the copy instead.** |
