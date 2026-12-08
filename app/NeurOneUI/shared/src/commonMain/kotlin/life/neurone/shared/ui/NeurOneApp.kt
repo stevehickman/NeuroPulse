@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.foundation.layout.padding
@@ -89,6 +90,7 @@ fun NeurOneApp(services: AppServices) {
             Column {
                 SimulatedHubNotice(services)
                 StorageNotice(services)
+                UnreadableHealthDataNotice(services)
                 PresenceGate(services) { Root(services) }
             }
         }
@@ -144,6 +146,25 @@ private fun StorageNotice(services: AppServices) {
         Text(stringResource(text), modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/**
+ * Says so when some of the person's saved health data could not be opened because the key that protected it is gone (`REQ-PRES-09` (d),
+ * #936): the system deletes the gate's key when the screen lock or passcode is removed, and the app then opens with that data absent. The
+ * person can restore it from a backup; they dismiss the notice, and it comes back only if more data turns out unreadable.
+ */
+@Composable
+private fun UnreadableHealthDataNotice(services: AppServices) {
+    val show by services.unreadableHealthData.collectAsState()
+    if (!show) return
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+        Column(Modifier.padding(12.dp).testTag(UNREADABLE_HEALTH_DATA_NOTICE_TAG)) {
+            Text(stringResource(Res.string.presence_unreadable_notice), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { services.acknowledgeUnreadableHealthData() }) { Text(stringResource(Res.string.common_ok)) }
+        }
+    }
+}
+
+const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 @Composable
 private fun Root(services: AppServices) {

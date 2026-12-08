@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 99 (2026-12-08) — §4.2: the EEG + Visual interlock row says the goggles also refuse EMDR alternation whose flash rate across both eyes is in the 1–60 Hz zone (`OI-FWHUB-41`, the principal). No other locked decision changed.**
+
+**What changed.** The row's interim control, until the Oz detector is built and validated, now reads: the goggles refuse photic driving at 1–60 Hz outright, and EMDR alternation whose flash rate across both eyes is in that range (two flashes per left-right cycle, so a cadence of 0.5 Hz or more). The rule is `NP-FW-HUB-001` `REQ-FWHUB-65` (b) and `REQ-FWHUB-66`, and the validator's `NP-NPPS-REF-001` `REQ-NPPS-14` (h).
+
+**Why.** EMDR was exempt as "not driving at `freq_hz`", but it alternates the lenses at up to 25.5 Hz and nothing checked the cadence. No source exempts one-eye or alternating flashing: covering one eye reduces the risk and does not remove it (Fisher et al., *Epilepsia* 2022;63:739-68), and each eye's flash reaches both hemispheres, so the principal ruled that the rate is counted across the field (over per eye, refusing every cadence, or keeping the exemption). The shipped `10-ptsd-emdr-support` (1 Hz) is left as authored and is refused. Evidence: `NP-RM-001` hazard input (4).
+
 **Rev 98 (2026-12-07) — §17: one recorded exception, the codebase tutorial, whose text lives in `tutorial/locales/<bcp47>.json`, in the apps' eleven locales, never in `locales/` (the principal, 2026-12-06). No other locked decision changed.**
 
 **What changed.** §17 gains a last bullet. The tutorial's code carries only keys, as the apps' code does, but its text lives in its own files, and its page reads the git-ignored `tutorial/generated/locales.js` that `bun scripts/sync-locales.ts --tutorial` builds. Rule 6 of `scripts/check-locale-strings.ts` holds the tutorial to it: no text in its code, every key in its own English file, and the same keys in all eleven locale files. `docs/reference/localization.md` §17.4 and §17.6 hold the detail. §17's opening sentence is unchanged, and the bullet ends "No other target is excepted", so the exception is not a precedent.

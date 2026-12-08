@@ -359,7 +359,10 @@ extern np_hub_status_t np_mod_visual_hal_led_set(uint16_t zone_mask, uint8_t wl_
 extern void np_mod_visual_hal_led_stop(void);
 extern bool np_mod_visual_hal_ir_eye_open(void);
 extern bool np_mod_visual_hal_goggle_seated(void);  /* false on any fault */
-extern void np_mod_visual_hal_emdr_set(uint8_t rate_mhz);
+/* Left-right alternation at cadence_dhz tenths of a hertz, one full left-right cycle per period (each lens flashes once a
+ * cycle); 0 stops it.  How bright each flash is, its duty, wavelength and LEDs, and whether a dimmed flash is realised as
+ * switching at 1 to 60 Hz, are not specified (OI-VIS-05, OI-FWHUB-45). */
+extern void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz);
 extern bool np_mod_visual_hal_mpe_check(void);
 
 /* Goggle Hall edge interrupt (OI-VIS-07; NP-FW-HUB-001 §8.6, REQ-FWHUB-21).

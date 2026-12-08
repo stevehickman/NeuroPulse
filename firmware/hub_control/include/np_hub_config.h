@@ -372,12 +372,31 @@
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif
 
-/* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
- * (np_mod_visual_control, REQ-FWHUB-65): visual modes 0 (photic) and 3 (combined) drive at freq_hz; EMDR (1) and retinal
- * PBM (2) do not.  Evaluates its arguments more than once. */
-#define NP_VISUAL_PPX_ZONE(mode, hz)                                                  \
+/* Photic driving in the zone: visual modes 0 (photic) and 3 (combined) drive at freq_hz, in whole hertz.  Evaluates its
+ * arguments more than once. */
+#define NP_VISUAL_PPX_PHOTIC_ZONE(mode, hz)                                           \
     ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
+
+/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): visual modes 1 (EMDR) and 3
+ * (combined) alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
+ * period.  Each lens flashes once a cycle and each eye's flash reaches both hemispheres, so the rate counted is the flash
+ * rate across the whole field, two flashes a cycle: 2 x cadence, here in tenths of a hertz.  It is in the zone when it is
+ * from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ inclusive, so a cadence of 0.5 Hz (one flash a second
+ * across the field) is refused and 0.4 Hz is not.  A cadence of 0 runs no alternation.  Evaluates its arguments more than
+ * once. */
+#define NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz)  (2U * (uint32_t)(cadence_dhz))
+#define NP_VISUAL_PPX_EMDR_ZONE(mode, cadence_dhz)                                    \
+    ((((mode) == 1U) || ((mode) == 3U)) &&                                            \
+     (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) >= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MIN_HZ) && \
+     (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) <= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MAX_HZ))
+
+/* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
+ * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
+ * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
+ * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
+#define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
+    (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))
 
 /* ── IRLT regulatory gate ───────────────────────────────────────────────────── */
 

@@ -103,6 +103,10 @@ const SURFACE: Record<string, Reach> = {
   //    under OI-CONSENT-01 are gone with the screen that closed it.
   grantClinicianAccess: { kind: "ui" },
   revokeClinicianAccess: { kind: "ui" },
+  // ── Clinician live view (§6.5, REQ-CONSENT-29; OI-PRIV-95). Reached from the Session tab's view, ClinicianLiveViewScreen.kt,
+  //    which opens a record when it appears and ends it when it has nothing to show or leaves the screen.
+  startClinicianView: { kind: "ui" },
+  endClinicianView: { kind: "ui" },
 
   // ── Clinician access expansion (§6.1). `expandClinicianAccess` used to be declared here,
   //    `pending` under OI-CONSENT-02: a public tier setter with no caller anywhere. It is not

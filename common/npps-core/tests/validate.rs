@@ -150,7 +150,9 @@ fn is_added(issue: &Value) -> bool {
 /// The photoparoxysmal zone is a hardware error for photic modes, at whole hertz, from 1 to 60 Hz (`REQ-NPPS-14` (g);
 /// OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and OI-FWHUB-38). The frozen web golden holds the zone as
 /// a warning (an error only under `blockHighRiskRange`), for every mode, at 3 to 30 Hz. So zone issues are set aside on both
-/// sides, the core's here and the golden's in `is_removed_zone`, and `tests/photic_zone.rs` holds the zone on its own.
+/// sides, the core's here and the golden's in `is_removed_zone`, and `tests/photic_zone.rs` holds the zone on its own. EMDR's
+/// alternation is in the zone across the field since 2026-12-07 (`REQ-NPPS-14` (h), `OI-FWHUB-41`); the golden has no such
+/// issue, so the core's is set aside here too, and `tests/photic_zone.rs` holds it.
 fn is_widened_zone(issue: &Value) -> bool {
     is_zone_message(&issue["message"])
 }
@@ -160,6 +162,7 @@ fn is_zone_message(m: &Value) -> bool {
     let key = m["key"].as_str().unwrap_or("");
     key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2"
         || key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3"
+        || key == "VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE"
         || m["args"].as_array().map_or(false, |a| a.iter().any(is_zone_message))
 }
 

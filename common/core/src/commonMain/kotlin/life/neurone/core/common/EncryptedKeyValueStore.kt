@@ -148,6 +148,26 @@ class EncryptedKeyValueStore(
     private fun legacyKey(): ByteArray? = try { legacy?.load() } catch (ignored: SecretKeyUnavailableException) { null }
 
     /**
+     * The protected keys whose sealed value opens under neither this store's key nor the earlier one (#936): the key that sealed them is
+     * gone (the system deleted the gated key when the screen lock was removed), or the value was changed. Empty when either key could not
+     * be asked, because then a value that does not open now may open later. Nothing is changed.
+     */
+    fun unopenableKeys(): Set<String> {
+        val current = try { key() } catch (ignored: SecretKeyUnavailableException) { return emptySet() }
+        val old = try { legacy?.load() } catch (ignored: SecretKeyUnavailableException) { return emptySet() }
+        try {
+            return protectedKeys.filterTo(mutableSetOf()) { name ->
+                val stored = try { inner.getString(name) } catch (ignored: ClassCastException) { null }
+                stored != null && stored.startsWith(PREFIX) &&
+                    (current == null || open(name, stored, current) == null) &&
+                    (old == null || open(name, stored, old) == null)
+            }
+        } finally {
+            old?.fill(0)
+        }
+    }
+
+    /**
      * Whether the last [resealFromLegacy] pass left nothing to move: every value opens under this store's key, or under neither key.
      * False before the first pass, and after a pass the earlier key could not be asked for or a write stopped (`OI-PRIV-62`, M10).
      */
