@@ -871,6 +871,7 @@
   "PRESENCE_UNLOCK_HELD_NOTICE": "Anything recorded while your health data is locked, such as a session that ends, is kept only until you unlock it. If the app closes before then, it is lost.",
   "PRESENCE_UNLOCK_REASON": "Unlock your NeurOne health data",
   "PRESENCE_UNLOCK_TITLE": "Your health data is locked",
+  "PRESENCE_UNREADABLE_NOTICE": "Some of your saved health data could not be opened. The key that protected it on this device is gone, which happens when the screen lock or passcode is removed. Nothing was shared and nothing is stored unprotected. Restore from your backup to get it back.",
   "PROFILE_PICKER_HINT": "Select your own profile before a session. If a safety check stops cervical stimulation, the device keeps it stopped for the selected person only, so everyone else can still use it.",
   "PROFILE_PICKER_NONE_SELECTED": "No profile selected",
   "PROFILE_PICKER_TITLE": "Who is using the device",

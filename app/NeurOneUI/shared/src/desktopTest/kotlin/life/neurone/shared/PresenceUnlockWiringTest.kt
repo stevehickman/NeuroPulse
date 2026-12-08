@@ -42,6 +42,9 @@ class PresenceUnlockWiringTest {
         override fun load(): ByteArray? { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); return real.load() }
         override fun store(key: ByteArray) { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); real.store(key) }
         override fun destroy() = real.destroy()
+
+        /** The system deletes the key, as when the screen lock or passcode is removed (#936). The gate stays on. */
+        fun lose() = real.destroy()
     }
 
     private class Item(var on: Boolean = false) : LoginItem {
@@ -131,5 +134,35 @@ class PresenceUnlockWiringTest {
         app.unlock()
 
         assertEquals(1, backend.configured, "the unlock reads the sealed consent and starts it")
+    }
+
+    // #936: the key the system deleted leaves the person's data unreadable, and the app opened as if it had none, saying nothing.
+    // @verifies REQ-PRES-09#d
+    @Test fun data_left_unreadable_by_a_deleted_key_is_reported_after_the_unlock_until_the_person_dismisses_it() {
+        val item = Item()
+        installed(item)
+        gated.lose()
+
+        val app = launch(item, Recorder())
+        assertFalse(app.unreadableHealthData.value, "locked: nothing is known, and nothing is said")
+        app.unlock()
+        assertTrue(app.unreadableHealthData.value, "the saved data opens under no key, and the person is told")
+
+        app.acknowledgeUnreadableHealthData()
+        assertFalse(app.unreadableHealthData.value)
+
+        app.presenceLock!!.lock()
+        val next = launch(item, Recorder())
+        next.unlock()
+        assertFalse(next.unreadableHealthData.value, "told once: the dismissal is kept, sealed under the new key")
+    }
+
+    // @verifies REQ-PRES-09#d
+    @Test fun an_install_that_kept_its_key_shows_no_notice() {
+        val item = Item()
+        installed(item)
+        val app = launch(item, Recorder())
+        app.unlock()
+        assertFalse(app.unreadableHealthData.value)
     }
 }
