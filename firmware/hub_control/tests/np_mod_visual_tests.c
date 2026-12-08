@@ -314,7 +314,7 @@ static void test_irlt_is_compiled_out(void)
 {
     check(NP_IRLT_REGULATORY_CLEARED == 0, "irlt: the build flag is 0");
 
-    for (uint8_t mode = 0U; mode <= 3U; mode++) {
+    for (uint8_t mode = 0U; mode <= 2U; mode++) {        /* the modes the hub accepts; any other is refused first (REQ-FWHUB-78 (m)) */
         reset_doubles();
         (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
         np_mod_visual_params_t p = photic();
@@ -380,8 +380,10 @@ static void test_the_photoparoxysmal_zone_is_never_driven(void)
               "zone: photic driving at every whole hertz from 1 to 65 is refused, with no LED and no enable");
     }
     armed();
-    check(start_with(3U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
-          "zone: the combined mode drives at freq_hz too, so it is refused as well");
+    check(start_with(3U, 10U) == NP_HUB_ERR_INVALID_ARG && !emitting(),
+          "zone: the combined mode is refused before the zone is looked at (REQ-FWHUB-78 (m))");
+    check(NP_VISUAL_PPX_ZONE(3U, 10U, 0U),
+          "zone: and the zone test still counts mode 3's frequency, so the zone refusal does not rest on that one");
     armed();
     check(start_with(0U, 1U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
           "zone: 1 Hz, below the old 3 Hz edge, is inside it and refused (OI-FWHUB-38)");
@@ -424,14 +426,10 @@ static void test_emdr_alternation_in_the_zone_is_never_driven(void)
     armed();
     check(start_emdr(1U, 0U, 0U) == NP_HUB_OK, "emdr zone: a cadence of 0 runs no alternation and is outside the zone");
     armed();
-    check(start_emdr(3U, 0U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
-          "emdr zone: the combined mode alternates too, so continuous light with a 1 Hz alternation is refused");
-    armed();
-    check(start_emdr(3U, 70U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
-          "emdr zone: and so is the combined mode at 70 Hz, outside the photic zone, when its alternation is inside it");
-    armed();
-    check(start_emdr(3U, 70U, 4U) == NP_HUB_OK && emitting() && g_emdr_sets == 1,
-          "emdr zone: the combined mode with both rates outside the zone drives");
+    check(start_emdr(3U, 70U, 4U) == NP_HUB_ERR_INVALID_ARG && !emitting() && g_led_sets == 0 && g_emdr_sets == 0,
+          "emdr zone: the combined mode is refused even with both rates outside the zone (REQ-FWHUB-78 (m))");
+    check(NP_VISUAL_PPX_ZONE(3U, 0U, 10U) && NP_VISUAL_PPX_ZONE(3U, 70U, 10U) && !NP_VISUAL_PPX_ZONE(3U, 70U, 4U),
+          "emdr zone: and the zone test still counts mode 3's alternation, so the zone refusal does not rest on that one");
     armed();
     check(start_emdr(0U, 70U, 10U) == NP_HUB_OK && emitting() && g_emdr_sets == 0,
           "emdr zone: photic mode does not alternate, so a stray cadence there is not an alternation");
@@ -592,16 +590,6 @@ static void test_a_failed_led_command_is_not_a_running_session(void)
     rc = np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
     check(rc == NP_HUB_ERR_MOD_FAULT && !emitting(), "led fault: retinal PBM fails closed with the failure status");
 
-    /* Combined (mode 3): the EMDR half is not started after a failed LED half. */
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 3U;
-    g_led_rc = NP_HUB_ERR_MOD_FAULT;
-    rc = np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
-    check(rc == NP_HUB_ERR_MOD_FAULT && !emitting() && g_emdr_sets == 0,
-          "led fault: combined mode fails closed and does not start the EMDR half");
-
     /* A running session whose next command fails is stopped, not left on the old command. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
@@ -664,18 +652,10 @@ static void test_the_mpe_check_judges_the_drive_that_is_then_commanded(void)
     check(g_led_sets == 1 && g_last_wl == 1U && g_last_freq == 0U && g_last_duty == 20U && g_emdr_sets == 0,
           "mpe drive: and led_set is given exactly that");
 
-    /* Combined: both halves are in the one drive the check judged. */
-    armed();
-    p = distinct(3U, 2U, 30U);
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: combined runs");
-    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(3U, 2U, 70U, 30U, 3U),
-          "mpe drive: combined is judged with its photic drive and its alternation together");
-    check(g_led_sets == 1 && g_emdr_sets == 1, "mpe drive: and both are started");
-
     /* A drive the check refuses is never configured. */
     armed();
     g_mpe_ok = false;
-    p = distinct(3U, 2U, 30U);
+    p = distinct(1U, 2U, 30U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MPE_CHECK &&
               g_led_sets == 0 && g_emdr_sets == 0 && !emitting(),
           "mpe drive: a refused drive is never configured, and no enable is requested");
@@ -701,13 +681,6 @@ static void test_each_emdr_flash_is_told_its_zones_wavelength_and_duty(void)
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_cadence == 1U &&
               g_emdr_zone_mask == 0x03FU && g_emdr_wl == 2U && g_emdr_duty == 15U,
           "emdr flash: other zones, both wavelengths and 15 % travel unchanged");
-
-    /* Combined mode's alternation is told the same flash. */
-    armed();
-    p = distinct(3U, 1U, 25U);
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_sets == 1 &&
-              g_emdr_cadence == 3U && g_emdr_zone_mask == 0x9A5U && g_emdr_wl == 1U && g_emdr_duty == 25U,
-          "emdr flash: combined mode's alternation carries the same zones, wavelength and duty");
 }
 
 /* @verifies REQ-FWHUB-77#a */
@@ -741,6 +714,41 @@ static void test_each_goggle_check_refuses_with_its_own_status(void)
         }
     }
     check(distinct, "own status: no two goggle checks share a code, and none is the shared -10");
+}
+
+/* The goggles accept modes 0, 1 and 2 (the principal, 2026-12-08, OI-FWHUB-46).  Mode 3, combined photic and EMDR, had
+ * no defined light, so the MPE check could not judge what it would emit; a mode above 3 started a session that lit
+ * nothing and requested the enable.  Each is refused before any check or HAL call. */
+/* @verifies REQ-FWHUB-78#m */
+static void test_a_mode_the_goggles_do_not_define_is_refused_and_nothing_is_lit(void)
+{
+    armed();
+    bool refused = true;
+    for (unsigned mode = 3U; mode <= 255U; mode++) {
+        np_mod_visual_params_t p = distinct((uint8_t)mode, 0U, 30U);
+        if (np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) != NP_HUB_ERR_INVALID_ARG) { refused = false; }
+    }
+    check(refused, "mode: every mode from 3 to 255 is refused");
+    check(g_mpe_calls == 0 && g_led_sets == 0 && g_emdr_sets == 0 && !emitting(),
+          "mode: no MPE check, no LED or EMDR call and no enable for any of them");
+
+    for (uint8_t mode = 0U; mode <= 2U; mode++) {
+        armed();
+        np_mod_visual_params_t p = distinct(mode, 1U, 30U);
+        check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && emitting(),
+              "mode: photic, EMDR and retinal PBM are accepted");
+        (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
+    }
+
+    /* A refused command leaves a running one as it was. */
+    armed();
+    check(start() == NP_HUB_OK && emitting(), "mode: a session is running");
+    const int running = g_led_sets;
+    np_mod_visual_params_t p = distinct(3U, 0U, 30U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_INVALID_ARG &&
+              g_led_sets == running && g_emdr_sets == 0 && emitting(),
+          "mode: a refused mode 3 leaves the goggles that were running exactly as they were");
+    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
 }
 
 /* The zone mask is 12 bits.  The upper four bits of zone_mask_hi used to be masked off, so a descriptor that set
@@ -796,6 +804,7 @@ int main(void)
     test_a_failed_led_command_is_not_a_running_session();
     test_each_goggle_check_refuses_with_its_own_status();
     test_a_reserved_zone_mask_bit_is_refused_and_nothing_is_lit();
+    test_a_mode_the_goggles_do_not_define_is_refused_and_nothing_is_lit();
     test_the_mpe_check_judges_the_drive_that_is_then_commanded();
     test_each_emdr_flash_is_told_its_zones_wavelength_and_duty();
 

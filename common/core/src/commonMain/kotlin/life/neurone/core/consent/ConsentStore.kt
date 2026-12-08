@@ -29,6 +29,8 @@ import life.neurone.core.models.UHDRElement
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.common.UUID
+import life.neurone.core.data.RandomSource
+import life.neurone.core.data.SystemRandomSource
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -222,6 +224,7 @@ class ConsentStore(
         when (change.op) {
             "revokeClinicianAccess" -> revokeClinicianAccess(str("grantId"))
             "endClinicianView" -> endClinicianView(str("recordId"), str("endedAt"))
+            "markClinicianMailboxClosed" -> markClinicianMailboxClosed(str("grantId"))
             "addExpansionRequest" -> addExpansionRequest(json.decodeFromJsonElement(ClinicianAccessExpansionRequest.serializer(), a["request"]!!))
             "denyExpansion" -> denyExpansion(str("requestId"))
             "askQuestionAboutExpansion" -> askQuestionAboutExpansion(str("requestId"))
@@ -338,6 +341,99 @@ class ConsentStore(
         if (deferred("endClinicianView", args("recordId" to recordId, "endedAt" to endedAt)) { endClinicianView(recordId, endedAt) }) return
         if (clinicianViews.none { it.id == recordId && it.endedAt == null }) return
         clinicianViews = clinicianViews.map { if (it.id == recordId && it.endedAt == null) it.copy(endedAt = endedAt) else it }
+        save()
+    }
+
+    // ── T2 sealed mailbox (`NP-API-001` §3.0; `REQ-CONSENT-30` to `REQ-CONSENT-32`) ─────────────
+
+    /**
+     * Give the grant [grantId] its mailbox from the clinician's code [offer], scanned in the room, and return where its reply waits
+     * (the handshake id); null, and nothing recorded, when the person is not present, there is no such grant, it is not in force
+     * today, it already has a mailbox, or [offer] is not a clinician's code (`REQ-CONSENT-31` (b), (c)). The reply sealed to the
+     * clinician is kept in the mailbox until the host reports it delivered ([clinicianMailboxReplyDelivered]).
+     */
+    fun attachClinicianMailbox(grantId: String, offer: String, random: RandomSource = SystemRandomSource): String? {
+        if (!loaded) return null // makes keys for UHDR to be sealed under: not while the person is not present
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        if (grant.mailbox != null || !grant.isInForce(today())) return null
+        val expiry = grant.expiresAtDay ?: return null
+        val mailbox = ClinicianMailbox.open(offer, expiry, random) ?: return null
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox) else it }
+        save()
+        return mailbox.handshakeId
+    }
+
+    /** The reply of [grantId]'s mailbox reached the server: it is not kept any longer. */
+    fun clinicianMailboxReplyDelivered(grantId: String) {
+        if (!loaded) return
+        clinicianGrants = clinicianGrants.map { g ->
+            val m = g.mailbox
+            if (g.id == grantId && m != null && m.pendingReply != null) g.copy(mailbox = m.copy(pendingReply = null)) else g
+        }
+        save()
+    }
+
+    /**
+     * Seal the next message to the clinician of [grantId] from [backlog], and count it; null when nothing may be sealed: the person
+     * is not present, the grant is not in force today (revoked or past its expiry), or it has no open mailbox (`REQ-CONSENT-32`
+     * (d)). What goes in is the host's to choose under the §2.3 gate (`NP-API-001` §2.3); as much as fits goes in, and the rest
+     * waits for the next message.
+     */
+    fun sealClinicianMessage(grantId: String, backlog: ByteArray, random: RandomSource = SystemRandomSource): SealedMailboxMessage? {
+        if (!loaded) return null
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val mailbox = grant.mailbox?.takeUnless { it.isClosed } ?: return null
+        if (!grant.isInForce(today())) return null
+        val sealed = ClinicianMailbox.seal(mailbox, backlog, random)
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox.copy(nextSequence = mailbox.nextSequence + 1)) else it }
+        save()
+        return sealed
+    }
+
+    /**
+     * Open a message from the clinician of [grantId]; null when the person is not present, the grant is not in force, it has no open
+     * mailbox, the message is not one sealed to it and signed by the key scanned in the room, or its number is not later than the
+     * last one opened, so a message replayed or held back is refused (`REQ-CONSENT-32` (b), (d)).
+     */
+    fun openClinicianMessage(grantId: String, sealed: String): OpenedMailboxMessage? {
+        if (!loaded) return null
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val mailbox = grant.mailbox?.takeUnless { it.isClosed } ?: return null
+        if (!grant.isInForce(today())) return null
+        val opened = ClinicianMailbox.open(mailbox, sealed) ?: return null
+        if (opened.sequence <= mailbox.lastReceivedSequence) return null
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox.copy(lastReceivedSequence = opened.sequence)) else it }
+        save()
+        return opened
+    }
+
+    /**
+     * The mailboxes whose queues the host must delete: those of grants revoked or past their expiry whose queues are still open
+     * (`REQ-CONSENT-32` (e)). Empty while the person is not present.
+     */
+    fun clinicianMailboxesToClose(): List<MailboxClosing> {
+        if (!loaded) return emptyList()
+        val day = today()
+        return clinicianGrants.mapNotNull { g ->
+            val m = g.mailbox ?: return@mapNotNull null
+            if (m.isClosed || g.isInForce(day)) null
+            else MailboxClosing(g.id, m.toClinicianQueue, m.toPersonQueue, m.toClinicianCapability, m.toPersonCapability)
+        }
+    }
+
+    /**
+     * The host deleted the queues of [grantId]: the mailbox is marked closed with the day, and its seed, its capabilities and any
+     * reply still waiting are erased, so nothing can be sealed or opened under it again (`REQ-CONSENT-32` (e)). Refused for a grant
+     * still in force. While the person is not present it is held and written at the next unlock; closing twice changes nothing.
+     */
+    fun markClinicianMailboxClosed(grantId: String) {
+        if (deferred("markClinicianMailboxClosed", args("grantId" to grantId)) { markClinicianMailboxClosed(grantId) }) return
+        val day = today()
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return
+        val m = grant.mailbox ?: return
+        if (m.isClosed || grant.isInForce(day)) return
+        val closed = m.copy(seed = "", toClinicianCapability = "", toPersonCapability = "", pendingReply = null, closedOnDay = day)
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = closed) else it }
         save()
     }
 

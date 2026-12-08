@@ -108,9 +108,18 @@ const ANDROID_RES_DEFAULT = join(
   ROOT, "app", "android", "app", "build", "generated", "res", "locales",
 );
 
+/** The directory of a `--name=<dir>` flag, or null when it is absent. An empty value is a usage error (exit 2): it would
+ *  resolve to the working directory and write the resources there. */
+function dirFlag(name: string): string | null {
+  const flag = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (flag === undefined) return null;
+  const dir = flag.slice(name.length + 1);
+  if (dir === "" || dir.startsWith("-")) { console.error(`${name}= needs a directory, got "${dir}"`); process.exit(2); }
+  return resolve(dir);
+}
+
 function androidResOut(): string {
-  const flag = process.argv.find((a) => a.startsWith("--android-res="));
-  return flag ? resolve(flag.slice("--android-res=".length)) : ANDROID_RES_DEFAULT;
+  return dirFlag("--android-res") ?? ANDROID_RES_DEFAULT;
 }
 
 /**
@@ -118,8 +127,7 @@ function androidResOut(): string {
  * Gradle build passes with --compose-res=<dir>. Omitted, nothing is written for them.
  */
 function composeResOut(): string | null {
-  const flag = process.argv.find((a) => a.startsWith("--compose-res="));
-  return flag ? resolve(flag.slice("--compose-res=".length)) : null;
+  return dirFlag("--compose-res");
 }
 
 const SOURCE_LANGUAGE = "en";

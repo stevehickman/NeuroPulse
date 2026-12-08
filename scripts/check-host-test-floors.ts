@@ -145,11 +145,24 @@ if (process.argv.includes("--self-test")) {
 
 // ── Measure ──────────────────────────────────────────────────────────────────
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 const ROOT = resolve(import.meta.dir, "..");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
-const cls = args.includes("--class") ? args[args.indexOf("--class") + 1] : null;
-const buildDir = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--class");
+const cls = flagValue(args, "--class") ?? null;
+const buildDir = args.find((a, i) => !a.startsWith("-") && args[i - 1] !== "--class");
 if (!buildDir || (cls !== null && cls !== "C" && cls !== "B") || (write && cls !== null)) {
   console.error("usage: bun scripts/check-host-test-floors.ts <coverage-build-dir> [--class C|B | --write]");
   process.exit(2);
