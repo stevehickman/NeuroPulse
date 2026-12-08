@@ -291,12 +291,9 @@ jobs:
           path: app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      # The browser build as a static bundle (OI-UI-KMP-06, docs/external-facing/oi-ui-kmp-06-device-run-web.md). First run pending:
-      # the step is soft-failing so that a problem in the webpack production build cannot fail this required job. The warning step
-      # below says so on the run, and this is made strict once a green run is seen.
+      # The browser build as a static bundle (OI-UI-KMP-06, docs/external-facing/oi-ui-kmp-06-device-run-web.md). Strict since
+      # 2026-12-08: it was soft-failing until a green run was seen, and every one of the 14 runs on main that reached it passed.
       - name: Build the browser distribution
-        id: web_dist
-        continue-on-error: true
         run: |
           gradle :web:wasmJsBrowserDistribution --stacktrace
           d=../NeurOneUI/web/build/dist/wasmJs/productionExecutable
@@ -307,12 +304,7 @@ jobs:
           test -f "$d/user-docs/MANIFEST.txt"
           test -f "$d/user-docs/docs/external-facing/install-guide.md"
 
-      - name: The browser distribution did not build
-        if: ${{ steps.web_dist.outcome == 'failure' }}
-        run: echo "::warning::gradle :web:wasmJsBrowserDistribution failed or its output is incomplete; no neurone-web-wasm-dist artifact (OI-UI-KMP-06)"
-
       - name: Upload the browser distribution
-        if: ${{ steps.web_dist.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: neurone-web-wasm-dist
