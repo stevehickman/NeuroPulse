@@ -218,6 +218,51 @@ jobs:
           test -f "$d/MANIFEST.txt"
           test -f "$d/docs/external-facing/install-guide.md"
           test -f "$d/docs/np_npps_ref_001.md"
+      # The installed app loads both libraries (OI-UI-KMP-02's closing condition): install the package just built, as a person would,
+      # and run the installed launcher with --check-native, which loads each library from the app's own resource directory, calls the
+      # core once, writes a report and exits without opening a window (NativeSelfCheck.kt).
+      - name: Install the DMG and check the installed app loads both libraries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg=$(ls ../NeurOneUI/desktop/build/compose/binaries/main/dmg/*.dmg | head -n 1)
+          mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -n 1)
+          cp -R "$mnt/NeurOne.app" "$RUNNER_TEMP/"
+          hdiutil detach "$mnt"
+          report="$RUNNER_TEMP/native-check.txt"
+          rc=0
+          "$RUNNER_TEMP/NeurOne.app/Contents/MacOS/NeurOne" "--check-native=$report" || rc=$?
+          cat "$report" || echo "::error::the installed app wrote no report (exit $rc)"
+          if [ "$rc" -ne 0 ]; then
+            echo "--- launcher configuration"; cat "$RUNNER_TEMP"/NeurOne.app/Contents/app/*.cfg || true
+            echo "--- resources"; ls "$RUNNER_TEMP/NeurOne.app/Contents/app/resources" || true
+          fi
+          exit "$rc"
+      - name: Install the MSI and check the installed app loads both libraries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem ../NeurOneUI/desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'msi.log'
+          $install = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v `"$log`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { Get-Content $log -Tail 60; Write-Error "msiexec exited $($install.ExitCode)"; exit 1 }
+          $exe = Get-ChildItem $env:ProgramFiles, $env:LOCALAPPDATA -Recurse -Filter NeurOne.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-Content $log -Tail 60; Write-Error 'NeurOne.exe was not found after the install'; exit 1 }
+          $report = Join-Path $env:RUNNER_TEMP 'native-check.txt'
+          $out = Join-Path $env:RUNNER_TEMP 'native-check.out'
+          $err = Join-Path $env:RUNNER_TEMP 'native-check.err'
+          # A GUI launcher has no console: its output is only seen if it is redirected.
+          $run = Start-Process $exe.FullName -ArgumentList "--check-native=$report" -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          if (Test-Path $report) { Get-Content $report }
+          if ($run.ExitCode -ne 0 -or -not (Test-Path $report)) {
+            Write-Output "--- exit $($run.ExitCode); stdout"; Get-Content $out -ErrorAction SilentlyContinue
+            Write-Output '--- stderr'; Get-Content $err -ErrorAction SilentlyContinue
+            $dir = Split-Path $exe.FullName
+            Write-Output "--- installed in $dir"; Get-ChildItem $dir, (Join-Path $dir 'app') -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            Write-Output '--- launcher configuration'; Get-ChildItem (Join-Path $dir 'app') -Filter *.cfg -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+            Write-Error "the installed app did not pass the check (exit $($run.ExitCode))"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: neurone-desktop-${{ matrix.dir }}

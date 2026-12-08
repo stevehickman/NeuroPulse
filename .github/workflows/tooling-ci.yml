@@ -269,13 +269,15 @@ jobs:
         .github/toolchain.json
         .github/actions/setup-toolchain/**
       # The T2 cap map gate reads BOTH sides of the correspondence it checks —
-      # NP-HW-TCAP-001 §3 under docs/, and three firmware tables — so both
-      # directories are in scope. Listing only firmware/** would be the exact
-      # defect OI-SWCI-08 names: the edit most likely to break this gate is a
-      # revision to the document, and a guard that cannot see the edit that
-      # breaks it is not a guard.
+      # NP-HW-TCAP-001 §3, and three firmware tables — so both are in scope.
+      # Leaving the document out would be the exact defect OI-SWCI-08 names:
+      # the edit most likely to break this gate is a revision to the document,
+      # and a guard that cannot see the edit that breaks it is not a guard.
+      # The document, not docs/**: the gate opens that one file under docs/
+      # (DOC in the script), so any other documentation PR (a runbook, a status
+      # log) no longer runs it.
       NP_SCOPE_TCAPMAP: |
-        docs/**
+        docs/np_hw_tcap_001.md
         firmware/**
         scripts/check-tcap-map.ts
         .github/workflows/tooling-ci.yml
@@ -625,6 +627,9 @@ jobs:
           assert scope.tcapmap.paths   true  firmware/sloreta_hdtdcs/src/np_hd_montage.c
           assert scope.tcapmap.paths   true  firmware/hub_control/include/np_hub_types.h
           assert scope.tcapmap.paths   false vitest.config.mts
+          # Only its own document under docs/: a different document does not run it.
+          assert scope.tcapmap.paths   false docs/human-input/oi-pres-07-ios-device-run.md
+          assert scope.tcapmap.paths   false docs/np_hw_tacsdrv_001.md
           # The wire-format gate: one case per corner, and the compiler's
           # runtime import, because the gate executes it.
           assert scope.wirefmt.paths   true  docs/np_fw_hub_001.md
