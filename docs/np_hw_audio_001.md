@@ -4,7 +4,7 @@
 
 **Document:** NP-HW-AUDIO-001
 
-**Revision:** 29
+**Revision:** 30
 
 **Date:** 2026-12-08
 
@@ -80,7 +80,7 @@ and carries no module UID in `np_module_map`.
 | Sub-part | What it is | Status of the record |
 |---|---|---|
 | **A11.1 — planar magnetic driver** | Over-ear planar magnetic. **Size not fixed** (the 40 mm figure was retired on 2026-11-15, §8.2.7 I) | Size no longer a figure. No impedance, sensitivity, frequency response, magnet grade or diaphragm material anywhere in the set |
-| **A11.2 — bone-conduction transducer** | Piezoelectric element at the **mastoid**, with a **silicone isolator** (`docs/reference/modality-stack.md`) | Named, not specified. No drive level, no contact force, no isolator durometer. **Shares the mastoid with the provisional 40 Hz vibrotactile pad**, which anchors to the temporal wing at the mastoid contact point (`NP-TOOL-SHELL-002` S2-F01) and is meant to be worn with the cups. Where each sits is `NP-ACC-PRIORITY-001` `OI-ACC-13` |
+| **A11.2 — bone-conduction transducer** | Piezoelectric element at the **mastoid**, with a **silicone isolator** (`docs/reference/modality-stack.md`) | Named, not specified. No drive level, no contact force, no isolator durometer. **Keeps the mastoid** (the principal, 2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-13`, closed): the provisional 40 Hz vibrotactile pad, which is worn with the cups, moves to a skin site off the mastoid, and its anchor boss is relocated (`NP-TOOL-SHELL-002` `OI-TSHELL2-09`). One reason is this document's own: `REQ-AUDIO-21`'s ceiling is defined at the mastoid |
 | **A11.3 — cup body and ear pad** | Carries A11.1, A11.2, the mesh frame and — from Rev 4 — the in-cup microphone (`REQ-AUDIO-14`); the foam ear pad is a consumable (§6.1) | No geometry of any kind |
 | **A11.4 — mesh frame** | **Silver-coated nylon**, user-replaceable, **snap-in**, sold as a pair (§6.2) | Material and retention method named; aperture, open area and the 40 dB figure's basis are not |
 | **A11.5 — bayonet mount** | **Aluminium**, replacing plastic — *"plastic detent flattens at 500–1,000 cycles; metal-to-metal rated for device lifetime"* (`docs/reference/durability-maintenance.md`) | A rationale and a cost delta (+$1.60). No interface geometry, no engagement torque, no cycle rating of its own |
@@ -1315,3 +1315,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 27 | 2026-12-03 | NeurOne Firmware Engineering | **§5.3 requirements table: new `REQ-AUDIO-30` (an isochronic command carries its pulse shape; the hub refuses a bad one; the driver passes it to the HAL; the synthesis renders the raised-cosine and linear curves with a ramp in microseconds or as a share of the period).** |
 | 28 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 29 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: notes that the bone-conduction element shares the mastoid with the provisional 40 Hz vibrotactile pad, and points at NP-ACC-PRIORITY-001 OI-ACC-13. No requirement changed.** |
+| 30 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: the bone-conduction element keeps the mastoid (OI-ACC-13, closed); the vibrotactile pad moves off it. No requirement changed.** |
