@@ -4,9 +4,9 @@
 
 **Document:** NP-INT-FHIR-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 
 **Status:** ACTIVE
 
@@ -186,7 +186,7 @@ Available on Full Clinical tier only. Records the neuromodulation session as a c
 
 ## 8. LSL (Lab Streaming Layer) Security Requirement
 
-If the Business Associate implements real-time LSL streaming from the NeurOne hub for research or clinical monitoring purposes, the following security requirements apply:
+If the Business Associate implements real-time LSL streaming for research or clinical monitoring purposes, the following security requirements apply. The stream is published by the NeurOne app on the device the helmet is connected to, in the room, carries only the elements of the person's clinician grant, and stops when the grant ends (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`, the principal, 2026-12-07); NeurOne does not publish it and no NeurOne server carries it.
 
 (a) **Encrypted transport required.** All LSL streams carrying NeurOne data must be tunnelled through TLS 1.2 or higher. Acceptable implementations: `stunnel` with TLS certificate pinning, WireGuard VPN with certificate-based authentication, or OpenVPN with TLS mutual authentication.
 
@@ -229,3 +229,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-07 | NeurOne Software Engineering | **§8: the LSL stream is published by the NeurOne app in the room, carries only the elements of the person's clinician grant and stops when the grant ends; NeurOne does not publish it and no NeurOne server carries it (`REQ-CONSENT-29`, `OI-PRIV-91`).** |

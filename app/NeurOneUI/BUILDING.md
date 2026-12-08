@@ -106,9 +106,10 @@ gradle :web:wasmJsBrowserDistribution
 
 CI uploads that folder as `neurone-web-wasm-dist` from `android-ci.yml`. Gradle downloads Node and yarn itself on first use,
 so the build host needs network access to GitHub's release assets. **Not run on the machine that wrote this document**
-(that network refused the yarn download); CI's step is marked soft-fail until its first green run is seen, then it is made strict.
+(that network refused the yarn download). CI's step was soft-fail until its first green run was seen; it is strict since 2026-12-08,
+after all 14 runs on `main` that reached it had passed.
 
-This is the shared `:web` build. The React app in `app/web` is a different thing and is **not** what the runbook tests.
+This is the shared `:web` build, the only browser app (the React app that was in `app/web` is retired, OI-UI-KMP-05).
 
 **Hosting requirements (what whoever serves the bundle must provide; Web Bluetooth sets them).**
 

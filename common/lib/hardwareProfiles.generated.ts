@@ -12,17 +12,21 @@ export interface NPHardwareProfile {
   // the protocol declared (35 in every shipped protocol), so the same pad had two areas and the tDCS ceiling was
   // 1.4x the BES one. PROVISIONAL: A18 has no specification, tolerance or incoming inspection (OI-ART-11; UC-006).
   // A pad made larger than this figure under-reports density, the unsafe direction: a SMALLER area is a SMALLER
-  // charge budget, so this may be revised down freely and only revised up against a measurement. Mirrors
-  // NP_BES_ELECTRODE_AREA_MCM2 in firmware/hub_control/include/np_hub_config.h. clinical_tacs is listed because
-  // the validator and the zone model have always used this pad area for it; the T2 cap electrode it actually
-  // drives through is OI-TCAP's, not settled here.
+  // charge budget, so this may be revised down freely and only revised up against a measurement. The hub firmware
+  // reads it from firmware/common/include/np_hw_profiles.h, generated from this file (OI-HWPROF-01 (1)), and
+  // declares it to the safety MCU for BES/tACS; the tDCS area travels in the signed descriptor, compiled from this
+  // same figure. clinical_tacs is listed because the validator and the zone model have always used this pad area
+  // for it; the T2 cap electrode it actually drives through is OI-TCAP's, not settled here.
   readonly TES_PAD_AREA_CM2: number;
-  // Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). Mirrors NP_VNS_ELECTRODE_AREA_MCM2.
+  // Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). The hub firmware reads it from
+  // np_hw_profiles.h, generated from this file.
   readonly VNS_ELECTRODE_AREA_CM2: number;
-  // Cervical VNS collar pad area, cm². PROVISIONAL (UC-006). Mirrors NP_CVNS_ELECTRODE_AREA_MCM2.
+  // Cervical VNS collar pad area, cm². PROVISIONAL (UC-006). The hub firmware reads it from np_hw_profiles.h,
+  // generated from this file.
   readonly CERVICAL_VNS_ELECTRODE_AREA_CM2: number;
-  // HD-tDCS 3.5 mm Ag/AgCl sintered electrode: pi x (0.175 cm)^2. Measured geometry. Mirrors
-  // NP_HD_ELECTRODE_AREA_CM2 (firmware/sloreta_hdtdcs/include/np_hd_config.h).
+  // HD-tDCS 3.5 mm Ag/AgCl sintered electrode: pi x (0.175 cm)^2. Measured geometry. The hub (milli-cm², floored
+  // to 96) and the HD-tDCS module (NP_HD_ELECTRODE_AREA_CM2) read it from np_hw_profiles.h, generated from this
+  // file.
   readonly HD_TDCS_ELECTRODE_AREA_CM2: number;
   // Peak scalp irradiance one 660 nm channel delivers at full drive (register 255): NP-HW-HEXTILE-001 §4.3.1,
   // T1-A, 45 emitters x 95 mW over 10.61 cm² at 150 mA. A DESIGN TARGET: OI-HEXTILE-02 has selected no emitter

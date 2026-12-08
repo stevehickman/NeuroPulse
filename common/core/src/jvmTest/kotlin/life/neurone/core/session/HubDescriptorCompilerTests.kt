@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /**
  * OI-AND-WIRE-01: the Android compiler writes the descriptor of NP-FW-HUB-001 §4, byte for byte
- * what app/web/src/lib/hubCompiler.ts writes. hub-descriptor-golden.json is the web compiler's
+ * what common/lib/hubCompiler.ts writes. hub-descriptor-golden.json is the web compiler's
  * output (bun scripts/gen-hub-descriptor-golden.ts), with the session UUID pinned to 0xAB and the
  * compile time to 1700000000.
  */
@@ -138,7 +138,7 @@ class HubDescriptorCompilerTests {
         check("audioPink", def(600, mod(NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = null, isochronicTonesHz = null, noiseType = NPAudioEntrainmentParams.NoiseType.PINK,
             volumeDb = 60.0, eegAdaptive = false)))))
-        // 70 Hz, outside the 1-60 Hz photic zone the hub refuses (OI-FWHUB-37); matches scripts/gen-hub-descriptor-golden.ts.
+        // 70 Hz, outside the 1-65 Hz photic zone the hub refuses (OI-FWHUB-37, -40); matches scripts/gen-hub-descriptor-golden.ts.
         check("visual", def(600, mod(NPModalityParams.VisualStimulation(NPVisualStimParams(frequencyHz = 70.0, emdrCadenceHz = 1.5)))))
     }
 

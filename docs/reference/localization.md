@@ -94,8 +94,8 @@ grammar keywords that are English by definition and read as compiler output.
 
 **`locales/*.json` is the single source of truth, and the only place a user-facing string is
 committed.** The three per-platform files are build outputs: git-ignored, and regenerated from
-canonical by each app's own build — a Vite plugin (`canonicalLocales`) for web, the `syncLocales`
-Gradle task for Android, and on iOS a **scheme build pre-action** plus the NeurOne target's first
+canonical by each app's own build — a plugin (`canonicalLocales`) in the root `vitest.config.mts` for the shared TypeScript tests, the `syncLocales`
+Gradle task for Android and the browser app (`:web`), and on iOS a **scheme build pre-action** plus the NeurOne target's first
 build phase. All shell out to the one generator, `bun scripts/sync-locales.ts`.
 
 **A generated resource must exist before the build plan is computed, not merely before the phase
@@ -107,7 +107,16 @@ arrangement proved it: the phase logged "11 locales, 1420 keys" and eight tests 
 asserting on rendered text. The **pre-action** (and the explicit generate step in `ios-ci.yml`,
 which must precede *any* `xcodebuild` invocation) creates the file in time; the target phase keeps
 it fresh within an open session. Gradle needs no equivalent because a generated res `srcDir` is a
-declared task output, and Vite's `buildStart` runs before module resolution.
+declared task output.
+
+**The codebase tutorial is the one target with its own canonical files.** `tutorial/` follows the same rule (code
+carries a key, text lives in a locale file), but its text lives in `tutorial/locales/<bcp47>.json`, one file per app
+locale, and never in `locales/*.json`. The tutorial is a learning aid that changes whenever the architecture does. It
+is not a controlled document, its text needs no legal or regulatory review (so it has no `_translations.json` ledger
+and no `_metadata.json` flags), and it never ships in an app. Keeping it out of `locales/` keeps about 1,100 strings
+out of every app bundle and every translator export. `sync-locales` writes those files into one git-ignored classic
+script, `tutorial/generated/locales.js`, because a page opened from `file://` cannot `fetch()` JSON. Run
+`bun scripts/sync-locales.ts --tutorial` once before opening the tutorial; the app builds run the script without the flag, so they never read `tutorial/`.
 
 **The watch app that used to bundle that same file is retired** (2026-10-21, `NP-APP-ROADMAP-001`
 Rev 9): `app/watchos/` and `watchos-ci.yml` are deleted, and the iOS app is the only project that
@@ -137,6 +146,13 @@ makes the hand-edit unrepresentable rather than merely detectable. `bun scripts/
 gate's reach stays legible. Those three generate nothing today because they read no locale file
 yet; each becomes a generator target when it does, not another committed copy. watchOS is retired
 and is not a target.
+
+**`tutorial/` is covered** (rule 6 in the gate's header). The gate scans its JavaScript for embedded prose. Every text
+field of its data tables must name a key in `tutorial/locales/en.json`, every key there must be used, and each of the
+eleven tutorial locale files must carry exactly those keys, sorted, with the English's placeholders. Translations of
+the tutorial are not recorded in the ledger, for the reason above. The ten were machine-made and are unreviewed, and
+no gate detects one that has gone stale against its English (`tutorial/README.md`). `check-section-refs.ts` reads the
+tutorial's locale files too, since that is where its CLAUDE.md citations now live.
 
 ### 17.7 Translation (GitHub #191)
 

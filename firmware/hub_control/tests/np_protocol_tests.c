@@ -477,7 +477,7 @@ static void test_socket_expand_matches_module_map_input(void)
  * other two tests above assume; this one states it.
  *
  * The bytes below are a FROZEN FIXTURE, captured from the app-side producer
- * (app/web/src/lib/hubCompiler.ts socketBitmap(), via compileProtocol, reading
+ * (common/lib/hubCompiler.ts socketBitmap(), via compileProtocol, reading
  * the 16-byte target block at offset 64+14) for the zone "Occipital Left" =
  * NPPS sockets 72,73,74,77,78. The identical hex is asserted in the iOS suite
  * (NPSocketMaskTests.testMaskBytesMatchTheWebEncoder), so all three producers
@@ -1095,12 +1095,12 @@ static void test_photic_admit(void)
     memset(&p, 0, sizeof p);
 
     bool zone_refused = true;
-    for (uint8_t f = 1U; f <= 60U; f++) {
+    for (uint8_t f = 1U; f <= 65U; f++) {
         p.mode = 0U; p.freq_hz = f;
         memcpy(d.cmds[0].params, &p, sizeof p);
         if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { zone_refused = false; }
     }
-    check(zone_refused, "photic: a photic command at every whole hertz from 1 to 60 is refused with its own status");
+    check(zone_refused, "photic: a photic command at every whole hertz from 1 to 65 is refused with its own status");
     p.mode = 3U; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode is refused too");
@@ -1112,13 +1112,37 @@ static void test_photic_admit(void)
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 0 Hz is continuous light, outside the zone");
     p.freq_hz = 61U;
     memcpy(d.cmds[0].params, &p, sizeof p);
-    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 61 Hz is outside the zone");
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 61 Hz, above the old 60 Hz edge, is refused (OI-FWHUB-40)");
+    p.freq_hz = 66U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: 66 Hz is outside the zone");
     p.freq_hz = 40U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
     p.mode = 1U; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz");
+    /* EMDR alternation counted across the field, two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41). */
+    bool emdr_refused = true;
+    for (unsigned c = 5U; c <= 255U; c++) {
+        p.mode = 1U; p.freq_hz = 0U; p.emdr_cadence_dhz = (uint8_t)c;
+        memcpy(d.cmds[0].params, &p, sizeof p);
+        if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { emdr_refused = false; }
+    }
+    check(emdr_refused, "photic: an EMDR cadence from 0.5 to 25.5 Hz, 1 to 51 flashes a second across the field, is refused");
+    p.emdr_cadence_dhz = 4U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: an EMDR cadence of 0.4 Hz is below the zone across the field");
+    p.mode = 3U; p.freq_hz = 0U; p.emdr_cadence_dhz = 10U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode's alternation is checked too");
+    check(np_protocol_photic_admit(&d, true) == NP_HUB_OK,
+          "photic: where the detector may stand in for the refusal, an EMDR alternation in the zone is admitted, as photic driving is");
+    p.mode = 2U; p.emdr_cadence_dhz = 10U;
+    memcpy(d.cmds[0].params, &p, sizeof p);
+    check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not alternate, so a stray cadence is not read");
+    p.emdr_cadence_dhz = 0U;
+    p.mode = 1U; p.freq_hz = 10U;
     p.mode = 2U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not drive at freq_hz");

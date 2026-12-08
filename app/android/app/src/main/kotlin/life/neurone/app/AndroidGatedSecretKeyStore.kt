@@ -10,8 +10,10 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.GatedSecretKeyStore
 import life.neurone.core.common.SecretKeyUnavailableException
+import life.neurone.core.platform.secureRandomBytes
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -29,6 +31,14 @@ import kotlin.coroutines.resume
  * short window ([UNLOCK_WINDOW_SECONDS]) is open, and held in memory until [lock]; [load] then answers from memory. So the window only
  * has to outlast one decryption, not the whole time the app is unlocked. While locked [load] throws [SecretKeyUnavailableException],
  * which the stores treat as "could not ask" and never as "no key" (`SWR-MG-15`).
+ *
+ * **The data key is made inside the window too.** The Keystore lets an auth-bound key be used only within [UNLOCK_WINDOW_SECONDS] of the
+ * prompt, for encrypting as well as decrypting. So when the unlock finds no data key to unwrap (the gate was just turned on, or Android
+ * deleted the wrapping key when the screen lock was removed), [unlock] makes one and keeps it wrapped there and then. Left to the first
+ * write, as before, a write more than 15 s after the prompt could not wrap the key, and nothing could be kept for the rest of the run: a
+ * restore from the backup after the key was lost, the way back `REQ-PRES-08` promises, would fail (`OI-PRES-06`, found reading the code
+ * for the device run, 2026-12-06). Values sealed under a key Android deleted open under nothing either way; the new key seals only what
+ * is written from now on.
  *
  * A new biometric enrolment does not invalidate the key (`setInvalidatedByBiometricEnrollment(false)`), or adding a finger would
  * destroy the person's record. Removing the screen lock does: Android deletes such keys, and the wrapped bytes then open under
@@ -49,8 +59,8 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
 
     /**
      * Turn the gate on: the person passes the prompt once, which proves they can and opens the Keystore window, and the flag is kept. No
-     * data moves here. The next launch opens storage gated, and the first unlock seals each value again under this key
-     * (`REQ-PRES-07`); the key itself is made by the first write ([store]), inside that unlock's window.
+     * data moves here, but the data key is made and kept wrapped now, inside this prompt's window ([unlock]). The next launch opens storage
+     * gated, and the first unlock seals each value again under that key (`REQ-PRES-07`).
      */
     override suspend fun enable(reason: String): Boolean {
         if (!unlock(reason)) return false
@@ -61,9 +71,12 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
         if (unlocked) return true
         if (!authenticate(reason)) return false
         return try {
-            dataKey = unwrap()
+            dataKey = unwrap() ?: keepNewKey()
             unlocked = true
             true
+        } catch (ex: SecretKeyUnavailableException) {
+            // The new key could not be kept: nothing is held, and the person is asked again.
+            false
         } catch (ex: UserNotAuthenticatedException) {
             // The window closed before the key was used: the person is asked again, nothing is held.
             false
@@ -85,13 +98,32 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
 
     override fun store(key: ByteArray) {
         if (!unlocked) throw SecretKeyUnavailableException("the person's presence has not been established")
+        wrapAndKeep(key)
+        dataKey?.fill(0)
+        dataKey = key.copyOf()
+    }
+
+    /** A new random data key, wrapped and kept now, while the prompt's window is open. Throws [SecretKeyUnavailableException] if it cannot be. */
+    private fun keepNewKey(): ByteArray {
+        val fresh = secureRandomBytes(EncryptedKeyValueStore.KEY_BYTES)
+        try {
+            wrapAndKeep(fresh)
+        } catch (ex: SecretKeyUnavailableException) {
+            fresh.fill(0)
+            throw ex
+        }
+        return fresh
+    }
+
+    /** Wrap [key] under the Keystore key (made if there is none) and keep the wrapped bytes. Needs the prompt's window to be open. */
+    private fun wrapAndKeep(key: ByteArray) {
         try {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, wrappingKey(create = true))
             val wrapped = cipher.iv + cipher.doFinal(key)
-            check(prefs.edit().putString(WRAPPED, wrapped.joinToString("") { "%02x".format(it) }).commit()) { "could not keep the wrapped key" }
-            dataKey?.fill(0)
-            dataKey = key.copyOf()
+            if (!prefs.edit().putString(WRAPPED, wrapped.joinToString("") { "%02x".format(it) }).commit()) {
+                throw SecretKeyUnavailableException("could not keep the wrapped key")
+            }
         } catch (ex: UserNotAuthenticatedException) {
             throw SecretKeyUnavailableException("the unlock window closed before the key was kept", ex)
         } catch (ex: java.security.GeneralSecurityException) {
@@ -134,7 +166,7 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER).apply { init(spec) }.generateKey()
     }
 
-    /** The data key unwrapped, or null if nothing was ever kept or the key is gone (removing the screen lock deletes it). */
+    /** The data key unwrapped, or null if nothing was ever kept or the key is gone (removing the screen lock deletes it): [unlock] then makes one. */
     private fun unwrap(): ByteArray? {
         val wrapped = prefs.getString(WRAPPED, null) ?: return null
         return try {
@@ -144,6 +176,8 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, bytes.copyOfRange(0, IV_BYTES)))
             cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
         } catch (ex: KeyPermanentlyInvalidatedException) {
+            // The Keystore will never use this key again. It goes, so [keepNewKey] makes a fresh one instead of failing on it at every unlock.
+            keystore().deleteEntry(ALIAS)
             null
         } catch (ex: javax.crypto.AEADBadTagException) {
             null

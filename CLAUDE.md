@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 97 (current)
+**Revision:** 100 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -208,7 +208,7 @@ Versions, clocks, memory sizes, CPU headroom, BOM delta and cycle counts: `docs/
 **Modality-specific interlocks:**
 | Modality | Interlock | Implementation |
 |----------|-----------|----------------|
-| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 1–60 Hz outright** (`REQ-FWHUB-65`; the 40 Hz gamma protocols included, `OI-FWHUB-37`; from 1 Hz, not 3, `OI-FWHUB-38`); no clinician unlock exists yet |
+| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 1–65 Hz outright** (`REQ-FWHUB-65`; the 40 Hz gamma protocols included, `OI-FWHUB-37`; from 1 Hz, not 3, `OI-FWHUB-38`; to 65 Hz, not 60, `OI-FWHUB-40`), **and EMDR alternation whose flash rate across both eyes is in that range** (two flashes per left-right cycle, so a cadence of 0.5 Hz or more; `OI-FWHUB-41`); no clinician unlock exists yet |
 | BES / tDCS / VNS / cVNS | Waveform-aware commanded-charge ceiling: **150 mC/cm² per session** (DC) · **40 µC/cm² per phase** (charge-balanced) | Safety MCU hardware — app cannot override. Fail-closed: an electrical channel whose waveform class was not declared is never granted |
 | Visual / retinal | IEC 62471 MPE ceiling | IR proximity + Hall sensor + hardware current limit (3 independent layers) |
 | PBM scalp | IEC 60601 42°C limit | NTC per zone → hardware current throttle at 62°C junction |
@@ -448,6 +448,12 @@ committed copy. There are 11 locales, flat and sorted. The web, Apple and Androi
   description (`MODALITY_<ID>_NAME`, `MODALITY_<ID>_DESC`; conventions in `localization.md` §17.3).
 - **Firmware renders no text and references no locale file.** If one appears under `firmware/`,
   that is a design decision, not a detail.
+- **One recorded exception: the codebase tutorial** (the principal, 2026-12-06). Its code carries
+  only keys, as above, but its text lives in its own files, `tutorial/locales/<bcp47>.json`, in the
+  apps' eleven locales, never in `locales/`. It changes whenever the architecture does, is not
+  controlled like the apps' text and needs no legal or regulatory review. Its page reads the
+  git-ignored `tutorial/generated/locales.js` that `bun scripts/sync-locales.ts --tutorial` builds
+  (detail: `localization.md` §17.4). No other target is excepted.
 
 Gates: `bun scripts/check-locale-strings.ts` · `bun scripts/sync-locales.ts --verify-untracked`.
 

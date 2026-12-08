@@ -1,5 +1,5 @@
 //! The hub session-descriptor compiler (NP-FW-HUB-001 §4): a port of
-//! app/web/src/lib/hubCompiler.ts. The wire format has one writer now. The caller supplies
+//! common/lib/hubCompiler.ts. The wire format has one writer now. The caller supplies
 //! what is not deterministic (the clock, the session UUID) and signs the raw region the
 //! blob ends with a zeroed 64-byte slot for.
 

@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 3
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -163,7 +163,8 @@ non-functional recessed cavity.
   **Reach limit.** The loop's 50 mm circumference came from F-01 and is **not carried**. Its reach
   (≈ 25 mm, `NP-TOOL-SHELL-001` Rev 3's own correction) has no hazard analysis on the wing. Size the
   loop under OI-TSHELL2-07, and do not copy it.
-- **Marking:** none indicating mastoid-pad compatibility. HOPE Phase 3 reported on 2026-11-16 and did not release the pad (OI-TSHELL2-08, closed). Marking now waits on the pad's own release gate, `NP-ACC-PRIORITY-001` `OI-ACC-10`.
+- **Marking:** none indicating mastoid-pad compatibility. HOPE Phase 3 reported on 2026-11-16 and did not release the pad (OI-TSHELL2-08, closed). The pad's own release gate was decided on 2026-12-07 (`NP-ACC-PRIORITY-001` `OI-ACC-10`, closed): a wellness release once the bench (`OI-ACC-11`), limits and the risk file (`OI-HLIM-15`, `OI-ACC-12`) and a tolerability study (`OI-ACC-12`) pass. S2-F01 stays INACTIVE, and unmarked, until then. Nothing in tooling changes.
+- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element also claims the mastoid (`OI-ACC-13`). Neither finding changes S2-F01. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
 - **Draft:** ≥ 1° on all boss interior surfaces.
 
 ### 3.2 S2-F02 — Outer-bowl loft: 3 mm inward, no absorber lamination
@@ -410,7 +411,7 @@ because a criterion with no geometry to inspect is the kind `NP-FAI-001` §2 F2 
 
 | Feature | FAI item | Pass criterion |
 |---|---|---|
-| S2-F01 | FAI-TW-01 (carried) | PROVISIONAL, run only if the pad is released (`NP-ACC-PRIORITY-001` `OI-ACC-10`; HOPE Phase 3 no longer gates it, `OI-TSHELL2-08`). Reference 30 mm pad clip inserted and removed 50×; detent releases at 3–6 N throughout |
+| S2-F01 | FAI-TW-01 (carried) | PROVISIONAL, run only once the pad passes its release gates (`NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`, closed 2026-12-07) and a reference pad clip exists. Reference 30 mm pad clip inserted and removed 50×; detent releases at 3–6 N throughout |
 | S2-F01 | FAI-TW-02 (carried) | PROVISIONAL. Boss flush or recessed with no pad; no sharp edges (Ra ≤ 3.2 µm at entry) |
 | A6 as a whole | `NP-FAI-SHELL-001` | **Named absence** (`NP-ART-001` §3.2). Blocked on `MECH-1`, `EMF-1`, `EMF-3` and RISK-20. This document removes none of those blockers. It removes the ⚠ on A6's tooling-specification column |
 | A5 as a whole | `NP-FAI-L1-001` | **Named absence.** Blocked on `MECH-1` and `OI-SHELL2-02` |
@@ -476,3 +477,5 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 1 | 2026-09-25 | NeurOne Systems Engineering | **Initial issue (GitHub #331). Supersedes `NP-TOOL-SHELL-001` Rev 3**, under `NP-CONV-001` §4's new-architecture rule (§1.1). Dispositions all four predecessor features (§2): F-01, F-02 and F-03 not carried, and F-04 carried unchanged as S2-F01 with its dangling tether reference restated inline. Records that GitHub #331's *"carry forward the EEG cable channel"* is contradicted by the record. Answers the ~80-socket cover question from `NP-HELMET-GEOM-001` §3.1 and FMEA-G03-02: blanking plugs retained by the socket, with no per-socket anchor post (§4). Registers every `MECH-1` input (§5): six must close before `MECH-1` cuts, and one, **the layer-closed interlock's missing electrical owner**, is new (OI-TSHELL2-02). Resolves the "L0" station-name collision (§1.4). Records that RISK-20's scope may shrink, not grow (§5.6). Raises OI-TSHELL2-01…08. **Invents no geometry; shell tooling cannot be released from this revision.** |
 | 2 | 2026-11-24 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01 marked INACTIVE (still tooled and inspected), and its marking now waits on OI-ACC-10. §9: FAI-TW-01 runs only if the pad is released. §11: OI-TSHELL2-08 closed under its own rule, because HOPE missed its primary endpoint.** |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 4 | 2026-12-07 | NeurOne Systems Engineering | **§3.1: S2-F01 marking waits on the pad's release gates, decided under OI-ACC-10 (closed); the boss stays INACTIVE until they pass. §9: FAI-TW-01 runs once the pad passes its gates and a reference clip exists. No tooling change.** |
+| 5 | 2026-12-08 | NeurOne Systems Engineering | **§3.1 S2-F01: records that the receiver predates any actuator selection, that the shortlisted voice-coil parts fit the Ø 30 mm opening but stand 27–35 mm on their moving axis, and that the mastoid is also claimed by the audio cup (OI-ACC-13). No geometry or tooling change.** |

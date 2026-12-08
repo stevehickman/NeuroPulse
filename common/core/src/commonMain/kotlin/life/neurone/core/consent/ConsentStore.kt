@@ -1,5 +1,6 @@
 package life.neurone.core.consent
 
+import life.neurone.core.platform.nowIso
 import life.neurone.core.platform.todayIso
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.research.ResearchSuggestionStore
@@ -98,6 +99,8 @@ class ConsentStore(
         const val GRANTS_KEY = "np.consent.clinician-grants"
         const val RESEARCH_KEY = "np.consent.research"
         const val EXPANSIONS_KEY = "np.consent.clinician-expansions"
+        /** The person's record of each clinician live view (`REQ-CONSENT-29` (d)). UHDR, sealed with the rest of this store. */
+        const val CLINICIAN_VIEWS_KEY = "np.consent.clinician-views"
         const val INVITATIONS_KEY = "np.consent.study-invitations"
         const val STUDY_WITHDRAWALS_KEY = "np.consent.study-withdrawals"
         /** The mark of the last time research analytics was turned off after being on (`REQ-CONSENT-28` (b)); per install, as the analytics ID is. */
@@ -147,6 +150,13 @@ class ConsentStore(
      * of the record. The UI shows `expansionRequests.filter { it.isPending }`.
      */
     var expansionRequests: List<ClinicianAccessExpansionRequest> = emptyList()
+        private set
+
+    /**
+     * Every clinician live view, oldest first (`REQ-CONSENT-29` (d), `docs/reference/consent-engine.md` §6.5). Kept for good, as a
+     * revoked grant is: it is the person's record of who watched which elements, and when.
+     */
+    var clinicianViews: List<ClinicianViewRecord> = emptyList()
         private set
 
     /**
@@ -211,6 +221,7 @@ class ConsentStore(
         fun str(key: String) = a[key]!!.jsonPrimitive.content
         when (change.op) {
             "revokeClinicianAccess" -> revokeClinicianAccess(str("grantId"))
+            "endClinicianView" -> endClinicianView(str("recordId"), str("endedAt"))
             "addExpansionRequest" -> addExpansionRequest(json.decodeFromJsonElement(ClinicianAccessExpansionRequest.serializer(), a["request"]!!))
             "denyExpansion" -> denyExpansion(str("requestId"))
             "askQuestionAboutExpansion" -> askQuestionAboutExpansion(str("requestId"))
@@ -231,6 +242,7 @@ class ConsentStore(
         pendingInvitations = emptyList()
         studyWithdrawals = emptyMap()
         expansionRequests = emptyList()
+        clinicianViews = emptyList()
         quarantinedBlobs = emptyList()
         loaded = false
     }
@@ -290,6 +302,42 @@ class ConsentStore(
         // can only answer wrongly, so it goes with the grant. Decided requests stay: they are the
         // record of what was asked and answered.
         expansionRequests = expansionRequests.filterNot { it.grantId == grantId && it.isPending }
+        save()
+    }
+
+    // ── Clinician live view (§6.5, `REQ-CONSENT-29`) ─────────────────────
+
+    /**
+     * Open a clinician live view under [grantId] and record it, returning the record's id; null, and nothing recorded, when no view
+     * may open: the person is not present (the store cannot be read, `REQ-CONSENT-29` (b)), there is no such grant, it is not in
+     * force on [day], or it reaches none of the values the helmet's link gives ([ClinicianLiveView.visibleValues]). The record
+     * keeps the elements the view could show when it opened.
+     */
+    fun startClinicianView(grantId: String, day: String = today(), now: String = nowIso()): String? {
+        if (!loaded) return null // a view shows UHDR: not while the person is not present
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val values = ClinicianLiveView.visibleValues(grant, day)
+        if (values.isEmpty()) return null
+        val record = ClinicianViewRecord(
+            id = UUID.randomUUID().toString(),
+            grantId = grantId,
+            elements = values.map { it.element }.toSet(),
+            startedAt = now,
+        )
+        clinicianViews = clinicianViews + record
+        save()
+        return record.id
+    }
+
+    /**
+     * Record the end of the view [recordId] at [endedAt]. Ending one already ended changes nothing, so the first end stands. While
+     * the person is not present the end is held with its time and written at the next unlock, so a view the lock closed is recorded
+     * as ending when it did.
+     */
+    fun endClinicianView(recordId: String, endedAt: String = nowIso()) {
+        if (deferred("endClinicianView", args("recordId" to recordId, "endedAt" to endedAt)) { endClinicianView(recordId, endedAt) }) return
+        if (clinicianViews.none { it.id == recordId && it.endedAt == null }) return
+        clinicianViews = clinicianViews.map { if (it.id == recordId && it.endedAt == null) it.copy(endedAt = endedAt) else it }
         save()
     }
 
@@ -1115,6 +1163,8 @@ class ConsentStore(
         // user can dismiss by backgrounding the app is not one.
         read(EXPANSIONS_KEY) { json.decodeFromString(ListSerializer(ClinicianAccessExpansionRequest.serializer()), it) }
             ?.let { expansionRequests = it }
+        read(CLINICIAN_VIEWS_KEY) { json.decodeFromString(ListSerializer(ClinicianViewRecord.serializer()), it) }
+            ?.let { clinicianViews = it }
         // Invitations persist for the same reason expansion requests do, and for one more: §6.3
         // step 4 gives the user two business days for an answer to a question, which an inbox
         // emptied by the next app launch cannot hold. While they were in-memory only, an accepted
@@ -1170,6 +1220,10 @@ class ConsentStore(
         store.putString(
             INVITATIONS_KEY,
             json.encodeToString(ListSerializer(StudyInvitation.serializer()), pendingInvitations),
+        )
+        store.putString(
+            CLINICIAN_VIEWS_KEY,
+            json.encodeToString(ListSerializer(ClinicianViewRecord.serializer()), clinicianViews),
         )
         if (quarantinedBlobs.isNotEmpty()) saveQuarantine()
     }

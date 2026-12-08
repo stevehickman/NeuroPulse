@@ -53,8 +53,8 @@ class DesktopPlatformServices(
      * The presence gate by a passphrase, on every desktop system until the native presence call exists (`NP-APP-PRESENCE-001` §6,
      * increment 6, `OI-PRES-03`): macOS and Windows keep it until a native presence call is wanted, Linux has none to bind to. Its record is
      * kept outside the sealed tiers because it is read before anyone is present, and sealed under the system credential store's key, so a
-     * copied data folder alone cannot be guessed at offline (`REQ-PRES-10`). Dark: null until installs that already hold sealed UHDR can be
-     * moved to it (`REQ-PRES-07`). The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
+     * copied data folder alone cannot be guessed at offline (`REQ-PRES-10`). Dark: null until [OFFER_PRESENCE_GATE] is set, after the
+     * installed app's device runs. The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
      */
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? =
         if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
@@ -210,5 +210,10 @@ class FileKeyValueStore(
 /** The folder `backups` inside the data folder, which is where a backup goes until another is chosen. */
 internal const val BACKUP_FOLDER = "backups"
 
-/** Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`); false until `REQ-PRES-07` is built. */
+/**
+ * Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`). False until the passphrase gate has run in the installed app
+ * on each desktop system and passed (the presence-gate boxes of the device runs, `OI-UI-KMP-06`,
+ * `docs/external-facing/oi-ui-kmp-06-device-run-macos.md` and `-windows.md`): what the gate needs from the shared code is built
+ * (`REQ-PRES-07`; `OI-PRIV-19` and `OI-PRIV-62` closed). Set true in its own change once those boxes pass.
+ */
 private const val OFFER_PRESENCE_GATE = false

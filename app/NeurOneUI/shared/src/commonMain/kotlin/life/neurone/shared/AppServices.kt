@@ -353,6 +353,31 @@ class AppServices(
         limitsStore.reloadFromStorage()
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
+        refreshUnreadableHealthData()
+    }
+
+    private val unreadable = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /**
+     * Whether to tell the person that some of their saved health data could not be opened (`REQ-PRES-09` (d), #936): on an unlocked gated
+     * run, a UHDR value opens under no key because the system deleted the gated key (the screen lock or passcode was removed), and the
+     * person has not yet been told about that value. A restore brings the data back; what it does not carry stays unreadable on disk, so
+     * the person dismisses the notice ([acknowledgeUnreadableHealthData]) and it comes back only if another value turns out unreadable.
+     */
+    val unreadableHealthData: StateFlow<Boolean> = unreadable
+
+    private fun unreadableAcknowledged(): Set<String> =
+        runCatching { keyValueStore.getString(UNREADABLE_ACKNOWLEDGED_KEY) }.getOrNull()?.split("\n")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
+
+    private fun refreshUnreadableHealthData() {
+        unreadable.value = (protectedStorage.unopenableHealthData() - UNREADABLE_ACKNOWLEDGED_KEY - unreadableAcknowledged()).isNotEmpty()
+    }
+
+    /** The person has read the notice: the values unreadable now are not shown again. The record is sealed under the new gated key. */
+    fun acknowledgeUnreadableHealthData() {
+        val now = protectedStorage.unopenableHealthData() - UNREADABLE_ACKNOWLEDGED_KEY
+        runCatching { keyValueStore.putString(UNREADABLE_ACKNOWLEDGED_KEY, (unreadableAcknowledged() + now).sorted().joinToString("\n")) }
+        refreshUnreadableHealthData()
     }
 
     /**
@@ -575,7 +600,9 @@ class AppServices(
             if (state == life.neurone.core.common.PresenceState.LOCKED) {
                 backupFolder?.forget()
                 cloudBackup?.forget()
+                unreadable.value = false
             } else {
+                refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()
                 scope.launch {
                     backupFolder?.reload()
@@ -671,6 +698,12 @@ fun createAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatch
 
 /** How often an app that stays open looks for an automatic backup that is due. */
 private const val BACKUP_CHECK_MILLIS = 3_600_000L
+
+/**
+ * The UHDR values found unreadable that the person has been told about (`REQ-PRES-09` (d), #936), one key name per line. Per install and
+ * sealed like the rest: under the new gated key, so a key lost again makes it unreadable too, and then every value is new to the notice.
+ */
+const val UNREADABLE_ACKNOWLEDGED_KEY = "np.presence.unreadable-acknowledged"
 
 /** How often the open app checks whether the background timeout has run out (`UC-106`). */
 internal const val PRESENCE_TICK_MS = 15_000L

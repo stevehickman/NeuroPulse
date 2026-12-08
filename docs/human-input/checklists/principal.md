@@ -5,12 +5,12 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (22)
+## Not yet answered (23)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
   - **With:** Product.
-- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *DRAFT, ready to send.*
+- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 (GitHub #727).*
   - **Asked of you:** Q1 to Q5: which User Health Data Record (UHDR) elements each clinician tier reaches, whether tier sets stay derived, whether each use case's elements match its tier, whether any element is reachable only through a study, and whether the prices are decided; Q6 (added 2026-11-25): does each use case name only the elements it needs (adopt the proposed minimum sets, adopt them with changes, or keep the tier-wide sets); and a sign-off of the two tables and the use-case library.
   - **With:** a clinical adviser.
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
@@ -43,6 +43,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Q1, what app analytics requires: its own consent, independent of L1 to L4 (A), blanket consent (L3) (B), or any research consent (C); Q2, if A, does a withdrawal of blanket consent still turn analytics off?
 - [ ] **`OI-PRIV-81`**, User Health Data Record (UHDR) fields in the device API: [oi-priv-81-device-api-uhdr-fields.md](../oi-priv-81-device-api-uhdr-fields.md). *DRAFT, put to you in the session of 2026-11-27.*
   - **Asked of you:** Q1, how `NP-API-001` §4.3 and §4.4, whose session messages name fields `CLAUDE.md` §5.1 classes UHDR, are brought into line: no UHDR value on the session socket (A), every UHDR field behind the §2.3 gate (B), or some fields ruled device data, each with §5.1's positive demonstration (C).
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+  - **Asked of you:** Q1 to Q8: how to read "says nothing about anyone's use" (condition passes, activity does not, recommended); whether any per-session or per-event record leaves the helmet; which month anchors stay; counts of use coarsened or removed; `module_ref` for module UIDs; accepting faults that reveal a modality; the characterisation window; what the warranty-contact role reads and may tell the owner; and a ruling per field (§5), or "accepted".
+  - **With:** the Privacy Lead; Quality or Regulatory for Q9.
 - [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A with B and D, Q4 B.*
   - **Asked of you:** Q1, which process receives the report (the complaint process of `NP-PMS-001` §3, for both tiers, is recommended); Q2, what the warranty registry records of it, and under B whether every warranty claim opens a complaint record; Q3, what keeps the report out of the claim's notes; Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches; and approval of the draft support instruction (§6).
   - **With:** the Quality Lead, Regulatory (counsel, under the RISK-03 engagement) and the Privacy Lead on Q3 and Q4; Clinical words step 6 of the instruction.
@@ -73,7 +76,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** confirm or correct the agent's DRAFT reading of what the twelve mask bits mean per eye, which you asked for.
   - **Others:** FW Hub and Software (Q1's addressees) on the twelve bits; Clinical with FW Hub on the rest of Q2; EE on Q3 (added 2026-11-29: the goggles' drive channels), then FW Hub and Software for its wire definition.
-- [ ] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *DRAFT, not sent; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
+- [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
   - **Left for you:** should the refusal reach 65 Hz rather than 60: keep 60 Hz (A), raise it to 65 Hz now (B), or keep 60 Hz until the 2005 review is read (C, recommended).
   - **With:** the risk owner (`NP-RM-001`) and a clinical reviewer.
 - [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26; recommends A with B, and Q3 "never".*
