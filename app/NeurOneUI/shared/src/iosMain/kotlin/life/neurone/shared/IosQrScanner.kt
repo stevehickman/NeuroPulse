@@ -32,6 +32,7 @@ import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.authorizationStatusForMediaType
 import platform.AVFoundation.requestAccessForMediaType
+import platform.CoreGraphics.CGRectMake
 import platform.CoreMedia.CMSampleBufferGetImageBuffer
 import platform.CoreMedia.CMSampleBufferRef
 import platform.CoreVideo.CVPixelBufferGetBaseAddressOfPlane
@@ -91,15 +92,20 @@ class IosQrScanner : QrScanner {
         }
         if (!rig.ready) return
         val layer = remember(rig) { AVCaptureVideoPreviewLayer.layerWithSession(rig.session).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
-        UIKitView(
-            factory = { UIView().also { it.layer.addSublayer(layer) } },
-            modifier = modifier,
-            onResize = { view, rect ->
-                view.setFrame(rect)
-                layer.frame = view.bounds
-            },
-            update = { },
-        )
+        UIKitView(factory = { PreviewHost(layer) }, modifier = modifier)
+    }
+}
+
+/** A view that keeps the camera's preview layer the size of itself, which `UIKitView` resizes as the screen lays it out. */
+@OptIn(ExperimentalForeignApi::class)
+private class PreviewHost(private val preview: AVCaptureVideoPreviewLayer) : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+    init {
+        layer.addSublayer(preview)
+    }
+
+    override fun layoutSubviews() {
+        super.layoutSubviews()
+        preview.setFrame(bounds)
     }
 }
 
