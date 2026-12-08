@@ -24,12 +24,22 @@
  *
  *  2. Every channel whose area the MCU must not guess has its gate armed.
  *     HD-tDCS (CLIN_STIM, OI-CHARGE-03) and tDCS (OI-CHARGE-04) already did;
- *     BES/tACS now does too (OI-MMSOCK-02). Its area is the fixed pad constant
- *     NP_BES_ELECTRODE_AREA_MCM2 — the pad is a fixed part of the product
+ *     BES/tACS now does too (OI-MMSOCK-02). Its area is the fixed pad's,
+ *     TES_PAD_AREA_CM2 of the hardware profile — the pad is a fixed part of the product
  *     (OI-CHARGE-07's line, np_hub_config.h), and T1 tES stays on pads
  *     (NP-FW-MMSOCK-001 P-1). A tACS target on a T1-B lattice electrode would
  *     need that electrode's area instead, which arrives with a socket target
  *     (P-2) and is not expressible today.
+ *
+ * ── Where a fixed part's area comes from (OI-HWPROF-01 (1)) ─────────────────
+ *
+ * The BES/tACS pad, the auricular clip, the cervical collar and the HD-tDCS
+ * electrode are fixed parts, so their areas are hardware design constants of
+ * the helmet hardware version: hardware/profiles/hw-v<N>.json, read here
+ * through np_hw_profiles.h, which scripts/sync-constants.ts writes from it.
+ * The profile is the one for the version the descriptor was compiled for.
+ * The apps compile and validate against the same file, so the area declared
+ * to the safety MCU is the one the app checked the protocol against.
  *
  * IEC 62304 Class B — SW-02 hub control.
  */
@@ -56,8 +66,28 @@ typedef struct {
 } np_chan_decl_t;
 
 /*
+ * The area declared for a fixed part when the descriptor's version has no
+ * hardware profile, which load refuses before this is reached: the smallest
+ * the u16 field carries (0 means "not declared", the MCU's 25 cm² default), so
+ * the safety MCU's derived budget is the strictest it can reach. Fail closed.
+ */
+#define NP_CHAN_DECL_AREA_UNKNOWN_MCM2  1U
+
+/*
+ * np_chan_decl_admit — NP_HUB_OK when a hardware profile defines this
+ * hardware version, NP_HUB_ERR_NO_LAYOUT when none does. The runner calls it
+ * at load, beside the layout admission, with the helmet's version: a helmet
+ * whose fixed electrode areas the hub cannot look up runs nothing. The status
+ * is the layout refusal's because the cause and the remedy are the same: the
+ * hub's firmware does not know this hardware version (its socket layout and
+ * its profile come together), and the person is told to update it.
+ */
+np_hub_status_t np_chan_decl_admit(uint8_t hardware_version);
+
+/*
  * np_chan_decl_build — fill *out from a verified descriptor. Always writes
- * every field of *out. desc == NULL yields an empty declaration.
+ * every field of *out. desc == NULL yields an empty declaration. A fixed
+ * part's area is the hardware profile's for desc->hardware_version.
  */
 void np_chan_decl_build(const np_session_desc_t *desc, np_chan_decl_t *out);
 

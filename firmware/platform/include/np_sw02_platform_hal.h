@@ -355,7 +355,7 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * third is a hardware current limit that no software can defeat, which is the
  * only reason a trap here is a safe failure rather than an unsafe one.
  *
- * How the light is made (REQ-FWHUB-104; the principal, 2026-12-08, OI-FWHUB-45).  The hub refuses a drive whose
+ * How the light is made (REQ-FWHUB-105; the principal, 2026-12-08, OI-FWHUB-45).  The hub refuses a drive whose
  * frequency, or whose EMDR alternation counted across the field, is in the photic zone (REQ-FWHUB-65), but it sees only
  * those two numbers.  A device HAL that made light flicker any other way would drive the zone with no detector armed, so
  * every implementation of these calls is bound by the following:
@@ -374,7 +374,7 @@ extern float np_mod_audio_hal_mesh_impedance(void);
 #define NP_VISUAL_HAL_MIN_SWITCH_HZ 1250U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
- * judges this, and nothing else is emitted (REQ-FWHUB-104 (d)). */
+ * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
 typedef struct {
     uint8_t  mode;             /* 0 photic, 1 EMDR, 2 retinal PBM, 3 combined photic + EMDR */
     uint16_t zone_mask;        /* the descriptor's twelve bits, unchanged (REQ-FWHUB-78 (l)) */
@@ -392,10 +392,10 @@ extern bool np_mod_visual_hal_ir_eye_open(void);
 extern bool np_mod_visual_hal_goggle_seated(void);  /* false on any fault */
 /* Left-right alternation at cadence_dhz tenths of a hertz, one full left-right cycle per period; 0 stops it and the other
  * arguments are then ignored.  Each flash lights zone_mask's zones of the flashing lens at wl_sel and duty_pct, the duty
- * realised as (a) above (OI-VIS-05; REQ-FWHUB-104 (b), (c)). */
+ * realised as (a) above (OI-VIS-05; REQ-FWHUB-105 (b), (c)). */
 extern void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct);
 /* True when the drive is within the IEC 62471 MPE ceiling.  Called with the commanded drive before any LED call, so a
- * drive it refuses is never configured (OI-VIS-06; REQ-FWHUB-104 (d)).  A NULL drive is refused. */
+ * drive it refuses is never configured (OI-VIS-06; REQ-FWHUB-105 (d)).  A NULL drive is refused. */
 extern bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive);
 
 /* Goggle Hall edge interrupt (OI-VIS-07; NP-FW-HUB-001 §8.6, REQ-FWHUB-21).

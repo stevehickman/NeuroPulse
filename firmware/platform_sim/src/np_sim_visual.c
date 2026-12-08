@@ -124,7 +124,7 @@ bool np_mod_visual_hal_goggle_seated(void)
     return read_bool(NP_SIM_OP_VIS_SEATED, "vis_seated", m != NULL && m->vis_seated, NULL);
 }
 
-/* The MPE ceiling, judged on the drive it is given (REQ-FWHUB-104 (d)): the model has no optics, so its answer is the
+/* The MPE ceiling, judged on the drive it is given (REQ-FWHUB-105 (d)): the model has no optics, so its answer is the
  * caller-set vis_mpe_ok, and the drive goes into the HAL record so a run shows what was judged.  A NULL drive, an absent
  * goggle or an injected failure answer false, the refusing answer. */
 bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)

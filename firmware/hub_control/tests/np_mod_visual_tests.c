@@ -79,7 +79,7 @@ static uint16_t g_last_zone_mask;    /* the mask the last led_set() was given */
 static np_hub_status_t g_led_rc;     /* what led_set() answers (OI-SIMFW-20) */
 static int      g_emdr_sets;         /* emdr_set() calls since reset */
 static uint8_t  g_last_wl, g_last_freq, g_last_duty;
-/* What the EMDR call and the MPE check were given (REQ-FWHUB-104). */
+/* What the EMDR call and the MPE check were given (REQ-FWHUB-105). */
 static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;
 static uint16_t g_emdr_zone_mask;
 static int      g_mpe_calls;
@@ -632,7 +632,7 @@ static bool drive_is(uint8_t mode, uint8_t wl, uint8_t freq, uint8_t duty, uint8
            g_mpe_drive.irlt_enable == 0U;
 }
 
-/* @verifies REQ-FWHUB-104#d */
+/* @verifies REQ-FWHUB-105#d */
 static void test_the_mpe_check_judges_the_drive_that_is_then_commanded(void)
 {
     np_mod_visual_params_t p;
@@ -681,7 +681,7 @@ static void test_the_mpe_check_judges_the_drive_that_is_then_commanded(void)
           "mpe drive: a refused drive is never configured, and no enable is requested");
 }
 
-/* @verifies REQ-FWHUB-104#b */
+/* @verifies REQ-FWHUB-105#b */
 static void test_each_emdr_flash_is_told_its_zones_wavelength_and_duty(void)
 {
     np_mod_visual_params_t p;

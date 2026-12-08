@@ -43,7 +43,7 @@
  *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz, zone_mask, wl, duty_pct) — L/R alternation
  *   OI-VIS-06: np_mod_visual_hal_mpe_check(drive) → bool (false = MPE exceeded)
  *   How the HAL may make the light (duty as current or synchronised switching at 1,250 Hz or more; each EMDR flash;
- *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-104 (OI-FWHUB-45).
+ *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-105 (OI-FWHUB-45).
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */
 
@@ -232,7 +232,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         return NP_HUB_ERR_EYE_NOT_OPEN;
     }
 
-    /* The whole drive, built once (REQ-FWHUB-104 (d); the principal, 2026-12-08, OI-FWHUB-45).  The MPE check judges it
+    /* The whole drive, built once (REQ-FWHUB-105 (d); the principal, 2026-12-08, OI-FWHUB-45).  The MPE check judges it
      * and the LED calls below pass on its fields and nothing else, so what was checked is what is emitted.  The mask is
      * 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here.  Retinal PBM is
      * 808 nm with no photic switching; a mode passes on no frequency or cadence it does not drive. */
@@ -273,7 +273,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         case 0: /* photic driving */
             led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             break;
-        case 1: /* EMDR: each flash is the drive's zones, wavelength and duty (REQ-FWHUB-104 (b)) */
+        case 1: /* EMDR: each flash is the drive's zones, wavelength and duty (REQ-FWHUB-105 (b)) */
             np_mod_visual_hal_emdr_set(drive.emdr_cadence_dhz, drive.zone_mask, drive.wl_sel, drive.duty_pct);
             break;
         case 2: /* retinal PBM — 808-830nm dedicated */
