@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 585
+**Revision:** 586
 
 **Date:** 2026-12-08
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 585 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 586 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 12 | 2026-12-08 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 264 | 2026-12-07 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -181,7 +181,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 29 | 2026-12-08 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-NPPS-REF-001 | NPPS Language Reference | 68 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
-| NP-API-001 | T2 Clinical Scripting API Specification | 6 | 2026-12-07 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
+| NP-API-001 | T2 Clinical Scripting API Specification | 7 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 77 | 2026-12-07 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
 
@@ -278,7 +278,7 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | NP-PRIV-REM-001 | Privacy Remediation Master Plan | 11 | 2026-12-06 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
 | NP-SEC-BR-001 | Breach Response Plan | 2 | 2026-12-06 | [np_sec_br_001.md](./np_sec_br_001.md) | ACTIVE | SEC |
 | NP-PROC-POA-001 | Healthcare Power of Attorney Upload Procedure | 2 | 2026-12-06 | [np_proc_poa_001.md](./np_proc_poa_001.md) | ACTIVE | PRIV |
-| NP-LEGAL-BAA-001 | Business Associate Agreement Template | 2 | 2026-12-06 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
+| NP-LEGAL-BAA-001 | Business Associate Agreement Template | 3 | 2026-12-08 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
 | NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 2 | 2026-12-06 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 9 | 2026-12-06 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
 | NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 6 | 2026-12-06 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
