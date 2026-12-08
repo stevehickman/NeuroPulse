@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 588
+**Revision:** 590
 
 **Date:** 2026-12-08
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 588 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 590 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 13 | 2026-12-08 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 264 | 2026-12-07 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -101,7 +101,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-DT-001 | Design Input/Output Traceability Matrix | 12 | 2026-12-06 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
 | NP-HFE-001 | Human Factors Engineering Plan | 3 | 2026-12-06 | [np_hfe_001.md](./np_hfe_001.md) | ACTIVE | QMS |
 | NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 4 | 2026-12-06 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
-| NP-PMS-001 | Post-Market Surveillance Plan | 4 | 2026-12-06 | [np_pms_001.md](./np_pms_001.md) | ACTIVE | QMS |
+| NP-PMS-001 | Post-Market Surveillance Plan | 5 | 2026-12-08 | [np_pms_001.md](./np_pms_001.md) | ACTIVE | QMS |
 | NP-IRB-001 | IRB Protocol for Research Consent Architecture Validation | 5 | 2026-12-06 | [np_irb_001.md](./np_irb_001.md) | DRAFT | QMS |
 
 ### 5.2 Design Briefs and Product Specifications
@@ -180,7 +180,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 29 | 2026-12-08 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 69 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | NPPS Language Reference | 70 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 7 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 77 | 2026-12-07 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |

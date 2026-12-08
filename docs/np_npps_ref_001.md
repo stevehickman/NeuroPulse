@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 69
+**Revision:** 70
 
 **Date:** 2026-12-08
 
@@ -170,9 +170,17 @@
 >
 > **Rev 64 (2026-12-08) — one revision note per revision.** The notes Rev 35, 37, 38, 40, 41, 43 to 49, 52 to 60, 62 and 63 are added, each a copy of its history row (number, date and text), because those revisions had a row and no note. The letter note Rev B is relabelled Rev 2 under NP-CONV-001 §4.1, here and in §4.1's "Zones are module sets". Rev 1, the first issue of 2026-05-17, has no note: it has no history row, and a first issue changes nothing a note could mark. No design content changed.
 >
+> **Rev 65 (2026-12-06) — §14: `REQ-NPPS-34` and `REQ-NPPS-43` lose their only tests with the React app and are marked untested, gaps listed under `OI-UI-KMP-05`; `REQ-NPPS-33` test paths follow the compiler to `common/lib`.**
+>
 > **Rev 66 (2026-12-08) — an EMDR alternation in the photic zone, counted across the field, is a hardware error (`REQ-NPPS-14` (h); the principal, `NP-FW-HUB-001` `OI-FWHUB-41`).** `emdr_cadence` is one full left-right cycle per period, so the field sees two flashes a cycle. The helmet refuses an EMDR block whose flash rate across the field is from 1 to 60 Hz, a cadence of 0.5 Hz or more (`REQ-FWHUB-65` (b), `-66`), and the validator now says so, with a message in all eleven locales. The shipped `10-ptsd-emdr-support` (1 Hz) is refused and left as authored (the principal). No grammar or wire change.
 >
+> **Rev 67 (2026-12-07) — Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.**
+>
+> **Rev 68 (2026-12-08) — §15, `REQ-NPPS-44` (f), (g): a camera frame is brought down to at most 640 samples wide before the core reads it, and the Android scanner asks for the camera only when the person taps Scan, keeps no frame and releases the camera when the view leaves.**
+>
 > **Rev 69 (2026-12-08) — §4.15 and §12: the `vibrotactile_40hz` pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (`NP-ACC-PRIORITY-001` `OI-ACC-11`, `OI-ACC-13`).** No field, value or language rule changed.
+>
+> **Rev 70 (2026-12-08) — notes for Rev 65, 67 and 68.** Each copies its history row (number, date and text); those revisions had a row and no note. No design content changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2187,3 +2195,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 67 | 2026-12-07 | NeurOne Software Engineering | **Limits block fields, §12, §14 REQ-NPPS-14 (g) and REQ-NPPS-18: the photic zone is stated as 1 to 65 Hz (OI-FWHUB-40). The requirements are unchanged: they name VISUAL_HIGH_RISK_MIN_HZ and _MAX_HZ, which now hold 1 and 65.** |
 | 68 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (f), (g): a camera frame is brought down to at most 640 samples wide before the core reads it, and the Android scanner asks for the camera only when the person taps Scan, keeps no frame and releases the camera when the view leaves.** |
 | 69 | 2026-12-08 | NeurOne Systems Engineering | **§4.15 and §12: the vibrotactile_40hz pad is described as a head-worn pad on the temporal wing, not a mastoid-placement LRA pad (OI-ACC-11, OI-ACC-13). No field, value or language rule changed.** |
+| 70 | 2026-12-08 | NeurOne Software Engineering | **Revision notes added for Rev 65, 67 and 68, each copying its history row's number, date and text (they had a row and no note). No design content changed.** |
