@@ -26,6 +26,10 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
   - **Lead:** the principal, with the Quality Lead.
 
+- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *DRAFT, not sent; the principal's P1 to P3 answered 2026-12-08.* Added 2026-12-08, after the snapshot. **Privacy and consumer-law counsel** (P3), not the RISK-03 engagement; not yet named.
+  - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
+  - **Lead:** the principal.
+
 - [ ] **`OI-PRIV-99`**, NeurOne's HIPAA role when the T2 cloud holds only ciphertext: [oi-priv-99-baa-role-ciphertext-cloud.md](../oi-priv-99-baa-role-ciphertext-cloud.md). *DRAFT, not sent; recommends A on Q1.* Added 2026-12-08, after the snapshot.
   - **Asked of you (counsel):** Q1, the clinic as covered entity and NeurOne its no-view business associate (A), a conduit (B) or something else (C); Q2, is the sealed data secured PHI; Q3, is the queue metadata PHI, and the audit log's retention; Q4, what `NP-LEGAL-BAA-001` §3.5 to §3.7 should say for a business associate with no key.
   - **With:** the principal.
