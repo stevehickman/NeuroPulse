@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 591
+**Revision:** 592
 
 **Date:** 2026-12-08
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 591 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 592 | 2026-12-08 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 13 | 2026-12-08 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 264 | 2026-12-07 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -132,7 +132,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-HW-VNSCLIP-001 | Auricular VNS / HRV Clip — Hardware Specification | 6 | 2026-12-06 | [np_hw_vnsclip_001.md](./np_hw_vnsclip_001.md) | DRAFT | SPEC-HW |
 | NP-HW-CVNS-001 | Cervical VNS Accessory — Electrode Assembly, Cable and Connector Hardware Specification | 7 | 2026-12-06 | [np_hw_cvns_001.md](./np_hw_cvns_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TMS-001 | TMS Focal Figure-8 Coil Applicator (T2) — Hardware Specification | 2 | 2026-12-06 | [np_hw_tms_001.md](./np_hw_tms_001.md) | DRAFT | SPEC-HW |
-| NP-HW-TACSDRV-001 | 21-Channel Clinical tACS Driver Stage (T2) — Hardware Specification | 5 | 2026-12-06 | [np_hw_tacsdrv_001.md](./np_hw_tacsdrv_001.md) | DRAFT | SPEC-HW |
+| NP-HW-TACSDRV-001 | 21-Channel Clinical tACS Driver Stage (T2) — Hardware Specification | 6 | 2026-12-08 | [np_hw_tacsdrv_001.md](./np_hw_tacsdrv_001.md) | DRAFT | SPEC-HW |
 | NP-PROC-FPC-001 | Emitter Supply, Flex Laminate and Optical Window — Procurement Requirements | 9 | 2026-09-28 | [np_proc_fpc_001.docx](./np_proc_fpc_001.docx) | ACTIVE | PROC |
 | NP-PROC-FPC-1064-001 | 1064nm Smart Zone Module — Component Selection and Procurement Specification | 4 | 2026-12-06 | [np_proc_fpc_1064_001.md](./np_proc_fpc_1064_001.md) | BASELINED | PROC |
 | NP-FEAS-FNIRS-001 | fNIRS on Existing NeurOne NIR Optics — Feasibility Assessment | 3 | 2026-12-06 | [np_feas_fnirs_001.md](./np_feas_fnirs_001.md) | DRAFT | FEAS |
@@ -180,7 +180,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 10 | 2026-12-06 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 29 | 2026-12-08 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 70 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | NPPS Language Reference | 71 | 2026-12-08 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 7 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 77 | 2026-12-07 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
