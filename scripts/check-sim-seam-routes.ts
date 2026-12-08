@@ -368,6 +368,19 @@ function selfTest(): number {
 
 // ── main ─────────────────────────────────────────────────────────────────────────────────────────
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.includes("--self-test")) process.exit(selfTest());
@@ -375,9 +388,8 @@ if (import.meta.main) {
   const tree = realTree(".");
   const { errors, counts, contract } = check(tree);
   if (contract === 0) errors.push("no contract seam was read: the gate would pass on nothing");
-  const libAt = args.indexOf("--lib");
-  if (libAt >= 0) {
-    const lib = args[libAt + 1];
+  if (args.includes("--lib")) {
+    const lib = flagValue(args, "--lib");
     if (!lib || !existsSync(lib)) {
       errors.push(`--lib: ${lib ?? "(no path)"} does not exist; build np_sim_pbm first (a check that cannot find its input does not pass)`);
     } else {
@@ -393,5 +405,5 @@ if (import.meta.main) {
   }
   console.log(`scanned: ${contract} contract seam(s) against ${Object.keys(tree.simSources).length} sim source(s) and ${linkedFirmwareSources(tree.cmake).length} linked device source(s)`);
   const split = DISPOSITIONS.map((d) => `${counts[d] ?? 0} ${d}`).join(", ");
-  console.log(`check-sim-seam-routes: ok — ${contract} contract seams, one row each: ${split}${libAt >= 0 ? " (built library agrees)" : ""}`);
+  console.log(`check-sim-seam-routes: ok — ${contract} contract seams, one row each: ${split}${args.includes("--lib") ? " (built library agrees)" : ""}`);
 }

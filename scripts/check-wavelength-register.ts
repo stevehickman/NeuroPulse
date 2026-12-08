@@ -180,13 +180,25 @@ function selfTest(): void {
   console.log("\nALL PASS");
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 if (import.meta.main) {
   const a = process.argv.slice(2);
   if (a.includes("--self-test")) selfTest();
   else {
     const root = process.cwd();
-    const bi = a.indexOf("--base");
-    let base: string | null = bi >= 0 ? a[bi + 1]! : null;
+    let base: string | null = flagValue(a, "--base") ?? null;
     if (base === null) {
       try { git(root, "rev-parse", "-q", "--verify", "HEAD^2"); base = "HEAD^1"; } catch { base = null; }   // a pull_request merge checkout
     }

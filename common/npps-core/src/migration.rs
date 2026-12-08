@@ -765,6 +765,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
                 .or_else(|| crate::held::op(other, req))
+                .or_else(|| crate::mailbox::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))
                 .or_else(|| crate::shape_trust::op(other, req))
                 .or_else(|| crate::qr::op(other, req))

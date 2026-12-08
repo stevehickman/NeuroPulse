@@ -35,9 +35,9 @@ class DesktopPlatformServices(
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.DESKTOP,
 ) : PlatformServices {
 
-    /** The JDK client with the relay's SPKI pins (REQ-SHDR-04). */
+    /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
-        JdkHttpTransport(pinnedHttpClient(pins))
+        pinnedFleetTransport(pins)
 
     /** Where the hub's SHDR record waits, one file per helmet, beside the app's data (REQ-SHDR-01, REQ-SHDR-08 (f)). */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging =
@@ -58,6 +58,9 @@ class DesktopPlatformServices(
      */
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? =
         if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
+
+    /** The computer's camera, for reading a colleague's key code (`REQ-NPPS-44`); opened only while the scan view is on screen. */
+    override val qrScanner: life.neurone.shared.QrScanner? = DesktopQrScanner()
 
     private val foreground = kotlinx.coroutines.flow.MutableStateFlow(true)
 

@@ -1543,11 +1543,20 @@ export function isValidSocketId(id: number): boolean {
 
 const checkOnly = process.argv.includes("--check");
 
-/** Value of a `--flag <value>` argument, or undefined. */
-function parseArg(flag: string): string | undefined {
-  const i = process.argv.indexOf(flag);
-  return i >= 0 ? process.argv[i + 1] : undefined;
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
 }
+
+const parseArg = (flag: string): string | undefined => flagValue(process.argv, flag);
 
 const sockets = buildSockets();
 // Before any structural check, and before anything is written: nothing downstream

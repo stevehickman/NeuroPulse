@@ -4,7 +4,7 @@
 
 **Document:** NP-SOUP-KOTLIN-001
 
-**Revision:** 12
+**Revision:** 13
 
 **Date:** 2026-12-08
 
@@ -64,6 +64,7 @@ The version in the third column is what a `build.gradle.kts` declares; the resol
 | com.squareup.okhttp3:okhttp | `:app` | 4.12.0 | The SHDR fleet upload, with SPKI certificate pinning (the transport only; the token it sends is sealed by the Rust core) |
 | androidx.work:work-runtime-ktx | `:app` | 2.10.0 | The automatic backup's wake-up request to Android: a periodic job the system runs when it chooses (`SWR-MG-03`). The backup itself is the shared app's; the library only schedules the call |
 | androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view | `:app` | 1.4.1 | The camera that reads a colleague's creator key code (`AndroidQrScanner`, `REQ-NPPS-44`): it opens the camera, shows the preview and hands over brightness frames. The reading is the Rust core's (`qrDecode`), and no frame is kept, saved or sent |
+| org.openpnp:openpnp-capture-java | `:desktop` | 0.0.28-0 | The computer's camera, for reading a colleague's creator key code (`DesktopQrScanner`, `REQ-NPPS-44` (h)): opens the first camera and hands over frames, which are converted to brightness and read by the Rust core. Native capture library for macOS (arm64, x64), Windows x64 and Linux (x64, arm64) inside the jar; brings JNA 5.13.0; MIT |
 | Removed in Rev 2 | `:app` | — | `org.signal:argon2` 13.1 (GPLv3, unused), `androidx.security:security-crypto` 1.1.0-alpha06, `androidx.biometric:biometric` 1.2.0-alpha05, `androidx.navigation:navigation-compose`, `androidx.lifecycle:lifecycle-viewmodel-compose` and `lifecycle-runtime-compose`, `androidx.compose.ui:ui-tooling-preview`, `androidx.compose.material3:material3` |
 | Test only: kotlin-test, kotlinx-coroutines-test 1.9.0, junit 4.13.2, junit-jupiter 5.10.2, compose.uiTest, compose.desktop.currentOs | tests | as stated | Not shipped |
 
@@ -372,6 +373,7 @@ The inventory (§5) and a reading of each library's declared licence. Nothing el
   `okhttp` by none on a device. The sealing of the device token is the Rust core's and is tested there and through `EncryptedKeyValueStore`.
 - **No run on a device** of the Android keystore wrapping or the pinned-TLS path, and no run of the iOS socket code (`OI-SOUPKT-01`). The `:app` module itself was not compiled in the sandbox (no Android SDK); CI does.
 - **CameraX (`REQ-NPPS-44`, Rev 12):** the four `androidx.camera` libraries are declared at 1.4.1 and their resolved transitive set is **not** in §5 and the lock files are **not** regenerated: Gradle could not fetch the Kotlin compiler in the sandbox, so nothing resolved. The dependency scan job reports the drift until `gradle :shared:resolveAndLockAll … --write-locks` and the §5 regeneration of §8 are run. No advisory scan, no changelog read, and no run of the camera on a device.
+- **openpnp-capture-java (`REQ-NPPS-44` (h)):** declared at 0.0.28-0 (released 2023-05-19, no later release) with JNA 5.13.0; their resolved set is **not** in §5 and the lock files are **not** regenerated (Gradle could not fetch the Kotlin compiler in the sandbox). The licence (MIT) is from the project's repository, not checked against the jar's text. No advisory scan, no changelog read, no run of the camera on any system, and the macOS camera permission prompt and a hardened-runtime camera entitlement were not exercised (the installer signs nothing yet).
 - **No check of the licence texts** against the declared identifiers. The Skia notices are an obligation of the release licence inventory (§5, end).
 
 ### 6.3 A licence finding, resolved: org.signal:argon2
@@ -417,3 +419,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-11-11 | NeurOne Software Engineering | **§2a, point 4: the sentence that the hub firmware is C is changed to say the main processor may also include `no_std` Rust (CLAUDE.md §22, Rev 81) and the safety MCU stays C; no Kotlin library, version or finding changed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2, §7: `androidx.camera` (camera-core, camera-camera2, camera-lifecycle, camera-view) 1.4.1 joins `:app` for the key-code scan. Its transitive set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |
+| 13 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2: `org.openpnp:openpnp-capture-java` 0.0.28-0 (MIT, with JNA 5.13.0) joins `:desktop` for the key-code scan. Its resolved set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |

@@ -10,7 +10,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Not yet answered (7)
 
-- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
+- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a T1 wellness ceiling for tDCS; Q2, does it apply to T2 HD-tDCS; Q3, should a current-density criterion sit beside it; Q4, how this relates to IEC 60601-2-10 and VE-11.
   - **With:** a clinical reviewer on Q2.
 - [ ] **`OI-IFU-07`**, T1 contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
@@ -29,13 +29,17 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
   - **Lead:** the principal, with the Quality Lead.
 
+- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *DRAFT, not sent; the principal's P1 to P3 answered 2026-12-08.* Added 2026-12-08, after the snapshot. **Privacy and consumer-law counsel** (P3), not the RISK-03 engagement; not yet named.
+  - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
+  - **Lead:** the principal.
+
 - [ ] **`OI-PRIV-99`**, NeurOne's HIPAA role when the T2 cloud holds only ciphertext: [oi-priv-99-baa-role-ciphertext-cloud.md](../oi-priv-99-baa-role-ciphertext-cloud.md). *DRAFT, not sent; recommends A on Q1.* Added 2026-12-08, after the snapshot.
   - **Asked of you (counsel):** Q1, the clinic as covered entity and NeurOne its no-view business associate (A), a conduit (B) or something else (C); Q2, is the sealed data secured PHI; Q3, is the queue metadata PHI, and the audit log's retention; Q4, what `NP-LEGAL-BAA-001` §3.5 to §3.7 should say for a business associate with no key.
   - **With:** the principal.
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
+- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
 - [ ] **`OI-PRIV-27`** (BIPA text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
   - **Left for you (counsel):** review Draft 2b, the long release restored in Draft 1b's form, and Draft 3, the published policy the principal approved subject to your review (§9.2), with the two caveats of §6 that still apply; and decide Q4: does the policy need a BIPA 15(a) retention schedule? Nothing ships until counsel answers.

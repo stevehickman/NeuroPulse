@@ -819,6 +819,19 @@ function selfTest(): void {
   console.log("\nALL PASS");
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 if (import.meta.main) {
   const a = process.argv.slice(2);
   try {
@@ -833,12 +846,10 @@ if (import.meta.main) {
       if (r.status === "none") process.exit(3);
       console.log(`assigned ${r.fragment}: ${JSON.stringify(r.revisions)}${r.logged > 0 ? `, ${r.logged} entr${r.logged === 1 ? "y" : "ies"} appended to ${DECISIONS_FILE}` : ""}${r.opened > 0 ? `, ${r.opened} edit(s) applied to ${OPEN_FILE}` : ""}`);
     } else if (a.includes("--convert-open") || a.includes("--expand-open")) {
-      const i = a.indexOf("--base");
-      const b = i >= 0 ? a[i + 1] : "origin/main";
+      const b = flagValue(a, "--base") ?? "origin/main";
       console.log(a.includes("--convert-open") ? convertOpen(process.cwd(), b) : expandOpen(process.cwd(), b));
     } else if (a.includes("--convert")) {
-      const i = a.indexOf("--base");
-      console.log(`wrote ${convertBranch(process.cwd(), i >= 0 ? a[i + 1] : "origin/main")}`);
+      console.log(`wrote ${convertBranch(process.cwd(), flagValue(a, "--base") ?? "origin/main")}`);
     } else { console.error("usage: assign-revisions.ts --mode | --peek | --next | --convert [--base ref] | --convert-open | --expand-open | --self-test"); process.exit(1); }
   } catch (e) {
     console.error(String((e as Error).message));
