@@ -13,7 +13,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
   - **Asked of you:** the T2 question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to HD-tDCS (it does not fit the 3.5 mm electrode as declared)?
   - **Lead:** Regulatory (Q1 to Q4).
-- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *DRAFT, ready to send.*
+- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 to the principal (GitHub #727); the clinical adviser is not named yet.*
   - **Asked of you:** advise the principal on Q1 to Q6, above all which User Health Data Record (UHDR) elements each clinician tier reaches, whether each use case's elements match its tier, and Q6 (added 2026-11-25): confirm or change the proposed minimum element set for each use case, including whether any use case should reach the raw PPG signal.
   - **Lead:** the principal.
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.*

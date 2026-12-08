@@ -1,6 +1,6 @@
 # Principal review: OI-CONSENT-08, the clinician tiers and what each one reaches
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-08 to the principal, on GitHub [#727](https://github.com/stevehickman/NeuroPulse/issues/727#issuecomment-7501533896); the clinical adviser is not named yet. Not answered. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#727](https://github.com/stevehickman/NeuroPulse/issues/727)
 
