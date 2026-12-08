@@ -215,7 +215,7 @@ fn required_parameters(kind: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, out: &mut Issues) {
+fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
     use Sev::{Error, Warning};
     let k = Some(kind);
     for (key, name) in required_parameters(kind) {
@@ -583,11 +583,12 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     msg("VALIDATE_MSG_CLINICAL_TACS_INTENSITYMILLIAMPS", vec![n(ma), n(hw::CLINICAL_TACS_MAX_MILLIAMPS)]));
             }
             // OI-TACS-01: an out-of-range count is an error, not a quiet reduction: a clinician who authored 24
-            // gets told, not obeyed in part.
-            if ch > hw::CLINICAL_TACS_MAX_CHANNELS || ch < 1.0 {
+            // gets told, not obeyed in part. The driver's channel count is the target helmet's profile's (OI-HWPROF-01 (3)).
+            let max_ch = profile.CLINICAL_TACS_MAX_CHANNELS;
+            if ch > max_ch || ch < 1.0 {
                 out.push(Error, k, "channelCount", "VALIDATE_PARAM_CHANNEL_COUNT", s(num_string(ch)),
-                    s(format!("1–{}", num_string(hw::CLINICAL_TACS_MAX_CHANNELS))), "hardware",
-                    msg("VALIDATE_MSG_CLINICAL_TACS_CHANNELCOUNT", vec![n(ch), n(hw::CLINICAL_TACS_MAX_CHANNELS)]));
+                    s(format!("1–{}", num_string(max_ch))), "hardware",
+                    msg("VALIDATE_MSG_CLINICAL_TACS_CHANNELCOUNT", vec![n(ch), n(max_ch)]));
             }
             if let Some(m) = lim(l, "maxIntensityMilliamps").filter(|m| ma > *m) {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
@@ -881,7 +882,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         if kind == "audio_entrainment" {
             pulse_shape_reference(&mut out, &kind, &m["params"], ctx.pulse_shapes);
         }
-        modality(&kind, &m["params"], &m["interval"], duration, limits, &mut out);
+        modality(&kind, &m["params"], &m["interval"], duration, limits, ctx.profile, &mut out);
     }
     // A configured limit is attributed to a tier now that the modality it belongs to is known.
     for i in &mut out.0 {

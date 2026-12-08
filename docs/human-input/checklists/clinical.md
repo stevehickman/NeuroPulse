@@ -10,7 +10,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Not yet answered (14)
 
-- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
+- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the T2 question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to HD-tDCS (it does not fit the 3.5 mm electrode as declared)?
   - **Lead:** Regulatory (Q1 to Q4).
 - [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 to the principal (GitHub #727); the clinical adviser is not named yet.*
@@ -60,7 +60,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge answered 2026-11-29 (1 Hz).*
   - **Left for you, as the clinical reviewer:** should the goggles' refusal reach 65 Hz rather than 60 (A keep 60, B raise to 65 now, C keep 60 until the 2005 review is read, recommended)?
   - **Lead:** the principal, with the risk owner.
-- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer.*
+- [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** confirm or correct each row of Tables A and B and question Q-C (limits across modalities), with a source for each.
   - **With:** Risk and Regulatory.
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*

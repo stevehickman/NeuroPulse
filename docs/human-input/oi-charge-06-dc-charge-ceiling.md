@@ -1,6 +1,6 @@
 # Regulatory question for review: OI-CHARGE-06, the 150 mC/cm² DC charge ceiling
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-08 to Regulatory, on GitHub [#386](https://github.com/stevehickman/NeuroPulse/issues/386#issuecomment-7525277592); the regulatory and clinical reviewers are not named yet. Not answered. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#386](https://github.com/stevehickman/NeuroPulse/issues/386)
 

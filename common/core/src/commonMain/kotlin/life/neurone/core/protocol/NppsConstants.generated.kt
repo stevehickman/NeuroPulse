@@ -132,9 +132,12 @@ object NPHardwareLimits {
     const val VISUAL_HIGH_RISK_MAX_HZ: Double = 65.0
     // Clinical tACS (T2 only)
     const val CLINICAL_TACS_MAX_MILLIAMPS: Double = 4.0
-    // One driver channel per T2 cap electrode (NP-FW-HD-001 §6.4, NP_HD_DRIVER_CHANNELS). OI-TACS-01: the
-    // hub wire mask carried only 16 bits until 2026-09-07, so every encoder clamped here;
-    // np_mod_clin_tacs_params_t now has a third mask byte and 21 is deliverable, not just authorable.
+    // A hardware design constant (OI-HWPROF-01 (3)): its value is the hardware profiles'
+    // (hardware/profiles/hw-v<N>.json), which sync-constants.ts and build.rs fill in while every profile
+    // agrees on it, and refuse when two disagree. The bounds, the apps and the firmware read it as one
+    // value; the compiler and the validator read it per version, from the profile of the helmet they
+    // compile or check for. The hub's NP_CLIN_TACS_CHANNELS and the HD module's NP_HD_DRIVER_CHANNELS are
+    // this macro.
     const val CLINICAL_TACS_MAX_CHANNELS: Int = 21
     // HD-tDCS (T2 only, sLORETA-guided 4×1 ring montage)
     const val HD_TDCS_MAX_MILLIAMPS_PER_ELECTRODE: Double = 2.0
@@ -583,7 +586,11 @@ object BleTransfer {
 
 // The cervical VNS gel-pad assembly.
 object CvnsPad {
-    // Pads checked every session: the bilateral gel-pad assembly, left and right.
+    // Pads checked every session: the bilateral gel-pad assembly, left and right. A hardware design
+    // constant (OI-HWPROF-01 (3)): its value is the hardware profiles', filled in while every profile
+    // agrees on it. It sizes firmware arrays and the safety MCU's impedance frame, so it is one value for
+    // every version; a version with another count is refused by the generator until those are made per
+    // version.
     const val CVNS_ELECTRODE_COUNT: Int = 2
 }
 

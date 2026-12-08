@@ -105,7 +105,9 @@ fn profile(opts: &CompileOptions) -> R<&'static HardwareProfile> {
 const AUDIO_MAX_DB_SPL: f64 = hw::AUDIO_MAX_DB_SPL;
 const AUDIO_MAX_TONE_HZ: f64 = hw::AUDIO_MAX_TONE_HZ;
 const EPS: f64 = 1e-9;
-const CLINICAL_TACS_MAX_CHANNELS: f64 = 21.0;
+/// Bits of the clinical tACS channel mask on the hub wire: three bytes (`np_mod_clin_tacs_params_t`, OI-TACS-01). No
+/// profile's driver may have more channels than the wire can address.
+const CLINICAL_TACS_WIRE_MASK_BITS: f64 = 24.0;
 
 pub type CompileError = String;
 type R<T> = Result<T, CompileError>;
@@ -887,7 +889,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "qeeg_21ch" => Ok(encode_qeeg(p)),
         "tms" => encode_tms(p),
         "pbm_deep_1170nm" => encode_deep(p),
-        "clinical_tacs" => encode_clinical_tacs(p),
+        "clinical_tacs" => encode_clinical_tacs(p, profile(opts)?),
         "hd_tdcs" => encode_hd_tdcs(p),
         "cervical_vns" => encode_cvns(p),
         "vibrotactile_40hz" => encode_vibro(p),
@@ -1306,7 +1308,7 @@ fn encode_deep(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_PBM_1170NM, SLOT_PBM_1170NM, buf))
 }
 
-fn encode_clinical_tacs(p: &Value) -> R<Encoded> {
+fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Clinical tACS", 1000.0, u32::MAX as f64, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Clinical tACS", 1000.0, 4000.0, "mA")?;
     let wf = match s(p, "waveform") {
@@ -1316,11 +1318,14 @@ fn encode_clinical_tacs(p: &Value) -> R<Encoded> {
     };
     let n = required(p, "channelCount", "Clinical tACS")?;
     let n = js_round(n);
-    if !(1.0..=CLINICAL_TACS_MAX_CHANNELS).contains(&n) {
+    // The driver's channel count is the target helmet's profile's (OI-HWPROF-01 (3)); the wire bound is a guard, since no
+    // profile may exceed it.
+    let max_ch = hw_profile.CLINICAL_TACS_MAX_CHANNELS.min(CLINICAL_TACS_WIRE_MASK_BITS);
+    if !(1.0..=max_ch).contains(&n) {
         return Err(format!(
             "Clinical tACS: channelCount {} is outside 1–{}. The protocol is refused, not reduced to fit.",
             num_string(n),
-            num_string(CLINICAL_TACS_MAX_CHANNELS)
+            num_string(max_ch)
         ));
     }
     let mask: u32 = if n == 0.0 { 0 } else { (1u64 << (n as u64)) as u32 - 1 };

@@ -41,6 +41,18 @@ export interface NPHardwareProfile {
   // specification (OI-ART-04) and no measured output, so 100 stands in for a measurement. It is not a capability
   // claim.
   readonly INTRANASAL_FULL_SCALE_MW_CM2: number;
+  // Driver channels of the 21-channel clinical tACS driver stage (NP-ART-001 A16): one per electrode of the T2 cap
+  // (A17), no sharing (NP-HW-TCAP-001 §3, 21 rows; NP-FW-HD-001 §6.4). The compiler and the validator refuse a
+  // channelCount outside 1 to this, per version. The hub wire mask has 24 bits (np_mod_clin_tacs_params_t, three
+  // bytes since OI-TACS-01), so no version may exceed 24. The bounds, the apps and the firmware
+  // (NP_CLIN_TACS_CHANNELS, NP_HD_DRIVER_CHANNELS) take one value, constants.json's fromProfile entry, which is
+  // generated only while every profile agrees.
+  readonly CLINICAL_TACS_MAX_CHANNELS: number;
+  // Cervical VNS collar electrode contacts, left and right (NP-HW-CVNS-001 A14.2). It sizes the hub's and the
+  // cervical VNS library's impedance arrays and must equal the safety MCU's NP_SAFETY_IMP_CVNS_ELECTRODES, so
+  // every profile must give the same count until those are per version: constants.json's fromProfile entry is
+  // generated only while they agree.
+  readonly CVNS_ELECTRODE_COUNT: number;
 }
 
 export const NPHardwareProfiles: Readonly<Record<number, NPHardwareProfile>> = {
@@ -54,6 +66,8 @@ export const NPHardwareProfiles: Readonly<Record<number, NPHardwareProfile>> = {
     PBM_FULL_SCALE_808_MW_CM2: 403.0,
     PBM_FULL_SCALE_1064_MW_CM2: 28.0,
     INTRANASAL_FULL_SCALE_MW_CM2: 100.0,
+    CLINICAL_TACS_MAX_CHANNELS: 21.0,
+    CVNS_ELECTRODE_COUNT: 2.0,
   },
 };
 
