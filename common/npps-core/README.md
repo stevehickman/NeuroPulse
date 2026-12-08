@@ -94,7 +94,7 @@ a per-field `limitSources` map names (iOS's `NPLimitSourceMap`); the web said `g
   built to `wasm32` for the web and the simulator (`scripts/build-npps-wasm.sh`, `common/lib/nppsCore.ts`).
   **iOS and Windows cannot be built or tested from this environment** (their CI is the first execution).
   Every app's parser and compiler call their binding. `common/lib/nppsParser.ts` and
-  `app/web/src/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
+  `common/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
   independent reference: the goldens are the core's own output, and the wire layout is held by
   `scripts/check-hub-wire-format.ts` reading `compiler.rs` and decoding the core's output at the firmware's
   offsets.

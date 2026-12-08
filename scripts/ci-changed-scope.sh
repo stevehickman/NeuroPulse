@@ -203,7 +203,7 @@ np_match() {
 #
 # The consequence for a push is deliberate: the diff is the WHOLE branch, not the
 # commits in this push, so a later docs-only commit on a branch that touched
-# app/web earlier still builds the web app.  That is the pull request's answer
+# common/lib earlier still runs the web tests.  That is the pull request's answer
 # too, and it errs toward building.
 np_diff_base() {
   event=$1 event_base=$2 head=$3 default_branch=$4 ref=$5
