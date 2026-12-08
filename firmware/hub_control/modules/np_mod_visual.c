@@ -20,8 +20,6 @@
  * NP_IRLT_REGULATORY_CLEARED is 0 (REQ-FWHUB-22).
  * EMDR: alternating L/R LED activation at emdr_cadence_dhz (tenths of a hertz, one full left-right cycle per period).
  * Refused, as photic driving is, when its flash rate across the field (2 x cadence) is in the photic zone (REQ-FWHUB-65 (b)).
- * Each flash is the command's zone mask, wavelength and duty, handed to the HAL as led_set is, and the MPE check is handed
- * the drive it judges (REQ-FWHUB-105; the HAL contract, np_sw02_platform_hal.h, OI-FWHUB-45).
  *
  * HAL stubs:
  *   OI-VIS-01: np_mod_visual_hal_led_set(zone_mask, wl, freq_hz, duty_pct)

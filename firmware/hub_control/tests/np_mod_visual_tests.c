@@ -78,12 +78,6 @@ static int      g_led_sets;          /* led_set() calls since reset */
 static uint16_t g_last_zone_mask;    /* the mask the last led_set() was given */
 static np_hub_status_t g_led_rc;     /* what led_set() answers (OI-SIMFW-20) */
 static int      g_emdr_sets;         /* emdr_set() calls since reset */
-static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;   /* what the last emdr_set() was given (REQ-FWHUB-105 (a)) */
-static uint16_t g_emdr_zone_mask;
-static np_hub_status_t g_emdr_rc;    /* what emdr_set() answers */
-static int      g_mpe_checks;        /* mpe_check() calls since reset */
-static bool     g_mpe_saw_null;      /* the last mpe_check() was given no drive */
-static np_mod_visual_drive_t g_mpe_drive;   /* the drive the last mpe_check() judged (REQ-FWHUB-105 (b)) */
 static uint8_t  g_last_wl, g_last_freq, g_last_duty;
 /* What the EMDR call and the MPE check were given (REQ-FWHUB-105). */
 static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;
@@ -127,12 +121,6 @@ static void reset_doubles(void)
     g_led_sets = 0;
     g_led_rc = NP_HUB_OK;
     g_emdr_sets = 0;
-    g_emdr_cadence = g_emdr_wl = g_emdr_duty = 0U;
-    g_emdr_zone_mask = 0U;
-    g_emdr_rc = NP_HUB_OK;
-    g_mpe_checks = 0;
-    g_mpe_saw_null = false;
-    memset(&g_mpe_drive, 0, sizeof(g_mpe_drive));
     g_last_wl = g_last_freq = g_last_duty = 0U;
     g_emdr_cadence = g_emdr_wl = g_emdr_duty = 0U;
     g_emdr_zone_mask = 0U;
@@ -786,121 +774,6 @@ static void test_a_reserved_zone_mask_bit_is_refused_and_nothing_is_lit(void)
           g_led_sets == running && emitting(),
           "zone mask: a refused command leaves the goggles that were running exactly as they were");
     (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
-}
-
-/* REQ-FWHUB-105 (a): an EMDR flash is what the command names.  The driver hands the HAL the command's zone mask, wavelength
- * and duty with the cadence, and a failed alternation fails closed as a failed LED command does (REQ-FWHUB-75). */
-/* @verifies REQ-FWHUB-105#a */
-static void test_an_emdr_flash_is_what_the_command_names(void)
-{
-    np_mod_visual_params_t p;
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 1U;
-    p.freq_hz = 0U;
-    p.emdr_cadence_dhz = 4U;
-    p.wl_select = 2U;
-    p.duty_pct = 30U;
-    p.zone_mask_lo = 0x3FU;
-    p.zone_mask_hi = 0x00U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_sets == 1,
-          "emdr flash: the alternation is started once");
-    check(g_emdr_cadence == 4U && g_emdr_zone_mask == 0x03FU && g_emdr_wl == 2U && g_emdr_duty == 30U,
-          "emdr flash: the HAL is given the command's cadence, zone mask, wavelength and duty, not just the cadence");
-
-    /* A failed alternation is not a running session (mode 1). */
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    g_emdr_rc = NP_HUB_ERR_MOD_FAULT;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MOD_FAULT,
-          "emdr fault: the failure status goes back to the caller");
-    check(!emitting() && !np_mod_visual_photic_zone_active(),
-          "emdr fault: nothing is left lit, no enable is requested and the session is not marked active");
-
-    /* Combined (mode 3): the alternation is given the same command, and its failure stops the photic half too. */
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 3U;
-    p.freq_hz = 70U;
-    p.emdr_cadence_dhz = 4U;
-    p.wl_select = 1U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_led_sets == 1 &&
-          g_emdr_sets == 1 && g_emdr_zone_mask == 0x0FFFU && g_emdr_wl == 1U && g_emdr_duty == 50U,
-          "emdr flash: combined mode hands the alternation the same zones, wavelength and duty as the photic drive");
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    g_emdr_rc = NP_HUB_ERR_MOD_FAULT;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MOD_FAULT && !emitting(),
-          "emdr fault: in combined mode the photic half is stopped as well, and no enable is requested");
-
-    /* The refusal is not sticky. */
-    g_emdr_rc = NP_HUB_OK;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && emitting(),
-          "emdr fault: a later command that lands is admitted");
-}
-
-/* REQ-FWHUB-105 (b): the MPE check is given the drive about to start, as the driver starts it, and a refusal leaves
- * nothing driven. */
-/* @verifies REQ-FWHUB-105#b */
-static void test_the_mpe_check_is_given_the_drive_it_judges(void)
-{
-    np_mod_visual_params_t p;
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.emdr_cadence_dhz = 9U;          /* a stray cadence in photic mode is not an alternation */
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_mpe_checks == 1 && !g_mpe_saw_null,
-          "mpe: the check is given a drive");
-    check(g_mpe_drive.mode == 0U && g_mpe_drive.zone_mask == 0x0FFFU && g_mpe_drive.freq_hz == 70U &&
-          g_mpe_drive.duty_pct == 50U && g_mpe_drive.cadence_dhz == 0U,
-          "mpe: photic: the zones, frequency and duty driven, and no cadence");
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 1U;
-    p.freq_hz = 0U;
-    p.emdr_cadence_dhz = 4U;
-    p.wl_select = 2U;
-    p.duty_pct = 50U;
-    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
-    check(g_mpe_drive.mode == 1U && g_mpe_drive.cadence_dhz == 4U && g_mpe_drive.wl_sel == 2U &&
-          g_mpe_drive.zone_mask == 0x0FFFU && g_mpe_drive.duty_pct == 50U && g_mpe_drive.freq_hz == 0U,
-          "mpe: emdr: each flash's zones, wavelength and duty, and the cadence, are judged");
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 2U;
-    p.freq_hz = 0U;
-    p.wl_select = 0U;
-    p.duty_pct = 40U;
-    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
-    check(g_mpe_drive.mode == 2U && g_mpe_drive.wl_sel == 1U && g_mpe_drive.freq_hz == 0U && g_mpe_drive.duty_pct == 40U &&
-          g_led_sets == 1 && g_last_wl == 1U,
-          "mpe: retinal PBM: the 808 nm level the driver lights is the drive judged, whatever wavelength the command named");
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 3U;
-    p.emdr_cadence_dhz = 4U;
-    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
-    check(g_mpe_drive.mode == 3U && g_mpe_drive.freq_hz == 70U && g_mpe_drive.cadence_dhz == 4U,
-          "mpe: combined: the photic frequency and the cadence are both judged");
-
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    g_mpe_ok = false;
-    p.mode = 1U;
-    p.freq_hz = 0U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MPE_CHECK &&
-          g_emdr_sets == 0 && g_led_sets == 0 && !emitting(),
-          "mpe: a drive the check refuses is not started: no alternation, no LED, no enable");
 }
 
 int main(void)

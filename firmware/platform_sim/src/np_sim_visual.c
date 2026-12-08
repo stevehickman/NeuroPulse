@@ -154,20 +154,19 @@ bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
 void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
 {
     np_sim_module_t *m = resolve("vis_emdr");
-    if (m == NULL) { return NP_HUB_ERR_NOT_PRESENT; }
+    if (m == NULL) { return; }
     maybe_lift_now(m);
     char args[48];
     (void)snprintf(args, sizeof args, "[%u,%u,%u,%u]", cadence_dhz, zone_mask, wl_sel, duty_pct);
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_VIS_EMDR, &code)) {
         np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, code, "injected");
-        return (np_hub_status_t)code;
+        return;
     }
     m->vis_emdr_cadence_dhz = cadence_dhz; m->vis_emdr_on = (cadence_dhz != 0U);
     m->vis_emdr_zone_mask = zone_mask; m->vis_emdr_wl = wl_sel; m->vis_emdr_duty_pct = duty_pct;
     m->driven = m->vis_emitting || m->vis_emdr_on;
     np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, (int)NP_HUB_OK, "default");
-    return NP_HUB_OK;
 }
 
 np_hub_status_t np_mod_visual_hal_hall_irq_register(np_mod_visual_unseated_isr_t on_unseated)

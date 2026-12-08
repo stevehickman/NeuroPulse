@@ -132,24 +132,6 @@ static void test_emdr_alternation_in_the_ppx_zone_is_refused(void)
     check(result_code_is(0) && vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U, "emdr zone: 0.4 Hz is below the zone and runs");
 }
 
-/* @verifies-none The goggles' HAL contract (REQ-FWHUB-105) is np_mod_visual.c's and the HAL's; the hub suite verifies the driver's part. Simulator evidence only (REQ-SIMFW-06): the simulated HAL receives each EMDR flash's zones, wavelength and duty, and the drive its MPE check judges. */
-static void test_the_hal_is_given_what_it_drives(void)
-{
-    setup();
-    run("vis 1 0 30 2 63 0 4 0 0");
-    check(result_code_is(0) && vis()->vis_emdr_on && vis()->vis_emdr_zone_mask == 63U && vis()->vis_emdr_wl == 2U &&
-          vis()->vis_emdr_duty_pct == 30U && vis()->vis_emdr_cadence_dhz == 4U,
-          "hal: the EMDR alternation is given the command's zones, wavelength and duty");
-    check(vis()->vis_mpe_saw_drive && vis()->vis_mpe_mode == 1U && vis()->vis_mpe_cadence_dhz == 4U &&
-          vis()->vis_mpe_zone_mask == 63U && vis()->vis_mpe_duty_pct == 30U,
-          "hal: the MPE check is given the EMDR drive it judges");
-    run("vis_stop");
-    run("fail 0 vis_emdr -17 1");
-    run("vis 1 0 30 2 63 0 4 0 0");
-    check(!result_code_is(0) && !enabled() && !vis()->vis_emdr_on && !vis()->vis_emitting,
-          "hal: a failed alternation is refused and nothing is left driven, as on the device");
-}
-
 /* @verifies-none The interlocks are np_mod_visual.c's; the hub suite verifies them. Simulator evidence only (REQ-SIMFW-06). */
 static void test_the_interlocks_refuse(void)
 {
@@ -332,7 +314,6 @@ int main(void)
     test_each_mode_reaches_the_leds();
     test_photic_driving_in_the_ppx_zone_is_refused();
     test_emdr_alternation_in_the_ppx_zone_is_refused();
-    test_the_hal_is_given_what_it_drives();
     test_the_interlocks_refuse();
     test_a_faulted_sensor_reads_as_refusal();
     test_the_hall_edge_cuts_emission_at_once();

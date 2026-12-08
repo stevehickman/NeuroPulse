@@ -166,11 +166,6 @@ typedef struct {
     bool              vis_seated, vis_eye_open, vis_mpe_ok;       /* what the sensors read; caller-set           */
     uint16_t          vis_zone_mask;
     uint8_t           vis_wl, vis_freq_hz, vis_duty_pct, vis_emdr_cadence_dhz;
-    uint16_t          vis_emdr_zone_mask;              /* what the last emdr_set() was given (REQ-FWHUB-105 (a))   */
-    uint8_t           vis_emdr_wl, vis_emdr_duty_pct;
-    bool              vis_mpe_saw_drive;               /* the last mpe_check() was given a drive (REQ-FWHUB-105 (b)) */
-    uint8_t           vis_mpe_mode, vis_mpe_wl, vis_mpe_freq_hz, vis_mpe_duty_pct, vis_mpe_cadence_dhz;
-    uint16_t          vis_mpe_zone_mask;               /* the drive the last mpe_check() judged                    */
     bool              vis_emitting;                    /* the LEDs are lit                                       */
     bool              vis_emdr_on;
     uint16_t          vis_emdr_zone_mask;              /* each EMDR flash's zones, wavelength and duty (REQ-FWHUB-105 (b)) */
