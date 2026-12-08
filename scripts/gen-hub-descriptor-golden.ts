@@ -10,10 +10,10 @@
  * Needs `bun scripts/sync-locales.ts` first (hubCompiler.ts reaches i18n).
  */
 import fs from 'node:fs';
-// Loaded by computed specifier: the web sources reach generated locales (git-ignored), which
+// Loaded by computed specifier: the compiler wrapper reaches generated locales (git-ignored), which
 // the scripts/ type-check (tsconfig.scripts.json) has not built, so it must not follow them.
-const WEB = new URL('../app/web/src/lib/', import.meta.url).pathname;
-const { compileProtocol } = (await import(WEB + 'hubCompiler.ts')) as any;
+const LIB = new URL('../common/lib/', import.meta.url).pathname;
+const { compileProtocol } = (await import(LIB + 'hubCompiler.ts')) as any;
 const { parseNPPSFile } = (await import(new URL('../common/lib/', import.meta.url).pathname + 'nppsParser.ts')) as any;
 const zones = new Map(parseNPPSFile(fs.readFileSync(new URL('../protocols/predefined/00-zones.npps', import.meta.url).pathname,'utf8')).zones.map((z:any)=>[z.name,z]));
 Date.now = () => 1_700_000_000_000;

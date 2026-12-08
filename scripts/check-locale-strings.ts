@@ -90,8 +90,7 @@ const LOCALES_DIR = join(ROOT, "locales");
  * English through a variable.
  */
 const COVERED_PATHS = [
-  "app/web/src/",
-  "common/", // the sources the web app shares with the simulator bundle
+  "common/", // the sources the simulator bundle and the tests share
   "app/android/app/src/main/kotlin/life/neurone/app/ui/",
   "app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/", // the screens every platform shares (Compose Multiplatform)
   "tutorial/", // the codebase tutorial's JavaScript; its keys are in tutorial/locales/ (rule 6)
@@ -126,7 +125,7 @@ const DIAGNOSTIC_FILES = [
   "common/lib/nppsParser.ts",
   "common/lib/nppsCore.ts",
   "common/lib/nppsSerializer.ts",
-  "app/web/src/lib/hubCompiler.ts",
+  "common/lib/hubCompiler.ts",
 ];
 
 /** A locale key: SCREAMING_SNAKE, which no prose string looks like. */

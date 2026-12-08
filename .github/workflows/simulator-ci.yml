@@ -170,7 +170,7 @@ jobs:
           assert true  firmware/platform/src/np_platform_stub.c
           assert true  .github/workflows/simulator-ci.yml
           assert true  common/npps-core/src/primitives.rs
-          assert false app/web/src/main.ts
+          assert false vitest.config.mts
           assert false docs/np_sim_fw_001.md
           assert false docs/np_sw_ci_001.md
 

@@ -124,4 +124,44 @@ The principal said "Retire the Windows project the same way" on 2026-11-24. §7 
 
 **One consequence worth stating.** `SWR-MG-32` (h) said the `refuse-hex-keys` feature stays off until `OI-UI-KMP-05` deletes the Swift and Windows apps, the two senders of hex keys. Both are now deleted, so that blocker is gone; turning the feature on is a separate step (its comments in `common/npps-core/Cargo.toml` and `secret_io.rs` still name this item) and is not done here.
 
-**Still open under `OI-UI-KMP-05`:** the React app (`app/web`).
+**Still open under `OI-UI-KMP-05`:** the React app (`app/web`), done in §12 below.
+
+## 12. The React app, same pattern with one difference (2026-12-06)
+
+**The ask.** The principal said "Retire the React app the same way" and, asked how, chose **"Retire the UI, keep the shared TS"** (2026-12-06). `app/web` was 59 files, but it was not only an app: the scripts `gen-hub-descriptor-golden.ts` and `check-hub-wire-format.ts` run the hub compiler through `app/web/src/lib/hubCompiler.ts`, `check-pbm-power.ts` imports its `pbmDrive.ts`, `sync-socket-map.ts` mirrors its `protocolEligibility.ts`, and its vitest setup ran the `common/lib` tests. Deleting it outright would have broken the golden generator, the hub wire-format gate, the PBM power check and the shared tests.
+
+**What goes.** The React UI (`App.tsx`, `main.tsx`, `index.html`, the twelve components and three tests, Vite and React and their lockfiles) and the React-only libraries (storage, library, backup, limits store and the like) with their tests.
+
+**What moves, and why.** `hubCompiler`, `pbmDrive` and `protocolEligibility` and the tests that stand on them (the hub compiler, the PBM and wavelength tests, the NPPS parser tests, `appBounds.test.ts`, the charge-density tests) are in `common/lib`; the simulator's runtime test is in `simulator/src`; the test runner is the repository root's `vitest.config.mts`. `web-ci.yml`'s job is now `TypeScript type-check + Vitest` (the Vite build is gone). The compiler is still a thin wrapper over the Rust core.
+
+**§3, the requirements that would lose their only test.** Each `@verifies` and `@verifies-file` tag in a test under `app/web` was compared, to the part, with every test elsewhere (Kotlin, Rust, C, Python and the TypeScript that stays), against what is left in the tree after the move. 17 parts have no verifier now:
+
+| Requirement part | Verifier deleted with the React app | Treatment |
+|---|---|---|
+| `REQ-NPPS-34` (a) | `predefinedProtocols.test.ts` | Not React-only (the library must load whole on every host). **Untested now.** A gap |
+| `REQ-NPPS-34` (b) | `predefinedProtocols.test.ts` | Not React-only (the library must load whole on every host). **Untested now.** A gap |
+| `REQ-NPPS-34` (c) | `predefinedProtocols.test.ts` | Not React-only (the library must load whole on every host). **Untested now.** A gap |
+| `REQ-NPPS-34` (d) | `predefinedProtocols.test.ts` | Not React-only (the library must load whole on every host). **Untested now.** A gap |
+| `REQ-NPPS-43` (a) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
+| `REQ-NPPS-43` (b) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
+| `REQ-NPPS-43` (c) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
+| `REQ-NPPS-43` (d) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
+| `REQ-NPPS-43` (e) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
+| `REQ-SW03-18` (d) | `sealedFile.test.ts` | Not React-only in intent: the principal's 2026-11-30 ruling on sealed files. **Untested now, and the Compose apps write plain `.npps`.** A decision for the principal |
+| `REQ-SW03-39` (a) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. **Untested now.** A gap |
+| `REQ-SW03-39` (b) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. **Untested now.** A gap |
+| `REQ-SW03-39` (c) | `pageHardening.test.ts` | Retired in place (the Vite dev server is deleted) |
+| `SWR-UI-01` (b) | `ParamInputs.test.ts`, `paramBounds.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
+| `SWR-UI-01` (c) | `ParamInputs.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
+| `SWR-UI-01` (d) | `ParamInputs.test.ts`, `paramBounds.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
+| `SWR-UI-01` (e) | `ParamInputs.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
+
+Everything else the React tests verified is still verified: `REQ-AUDIO-19` (a), `REQ-AUDIO-20` (a), `SWR-UI-01` (a) and (f) and `SWR-UI-02` (a) and (b) by the moved `common/lib/appBounds.test.ts`, and the rest by Kotlin, Rust or C tests or by tests that moved.
+
+**§4, the documents.** `NP-SW-001` (the rows above), `NP-NPPS-REF-001` (the two rows that lost their test, and the test paths that moved), `NP-SW-CI-001` (the renamed job), `NP-FW-HUB-001`, `NP-COND-LINK-001`, `NP-SES-PWR-001`, `NP-REG-UPG-001` and `NP-FW-MMSOCK-001` (paths of the moved compiler), `docs/reference/engineering-rules.md` and `docs/reference/localization.md` (the test runner and the locale plugin), the handbook and the browser device-run runbook. Studies and analyses that quote `app/web` paths (`NP-HW-HEXTILE-001`, `NP-PWRSRC-001`, `NP-FEAS-PBMCH-001`, the privacy analyses) record what was reviewed and are left alone.
+
+**The gate that was not met.** The browser app is the Compose build for WebAssembly (`app/NeurOneUI/web`). Its Web Bluetooth path has only been checked against a mocked `navigator.bluetooth` (`OI-UI-KMP-03`), and no installed browser run against a real hub has been done (`OI-UI-KMP-06`). The instruction waived the device-run gate; it was not met.
+
+**The gaps the retirement leaves** (also in `OI-UI-KMP-05`): (1) the protocol menu shows no 'unsupported' lines with reasons; (2) which module is fitted in each socket, and zone coverage by modality; (3) **a decision for the principal:** the Compose apps' *Save my protocols* writes plain `.npps` text, so the sealed file of `OI-PRIV-79` option A (`REQ-SW03-18` (d)) does not reach them; (4) the Compose page's Content-Security-Policy and no-referrer rule have no test; (5) `REQ-NPPS-34` and `REQ-NPPS-43` have no test against the Compose app; (6) `SWR-UI-01` (b) to (e) are retired and the Compose editors keep no such rule. (7) Reading a creator's key code from a camera picture (`REQ-NPPS-44` (d) and (e), `OI-AUDIOHW-19`, merged to the React app on 2026-12-06, one day before its deletion) is gone with the React screen; the core's `qrDecode` stays and no Compose screen calls it.
+
+**Still open under `OI-UI-KMP-05`:** the gaps above. All three platform UIs are retired.
