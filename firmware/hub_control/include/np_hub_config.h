@@ -383,8 +383,8 @@
 
 /* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
  * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
- * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
- * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
+ * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; its duty is a level,
+ * which the HAL holds without flicker (REQ-FWHUB-104 (c), OI-FWHUB-45).  Evaluates its arguments more than once. */
 #define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
     (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))
 

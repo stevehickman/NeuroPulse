@@ -353,17 +353,49 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * np_mod_visual_hal_goggle_seated() and _ir_eye_open() feed two of the three
  * independent layers behind the IEC 62471 MPE ceiling (CLAUDE.md §4.2).  The
  * third is a hardware current limit that no software can defeat, which is the
- * only reason a trap here is a safe failure rather than an unsafe one. */
+ * only reason a trap here is a safe failure rather than an unsafe one.
+ *
+ * The goggles' HAL contract (NP-FW-HUB-001 REQ-FWHUB-104; the principal, 2026-12-08, OI-FWHUB-45, closed).  Binding on
+ * every implementation of the calls below, the device HAL (OI-VIS-01, OI-VIS-05, OI-VIS-06) included, before it is
+ * written:
+ *   (a) A level is never realised as flicker the protocol did not author.  Where a duty is a brightness level rather
+ *       than a flash (led_set at freq_hz 0, and each EMDR flash), and within each lit phase of a photic drive at
+ *       freq_hz, the light is held by setting the LED current, or by switching at NP_VISUAL_DIM_SWITCH_MIN_HZ or faster,
+ *       never by switching at any lower rate.  Switching at 1 to 65 Hz would drive the photic zone with no detector
+ *       armed, which REQ-FWHUB-65 cannot see because it reads only freq_hz and the cadence.
+ *   (b) An EMDR flash is what the command names: emdr_set is given the command's zone mask, wavelength and duty, as
+ *       led_set is, and each lens is lit only in its own half of the cycle, the two never at once.  In mode 3 the
+ *       alternation gates the led_set drive lens by lens: each lens is driven at freq_hz only in its half of the cycle.
+ *   (c) cadence_dhz is tenths of a hertz, one full left-right cycle per period: each lens flashes once a cycle, so the
+ *       field sees two flashes a cycle (REQ-FWHUB-65 (b), UC-259).  0 stops the alternation.
+ *   (d) mpe_check judges the drive it is given, the drive control() is about to start, against the IEC 62471 MPE
+ *       ceiling, EMDR flashes included, and answers false when that drive would exceed it or cannot be judged. */
+
+/* (a)'s floor: full on-off switching at this rate or faster.  UNVALIDATED (UC-260, OI-FWHUB-46): 3 kHz is where full
+ * modulation meets the stricter of IEEE 1789-2015's two lines, modulation % <= 0.0333 x f, as search-result snippets of
+ * US DOE summaries give it (100 / 0.0333 = 3003 Hz); neither the standard nor a summary was read in full. */
+#define NP_VISUAL_DIM_SWITCH_MIN_HZ 3000U
+
+/* The drive a goggles command is about to start, as control() hands it to mpe_check (d). */
+typedef struct {
+    uint8_t  mode;         /* 0 photic, 1 EMDR, 2 retinal PBM, 3 combined photic + EMDR */
+    uint16_t zone_mask;    /* the 12-bit mask, as led_set and emdr_set are given it */
+    uint8_t  wl_sel;       /* the wavelength select, as led_set and emdr_set are given it */
+    uint8_t  freq_hz;      /* the photic frequency; 0 is a level (a) */
+    uint8_t  duty_pct;     /* the duty: a flash's on-fraction at freq_hz, or a level (a) */
+    uint8_t  cadence_dhz;  /* the EMDR cadence, tenths of a hertz per full left-right cycle (c); 0 is no alternation */
+} np_mod_visual_drive_t;
+
 extern np_hub_status_t np_mod_visual_hal_led_set(uint16_t zone_mask, uint8_t wl_sel,
                                                  uint8_t freq_hz, uint8_t duty_pct);
 extern void np_mod_visual_hal_led_stop(void);
 extern bool np_mod_visual_hal_ir_eye_open(void);
 extern bool np_mod_visual_hal_goggle_seated(void);  /* false on any fault */
-/* Left-right alternation at cadence_dhz tenths of a hertz, one full left-right cycle per period (each lens flashes once a
- * cycle); 0 stops it.  How bright each flash is, its duty, wavelength and LEDs, and whether a dimmed flash is realised as
- * switching at 1 to 65 Hz, are not specified (OI-VIS-05, OI-FWHUB-45). */
-extern void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz);
-extern bool np_mod_visual_hal_mpe_check(void);
+/* Left-right alternation (b), (c).  A status other than NP_HUB_OK means the alternation did not start as named, and the
+ * caller fails closed (OI-SIMFW-20). */
+extern np_hub_status_t np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel,
+                                                  uint8_t duty_pct);
+extern bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive);  /* (d); false on a NULL drive */
 
 /* Goggle Hall edge interrupt (OI-VIS-07; NP-FW-HUB-001 §8.6, REQ-FWHUB-21).
  *
