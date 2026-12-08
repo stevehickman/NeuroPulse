@@ -74,6 +74,11 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
+    // The in-room clinician live view (REQ-CONSENT-29): the grant it follows, and whether the person is choosing one.
+    var clinicianViewGrant by remember { mutableStateOf<String?>(null) }
+    var choosingClinician by remember { mutableStateOf(false) }
+    val liveViewGrants = grantsForLiveView(services.consentStore)
+
     // Autonomous: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
 
@@ -228,7 +233,26 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         )
     }
 
-    if (showMenu) {
+    if (choosingClinician) {
+        ClinicianGrantChooser(
+            grants = liveViewGrants,
+            onChoose = { choosingClinician = false; clinicianViewGrant = it },
+            onCancel = { choosingClinician = false },
+        )
+    }
+
+    val viewGrant = clinicianViewGrant
+    if (viewGrant != null && !showMenu) {
+        ClinicianLiveViewHost(
+            store = services.consentStore,
+            grantId = viewGrant,
+            connected = connectionState == life.neurone.shared.ble.ConnectionState.CONNECTED,
+            session = session,
+            progress = progress,
+            onClose = { clinicianViewGrant = null },
+            modifier = modifier,
+        )
+    } else if (showMenu) {
         ProtocolMenuScreen(
             library = services.protocolLibrary,
             consentGranted = consentGranted,
@@ -271,6 +295,11 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             cardiacWarningAcknowledged = cardiacWarningAcknowledged,
             onAcknowledgeCardiacWarning = { gatt.acknowledgeCardiacWarning() },
             onConfirmCervicalResume = { gatt.sendCervicalReenableConfirm() },
+            onShowClinician = when (liveViewGrants.size) {
+                0 -> null
+                1 -> ({ clinicianViewGrant = liveViewGrants.single().id })
+                else -> ({ choosingClinician = true })
+            },
         )
     }
 }
