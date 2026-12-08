@@ -170,7 +170,8 @@ export function handNumberedCallouts(b: string, h: string, rows: Set<string> = n
 
 /** Rule P: how many note lines of document `serial` carry its unassigned `{SERIAL to}` token, outside fenced code. */
 export const tokenNotes = (t: string, serial: string): number => {
-  const re = new RegExp(String.raw`^(?:>\s*)?\*\*Rev\s+\{${serial.replace(/[-]/g, "\\-")} to\}\s*\(`);
+  const lit = serial.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");   // every regex metacharacter, backslash included
+  const re = new RegExp(String.raw`^(?:>\s*)?\*\*Rev\s+\{${lit} to\}\s*\(`);
   let fence = false, n = 0;
   for (const l of t.split("\n")) {
     if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
