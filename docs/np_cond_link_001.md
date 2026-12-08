@@ -2,7 +2,7 @@
 
 **Document:** NP-COND-LINK-001
 
-**Revision:** 4
+**Revision:** 5
 
 **Date:** 2026-12-06
 
@@ -135,7 +135,7 @@ Four languages, so "common" means one behavioral contract, not one binary:
 | Layer | Shared how |
 |-------|-----------|
 | Condition data | One file: `protocols/predefined/00-conditions.npps` |
-| Parse result | **No shared fixture.** `npps/fixtures/conditions.npps` + `.expected.json` do not exist and never have — the `.npps`/`.expected.json` pairs in `npps/fixtures/` cover protocol parsing only, and none of them contains a `condition` block. Condition parsing is exercised per platform (e.g. `app/web/src/lib/npps-zones-conditions.test.ts`), not against a shared vector. |
+| Parse result | **No shared fixture.** `npps/fixtures/conditions.npps` + `.expected.json` do not exist and never have — the `.npps`/`.expected.json` pairs in `npps/fixtures/` cover protocol parsing only, and none of them contains a `condition` block. Condition parsing is exercised per platform (e.g. `common/lib/npps-zones-conditions.test.ts`), not against a shared vector. |
 | Link policy | Shared vectors `npps/fixtures/condition_links.json`, consumed by all four test suites |
 | Interaction spec | This document |
 | View code | Shared within the Apple family only — one SwiftUI view serves iOS and macOS |
@@ -161,3 +161,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 2 | 2026-11-22 | NeurOne Software Engineering | **§3 rule 8: a numeric host must be a canonical dotted quad; CGNAT (100.64/10), multicast and reserved IPv4 are refused; an IPv6 literal must parse, carry no zone identifier, and any IPv4 address it embeds passes the rule; one trailing dot is ignored (`OI-PRIV-66` (1), NP-PRIV-ANALYSIS-007 L14).** |
 | 3 | 2026-11-26 | NeurOne Software Engineering | **§4: the confirmation shows the whole address below the host, so a query string or fragment is seen before leaving (`REQ-SW03-38`, NP-PRIV-ANALYSIS-006 F-16); the link policy of §3 is unchanged.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-06 | NeurOne Software Engineering | **The per-platform condition-parsing test cited as an example is now `common/lib/npps-zones-conditions.test.ts` (moved from `app/web/src/lib/`).** |

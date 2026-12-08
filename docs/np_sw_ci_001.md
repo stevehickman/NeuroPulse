@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 59
+**Revision:** 61
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** DRAFT
 
@@ -3061,7 +3061,7 @@ The second was not in the phase-6 brief; it was found by reading the contexts of
 
 **`build-all.yml` can never be a required check.** It is `schedule` + `workflow_dispatch` only, by design (§5.5), with no `pull_request` trigger — so it never reports on any PR and requiring it would block every PR unconditionally and permanently. It is recorded here, next to the required-checks list, because "add build-all for completeness" is exactly the kind of well-meant later edit that would wedge the repository. Its job names also carry counts (`CMake host tests (27 targets, unfiltered)`); that is harmless precisely because it is not requirable, and it should stay that way.
 
-Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted with the SwiftUI app, 2026-11-21, `OI-UI-KMP-05`), ~~`windows-ci.yml`~~ (deleted with the Windows project, 2026-11-24, `OI-UI-KMP-05`; it was added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks.
+Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted with the SwiftUI app, 2026-11-21, `OI-UI-KMP-05`), ~~`windows-ci.yml`~~ (deleted with the Windows project, 2026-11-24, `OI-UI-KMP-05`; it was added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks. **Renamed 2026-12-06 (`OI-UI-KMP-05`, the React app retired):** `web-ci.yml`'s job, `TypeScript type-check + Vitest + Vite build` in every table below, is now `TypeScript type-check + Vitest`, run from the repository root over the shared TypeScript (`common/lib`, the simulator runtime); its `Vite build` step, its `app/web` working directory and its `app/web/**` relevance entry are deleted. The tables below keep the old name as the record of what was measured.
 
 #### 6.7.8 Applying it — the runbook Steve runs, not CI
 
@@ -4586,7 +4586,9 @@ call slows a Gradle build several times over.
 Exempt: the workflow file and `scripts/ci-changed-scope.sh`, which GitHub and the untraced Relevance job read
 (every list must still name them, §6.7 and correspondence D); and `.github/actions/trace-reads/**`, which runs
 only on a traced run. A list entry with the comment `# not-read: <reason>` is exempt from *listed, not read* for
-the files it matches, for a file that matters to a job without being opened. The reason is printed on every run.
+the files it matches, for a file that matters to a job without being opened. A comment line in a list,
+`# copied: <pattern> (checked by <workflow>/<job>): <reason>`, exempts the files it matches from *read, not listed*,
+for a file a job reads only to copy it unchanged into what it builds (§6.22.10). Each reason is printed on every run.
 
 **When it runs.** `build-all.yml`, already weekly (§6.22.7 item 4), has a job `relevance-traces` that dispatches
 each traced workflow on `main` with `trace_reads` set (its `NP_TRACE_WORKFLOWS` list). A red traced run sends
@@ -4620,7 +4622,7 @@ cache, and Gradle's build cache still hashes every input. The traced run is on `
 that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
 carries `# not-read:`.
 
-**Tests.** `check-relevance-reads.ts --self-test` has 26 cases: fourteen on the comparison (a clean run passes with
+**Tests.** `check-relevance-reads.ts --self-test` had 26 cases when this section was written (34 since §6.22.10): fourteen on the comparison (a clean run passes with
 every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
 entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
 list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
@@ -4635,6 +4637,54 @@ excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` ru
 workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
 MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
 findings on that run.
+
+#### 6.22.10 A file the build only copies does not start the build (2026-12-07, PR #1264)
+
+**Why.** PR #1264 reordered the revision notes of `NP-NPPS-REF-001` and changed nothing else. It started
+`android-ci.yml`'s Gradle job (about 20 minutes: the JVM, desktop and wasm tests, the debug APK and the browser
+bundle), `desktop-package.yml` on macOS and Windows and `kotlin-ios-ci.yml` on macOS, because each lists the user
+documents: `docs/external-facing/**` and the three controlled documents its README links. The lists were right
+under §6.22: every package carries the documents (`scripts/stage-user-docs.ts`), and even `:app:testDebugUnitTest`
+merges the debug assets, which depend on `stageUserDocs`. The rule as written could not tell a file a job compiles
+or tests from one it only copies.
+
+**What a copied file can break.** The build reads a user document to copy it byte for byte into the package.
+No test, compile or packaging step depends on its text. A change to one can break only the copy: a document the
+README links that does not exist, or one that no longer stages under its name. That is checked in seconds on
+Linux without building any package.
+
+**The rule.** A file a job reads only to copy it unchanged into what it builds is not in that job's list. The list
+carries instead a comment line, `# copied: <pattern> (checked by <workflow>/<job>): <reason>`, naming the job that
+checks the copy. The traced comparison (§6.22.9) does not report a read of such a file as *read, not listed*, and
+prints the reason on every run. The offline wiring check, on every pull request, fails an entry that is malformed,
+whose pattern matches no tracked file, whose files also start another job in the same workflow (listed or copied,
+not both), or whose named job does not exist or is not started by a change to every file the pattern matches. A
+change to the script that does the copying, or to a build file, still starts every job that packages.
+
+**What changes.**
+
+| Where | Change |
+|---|---|
+| `android-ci.yml`, `kotlin-ios-ci.yml`, `desktop-package.yml` | The four user-document entries become `# copied:` lines naming `tooling-ci.yml/user-docs`. `scripts/stage-user-docs.ts` stays listed, and the steps that check the documents are inside the APK, the iOS app, the installers and the browser bundle are unchanged |
+| `tooling-ci.yml` | New list `NP_SCOPE_USERDOCS` and job `user-docs`: `stage-user-docs.ts --check`, a staging run into a scratch folder, and a check that the manifest, the install guide and every controlled document the README links were staged. Five scope assertions |
+| `scripts/check-relevance-reads.ts` | The `# copied:` exemption in the comparison and its five wiring rules; eight self-test cases (two on the comparison, six on the wiring), 26 → 34 |
+| `app/android/build.gradle.kts` | `stageUserDocs` declared every `docs/np_*.md` as an input; it now declares the controlled documents the README links, read as the script reads them. The comment that a draft is withheld is corrected: every listed document ships, a draft included |
+
+No job name or required context changes. `user-docs` is not a required check.
+
+**What it costs.** A document-only change no longer proves the APK, the iOS app and the installers build with it;
+it proves the documents stage. The three heavy workflows check the staged documents again on the next change that
+starts them, and `build-all.yml` builds everything weekly. **The `# copied:` lines are kept by hand:** a controlled
+document newly linked from the README starts nothing until it is added, to the three workflows' `# copied:` lines
+and to `NP_SCOPE_USERDOCS`. The weekly traced run of `android-ci.yml` reports it as *read, not listed* within a
+week. The macOS and Windows workflows are not traced (§6.22.9), so their `# copied:` lines are checked by the
+wiring rules only.
+
+**Tests.** `check-relevance-reads.ts --self-test`: a copied file read by a job outside its list is not a finding
+and the exemption is printed; without the line the same read is *read, not listed*; each of the five wiring rules
+is broken once. The wiring check passes on the tree. The `user-docs` job's steps were run locally on this branch
+(18 user documents and 3 controlled documents staged, 22 files). **Not yet observed on GitHub:** the first
+document-only pull request after this merges is the check that only `tooling-ci.yml` runs.
 
 ### 6.23 `pull_request_target` is allowed for `main-health.yml` alone (2026-12-03, `OI-SWCI-57`)
 
@@ -4933,3 +4983,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 57 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.9 added: the four TRNG seams are driven on the bootloader's `np_trng.c`, which `np_platform` compiles from its one source; the census goes from 130 to 126, falsified at 127 (`OI-RESET-04`).** |
 | 58 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.10 added: R-6's and R-7's seams are driven on `np_emmc_zero()`; the census goes from 126 to 124, falsified at 125 (`OI-RESET-02`, `OI-RESET-03`).** |
 | 59 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |
+| 61 | 2026-12-08 | NeurOne Software Engineering | **New §6.22.10 (§6.22.9 noted): a file a job reads only to copy it unchanged into what it builds is not in that job's relevance list. PR #1264 changed one user document and started the Android Gradle job, the desktop installers and the iOS build. The user documents leave the android-ci, kotlin-ios-ci and desktop-package lists as `# copied:` lines naming tooling-ci's new `user-docs` job, which stages them and checks the copy in seconds. `scripts/check-relevance-reads.ts` exempts a copied file from read-not-listed and checks each entry offline (its files exist, start no other job there, and start the named job); self-test 26 → 34. `stageUserDocs` now declares only the linked controlled documents as inputs. Not yet observed on GitHub.** |

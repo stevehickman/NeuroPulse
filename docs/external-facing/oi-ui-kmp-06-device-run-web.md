@@ -10,7 +10,7 @@
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply, with the browser's differences below).
 
-**What is under test.** The shared Compose build compiled to WebAssembly (`app/NeurOneUI/web`), **not** the React app in `app/web`. It has
+**What is under test.** The shared Compose build compiled to WebAssembly (`app/NeurOneUI/web`), **not** the React app that `app/web` held (deleted 2026-12-06, `OI-UI-KMP-05`). It has
 been exercised in headless browsers and against a **mocked** `navigator.bluetooth`; `WebBleCentral` has never talked to a real hub (`OI-UI-KMP-03`).
 
 ## B1. Get the build and serve it

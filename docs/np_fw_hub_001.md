@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 121
+**Revision:** 122
 
-**Date:** 2026-12-07
+**Date:** 2026-12-06
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review; `FWHUB-DRC-01…12` in §10.3 are the review checklist)
 
-**References:** CLAUDE.md §1 (product tiers), §3 (modality roster and its hard limits), §4.1 (processor stack), §4.2 (safety architecture), §4.6 (operating modes), §5 (UHDR/SHDR), §17 (firmware carries no locale key); `NP-SW-001` Rev 5 §3.2 (SW-02 Class B rationale), §5.2 (SW-02 module inventory), §9.4 (SOUP); `NP-HW-HUB-001` Rev 4 §7.2–§7.2.2 (`PBM_CRANIAL_EN#`, per-cluster gates, `HUB-REQ-C05`); `NP-FW-EMMC-001` Rev 2 §4 (partitions), §9 (Config/Calibration), §12 (session data classification); `NP-FW-EMMC-002` Rev 3 §C (UHDR key + mount), §F (Invisible Retinal Light Therapy (IRLT)); `NP-FW-CVNS-001` Rev 1 §6 (cardiac interlock); `NP-FW-NVRAM-001` Rev 2 §4 (power-loss atomicity), §9 (Class B argument); `NP-SOUP-LFS-001` Rev 1 (LittleFS SOUP record + hazard analysis); `NP-HEX-ZM-001` Rev 3 §7 (`OI-HUB-SOCKET-01`); `NP-HW-HEXTILE-001` §8.4 (D-8), §9.3 (`OI-HEXTILE-09`, the concurrent-power governor); `NP-SES-PWR-001` (the protocol power audit, `OI-SESPWR-03`); `NP-HW-HUB-001` Rev 4 §9.2 (socket-indexed HAL signatures), §9.3 (`np_hub_cluster_read_frame`); `NP-NPPS-REF-001` (`.npps` grammar, the compiler's input); `NP-MOD-ID-001` Rev 1; `NP-PRIV-REM-001` Rev 3 STEP-33 (adaptation events); `NP-CONV-001` Rev 6 §4, §5, §6, §8; `firmware/hub_control/`; `app/web/src/lib/hubCompiler.ts`
+**References:** CLAUDE.md §1 (product tiers), §3 (modality roster and its hard limits), §4.1 (processor stack), §4.2 (safety architecture), §4.6 (operating modes), §5 (UHDR/SHDR), §17 (firmware carries no locale key); `NP-SW-001` Rev 5 §3.2 (SW-02 Class B rationale), §5.2 (SW-02 module inventory), §9.4 (SOUP); `NP-HW-HUB-001` Rev 4 §7.2–§7.2.2 (`PBM_CRANIAL_EN#`, per-cluster gates, `HUB-REQ-C05`); `NP-FW-EMMC-001` Rev 2 §4 (partitions), §9 (Config/Calibration), §12 (session data classification); `NP-FW-EMMC-002` Rev 3 §C (UHDR key + mount), §F (Invisible Retinal Light Therapy (IRLT)); `NP-FW-CVNS-001` Rev 1 §6 (cardiac interlock); `NP-FW-NVRAM-001` Rev 2 §4 (power-loss atomicity), §9 (Class B argument); `NP-SOUP-LFS-001` Rev 1 (LittleFS SOUP record + hazard analysis); `NP-HEX-ZM-001` Rev 3 §7 (`OI-HUB-SOCKET-01`); `NP-HW-HEXTILE-001` §8.4 (D-8), §9.3 (`OI-HEXTILE-09`, the concurrent-power governor); `NP-SES-PWR-001` (the protocol power audit, `OI-SESPWR-03`); `NP-HW-HUB-001` Rev 4 §9.2 (socket-indexed HAL signatures), §9.3 (`np_hub_cluster_read_frame`); `NP-NPPS-REF-001` (`.npps` grammar, the compiler's input); `NP-MOD-ID-001` Rev 1; `NP-PRIV-REM-001` Rev 3 STEP-33 (adaptation events); `NP-CONV-001` Rev 6 §4, §5, §6, §8; `firmware/hub_control/`; `common/lib/hubCompiler.ts`
 
 **Related Issues:** #339 (`OI-DOC-01`), #69 (original implementation), #179, #298
 
@@ -935,7 +935,7 @@ on hardware at all, since every seam beneath it is a platform trap.
 
 ## 4. Session descriptor wire format
 
-This section is the specification `app/web/src/lib/hubCompiler.ts` compiles against. Where the two
+This section is the specification `common/lib/hubCompiler.ts` compiles against. Where the two
 disagree, **this section and `np_protocol.c` are the same artifact seen twice**, and the compiler is
 wrong (`REQ-FWHUB-08`).
 

@@ -51,6 +51,23 @@ text: **…**
   and take the date its revision gets.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
+- A new revision callout is written with a token, never a number (`check-revision-fragments` rule O): a number written by
+  hand guesses what the merge will assign. Four edits name a revision already assigned, so they are not guesses and pass:
+  - renumbering an existing callout in place (the removed line identical but for its number, the #1109 correction);
+  - correcting an existing callout's text (same number and date);
+  - **a note copying a history row:** number, date and text all repeat a row the base already has, in the document's
+    own table or in `docs/reference/<serial>-revision-history.md`, written
+    `> **Rev 35 (2026-11-09) — <the row's description, less its leading **>`. The text has to match, not only the
+    number and date, because a document often takes several revisions in one day (NP-NPPS-REF-001 took 57 to 62 on
+    2026-12-06): a hand-written next number dated today could otherwise match another change's row. To write a longer
+    note for an old revision, copy the row and add the rest as a following `>` paragraph;
+  - **a letter relabel:** a callout `**Rev B (` changed in place to its integer under NP-CONV-001 §4.1 (A=1 … Z=26,
+    AA=27), with nothing else on the line changed.
+
+  A revision older than a document's first history row is not exempt, even though git history may show it in the front
+  matter (NP-NPPS-REF-001's first issue, `Revision: A`, `Date: 2026-05-17`). The CI job checks out two commits, so the
+  gate cannot see that evidence and would have to take the callout on trust. A first issue changes nothing a note could
+  mark, so such a document's notes start at its second revision.
 - A **new** document starts at its first revision by hand, with its DHF index row.
 
 ### The decision log entry: `## LOG`

@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 13
+**Revision:** 14
 
 **Date:** 2026-12-06
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Principal (decision of 2026-09-23, §7.0). Document approval pending
 
-**References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `app/web/src/lib/hubCompiler.ts`
+**References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `common/lib/hubCompiler.ts`
 
 **Related Issues:** `OI-TACSDRV-06` (the item this document answers; **CLOSED** Rev 2); `RISK-PWRSRC-10` (`NP-PWRSRC-001`; shares REQ-UPG-01's mechanism); `OI-MMSOCK-12`; `OI-TACSDRV-01`; `OI-TACS-02`; GitHub Issue #5 (RISK-03 counsel engagement); GitHub Issue #332
 
@@ -801,3 +801,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 11 | 2026-11-23 | NeurOne Firmware Engineering | **§7.10 (new): the factory step that programs the eMMC RPMB key for the rollback floor (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960), run in the §7.9 pass before the locks; REQ-RPMBK-01 to -06. Built: np_rpmb_key.h with a failing device source, and the host model rpmb_provision.rs. Not decided: the key source, field re-provisioning, C or Rust (brief). §9 cross-references OI-PRIV-32 and OI-SEC-02. No decision changed.** |
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |

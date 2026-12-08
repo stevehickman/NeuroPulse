@@ -4,7 +4,7 @@
 
 **Document:** NP-SES-PWR-001
 
-**Revision:** 6
+**Revision:** 7
 
 **Date:** 2026-12-06
 
@@ -230,7 +230,7 @@ So cascading is *expressible* but not *authorable at scale*, and nothing in the 
 
 ## 6. Cross-references
 
-`NP-HW-HEXTILE-001` §9 (the ceiling this document tests), §9.3 (`OI-HEXTILE-09`, and consequence 4 added at Rev 7), §4.2/§4.3 (the per-tile model), `OI-HEXTILE-20` (whether 25.0 W is reachable), `OI-HEXTILE-21` (the 1064 nm irradiance wall, which bounds `clinical-03`) · `NP-PWR-BUDGET-001` §3.4 (efficacy floor), §3.6 (whole-vault mode — §4.2 here shows it is the same mechanism as fast cascading), §3.7 (why cascading creates no energy), D-4 (governor in watts, which §2.1 confirms against data) · `NP-NPPS-REF-001` §4.1, §5, §6 · `NP-OPT-PSF-001` §3.2 (40 mm FWHM — the targeting floor for §3) · `docs/pbm_neuro_protocols.md` (site and dose specifications) · `protocols/predefined/00-zones.npps` (ZONE-1) · `app/web/src/lib/hubCompiler.ts` (`freqCode`, `dutyReg`, and the absent budget check) · `scripts/check-pbm-power.ts` (the audit)
+`NP-HW-HEXTILE-001` §9 (the ceiling this document tests), §9.3 (`OI-HEXTILE-09`, and consequence 4 added at Rev 7), §4.2/§4.3 (the per-tile model), `OI-HEXTILE-20` (whether 25.0 W is reachable), `OI-HEXTILE-21` (the 1064 nm irradiance wall, which bounds `clinical-03`) · `NP-PWR-BUDGET-001` §3.4 (efficacy floor), §3.6 (whole-vault mode — §4.2 here shows it is the same mechanism as fast cascading), §3.7 (why cascading creates no energy), D-4 (governor in watts, which §2.1 confirms against data) · `NP-NPPS-REF-001` §4.1, §5, §6 · `NP-OPT-PSF-001` §3.2 (40 mm FWHM — the targeting floor for §3) · `docs/pbm_neuro_protocols.md` (site and dose specifications) · `protocols/predefined/00-zones.npps` (ZONE-1) · `common/lib/hubCompiler.ts` (`freqCode`, `dutyReg`, and the absent budget check) · `scripts/check-pbm-power.ts` (the audit)
 
 ## 7. Decisions
 
@@ -264,3 +264,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-06 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No power figure changes.** |
+| 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |

@@ -477,7 +477,7 @@ static void test_socket_expand_matches_module_map_input(void)
  * other two tests above assume; this one states it.
  *
  * The bytes below are a FROZEN FIXTURE, captured from the app-side producer
- * (app/web/src/lib/hubCompiler.ts socketBitmap(), via compileProtocol, reading
+ * (common/lib/hubCompiler.ts socketBitmap(), via compileProtocol, reading
  * the 16-byte target block at offset 64+14) for the zone "Occipital Left" =
  * NPPS sockets 72,73,74,77,78. The identical hex is asserted in the iOS suite
  * (NPSocketMaskTests.testMaskBytesMatchTheWebEncoder), so all three producers

@@ -55,6 +55,13 @@ class ProtectedStorage private constructor(
     val isReadable: Boolean get() = presenceLock?.isUnlocked != false
 
     /**
+     * On a gated run that is unlocked, the UHDR keys whose sealed value opens under no key: the gated key the values were sealed under is
+     * gone (`REQ-PRES-09` (d), #936). Empty while locked, on a run with no gate, and when a keystore could not be asked.
+     */
+    fun unopenableHealthData(): Set<String> =
+        if (presenceLock?.isUnlocked == true) sealing?.unopenableKeys() ?: emptySet() else emptySet()
+
+    /**
      * Whether a value written under [key] through [store] on this run can never land on disk in the clear: the key is sealed at rest
      * ([StorageProtection.SEALED]) or held in memory for the run ([StorageProtection.LOCKED]). False for every key of an
      * [StorageProtection.UNSEALED] run, and for a key that is not on the protected list. A store of secrets asks this before it is

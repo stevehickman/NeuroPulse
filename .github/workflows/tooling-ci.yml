@@ -15,8 +15,8 @@ name: Tooling CI (scripts, doc naming, simulator, python, consent, redaction)
 #   scripts/*.py                 2   document generators
 #   generate_privacy_report.py   1
 #
-# The sharp end is `scripts/`. web-ci.yml runs with `working-directory: app/web`
-# and that tsconfig is `"include": ["src"]`, so scripts/ has never been
+# The sharp end is `scripts/`. web-ci.yml type-checks common/ with common/tsconfig.json (formerly app/web's,
+# before the React app was retired, OI-UI-KMP-05), whose `"include"` never reached scripts/, so scripts/ was not
 # type-checked by anything. The scripts that appear in web-ci's relevance list
 # are covered only in the sense that they are EXECUTED as steps; the six that
 # are not executed had no build, no check, no type-check. Two of those six are
@@ -163,6 +163,7 @@ jobs:
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
       toolchainpins: ${{ steps.scope.outputs.toolchainpins }}
       releasepins: ${{ steps.scope.outputs.releasepins }}
+      userdocs: ${{ steps.scope.outputs.userdocs }}
       unjustified: ${{ steps.scope.outputs.unjustified }}
       reqtrace: ${{ steps.scope.outputs.reqtrace }}
     env:
@@ -286,7 +287,6 @@ jobs:
       NP_SCOPE_WIREFMT: |
         docs/np_fw_hub_001.md
         firmware/hub_control/include/**
-        app/web/src/lib/**
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-core/**
@@ -450,6 +450,17 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The user documents every package ships (NP-SW-CI-001 §6.22.10). The Android, iOS and desktop builds copy them unchanged
+      # and no longer start on a change to one; each of their lists names them as `# copied:`, checked by this job.
+      NP_SCOPE_USERDOCS: |
+        docs/external-facing/**
+        docs/np_npps_ref_001.md
+        docs/np_ifu_001.md
+        docs/np_priv_notice_001.md
+        scripts/stage-user-docs.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       NP_SCOPE_PBMMODEL: |
         hardware/np_pbm_model.json
         firmware/hub_control/include/np_pbm_model.generated.h
@@ -528,6 +539,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
           printf '%s\n' "$NP_SCOPE_TOOLCHAINPINS" > scope.toolchainpins.paths
           printf '%s\n' "$NP_SCOPE_RELEASEPINS" > scope.releasepins.paths
+          printf '%s\n' "$NP_SCOPE_USERDOCS" > scope.userdocs.paths
           printf '%s\n' "$NP_SCOPE_UNJUSTIFIED" > scope.unjustified.paths
           printf '%s\n' "$NP_SCOPE_REQTRACE" > scope.reqtrace.paths
 
@@ -537,7 +549,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -592,19 +604,19 @@ jobs:
           assert scope.docnaming.paths true  scripts/check-rev-callouts.ts
           assert scope.docnaming.paths true  scripts/check-wavelength-register.ts
           assert scope.docnaming.paths true  common/npps/wavelength-rules-register.json
-          assert scope.docnaming.paths false app/web/src/main.ts
+          assert scope.docnaming.paths false vitest.config.mts
           assert scope.simulator.paths true  simulator/server/index.js
           assert scope.simulator.paths true  simulator/js/ui.js
-          assert scope.simulator.paths false app/web/src/main.ts
+          assert scope.simulator.paths false vitest.config.mts
           assert scope.python.paths    true  editscripts/fix_risk_table.py
           assert scope.python.paths    true  generate_privacy_report.py
-          assert scope.python.paths    false app/web/src/main.ts
+          assert scope.python.paths    false vitest.config.mts
           assert scope.consent.paths   true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
           assert scope.consent.paths   true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsentDashboardScreen.kt
           assert scope.consent.paths   false simulator/js/ui.js
           assert scope.redaction.paths true  firmware/safety_mcu/src/np_fault_latch.c
           assert scope.redaction.paths true  firmware/hub_control/include/np_hub_config.h
-          assert scope.redaction.paths false app/web/src/main.ts
+          assert scope.redaction.paths false vitest.config.mts
           # The T2 cap map gate. Both halves of its population are asserted
           # because the gate compares them to each other: a list that saw only
           # one side would let the other drift silently, which is the failure
@@ -612,12 +624,12 @@ jobs:
           assert scope.tcapmap.paths   true  docs/np_hw_tcap_001.md
           assert scope.tcapmap.paths   true  firmware/sloreta_hdtdcs/src/np_hd_montage.c
           assert scope.tcapmap.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.tcapmap.paths   false app/web/src/main.ts
+          assert scope.tcapmap.paths   false vitest.config.mts
           # The wire-format gate: one case per corner, and the compiler's
           # runtime import, because the gate executes it.
           assert scope.wirefmt.paths   true  docs/np_fw_hub_001.md
           assert scope.wirefmt.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.wirefmt.paths   true  app/web/src/lib/hubCompiler.ts
+          assert scope.wirefmt.paths   true  common/lib/hubCompiler.ts
           assert scope.wirefmt.paths   true  common/lib/socketMap.generated.ts
           assert scope.wirefmt.paths   false firmware/safety_mcu/src/np_safety_main.c
 
@@ -634,7 +646,7 @@ jobs:
           assert scope.seamdecls.paths true  firmware/application/src/np_app_main.c
           assert scope.seamdecls.paths true  firmware/platform/include/np_sw02_platform_hal.h
           assert scope.seamdecls.paths true  firmware/safety_mcu/include/np_safety_hal.h
-          assert scope.seamdecls.paths false app/web/src/main.ts
+          assert scope.seamdecls.paths false vitest.config.mts
           # The consumable-trigger gate. The document and both enums are the two
           # sides it compares; a firmware file is the edit that flips a declared
           # absence; any other document is outside what it opens.
@@ -642,7 +654,7 @@ jobs:
           assert scope.consumables.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.consumables.paths true  firmware/hub_control/src/np_session_log.c
           assert scope.consumables.paths false docs/reference/modality-stack.md
-          assert scope.consumables.paths false app/web/src/main.ts
+          assert scope.consumables.paths false vitest.config.mts
           # The littlefs caller-rules gate. The store is the file it parses; a
           # limit consumer in another tree is where R6 bites; a document is
           # outside what it opens.
@@ -650,7 +662,7 @@ jobs:
           assert scope.lfscallers.paths true  firmware/pbm/src/np_pbm_drive.c
           assert scope.lfscallers.paths true  scripts/check-lfs-caller-rules.ts
           assert scope.lfscallers.paths false docs/np_soup_lfs_001.md
-          assert scope.lfscallers.paths false app/web/src/main.ts
+          assert scope.lfscallers.paths false vitest.config.mts
           # The bench-boundary gate. A safety-MCU source is where a bypass would
           # land; the G071 toolchain file is where a build flag would; the hub
           # config declares two session_status bits; a document is outside it.
@@ -660,14 +672,14 @@ jobs:
           assert scope.benchboundary.paths true  firmware/hub_control/include/np_hub_config.h
           assert scope.benchboundary.paths true  scripts/check-bench-boundary.ts
           assert scope.benchboundary.paths false docs/np_fw_bench_001.md
-          assert scope.benchboundary.paths false app/web/src/main.ts
+          assert scope.benchboundary.paths false vitest.config.mts
 
           # The Map 2 / SHDR boundary gate. An app source is where a Map 2
           # reader would land, a firmware SHDR source is where an upload field
           # is first named, and the schema is the upload's field list; a
           # document is outside it.
           assert scope.map2shdr.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt
-          assert scope.map2shdr.paths true  app/web/src/main.ts
+          assert scope.map2shdr.paths true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/SessionScreen.kt
           assert scope.map2shdr.paths true  firmware/shdr/src/np_accel_shdr.c
           assert scope.map2shdr.paths true  ci/shdr/shdr_fleet_schema.sql
           assert scope.map2shdr.paths true  scripts/check-map2-shdr-boundary.ts
@@ -710,6 +722,14 @@ jobs:
           assert scope.releasepins.paths true  app/android/app/build.gradle.kts
           assert scope.releasepins.paths false common/core/src/commonMain/kotlin/life/neurone/core/session/SessionHistoryStore.kt
           assert scope.releasepins.paths false docs/np_art_001.md
+
+          # The user documents: the README, a linked controlled document and the staging script are in; a controlled
+          # document the README does not link is not, and neither is app code.
+          assert scope.userdocs.paths true  docs/external-facing/README.md
+          assert scope.userdocs.paths true  docs/np_npps_ref_001.md
+          assert scope.userdocs.paths true  scripts/stage-user-docs.ts
+          assert scope.userdocs.paths false docs/np_art_001.md
+          assert scope.userdocs.paths false app/android/app/build.gradle.kts
 
           # The unjustified-choices register gate. The register, a firmware
           # header that carries a marker, the hardware JSON, an app source and
@@ -811,6 +831,7 @@ jobs:
           emit migrationkeys scope.migrationkeys.paths
           emit toolchainpins scope.toolchainpins.paths
           emit releasepins scope.releasepins.paths
+          emit userdocs  scope.userdocs.paths
           emit unjustified scope.unjustified.paths
           emit reqtrace  scope.reqtrace.paths
 
@@ -863,9 +884,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # tsconfig.scripts.json exists because app/web/tsconfig.json structurally
-      # cannot cover this: web-ci runs tsc from app/web and that config is
-      # `"include": ["src"]`.
+      # tsconfig.scripts.json exists because common/tsconfig.json structurally
+      # cannot cover this: web-ci runs tsc with it and its `"include"` is common/ and the
+      # simulator runtime only.
       - name: TypeScript type-check (scripts/)
         run: bun x tsc -p tsconfig.scripts.json
 
@@ -1762,13 +1783,52 @@ jobs:
       - name: Every firmware constant is defined once and named in UPPER_SNAKE_CASE
         run: bun scripts/check-firmware-constants.ts
 
+  # NP-SW-CI-001 §6.22.10. The Android, iOS and desktop builds copy the user documents into their packages unchanged and no
+  # longer start on a change to one alone; this is the copy they would have made, checked in seconds on Linux. A change to
+  # the staging script or to a build file still starts them, and each checks the documents are inside what it built.
+  user-docs:
+    name: every user document stages into the packages (scripts/stage-user-docs.ts)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.userdocs != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      # No `bun install`: the script copies files with node builtins.
+
+      - name: Every document the README links exists and is readable
+        run: bun scripts/stage-user-docs.ts --check
+
+      - name: The documents stage as every package carries them
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/user-docs-stage"
+          bun scripts/stage-user-docs.ts --out "$out"
+          d="$out/user-docs"
+          test -f "$d/MANIFEST.txt"
+          test -f "$d/docs/external-facing/install-guide.md"
+          # Every controlled document the README links is staged under its own name, where the packages look for it.
+          for f in $(grep -o '](\.\./np_[a-z0-9_]*\.md)' docs/external-facing/README.md | sed 's|](\.\./||; s|)$||' | sort -u); do
+            test -f "$d/docs/$f" || { echo "::error::docs/external-facing/README.md links ../$f, which was not staged"; exit 1; }
+          done
+          echo "staged $(find "$d" -type f | wc -l) file(s)"
+
   # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
   # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
   # file no job gated on it read. Needs every job, so it runs after their logs exist.
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

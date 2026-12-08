@@ -1,9 +1,15 @@
 {
+  "scripts": {
+    "typecheck": "tsc -p common/tsconfig.json",
+    "test": "vitest run"
+  },
   "dependencies": {
     "rhino3dm": "^8.32.1"
   },
   "devDependencies": {
     "@types/bun": "^1.4.0",
-    "typescript": "^6"
+    "@types/node": "^22.0.0",
+    "typescript": "^6",
+    "vitest": "^5.0.1"
   }
 }
