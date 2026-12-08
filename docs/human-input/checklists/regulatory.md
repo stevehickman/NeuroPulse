@@ -10,7 +10,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Not yet answered (6)
 
-- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
+- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a T1 wellness ceiling for tDCS; Q2, does it apply to T2 HD-tDCS; Q3, should a current-density criterion sit beside it; Q4, how this relates to IEC 60601-2-10 and VE-11.
   - **With:** a clinical reviewer on Q2.
 - [ ] **`OI-IFU-07`**, T1 contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*

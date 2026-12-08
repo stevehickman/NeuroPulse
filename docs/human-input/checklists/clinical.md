@@ -10,7 +10,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Not yet answered (14)
 
-- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *DRAFT, ready to send.*
+- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the T2 question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to HD-tDCS (it does not fit the 3.5 mm electrode as declared)?
   - **Lead:** Regulatory (Q1 to Q4).
 - [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 to the principal (GitHub #727); the clinical adviser is not named yet.*
