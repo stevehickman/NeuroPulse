@@ -133,7 +133,7 @@ private class FrameReader(private val onText: (String) -> Unit) : ImageAnalysis.
     }
 
     private companion object {
-        /** Five reads a second is enough to catch a code held up to the camera and keeps the processor and the battery quiet (`UC-259`). */
+        /** Five reads a second is enough to catch a code held up to the camera and keeps the processor and the battery quiet (`UC-262`). */
         const val MIN_GAP_MS = 200L
     }
 }
