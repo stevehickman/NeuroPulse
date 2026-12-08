@@ -4,9 +4,7 @@
 counsel); §3 to §5 are the questions for regulatory counsel, one pass per market. Not a controlled document; see
 `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. The decision this follows, `OI-PRIV-54`, is tracked in
-[#1121](https://github.com/stevehickman/NeuroPulse/issues/1121), which is closed. Open an issue for `OI-PRIV-85` before
-sending (README rule 7).
+**GitHub issue:** [#1290](https://github.com/stevehickman/NeuroPulse/issues/1290). The decision this follows, `OI-PRIV-54`, was tracked in [#1121](https://github.com/stevehickman/NeuroPulse/issues/1121) (closed).
 
 **From:** Software (Claude Code session, 2026-12-08).
 
