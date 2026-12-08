@@ -1,8 +1,0 @@
-## DHF
-author: NeurOne Software Engineering
-text: **{NP-APP-PRESENCE-001 from → to}: new `REQ-PRES-09` (d), what a gated install does when the system deleted its key (#936).**
-## NP-APP-PRESENCE-001
-author: NeurOne Software Engineering
-text: **§2: new `REQ-PRES-09` (d) (#936): a gated install whose key the system deleted (the screen lock or passcode removed) opens gated, the values sealed under that key read as absent and stay on disk until written again, nothing is written in the clear, new values are sealed under a new gated key, and the person is told that some saved health data could not be opened and the backup brings it back, until they dismiss it (the principal, 2026-12-07).** Not `REQ-PRES-09` (b): no key will open those values again, and holding the run in memory would refuse the restore `REQ-PRES-08` promises. Built in `:core` (`EncryptedKeyValueStore.unopenableKeys`, `ProtectedStorage.unopenableHealthData`) and the shared app (`AppServices.unreadableHealthData`, the notice above every screen); tests `GatedKeyGoneTests`, `PresenceUnlockWiringTest`.
-## LOG
-text: **{date} — #936 decided: a gated install whose key the system deleted opens gated with the lost data absent, seals new data under a new gated key so the backup can be restored, and tells the person (the principal, 2026-12-07; `NP-APP-PRESENCE-001` Rev {NP-APP-PRESENCE-001 to}, `REQ-PRES-09` (d)).** The principal chose a notice, dismissed by the person and shown again only if more data turns out unreadable, over no notice or a notice with a button that removes the unreadable values. The unreadable values stay on disk: no key opens them, and a restore overwrites what it carries.
