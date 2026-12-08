@@ -34,6 +34,15 @@
 
 ## Instructions for Use
 
+> **Do not execute this template for the T2 API until `OI-PRIV-99` is answered (2026-12-08, `OI-PRIV-96`).** Under
+> NP-API-001 §3 the T2 cloud holds health data only as ciphertext, sealed by the patient's app to the clinician, and
+> NeurOne holds no key. This template casts NeurOne as the covered entity that holds PHI and discloses it to the
+> counterparty. HHS guidance treats a cloud provider that keeps only encrypted ePHI without the key as a business
+> associate of the party it serves. On that reading the roles here would be reversed: the clinic the covered entity,
+> NeurOne its business associate. Which is right, and what a business associate with no key can undertake (§3.5 to §3.7
+> assume NeurOne can produce, amend and account for PHI it cannot read), is asked of counsel in
+> `docs/human-input/oi-priv-99-baa-role-ciphertext-cloud.md`. Nothing in this template has been changed pending that answer.
+
 This document is a master template. Before executing with any counterparty:
 
 1. **Legal counsel review required.** Outside counsel with HIPAA BAA experience must review the complete agreement before execution. This template uses HHS model BAA language (HHS guidance, June 2013) as a base with NeurOne-specific additions. Jurisdiction-specific requirements may apply.
