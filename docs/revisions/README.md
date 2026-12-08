@@ -68,6 +68,15 @@ text: **…**
   matter (NP-NPPS-REF-001's first issue, `Revision: A`, `Date: 2026-05-17`). The CI job checks out two commits, so the
   gate cannot see that evidence and would have to take the callout on trust. A first issue changes nothing a note could
   mark, so such a document's notes start at its second revision.
+- **A document listed in `docs/revisions/policy.json` `notePerRevision` carries one note per revision** (NP-NPPS-REF-001,
+  since 2026-12-08). A PR whose fragment bumps it adds the new revision's note, written with the token,
+  `> **Rev {NP-NPPS-REF-001 to} ({date}) — …**`, beside the change or at the end of the document's revision notes
+  (`check-revision-fragments` rule P). `check-rev-callouts` rule C holds every revision from 2 to the document's
+  `**Revision:**` to a note, so a gap fails wherever it came from; fill one with a copy of the row, as above.
+  *Why:* the notes of NP-NPPS-REF-001 were backfilled to one per revision in #1266, and within a day Rev 65, 67 and 68
+  merged without one (backfilled in #1295). The list is opt-in because most documents note only some revisions, and
+  holding all of them to a note per revision would fail nearly every one. Add a document to the list once its notes are
+  complete, in the same PR, so rule C passes.
 - A **new** document starts at its first revision by hand, with its DHF index row.
 
 ### The decision log entry: `## LOG`
