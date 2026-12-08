@@ -56,6 +56,11 @@
  *      checks out two commits (tooling-ci.yml, fetch-depth: 2), so the gate could not see the evidence and would have to
  *      take the callout on trust, which is the hole this rule closes. A first issue changes nothing that a callout could
  *      mark, so its note is not missing; a row for it would be the record, added through a fragment's history text.
+ *   P. a PR that bumps a document listed in docs/revisions/policy.json `notePerRevision` adds that revision's note: a
+ *      callout `> **Rev {SERIAL to} ({date}) — …**` the base lacks, in that document. Those documents carry one note per
+ *      revision (NP-NPPS-REF-001 since #1266 and #1295), and without this every PR could leave its revision without one:
+ *      Rev 65, 67 and 68 landed so within a day of the backfill. The list is opt-in because most documents note only some
+ *      revisions; check-rev-callouts.ts rule C holds a listed document to a note for every revision it has reached.
  *
  * Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly what H forbids.
  *
@@ -73,7 +78,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, DECISIONS_FILE, DHF_FILE, OPEN_FILE,
   applyOpen, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
-  controlledDocs, git, logEntries, parseFragment, readMode, revOf, show, type Fragment,
+  controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
 
 const INDEX_REV = new RegExp(String.raw`^\| (${SERIAL})(?: \([^)]*\))? \|.*\| (\d+) \| ${DATE} \| \[`);
@@ -163,6 +168,18 @@ export function handNumberedCallouts(b: string, h: string, rows: Set<string> = n
   });
 }
 
+/** Rule P: how many note lines of document `serial` carry its unassigned `{SERIAL to}` token, outside fenced code. */
+export const tokenNotes = (t: string, serial: string): number => {
+  const lit = serial.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");   // every regex metacharacter, backslash included
+  const re = new RegExp(String.raw`^(?:>\s*)?\*\*Rev\s+\{${lit} to\}\s*\(`);
+  let fence = false, n = 0;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && re.test(l)) n++;
+  }
+  return n;
+};
+
 const revCell = (l: string): string => /\| (\d+) \| \d{4}-\d{2}-\d{2} \| \[/.exec(l)?.[1] ?? "";
 
 export interface Verdict { violations: string[]; documents: number; fragments: number }
@@ -190,6 +207,8 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (f.claude.length > 0) claudeSection = true;
   }
 
+  const listed = notePerRevision(root);
+  const POLICY = "docs/revisions/policy.json notePerRevision";
   for (const [file, serial] of docs) {
     const b = show(root, base, file);
     if (b === null) continue;                                     // a new document: first revision by hand
@@ -211,6 +230,9 @@ export function evaluate(root: string, base: string | null): Verdict {
         const old = bi.get(s);
         if (old !== undefined && revCell(old) !== revCell(line)) v.push(`H: ${DHF_FILE} changes the Rev cell of ${s} from ${revCell(old)} to ${revCell(line)}; the workflow assigns it`);
       }
+    }
+    if (named.has(target) && listed.has(serial) && tokenNotes(h, serial) <= tokenNotes(b, serial)) {
+      v.push(`P: ${file} takes a new revision but this PR adds no note for it; it carries one note per revision (${POLICY}), so add "> **Rev {${serial} to} ({date}) — …**" beside the change or at the end of its revision notes`);
     }
     if (!named.has(target)) v.push(`J: ${file} changed but no fragment of this PR has a "## ${target}" section: add docs/revisions/pending/<slug>.md`);
   }
@@ -377,6 +399,42 @@ function selfTest(): void {
     "a new document's callouts are numbered by hand, as its revision is");
   check(codes(oScenario("hand", doc(2, "body\n\n> **Rev 3 (2026-10-02) — a note.**"))).includes("O") === false, "in mode hand a hand-numbered callout passes");
   check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n"); })) === "", "a new document starts at its first revision by hand");
+  // Rule P. The policy lists NP-SW-001 (or not); the branch bumps it through its fragment.
+  const pScenario = (listed: string[] | undefined, baseBody: string, headBody: string, withFrag = true): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (q: string, t: string): void => { mkdirSync(dirname(join(r, q)), { recursive: true }); writeFileSync(join(r, q), t); };
+      const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_sw_001.md", doc(2, baseBody));
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/revisions/policy.json", JSON.stringify(listed === undefined ? { mode: A } : { mode: A, notePerRevision: listed }));
+      c("base");
+      git(r, "checkout", "-q", "-b", "topic");
+      w("docs/np_sw_001.md", doc(2, headBody));
+      if (withFrag) w(`${PENDING_DIR}/x.md`, frag);
+      c("topic");
+      return evaluate(r, "main");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  const tok = "> **Rev {NP-SW-001 to} ({date}) — a note.**";
+  check(codes(pScenario(["NP-SW-001"], "body", `new body\n\n${tok}`)) === "", "a bump of a listed document with its token note passes (P)");
+  check(pScenario(["NP-SW-001"], "body", "new body").violations.some((x) => /^P: docs\/np_sw_001\.md takes a new revision but this PR adds no note/.test(x)),
+    "a bump of a listed document with no note fails (P)");
+  check(codes(pScenario(undefined, "body", "new body")) === "" && codes(pScenario(["NP-OTHER-001"], "body", "new body")) === "",
+    "a bump of a document the policy does not list needs no note");
+  check(codes(pScenario(["NP-SW-001"], `body\n\n${tok}`, `new body\n\n${tok}`)).includes("P"),
+    "near miss: another PR's token note already on the base does not count for this one (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", "new body\n\n> **Rev {NP-SW-0012 to} ({date}) — wrong serial.**")).includes("P"),
+    "near miss: a token for another serial is not this document's note (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", `new body\n\n\`\`\`\n${tok}\n\`\`\``)).includes("P"),
+    "near miss: a token note inside fenced code is not a note (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", "new body\n\n> **Rev 2 (2026-10-02) — text 2")).includes("P"),
+    "near miss: a row-copy note for an old revision is not the new revision's note (P)");
+  check(!codes(pScenario(["NP-SW-001"], "body", "new body", false)).includes("P"), "a change with no fragment section is J's failure, not P's");
+  let threw = false;
+  try { pScenario(["np-sw-001"], "body", "new body"); } catch { threw = true; }
+  check(threw, "a notePerRevision entry that is not a serial is refused");
   const LOG = "docs/status/completed-decisions.md";
   const logBase = "# Log\n\n> header\n\n- **2026-11-01 — old.**\n";
   // The log must exist on main for an edit on the branch to be a diff against it.
@@ -470,13 +528,25 @@ function selfTest(): void {
   console.log("\nALL PASS");
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 if (import.meta.main) {
   const a = process.argv.slice(2);
   if (a.includes("--self-test")) selfTest();
   else {
     const root = process.cwd();
-    const bi = a.indexOf("--base");
-    let base: string | null = bi >= 0 ? a[bi + 1] : null;
+    let base: string | null = flagValue(a, "--base") ?? null;
     if (base === null) {
       try { git(root, "rev-parse", "-q", "--verify", "HEAD^2"); base = "HEAD^1"; } catch { base = null; }   // a pull_request merge checkout
     }

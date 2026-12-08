@@ -18,6 +18,9 @@ dependencies {
     implementation(project(":cloudauth"))
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
+    // The computer's camera, for reading a colleague's key code (REQ-NPPS-44): MIT, with the native capture library for macOS, Windows
+    // and Linux inside the jar; it brings JNA 5.13.0.
+    implementation("org.openpnp:openpnp-capture-java:0.0.28-0")
     testImplementation(kotlin("test"))
     // HttpTransportChecks, shared with the Android transport (common/cloudstore).
     testImplementation(project(path = ":cloudstore", configuration = "testClasses"))
@@ -92,7 +95,10 @@ compose.desktop {
                 // btleplug reaches CoreBluetooth, which refuses the process without this key (OI-UI-KMP-03).
                 infoPlist {
                     extraKeysRawXml = "<key>NSBluetoothAlwaysUsageDescription</key>" +
-                        "<string>NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.</string>"
+                        "<string>NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.</string>" +
+                        // The camera is opened only when the person taps Scan on a colleague's key code (REQ-NPPS-44).
+                        "<key>NSCameraUsageDescription</key>" +
+                        "<string>NeurOne uses the camera only to read a colleague's key code when you choose Scan. No picture is kept.</string>"
                 }
             }
         }
@@ -112,6 +118,9 @@ tasks.matching { it.name.startsWith("package") || it.name.startsWith("prepareApp
 
 tasks.test {
     useJUnitPlatform()
-    dependsOn(buildBtleJni)
+    // The pin's SHA-256 is the Rust core's (JdkPinnedTransportTest), so the host copy of the core is built first.
+    dependsOn(buildBtleJni, buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
+    // The pinning checks read the shared reference certificates from disk: a regenerated file reruns the tests.
+    inputs.file(File(repoCommon.parentFile, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

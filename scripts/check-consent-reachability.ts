@@ -107,6 +107,14 @@ const SURFACE: Record<string, Reach> = {
   //    which opens a record when it appears and ends it when it has nothing to show or leaves the screen.
   startClinicianView: { kind: "ui" },
   endClinicianView: { kind: "ui" },
+  // ── Sealed clinician mailbox, device side (§6.6, REQ-CONSENT-30 to -32; OI-PRIV-100). Built and tested in the store;
+  //    nothing calls it until the server, the clinician's tool and the scan and daily-send screens exist.
+  attachClinicianMailbox: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxReplyDelivered: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  sealClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  openClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxesToClose: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  markClinicianMailboxClosed: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
 
   // ── Clinician access expansion (§6.1). `expandClinicianAccess` used to be declared here,
   //    `pending` under OI-CONSENT-02: a public tier setter with no caller anywhere. It is not

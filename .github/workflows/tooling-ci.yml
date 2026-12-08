@@ -1082,12 +1082,14 @@ jobs:
       # Rev 38 with different dates, which the assigner produced by resolving two other PRs' tokens at once (fixed in
       # #1109), and no gate read callouts. One revision has one date, so a number with two dates names two revisions
       # (rule A). A callout above the document's revision is a number guessed on a branch instead of a `{SERIAL to}`
-      # token (rule B; check-revision-fragments.ts rule O catches every hand-written number a PR adds).
-      # Same population (docs/**), so the same job.
+      # token (rule B; check-revision-fragments.ts rule O catches every hand-written number a PR adds). A document listed
+      # in docs/revisions/policy.json notePerRevision has a note for every revision from 2 (rule C; rule P of
+      # check-revision-fragments.ts makes each PR add its own): NP-NPPS-REF-001 took Rev 65, 67 and 68 without one
+      # within a day of the #1266 backfill. Same population (docs/**), so the same job.
       - name: Guard self-test (prove the callout-number rules can fail)
         run: bun scripts/check-rev-callouts.ts --self-test
 
-      - name: Each callout names a revision its document has, and each number one revision
+      - name: Each callout names a revision its document has, each number one revision, and listed documents note every revision
         run: bun scripts/check-rev-callouts.ts
 
       # Revision numbers are assigned when a change merges, not by its author
