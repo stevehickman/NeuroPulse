@@ -153,3 +153,39 @@ fn every_profile_pad_area_fits_the_descriptor_field() {
         assert!((1.0..=65535.0).contains(&mcm2), "version {}: {} cm² does not fit", p.hardware_version, p.TES_PAD_AREA_CM2);
     }
 }
+
+fn clinical_tacs(channels: f64) -> Value {
+    json!({ "timingMode": { "type": "duration", "seconds": 600 },
+            "modalities": [{ "type": "clinical_tacs",
+                             "params": { "frequencyHz": 10, "intensityMilliamps": 1, "channelCount": channels, "waveform": "sinusoidal" },
+                             "interval": { "intervalOnSeconds": 0 } }] })
+}
+
+fn channel_count_refused(got: &Value) -> bool {
+    got["issues"].as_array().unwrap().iter().any(|i| i["parameterKey"] == "channelCount" && i["severity"] == "error")
+}
+
+// @verifies REQ-NPPS-45
+#[test]
+fn the_clinical_tacs_channel_count_is_the_profile_of_the_version_compiled_for() {
+    // Every channel the version's driver has compiles and validates; one more is refused by both, per version.
+    for p in PROFILES {
+        let v = Some(p.hardware_version as u64);
+        let max = p.CLINICAL_TACS_MAX_CHANNELS;
+        compile(&clinical_tacs(max), v).unwrap_or_else(|e| panic!("version {}: {max} channels: {e}", p.hardware_version));
+        assert!(!channel_count_refused(&validate(&clinical_tacs(max), v).unwrap()), "version {}: {max} channels", p.hardware_version);
+        let e = compile(&clinical_tacs(max + 1.0), v).expect_err("one channel more than the driver has is refused");
+        assert!(e.contains("channelCount") && e.contains(&format!("1–{}", max as u64)), "version {}: {e}", p.hardware_version);
+        assert!(channel_count_refused(&validate(&clinical_tacs(max + 1.0), v).unwrap()), "version {}: {} channels", p.hardware_version, max + 1.0);
+    }
+}
+
+// @verifies REQ-NPPS-45
+#[test]
+fn every_profile_channel_count_fits_the_hub_wire_mask() {
+    // np_mod_clin_tacs_params_t carries the channel mask in three bytes (OI-TACS-01), so no driver may have more than 24.
+    for p in PROFILES {
+        let n = p.CLINICAL_TACS_MAX_CHANNELS;
+        assert!(n.fract() == 0.0 && (2.0..=24.0).contains(&n), "version {}: {n} driver channels", p.hardware_version);
+    }
+}

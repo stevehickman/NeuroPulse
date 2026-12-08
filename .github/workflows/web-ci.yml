@@ -351,6 +351,12 @@ jobs:
         working-directory: .
         run: bun scripts/sync-constants.ts --check
 
+      # The hardware profile rules (OI-HWPROF-01 (3)): a constant read as one value is refused once two versions disagree
+      # on it, and the versions with a profile are those with a socket map. Each rule is proved able to fail.
+      - name: Shared constants generator self-test (prove the profile rules can fail)
+        working-directory: .
+        run: bun scripts/sync-constants.ts --self-test
+
       # The clinician use-case library (CLAUDE.md §6.1) is one table in app/NeurOneShared/Resources, generated into
       # iOS and Android. The generator refuses a table the apps cannot honour (an unknown element, a missing locale
       # key) and --check fails if either generated file is stale or hand-edited.

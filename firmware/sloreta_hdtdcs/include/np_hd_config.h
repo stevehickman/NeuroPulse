@@ -14,6 +14,7 @@
 
 #include "../../common/include/np_shared_constants.h"
 #include "../../common/include/np_hw_profiles.h"   /* OI-HWPROF-01 (1): NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 */
+#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS */
 
 /* ── EEG acquisition ────────────────────────────────────────────────────────── */
 #define NP_HD_EEG_CHANNELS          21U     /* T2 21-ch qEEG wet gel cap         */
@@ -135,9 +136,11 @@ _Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is
 /* ── tACS driver channel mapping ────────────────────────────────────────────── */
 /* 21-ch tACS driver: one channel per cap electrode, no sharing.  Specified by  */
 /* NP-HW-TCAP-001 §3; see the note above k_driver_channel[] in np_hd_montage.c  */
-/* for why this is not 16.  Must equal NP_CLIN_TACS_CHANNELS (asserted in       */
-/* np_protocol_tests.c) and the §3 row count (checked by check-tcap-map.ts).    */
-#define NP_HD_DRIVER_CHANNELS       21U
+/* for why this is not 16.  The count is the hardware profiles'               */
+/* CLINICAL_TACS_MAX_CHANNELS, generated into np_app_wire_constants.h          */
+/* (OI-HWPROF-01 (3)), the macro the hub's NP_CLIN_TACS_CHANNELS also is; it   */
+/* must equal the §3 row count (checked by check-tcap-map.ts).                 */
+#define NP_HD_DRIVER_CHANNELS       NP_CLINICAL_TACS_MAX_CHANNELS
 /* Returned by np_hd_electrode_driver_channel() for an out-of-range electrode. */
 #define NP_HD_DRIVER_CH_NONE        0xFFU
 

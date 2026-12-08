@@ -1,5 +1,5 @@
 {
-  "$comment": "The hardware design constants of helmet hardware version 1: figures that change only when the hardware design changes, held together and keyed by the version the helmet reports (SWR-HV-08). A protocol never states one of these. The compiler is given the target helmet's hardware version (CompileOptions.hardware_version, `hardwareVersion` in a compile or validate request), looks the profile up by it, and writes into the signed descriptor what the profile says; the version itself is stamped in the descriptor header, so the descriptor names the profile it was compiled against and the hub refuses it on a helmet of another version. One file per version, named hw-v<N>.json; every profile defines exactly the same constants, so a new version cannot leave one out. common/npps-core/build.rs and scripts/sync-constants.ts read this directory (the latter writes the firmware's firmware/common/include/np_hw_profiles.h from every *_AREA_CM2 constant); edit the JSON, never an output. `part` is the manufactured artifact the figure belongs to (NP-ART-001); a figure two modalities share is one constant, because it is one part.",
+  "$comment": "The hardware design constants of helmet hardware version 1: figures that change only when the hardware design changes, held together and keyed by the version the helmet reports (SWR-HV-08). A protocol never states one of these. The compiler is given the target helmet's hardware version (CompileOptions.hardware_version, `hardwareVersion` in a compile or validate request), looks the profile up by it, and writes into the signed descriptor what the profile says; the version itself is stamped in the descriptor header, so the descriptor names the profile it was compiled against and the hub refuses it on a helmet of another version. One file per version, named hw-v<N>.json; every profile defines exactly the same constants, so a new version cannot leave one out. common/npps-core/build.rs and scripts/sync-constants.ts read this directory (the latter writes the firmware's firmware/common/include/np_hw_profiles.h from every *_AREA_CM2 constant); a target that cannot ask which version it serves (an array size, a wire frame, a control's maximum) reads a constant through a \"fromProfile\" entry in common/npps/constants.json, which the generators fill in only while every profile agrees on it. A version with a profile has a socket map, hardware/np_socket_map_v<N>.json, and the reverse. Edit the JSON, never an output. `part` is the manufactured artifact the figure belongs to (NP-ART-001); a figure two modalities share is one constant, because it is one part.",
   "hardwareVersion": 1,
   "status": "provisional",
   "constants": [
@@ -58,6 +58,20 @@
       "part": "A12",
       "modalities": ["pbm_intranasal"],
       "note": "Irradiance the intranasal probe delivers at full drive, mW/cm². PLACEHOLDER (UC-065): the probe has no owning specification (OI-ART-04) and no measured output, so 100 stands in for a measurement. It is not a capability claim."
+    },
+    {
+      "name": "CLINICAL_TACS_MAX_CHANNELS",
+      "value": 21,
+      "part": "A16",
+      "modalities": ["clinical_tacs"],
+      "note": "Driver channels of the 21-channel clinical tACS driver stage (NP-ART-001 A16): one per electrode of the T2 cap (A17), no sharing (NP-HW-TCAP-001 §3, 21 rows; NP-FW-HD-001 §6.4). The compiler and the validator refuse a channelCount outside 1 to this, per version. The hub wire mask has 24 bits (np_mod_clin_tacs_params_t, three bytes since OI-TACS-01), so no version may exceed 24. The bounds, the apps and the firmware (NP_CLIN_TACS_CHANNELS, NP_HD_DRIVER_CHANNELS) take one value, constants.json's fromProfile entry, which is generated only while every profile agrees."
+    },
+    {
+      "name": "CVNS_ELECTRODE_COUNT",
+      "value": 2,
+      "part": "A14",
+      "modalities": ["cervical_vns"],
+      "note": "Cervical VNS collar electrode contacts, left and right (NP-HW-CVNS-001 A14.2). It sizes the hub's and the cervical VNS library's impedance arrays and must equal the safety MCU's NP_SAFETY_IMP_CVNS_ELECTRODES, so every profile must give the same count until those are per version: constants.json's fromProfile entry is generated only while they agree."
     }
   ]
 }
