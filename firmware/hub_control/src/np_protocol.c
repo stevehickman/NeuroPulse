@@ -4,7 +4,8 @@
  *
  * Ed25519 verification is np_proto_verify_signature (np_proto_verify.h): the
  * vendored Monocypher RFC 8032 check, with a different public key from the
- * bootloader's, stored in Config partition as NP_CFG_PROTO_PUB_KEY.
+ * bootloader's, stored in Config partition as NP_CFG_PROTO_PUB_KEY.  That single key is to be replaced
+ * by the protocol keys of the paired apps (NP-FW-HUB-001 §7.3; decided in OI-FWHUB-48, not built: OI-FWHUB-49).
  *
  * HAL stub OI-PROTO-01: np_proto_hal_get_device_serial(buf, NP_GATT_DEVICE_SERIAL_LEN)
  *   Reads the device serial from Config partition.
