@@ -4,7 +4,7 @@
 
 **Document:** NP-APP-PRESENCE-001
 
-**Revision:** 30
+**Revision:** 31
 
 **Date:** 2026-12-09
 
@@ -162,3 +162,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-12-07 | NeurOne Software Engineering | **§6 increment 3: the Android binding makes and wraps the data key at the unlock when there is none to unwrap (`OI-PRES-06`, found reading the code for the device run, 2026-12-06).** The Keystore window bounds encrypting as well as decrypting, so leaving the key to the first write meant a write more than 15 s after the prompt could not keep it, and a restore after the key was lost could not be written. A Keystore key Android has permanently invalidated is removed so a new one can be made. Not yet run on a device. |
 | 29 | 2026-12-08 | NeurOne Software Engineering | **§2: new `REQ-PRES-09` (d) (#936): a gated install whose key the system deleted (the screen lock or passcode removed) opens gated, the values sealed under that key read as absent and stay on disk until written again, nothing is written in the clear, new values are sealed under a new gated key, and the person is told that some saved health data could not be opened and the backup brings it back, until they dismiss it (the principal, 2026-12-07).** Not `REQ-PRES-09` (b): no key will open those values again, and holding the run in memory would refuse the restore `REQ-PRES-08` promises. Built in `:core` (`EncryptedKeyValueStore.unopenableKeys`, `ProtectedStorage.unopenableHealthData`) and the shared app (`AppServices.unreadableHealthData`, the notice above every screen); tests `GatedKeyGoneTests`, `PresenceUnlockWiringTest`. |
 | 30 | 2026-12-09 | NeurOne Software Engineering | **§3: one key per person on a shared install (the user, 2026-12-09, `OI-PRIV-59` Q2, Q4, Q5; `REQ-SW03-47`).** Each profile has a gated key of its own; one profile may bind it to the device credential, every other opens with its own passphrase; a selection never opens a profile; a recovery-code wrap lets the owner move a profile sealed. Not built. |
+| 31 | 2026-12-09 | NeurOne Software Engineering | **§3: the owner role and the owner's key are decided (the user, 2026-12-09, `OI-PRIV-89`; `REQ-SW03-48`, `REQ-SHDR-10` (n)).** The role is held by a profile (an owner-only one for a company); the owner's records move to an owner key wrapped under the holder's own credential and recovery code, with only the upload's fields under a key the device releases. Not built; until then the clear that removes the gate leaves the owner's records open, a recorded limit. |
