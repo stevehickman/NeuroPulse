@@ -11,7 +11,7 @@ text: **{date} — Edits of the human-input index (`docs/human-input/README.md`)
 ## INPUT edit
 after: 7860f84d497d51bc 2
 before: b66542635d2ad70d 1
-text: > **How a PR changes this file (since 2026-11-22).** Not directly. Edit it as usual (a new row, a status cell), then run
+text: > **How a PR changes this file (since {date}).** Not directly. Edit it as usual (a new row, a status cell), then run
 text: > `bun scripts/assign-revisions.ts --convert-open`: the edit moves into the PR's revision fragment as `## INPUT` hunks
 text: > and this file goes back as the branch found it; the `assign-revisions` workflow applies the hunks in place when the PR
 text: > merges. `--expand-open` puts them back to edit again. Each hunk is found by the text of the lines it replaces, so PRs
