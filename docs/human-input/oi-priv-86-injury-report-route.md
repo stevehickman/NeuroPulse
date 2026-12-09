@@ -54,7 +54,7 @@ note in `commercial-model.md` §2.2). Any other market Regulatory adds gets its 
 | **T1 and T2, US** — the health statement itself | The report is consumer health data under state laws such as Washington's My Health My Data Act, which `NP-SEC-BR-001` §6.5 already names. Collecting it may need a consent or a necessity basis of its own | Open | Not checked. *Counsel to confirm* |
 | **T1, EU** | **EU MDR Annex XVI** (brain-stimulation equipment that applies electrical currents or magnetic fields through the cranium; common specifications in Implementing Regulation (EU) 2022/2346, Annex VII, applicable from 22 June 2023). If T1 is in scope, the MDR applies to it, **its vigilance duties (MDR Art. 87, serious incidents and field safety corrective actions) included**, and T1 needs an MDR complaint and vigilance process in the EU like a medical device. `NP-REG-UPG-001` §6.5 raised this for counsel (`OI-UPG-02`); `NP-PMS-001` §2 and §8 do not reflect it (finding F2) | **Possibly binding.** Annex XVI scope is the engineering reading of `NP-REG-UPG-001` §6.5; whether Art. 87 applies to Annex XVI products in the same way was not found in the sources checked | Implementing Regulation 2022/2346 and the Commission's Annex XVI Q&A (search, 2026-12-06). *Regulatory to confirm, including Art. 87* |
 | **T1, EU** — if not in MDR scope | **General Product Safety Regulation (EU) 2023/988.** A manufacturer reports an accident caused by its product through the Safety Business Gateway without undue delay (Art. 20(1)) and keeps an internal register of complaints (Art. 9; the paragraph number was not confirmed) | Binding if the GPSR, not the MDR, governs T1 | The Commission's Safety Business Gateway guidelines and EUR-Lex summary (search, 2026-12-06). *Regulatory to confirm the article and the interplay with the MDR* |
-| **T2, EU** | `NP-PMS-001` §8: not active, because EU CE marking is not in the regulatory strategy. If it is pursued, MDR Art. 83 to 92 (post-market surveillance, vigilance) | Not active | `NP-PMS-001` §8 |
+| **T2, EU** | MDR Art. 83 to 92 (post-market surveillance, vigilance). Since 2026-12-08 T2 is an EU/EEA market (the principal; `docs/reference/regulatory-strategy.md`, `OI-REGSTRAT-01`); `NP-PMS-001` §8 lists the duties as required and not yet specified (`OI-PMS-05`). The UK and Canada are T2 markets too | Binding once T2 is placed on the market there | `NP-PMS-001` §8. *Regulatory to confirm* |
 | **Both tiers, EU** — the health statement itself | GDPR Art. 9(1) special-category data. The lawful basis for a complaint record differs: Art. 9(2)(i) (public health, quality and safety of medical devices, on the basis of Union or Member State law) fits where the MDR applies; outside it, explicit consent (Art. 9(2)(a)) or legal claims (Art. 9(2)(f)) | Open | GDPR text as cited in `REQ-WARR-02`. *Counsel to confirm* |
 
 **Two consequences, whatever counsel says.** (1) Every warranty claim that alleges a fault already meets `NP-PMS-001`'s
@@ -117,6 +117,12 @@ and neither is costly if specified before the support tool exists. C is not reco
 
 - **It is not SHDR.** It tells NeurOne about a person's body, not about the device's condition (`CLAUDE.md` §5.1, SHDR's
   defining test). It never enters the fleet database, and no complaint content is attached to a fleet record.
+  *(2026-12-08: an owner's erasure request does not reach the fleet record either: SHDR sent while reports were on is
+  NeurOne's, with no erasure on request (the principal's ruling on `OI-PRIV-101`; counsel's limits, `OI-PRIV-102`). It
+  removes the registration, so the token the complaint record holds no longer resolves to the owner through it. Ending a
+  registration does the same at once (`REQ-WARR-08`). A complaint record that names its complainant beside that token
+  still ties the helmet's SHDR to a person, so it is one of the records counsel is asked about in
+  `oi-priv-85-warranty-retention-periods.md` §3a, S2.)*
 - **It is not UHDR either, and must not draw on it.** UHDR is the person's record on their device and their backups,
   which NeurOne never reads. A complaint record holds only what the complainant chose to tell NeurOne. Session data enters
   an investigation only through the person's own consent (`NP-PMS-001` §3.2, `CLAUDE.md` §6.1): support never asks for a
@@ -140,7 +146,7 @@ like `OI-PRIV-85`'s; any figure with no source becomes a row in `docs/status/unj
   general wellness policy it does not as law. §3.2's record lists the warranty token as the only identification, while
   §820.35(a)(4) asks for the complainant's name, address and phone number. `NP-REG-UPG-001` §6 already uses the QMSR form. *(2026-12-06: the §820.198 citations in `NP-PMS-001` References, §2 and §3.2 are corrected to §820.35(a) with ISO 13485 §8.2.2. The §820.3(b) definition citation, the T1 applicability and the §3.2 field list are not, and stay with this item.)* *(2026-12-08: the rest of F1 is corrected too: §3's definition is ISO 13485:2016 §3.4 as the QMSR applies it through §820.3, §2 states the rule binds T2 and is applied to T1 by NeurOne's choice, and §3.2 lists the complainant's name, address and phone number. F1 is closed; the complaint record's access, retention and erasure stay with Q4.)*
 - **F2.** `NP-PMS-001` §2 and §8 treat EU MDR as not active, because T2 has no CE-marking plan. If Annex XVI reaches T1
-  (`NP-REG-UPG-001` §6.5, `OI-UPG-02`), EU post-market duties start with T1's EU launch, not with T2.
+  (`NP-REG-UPG-001` §6.5, `OI-UPG-02`), EU post-market duties start with T1's EU launch, not with T2. *(2026-12-08: corrected in `NP-PMS-001` §2, §8, §10 and the front matter, which now state the possibility for T1, with the GPSR as the alternative, and add `OI-PMS-05`: counsel's answer before T1 is first placed on the EU market. Nothing is specified for T1 in the EU until then.)*
 - **F3.** No document considers US consumer product law (CPSA §15(b)) for T1 (§2).
 - **F4.** The notes role (`warranty_claim_notes_access`) can read and insert but not delete or correct, so a health
   statement written in a note by mistake stays until the retention job deletes it (Q3 D).

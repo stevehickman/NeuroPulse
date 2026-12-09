@@ -507,7 +507,7 @@ test('end to end: the real audio driver plays, adapts to an EEG band, and a lost
   assert.strictEqual(results.find((r) => r.cmd === 'audio_eeg_freq').beat_mhz, 10000, 'the beat follows the dominant frequency');
   const stop = results.find((r) => r.cmd === 'audio_stop');
   assert.strictEqual(stop.code, 0, 'the driver reports the stop done');
-  assert.strictEqual(stop.mode, 1, 'while the planar drivers still play');
+  assert.strictEqual(stop.mode, 'binaural', 'while the planar drivers still play');   // the simulator reports the mode by name (NP-CONV-001 §6.1)
 });
 
 // @verifies REQ-SIMFW-11
@@ -1194,7 +1194,8 @@ async function hubSession(unsignedHex, steps, { modules = [], boot = { cmd: 'hub
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const send = (m) => bridge.handle({ type: 'FW_COMMAND', ...m });
   await wait(300);
-  send({ cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
+  // The MCU's root is the TEST protocol key (seed 0xC0), so it accepts the signature the hub's runner hands it (REQ-FWHUB-18; OI-FWHUB-48 part 3).
+  send({ cmd: 'safety_attach', seed: 0xC0, tier: 1, uid: 9, hw_version: 1 });
   for (let ch = 0; ch < 4; ch++) send({ cmd: 'safety_imp', channel: ch, ohm: 5000 });
   for (const m of modules) bridge.handle(m);
   send(boot);

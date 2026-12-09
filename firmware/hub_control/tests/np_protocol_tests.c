@@ -20,6 +20,7 @@
 
 #include "../include/np_protocol.h"
 #include "../include/np_proto_verify.h"
+#include "np_crypto.h"
 
 /* The doubles below define symbols declared in np_sw02_platform_hal.h.
  * Including it is what makes drift from the production contract a compile
@@ -88,7 +89,9 @@ np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
 }
 
 /* What the last verifier call was given (REQ-FWHUB-76). */
-static const uint8_t *g_vf_key, *g_vf_msg, *g_vf_sig;
+static const uint8_t *g_vf_key, *g_vf_sig;
+static uint8_t g_vf_msg_copy[64];
+static bool    g_vf_msg_copy_ok;
 static uint32_t       g_vf_len;
 static uint8_t        g_vf_key0;
 static int            g_vf_calls;
@@ -96,7 +99,10 @@ static int            g_vf_calls;
 int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32_t msg_len,
                               const uint8_t *sig)
 {
-    g_vf_key = pub_key; g_vf_msg = msg; g_vf_len = msg_len; g_vf_sig = sig;
+    g_vf_key = pub_key; g_vf_len = msg_len; g_vf_sig = sig;
+    /* The message is a digest on the caller's stack (OI-FWHUB-48), so keep a copy to compare after the call returns. */
+    g_vf_msg_copy_ok = msg_len <= sizeof g_vf_msg_copy;
+    if (g_vf_msg_copy_ok) { memcpy(g_vf_msg_copy, msg, msg_len); }
     g_vf_key0 = pub_key[0];
     g_vf_calls++;
     return 0;   /* accept */
@@ -219,9 +225,17 @@ static void test_signature_check_arguments(void)
     check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "verify args: parses");
     check(g_vf_calls == 1, "verify args: the signature is checked once");
     check(g_vf_key0 == 0xA5U, "verify args: the first argument is the public key the HAL reported, not the message");
-    check(g_vf_msg == b.buf, "verify args: the message is the start of the blob");
-    check(g_vf_len == (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), "verify args: the message is every byte but the trailing signature");
+    /* OI-FWHUB-48: the message is the SHA-256 of every byte but the trailing signature, the digest the safety MCU is
+     * handed at session start, so both check one message. */
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(b.buf, (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), digest);
+    check(g_vf_len == (uint32_t)NP_SHA256_SIZE, "verify args: the message is a 32-byte digest");
+    check(g_vf_msg_copy_ok && memcmp(g_vf_msg_copy, digest, sizeof digest) == 0,
+          "verify args: the message is the SHA-256 of every byte but the trailing signature");
     check(g_vf_sig == b.buf + len - NP_HUB_PROTO_SIG_LEN, "verify args: the signature is the trailing 64 bytes");
+    check(memcmp(desc.sig_hash, digest, sizeof digest) == 0, "verify args: the parsed descriptor keeps the digest for the safety MCU");
+    check(memcmp(desc.signature, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
+          "verify args: the parsed descriptor keeps the signature for the safety MCU");
 }
 
 /* @verifies SWR-HV-08 */
@@ -1096,15 +1110,15 @@ static void test_photic_admit(void)
 
     bool zone_refused = true;
     for (uint8_t f = 1U; f <= 65U; f++) {
-        p.mode = 0U; p.freq_hz = f;
+        p.mode = NP_VISUAL_MODE_PHOTIC; p.freq_hz = f;
         memcpy(d.cmds[0].params, &p, sizeof p);
         if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { zone_refused = false; }
     }
     check(zone_refused, "photic: a photic command at every whole hertz from 1 to 65 is refused with its own status");
-    p.mode = 3U; p.freq_hz = 10U;
+    p.mode = NP_VISUAL_MODE_COMBINED; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode is refused too");
-    p.mode = 0U; p.freq_hz = 1U;
+    p.mode = NP_VISUAL_MODE_PHOTIC; p.freq_hz = 1U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 1 Hz, below the old 3 Hz edge, is refused (OI-FWHUB-38)");
     p.freq_hz = 0U;
@@ -1119,13 +1133,13 @@ static void test_photic_admit(void)
     p.freq_hz = 40U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
-    p.mode = 1U; p.freq_hz = 10U;
+    p.mode = NP_VISUAL_MODE_EMDR; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: EMDR does not drive at freq_hz");
     /* EMDR alternation counted across the field, two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41). */
     bool emdr_refused = true;
     for (unsigned c = 5U; c <= 255U; c++) {
-        p.mode = 1U; p.freq_hz = 0U; p.emdr_cadence_dhz = (uint8_t)c;
+        p.mode = NP_VISUAL_MODE_EMDR; p.freq_hz = 0U; p.emdr_cadence_dhz = (uint8_t)c;
         memcpy(d.cmds[0].params, &p, sizeof p);
         if (np_protocol_photic_admit(&d, false) != NP_HUB_ERR_PHOTIC_ZONE) { emdr_refused = false; }
     }
@@ -1133,21 +1147,21 @@ static void test_photic_admit(void)
     p.emdr_cadence_dhz = 4U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: an EMDR cadence of 0.4 Hz is below the zone across the field");
-    p.mode = 3U; p.freq_hz = 0U; p.emdr_cadence_dhz = 10U;
+    p.mode = NP_VISUAL_MODE_COMBINED; p.freq_hz = 0U; p.emdr_cadence_dhz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_ERR_PHOTIC_ZONE, "photic: the combined mode's alternation is checked too");
     check(np_protocol_photic_admit(&d, true) == NP_HUB_OK,
           "photic: where the detector may stand in for the refusal, an EMDR alternation in the zone is admitted, as photic driving is");
-    p.mode = 2U; p.emdr_cadence_dhz = 10U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM; p.emdr_cadence_dhz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not alternate, so a stray cadence is not read");
     p.emdr_cadence_dhz = 0U;
-    p.mode = 1U; p.freq_hz = 10U;
-    p.mode = 2U;
+    p.mode = NP_VISUAL_MODE_EMDR; p.freq_hz = 10U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: retinal PBM does not drive at freq_hz");
 
-    p.mode = 0U; p.freq_hz = 10U;
+    p.mode = NP_VISUAL_MODE_PHOTIC; p.freq_hz = 10U;
     memcpy(d.cmds[0].params, &p, sizeof p);
     d.cmds[0].params_len = 0U;
     check(np_protocol_photic_admit(&d, false) == NP_HUB_OK, "photic: a stop (an empty parameter block) names no frequency");
@@ -1160,7 +1174,7 @@ static void test_photic_admit(void)
     d.cmds[0].mod_type = NP_MOD_EEG;
     d.cmds[1].mod_type = NP_MOD_VISUAL;
     d.cmds[1].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
-    p.mode = 0U; p.freq_hz = 70U;
+    p.mode = NP_VISUAL_MODE_PHOTIC; p.freq_hz = 70U;
     memcpy(d.cmds[1].params, &p, sizeof p);
     d.cmds[2].mod_type = NP_MOD_VISUAL;
     d.cmds[2].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
@@ -1183,7 +1197,7 @@ static void test_irlt_admit(void)
     d.cmds[0].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
     np_mod_visual_params_t p;
     memset(&p, 0, sizeof p);
-    p.mode = 2U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM;
     memcpy(d.cmds[0].params, &p, sizeof p);
     check(np_protocol_irlt_admit(&d) == NP_HUB_OK, "irlt: retinal PBM without the flag is admitted");
 
@@ -1209,11 +1223,11 @@ static void test_irlt_admit(void)
     d.cmds[0].mod_type = NP_MOD_EEG;
     d.cmds[1].mod_type = NP_MOD_VISUAL;
     d.cmds[1].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
-    p.mode = 1U; p.irlt_enable = 0U;
+    p.mode = NP_VISUAL_MODE_EMDR; p.irlt_enable = 0U;
     memcpy(d.cmds[1].params, &p, sizeof p);
     d.cmds[2].mod_type = NP_MOD_VISUAL;
     d.cmds[2].params_len = (uint16_t)sizeof(np_mod_visual_params_t);
-    p.mode = 2U; p.irlt_enable = 1U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM; p.irlt_enable = 1U;
     memcpy(d.cmds[2].params, &p, sizeof p);
     check(np_protocol_irlt_admit(&d) == NP_HUB_ERR_IRLT_NOT_CLEARED, "irlt: an IRLT command in the third place refuses the whole protocol");
 }

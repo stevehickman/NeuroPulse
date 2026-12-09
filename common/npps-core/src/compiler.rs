@@ -1192,8 +1192,9 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     // Invisible Retinal Light Therapy (IRLT; invisible 808-830 nm retinal light during normal-looking wear) is refused
     // until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). The hub compiles IRLT out while
     // NP_IRLT_REGULATORY_CLEARED is 0 (NP-FW-HUB-001 REQ-FWHUB-22), so no descriptor can deliver it: `irlt` used to go out
-    // as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation),
-    // and the reference's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
+    // as the hub's combined photic and EMDR mode, which ran as steady 660 and 808 nm at 50 % duty with the alternation
+    // and which the hub now refuses (NP-FW-HUB-001 REQ-FWHUB-78 (m), OI-FWHUB-46), and the reference's mapping, retinal
+    // PBM with the IRLT flag, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
     // gate. Either is a stimulus nobody authored, so the block is refused, not reshaped into one of them.
     let mode_name = s(p, "mode");
     if mode_name == "irlt" || b(p, "enableIrlt") {

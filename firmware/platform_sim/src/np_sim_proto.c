@@ -42,13 +42,15 @@
 #include "np_upload_check.h"
 
 #include "monocypher-ed25519.h"
+#include "np_crypto.h"      /* np_sha256: the service signs the SHA-256 of the signed portion (OI-FWHUB-48) */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* The TEST protocol signing key's seed: 0xC0 + index, so it is not the safety harness's TEST root key (seed 7) or its tier authority
- * (0xA0 + index).  A choice, in unjustified-choices.md. */
+/* The TEST protocol signing key's seed: 0xC0 + index, not the tier authority (0xA0 + index).  A choice, in unjustified-choices.md.
+ * A scenario in which the safety MCU must accept the hub's signature programs the MCU's root with this seed too (`safety_root 0xC0`):
+ * how the real protocol key and the MCU's OTP root relate is not decided (OI-FWHUB-48 part 3), so here they are one TEST key. */
 #define PROTO_SEED_BASE 0xC0U
 
 static uint8_t g_sk[64];
@@ -150,7 +152,9 @@ bool np_simh_proto_line(const char *cmd, char *a)
         if (n < (int)(sizeof(np_proto_header_t) + NP_HUB_PROTO_SIG_LEN)) { bad(cmd, "needs the blob as hex, header and signature slot included"); return true; }
         key_init();
         size_t msg_len = (size_t)n - NP_HUB_PROTO_SIG_LEN;
-        crypto_ed25519_sign(&g_buf[msg_len], g_sk, g_buf, msg_len);
+        uint8_t digest[32];
+        np_sha256(g_buf, (uint32_t)msg_len, digest);           /* the app signs the digest, which the hub and the safety MCU both check */
+        crypto_ed25519_sign(&g_buf[msg_len], g_sk, digest, sizeof digest);
         char *hex = malloc((size_t)n * 2U + 1U);
         if (hex == NULL) { bad(cmd, "out of memory"); return true; }
         for (int i = 0; i < n; i++) { (void)snprintf(&hex[2 * i], 3U, "%02x", g_buf[i]); }

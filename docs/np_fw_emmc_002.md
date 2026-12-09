@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 43
+**Revision:** 44
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -155,6 +155,15 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 > - **Labels.** The warranty owner's app records its own label for a profile identifier when the profile is created.
 >   The helmet stores no name (§C.8.2). An unlabelled or imported profile is listed by its identifier and export size
 >   bucket until the owner labels it.
+>
+> **Rev 44 (2026-12-09): unclaimed guest logs at a reset (the user, 2026-12-08, `OI-PRIV-83` (2), brief
+> `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q4 A).** The list shows one `guest` row after the
+> profiles: the number of unclaimed guest logs and nothing else, no times and no protocols, since the warranty owner may
+> not be a user. The row cannot be selected for export, and the confirmation names it with the deselected users ("N
+> unclaimed guest sessions will be erased"). The signed reset blob carries the guest count the list showed, and a blob
+> whose count is no longer the helmet's is refused, so a guest session run after the list was read is never erased
+> unseen (`NP-FW-HUB-001` §4.7.5). A user who wants a guest log kept claims it before the reset. Not built: no guest log
+> is written yet (§C.8.3).
 
 ### B.3 Reset sequence
 
@@ -699,6 +708,7 @@ that; it is in the reviewer's scope (brief §3).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
 > **Rev 37 (2026-12-03).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
+> **Rev 44 (2026-12-09).** The `guest` holder is decided (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 to Q4 A). A guest log is sealed under a helmet-held guest key in the §C.8.7 format and re-sealed under the claimant's profile key at a claim; the guest list is served only to an app with a profile open on the helmet; `guest` is a holder outside the profile slots; and an unclaimed guest log is shown at a factory reset as one counted row, always erased, and never exported (§C.8.3, §C.8.4, §B.2). Nothing of it is built.
 
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
@@ -755,9 +765,19 @@ that; it is in the reviewer's scope (brief §3).
   is next connected** (that connection gives it its time, the helmet having no clock that survives power-off); the
   warranty owner may raise the default to at most 1 year (`UC-226`). An unclaimed log reaches no clinician grant and no
   research extract. A person who wants a session private signs into their own profile, with the app, before it starts.
-  **Still open:** which key seals a guest log's content until it is claimed, so that the hub can write it with no one
-  present and the claimant can read it (`OI-PRIV-83` (3); a construction for `OI-EMMC2-02`, for example a per-session
-  key sealed to a helmet-held guest key that a claim re-seals under the claimant's profile key). **What a guest log
+  **The guest key** (the user, 2026-12-08, `OI-PRIV-83` (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 A): the TRNG generates a
+  32-byte guest key `GK` at first provisioning, wrapped under the fused key alone, with no credential, so the hub opens
+  it with no one present; it is regenerated after every factory reset, because Config is erased. Each guest log is
+  sealed in the §C.8.7 format with `GK` in the place of `PK` and a fixed guest id in the place of the profile id. **A
+  claim needs the claimant's profile open:** the hub opens the log under `GK`, re-seals it as a new file under the
+  claimant's `PK`, and only then deletes the guest file. `GK` protects a guest log against an eMMC image, as wrap 1 does;
+  it does not protect it against anyone who can command the hub, which under ruling (c) is any user, by claiming.
+  Sealing each log to every profile's public key (option B) was not chosen: it would bar a profile created or imported
+  after the session from claiming it. The fused-key wrap of `GK` is a construction for `OI-EMMC2-02`, as the helmet
+  store key's is. **Who sees the guest list** (Q2 A): the hub serves the guest logs' start time, run time and protocol
+  name only to an app that has opened a profile on this helmet in the current connection, so an app with no profile
+  open, and a warranty owner who is not a user of the helmet, sees none of it. How much that protects depends on
+  `OI-PRIV-59`: while an install holds one history for all its profiles, every profile in it sees the same list. **What a guest log
   records about the person** (the user, 2026-12-03, `OI-PRIV-83` (1) Q5): the contraindication acknowledgement, the age
   declaration and the biometric (EEG) release are each recorded as **unknown**, and become known only when a user claims
   the session, from that user's own answers; whether the raw EEG of a guest may be kept before anyone has given a release
@@ -766,6 +786,11 @@ that; it is in the reviewer's scope (brief §3).
   with no app present. They describe a person, so they are UHDR-class and written with no one present, the same key
   question as the guest log (`OI-PRIV-83` (1d)). **Not built:** today a session with no profile open writes no UHDR at
   all (`np_log_backend.h`: UHDR is first opened after an unlock).
+- **`guest` is a holder, not a profile** (the user, 2026-12-08, `OI-PRIV-83` (2), Q3 A). It takes none of the
+  `NP_UHDR_PROFILE_MAX` slots and has none of a profile's parts: no credential and no wrap 1, no recovery code and no
+  wrap 2, no failed-attempt count, no current-device key id, no entry in `np_uhdr_export_list()`, no export and no
+  receipt. Its files live in their own directory beside `/uhdr/p/<slot>/`, under `GK`. The safety MCU holds no tag for
+  it: a guest session is "no user" (`OI-PRIV-83` (1) Q1 A).
 
 #### C.8.4 Export and import
 
@@ -779,6 +804,9 @@ that; it is in the reviewer's scope (brief §3).
 - **A person moving to their own helmet.** The same export, of one profile, started by that person with their
   credential. On their own helmet it becomes their profile. If they already have one there, the helmet re-seals the
   imported files under it once both are open, and then deletes the imported key.
+- **Guest logs are never exported** (the user, 2026-12-08, `OI-PRIV-83` (2), Q4 A). The clinic backup leaves them
+  out, as ruling (e) sends an unclaimed guest log to no one, and `GK` is bound to this helmet and does not travel. A user
+  who wants a guest log kept claims it.
 - **Deleting a profile** destroys that profile's record. Its files are then unreadable by anyone and are deleted. That
   is an erase, which `CLAUDE.md` §5.1 does not count as a weakening.
 
@@ -791,7 +819,7 @@ that; it is in the reviewer's scope (brief §3).
 | The KDF and its cost | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 | The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
 | The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
-| How an Autonomous session's UHDR is kept when no profile is open | **Decided** (the principal, 2026-11-29, `OI-PRIV-83` (a) to (f)): every app-less session goes to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). Open: the key that seals a guest log until a claim (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`). Raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) |
+| How an Autonomous session's UHDR is kept when no profile is open | **Decided** (the principal, 2026-11-29, `OI-PRIV-83` (a) to (f)): every app-less session goes to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). The key that seals a guest log until a claim: **decided** (the user, 2026-12-08, `OI-PRIV-83` (3), Q1 A), a helmet-held guest key `GK` under the fused key (§C.8.3); its wrap is a construction for `OI-EMMC2-02`. Raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) |
 | The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
 | The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
 | Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
@@ -928,8 +956,9 @@ slot with files is refused until it has.
 1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
    person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
    a key the helmet holds with no one present and that only the person's helmet can later use, and no built
-   construction provides one. It is the same family of construction as the guest log's sealing key (§C.8.3, `OI-PRIV-83` (3)), for example
-   a public key per profile. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
+   construction provides one, for example a public key per profile. The guest log does not provide it either: its key,
+   decided 2026-12-08, is the helmet-held `GK` (§C.8.3, `OI-PRIV-83` (3) Q1 A), and sealing to each profile's public key
+   was the option not chosen. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
    wire command exists.
 2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
    holder can drop a whole file and the import cannot tell. A manifest sealed under the profile key, kept as files are
@@ -1832,6 +1861,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 41 | 2026-12-04 | **§C.8.3: the per-person controls of a guest session are ruled (the user, 2026-12-03, `OI-PRIV-83` (1)).** A guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown until a user claims the session (Q5), and whether a guest's raw EEG may be kept before a release is counsel's open question. An absolute dose limit is checked against the last known user's totals plus every guest session (Q3), so the helmet keeps those running totals with no app present; they are UHDR-class and share the guest log's open key question. Not built. |
 | 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
 | 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
 
 Open items created by this document:
 

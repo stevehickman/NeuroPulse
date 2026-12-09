@@ -50,7 +50,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Part A, Q1 to Q3: are the placeholder boundaries acceptable as app-side advisories, should any danger boundary be on the safety MCU, is the acknowledgement design acceptable?
   - **With:** Risk. Part B is a device run.
 
-## Partly answered: what is left for you (5)
+## Partly answered: what is left for you (6)
 
 - [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05; the status line still reads DRAFT, not sent.*
   - **Left for you:** item 2 (the acceptable miss and false-halt rates), item 3 (the source for the zone's bounds, or others) and a check of the criterion against the 2001 paper. Since the file was written the principal has sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, 2026-11-25; `OI-FWHUB-38`, 2026-11-30; `OI-FWHUB-40`, 2026-12-07); the file does not say whether that settles item 3.
@@ -66,6 +66,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
   - **Left for you:** the list of modalities that need eligibility screening. The Q2 ruling bars them from guest and app-less sessions; cervical VNS (`NP-IFU-001` IFU-03) is on the list today.
   - **Others:** the risk owner (Q1, Q2) and counsel (Q5).
+- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
+  - **Left for you:** with Regulatory, the wording of Q5's statement (brief §4, and the clinician's version) before it enters the eleven locales. The user answered Q5 A on 2026-12-08: the statement goes on the clinician grant, research consent screen S2 and the clinician's view.
+  - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
 
 ## Noted, not counted
 

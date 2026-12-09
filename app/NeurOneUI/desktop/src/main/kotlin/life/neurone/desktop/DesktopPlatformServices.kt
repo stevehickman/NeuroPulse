@@ -59,6 +59,9 @@ class DesktopPlatformServices(
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? =
         if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
 
+    /** The computer's camera, for reading a colleague's key code (`REQ-NPPS-44`); opened only while the scan view is on screen. */
+    override val qrScanner: life.neurone.shared.QrScanner? = DesktopQrScanner()
+
     private val foreground = kotlinx.coroutines.flow.MutableStateFlow(true)
 
     /** Whether the app's window is the one the person is working in, for the presence lock's background timeout (`REQ-PRES-03`). */

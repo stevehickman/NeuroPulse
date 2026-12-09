@@ -137,6 +137,11 @@ No hub: mark every box *not run*, and say so once.
       anything is sent (`VALIDATE_MSG_*`), with the reason shown.
 - [ ] After upload, disconnect the app and power the hub from a USB-C PD power bank **with no person wearing it**. Whether the
       hub then starts, and what its LEDs show, is for the hardware team (rule 5): record only what you can see, or *not run*.
+- [ ] **Pause, Resume and End** (`SWR-SS-05`, `SWR-SS-06`; the app half of `NP-IFU-001` `IFU-01`'s gate (3)), again **with no
+      person wearing the headset**: start a session from the Session tab. Pause and Resume are offered only while the session's
+      progress shows. Press Pause: the app shows the session paused. Press Resume: it shows it running again. Press End and
+      confirm: the app shows it ended. Record what the app showed at each step, and whether the hub's own state followed, if
+      you can see it. Do not unplug the cable as a stop test: what power removal does is the hardware team's (`OI-PWRSRC-11`).
 
 ## C6. Session data download (Download) (needs a hub with a session on it)
 
