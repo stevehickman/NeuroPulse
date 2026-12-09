@@ -178,6 +178,7 @@ set(NP_SIM_SAFETY_FIRMWARE
     ../safety_mcu/src/np_cardiac_interlock.c
     ../safety_mcu/src/np_impedance_check.c
     ../safety_mcu/src/np_session_sig.c
+    ../safety_mcu/src/np_proto_keys.c
     ../safety_mcu/src/np_fault_latch.c
     ../safety_mcu/src/np_nv_state.c
     ../safety_mcu/src/np_tier_identity.c
@@ -193,6 +194,8 @@ foreach(f ${NP_SIM_SAFETY_FIRMWARE})
         COMPILE_OPTIONS "-std=gnu11;-include;${NP_SIM_SAFETY_PORTS};-Wno-unused-parameter")
 endforeach()
 set_property(SOURCE ../safety_mcu/src/np_tier_identity.c APPEND PROPERTY COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_TIERKEY}")
+# np_proto_keys.c's RAM-upset hook (safety_key_upset, FMEA-M07-02): the same host-test define np_proto_keys_tests builds with.
+set_property(SOURCE ../safety_mcu/src/np_proto_keys.c APPEND PROPERTY COMPILE_DEFINITIONS "NP_PROTO_KEYS_HOST_TEST")
 set_source_files_properties(src/np_sim_safety_hal.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../safety_mcu/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher;${CMAKE_CURRENT_SOURCE_DIR}/../common/include;${CMAKE_CURRENT_SOURCE_DIR}/src"
     COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_PORTS}")

@@ -4,10 +4,23 @@
  * through the hub's own np_safety_spi.c.  The scenario plays two parts the device has other hardware for, and says so:
  *   - the heartbeat task: `safety_beat` and `safety_run` call np_safety_spi_heartbeat the way np_hub_control_main.c's heartbeat
  *     task does (requested mask and commanded currents from the hub's own state, then the cervical VNS module's heartbeat status);
- *   - the app: `safety_sig` signs a session hash with a TEST root key the scenario programmed into the OTP.
+ *   - the app: `safety_sig` signs a session hash with the paired app's own TEST key (`safety_signer`), and sends the key it
+ *     signed with in the frame (OI-FWHUB-49);
+ *   - the person at the helmet: `safety_key_action` is the physical action that opens the MCU's enrolment window.
  *
- *   safety_root <seed> [nocrc]           program the OTP root key from a test seed (before safety_attach)
- *   safety_root_corrupt                  flip one bit of the programmed key, so it no longer matches its CRC
+ *   safety_signer <seed>                 the paired app's protocol-signing key, from a test seed (OI-FWHUB-48)
+ *   safety_key_action 0|1                release / press the physical action at the helmet (the MCU's own input)
+ *   safety_key enrol|remove|clear        the protocol-key command with the signer's public key (all zero for clear), as the hub
+ *                                        sends it; the MCU's key report is emitted as a safety_keys event two iterations later
+ *   safety_enrol                         press, enrol the signer's key, release: what pairing at the helmet does
+ *   safety_key_upset                     flip one bit of the MCU's SRAM copy of its key list (FMEA-M07-02)
+ *   safety_root <seed> [nocrc]           COMPATIBILITY NAME (simulator/server/fw-bridge.js sends it): safety_signer <seed>, and the
+ *                                        key enrolled.  Before safety_attach the MCU's own np_proto_keys.c enrols it into the part's
+ *                                        key pages through its window, as an earlier pairing at the helmet would have left them, so
+ *                                        the MCU boots with it and no iteration is added; once attached, as safety_enrol.  With
+ *                                        nocrc the key list is then upset, as safety_root_corrupt.  The OTP root no longer verifies
+ *                                        protocols, so neither programs it.
+ *   safety_root_corrupt                  COMPATIBILITY NAME (fw-bridge.js): safety_key_upset (deferred to safety_attach if before it)
  *   safety_tier <1|2> <hw_version>       program the signed tier record (before safety_attach); safety_uid <byte> sets the UID
  *   safety_attach                        start the MCU
  *   safety_adc <ch> <counts>             an NTC sense count (0..5; 4095 is cold)
@@ -43,7 +56,79 @@ extern void np_mod_cvns_set_mcu_impedance(const float kohm[], bool valid);
 static double g_next_peak_ms;    /* the R-peak train's phase, carried across safety_run calls (absolute virtual ms) */
 static int    g_peak_bpm;
 
-void np_simh_safety_init(void) { g_next_peak_ms = 0.0; g_peak_bpm = 0; }
+static bool   g_upset_at_attach;  /* safety_root_corrupt / nocrc before safety_attach: upset the key list once the MCU runs */
+
+void np_simh_safety_init(void)
+{
+    g_next_peak_ms = 0.0;
+    g_peak_bpm = 0;
+    g_upset_at_attach = false;
+}
+
+/* One protocol-key command, built as np_safety_spi.c builds its frames, over the hub's own transfer seam.  Until the hub's
+ * np_safety_spi.c has a sender for this frame, the harness plays that part (the hub half of OI-FWHUB-49). */
+static int send_key_frame(uint8_t op)
+{
+    np_safety_proto_key_cmd_t k;
+    uint8_t rx[NP_SAFETY_PROTO_KEY_FRAME_LEN];
+    memset(&k, 0, sizeof k);
+    k.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
+    k.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
+    k.cmd_type     = NP_SAFETY_CMD_PROTO_KEY;
+    k.op           = op;
+    if (op != NP_SAFETY_PROTO_KEY_OP_CLEAR) { (void)np_sim_safety_signer_pubkey(k.key); }
+    const uint8_t *b = (const uint8_t *)&k;
+    uint16_t sum = 0U;
+    for (unsigned i = 0U; i < NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U; i++) { sum = (uint16_t)(sum + b[i]); }
+    k.checksum = sum;
+    return (int)np_safety_hal_spi_transfer((const uint8_t *)&k, rx, (uint8_t)NP_SAFETY_PROTO_KEY_FRAME_LEN);
+}
+
+/* The session-signature command with the signer's key in it (134 bytes since OI-FWHUB-49), over the hub's own transfer seam.  The
+ * hub's np_safety_spi_send_session_sig takes the signer key in the hub half of OI-FWHUB-49; until then the harness builds it. */
+static int send_sig_frame(const uint8_t hash[32], const uint8_t sig[64])
+{
+    np_safety_sig_cmd_t c;
+    uint8_t rx[NP_SAFETY_CMD_FRAME_LEN];
+    memset(&c, 0, sizeof c);
+    c.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
+    c.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
+    c.cmd_type     = NP_SAFETY_CMD_SESSION_SIG;
+    (void)np_sim_safety_signer_pubkey(c.signer_key);
+    memcpy(c.session_hash, hash, NP_SESSION_HASH_LEN);
+    memcpy(c.session_sig, sig, NP_ED25519_SIG_SIZE);
+    const uint8_t *b = (const uint8_t *)&c;
+    uint16_t sum = 0U;
+    for (unsigned i = 0U; i < NP_SAFETY_CMD_FRAME_LEN - 2U; i++) { sum = (uint16_t)(sum + b[i]); }
+    c.checksum = sum;
+    return np_safety_hal_spi_transfer((const uint8_t *)&c, rx, (uint8_t)NP_SAFETY_CMD_FRAME_LEN) == NP_HUB_OK ? (int)NP_HUB_OK
+                                                                                                            : (int)NP_HUB_ERR_TIMEOUT;
+}
+
+static void keys_event(const char *cmd, int code)
+{
+    np_sim_safety_key_report_t r;
+    const bool valid = np_sim_safety_key_report(&r);
+    np_sim_emit("{\"ev\":\"safety_keys\",\"cmd\":\"%s\",\"code\":%d,\"t\":%u,\"valid\":%s,\"window_open\":%s,\"trusted\":%s,"
+                "\"count\":%u,\"last_result\":%u}",
+                cmd, code, (unsigned)np_sim_now_ms(), valid ? "true" : "false", r.window_open ? "true" : "false",
+                r.trusted ? "true" : "false", (unsigned)r.count, (unsigned)r.last_result);
+}
+
+/* The MCU acts on a frame in its next iteration and reports in the reply it stages then; the reply is read from the iteration after. */
+static void two_iterations(void) { np_sim_advance_ms(2U * NP_SIM_SAFETY_LOOP_MS); }
+
+/* Pairing at the helmet: the action pressed for an iteration (the MCU sees the rising edge and opens its window), the signer's key
+ * enrolled, the action released. */
+static int enrol_signer(void)
+{
+    np_sim_safety_proto_key_action(true);
+    np_sim_advance_ms(NP_SIM_SAFETY_LOOP_MS);
+    const int rc = send_key_frame(NP_SAFETY_PROTO_KEY_OP_ENROL);
+    np_sim_safety_proto_key_action(false);
+    two_iterations();
+    return rc;
+}
 
 static void state_event(const char *ev, const char *cmd, int code)
 {
@@ -106,12 +191,40 @@ bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c)
         np_sim_emit("{\"ev\":\"error\",\"what\":\"%s: the hub's own heartbeat task is running (use hub_run)\"}", cmd);
         return true;
     }
-    if (strcmp(cmd, "safety_root") == 0 && a) {
+    if (strcmp(cmd, "safety_signer") == 0 && a) {
         uint8_t seed[32];
         if (!parse_seed(a, seed)) { return true; }
-        np_sim_safety_otp_program_root(seed, !(b && strcmp(b, "nocrc") == 0));
+        np_sim_safety_set_signer(seed);
+    } else if (strcmp(cmd, "safety_key_action") == 0 && a) {
+        np_sim_safety_proto_key_action(atoi(a) != 0);
+    } else if (strcmp(cmd, "safety_key") == 0 && a) {
+        uint8_t op = 0U;                                 /* an unknown op is sent as 0, which the MCU refuses as INVALID */
+        if      (strcmp(a, "enrol") == 0)  { op = NP_SAFETY_PROTO_KEY_OP_ENROL; }
+        else if (strcmp(a, "remove") == 0) { op = NP_SAFETY_PROTO_KEY_OP_REMOVE; }
+        else if (strcmp(a, "clear") == 0)  { op = NP_SAFETY_PROTO_KEY_OP_CLEAR; }
+        const int rc = send_key_frame(op);
+        two_iterations();
+        keys_event(cmd, rc);
+    } else if (strcmp(cmd, "safety_enrol") == 0) {
+        keys_event(cmd, enrol_signer());
+    } else if (strcmp(cmd, "safety_key_upset") == 0) {
+        np_sim_safety_key_list_upset();
+    } else if (strcmp(cmd, "safety_root") == 0 && a) {
+        /* The compatibility name fw-bridge.js sends: the signer, enrolled through the window, never the OTP. */
+        uint8_t seed[32];
+        if (!parse_seed(a, seed)) { return true; }
+        np_sim_safety_set_signer(seed);
+        const bool upset = (b && strcmp(b, "nocrc") == 0);
+        if (np_sim_safety_attached()) {
+            (void)enrol_signer();
+            if (upset) { np_sim_safety_key_list_upset(); }
+        } else {
+            (void)np_sim_safety_preenrol_signer();
+            g_upset_at_attach = g_upset_at_attach || upset;
+        }
     } else if (strcmp(cmd, "safety_root_corrupt") == 0) {
-        np_sim_safety_otp_corrupt_root_bit();
+        if (np_sim_safety_attached()) { np_sim_safety_key_list_upset(); }
+        else                          { g_upset_at_attach = true; }
     } else if (strcmp(cmd, "safety_uid") == 0 && a) {
         uint8_t uid[12];
         memset(uid, (int)strtoul(a, NULL, 0), sizeof uid);
@@ -120,6 +233,8 @@ bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c)
         np_sim_safety_otp_program_tier(NP_SIMH_U8(a), NP_SIMH_U8(b));
     } else if (strcmp(cmd, "safety_attach") == 0) {
         const bool ok = np_sim_safety_attach();
+        if (ok && g_upset_at_attach) { np_sim_safety_key_list_upset(); }
+        g_upset_at_attach = false;
         state_event("safety_state", cmd, ok ? 0 : -1);
     } else if (strcmp(cmd, "safety_adc") == 0 && a && b) {
         np_sim_safety_set_adc(NP_SIMH_U8(a), NP_SIMH_U16(b));
@@ -153,7 +268,7 @@ bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c)
         for (unsigned i = 0U; i < 32U; i++) { hash[i] = (uint8_t)(0x5AU + i); }
         if (!np_sim_safety_sign_session(hash, sig)) { memset(sig, 0, sizeof sig); }
         if (strcmp(a, "bad") == 0) { sig[10] ^= 0x01U; }
-        state_event("safety_state", cmd, (int)np_safety_spi_send_session_sig(hash, sig));
+        state_event("safety_state", cmd, send_sig_frame(hash, sig));
     } else if (strcmp(cmd, "safety_limits") == 0 && a && b) {
         uint16_t area[NP_SAFETY_MAX_CHANNELS];
         memset(area, 0, sizeof area);

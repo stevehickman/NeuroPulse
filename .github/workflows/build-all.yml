@@ -49,7 +49,7 @@ permissions:
   contents: read
 
 env:
-  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr)_tests$'
+  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr|proto_keys)_tests$'
   # ⚠ NP_TOTAL_TEST_COUNT read '30' from phase 8 until phase 9, while the repo
   # actually had 31 targets (7 + 24).  Phase 8 added np_app_link_agreement_tests
   # and updated firmware-cross-build.yml's NP_CLASS_B_TEST_COUNT and
@@ -134,8 +134,9 @@ env:
   # 89 → 90: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
   # 90 → 91: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
   # 91 → 92: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
-  NP_TOTAL_TEST_COUNT: '92'
-  NP_SAFETY_TEST_COUNT: '11'
+  # 92 → 93: np_proto_keys_tests, a Class C target (NP-FW-HUB-001 §7.3, OI-FWHUB-49).
+  NP_TOTAL_TEST_COUNT: '93'
+  NP_SAFETY_TEST_COUNT: '12'
   NP_CLASS_B_TEST_COUNT: '81'
 
 jobs:

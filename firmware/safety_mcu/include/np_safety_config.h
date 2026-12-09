@@ -217,6 +217,22 @@
  * acknowledged — so a full table fails closed rather than dropping a cutoff. */
 #define NP_NV_MAX_PENDING       8U
 
+/* ── Protocol-key list (SW01-M12, np_proto_keys.c; OI-FWHUB-49) ──────────────
+ * Two more 2 KB pages, just below the NV pages and outside the image
+ * (startup/stm32g071_flash.ld reserves them as PKEY).  Each holds one whole
+ * snapshot of the list; a write replaces the older page, so a power loss
+ * mid-write leaves the newer one (NP-FW-HUB-001 §7.3).                       */
+#define NP_PKEY_PAGE_COUNT      2U
+#define NP_PKEY_SLOTS_PER_PAGE  256U        /* 2048 B / 8 B per double-word */
+#define NP_PKEY_FIRST_PAGE      60U         /* flash pages 60 and 61 of 64  */
+
+/* How long the enrolment window stays open after the physical action at the
+ * helmet opens it.  NOT DERIVED: the lower edge of the secure-channel design's
+ * 3 to 5 min pairing window (docs/human-input/oi-simfw-71-secure-channel-design.md
+ * §4.1 and §14 Q3), chosen so the MCU's window is no longer than the pairing it
+ * serves.  Listed in docs/status/unjustified-choices.md. */
+#define NP_PROTO_KEY_ENROL_WINDOW_MS  180000U
+
 /* ── Thermal interlock (SW01-M04) ────────────────────────────────────────── */
 /* ADC1 channels: 5 cranial thermal sense domains + 1 hub NTC.
  * A THERMAL SENSE DOMAIN IS NOT A ZONE.  It is the physical region of the shell
@@ -400,12 +416,12 @@
  * Codes below 0xF0 are reserved for per-modality interlock slots.    */
 #define NP_FAULT_SLOT_NONE          0xFFU  /* no fault */
 #define NP_FAULT_SLOT_SIG_FAIL      0xFDU  /* Ed25519 signature verification failed */
-#define NP_FAULT_SLOT_UNPROV        0xFEU  /* OTP unprovisioned — all-zero public key */
+#define NP_FAULT_SLOT_UNPROV        0xFEU  /* no protocol key enrolled (SW01-M12; until OI-FWHUB-49: OTP unprovisioned) */
 #define NP_FAULT_SLOT_SIG_CORRUPT   0xFCU  /* repeated corrupt session sig command frames */
 #define NP_FAULT_SLOT_HUB_NTC      0xFBU  /* hub NTC thermal cutoff (all channels) */
 #define NP_FAULT_SLOT_NVSTATE     0xFAU  /* non-volatile safety state could not be written */
 #define NP_FAULT_SLOT_TICK        0xF9U  /* SysTick disagrees with TIM2 (OI-FMEA-12 (b)) */
-#define NP_FAULT_SLOT_KEY_CRC     0xF8U  /* OTP root key fails its CRC-32 (OI-FMEA-03) */
+#define NP_FAULT_SLOT_KEY_CRC     0xF8U  /* protocol-key list untrusted or its RAM copy fails its CRC-32 (SW01-M12; was the OTP root key, OI-FMEA-03) */
 
 /* ── Tier identity (SW01-M10, NP-REG-UPG-001 §7.5, OI-UPG-01) ────────────── */
 /*

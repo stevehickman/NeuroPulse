@@ -14,7 +14,10 @@
  *   GPIO    active-LOW, any non-zero state is HIGH = disabled (np_safety_hal.h, open question 6).  Every line starts HIGH: the
  *           external pull-ups hold it so until np_gpio_mgr_init().
  *   OTP     an all-0xFF root key window reads as the all-zero "unprovisioned" sentinel; the CRC word and the tier window verbatim.
- *   flash   NOR rules: erase sets all ones, a program can only clear bits.
+ *   flash   NOR rules: erase sets all ones, a program can only clear bits.  The NV pages and the two PKEY pages (the MCU's
+ *           protocol-key list, OI-FWHUB-49) are separate arrays, as they are separate pages on the part.
+ *   ACTION  the physical action that opens the protocol-key enrolment window is an input the scenario drives
+ *           (np_sim_safety_proto_key_action); the STM32G071's driver reads false until a pin is named.
  *   IMP     ready 50 ms after the start (the HAL owns the settling, np_hal_impedance.c); an unset channel reads the HAL's
  *           open-circuit value, 999999 ohm.
  * What none of it does: model a peripheral register, a bus timing or the part's own timing.  The clock is virtual.
@@ -26,6 +29,7 @@
 #include "np_safety_config.h"
 #include "np_safety_hal.h"
 #include "np_safety_protocol.h"
+#include "np_proto_keys.h"
 #include "monocypher-ed25519.h"
 
 #include <pthread.h>
@@ -47,6 +51,7 @@ typedef struct {
     uint8_t  otp_tier[NP_TIER_RECORD_LEN];
     uint8_t  uid[NP_DEVICE_UID_LEN];
     uint32_t flash[NP_NV_PAGE_COUNT][NP_NV_SLOTS_PER_PAGE][2];
+    uint32_t pkey[NP_PKEY_PAGE_COUNT][NP_PKEY_SLOTS_PER_PAGE][2];   /* the protocol-key list's own pages (OI-FWHUB-49) */
     /* The fault latch's retention across a warm reset (np_fault_latch.c: "explicitly NOT zeroed by startup code on warm reset").
      * The MCU's latch is a file-scope static, so it dies with the process; this is what the model of the part keeps of it when the
      * independent watchdog resets the MCU, and a power-on reset (np_sim_safety_power_on_reset) forgets it. */
@@ -63,6 +68,7 @@ static void erase_silicon(void)
     memset(g_si->otp_tier, 0xFF, sizeof g_si->otp_tier);
     memset(g_si->uid, 0, sizeof g_si->uid);
     memset(g_si->flash, 0xFF, sizeof g_si->flash);
+    memset(g_si->pkey, 0xFF, sizeof g_si->pkey);
     g_si->latch_kept = false;
 }
 
@@ -138,7 +144,9 @@ bool np_sim_safety_line_enabled(uint8_t line)
 /* ── SPI holding buffers ─────────────────────────────────────────────────────────────────────────────────────────────── */
 static uint8_t g_b_hb[NP_SAFETY_RX_EXT_FRAME_LEN], g_b_cmd[NP_SAFETY_CMD_FRAME_LEN], g_b_lim[NP_SAFETY_CHAN_LIMIT_FRAME_LEN];
 static uint8_t g_b_wave[NP_SAFETY_CHAN_WAVE_FRAME_LEN], g_b_user[NP_SAFETY_USER_FRAME_LEN], g_b_hr[NP_SAFETY_HR_REPORT_FRAME_LEN];
-static bool    g_r_hb, g_r_cmd, g_r_lim, g_r_wave, g_r_user, g_r_hr;
+static uint8_t g_b_pkey[NP_SAFETY_PROTO_KEY_FRAME_LEN];
+static bool    g_r_hb, g_r_cmd, g_r_lim, g_r_wave, g_r_user, g_r_hr, g_r_pkey;
+static bool    g_key_action;                    /* the physical action at the helmet, as the MCU's own input reads it */
 static uint8_t g_tx[NP_SAFETY_RX_EXT_FRAME_LEN];
 static uint32_t g_overruns, g_discarded;
 
@@ -175,6 +183,7 @@ bool np_sim_safety_spi_exchange(const uint8_t *tx, uint16_t len, uint8_t *rx)
     else if (len == NP_SAFETY_CHAN_WAVE_FRAME_LEN)   { hold(g_b_wave, &g_r_wave, frame, len); }
     else if (len == NP_SAFETY_USER_FRAME_LEN)        { hold(g_b_user, &g_r_user, frame, len); }
     else if (len == NP_SAFETY_HR_REPORT_FRAME_LEN)   { hold(g_b_hr,   &g_r_hr,   frame, len); }
+    else if (len == NP_SAFETY_PROTO_KEY_FRAME_LEN)   { hold(g_b_pkey, &g_r_pkey, frame, len); }
     else                                             { g_discarded++; }
     return true;
 }
@@ -218,6 +227,7 @@ bool np_hal_spi_chan_limit_ready(void)  { return g_r_lim; }
 bool np_hal_spi_chan_wave_ready(void)   { return g_r_wave; }
 bool np_hal_spi_user_ready(void)        { return g_r_user; }
 bool np_hal_spi_hr_report_ready(void)   { return g_r_hr; }
+bool np_hal_spi_proto_key_ready(void)   { return g_r_pkey; }
 
 void np_hal_spi_get_ext_frame(np_safety_rx_ext_frame_t *o)     { memcpy(o, g_b_hb,   sizeof *o); g_r_hb   = false; }
 void np_hal_spi_get_cmd(np_safety_sig_cmd_t *o)                { memcpy(o, g_b_cmd,  sizeof *o); g_r_cmd  = false; }
@@ -225,6 +235,10 @@ void np_hal_spi_get_chan_limit(np_safety_chan_limit_cmd_t *o)  { memcpy(o, g_b_l
 void np_hal_spi_get_chan_wave(np_safety_chan_wave_cmd_t *o)    { memcpy(o, g_b_wave, sizeof *o); g_r_wave = false; }
 void np_hal_spi_get_user(np_safety_user_cmd_t *o)              { memcpy(o, g_b_user, sizeof *o); g_r_user = false; }
 void np_hal_spi_get_hr_report(np_safety_hr_report_cmd_t *o)    { memcpy(o, g_b_hr,   sizeof *o); g_r_hr   = false; }
+void np_hal_spi_get_proto_key(np_safety_proto_key_cmd_t *o)    { memcpy(o, g_b_pkey, sizeof *o); g_r_pkey = false; }
+
+/* ── The protocol-key action input (OI-FWHUB-49) ─────────────────────────────────────────────────────────────────────── */
+bool np_hal_proto_key_action(void) { return g_key_action; }
 
 void np_hal_spi_send_reply(const uint8_t *buf, uint8_t len)
 {
@@ -341,6 +355,30 @@ bool np_hal_nv_program_dword(uint8_t page, uint16_t slot, uint32_t lo, uint32_t 
     g_nv_programs++;
     g_si->flash[page][slot][0] &= lo;               /* programming can only clear bits */
     g_si->flash[page][slot][1] &= hi;
+    return true;
+}
+
+/* The protocol-key pages: the same NOR rules, no fault injection (a failed key write is np_proto_keys_tests' to cover). */
+void np_hal_pkey_read_dword(uint8_t page, uint16_t slot, uint32_t *lo, uint32_t *hi)
+{
+    if (g_si == NULL || page >= NP_PKEY_PAGE_COUNT || slot >= NP_PKEY_SLOTS_PER_PAGE) { *lo = 0U; *hi = 0U; return; }
+    *lo = g_si->pkey[page][slot][0];
+    *hi = g_si->pkey[page][slot][1];
+}
+
+bool np_hal_pkey_erase_page(uint8_t page)
+{
+    if (g_si == NULL || page >= NP_PKEY_PAGE_COUNT) { return false; }
+    memset(g_si->pkey[page], 0xFF, sizeof g_si->pkey[page]);
+    return true;
+}
+
+bool np_hal_pkey_program_dword(uint8_t page, uint16_t slot, uint32_t lo, uint32_t hi)
+{
+    if (g_si == NULL || page >= NP_PKEY_PAGE_COUNT || slot >= NP_PKEY_SLOTS_PER_PAGE) { return false; }
+    if (g_si->pkey[page][slot][0] != 0xFFFFFFFFU || g_si->pkey[page][slot][1] != 0xFFFFFFFFU) { return false; }   /* PROGERR */
+    g_si->pkey[page][slot][0] &= lo;
+    g_si->pkey[page][slot][1] &= hi;
     return true;
 }
 
@@ -475,17 +513,16 @@ void np_sim_safety_info(np_sim_safety_info_t *o)
     o->latch_count = np_fault_latch_host_raw_count();
 }
 
-/* ── Manufacture: OTP programming and the app's signature ───────────────────────────────────────────────────────────── */
-static uint8_t g_root_sk[64];
-static bool    g_root_known;
-
+/* ── Manufacture: OTP programming ────────────────────────────────────────────────────────────────────────────────────── */
+/* The OTP root key no longer verifies protocols (OI-FWHUB-49): np_session_sig.c verifies with the MCU's enrolled protocol keys.
+ * The root window is still programmable, because the OTP driver still reads it (np_hal_otp_read_pubkey has no caller until the
+ * OTP layout is decided, OI-FWHUB-51 and OI-SWCI-30). */
 void np_sim_safety_otp_program_root(const uint8_t seed[32], bool write_crc)
 {
     np_sim_safety_silicon();
-    uint8_t s[32], pk[32];
+    uint8_t s[32], sk[64], pk[32];
     memcpy(s, seed, 32);
-    crypto_ed25519_key_pair(g_root_sk, pk, s);      /* wipes s */
-    g_root_known = true;
+    crypto_ed25519_key_pair(sk, pk, s);             /* wipes s */
     memcpy(g_si->otp_root, pk, 32);
     g_si->otp_root_crc = write_crc ? np_crc32(pk, 32U) : 0xFFFFFFFFU;
 }
@@ -519,9 +556,69 @@ void np_sim_safety_otp_program_tier(uint8_t tier, uint8_t hw_version)
     crypto_ed25519_sign(&rec[NP_TIER_RECORD_BODY_LEN], sk, msg, sizeof msg);
 }
 
+/* ── The app's signing key, the physical action, and the MCU's key list (OI-FWHUB-49) ────────────────────────────────── */
+static uint8_t g_signer_sk[64];
+static uint8_t g_signer_pk[32];
+static bool    g_signer_known;
+
+void np_sim_safety_set_signer(const uint8_t seed[32])
+{
+    uint8_t s[32];
+    memcpy(s, seed, 32);
+    crypto_ed25519_key_pair(g_signer_sk, g_signer_pk, s);   /* wipes s */
+    g_signer_known = true;
+}
+
+bool np_sim_safety_signer_pubkey(uint8_t pk[32])
+{
+    if (!g_signer_known) { memset(pk, 0, 32); return false; }
+    memcpy(pk, g_signer_pk, 32);
+    return true;
+}
+
 bool np_sim_safety_sign_session(const uint8_t hash[32], uint8_t sig[64])
 {
-    if (!g_root_known) { return false; }
-    crypto_ed25519_sign(sig, g_root_sk, hash, 32U);
+    if (!g_signer_known) { return false; }
+    crypto_ed25519_sign(sig, g_signer_sk, hash, 32U);
     return true;
+}
+
+void np_sim_safety_proto_key_action(bool pressed) { g_key_action = pressed; }
+
+bool np_sim_safety_key_report(np_sim_safety_key_report_t *out)
+{
+    np_safety_key_report_t r;
+    memset(out, 0, sizeof *out);
+    memcpy(&r, &g_tx[NP_SAFETY_KEY_REPORT_OFFSET], sizeof r);
+    const uint16_t sum = (uint16_t)((uint16_t)r.magic + r.flags + r.count + r.last_result);
+    if (r.magic != NP_SAFETY_KEY_REPORT_MAGIC || r.checksum != sum) { return false; }
+    out->window_open = (r.flags & NP_SAFETY_KEY_FLAG_WINDOW_OPEN) != 0U;
+    out->trusted     = (r.flags & NP_SAFETY_KEY_FLAG_TRUSTED) != 0U;
+    out->count       = r.count;
+    out->last_result = r.last_result;
+    return true;
+}
+
+/* Before attach: the part's key pages as an earlier pairing at the helmet would have left them.  The MCU's own np_proto_keys.c
+ * does the enrolment, window and all (an action edge, then ENROL, with no session and nothing granted), on the part's flash; the
+ * MCU then reads them at its init like any boot.  Nothing of the format is restated here. */
+bool np_sim_safety_preenrol_signer(void)
+{
+    np_safety_state_t idle;
+    if (g_attached || !g_signer_known) { return false; }
+    np_sim_safety_silicon();
+    memset(&idle, 0, sizeof idle);
+    (void)np_proto_keys_init();
+    np_proto_keys_tick(0U, false);
+    np_proto_keys_tick(1U, true);
+    return np_proto_keys_command(&idle, NP_SAFETY_PROTO_KEY_OP_ENROL, g_signer_pk) == NP_SAFETY_KEY_RESULT_OK;
+}
+
+/* np_proto_keys.c's host-test hook, compiled into the sim build (NP_PROTO_KEYS_HOST_TEST on that one file). */
+extern void np_proto_keys_test_flip_ram_bit(void);
+
+void np_sim_safety_key_list_upset(void)
+{
+    if (!g_attached) { return; }
+    np_proto_keys_test_flip_ram_bit();              /* the MCU thread is parked at its refresh point: nothing runs concurrently */
 }

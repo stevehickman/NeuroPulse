@@ -83,13 +83,15 @@ static void say(const char *fmt, unsigned a, unsigned b)
     printf("\n");
 }
 
-/* A fresh MCU: the OTP root key programmed (a test seed), a tier record if asked, then attached. */
-static void boot(bool root, unsigned tier)
+/* A fresh MCU: the paired app's TEST signing key, a tier record if asked, then attached.  With `paired`, the app's key is enrolled
+ * the way pairing at the helmet enrols it (OI-FWHUB-49): the physical action pressed, the key sent, the action released.  A
+ * power-cycled MCU on the same silicon already holds the key from its last pairing, and is not paired again. */
+static void boot(bool paired, unsigned tier)
 {
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    if (root) { run("safety_root 7"); }
+    run("safety_signer 7");
     if (tier != 0U) {
         run("safety_uid 9");
         char l[32];
@@ -97,6 +99,15 @@ static void boot(bool root, unsigned tier)
         run(l);
     }
     run("safety_attach");
+    np_sim_safety_key_report_t k;
+    if (paired && np_sim_safety_key_report(&k) && k.count == 0U) { run("safety_enrol"); }
+}
+
+static np_sim_safety_key_report_t keys(void)
+{
+    np_sim_safety_key_report_t k;
+    (void)np_sim_safety_key_report(&k);
+    return k;
 }
 
 /* A session as the hub starts it: a running heartbeat, the signature once the MCU has seen the session begin, then a beat. */
@@ -130,7 +141,6 @@ static void test_the_link_reports_absence_until_the_mcu_is_attached(void)
     const np_hub_status_t rc = np_safety_spi_heartbeat(NP_SESSION_IDLE, 0U, NULL, 0U);
     check(rc == NP_HUB_ERR_TIMEOUT, "before attach: a heartbeat times out, as a missing MCU does");
     check(count("\"symbol\":\"np_safety_hal_spi_transfer\"") >= 1, "and the event says the link is unrouted");
-    run("safety_root 7");
     run("safety_attach");
     check(strcmp(np_sim_safety_label(), "in_loop") == 0, "after attach: the label says in_loop");
     check(np_sim_safety_attached(), "after attach: the MCU is attached");
@@ -182,7 +192,7 @@ static void test_a_bad_signature_is_a_cutoff(void)
 }
 
 /* @verifies REQ-SIMFW-14#b */
-static void test_an_unprovisioned_otp_refuses_every_session(void)
+static void test_an_mcu_with_no_enrolled_key_refuses_every_session(void)
 {
     boot(false, 0U);
     run("safety_run 1000 3");
@@ -191,26 +201,22 @@ static void test_an_unprovisioned_otp_refuses_every_session(void)
     run("safety_run 600 3");
     np_sim_safety_info_t i;
     np_sim_safety_info(&i);
-    check(i.last_reply_fault_slot == 0xFEU, "erased OTP: the fault slot says unprovisioned (0xFE)");
+    check(i.last_reply_fault_slot == 0xFEU, "no key enrolled: the fault slot says unprovisioned (0xFE)");
     check(granted() == 0U, "and nothing is granted");
 }
 
 /* @verifies REQ-SIMFW-14#b */
-static void test_a_root_key_that_fails_its_crc_refuses_every_session(void)
+static void test_a_key_list_that_fails_its_crc_refuses_every_session(void)
 {
-    np_sim_set_sink(capture);
-    np_sim_use_real_clock();
-    np_simh_init();
-    run("safety_root 7");
-    run("safety_root_corrupt");
-    run("safety_attach");
+    boot(true, 0U);
+    run("safety_key_upset");                                /* one bit of the MCU's SRAM copy of its key list flipped */
     run("safety_run 1000 3");
     run("safety_sig good");
     np_safety_spi_request_enable(EN_PBM);
     run("safety_run 600 3");
     np_sim_safety_info_t i;
     np_sim_safety_info(&i);
-    check(i.last_reply_fault_slot == 0xF8U, "a programmed key that no longer matches its CRC: the fault slot says so (0xF8), not unprovisioned");
+    check(i.last_reply_fault_slot == 0xF8U, "a key list that no longer matches its CRC: the fault slot says so (0xF8), not unprovisioned");
     check(granted() == 0U, "and nothing is granted");
 }
 
@@ -1237,6 +1243,66 @@ static void test_a_pulsed_channel_declared_with_no_phase_is_never_cut(void)
     check(!np_sim_safety_line_enabled(LINE_BES) && (status() & STATUS_CHARGE) != 0U, "a later frame that declares 20 ms makes the same current 1310 uC per phase: cut");
 }
 
+/* ── The protocol-key list: enrolment at the helmet, and only the enrolled key verifies (OI-FWHUB-49) ── */
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_key_is_enrolled_only_while_the_action_holds_the_window_open(void)
+{
+    boot(false, 0U);
+    run("safety_key enrol");                                /* the hub sends the app's key with no action at the helmet */
+    check(keys().count == 0U && keys().last_result == 2U, "no action: the key is refused (NO_WINDOW) and the list stays empty");
+    run("safety_enrol");                                    /* press, enrol, release */
+    check(keys().count == 1U && keys().last_result == 1U && !keys().window_open,
+          "with the action: one key enrolled, and the window closed behind it");
+    run("safety_signer 8");
+    run("safety_key enrol");
+    check(keys().count == 1U && keys().last_result == 2U, "a second app's key needs a new action");
+    run("safety_signer 7");
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    check(np_sim_safety_line_enabled(LINE_PBM), "and the enrolled app's signed session is granted");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_signature_by_a_key_the_mcu_never_enrolled_is_a_signature_failure(void)
+{
+    boot(true, 0U);
+    run("safety_signer 8");                                 /* an app the MCU never saw paired signs, and the hub names its key */
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 1000 3");
+    run("safety_sig good");
+    run("safety_run 600 3");
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(i.last_reply_fault_slot == 0xFDU && (status() & STATUS_CUTOFF) != 0U, "an unenrolled signer: SIG_FAIL (0xFD) and CUTOFF");
+    check(granted() == 0U && !np_sim_safety_line_enabled(LINE_PBM), "and nothing is granted");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_removed_key_no_longer_verifies(void)
+{
+    boot(true, 0U);
+    run("safety_key remove");                               /* the hub unpairs the app: no action needed */
+    check(keys().count == 0U && keys().last_result == 1U, "remove: the key is gone with no action at the helmet");
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(i.last_reply_fault_slot == 0xFEU && granted() == 0U, "and the next session is refused: no key enrolled (0xFE)");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_key_changes_are_refused_during_a_session(void)
+{
+    boot(true, 0U);
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    check(np_sim_safety_line_enabled(LINE_PBM), "a granted session");
+    run("safety_key clear");
+    check(keys().count == 1U && keys().last_result == 5U, "a clear during the session is refused (BUSY): the key stays");
+    check(np_sim_safety_line_enabled(LINE_PBM), "and the session runs on");
+}
+
 /* ── A tier record that does not verify ── */
 
 static void a_tier_record_that_fails(unsigned reason)
@@ -1258,7 +1324,7 @@ static void test_a_tier_record_of_an_unknown_format_leaves_the_unit_t1(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_signer 7");
     run("safety_uid 9");
     run("safety_tier 3 1");                                 /* tier code 3: not a record this image knows */
     a_tier_record_that_fails(3U);
@@ -1270,7 +1336,7 @@ static void test_a_tier_record_signed_for_another_unit_leaves_the_unit_t1(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_signer 7");
     run("safety_uid 9");
     run("safety_tier 2 1");                                 /* a genuine T2 record for unit 9 ... */
     run("safety_uid 10");                                   /* ... in the OTP of unit 10 */
@@ -1283,8 +1349,12 @@ int main(void)
     in_child(test_the_mcu_boots_with_every_enable_disabled);
     in_child(test_a_signed_session_is_granted_and_an_unsigned_one_is_not);
     in_child(test_a_bad_signature_is_a_cutoff);
-    in_child(test_an_unprovisioned_otp_refuses_every_session);
-    in_child(test_a_root_key_that_fails_its_crc_refuses_every_session);
+    in_child(test_an_mcu_with_no_enrolled_key_refuses_every_session);
+    in_child(test_a_key_list_that_fails_its_crc_refuses_every_session);
+    alone(test_a_key_is_enrolled_only_while_the_action_holds_the_window_open);
+    alone(test_a_signature_by_a_key_the_mcu_never_enrolled_is_a_signature_failure);
+    alone(test_a_removed_key_no_longer_verifies);
+    alone(test_key_changes_are_refused_during_a_session);
     in_child(test_losing_the_heartbeat_cuts_every_line_at_the_watchdog_timeout);
     in_child(test_a_hung_loop_leaves_the_enables_until_the_independent_watchdog_expires);
     in_child(test_the_dc_charge_ceiling_cuts_the_channel);
