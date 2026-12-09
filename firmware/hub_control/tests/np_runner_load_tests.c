@@ -132,6 +132,10 @@ int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32
 /* ── The safety MCU: what it reports ─────────────────────────────────────────── */
 
 uint8_t np_safety_spi_get_tier(void)             { return g_tier; }
+/* REQ-FWHUB-18: the run's signature handshake; the load tests do not run a session. */
+uint32_t np_safety_spi_get_reply_count(void) { return 0U; }
+uint8_t np_safety_spi_get_status(void) { return 0U; }
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash, const uint8_t *sig) { (void)hash; (void)sig; return NP_HUB_OK; }
 uint8_t np_safety_spi_get_hardware_version(void) { return g_hw_version; }
 
 bool np_safety_spi_get_tier_report(uint8_t *reason_out, bool *refused_out)

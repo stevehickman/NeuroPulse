@@ -26,7 +26,7 @@
 
 **Supersedes:** None
 
-**Change Summary:** Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
+**Change Summary:** Rev {NP-SOUP-BTLE-001 to} ({date}) — btleplug's open issue tracker read (§5.2.2), which was not reachable before: three open defects bear on this app (#413 macOS notifications lost after a reconnect, #325 Windows GATT calls stalling, #500 a macOS thread per adapter), each with a device-run box. **btleplug is moved to 0.13.5** (§5.2.1), which fixes unbounded memory growth while scanning on macOS (#494); `bluez-async` 0.9.0 and `itertools` 0.15.0 come with it, and `objc2-core-bluetooth`, already in the tree, becomes a direct dependency on macOS (§2). Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
 
 **Review Cadence:** On any change to `common/Cargo.lock` that touches the tree below, and at G2
 
@@ -44,11 +44,12 @@ inventory half of the work and no more.
 
 | Crate | Version | Role | Licence |
 |-------|---------|------|---------|
-| btleplug | 0.13.4 (was 0.12.0 in Rev 1) | The BLE central. Reaches CoreBluetooth (macOS), WinRT (Windows) and BlueZ over D-Bus (Linux). | MIT / Apache-2.0 / BSD-3-Clause |
+| btleplug | 0.13.5 (0.13.4 in Rev 2, 0.12.0 in Rev 1) | The BLE central. Reaches CoreBluetooth (macOS), WinRT (Windows) and BlueZ over D-Bus (Linux). | MIT / Apache-2.0 / BSD-3-Clause |
 | jni | 0.21.1 | The JNI surface. | MIT OR Apache-2.0 |
-| tokio | 1.53.2 | The runtime that carries the command queue. | MIT |
+| tokio | 1.54.1 | The runtime that carries the command queue. | MIT |
 | futures | 0.3.34 | Stream handling over btleplug's event stream. | MIT OR Apache-2.0 |
 | uuid | 1.27.0 | Characteristic identifiers. | MIT OR Apache-2.0 |
+| objc2-core-bluetooth | 0.3.2 (macOS only) | Reads CoreBluetooth's authorisation, so a refused Bluetooth permission is told apart from an unknown adapter state (`REQ-SW03-46` (a)). The same version btleplug already links; its `CBManager` feature only. | Zlib OR Apache-2.0 OR MIT |
 
 The first-party crate links no other dependency. The platform libraries each backend reaches (CoreBluetooth, WinRT,
 `libdbus-1`) belong to the operating system and are not SOUP of this record.
@@ -71,9 +72,9 @@ platforms need it, so the Linux build links fewer than the list.
 | async-trait | 0.1.92 | MIT OR Apache-2.0 |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
-| bluez-async | 0.8.2 | MIT OR Apache-2.0 |
+| bluez-async | 0.9.0 | MIT OR Apache-2.0 |
 | bluez-generated | 0.4.0 | MIT OR Apache-2.0 |
-| btleplug | 0.13.4 | MIT/Apache-2.0/BSD-3-Clause |
+| btleplug | 0.13.5 | MIT/Apache-2.0/BSD-3-Clause |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
 | bytes | 1.12.1 | MIT |
 | cesu8 | 1.1.0 | Apache-2.0/MIT |
@@ -94,7 +95,7 @@ platforms need it, so the Linux build links fewer than the list.
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 |
 | hashbrown | 0.14.5 | MIT OR Apache-2.0 |
-| itertools | 0.14.0 | MIT OR Apache-2.0 |
+| itertools | 0.15.0 | MIT OR Apache-2.0 |
 | jni | 0.21.1 | MIT/Apache-2.0 |
 | jni | 0.22.4 | MIT OR Apache-2.0 |
 | jni-macros | 0.22.4 | MIT OR Apache-2.0 |
@@ -135,7 +136,7 @@ platforms need it, so the Linux build links fewer than the list.
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
 | thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
-| tokio | 1.53.2 | MIT |
+| tokio | 1.54.1 | MIT |
 | tokio-macros | 2.7.2 | MIT |
 | tokio-stream | 0.1.19 | MIT |
 | tokio-util | 0.7.19 | MIT |
@@ -176,7 +177,8 @@ licence is a crate's own claim and is not checked against its source here.
 ## 5. Anomaly evaluation
 
 IEC 62304 asks for the published anomaly list of each SOUP version in use to be evaluated for anomalies that could lead
-to a hazardous situation. Two sources were read on 2026-10-08. A third could not be.
+to a hazardous situation. Two sources were read on 2026-10-08. A third, the open issue tracker, could not be then and was
+read on 2026-12-08 (§5.2.2).
 
 ### 5.1 RustSec advisory database
 
@@ -211,6 +213,46 @@ pass on Linux against it. No hub, macOS or Windows run has exercised either vers
 record's date and has less field time than 0.12.0; the changelog's fixes are the reason to take it, and a radio run is
 still owed.
 
+### 5.2.1 0.13.4 → 0.13.5 (2026-12-08)
+
+0.13.5 (published 2026-10-10, read from `CHANGELOG.md` and the crates.io record) fixes, on the backends this app uses:
+
+| Fixed in | Backend | Defect | Effect on this app |
+|----------|---------|--------|--------------------|
+| 0.13.5 (#494) | macOS | Memory grows without bound while scanning: CoreBluetooth's autorelease pool was never drained | The app scans whenever Bluetooth is on and no hub is linked, possibly for hours, so the app's memory grew for as long as no hub was in range |
+| 0.13.5 (#496) | Linux | `connect()` failed with "Service discovery timed out" for a slow, unpaired peripheral (timeout 5 s → 30 s) | A first connection to an unpaired hub could fail and retry |
+| 0.13.5 (no issue number) | Linux | Adapters whose modalias is `bluetooth` were missing from `Manager::adapters()` | Some Linux machines found no adapter and read as Bluetooth off |
+
+Its other fixes are Android only (#495, #497). It takes `bluez-async` 0.9 (Linux only). `bluez-async` 0.9.1 exists but was
+published 2026-11-30, under two weeks before this reading, so the lock takes **0.9.0** (2026-09-21); `itertools` moves to
+0.15.0 with it. **Disposition:** the pin moves to **0.13.5**. The Rust tests build and pass on Linux, and the crate
+type-checks for macOS (`aarch64-apple-darwin`) and Windows (`x86_64-pc-windows-msvc`). No radio has run it.
+
+### 5.2.2 The open issue tracker (2026-12-08)
+
+All 37 open issues on `github.com/deviceplug/btleplug` were read by title and label, and the six bearing most on this app
+in full. No GitHub release is published; the changelog is the release record. Open defects on the calls this app makes
+(scan, connect, discover, subscribe, ordered reads and writes) on macOS, Windows and Linux:
+
+| Issue | Backend | Open defect | Effect on this app | Disposition |
+|-------|---------|-------------|--------------------|-------------|
+| #413 (2024-12-10) | macOS | After a disconnect and a reconnect, the peripheral's `notifications()` stream never yields again | **After the hub drops and the manager reconnects, live session values stop updating while the app shows connected.** Reads and writes still go, so a stop still reaches the hub | Device-run box (macOS M3); no maintainer fix |
+| #325 (2023-07-26) | Windows | GATT operations and `discover_services` hang in uncached mode; a 5 s fallback was added upstream, and a report against 0.13.4 (2026-11-22) says calls still wedge after pairing | A paired hub whose reads and uploads stall | Device-run box (Windows runbook, after the pairing box); acknowledged, partly fixed |
+| #500 (2026-10-16) | macOS | Every `Adapter` created spawns a CoreBluetooth thread that never ends | None today: this app opens one adapter and keeps it; a refused permission fails before the thread starts | A fix (#508) is proposed upstream; keep opening one adapter |
+| #412 (2024-12-10) | Linux | Connects fail with "software caused connection abort" on some machines | Linux is not a shipped target; a developer host may not link | Triaged upstream |
+| #426, #393 | macOS, Linux | No bonding call; numeric-comparison pairing unsupported on Linux | Pairing stays the operating system's, as `OI-UI-KMP-03` (1) records | None needed |
+
+Read by title only, so their acknowledgement is unknown: #452 (peripherals still listed after power-off), #429 and #260
+(Windows connect and disconnect), #405 (Windows lists devices no longer advertising), #378 (re-use of a dropped peripheral,
+macOS), #341 (notification values cut at 20 bytes), #332 (`adapter.events()` stops after a while), #335 (an authorisation error on
+macOS older than 12), #250 (WinRT exceptions), #255 (`start_scan` while scanning). #341 and
+#332 would show as missing live values or a missed disconnect, which the device run's C4 boxes would see. No open issue
+reports Windows pairing automatically, or not, when an encrypted characteristic is read, so `OI-UI-KMP-03` (1) stays
+a device-run question.
+
+**RustSec.** The 2026-10-08 scan (§5.1) has not been re-run for `btleplug` 0.13.5, `bluez-async` 0.9.0 and `itertools`
+0.15.0: neither `cargo audit` nor the OSV service was reachable from this evaluation environment.
+
 ### 5.3 Hazard reading
 
 The link carries commands and status between the companion app and the hub. It does not carry an enable: the safety MCU
@@ -220,17 +262,21 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 - stop a protocol upload (refused by signature or never completed), leaving no session started;
 - stop the app learning session state, impedance or cervical fault records, which are display and acknowledgement paths;
 - **leave a stop request unsent.** `requestSessionStop` is a link write. Whether the hub offers a stop that does not
-  depend on the link is not established in this record, and it is the question that decides whether the hang defects
-  above are a hazard or an inconvenience. It is raised as an open item.
+  depend on the link was raised as `OI-UI-KMP-09`. **Decided 2026-10-28 (principal):** pulling the USB-C cable is the
+  accepted link-independent stop for now, and no hub or headset stop control or timeout is required (`NP-SW-001`
+  `SWR-SS-08`). That acceptance holds only as far as the loss of power is itself a controlled end of stimulation, which
+  `RISK-PWRSRC-01` and `OI-PWRSRC-11` say is not established yet. Until it is, a link hang during a session is an
+  inconvenience only as far as the cable is a safe stop.
 
 ### 5.4 Not done
 
-1. **btleplug's open issue tracker.** The GitHub API was not reachable from the evaluation environment, so open (not
-   yet fixed) defects in 0.13.4 are unread. The changelog lists only fixes.
+1. ~~**btleplug's open issue tracker.**~~ Done 2026-12-08 (§5.2.2): every open issue read by title, six in full. Still
+   not done: a RustSec scan of the three crates 0.13.5 brought (§5.2.2).
 2. **Per-crate review** of the 99 other crates beyond RustSec. Most are `tokio`, `futures`, `windows` and `objc2`
    family crates whose defect history is wide; RustSec reports none.
 3. **The software safety class** (§3).
-4. **Whether the hub has a link-independent stop** (§5.3).
+4. ~~**Whether the hub has a link-independent stop**~~ Decided 2026-10-28 (§5.3, `SWR-SS-08`); what it rests on is
+   `OI-PWRSRC-11`.
 5. Build-script and procedural-macro crates are outside the normal-dependency tree of §4.
 6. Registering this record in a companion-app SOUP list, which does not exist yet.
 
