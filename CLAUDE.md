@@ -370,6 +370,11 @@ carries nothing that names a study or says a wearer takes part in research (the 
   upload's exception. **Not built:** the owner's move, moving some
   users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
   `OI-PRIV-89`).
+- **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
+  `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history
+  are per person, under a key only that person's login opens (the device credential for one
+  person, a passphrase for each other), so neither a clinic's operator nor the warranty owner reads
+  them. A recovery code made with each profile lets the owner move it sealed. **Not built.**
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
   by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
 

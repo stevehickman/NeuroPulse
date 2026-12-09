@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-59, one consent store, one history and one biometric release per install, while an install holds several profiles
 
-**Status:** DRAFT, not sent. Revised 2026-12-09 against the rulings of 2026-11-30 and 2026-12-01 (`REQ-SHDR-10` (g)
+**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. The wraps' constructions remain the cryptography reviewer's (`OI-EMMC2-02`); nothing is built. Revised 2026-12-09 against the rulings of 2026-11-30 and 2026-12-01; the first draft (2026-11-25) is in git history. Not a controlled document; see `docs/human-input/README.md`.
 to (k)) and the code on `main`; the first draft (2026-11-25) is in git history. Not a controlled document; see
 `docs/human-input/README.md`.
 
@@ -254,3 +254,22 @@ you accepted the same outcome (§C.8.1, "no escrow of any kind").
 - A sentence of rationale for each, for the requirement row.
 - Anything that would reopen it, for example a deployment where every patient has a phone of their own.
 - Your name, role and the date.
+
+## 8. Answers (the user, 2026-12-09)
+
+The user accepted every recommendation of §5 on 2026-12-09. No rationale beyond §4's was given, and nothing was named
+that would reopen an answer.
+
+| Question | Answer | Recorded in |
+|---|---|---|
+| Q1, several people per install | Confirmed: each with their own state | `NP-SW-001` `REQ-SW03-47` (a), (b); `CLAUDE.md` §6.0 |
+| Q2, a key per profile | Confirmed: each profile sealed under its own key, opened only by its person's login | `REQ-SW03-47` (c); `NP-APP-PRESENCE-001` §3 |
+| Q3, today's state on upgrade | A: withdrawals applied to every profile; grants, treatment consent, release and age declaration asked afresh; history to the only profile, or kept apart until assigned or deleted | `REQ-SW03-47` (f) |
+| Q4, identifying each person at the gate | A: the device credential for one profile per install, a passphrase for every other | `REQ-SW03-47` (d); `NP-APP-PRESENCE-001` §3 |
+| Q5, moving a person's data without them | A: a recovery-code wrap of at least 128 bits made when the profile is created | `REQ-SW03-47` (e); `NP-APP-PRESENCE-001` §3 |
+| Q6, which state is per person | As drawn | `REQ-SW03-47` (a) |
+
+**Still open.**
+- **The wraps' constructions** (the device-credential or passphrase wrap and the recovery-code wrap) are the
+  cryptography reviewer's, under `OI-EMMC2-02`, as on the helmet.
+- **Building it** (§6). `OI-PRIV-59` closes when the stores follow `REQ-SW03-47` on every host.
