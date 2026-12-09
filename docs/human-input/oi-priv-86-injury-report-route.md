@@ -119,7 +119,10 @@ and neither is costly if specified before the support tool exists. C is not reco
   defining test). It never enters the fleet database, and no complaint content is attached to a fleet record.
   *(2026-12-08: an owner's erasure request does not reach the fleet record either: SHDR sent while reports were on is
   NeurOne's, with no erasure on request (the principal's ruling on `OI-PRIV-101`; counsel's limits, `OI-PRIV-102`). It
-  removes the registration, so the token the complaint record holds no longer resolves to the owner through it.)*
+  removes the registration, so the token the complaint record holds no longer resolves to the owner through it. Ending a
+  registration does the same at once (`REQ-WARR-08`). A complaint record that names its complainant beside that token
+  still ties the helmet's SHDR to a person, so it is one of the records counsel is asked about in
+  `oi-priv-85-warranty-retention-periods.md` §3a, S2.)*
 - **It is not UHDR either, and must not draw on it.** UHDR is the person's record on their device and their backups,
   which NeurOne never reads. A complaint record holds only what the complainant chose to tell NeurOne. Session data enters
   an investigation only through the person's own consent (`NP-PMS-001` §3.2, `CLAUDE.md` §6.1): support never asks for a

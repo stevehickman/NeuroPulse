@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay now that a fleet record is linked to a named owner
 
-**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
 
@@ -47,14 +47,17 @@ while it runs. What can be separated is **condition** from **activity**:
 
 ## 2a. Added 2026-12-08: what your ruling on `OI-PRIV-101` changes here
 
-You ruled that SHDR sent while a helmet's reports are on is NeurOne's alone, kept as long as NeurOne chooses, with no
-return or erasure when reports are turned off, and that NeurOne may refuse the owner any other use of it
-(`docs/reference/data-architecture-detail.md` §5.2). **No question below changes, and no recommendation changes.** What
+You ruled that SHDR sent while a helmet is registered is NeurOne's alone, kept as long as NeurOne chooses, with no
+return or erasure when the registration ends, and that NeurOne may refuse the owner any other use of it; and that ending
+the registration, the only way to stop reports, erases at once the record tying the helmet's serial number to the owner
+(`docs/reference/data-architecture-detail.md` §5.2; `REQ-WARR-08`). **No question below changes, and no recommendation changes.** What
 changes is the weight of each "keep":
 
-- **A field kept is kept for good.** Before, a fleet row was due to go with "while warranty is active + 5 years" (never
-  built). Now nothing ends it, so a usage figure kept beside a named owner stays readable beside that name for as long
-  as the registration lives, and stays in the fleet after. Q2 B, Q3 B and Q4's keep options cost more than §4 says.
+- **A field kept is kept for good, beside a name only while the registration lasts.** Before, a fleet row was due to go
+  with "while warranty is active + 5 years" (never built). Now nothing ends it: a usage figure kept is readable beside the
+  owner's name for as long as the registration lives, then stays in the fleet tied to the helmet's serial number only,
+  and is read beside the next owner's name once the helmet is registered again. Q2 B, Q3 B and Q4's keep options cost
+  more than §4 says, because a usage history now passes to the next owner's registration.
 - **Q3 A loses one cost and one gain.** With no expiry rule for SHDR, "a child row can no longer expire before its
   device" no longer applies, and "retention keeps one anchor" no longer gives anything. `devices.last_seen_month` is
   kept for warranty contact alone, so Q3's question is only whether contact needs it.
