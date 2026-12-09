@@ -6,14 +6,14 @@
 
 | Tier | Examples | Service tasks | Certification | Equipment | Revenue/yr at scale | Launch timing |
 |------|----------|---------------|---------------|-----------|---------------------|---------------|
-| A — Optical centers | LensCrafters, Pearle Vision, independent opticians | S3 Rx clip manufacture + fitting (primary) · Lens replacement (standard + EC) · Calibration (secondary) | 4-hr initial · 1-hr annual online | $400–600 calibration reference (loaned) + $80–120 jig (optional with sliding rail) | $8K–35K/yr | Year 1 — already engaged via S3 program |
+| A — Optical centers | LensCrafters, Pearle Vision, independent opticians | S3 Rx clip manufacture + fitting (primary) · Lens replacement (standard + EC) | 4-hr initial · 1-hr annual online | $80–120 jig (optional with sliding rail) | $8K–35K/yr | Year 1 — already engaged via S3 program |
 | B — Electronics repair | uBreakiFix/Asurion · iFixit partners | Zone module FPC swap · DFU recovery · eMMC data recovery · Impact inspection · Fluxgate calibration | 6-hr initial · 2-hr annual practical | ESD workstation (existing) + eMMC adapter ($150–200) + DFU software (downloaded) | $4K–18K/yr | Year 2 — major metros first |
 | C — Retail triage | Best Buy Geek Squad · Apple Authorized Service | Warranty intake + triage · Routing to Tier A/B · Consumable sales | 2-hr initial · 30-min annual online | None — partner app access only | $1K–7K/yr | Year 1–2 broadly — legitimacy signal |
 | Depot — NeurOne mail-in | Backstop | All tasks · T2 same-day loaner · Precision fluxgate calibration | Full internal training | All in-house | Highest margin per task — backstop not primary | Day 1 |
 
 ## 8.2 Design changes that reduce service dependency
 
-- Reference photodiode → eliminates 3-year PBM calibration service visit
+- Reference photodiode → eliminates 3-year PBM calibration service visit (and with it tier A calibration: see the note below)
 - Sliding rail lens mount → user self-install, eliminates Tier A lens installation visit
 - Lever ZIF connectors → user zone module swap, eliminates Tier B visit for upgrades
 - Tool-free hub fan → user self-service
@@ -35,6 +35,14 @@
 > adds the applicator, its supply and software. If TMS turns out to need a T2 hub variant, the hub
 > swap is a Depot task inside one cleared device family. **Modules carry over** to a T1 owner's new
 > T2 (`REQ-UPG-03`). Moving them is the same user tile swap as above, not a service event.
+
+> **DECIDED 2026-12-09 (the principal; `OI-SVC-06`): tier A does no calibration.** The loaned "calibration reference"
+> and the "Calibration (secondary)" task are removed from the tier A row. No design document ever said what the reference
+> measured or what result passed, and nothing needs calibrating at an optical center: every sensor but the fluxgate
+> magnetometers calibrates itself (`durability-maintenance.md` §7.3), and the magnetometers are tier B and Depot work
+> (`OI-SVC-05`). With nothing to calibrate and no calibration device, there is no calibration work. Reinstating it
+> would need a named failure the self-calibration cannot catch, then a measurement with its limits. Record:
+> `docs/human-input/oi-svc-06-tier-a-reference-measurement.md`.
 
 **Residual mandatory service per T1 user over 5 years:** 2–5 optician visits (Rx clip, already part of their workflow) + 0–1 fluxgate calibration + 0–2 damage-driven events.
 

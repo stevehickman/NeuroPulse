@@ -1,8 +1,8 @@
-# Procedures: calibration (tiers A and B, and the Depot)
+# Procedures: calibration (tier B and the Depot)
 
 **Status:** DRAFT, written on 2026-12-09 from the service network design and the documents named below, and **not yet reviewed by the service owner** (the principal, CEO). No partner has run it and no helmet hardware is committed, so every step describes the design, not a tested procedure. Where a figure, a tool or an acceptance limit is not defined anywhere, this document says so and sends the helmet on; it never supplies one. Until the service owner issues it, the *interim* routing in the tier document still applies.
 
-**For:** optical centers (secondary calibration), electronics repair technicians (magnetometer calibration), and owners who want to know what calibration the helmet does by itself. Read `service-network-overview.md` first.
+**For:** electronics repair technicians (magnetometer calibration), and owners who want to know what calibration the helmet does by itself. Read `service-network-overview.md` first.
 
 ## C1. What the helmet calibrates by itself (no visit, no tool)
 
@@ -37,11 +37,9 @@ When the procedure is issued, it follows this shape, which this document cannot 
 
 **You never:** write or edit a calibration value by hand, calibrate against a field you have not measured, or sign off a result the tool did not accept.
 
-## C3. Secondary calibration (tier A, with the loaned reference unit)
+## C3. Tier A: no calibration
 
-*Source: `service-tier-a-optical-centers.md`, `docs/reference/service-network.md` §8.1.*
-
-The reference unit is on loan from NeurOne and stays its property. **What the reference measurement measures, how it is taken and what result is acceptable are not defined anywhere in the design documents.** Until NeurOne issues them, **do not take a measurement.** Send the helmet to the Depot, as `service-tier-a-optical-centers.md` already says, and tell the owner why.
+Optical centers do no calibration and are lent no reference unit (the principal, 2026-12-09, `OI-SVC-06`). Nothing at an optical center needs calibrating: the helmet calibrates its own sensors (C1), and the magnetometers are tier B and Depot work (C2). If an owner at an optical center asks for a calibration, tell them the helmet does it itself, and that a magnetometer fault goes to tier B or the Depot.
 
 ## Records
 

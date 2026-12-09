@@ -11,7 +11,6 @@ rules every tier follows.
 |------|------|-------|
 | Prescription (Rx) clip: make and fit | **Primary** | This is the work you already do. This is the work you already do in your practice |
 | Lens replacement, standard and electrochromic (EC) | Yes | The lens mounts on a sliding rail |
-| Calibration (the reference measurement) | Secondary | Done with a reference unit that NeurOne lends you |
 
 ## What you do **not** do
 
@@ -19,12 +18,13 @@ rules every tier follows.
 - You do not install a lens that the owner can mount themselves unless they ask: the sliding rail lets owners self-install without an
   alignment jig. A jig is optional with the sliding rail.
 - You do not read, copy or ask for a person's data, backup or codes.
+- You do not calibrate anything. Optical centers have no calibration task and no reference unit. The helmet calibrates its own sensors (`service-procedure-calibration.md` C1), and magnetometer calibration is for tier B and the Depot.
 - You do not change the helmet's tier or write its tier identity.
 
 ## Before you start
 
 - **Training:** 4 hours initially, and 1 hour online every year. Do not work on a helmet before you have done the initial training.
-- **Equipment:** the calibration reference unit (on loan from NeurOne) and, optionally, the alignment jig. The reference unit is on loan and stays NeurOne's property.
+- **Equipment:** optionally, the alignment jig. NeurOne lends you no other equipment.
 
 ## Procedures
 
@@ -32,9 +32,8 @@ rules every tier follows.
 |------|------------------------------|----------------------|
 | Rx clip making and fitting | **Not yet** | Follow your normal optical practice for the prescription; do not alter the helmet itself. Ask NeurOne for the clip specification |
 | Lens replacement (standard, EC) | **Not yet** | Hand the lens to the owner for self-install on the sliding rail, or contact NeurOne. |
-| Calibration reference measurement | **Not yet** | Do not carry out an uncalibrated measurement; send the helmet to the Depot |
 
-The calibration procedure is drafted in `service-procedure-calibration.md` (it does not yet define a measurement, so it sends the helmet to the Depot). When a written procedure is issued, it replaces this table row. Follow the issued procedure exactly and record any deviation.
+When a written procedure is issued, it replaces its table row. Follow the issued procedure exactly and record any deviation.
 
 ## When to hand on
 

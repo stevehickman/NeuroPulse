@@ -1,7 +1,7 @@
 # Decision brief: OI-SVC-06: what the tier A "calibration reference unit" measures, or whether tier A keeps the task
 
-**Status:** DRAFT, not sent. Nothing in the repo acts as if a ruling has been given. Not a controlled document; see
-`docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 by the principal: Q1 option A, and by the ruling's own logic Q2 yes (see §7). Not a
+controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326) (the three draft service procedures,
 which raised `OI-SVC-01` to `OI-SVC-09`). No new issue was opened.
@@ -72,3 +72,13 @@ and limits, and the date.
 A: `service-network.md` §8.1, `service-procedure-calibration.md` C3, `service-tier-a-optical-centers.md`,
 `service-network-overview.md` and the `OI-SVC-06` entry (closed). B: those same files hold the measurement. C: the
 entry stays open with this brief linked. Each is logged through a revision fragment's `## LOG`.
+
+## 7. Ruling (the principal, 2026-12-09)
+
+**Option A: remove calibration from tier A.** Rationale, in the principal's words: "If there is nothing that needs to be
+calibrated, and there is no calibration device, there is no calibration work." Q2 was not asked separately; the ruling
+removes the device, so the loaned unit and its $400–600 are removed from `docs/reference/service-network.md` §8.1 and
+no cost-model row existed to change. **Reopens if** a failure appears that the helmet's self-calibration cannot catch at
+an optical center: it would need that failure named first, then a measurement with limits and derivation.
+Recorded in `service-network.md` §8.1 (note), `service-tier-a-optical-centers.md` and `service-procedure-calibration.md`
+C3, and the decisions log.

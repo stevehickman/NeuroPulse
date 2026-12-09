@@ -7,7 +7,7 @@ document with the procedures that tier follows.
 
 | Tier | Who | Handles | Document |
 |------|-----|---------|----------|
-| **A: optical centers** | opticians and optical chains | prescription clip fitting and making, lens replacement, secondary calibration | `service-tier-a-optical-centers.md` |
+| **A: optical centers** | opticians and optical chains | prescription clip fitting and making, lens replacement | `service-tier-a-optical-centers.md` |
 | **B: electronics repair** | electronics repair shops | zone module swap, recovery after a failed firmware update, storage recovery, impact inspection, magnetometer calibration | `service-tier-b-electronics-repair.md` |
 | **C: retail triage** | retail service desks | warranty intake, routing to A or B, consumable sales | `service-tier-c-retail-triage.md` |
 | **Depot: NeurOne mail-in** | NeurOne | every task, including what no partner does | `service-depot.md` |

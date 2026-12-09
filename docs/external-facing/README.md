@@ -58,13 +58,13 @@ summarises; where they disagree, those documents are right.
 |----------|-----|
 | `zone-module-placement-guide.md` | Wearers, clinicians, researchers and maintenance workers: how to identify a zone module and find its socket without sight, what is built today and what is designed, and what to do when the helmet refuses a protocol |
 | `service-network-overview.md` | Warranty owners, clinics and partners: which service tier handles which problem, and the rules that hold in every tier |
-| `service-tier-a-optical-centers.md` | Optical centers: prescription clips, lenses, secondary calibration |
+| `service-tier-a-optical-centers.md` | Optical centers: prescription clips, lenses |
 | `service-tier-b-electronics-repair.md` | Electronics repair: module swap, failed-update recovery, storage recovery, impact inspection, magnetometer calibration |
 | `service-tier-c-retail-triage.md` | Retail desks: warranty intake, routing, consumable sales (no repairs) |
 | `service-depot.md` | Owners and partners sending a helmet to NeurOne |
 | `service-procedure-intake.md` | Retail desks (tier C): the step-by-step warranty intake and triage, and the record to keep |
 | `service-procedure-repair.md` | Repair technicians (tier B): module replacement, failed-update recovery, storage recovery and impact inspection, with what each cannot yet do |
-| `service-procedure-calibration.md` | Optical centers, repair technicians and owners: what the helmet calibrates itself, and the magnetometer and reference calibrations |
+| `service-procedure-calibration.md` | Repair technicians and owners: what the helmet calibrates itself, and the magnetometer calibration |
 
 ## Simulator and test harness
 
