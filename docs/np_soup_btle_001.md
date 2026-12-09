@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-BTLE-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** DRAFT
 
@@ -26,7 +26,7 @@
 
 **Supersedes:** None
 
-**Change Summary:** Rev {NP-SOUP-BTLE-001 to} ({date}) — btleplug's open issue tracker read (§5.2.2), which was not reachable before: three open defects bear on this app (#413 macOS notifications lost after a reconnect, #325 Windows GATT calls stalling, #500 a macOS thread per adapter), each with a device-run box. **btleplug is moved to 0.13.5** (§5.2.1), which fixes unbounded memory growth while scanning on macOS (#494); `bluez-async` 0.9.0 and `itertools` 0.15.0 come with it, and `objc2-core-bluetooth`, already in the tree, becomes a direct dependency on macOS (§2). Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
+**Change Summary:** Rev 4 (2026-12-09) — btleplug's open issue tracker read (§5.2.2), which was not reachable before: three open defects bear on this app (#413 macOS notifications lost after a reconnect, #325 Windows GATT calls stalling, #500 a macOS thread per adapter), each with a device-run box. **btleplug is moved to 0.13.5** (§5.2.1), which fixes unbounded memory growth while scanning on macOS (#494); `bluez-async` 0.9.0 and `itertools` 0.15.0 come with it, and `objc2-core-bluetooth`, already in the tree, becomes a direct dependency on macOS (§2). Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
 
 **Review Cadence:** On any change to `common/Cargo.lock` that touches the tree below, and at G2
 
@@ -287,3 +287,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 4 | 2026-12-09 | NeurOne Software Engineering | **§5.2.1, §5.2.2: btleplug moved to 0.13.5 (fixes unbounded memory growth while scanning on macOS, #494; `bluez-async` 0.9.0, `itertools` 0.15.0), and its open issue tracker read: #413 (macOS notifications lost after a reconnect), #325 (Windows GATT stalls) and #500 (macOS thread per adapter) bear on this app, each with a device-run box or a disposition. §2: `objc2-core-bluetooth` 0.3.2, already in the tree, becomes a direct dependency on macOS; tokio corrected to 1.54.1. RustSec not re-run for the changed crates. §5.3, §5.4: the link-independent stop is no longer an open question here; it was decided 2026-10-28 (`OI-UI-KMP-09`, `SWR-SS-08`) and rests on `OI-PWRSRC-11`.** |

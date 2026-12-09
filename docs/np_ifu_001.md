@@ -4,9 +4,9 @@
 
 **Document:** NP-IFU-001
 
-**Revision:** 15
+**Revision:** 16
 
-**Date:** 2026-12-07
+**Date:** 2026-12-09
 
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 
@@ -57,7 +57,7 @@ issued.
 
 | ID | Statement | Source | Release gate | Status |
 |---|---|---|---|---|
-| **IFU-01** | **Stopping a session.** *To stop or pause a session, use the NeurOne app: choose Pause to take a break and carry on afterwards, or End session to finish. If the app does not respond, you can stop the session by unplugging the USB-C power cable from the headset. Your headset has no battery, so stimulation stops when power is removed. Unplugging the cable is a safe way to stop a session, and you can do it at any time. [What to expect after you unplug it: to be written, see the open points below.]* | `OI-UI-KMP-09`, principal decision 2026-10-28 (the cable pull is the accepted way to stop when the link to the app is unavailable); `SWR-SS-05`, `SWR-SS-06`, `SWR-SS-08` | **Open.** (1) The bench measurement of `OI-PWRSRC-11` shows, for each modality, how long the output takes to reach zero when the last source is removed and how it behaves on the way down; `RISK-PWRSRC-01` (**High, open**) records that no hold-up requirement exists and that stimulation could continue into a collapsing rail. (2) What happens when the cable is plugged in again is established. (3) The app's Pause and End session controls exist for the user. **Met in software ({date}):** the Session screen's Pause, Resume and End write `SESSION_PAUSE` and `SESSION_STOP` (`SessionTab.kt`, `NeurOneGattManager.kt`), which the helmet handles (`SWR-SS-05`, `SWR-SS-06`), and `SessionControlsTest` covers them; not yet run against a hub (the device run's C4 and C6 boxes). (4) The sentence "is a safe way to stop" is checked against the measurement of (1) and worded to what it shows | Held |
+| **IFU-01** | **Stopping a session.** *To stop or pause a session, use the NeurOne app: choose Pause to take a break and carry on afterwards, or End session to finish. If the app does not respond, you can stop the session by unplugging the USB-C power cable from the headset. Your headset has no battery, so stimulation stops when power is removed. Unplugging the cable is a safe way to stop a session, and you can do it at any time. [What to expect after you unplug it: to be written, see the open points below.]* | `OI-UI-KMP-09`, principal decision 2026-10-28 (the cable pull is the accepted way to stop when the link to the app is unavailable); `SWR-SS-05`, `SWR-SS-06`, `SWR-SS-08` | **Open.** (1) The bench measurement of `OI-PWRSRC-11` shows, for each modality, how long the output takes to reach zero when the last source is removed and how it behaves on the way down; `RISK-PWRSRC-01` (**High, open**) records that no hold-up requirement exists and that stimulation could continue into a collapsing rail. (2) What happens when the cable is plugged in again is established. (3) The app's Pause and End session controls exist for the user. **Met in software (2026-12-09):** the Session screen's Pause, Resume and End write `SESSION_PAUSE` and `SESSION_STOP` (`SessionTab.kt`, `NeurOneGattManager.kt`), which the helmet handles (`SWR-SS-05`, `SWR-SS-06`), and `SessionControlsTest` covers them; not yet run against a hub (the device run's C4 and C6 boxes). (4) The sentence "is a safe way to stop" is checked against the measurement of (1) and worded to what it shows | Held |
 
 **Open points the text cannot be finished without.**
 
@@ -268,7 +268,7 @@ it closes.
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
 | **OI-IFU-01** | **Build this document out into the instructions for use.** It holds forty-nine statements (`IFU-01…49`), all held. The device, its intended use, its warnings and its operating instructions are not written, and `NP-QMS-DC-001` lists labelling and IFU as *TBD (Year 1)*. | Regulatory + Systems Engineering | First release of any user-facing instruction |
-| **OI-IFU-02** | **Meet the release gate of `IFU-01`.** The hold-up measurement (`OI-PWRSRC-11`), the behaviour on re-plugging, and the app's Pause and End controls (§2.1). The controls are built in the app and at the helmet ({date}, `IFU-01` gate (3)); the measurement, the re-plugging behaviour and a run against a hub remain. | Safety + EE + FW + App | `IFU-01` |
+| **OI-IFU-02** | **Meet the release gate of `IFU-01`.** The hold-up measurement (`OI-PWRSRC-11`), the behaviour on re-plugging, and the app's Pause and End controls (§2.1). The controls are built in the app and at the helmet (2026-12-09, `IFU-01` gate (3)); the measurement, the re-plugging behaviour and a run against a hub remain. | Safety + EE + FW + App | `IFU-01` |
 | **OI-IFU-02a** | **Meet the release gates of `IFU-02…49`** (§2.2 to §2.15), each as stated in its row. | FW + App + Regulatory | `IFU-02…06` |
 | **OI-IFU-03** | ~~Carry `NP-FW-HUB-001` §6.6 here (`OI-FWHUB-13`).~~ **DISCHARGED Rev 2:** carried as `IFU-02`. `OI-FWHUB-13` stays open until `IFU-02` is issued. | FW + Regulatory | — |
 | **OI-IFU-04** | ~~Draft the above-41 °C disclosure.~~ **DISCHARGED Rev 3:** drafted as `IFU-11`, with the figure [X] withheld. Measuring the scalp-contact temperature is part of `IFU-11`'s gate. | Regulatory + Optics | — |
@@ -298,3 +298,4 @@ it closes.
 | 13 | 2026-12-03 | NeurOne Regulatory Affairs | **New §2.15, IFU-34 to IFU-49: the consent screen's per-modality wording, drafted from the documents named in each row, held for clinical, regulatory and legal review (OI-IFU-07); §4 records the one exception to "no help key while the gate is open" (the principal, 2026-12-03); IFU-07 lists the consent refusal; OI-IFU-01, -02a and -07 updated.** |
 | 14 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 15 | 2026-12-07 | NeurOne Clinical | **§2.15 IFU-42: the goggles do not flash between 1 and 65 times a second, not 60 (OI-FWHUB-40). The wording stays a draft pending Clinical review (OI-IFU-07).** |
+| 16 | 2026-12-09 | NeurOne Software Engineering | **§2.1 `IFU-01` gate (3) and `OI-IFU-02`: the app's Pause, Resume and End controls are built and tested (`SWR-SS-05`, `SWR-SS-06`, `SessionControlsTest`), so gate (3) is met in software; it said the controls were built at the helmet only. Not run against a hub; the hold-up measurement and the re-plugging behaviour remain.** |
