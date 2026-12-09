@@ -48,7 +48,12 @@
     },
     "REQ-FWHUB-18": {
       "a": "The session signature goes in its own command frame, carrying the hash and the signature, and requests no enable (step 2 of §7.3)",
-      "b": "No non-zero enable is requested before the next heartbeat reply shows SIG_PENDING cleared; a signature still pending aborts the session"
+      "b": "No non-zero enable is requested before the next heartbeat reply shows SIG_PENDING cleared; a signature still pending aborts the session",
+      "c": "The session-signature frame carries the public key of the paired app whose protocol key verified at load (134 bytes)"
+    },
+    "REQ-FWHUB-76": {
+      "a": "The Ed25519 signature is checked over the SHA-256 of the blob less its signature, key first and message second, for any message length up to NP_HUB_PROTO_BLOB_MAX; an all-zero key is refused",
+      "b": "The signature is verified against the paired apps' protocol keys in table order; the first that verifies is the signer and is kept; no app paired, or a table not trusted, refuses every protocol"
     },
     "DI-SAFE-11": {
       "a": "Firmware build flag NP_IRLT_REGULATORY_CLEARED = 0 until the RISK-03 Q-13 opinion is received, and IRLT emits nothing while it is 0",
