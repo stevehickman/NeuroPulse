@@ -33,7 +33,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-NPPS-VNS-01`**, right-ear and bilateral auricular VNS: [oi-npps-vns-01-right-and-bilateral-side.md](../oi-npps-vns-01-right-and-bilateral-side.md). *DRAFT, ready to send; recommends B.*
   - **Asked of you, as adviser to Risk:** refuse right and bilateral (A), allow with a warning the clinician acknowledges (B), or allow ungated (C); and whether a right-ear ruling depends on current.
   - **Lead:** Risk.
-- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.*
+- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *Q1 to Q4 answered 2026-12-09 by the principal; your step-6 wording is still owed, now `OI-PMS-07` (`NP-PMS-001` §3.3), and until you approve it those sentences are not said.*
   - **Asked of you:** the wording of step 6 of the draft support instruction (§6), marked "Clinical to approve": asking the person not to use the helmet until Quality has been in touch, and to get medical help if they need it. "What to send back" asks for it; the addressee line does not name Clinical.
   - **Lead:** the principal.
 - [ ] **`OI-RISK2-06`**, the clinical question for hazard 25-d: [oi-risk2-06-clinical-question.md](../oi-risk2-06-clinical-question.md). *DRAFT, not sent.*

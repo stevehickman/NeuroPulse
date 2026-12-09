@@ -72,14 +72,73 @@ A **complaint** is any written, electronic, or oral communication alleging defic
 | Website contact form (neurone.life support page) | Support | Same triage and 1-business-day escalation as the in-app form. Distinct channel because it doesn't require a working app install or even device ownership — reaches prospective buyers, users mid-onboarding, and anyone whose app can't reach the internet |
 | Phone support line | Support | Reserved for customers with an active priority-support benefit — Home Premium (CLAUDE.md §2.1) or T2 service contract (CLAUDE.md §2.3) — not a general-public number. Same triage as other Support-owned channels; true complaints escalated within 1 business day |
 | Website chatbot | Support (bot-assisted, first-line) | Captures and responds to initial contact on neurone.life; any exchange matching the complaint definition (§3 above) is escalated to a human agent under the same 1-business-day rule — the bot itself does not close out a complaint |
-| Clinician/clinic reports (T2, via service network) | Service network partner tier (`docs/reference/service-network.md`) | Contractually required to route safety-relevant reports to NeurOne within 2 business days |
-| Warranty/repair intake | Support/Repair | Any returned unit with a safety-relevant fault (thermal, stimulation, EMF-shielding-related) is flagged as a complaint regardless of whether the customer used the word |
+| Service-network partner reports (T1 and T2: clinics, retail partners and the Depot) | Service network partner tier (`docs/reference/service-network.md`) | Contractually required to route safety-relevant reports, and every report that a person was hurt or felt unwell, to NeurOne within 2 business days, whatever the tier, recording nothing about anyone's health (§3.3). Until 2026-12-09 this row covered T2 only, while the warranty/repair row below made a safety-relevant return a complaint for both tiers (`OI-PRIV-86` finding F5) |
+| Warranty/repair intake | Support/Repair | **Every warranty claim opens a complaint record**, whatever it reports, and carries that record's reference (`complaint_ref`, §3.3; the principal, 2026-12-09, `OI-PRIV-86` Q2 B): a claim alleging a fault meets the §3 definition, and opening one for every claim means the registry never shows which claims concern a body. Any returned unit with a safety-relevant fault (thermal, stimulation, EMF-shielding-related) is a complaint regardless of whether the customer used the word. A report that someone was hurt or felt unwell follows §3.3 and is never written in the warranty claim |
 | Social media / public review monitoring | Marketing (informational only) | Only escalated to complaint status if it describes a specific safety/performance deficiency traceable to a specific user — not general sentiment monitoring |
 | Regulatory authority inquiry | Quality Lead | Always a complaint; highest-priority triage |
 
 ### 3.2 Complaint record (per 21 CFR §820.35(a) and ISO 13485:2016 §8.2.2)
 
-Each complaint record captures: device identification (warranty token — never the SHDR-linked identity resolved beyond what's needed for the specific investigation, per the UHDR/SHDR consent boundary in CLAUDE.md §5–§6), date received, the complainant's name, address and phone number (§820.35(a)(4); the details the complainant gives, never looked up from the warranty registry through the token, and only the complainant's, not those of another person the complaint concerns unless the investigation needs them), nature of complaint, investigation performed (or documented rationale if no investigation), corrective action taken, and reply to complainant if applicable. The complaint record is a store of its own: it is not SHDR and not the warranty registry, and its access, retention and what an owner's erasure reaches are `OI-PRIV-86`'s decision. Complaint records do not require or store UHDR — a complaint investigation that needs session-level data must go through the same per-element clinician consent gate as any other UHDR access (CLAUDE.md §6.1); it cannot bypass consent because "it's a complaint."
+Each complaint record captures: device identification (warranty token — never the SHDR-linked identity resolved beyond what's needed for the specific investigation, per the UHDR/SHDR consent boundary in CLAUDE.md §5–§6), date received, the complainant's name, address and phone number (§820.35(a)(4); the details the complainant gives, never looked up from the warranty registry through the token, and only the complainant's, not those of another person the complaint concerns unless the investigation needs them), nature of complaint, investigation performed (or documented rationale if no investigation), corrective action taken, and reply to complainant if applicable. The complaint record is a store of its own: it is not SHDR and not the warranty registry. Its access, retention and erasure were decided by the principal on 2026-12-09 (`OI-PRIV-86` Q4 B):
+
+- **Access.** Complaint handlers and Quality only, not general support. It holds special-category personal data (what happened to a person's body), so it is within `NP-SEC-BR-001`'s scope as a store of health data.
+- **Retention where a duty applies.** Where a law keeps complaint records (the QMSR for T2 in the US; the EU, UK or Canadian regime that applies to the tier, §8), the record is kept, identity included, for the period that law sets. Counsel names, per market and tier, whether a duty applies and its period, with its source (`OI-PMS-06`); a period with no source is a row in `docs/status/unjustified-choices.md` (`CLAUDE.md` §19).
+- **Retention where none applies.** At closure the record is de-identified: the complainant's name, address and phone number, any other person's details, the warranty token, the serial number and the claim's `complaint_ref` are removed, with any name or contact detail in its text, and the rest (device model and hardware revision, the nature of the complaint, the investigation and the corrective action) is kept for trending.
+- **Erasure.** An owner's erasure request removes their warranty registration (`REQ-WARR-06`) but does not reach a complaint record a duty keeps (GDPR Art. 17(3)(b) or (c), counsel to confirm); the owner is told so when they report (§3.3 step 6). Where no duty applies, the request de-identifies the record at once, as closure would.
+- **Until counsel answers.** Until `OI-PMS-06` names the duties, no complaint record is de-identified or deleted: a record destroyed under a duty cannot be restored, and one kept can still be de-identified once the answer comes. The intake notice says the record may be kept.
+
+Complaint records do not require or store UHDR — a complaint investigation that needs session-level data must go through the same per-element clinician consent gate as any other UHDR access (CLAUDE.md §6.1); it cannot bypass consent because "it's a complaint."
+
+### 3.3 Reports that a person was hurt or felt unwell
+
+*(The principal, 2026-12-09: every recommendation of `docs/human-input/oi-priv-86-injury-report-route.md` accepted, `OI-PRIV-86`.)* The warranty registry has no claim kind for an injury or a symptom, on purpose: a health statement beside an owner's name, email and address is special-category data NeurOne has no need to hold there (`REQ-WARR-02`). Such a report is a complaint, and this section is its route, for every channel of §3.1 and both tiers.
+
+**The process (Q1 A).** The §3 complaint process, for T1 and T2. Support opens a complaint record and hands it to the **Quality Lead** the same business day; any report of a person being hurt is classified **Critical** until Quality says otherwise (actual or potential harm, `NP-QMS-CAPA-001` §5), which opens a CAPA the same business day (§6). The Quality Lead decides reportability: Part 803 for T2 in the US (§5); in the EU/EEA, the UK and Canada, whatever §8 specifies once `OI-PMS-05` is answered; for T1 in the US, no Part 803 duty while T1 stays within FDA's general wellness policy (§2), and whatever counsel finds under the Consumer Product Safety Act §15(b) (`OI-PMS-06`). Every such report is still evaluated against the T2 criteria, for a hazard the tiers share (§2). The **Regulatory Lead** files.
+
+**What the registry records (Q2 B).** Every warranty claim opens a complaint record, whatever it reports (§3.1), and carries its key: `warranty_claims.complaint_ref`, a random UUID the database gives every claim, never empty and never shared (`REQ-WARR-08` (a)). The complaint record of a warranty claim is keyed by that UUID; one opened from another channel gets its own. Nothing else in the registry says a claim concerns a body, and nothing may: a field set only when someone is hurt would say so beside their name (`CLAUDE.md` §5.1 rule 2). The complaint record holds what it needs itself (§3.2), so resolving a claim does not close its complaint, and a claim or registration deleted under `REQ-WARR-05` or `REQ-WARR-06` leaves its complaint record as it was.
+
+**What keeps it out of the notes (Q3 A, B and D; a keyword filter was rejected).**
+
+- **The instruction** below, with training and the annual review (§9).
+- **A step in the support tool** (`OI-PMS-02`; not built): the claim screen asks *"Does the report mention anything that happened to someone's body?"* On yes, it opens the complaint record for the text in place of the note field and writes nothing to the registry. The tool is chosen with this step as a requirement.
+- **A correction path.** A note that should have gone to the complaint record is copied there, then withdrawn from the registry with `np_warranty_note_withdraw()`, by a role that may do that and nothing else (`warranty_claim_notes_correction`, held by Quality; `REQ-WARR-08` (b)). The reason is written in the complaint record, never in the registry, where a reason beside a claim would say what the note was. A note on a claim under legal hold is not withdrawn until the hold ends (`REQ-WARR-06` (b)); the complaint record says so.
+- **A sample review.** At each annual review Quality samples the registry's notes for statements about anyone's body and withdraws any it finds (§9).
+
+**The support instruction.** In force for every support agent and complaint handler from T1's first shipment; no unit ships before the complaint store it points at exists (`OI-PMS-02`). Step 6's last two sentences tell a person what to do about their own health and are pending Clinical's wording (`OI-PMS-07`); until Clinical approves them they are not said.
+
+> **When someone reports that a person was hurt or felt unwell**
+>
+> This applies to every report, whichever tier the helmet is, however it reaches you (a warranty claim, a phone call, a
+> chat, a form, a returned helmet), and whoever is reporting: the owner, a user, a clinic or a partner. It covers a burn,
+> heat, a rash or skin reaction, pain, a headache, dizziness, a seizure or anything like one, a change in vision or
+> hearing, a nosebleed, a shock or tingling, or anything else the person says happened to them or to someone else while
+> or after using the helmet. If you are not sure whether it counts, it counts.
+>
+> 1. **Never write it in the warranty claim or its notes.** The claim gets the part that failed, in its fixed list, and
+>    nothing about what happened to anyone. Do not write it in a ticket, an email to colleagues or a chat either.
+> 2. **Write it in the claim's complaint record**, in the complaint tool. When the claim screen asks whether the report
+>    mentions anything that happened to someone's body, answer yes, and it opens the complaint record for you. Write it in
+>    the person's own words: what happened, when, which part of the helmet and which session type if they know, and what
+>    they did about it. Ask only what you need. Do not ask for their diagnosis, their medical history, their sessions,
+>    their backup or their recovery code, and do not ask them to send data from the app. If an investigation needs session
+>    data, Quality asks the person for it through the consent the app provides.
+> 3. **Record the helmet, not more people than needed.** Record the serial number and the warranty token, and the name and
+>    contact details of the person reporting so Quality can reply. If the person hurt is someone else, do not record their
+>    name unless Quality asks for it.
+> 4. **Hand it to Quality the same business day,** through the complaint tool. Any report of a person being hurt is
+>    classified Critical until Quality says otherwise.
+> 5. **Link the claim and the complaint only by the claim's complaint reference,** which every claim carries. Do not mark
+>    the claim in any other way.
+> 6. **Tell the person what happens next:** that Quality will contact them, that what they told you is kept in a separate
+>    safety record with restricted access and not with their warranty, and that it may be kept after their warranty ends,
+>    and after they ask for their warranty data to be erased, where the law requires. [Pending Clinical, `OI-PMS-07`:] Ask
+>    them not to use the helmet until Quality has been in touch, and if they need medical help, to get it; you cannot give
+>    medical advice.
+> 7. **If you wrote it in a note by mistake,** tell Quality the claim number the same day. Quality copies the text to the
+>    complaint record and withdraws the note. Do not try to edit the note yourself.
+>
+> **Partners** (tiers A, B and C, and the Depot) follow steps 1 and 3: record nothing about anyone's health, and pass the
+> report to NeurOne support within two business days, separately from the helmet, **for any tier**.
 
 ---
 
@@ -156,15 +215,17 @@ Until each is specified, §5's decision tree is US reporting under 21 CFR Part 8
 
 Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Review Report covering: complaint volume and trend by category, SHDR fleet trend summary, CAPA opened/closed in the period, any regulatory reports filed, comparison against the Risk Management Report's residual risk conclusions, and a recommendation on whether the risk management file (NP-RM-001) requires update. Filed in the DHF.
 
+The review includes a **sample of the warranty registry's claim notes** (§3.3, `OI-PRIV-86` Q3 D): Quality reads a sample for statements about anyone's body, copies any it finds to the claim's complaint record and withdraws the note (`REQ-WARR-08` (b)), and the report gives the number found. A note found is a training finding, and a rising number is a reason to revisit the support-tool step. The sample size is set by the Quality Lead with the first review and recorded in the report with its rationale.
+
 ---
 
 ## 10. Responsibilities
 
 | Role | Responsibility |
 |---|---|
-| Quality Lead (open req., interim CEO per NP-QMS-001) | Owns this plan; chairs annual PMS review; decision-tree owner for MDR filing determination |
-| Support | Complaint intake triage (§3.1) |
-| Service network partners | Contractual reporting obligation for T2 safety-relevant field reports (2 business days) |
+| Quality Lead (open req., interim CEO per NP-QMS-001) | Owns this plan; chairs annual PMS review; decision-tree owner for MDR filing determination; receives §3.3 reports the same business day; holds the note-correction role and runs the notes sample review (§9) |
+| Support | Complaint intake triage (§3.1); the §3.3 instruction for any report that a person was hurt or felt unwell |
+| Service network partners | Contractual reporting obligation for safety-relevant field reports and reports of harm, T1 and T2 (2 business days, §3.3) |
 | Engineering | SHDR trend model maintenance (CLAUDE.md §5.2 phases); root-cause support for CAPA |
 | Regulatory Lead | MDR filing (§5); non-US post-market surveillance, vigilance, PMCF and product-safety reporting for T1 and T2 (§8), once specified (`OI-PMS-05`) |
 
@@ -175,16 +236,18 @@ Once per year (and after any Critical CAPA), the Quality Lead compiles a PMS Rev
 | ID | Description | Blocking | Target |
 |---|---|---|---|
 | OI-PMS-01 | Hire or contract Quality Lead (currently interim CEO) — same open item as NP-QMS-001/NP-RM-001 | Full PMS operation | Month 6 |
-| OI-PMS-02 | Select complaint-handling database/tool (may be part of eQMS platform selection, NP-QMS-001 Month 9 item) | §3.2 record-keeping at scale | Month 9 |
+| OI-PMS-02 | Select complaint-handling database/tool (may be part of eQMS platform selection, NP-QMS-001 Month 9 item). Requirements from `OI-PRIV-86` (2026-12-09): it keys a warranty claim's complaint record by the claim's `complaint_ref`; it is a store of its own with the §3.2 access, retention and de-identification; and the support tool's claim screen carries the §3.3 step that opens the complaint record in place of the note field | §3.2 record-keeping; the §3.3 instruction, so T1 launch | Month 9 |
 | OI-PMS-03 | Define concrete SHDR alert thresholds per predictive-maintenance model phase (currently governed by CLAUDE.md §5.2 reminder-engine rules at a policy level; needs numeric thresholds per fleet size phase) | §4.1 | Concurrent with Phase 1 fleet data (Year 1) |
-| OI-PMS-04 | Confirm service-network contract language includes the 2-business-day safety-report obligation in §3.1 | T2 launch | Before first T2 service partner contract signed |
+| OI-PMS-04 | Confirm service-network contract language includes the 2-business-day safety-report obligation in §3.1, for T1 and T2 alike (§3.3; until 2026-12-09 it was written for T2 only) | T1 and T2 launch | Before the first service partner contract is signed |
 | OI-PMS-05 | Before T1 or T2 is first placed on the market in the EU/EEA, the UK or Canada: have counsel confirm, for T1, whether it is a device there (in the EU, whether MDR Annex XVI brings it into the MDR: `OI-UPG-02`, `NP-REG-UPG-001` §6.5; in all three: `OI-REGSTRAT-02`) and which post-market, vigilance or product-safety duties then apply, and for T2 the route (`OI-REGSTRAT-01`). Then specify that market's additions in §8 (report types, deadlines, channels, PSUR and PMCF schedule where a device) and give the Regulatory Lead the reporting route | T1 or T2 launch in that market | Before that tier is first placed on the market there |
+| OI-PMS-06 | Counsel's answers for the §3.2 and §3.3 rules (`OI-PRIV-86`, 2026-12-09): per market and tier, whether a law keeps complaint records and for how long, with its source; whether GDPR Art. 17(3)(b) or (c) covers keeping a complaint record after an owner's erasure request, and the basis for holding the health data in it (GDPR Art. 9(2), the Washington My Health My Data Act and its peers); and whether the Consumer Product Safety Act §15(b) reaches T1 in the US (`OI-PRIV-86` finding F3). Until answered, no complaint record is de-identified or deleted (§3.2) | §3.2 retention and de-identification | Before T1's first shipment |
+| OI-PMS-07 | Clinical's wording for §3.3 step 6: what support tells a person about using the helmet after they report being hurt, and about seeking medical help. Until approved, those sentences are not said | §3.3 step 6 in full | Before T1's first shipment |
 
 ---
 
 ## 12. Change Control
 
-Any change to the complaint severity classification, MDR decision tree, or SHDR alert-threshold policy is a significant change under NP-QMS-DC-001 and requires Quality Lead sign-off (or CEO, while the role is interim).
+Any change to the complaint severity classification, MDR decision tree, SHDR alert-threshold policy, or the §3.3 route and its instruction is a significant change under NP-QMS-DC-001 and requires Quality Lead sign-off (or CEO, while the role is interim).
 
 ## Revision history
 
