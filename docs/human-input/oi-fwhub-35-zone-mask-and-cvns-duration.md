@@ -1,6 +1,6 @@
 # OI-FWHUB-35: two commanded fields the hub reshapes, with no stated range to refuse at
 
-**Status:** PARTLY ANSWERED 2026-11-11 by the principal for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), the unused `ramp_s` and `baseline_req`, and Q3, the goggles' drive channels (added 2026-11-29, DRAFT, not sent, for EE). *Was:* DRAFT, not sent.
+**Status:** PARTLY ANSWERED 2026-11-11 by the principal for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), the unused `ramp_s` and `baseline_req`, and Q3, the goggles' drive channels (added 2026-11-29, DRAFT, not sent, for EE; **the count answered 2026-12-09 by the principal: option C, 24**; the rest of Q3 still open). *Was:* DRAFT, not sent.
 
 **From:** a Claude Code session working for the principal.
 
@@ -170,6 +170,16 @@ protocol can ask for; it does not say whether a zone's 660 nm and 808 nm LEDs ar
 | D | Something else (per-LED, or a different grouping) | Above 24 needs a new row version of the ports' record |
 
 **Leaning:** none. These are the readings that fit the documents, not a recommendation; the answer is a hardware fact.
+
+**Answered in part, 2026-12-09 (the principal): option C, 24 drive channels, one per zone per lens per wavelength.**
+Recorded in `NP-FW-HUB-001` `OI-FWHUB-35` (k) and `NP-FW-NVRAM-001` `OI-NVRAM-31`. It is the smallest grouping that
+realises every command the descriptor can express (the mask names each zone of each eye; `wl_select` picks 660 nm,
+808 nm or both), and it fills the ports' row exactly. Still asked of EE: the rest of what is listed below. The driver
+must dim by LED current, never by switching (`REQ-FWHUB-105` (a), the principal, 2026-12-09, `OI-FWHUB-47`). A
+shortlist, as background and not a choice, is in `OI-FWHUB-35` (k): TI LP5853 (24 channels; whether its full
+brightness is continuous is not stated), TI LP5569 (9 channels, three needed), NXP PCA9957 (24 channels, a fully-on
+state with no PWM; its datasheet not yet read); TI TLC5947 excluded (PWM only). At nine micro-LEDs a channel, their
+drive current decides which parts can carry a channel.
 
 **What to send back:** the driver part or topology, a table of its outputs against zone, lens and wavelength, the
 bit-to-output map the firmware should use (or who fixes it), and the reviewer's name, role and date. Recorded in
