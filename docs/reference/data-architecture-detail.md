@@ -90,6 +90,16 @@ Three phases:
 
 All models version-stamped by hardware revision. New revision falls back to Phase 1 until fleet data accumulates. Models deployed back to devices via OTA — competitive moat grows automatically with fleet size.
 
+**What the fleet receives is NeurOne's (the principal, 2026-12-08, `OI-PRIV-101`).** A warranty owner who turns a helmet's health reports on contracts for predictive maintenance, and the trade is ownership of the SHDR:
+
+- **Sole ownership.** Every SHDR record a helmet sends while its reports are on belongs to NeurOne alone. The warranty owner keeps no ownership of it.
+- **No end date.** NeurOne may keep that SHDR indefinitely, and may choose to. The fleet database therefore has no expiry rule for it, and "while warranty is active + 5 years" (`UC-264`) is withdrawn.
+- **Ending the contract is not a revocation.** Turning reports off (`WarrantyAnalyticsGate.revoke()`) or ending the predictive-maintenance agreement stops further SHDR. It does not return, delete or take back SHDR already sent, and no erasure-on-request path exists for it in the fleet database.
+- **No other use by the owner.** As sole owner NeurOne may refuse the warranty owner any other use of that SHDR, now or later.
+- **Unchanged:** the no-sale commitment (`NP-PRIV-NOTICE-001` §11), every UHDR rule (`CLAUDE.md` §5.1), and every SHDR field ruling (§5.1 above; `OI-PRIV-82`). Ownership decides who controls a record; it admits no field the defining test refuses.
+
+The owner is told these terms before turning reports on (`REQ-SW03-23` (a); `NP-PRIV-NOTICE-001` §2). **Not settled:** where SHDR is the warranty owner's personal data (a natural person, since `OI-PRIV-55` let the record be matched to the registration), the launch markets' laws may give rights an agreement cannot remove, and indefinite retention of identifiable data meets storage limitation. The notice keeps those rights where the law gives them, and counsel's answer per market is `OI-PRIV-102`.
+
 **Characterisation cohort (NP-FW-EMMC-002 §H).** Phases 2–3 are the *only* sanctioned consumer of the §H extended impact set. Devices whose warranty owner has opted in contribute a coarsened per-gap impact histogram for the duration of the characterisation window, and receive Phase 2/3 personalisation first — genuine reciprocity rather than an inducement, since a model cannot personalise for a device whose handling it cannot see. Three constraints bind this:
 
 - **Non-coercion (CHAR-4).** Participation buys *earlier and better maintenance prediction*, never baseline safety. Every §4.2 interlock and every safety-critical reminder fires identically for non-participants; this is asserted in `firmware/shdr/tests/np_accel_shdr_tests.c`, not merely stated.

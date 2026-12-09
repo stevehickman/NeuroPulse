@@ -2,7 +2,9 @@
 
 **Status:** §2 (P1 to P3) ANSWERED 2026-12-08 by the principal: T1 and T2 both launch in the US, the EU/EEA, the UK and
 Canada; the EU/EEA all at once; privacy and consumer-law counsel answers. §3 to §5 (R1 to R6, K1 to K3) DRAFT, not sent:
-they go to that counsel, one pass per market. Not a controlled document; see `docs/human-input/README.md`.
+they go to that counsel, one pass per market. §3a (S1 to S6, `OI-PRIV-102`) added 2026-12-08 after the principal's
+ruling on `OI-PRIV-101`, DRAFT, not sent: the same counsel, the same markets, in the same pass. Not a controlled
+document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1290](https://github.com/stevehickman/NeuroPulse/issues/1290). The decision this follows, `OI-PRIV-54`, was tracked in [#1121](https://github.com/stevehickman/NeuroPulse/issues/1121) (closed).
 
@@ -104,6 +106,34 @@ pair of figures per market, not per tier; see R4).
 **Not asked of counsel:** the rules themselves (decided), the injury route (`OI-PRIV-86`, its own brief), and the warranty
 terms (commercial).
 
+## 3a. The fleet record (SHDR) is NeurOne's: what the law leaves the owner (`OI-PRIV-102`)
+
+*Added 2026-12-08.* **The rule, decided by the principal on 2026-12-08 (`OI-PRIV-101`), is not asked.** Turning a
+helmet's health reports on is the warranty owner's contract for predictive maintenance, and the price is the SHDR: what
+the helmet sends while reports are on belongs to NeurOne alone; NeurOne may keep it indefinitely; turning reports off,
+or ending the agreement, stops further reports and does not return, delete or take back what was sent; and NeurOne may
+refuse the owner any other use of it. `NP-PRIV-NOTICE-001` §2, §7 and §8 now say so, and add that a right the owner's
+law gives and an agreement cannot remove is honoured as that law requires. **What counsel is asked is how far that
+saving goes, per market**, so the notice can name the rights instead of pointing at them.
+
+Why it is a question at all: since `OI-PRIV-55` (2026-11-29) a fleet record can be matched to the registration, so where
+the owner is a natural person the record is that person's personal data. Where the owner is a clinic or institution, the
+data-protection rights below are not theirs (S4 and S5 may still be).
+
+| # | Question | Why it matters |
+|---|---|---|
+| **S1** | **Rights that survive the agreement.** For an owner who is a natural person, which of these can a contract not remove for SHDR matched to their registration: access, erasure, portability, objection (GDPR and UK GDPR Arts. 15, 17, 20, 21; PIPEDA Principles 4.9 and 4.3.8; CCPA §§1798.105, 1798.110; Washington's MHMDA, RCW 70.372, where `devices.session_count` is consumer health data, GitHub #93)? For each that survives, what may NeurOne still refuse (for example Art. 17(3)(e), legal claims)? | The notice now refuses erasure on request and any other use by the owner, saving only rights "an agreement cannot take away". S1 turns that saving into named rights per market |
+| **S2** | **Keeping it indefinitely.** Can SHDR matched to a natural person be kept with no end date (GDPR Art. 5(1)(e), and Art. 13(2)(a), which asks for the period or its criteria; PIPEDA Principle 4.5)? If not: is the record anonymous once the registration is gone, by the registry's erasure (`REQ-WARR-06`) or expiry (`REQ-WARR-05`), given that the raw token also stays in the fleet database and in the complaint record (`OI-PRIV-55`; `OI-PRIV-86`)? | If removing the registration is enough, the ruling and storage limitation fit together: NeurOne keeps the record for good, and it stops being anyone's personal data when the registry lets go of the owner. If not, the fleet needs a de-linking step, or the ruling a period |
+| **S3** | **The lawful basis.** `NP-PRIV-NOTICE-001` §11 calls the SHDR upload a standalone warranty-owner authorisation (consent, applied everywhere as the MHMDA baseline). The ruling treats it as a contract. Which basis holds per market while reports are on (GDPR Art. 6(1)(b) or (a)), and which after they are turned off (Art. 6(1)(f), open to objection under Art. 21)? Does a withdrawal of consent, where consent is the basis, trigger erasure under Art. 17(1)(b)? Must the MHMDA authorisation stay, and does its deletion right reach SHDR? | The basis decides whether turning reports off is a withdrawal with erasure behind it or the end of a contract with retention behind it |
+| **S4** | **The EU Data Act** (Regulation (EU) 2023/2854; public sources say it applies from 12 September 2025, with access-by-design for products placed on the market from 12 September 2026). Is the helmet a connected product and SHDR its product data? If so, may a contract stop the user (the owner, natural person or business) from accessing SHDR or using it for another purpose (Arts. 4 and 5), and does Art. 4(13) to (14) limit NeurOne's own use to what the contract with the user allows? | The ruling's "no other use by the owner" may be a term the Data Act does not allow in the EU/EEA, whoever the owner is |
+| **S5** | **Fairness of the term.** Is a term that transfers sole ownership of the data a product generates, with no return or deletion on termination, enforceable against a consumer (Directive 93/13/EEC; the UK Consumer Rights Act 2015 Part 2; Canadian provincial consumer law), and against a business owner (Data Act Art. 13)? Does tying predictive maintenance to it sit with §11's promise that no device function is conditioned on permission to share data? | A term found unfair does not bind the owner, and the notice would then promise more than NeurOne can hold to |
+| **S6** | **The notice.** Is `NP-PRIV-NOTICE-001` §2's statement of the trade, with its saving clause, enough per market, or must it name each right S1 keeps and the period or criteria S2 sets? What must the in-app notice shown before reports are turned on carry (`REQ-SW03-23` (a))? | Art. 13 and the CCPA ask for this at collection. Nothing is deployed and no owner has turned reports on, so no SHDR was sent under the old terms |
+
+**What the answer changes.** The notice's saving clause becomes the rights S1 names, per market. S2 decides whether the
+fleet needs a de-linking step or the ruling a period (back to the principal if so). S3 sets the basis the notice states
+and may change §11. S4 and S5 may narrow the "no other use" term in the EU/EEA or for consumers, which goes back to the
+principal. `OI-PRIV-102` closes when each market has its answers and the notice and the owner prompt state them.
+
 ## 4. Per market: what public sources appear to say (background only, unconfirmed)
 
 Every entry is the session's reading of a public source or a secondary summary, found by search on 2026-12-08 or taken
@@ -185,7 +215,7 @@ refused by the database (`REQ-WARR-05` (f)):
 | Confirmed by | The counsel engagement, named as an organisation or by NeurOne's reference to the written advice (not a person's private details: the table holds no personal data, `REQ-WARR-04`) | `confirmed_by` |
 | Confirmed on | The date of the advice | `confirmed_on` |
 
-Also: the answers to R4 to R6 and K1 to K3, conditions that would reopen any figure (a change in the law, a new
+Also: the answers to R4 to R6, K1 to K3 and S1 to S6 (§3a), conditions that would reopen any figure (a change in the law, a new
 market, the warranty terms changing), and the name, role and date of the person answering.
 
 **What the answer changes.** The rows go into the policy table (a later change to a figure is refused unless its source

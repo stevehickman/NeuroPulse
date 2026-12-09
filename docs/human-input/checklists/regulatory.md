@@ -26,7 +26,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
   - **Lead:** the principal, with the Quality Lead.
 
-- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *DRAFT, not sent; the principal's P1 to P3 answered 2026-12-08.* Added 2026-12-08, after the snapshot. **Privacy and consumer-law counsel** (P3), not the RISK-03 engagement; not yet named.
+- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *DRAFT, not sent; the principal's P1 to P3 answered 2026-12-08. §3a (S1 to S6, `OI-PRIV-102`, SHDR ownership) added 2026-12-08, not sent.* Added 2026-12-08, after the snapshot. **Privacy and consumer-law counsel** (P3), not the RISK-03 engagement; not yet named.
   - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
   - **Lead:** the principal.
 

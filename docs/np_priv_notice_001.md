@@ -56,11 +56,25 @@ Your UHDR is backed up nightly (when the device is on USB-C power) to a location
 
 Your SHDR contains data about the *device's condition*, not about you: LED output levels, temperature readings, shielding performance ratios, a session count (a plain unsigned integer — no timestamps), consumable usage counts, firmware version history, and connection logs.
 
-SHDR is linked to your device's serial number and warranty token only — never to your name, email address, or any biometric. It is uploaded to NeurOne when your device is connected via USB-C.
+SHDR is labelled with your device's serial number and warranty token, never with your name, email address, or any biometric. NeurOne can match the warranty token to the device's warranty registration, and may use SHDR to contact the registered warranty owner about a fault it predicts, if the owner agreed to be contacted. It is uploaded to NeurOne when your device is connected via USB-C, and only while the warranty owner has helmet health reports turned on.
 
 **Important: SHDR consent is held by the warranty owner, not the device user.** The warranty owner is the person or organisation that registered the device — this may be a clinic, employer, or purchasing institution, not the individual wearing the device. A user does not need to take any action to consent to SHDR uploads; that consent was provided at warranty registration by whoever purchased the device. If you are a device user who did not register the warranty yourself, the SHDR consent decision was made by the registrant. SHDR contains no user biology and cannot identify you — it describes your device's condition only.
 
 **Boundary rule:** When in doubt, data is classified as UHDR. Reclassification to SHDR requires positive proof that no user biology is present.
+
+### SHDR sent for predictive maintenance belongs to NeurOne
+
+Helmet health reports are how NeurOne's predictive maintenance works: reports from the whole fleet are what let NeurOne find a wearing part before it fails. **Turning reports on for a helmet is the warranty owner's agreement to a trade, on these terms:**
+
+- **NeurOne owns what is sent.** Every SHDR report a helmet sends while its reports are on belongs to NeurOne alone from the moment it is sent. The warranty owner keeps no ownership of it.
+- **NeurOne may keep it indefinitely.** No end date applies. NeurOne decides how long to keep it, and may keep it for good.
+- **Turning reports off ends the trade from then on, not before.** Nothing more is sent after reports are turned off or the predictive-maintenance agreement ends. Reports already sent stay NeurOne's: turning reports off, ending the agreement or asking in writing does not return them, delete them or take back NeurOne's ownership of them.
+- **NeurOne decides how it is used.** Because that SHDR is NeurOne's, the warranty owner may not use it for any other purpose, and NeurOne may refuse it for any other use, now or later.
+- **What does not change.** NeurOne never sells SHDR (§11). SHDR still holds nothing about anyone's biology, and UHDR is never sent. SHDR is protected as §9 describes.
+
+If you do not accept these terms, leave helmet health reports off for that helmet.
+
+**Where your law gives you more.** If the data protection law that applies to you gives you a right over this data that an agreement cannot take away (for example a right of access, erasure or objection, where SHDR is your personal data), NeurOne honours that right as that law requires. Write to privacy@neurone.life.
 
 ### Two consent subjects
 
@@ -68,7 +82,7 @@ NeurOne operates with two entirely separate consent subjects. They are independe
 
 | Consent subject | Scope | Who holds it | What it covers |
 |----------------|-------|-------------|---------------|
-| **Warranty owner** | SHDR fleet telemetry | The person or organisation that registered the device (may be a clinic, employer, or institution — not necessarily the device user) | Device diagnostics uploaded to NeurOne for warranty and fleet health analytics. No user biology. |
+| **Warranty owner** | SHDR fleet telemetry | The person or organisation that registered the device (may be a clinic, employer, or institution — not necessarily the device user) | Device diagnostics uploaded to NeurOne for warranty and fleet health analytics, while helmet health reports are on. What is sent becomes NeurOne's (above). No user biology. |
 | **Device user** | UHDR research data flows | Each individual who uses the device | Whether and how anonymised session data may be contributed to research studies. Managed entirely within the app by the user. Unrelated to warranty registration. |
 
 A clinic registering 20 devices gives SHDR warranty consent for all 20 devices. Each patient using those devices makes their own independent research consent decisions — the clinic's warranty consent has no effect on patient research consent, and a patient's research withdrawal has no effect on SHDR uploads.
@@ -180,11 +194,11 @@ Clinicians cannot access your adaptive adjustment event log unless you grant Ful
 | Right | How to exercise |
 |-------|----------------|
 | Access | Export your full UHDR archive from the app (Settings → Privacy → Export my data) |
-| Erasure | Factory reset your device (Settings → Privacy → Factory reset). This irreversibly deletes all UHDR. SHDR is wiped from the device. NeurOne erases SHDR from its fleet database within 30 days of receiving a verified written request. |
+| Erasure | Factory reset your device (Settings → Privacy → Factory reset). This irreversibly deletes all UHDR. SHDR is wiped from the device. SHDR already sent to NeurOne while helmet health reports were on is NeurOne's and is not erased on request (§2), except where the law that applies to you requires it. |
 | Portability | UHDR is exported in EDF+ format (open standard). Adaptation event logs export as JSON. |
 | Correction | For UHDR data, corrections are made in the app. For warranty/account data, contact privacy@neurone.life. |
 | Restriction / objection | Contact privacy@neurone.life. Adaptive stimulation can be disabled entirely from app settings without a formal request. |
-| Withdraw consent | **Research consent (user):** withdraw any scope in the app Research section — by study, by category, or blanket. Blanket research withdrawal also revokes app analytics. **Clinician access:** revoke in the Clinical Access section. **Analytics only:** opt out in Settings → Privacy. **SHDR warranty consent:** held by the warranty registrant; contact the registrant or privacy@neurone.life for queries about SHDR consent. |
+| Withdraw consent | **Research consent (user):** withdraw any scope in the app Research section — by study, by category, or blanket. Blanket research withdrawal also revokes app analytics. **Clinician access:** revoke in the Clinical Access section. **Analytics only:** opt out in Settings → Privacy. **SHDR warranty consent:** held by the warranty registrant, who can turn helmet health reports off for a helmet at any time in the app's Helmet owner screen. Nothing more is sent after that; reports already sent stay NeurOne's (§2). Contact the registrant or privacy@neurone.life for queries about SHDR consent. |
 
 ---
 
@@ -193,7 +207,7 @@ Clinicians cannot access your adaptive adjustment event log unless you grant Ful
 | Data | Retention | Deletion mechanism |
 |------|-----------|-------------------|
 | UHDR (on-device) | Until you delete or factory reset | eMMC SANITIZE (NIST SP 800-88) |
-| SHDR (NeurOne fleet DB) | While warranty is active + 5 years | Written erasure request by warranty owner; 30-day SLA |
+| SHDR (NeurOne fleet DB) | Indefinitely, as NeurOne chooses: SHDR sent while helmet health reports are on is NeurOne's (§2) | None at the warranty owner's request; turning reports off stops further uploads. A right to erasure that the law applying to you gives and an agreement cannot remove: write to privacy@neurone.life |
 | Warranty / account data (warranty owner) | While account is open + 2 years | Account deletion request by warranty owner |
 | Anonymised research data | Per study protocol; NeurOne cannot individually remove | Irreversibility notice given at consent |
 | Analytics events | 90 days rolling (vendor-dependent) | Automatic |
@@ -236,6 +250,8 @@ Washington's My Health My Data Act (RCW 70.372) prohibits the sale of consumer h
 ## 12. Changes to this notice
 
 We will notify you in-app of any material change to this notice before it takes effect. The notice version and effective date are shown at the top of this document.
+
+*Rev {NP-PRIV-NOTICE-001 to} ({date}): **SHDR sent while helmet health reports are on belongs to NeurOne** (the principal's ruling on `OI-PRIV-101`). §2 gains "SHDR sent for predictive maintenance belongs to NeurOne": turning reports on is the warranty owner's agreement that what is sent is NeurOne's alone, kept as long as NeurOne chooses; turning reports off stops what is sent from then on and takes nothing back; the owner may not use that SHDR for any other purpose. §7's erasure and withdrawal rows and §8's SHDR row now say this, replacing "while warranty is active + 5 years" and the 30-day erasure on request. Rights that the law gives and an agreement cannot remove are kept, pending counsel's answer per market (`OI-PRIV-102`). §2 also no longer says SHDR is never linked to the owner's name: NeurOne can match it to the warranty registration (the principal's ruling on `OI-PRIV-55`, 2026-11-29). **This is a material change:** owners are told in the app before it takes effect.*
 
 *Rev 4 (2026-08-16): §5 expanded with §5.1 (what the research consent flow asks) and §5.2 (withdrawal levels), reflecting the move from four consent screens to two (CLAUDE.md Rev 37 §6.2). **No data processing changed and no consent option was removed.** The four consent layers are unchanged; they are now presented on two screens, with the reciprocity question (results and portal) shown first. §5.1 states in the notice's own voice the two things a user could otherwise get wrong: that opting into results grants no data access, and that selecting all nine research areas is not the same as pre-approving studies — the app never links those two settings automatically. §5.2 sets out the three withdrawal levels and states plainly that the shorter flow to consent has not made withdrawal any coarser. §7's withdraw-consent row is unchanged and remains accurate.*
 

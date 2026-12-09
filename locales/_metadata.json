@@ -92,6 +92,9 @@
   "EEG_REVOKED_TITLE": {
     "legal_review_required": true
   },
+  "GENERAL_CONSENT_BASELINE": {
+    "legal_review_required": true
+  },
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
     "translate": false
   },
@@ -233,6 +236,12 @@
     "legal_review_required": true
   },
   "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_NOTICE_BODY": {
     "legal_review_required": true
   }
 }

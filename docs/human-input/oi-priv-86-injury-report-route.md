@@ -117,6 +117,9 @@ and neither is costly if specified before the support tool exists. C is not reco
 
 - **It is not SHDR.** It tells NeurOne about a person's body, not about the device's condition (`CLAUDE.md` §5.1, SHDR's
   defining test). It never enters the fleet database, and no complaint content is attached to a fleet record.
+  *(2026-12-08: an owner's erasure request does not reach the fleet record either: SHDR sent while reports were on is
+  NeurOne's, with no erasure on request (the principal's ruling on `OI-PRIV-101`; counsel's limits, `OI-PRIV-102`). It
+  removes the registration, so the token the complaint record holds no longer resolves to the owner through it.)*
 - **It is not UHDR either, and must not draw on it.** UHDR is the person's record on their device and their backups,
   which NeurOne never reads. A complaint record holds only what the complainant chose to tell NeurOne. Session data enters
   an investigation only through the person's own consent (`NP-PMS-001` §3.2, `CLAUDE.md` §6.1): support never asks for a

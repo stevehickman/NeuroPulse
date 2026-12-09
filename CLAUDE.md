@@ -284,7 +284,7 @@ file.
 - **Protection only goes up: UHDR data protection is never made weaker, not now and not ever; making it stronger is fine.** Once the presence gate is on it stays on: there is no way to turn it off, no moving sealed UHDR back to a key the device releases alone, no unsealed or ungated fallback for an install that has the gate, and no shorter or easier passphrase rule. **An erase is not a weakening:** it destroys the data the gate protected and returns the device to factory state, gate included. A change that would lower any protection UHDR has is the principal's decision and is not made as a detail (`REQ-PRES-09`).
 
 **SHDR — System Health Data Record**
-- Owner: NeurOne
+- Owner: NeurOne. **Turning a helmet's health reports on is the warranty owner's contract for predictive maintenance, and its price is the SHDR** (the principal, 2026-12-08, `OI-PRIV-101`): what is sent while reports are on is NeurOne's alone, kept as long as NeurOne chooses; turning reports off stops new SHDR and never returns or erases what was sent; NeurOne may refuse the owner any other use of it. Statutory rights an agreement cannot remove are counsel's question (`OI-PRIV-102`). Detail: `docs/reference/data-architecture-detail.md` §5.2
 - Linked to: device ID + opaque TRNG warranty token **only** — never to user identity
 - **Consent subject: warranty owner**, who may be a clinic, institution or purchaser and is NOT assumed to be the wearer (§6.0)
 - Defining test: does this tell us about the **device's condition**, with nothing that reveals user biology? If yes → SHDR
