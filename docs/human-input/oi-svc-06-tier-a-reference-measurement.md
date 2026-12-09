@@ -1,6 +1,6 @@
 # Decision brief: OI-SVC-06: what the tier A "calibration reference unit" measures, or whether tier A keeps the task
 
-**Status:** ANSWERED 2026-12-09 by the principal: Q1 option A, and by the ruling's own logic Q2 yes (see §7). Not a
+**Status:** ANSWERED 2026-12-09 by the principal: Q1 option A; Q2 yes (see §7). Not a
 controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326) (the three draft service procedures,
@@ -76,9 +76,10 @@ entry stays open with this brief linked. Each is logged through a revision fragm
 ## 7. Ruling (the principal, 2026-12-09)
 
 **Option A: remove calibration from tier A.** Rationale, in the principal's words: "If there is nothing that needs to be
-calibrated, and there is no calibration device, there is no calibration work." Q2 was not asked separately; the ruling
-removes the device, so the loaned unit and its $400–600 are removed from `docs/reference/service-network.md` §8.1 and
-no cost-model row existed to change. **Reopens if** a failure appears that the helmet's self-calibration cannot catch at
+calibrated, and there is no calibration device, there is no calibration work." **Q2: yes** (the principal, 2026-12-09: "also remove it from the equipment list and cost model"). The loaned unit and its
+$400–600 are removed from the equipment column of `docs/reference/service-network.md` §8.1 and from the tier A document's
+equipment list. A search of `docs/` found no cost-model row for it (`np_cost_001.md` and `commercial-model.md` carry no
+service-partner equipment), so there was none to remove; the only places the figure stood were §8.1 and GitHub issue #25. **Reopens if** a failure appears that the helmet's self-calibration cannot catch at
 an optical center: it would need that failure named first, then a measurement with limits and derivation.
 Recorded in `service-network.md` §8.1 (note), `service-tier-a-optical-centers.md` and `service-procedure-calibration.md`
 C3, and the decisions log.
