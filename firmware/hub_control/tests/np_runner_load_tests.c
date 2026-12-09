@@ -1048,7 +1048,7 @@ static void test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command(vo
 {
     np_mod_pbm_base_params_t base = { .freq_mhz = 40000U, .duty = NP_PBM_DUTY_MAX_REG, .cur_a = 1U, .cur_b = 1U };
     np_mod_pbm_smart_params_t smart = { .freq_mhz = 40000U, .duty = NP_PBM_DUTY_MAX_REG, .cur_a = 1U, .cur_b = 1U,
-                                        .cur_c = 1U, .ch_mask = 7U };
+                                        .cur_c = 1U, .ch_mask = NP_PBM_CH_ALL };
     check(np_cmd_limits_check(NP_MOD_PBM_BASE, &base, sizeof base) == NP_HUB_OK &&
           np_cmd_limits_check(NP_MOD_PBM_SMART, &smart, sizeof smart) == NP_HUB_OK,
           "predicate: PBM duty at exactly 0x32 is inside the limit");

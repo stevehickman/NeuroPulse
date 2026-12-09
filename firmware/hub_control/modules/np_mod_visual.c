@@ -243,7 +243,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     const np_mod_visual_drive_t drive = {
         .mode             = p->mode,
         .zone_mask        = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8)),
-        .wl_sel           = (p->mode == NP_VISUAL_MODE_RETINAL_PBM) ? 1U : p->wl_select,
+        .wl_sel           = (p->mode == NP_VISUAL_MODE_RETINAL_PBM) ? NP_VISUAL_WL_808 : p->wl_select,
         .freq_hz          = photic ? p->freq_hz : 0U,
         .duty_pct         = p->duty_pct,
         .emdr_cadence_dhz = emdr ? p->emdr_cadence_dhz : 0U,

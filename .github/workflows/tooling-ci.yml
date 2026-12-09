@@ -289,6 +289,8 @@ jobs:
       NP_SCOPE_WIREFMT: |
         docs/np_fw_hub_001.md
         firmware/hub_control/include/**
+        # Section F diffs the compiler's HRV protocol values against the library's np_hrv_protocol_t.
+        firmware/hrv_biofeedback/include/np_hrv_types.h
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-core/**

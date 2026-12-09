@@ -248,6 +248,21 @@ const fw = (cmd, rest = {}) => ({ type: 'FW_COMMAND', cmd, ...rest });
 // names, and the same number means different things in different fields (NP-CONV-001 §6.1; the user, 2026-12-08).
 const AUDIO_MODE = Object.freeze({ BINAURAL: 0, ISOCHRONIC: 1, PINK_NOISE: 2, BROWN_NOISE: 3, OFF: 4 });
 const VISUAL_MODE = Object.freeze({ PHOTIC: 0, EMDR: 1, RETINAL_PBM: 2 });
+// The other enumerated command fields the catalogue sets, one set per field, since the same number means different things in
+// different fields: side 0 is bilateral on the intranasal probe, left on the auricular clip and right on the cervical accessory
+// (np_hub_config.h; OI-CONV-10).  The HRV protocol is the HRV library's (np_hrv_types.h NP_HRV_PROTO_*).
+const VISUAL_WL = Object.freeze({ NM_660: 0, NM_808: 1, BOTH: 2 });
+const VISUAL_SHADE = Object.freeze({ NONE: 0, S1_OPAQUE: 1 });
+const EEG_NOTCH = Object.freeze({ NONE: 0, HZ_50: 1, HZ_60: 2 });
+const EEG_REF = Object.freeze({ LINKED_EAR: 0, CSD: 1 });
+const EEG_ADAPT = Object.freeze({ NONE: 0, PBM_FREQ: 1, AUDIO_FREQ: 2 });
+const INS_SIDE = Object.freeze({ BILATERAL: 0, LEFT: 1, RIGHT: 2 });
+const VNS_SIDE = Object.freeze({ LEFT: 0, RIGHT: 1, BILATERAL: 2 });
+const CVNS_SIDE = Object.freeze({ RIGHT: 0, LEFT: 1, BILATERAL: 2 });
+const HRV_PROTO = Object.freeze({ STANDALONE: 0, TAVNS_SYNC: 1, EEG_DUAL: 2, PBM: 3 });
+const TES_PAIR = Object.freeze({ F3_F4: 0, P3_P4: 1, FZ_PZ: 2 });
+const BES_WAVE = Object.freeze({ SINE: 0, BIPHASIC_SQUARE: 1 });
+const TDCS_POLARITY = Object.freeze({ ANODE_AT_PAIR_A: 0, CATHODE_AT_PAIR_A: 1 });
 
 // What each module needs to be placed, driven and stopped.  Values are the scenarios' own (UC-128); the visual command is EMDR because the
 // goggles refuse photic driving at 1-65 Hz until the detector exists (REQ-FWHUB-65).  Modules are keyed as the registry keys them.
@@ -256,22 +271,22 @@ const HUB_MODULES = Object.freeze({
     place: [{ type: 'MODULE_SET', socket: 0, patch: { add: 30 } }], on: [fw('drive', { sockets: [0] })], off: [fw('stop', { sockets: [0] })] },
   eeg: { label: 'EEG front end',
     place: [{ type: 'MODULE_SET', kind: 'eeg', patch: { add: {} } }, fw('eeg_init')],
-    on: [fw('eeg', { channel_mask: 255, gain: 6, notch: 1, ref_mode: 0, adaptive_out: 0 })], off: [fw('eeg_stop')] },
+    on: [fw('eeg', { channel_mask: 255, gain: 6, notch: EEG_NOTCH.HZ_50, ref_mode: EEG_REF.LINKED_EAR, adaptive_out: EEG_ADAPT.NONE })], off: [fw('eeg_stop')] },
   vns: { label: 'Auricular VNS clip',
     place: [{ type: 'MODULE_SET', kind: 'vns', patch: { add: 5000 } }, fw('vns_init')],
-    on: [fw('vns', { side: 0, freq_mhz: 25000, amp_ua: 2000, pw_us: 250, ppg: 1, eeg_ref: 1, hrv_proto: 0 })], off: [fw('vns_stop')] },
+    on: [fw('vns', { side: VNS_SIDE.LEFT, freq_mhz: 25000, amp_ua: 2000, pw_us: 250, ppg: 1, eeg_ref: 1, hrv_proto: HRV_PROTO.STANDALONE })], off: [fw('vns_stop')] },
   audio: { label: 'Audio (planar + bone)',
     place: [{ type: 'MODULE_SET', kind: 'audio', patch: { add: 1000 } }, fw('audio_init')],
     on: [fw('audio', { mode: AUDIO_MODE.BINAURAL, carrier_hz: 200, beat_mhz: 10000, level_half_db: 80, bone: 0, adaptive: 0 })], off: [fw('audio_stop')] },
   visual: { label: 'Visual goggles (EMDR)',
     place: [{ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } }, fw('vis_init')],
-    on: [fw('vis', { mode: VISUAL_MODE.EMDR, freq_hz: 0, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, irlt: 0, shade: 0 })], off: [fw('vis_stop')] },
+    on: [fw('vis', { mode: VISUAL_MODE.EMDR, freq_hz: 0, duty_pct: 50, wl: VISUAL_WL.NM_660, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, irlt: 0, shade: VISUAL_SHADE.NONE })], off: [fw('vis_stop')] },
   intranasal: { label: 'Intranasal probe',
     place: [{ type: 'MODULE_SET', kind: 'intranasal', patch: { add: { auth: true, contact: true } } }, fw('ins_init')],
-    on: [fw('ins', { side: 0, freq_code: 1, duty: 20, cur_660: 10, cur_808: 10 })], off: [fw('ins_stop')] },
+    on: [fw('ins', { side: INS_SIDE.BILATERAL, freq_code: 1, duty: 20, cur_660: 10, cur_808: 10 })], off: [fw('ins_stop')] },
   cvns: { label: 'Cervical VNS (T2)',
     place: [{ type: 'MODULE_SET', kind: 'cvns', patch: { add: { left_kohm: 2, right_kohm: 2, unix_base_s: 0 } } }, fw('cvns_init')],
-    on: [fw('cvns', { side: 0, freq_mhz: 10000, amp_ua: 1000, pw_us: 250, ramp_s: 10, baseline_req: 1 })], off: [fw('cvns_stop')] },
+    on: [fw('cvns', { side: CVNS_SIDE.RIGHT, freq_mhz: 10000, amp_ua: 1000, pw_us: 250, ramp_s: 10, baseline_req: 1 })], off: [fw('cvns_stop')] },
 });
 export const HUB_MODULE_LIST = Object.freeze(Object.entries(HUB_MODULES).map(([id, m]) => ({ id, label: m.label })));
 
@@ -303,8 +318,8 @@ export const SCRIPTS = {
   },
   /** The hub's own command for a stimulation pair, as a modality driver would send it (the page plays a controller). */
   hubStim: (channel) => channel === 'tdcs'
-    ? [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('tdcs', { pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 }), fw('status')]
-    : [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('bes', { pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 }), fw('status')],
+    ? [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('tdcs', { pair: TES_PAIR.F3_F4, current_ua: 1000, polarity: TDCS_POLARITY.ANODE_AT_PAIR_A, ramp_s: 30, area_mcm2: 25000 }), fw('status')]
+    : [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('bes', { pair: TES_PAIR.F3_F4, waveform: BES_WAVE.SINE, freq_mhz: 10000, amp_ua: 500 }), fw('status')],
   /**
    * The hub's own commands for every other module, as a controller or the app would send them (NP-SIM-FW-001 §23, OI-SIMFW-28).  `place`
    * is the user putting the part on the helmet (the simulated hardware); `on` and `off` are the driver commands.  A PBM drive is refused
