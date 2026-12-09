@@ -26,13 +26,14 @@ The Depot does every task in the network and is the place of last resort.
 
 ## How to send a helmet
 
-1. Contact NeurOne support (a partner can do this on the owner's behalf) and give the **serial number** and what is wrong.
+1. Contact NeurOne support (a partner can do this on the owner's behalf) and give the **equipment facts**: the **serial number** (and the hub's, if it comes too), whether it is Home (T1) or Pro (T2), what the helmet or the app did, whether it was dropped or knocked, and what you can see on the outside. A partner sends the same fields as its intake record (`service-procedure-intake.md` section 3).
 2. **Keep your own backup and your recovery code or passphrase.** Do not send them with the helmet and do not read them to anyone.
 3. Pack the helmet in its hard case, with the hub and its cables, and mark the outside with the serial number only.
 4. Do not enclose a note that contains health information.
+5. Say nothing about anyone's health in the request. If someone was hurt or felt unwell, say only that a report is to be made; NeurOne takes the details from the person.
 
 NeurOne tells you how to ship it, where it goes and how you will be contacted. The Depot's shipping instructions, turnaround and
-loaner terms **have not yet been issued to this document**: ask support for them.
+loaner terms, and the warranty terms, **have not yet been issued to this document** (`OI-SVC-01`): ask support for them, and do not assume any.
 
 ## Procedures
 
