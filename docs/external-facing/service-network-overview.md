@@ -36,8 +36,13 @@ document with the procedures that tier follows.
    mounting, the hub fan, and cleaning. Do not take these away from them.
 4. **Use what the helmet and the app tell you.** The helmet reports its own condition. A repair that bypasses a safety function (a
    disabled check, a debug protocol) is never acceptable.
-5. **Report safety-relevant findings.** For Pro (T2) helmets, a partner reports a safety-relevant field report to NeurOne within **two
-   business days**. (The contract wording that requires this is still to be confirmed, so treat it as the working rule.)
+5. **Report safety-relevant findings, and anyone being hurt, for every helmet.** For a Home (T1) or a Pro (T2) helmet alike, a partner
+   passes a safety-relevant finding, and any report that a person was hurt or felt unwell while or after using the helmet (a burn, heat, a
+   rash, pain, a headache, dizziness, a seizure, a change in vision or hearing, a shock or tingling, or anything like these), to NeurOne
+   support within **two business days**, separately from the helmet. **Record nothing about anyone's health**: not on the intake form, a
+   ticket, a label or an email. Note only the serial number and that a report was passed on, and let NeurOne take the details from the
+   person. If you are not sure whether it counts, it counts. (The contract wording that requires this is still to be confirmed, so treat
+   it as the working rule. Until 2026-12-09 this rule named Pro helmets only.)
 6. **Training is per tier.** You work on a helmet only after the initial training for your tier, and keep your annual refresher current.
 
 ## The procedures are still being written

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Warranty registry schema gate — OI-PRIV-54 (NP-PRIV-ANALYSIS-005 F4)
-Requirements: REQ-WARR-01 to REQ-WARR-04, and REQ-WARR-09 (b), (c) for the safety-notice
-list (docs/reference/data-architecture-detail.md §5.7)
+Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-09 (b), (c) for the safety-notice
+list, and REQ-WARR-11 (docs/reference/data-architecture-detail.md §5.7)
 
 ci/test_warranty_nojoin.py checks that the warranty registry and the SHDR fleet
 database do not name each other's tables. It never looked at the registry's own
@@ -21,6 +21,12 @@ an email and a postal address. This gate checks those columns:
   NOTES-02     the notes table is reached only through its own role: PUBLIC
                revoked, no other role granted on it, that role granted on
                nothing else, no GRANT ... ON ALL TABLES.                      REQ-WARR-02 (d)
+  COMPLAINT-01 every claim has complaint_ref UUID NOT NULL UNIQUE DEFAULT
+               gen_random_uuid(): a key into its complaint record, the same
+               for every claim whatever it is about.                          REQ-WARR-11 (a)
+  CORRECT-01   np_warranty_note_withdraw() exists, PUBLIC is revoked on it,
+               only its own role is granted it, and that role is granted
+               nothing else and to no one.                                    REQ-WARR-11 (b)
   TIME-01      no TIMESTAMP, TIMESTAMPTZ, TIME or INTERVAL anywhere.          REQ-WARR-03 (a)
   TIME-02      no column named as a clock reading (*_at, timestamp, epoch).   REQ-WARR-03 (b)
   RETAIN-01    every table holding personal data carries retain_until DATE,
@@ -89,6 +95,11 @@ NOTICE_COLUMNS: frozenset[str] = frozenset({"contact_key", "contact_name", "cont
 # these cascades on delete, so an erasure or expiry reaches everything below it.
 PERSONAL_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE})
 NOTES_ROLE = "warranty_claim_notes_access"
+# The route out for an injury or a symptom (REQ-WARR-11, OI-PRIV-86): every claim's key into
+# its complaint record, and the role that may withdraw a misfiled note and do nothing else.
+COMPLAINT_REF = "complaint_ref"
+CORRECTION_ROLE = "warranty_claim_notes_correction"
+WITHDRAW_FUNCTION = "function np_warranty_note_withdraw(bigint)"
 
 # Every table the schema may declare, so that TABLESET-01 makes a new table a
 # deliberate edit here. The column rules below are generic over all tables; the
@@ -510,6 +521,60 @@ class CheckResult:
     scanned: dict[str, int] = field(default_factory=dict)
 
 
+def check_complaint_ref(cols: list[ColumnDef]) -> list[Failure]:
+    """COMPLAINT-01 — every claim carries its own random key into a complaint record, whatever it is about."""
+    found = [c for c in cols if c.table == CLAIMS and c.column == COMPLAINT_REF]
+    if not found:
+        return [Failure("COMPLAINT-01", f"{CLAIMS}.{COMPLAINT_REF} is missing: a claim has no key into its complaint record",
+                        f"{CLAIMS}.{COMPLAINT_REF}")]
+    c, code, failures = found[0], code_of(found[0]), []
+    where = f"{c.table}.{c.column}:{c.line_no}"
+    if not re.match(r"^UUID\b", c.col_type.strip(), re.IGNORECASE):
+        failures.append(Failure("COMPLAINT-01", f"{COMPLAINT_REF} is {c.col_type.strip().rstrip(',')}, not UUID: a key that "
+                                "is not random can carry what the claim is about", where))
+    if not re.search(r"\bNOT\s+NULL\b", code, re.IGNORECASE):
+        failures.append(Failure("COMPLAINT-01", f"{COMPLAINT_REF} may be NULL, so whether a claim has a complaint record "
+                                "would say which claims concern a body", where))
+    if not re.search(r"\bDEFAULT\s+gen_random_uuid\(\)", code, re.IGNORECASE):
+        failures.append(Failure("COMPLAINT-01", f"{COMPLAINT_REF} has no DEFAULT gen_random_uuid(): a claim written "
+                                "without one is refused or keyed by the caller", where))
+    if not re.search(r"\bUNIQUE\b", code, re.IGNORECASE):
+        failures.append(Failure("COMPLAINT-01", f"{COMPLAINT_REF} is not UNIQUE: two claims could name one complaint record",
+                                where))
+    return failures
+
+
+def check_correction_access(sql: str) -> list[Failure]:
+    """CORRECT-01 — a misfiled note is withdrawn only through its function, by its own role, which reaches nothing else."""
+    failures = []
+    grants = parse_grants(sql)
+    code = strip_comments(sql)
+    if not re.search(r"^\s*CREATE\s+FUNCTION\s+np_warranty_note_withdraw\s*\(", code, re.IGNORECASE | re.MULTILINE):
+        failures.append(Failure("CORRECT-01", "no np_warranty_note_withdraw(): a misfiled note cannot be withdrawn", "schema"))
+    if not re.search(rf"^\s*CREATE\s+ROLE\s+{CORRECTION_ROLE}\b", code, re.IGNORECASE | re.MULTILINE):
+        failures.append(Failure("CORRECT-01", f"no CREATE ROLE {CORRECTION_ROLE}: the correction has no role of its own", "schema"))
+    if not any(g.kind == "REVOKE" and g.target == WITHDRAW_FUNCTION and "public" in g.grantees for g in grants):
+        failures.append(Failure("CORRECT-01", f"no REVOKE ALL ON {WITHDRAW_FUNCTION.upper()} FROM PUBLIC: anyone may delete a note",
+                                "schema"))
+    if not any(g.kind == "GRANT" and g.target == WITHDRAW_FUNCTION and CORRECTION_ROLE in g.grantees for g in grants):
+        failures.append(Failure("CORRECT-01", f"{CORRECTION_ROLE} is not granted EXECUTE on {WITHDRAW_FUNCTION}", "schema"))
+    for g in grants:
+        if g.kind != "GRANT":
+            continue
+        for who in g.grantees:
+            if g.target == WITHDRAW_FUNCTION and who != CORRECTION_ROLE:
+                failures.append(Failure("CORRECT-01", f"'{who}' is granted on {g.target}; only {CORRECTION_ROLE} may be",
+                                        f"line:{g.line_no}"))
+            if who == CORRECTION_ROLE and g.target != WITHDRAW_FUNCTION:
+                failures.append(Failure("CORRECT-01", f"{CORRECTION_ROLE} is granted on {g.target}; the correction role "
+                                        "reaches nothing but its function", f"line:{g.line_no}"))
+    for line_no, line in enumerate(code.splitlines(), start=1):
+        if re.match(rf"^\s*GRANT\s+{CORRECTION_ROLE}\s+TO\b", line, re.IGNORECASE):
+            failures.append(Failure("CORRECT-01", f"{CORRECTION_ROLE} is granted to another role in the schema; who holds it "
+                                    "is an operational decision", f"line:{line_no}"))
+    return failures
+
+
 def checks_for(sql: str) -> list[tuple[str, list[Failure]]]:
     cols = parse_columns(sql)
     return [
@@ -520,6 +585,8 @@ def checks_for(sql: str) -> list[tuple[str, list[Failure]]]:
         ("FREETEXT-02:  no free-text column name outside the notes table", check_free_text_names(cols)),
         ("NOTES-01:     notes hold no identity and no token", check_notes_hold_no_identity(cols, sql)),
         ("NOTES-02:     notes reached only through their own role", check_notes_access(sql)),
+        ("COMPLAINT-01: every claim has a random complaint_ref", check_complaint_ref(cols)),
+        ("CORRECT-01:   a note is withdrawn only by its own role", check_correction_access(sql)),
         ("TIME-01:      no time-of-day type", check_no_time_types(sql)),
         ("TIME-02:      no clock-reading column name", check_no_clock_names(cols)),
         ("RETAIN-01:    every personal table has retain_until or cascades", check_retention_column(cols, sql)),
@@ -634,6 +701,26 @@ def test_notes_access_widened_fails():
     _fires("NOTES-02", _production() + "\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO warranty_support;\n")
     _fires("NOTES-02", _production() + "\nGRANT warranty_claim_notes_access TO warranty_support;\n")
     _fires("NOTES-02", _mutate("CREATE ROLE warranty_claim_notes_access NOLOGIN;\n", ""))
+
+
+# @verifies REQ-WARR-11#a
+def test_complaint_ref_weakened_fails():
+    ref = "complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE"
+    _fires("COMPLAINT-01", _mutate(ref, "complaint_ref        UUID         DEFAULT gen_random_uuid() UNIQUE"))
+    _fires("COMPLAINT-01", _mutate(ref, "complaint_ref        UUID         NOT NULL UNIQUE"))
+    _fires("COMPLAINT-01", _mutate(ref, "complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid()"))
+    _fires("COMPLAINT-01", _mutate(ref, "complaint_ref        BIGINT       NOT NULL DEFAULT gen_random_uuid() UNIQUE"))
+    _fires("COMPLAINT-01", _mutate("    " + ref + "\n", ""))
+
+
+# @verifies REQ-WARR-11#b
+def test_correction_access_widened_fails():
+    _fires("CORRECT-01", _mutate("REVOKE ALL ON FUNCTION np_warranty_note_withdraw(BIGINT) FROM PUBLIC;\n", ""))
+    _fires("CORRECT-01", _mutate("TO warranty_claim_notes_correction;",
+                                 "TO warranty_claim_notes_correction, warranty_claim_notes_access;"))
+    _fires("CORRECT-01", _production() + "\nGRANT SELECT ON warranty_claim_notes TO warranty_claim_notes_correction;\n")
+    _fires("CORRECT-01", _production() + "\nGRANT warranty_claim_notes_correction TO warranty_support;\n")
+    _fires("CORRECT-01", _mutate("CREATE ROLE warranty_claim_notes_correction NOLOGIN;\n", ""))
 
 
 # @verifies REQ-WARR-03#a
@@ -754,7 +841,7 @@ def main() -> int:
     sql = args.schema.read_text(encoding="utf-8")
     print("NeurOne Warranty Registry Schema Gate — OI-PRIV-54")
     print(f"Schema: {args.schema}")
-    print("Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-09 (b), (c) (docs/reference/data-architecture-detail.md §5.7)\n")
+    print("Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-09 (b), (c), REQ-WARR-11 (docs/reference/data-architecture-detail.md §5.7)\n")
     result = run_all_checks(sql, verbose=args.verbose)
     s = result.scanned
     scanned = (f"scanned: {s['columns']} column(s) across {s['tables']} table(s), "

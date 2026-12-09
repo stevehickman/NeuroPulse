@@ -42,7 +42,7 @@
  *   magnets NP-TOOL-LENS-001 places, and they are not this magnet.
  *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz, zone_mask, wl, duty_pct) — L/R alternation
  *   OI-VIS-06: np_mod_visual_hal_mpe_check(drive) → bool (false = MPE exceeded)
- *   How the HAL may make the light (duty as current or synchronised switching at 3,000 Hz or more; each EMDR flash;
+ *   How the HAL may make the light (duty as LED current, never switching; each EMDR flash;
  *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-105 (OI-FWHUB-45).
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */
@@ -243,7 +243,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
     const np_mod_visual_drive_t drive = {
         .mode             = p->mode,
         .zone_mask        = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8)),
-        .wl_sel           = (p->mode == NP_VISUAL_MODE_RETINAL_PBM) ? 1U : p->wl_select,
+        .wl_sel           = (p->mode == NP_VISUAL_MODE_RETINAL_PBM) ? NP_VISUAL_WL_808 : p->wl_select,
         .freq_hz          = photic ? p->freq_hz : 0U,
         .duty_pct         = p->duty_pct,
         .emdr_cadence_dhz = emdr ? p->emdr_cadence_dhz : 0U,

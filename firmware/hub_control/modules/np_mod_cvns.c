@@ -226,8 +226,8 @@ static uint32_t s_block_ms;
  *   amplitude_ua   → current_ua; refused above 2000 µA (2 mA absolute)
  *   pulse_width_us → 0 selects the 250 µs default (a documented default, not a
  *                    clamp); otherwise refused outside 200..1000 µs
- *   side {0=right,1=left,2=bilateral} → electrode_config
- *        {0=bilateral,1=unilateral_L,2=unilateral_R}; any other value refused
+ *   side (NP_CVNS_SIDE_*) → electrode_config (NP_CVNS_ELECTRODES_*), the same
+ *        three choices numbered differently; any other value refused
  *   duration_s     → NOT set here (left 0).  The block's length is not in this
  *                    parameter block: it is the command's authored length, which
  *                    the runner gives np_mod_cvns_set_block_ms() and
@@ -254,9 +254,9 @@ np_hub_status_t np_mod_cvns_build_config(const np_mod_cvns_params_t *p,
 
     uint8_t electrode_config;
     switch (p->side) {
-    case 2U:  electrode_config = 0U; break; /* bilateral    */
-    case 1U:  electrode_config = 1U; break; /* unilateral L */
-    case 0U:  electrode_config = 2U; break; /* unilateral R */
+    case NP_CVNS_SIDE_BILATERAL: electrode_config = NP_CVNS_ELECTRODES_BILATERAL; break;
+    case NP_CVNS_SIDE_LEFT:      electrode_config = NP_CVNS_ELECTRODES_LEFT;      break;
+    case NP_CVNS_SIDE_RIGHT:     electrode_config = NP_CVNS_ELECTRODES_RIGHT;     break;
     default:  return NP_HUB_ERR_INVALID_ARG;
     }
 

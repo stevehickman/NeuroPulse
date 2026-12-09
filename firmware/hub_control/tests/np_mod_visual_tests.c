@@ -627,35 +627,35 @@ static void test_the_mpe_check_judges_the_drive_that_is_then_commanded(void)
 
     /* Photic: the check sees the photic drive and no alternation, then led_set gets that drive. */
     armed();
-    p = distinct(NP_VISUAL_MODE_PHOTIC, 2U, 30U);
+    p = distinct(NP_VISUAL_MODE_PHOTIC, NP_VISUAL_WL_BOTH, 30U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: photic runs");
     check(g_mpe_calls == 1 && !g_mpe_null && !g_mpe_after_led, "mpe drive: photic is checked once, before any LED call");
-    check(drive_is(NP_VISUAL_MODE_PHOTIC, 2U, 70U, 30U, 0U), "mpe drive: photic is judged as zones, wavelength, frequency and duty, no cadence");
-    check(g_led_sets == 1 && g_last_zone_mask == 0x9A5U && g_last_wl == 2U && g_last_freq == 70U && g_last_duty == 30U &&
+    check(drive_is(NP_VISUAL_MODE_PHOTIC, NP_VISUAL_WL_BOTH, 70U, 30U, 0U), "mpe drive: photic is judged as zones, wavelength, frequency and duty, no cadence");
+    check(g_led_sets == 1 && g_last_zone_mask == 0x9A5U && g_last_wl == NP_VISUAL_WL_BOTH && g_last_freq == 70U && g_last_duty == 30U &&
               g_emdr_sets == 0,
           "mpe drive: and led_set is given that drive and nothing else is started");
 
     /* EMDR: no photic frequency, the alternation, and the flash's zones, wavelength and duty. */
     armed();
-    p = distinct(NP_VISUAL_MODE_EMDR, 0U, 40U);
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 40U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: emdr runs");
-    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_EMDR, 0U, 0U, 40U, 3U),
+    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 0U, 40U, 3U),
           "mpe drive: emdr is judged before it starts, with its cadence and no photic frequency it does not drive");
     check(g_led_sets == 0 && g_emdr_sets == 1, "mpe drive: emdr starts the alternation only");
 
     /* Retinal PBM: 808 nm and no switching, whatever the descriptor's wavelength and frequency say. */
     armed();
-    p = distinct(NP_VISUAL_MODE_RETINAL_PBM, 0U, 20U);
+    p = distinct(NP_VISUAL_MODE_RETINAL_PBM, NP_VISUAL_WL_660, 20U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: retinal runs");
-    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_RETINAL_PBM, 1U, 0U, 20U, 0U),
+    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_RETINAL_PBM, NP_VISUAL_WL_808, 0U, 20U, 0U),
           "mpe drive: retinal PBM is judged as what it drives, 808 nm continuous at its duty");
-    check(g_led_sets == 1 && g_last_wl == 1U && g_last_freq == 0U && g_last_duty == 20U && g_emdr_sets == 0,
+    check(g_led_sets == 1 && g_last_wl == NP_VISUAL_WL_808 && g_last_freq == 0U && g_last_duty == 20U && g_emdr_sets == 0,
           "mpe drive: and led_set is given exactly that");
 
     /* A drive the check refuses is never configured. */
     armed();
     g_mpe_ok = false;
-    p = distinct(NP_VISUAL_MODE_EMDR, 2U, 30U);
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_BOTH, 30U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MPE_CHECK &&
               g_led_sets == 0 && g_emdr_sets == 0 && !emitting(),
           "mpe drive: a refused drive is never configured, and no enable is requested");
@@ -667,14 +667,14 @@ static void test_each_emdr_flash_is_told_its_zones_wavelength_and_duty(void)
     np_mod_visual_params_t p;
 
     armed();
-    p = distinct(NP_VISUAL_MODE_EMDR, 0U, 40U);
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 40U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_sets == 1 &&
-              g_emdr_cadence == 3U && g_emdr_zone_mask == 0x9A5U && g_emdr_wl == 0U && g_emdr_duty == 40U,
+              g_emdr_cadence == 3U && g_emdr_zone_mask == 0x9A5U && g_emdr_wl == NP_VISUAL_WL_660 && g_emdr_duty == 40U,
           "emdr flash: the call carries the cadence, the zones, 660 nm and 40 %");
 
     /* Different values travel as they are, so the flash is the descriptor's and not a constant of the driver's. */
     armed();
-    p = distinct(NP_VISUAL_MODE_EMDR, 2U, 15U);
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_BOTH, 15U);
     p.zone_mask_lo = 0x3FU;
     p.zone_mask_hi = 0x00U;
     p.emdr_cadence_dhz = 1U;
@@ -745,7 +745,7 @@ static void test_a_mode_the_goggles_do_not_define_is_refused_and_nothing_is_lit(
     armed();
     check(start() == NP_HUB_OK && emitting(), "mode: a session is running");
     const int running = g_led_sets;
-    np_mod_visual_params_t p = distinct(NP_VISUAL_MODE_COMBINED, 0U, 30U);
+    np_mod_visual_params_t p = distinct(NP_VISUAL_MODE_COMBINED, NP_VISUAL_WL_660, 30U);
     check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_INVALID_ARG &&
               g_led_sets == running && g_emdr_sets == 0 && emitting(),
           "mode: a refused combined command leaves the goggles that were running exactly as they were");

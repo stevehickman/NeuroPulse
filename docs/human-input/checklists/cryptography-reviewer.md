@@ -7,8 +7,11 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (1)
+## Not yet answered (2)
 
+- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; revised 2026-12-09.*
+  - **Asked of you:** Q2 and Q5: a key per profile in the companion app, wrapped under that person's credential (the device credential or a passphrase) and under a recovery code of at least 128 bits made when the profile is created, so the warranty owner can move it sealed without the person present, as on the helmet (`NP-FW-EMMC-002` §C.8.2, §C.8.4).
+  - **Others:** the principal (lead); the App Lead.
 - [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
   - **Asked of you:** Q2, whether the phone-to-phone migration link follows the principal's answer for the helmet channel; Q3, whether the System Health Data Record (SHDR) fleet upload (HPKE with X25519) changes now or follows the relay ecosystem; Q4, whether firmware signature verification (Ed25519) is made replaceable or hybrid before the first production key.
   - **Others:** the principal (Q1, the helmet channel).
