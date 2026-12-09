@@ -48,6 +48,8 @@ do it (see `zone-module-placement-guide.md`) instead of taking the helmet in.
 
 ## Written procedures
 
+The step-by-step intake is drafted in `service-procedure-intake.md`; it is not issued until the service owner issues it, so the triage above stays in force.
+
 The warranty terms, the intake form and the hand-off steps for the partner app have **not yet been issued** to this document. Until they
 are, follow the triage above and ask NeurOne for the intake process. Do not invent a warranty decision.
 

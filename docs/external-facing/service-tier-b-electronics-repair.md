@@ -38,7 +38,7 @@
 | Impact inspection | **Not yet** | Record what you see on the helmet's outside and the module seating; do not open the shell beyond what the checklist allows when it is issued. Send any cracked shell or lens, or an unseated module you cannot re-seat, to the Depot |
 | Magnetometer calibration | **Not yet** | Needs the test coil. Without it, send the helmet to the Depot, which does precision calibration |
 
-Until a procedure is issued, do not improvise it: route the helmet to the Depot. *(Interim routing guidance.)*
+Draft step-by-step procedures are in `service-procedure-repair.md` and `service-procedure-calibration.md`. They are not issued: until the service owner issues them, do not improvise one; route the helmet to the Depot. *(Interim routing guidance.)*
 
 ## When to hand on
 
