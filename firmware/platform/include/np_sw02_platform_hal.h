@@ -371,19 +371,19 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
  *   (c) cadence_dhz is one full left-right cycle per period: each lens flashes once a cycle, the field twice.
  *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
- * No mode receives both calls: mode 3 (combined photic and EMDR), whose light was never defined, is refused before any
+ * No mode receives both calls: the combined photic and EMDR mode, whose light was never defined, is refused before any
  * HAL call (REQ-FWHUB-78 (m); the principal, 2026-12-08, OI-FWHUB-46). */
 #define NP_VISUAL_HAL_MIN_SWITCH_HZ 3000U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
  * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
 typedef struct {
-    uint8_t  mode;             /* 0 photic, 1 EMDR, 2 retinal PBM; nothing else reaches the HAL */
+    uint8_t  mode;             /* NP_VISUAL_MODE_PHOTIC, _EMDR or _RETINAL_PBM; nothing else reaches the HAL */
     uint16_t zone_mask;        /* the descriptor's twelve bits, unchanged (REQ-FWHUB-78 (l)) */
     uint8_t  wl_sel;           /* 0 = 660 nm, 1 = 808 nm, 2 = both; retinal PBM is always 1 */
-    uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (modes 1 and 2) */
+    uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (EMDR and retinal PBM) */
     uint8_t  duty_pct;         /* realised as (a) above */
-    uint8_t  emdr_cadence_dhz; /* 0 = no alternation (modes 0 and 2) */
+    uint8_t  emdr_cadence_dhz; /* 0 = no alternation (photic driving and retinal PBM) */
     uint8_t  irlt_enable;      /* 1 adds 808 nm CW at 10 % on the mask; always 0 while IRLT is compiled out (REQ-FWHUB-22) */
 } np_mod_visual_drive_t;
 

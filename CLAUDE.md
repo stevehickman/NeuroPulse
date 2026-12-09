@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 101 (current)
+**Revision:** 102 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -432,8 +432,11 @@ one of them: `UHDR` = User Health Data Record (user's property, never accessed b
 System Health Data Record (NeurOne property, device-linked only, never user-linked). Both appear in
 full on first use in each document, abbreviated thereafter. (`HDR` meaning a binary *header* —
 `blob(n) = HDR(8) + …` in the LittleFS and NVRAM documents — is a different word and is fine.)
-Signal names, document IDs, `§N` citation form and the other identifier families are
-`docs/np_conv_001.md` (NP-CONV-001).
+**A mode is named by what it does, never by its number** ("the combined photic and EMDR mode", not "mode 3";
+"Autonomous", not "Mode 3"): a number says nothing about what it names, and the same number means different things in
+different fields. Code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark
+(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. Signal names, document IDs, `§N`
+citation form and the other identifier families are `docs/np_conv_001.md` (NP-CONV-001).
 
 ## 17. LOCALIZED STRINGS — CODE GENERATION RULE (locked) → `docs/reference/localization.md`
 
