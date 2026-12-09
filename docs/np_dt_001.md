@@ -354,7 +354,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-SW-06 | Source | firmware/pbm/ — 1064 nm PBM session orchestrator (smart module detect, LPI2C3 driver, duty-cycle ceiling, dose accumulator, T2 combined np_pbm_t2_combined) | — | Active | T1+T2 |
 | DO-SW-07 | Source | firmware/hub_control/ — FreeRTOS hub application (SW02-M09..M12: np_hub_module_registry, np_hub_session_runner, np_hub_session_log, np_hub_safety_spi) | — | Active | T1+T2 |
 | DO-SW-08 | Source | firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE) | — | Active | T1+T2 |
-| DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display Modes 1/2/4, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
+| DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display in Connected, Programming and Download, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
 
 ### §4.4 Integration, risk, and regulatory outputs
 

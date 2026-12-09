@@ -451,6 +451,33 @@ Cross-document references name the document first: `` `NP-HW-HUB-001` §7.4 ``.
 **Why append-only numbering matters.** Renumbering an open item silently breaks every cross-document
 reference to it, and those references are the only mechanism keeping this document set consistent.
 
+### 6.1 A mode is named by what it does, never by its number (BINDING, added at Rev {NP-CONV-001 to})
+
+> **A mode, or any other value of an enumerated field, is named by what it does: "the combined photic and EMDR
+> mode", not "mode 3"; "Autonomous", not "Mode 3".** This binds documents, requirements, open items, code comments,
+> test messages and anything else a person reads. Code compares a field against a named constant
+> (`NP_VISUAL_MODE_COMBINED`), never against a bare number.
+
+**Why** (the user, 2026-11-30 for the operating modes and "Mode F", 2026-12-08 for every mode):
+
+1. **A number says nothing about what it names.** A reader of "mode 2" has to look the encoding up, and a reader who
+   does not, guesses.
+2. **The same number names different things in different fields,** so a bare number can be read as the wrong one,
+   and the misreading looks like agreement, as §1's collisions did. "Mode 3" was both the Autonomous operating mode
+   (CLAUDE.md §4.6 before its Rev 93) and the goggles' combined photic and EMDR mode. Audio 1 is isochronic on the
+   hub's wire and binaural in the simulator's audio state. EEG `ref_mode` 1 is CSD in one struct of `np_hub_types.h`
+   and Cz in another.
+
+**What it does not reach.** The number stays where it *is* the value rather than a name for it: the definition of the
+encoding (`np_hub_config.h` `NP_VISUAL_MODE_*` and `NP_AUDIO_MODE_*`, `NP-NPPS-REF-001` §4.8's mode-byte table); a
+test of a value the encoding does not name (a goggles mode of 4 or 255); a raw command line a harness parses. Vendor
+and standards names keep their numbers (SPI mode 0, an HPKE mode), as this document's scope says. History rows,
+revision notes and closed records are left as written.
+
+**Not enforced by a script.** A pattern for "mode" followed by a digit also matches the values above, so the rule is
+the author's to keep. The EEG reference settings and the other numbered fields of `np_hub_types.h` predate it and are
+not yet named (`OI-CONV-09`).
+
 ## 7. Revising a locked position
 
 When a document replaces one of its own earlier positions, **state what it was, what replaced it,
@@ -588,6 +615,7 @@ confirm the check fails.
 | ~~OI-CONV-02~~ | **✅ CLOSED 2026-09-25 (GitHub #394).** The modality, firmware and app specifications were swept for active-low signals without `#`. That covered every *active-low* mention, the part pins conventionally active-low (ADS1299 `DRDY`/`PWDN`/`RESET`/`CS`, STM32 `NRST`, i.MX `POR_B`) and every `_N`/`_B`/`_L`/leading-`/` name. **One violation was found and fixed:** `NP-EMC-EMIRR-001` named the ADS1299's active-low data-ready output `DRDY`, and it is now `DRDY#` (Rev 2). Everything else was a firmware identifier (outside §1 by §3: `NP_EN_CVNS`, `FAULT_NOTIFY`), a register bit (`OCP_B`), a laterality (`DLPFC_L`, `M1_L`), or already conforming (`ALERT#`, `SEAT#`, `ATTN#`, `PBM_CRANIAL_EN#`). §5's half is `scripts/check-section-refs.ts`, which is repo-wide in CI and passes. *The item read:* Sweep the remaining document set against §1 and §5. This revision covers the socket/cluster interface documents (`NP-HW-HEXTILE-001`, `NP-DRV-SHELL-002`, `NP-HW-HUB-001`); the modality, firmware and app specs have not been audited for active-low signals carrying no `#` | — (closed) | — |
 
 | **OI-CONV-09** | **§7.1 residuals from the `.docx` and prose passes (Rev 9).** Each was searched and not found, so each is raised and none retired (§7.1 scope). **(a) `NP-TOOL-LENS-001`, unfounded numbers:** goggle-arm torsional stiffness *"≤ 0.5° under 5 N"* (qualitative rationale), tether break strength ≥ 50 N for a < 15 g guard, PDMS diffuser haze ≤ 10 % with uniformity ±15 %, and lens-rim-guard snap ≥ 5 N / ≤ 20 N (no rationale). **(b) `NP-TOOL-LENS-001`, internal contradiction:** P-03's anti-fouling criterion is *"contact angle ≤ 30° after 1,000"* proximity cycles in the materials table and *"after 500 cycles"* in the FAI table. **(c) `NP-TOOL-LENS-001`, dead citations:** its LOCKED rows cite CLAUDE.md subsections 7.1, 7.2 and 3.1 (written without the section sign here, because `check-section-refs.ts` rightly rejects them). CLAUDE.md has had no section 7 since Rev 32's relocation, so the *locked* status those rows claim is not traceable as cited. `scripts/check-section-refs.ts` does not read `.docx`. **(d) The PDMS window is specified three ways in three documents:** transmission > 92 % at 660 nm (`NP-PROC-FPC-001` §6), ≥ 85 % (`NP-PROC-SUP-001` SUP-C-07) and > 99 % (`NP-TOOL-LENS-001` P-03), and cure 80 °C / 2 h or 120 °C / 1 h, 120 °C / 2 h (SUP-C-03), and 150 °C / 15 min (P-03). The substrates differ, but P-03 claims *"consistent with the zone module PDMS spec"*. **(e) `NP-APP-ROADMAP-001` Phase 4:** *"≥ 100 nits sustained output at 40 Hz"* is stated as a requirement with no photometric derivation. (f) `NP-TOOL-SHELL-001` SH-19's ≥ 15 N axial / ≥ 10 N lateral on the live F-04 boss is already `OI-05` there, which holds the analysis and not the load's source. Add the source | Owners of each document; Systems | (a)–(c): lens tooling release (G2). (d): PDMS qualification (`RISK-04`). (e), (f): none |
+| **OI-CONV-10** | **Raised 2026-12-08 (§6.1): the numbered fields that §6.1 does not yet reach are named.** §6.1 (added 2026-12-08, the user) names the goggles' and the audio modes in the firmware, the simulator, the shared core and the documents, and the operating modes were named on 2026-12-01. The rest of `firmware/hub_control/include/np_hub_types.h` still documents its enumerated fields by number in comments (`0=linked-ear (A1+A2), 1=CSD` and `0=linked_ear (A1+A2), 1=Cz, 2=average`, two `ref_mode` fields where 1 means different things; `hrv_proto` `0=VNS only, 1=VNS+HRV, 2=RSA sync, 3=dual biofb`; `wl_select` `0=660nm, 1=808nm, 2=both`), and code compares some of them to bare numbers. **To do:** give each a named constant, compare against it, and name the values in comments, tests and documents. A wire format change is not needed: the numbers stay the wire's. No decision is needed unless the two `ref_mode` encodings turn out to be one field misdocumented; that is Firmware's to establish first. | Firmware | No |
 
 ---
 

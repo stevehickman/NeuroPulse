@@ -456,8 +456,9 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             // Photoparoxysmal zone (REQ-NPPS-14 (g); OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and
             // OI-FWHUB-38). The helmet refuses a protocol that drives the goggles photically inside the zone, at upload
             // (REQ-FWHUB-66) and again at the drive (REQ-FWHUB-65), so the validator gives the same rule as a hardware
-            // error, never a warning: photic modes only (`binocular` and `irlt`, hub modes 0 and 3; EMDR and retinal PBM
-            // do not drive at this frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
+            // error, never a warning: photic modes only (`binocular`, the hub's photic driving, and `irlt`, which the compiler refuses but
+            // which is counted here so this check does not rest on that refusal; EMDR and retinal PBM do not drive at this
+            // frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
             // hertz as the compiler encodes it (`encode_visual`).
             let photic = matches!(p["mode"].as_str(), Some("binocular") | Some("irlt"));
             let whole = js_round(freq);

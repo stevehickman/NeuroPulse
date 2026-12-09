@@ -115,6 +115,15 @@ typedef struct {
     float           reading;
 } np_sim_override_t;
 
+/* What the simulated planar drivers are playing (np_sim_module_t.audio_mode).  The simulator's own state, not the wire's
+ * mode byte (NP_AUDIO_MODE_*, np_hub_config.h): it starts at off, which a zeroed module is.  Named, because the two
+ * encodings give the same number different meanings (NP-CONV-001 §6.1; the user, 2026-12-08). */
+#define NP_SIM_AUDIO_OFF          0U
+#define NP_SIM_AUDIO_BINAURAL     1U
+#define NP_SIM_AUDIO_ISOCHRONIC   2U
+#define NP_SIM_AUDIO_PINK_NOISE   3U
+#define NP_SIM_AUDIO_BROWN_NOISE  4U
+
 typedef struct {
     bool              used;
     np_sim_kind_t     kind;
@@ -151,7 +160,7 @@ typedef struct {
     bool              vns_ppg_on, vns_eeg_ref;
     /* the audio path (NP_SIM_KIND_AUDIO) */
     bool              audio_inited;
-    uint8_t           audio_mode;                      /* 0 off, 1 binaural, 2 isochronic, 3 pink noise, 4 brown noise */
+    uint8_t           audio_mode;                      /* NP_SIM_AUDIO_*: what the planar drivers are playing */
     uint16_t          audio_carrier_hz;
     uint32_t          audio_beat_mhz;
     uint32_t          audio_shape_duty_ppm;            /* the isochronic pulse shape the driver passed on (OI-AUDIOHW-19) */

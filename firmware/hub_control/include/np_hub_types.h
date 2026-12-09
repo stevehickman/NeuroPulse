@@ -89,7 +89,7 @@ typedef enum {
      * same status when the hub holds no hardware profile for the version (np_chan_decl_admit), so it cannot look up
      * the fixed electrode areas: the same cause (the firmware does not know this version) and the same remedy. */
     NP_HUB_ERR_NO_LAYOUT            = -29,
-    /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (visual modes 0 or 3)
+    /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (photic driving or the combined mode)
      * at a frequency in the photoparoxysmal risk zone, 1 to 65 Hz, which the hub refuses outright until the Oz detector
      * exists.  Refused at load so the person learns it when they send the protocol, not when the session runs.  Nothing
      * the helmet does changes it: the author must change the frequency.  Reason 30 in the upload-check frame. */
@@ -441,7 +441,7 @@ typedef struct __attribute__((packed)) {
 /* ── Audio (NP_MOD_AUDIO) ───────────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=binaural, 1=isochronic, 2=pink, 3=brown, 4=off */
+    uint8_t  mode;           /* NP_AUDIO_MODE_* (np_hub_config.h): binaural, isochronic, pink noise, brown noise, off */
     uint16_t carrier_hz;     /* carrier frequency Hz (binaural/isochronic) */
     uint32_t beat_mhz;       /* beat / modulation frequency mHz; 32 bits so no beat frequency the descriptor can author is cut
                               * off (a 16-bit field topped out at 65.535 Hz, a width no research sets: OI-UINT16-01) */
@@ -450,10 +450,10 @@ typedef struct __attribute__((packed)) {
                                  * Never a percentage or any scale relative to a component. */
     uint8_t  bone_conduct_en;/* 1=enable mastoid bone conduction */
     uint8_t  eeg_adaptive;   /* 1=lock beat_mhz to EEG dominant band output */
-    /* The pulse shape of an isochronic command (mode 1): how the carrier is gated at beat_mhz (OI-AUDIOHW-19, REQ-AUDIO-30).
-     * No figure has a default, so a mode 1 command states all three or is refused; in every other mode all four fields are 0. */
+    /* The pulse shape of an isochronic command: how the carrier is gated at beat_mhz (OI-AUDIOHW-19, REQ-AUDIO-30).
+     * No figure has a default, so an isochronic command states all three or is refused; in every other mode all four fields are 0. */
     uint32_t shape_duty_ppm; /* the share of each period the pulse is on, parts per million of the period: 1..1,000,000 */
-    uint8_t  shape_curve;    /* NP_AUDIO_SHAPE_CURVE_*: the path an edge follows, 0 in every mode but 1 */
+    uint8_t  shape_curve;    /* NP_AUDIO_SHAPE_CURVE_*: the path an edge follows, NONE in every mode but isochronic */
     uint8_t  shape_ramp_unit;/* NP_AUDIO_SHAPE_RAMP_*: whether shape_ramp is microseconds or parts per million of the period */
     uint32_t shape_ramp;     /* the rise and the fall time of each edge in that unit; 0 is a hard edge */
 } np_mod_audio_params_t;
@@ -469,7 +469,8 @@ typedef struct {
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM; any other is refused (REQ-FWHUB-78 (m)) */
+    uint8_t  mode;           /* NP_VISUAL_MODE_* (np_hub_config.h): photic driving, EMDR or retinal PBM; the combined mode
+                              * and any value the wire does not name are refused (REQ-FWHUB-78 (m)) */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
     uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */

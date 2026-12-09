@@ -62,7 +62,7 @@ void np_mod_audio_hal_set_binaural(uint16_t carrier_hz, uint32_t beat_mhz, uint8
     char args[48];
     (void)snprintf(args, sizeof args, "[%u,%lu,%u]", carrier_hz, (unsigned long)beat_mhz, level_half_db);
     if (swallowed(m, NP_SIM_OP_AUDIO_BINAURAL, args)) { return; }
-    m->audio_mode = 1U; m->audio_carrier_hz = carrier_hz; m->audio_beat_mhz = beat_mhz; m->audio_level_half_db = level_half_db;
+    m->audio_mode = NP_SIM_AUDIO_BINAURAL; m->audio_carrier_hz = carrier_hz; m->audio_beat_mhz = beat_mhz; m->audio_level_half_db = level_half_db;
     m->driven = (level_half_db != 0U);
     np_sim_report_hal(m, NP_SIM_OP_AUDIO_BINAURAL, args, (int)NP_HUB_OK, "default");
 }
@@ -76,7 +76,7 @@ void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, con
     (void)snprintf(args, sizeof args, "[%u,%lu,[%lu,%u,%u,%lu],%u]", carrier_hz, (unsigned long)rate_mhz,
                    (unsigned long)shape->duty_ppm, shape->curve, shape->ramp_unit, (unsigned long)shape->ramp, level_half_db);
     if (swallowed(m, NP_SIM_OP_AUDIO_ISOCHRONIC, args)) { return; }
-    m->audio_mode = 2U; m->audio_carrier_hz = carrier_hz; m->audio_beat_mhz = rate_mhz; m->audio_level_half_db = level_half_db;
+    m->audio_mode = NP_SIM_AUDIO_ISOCHRONIC; m->audio_carrier_hz = carrier_hz; m->audio_beat_mhz = rate_mhz; m->audio_level_half_db = level_half_db;
     m->audio_shape_duty_ppm = shape->duty_ppm; m->audio_shape_curve = shape->curve;
     m->audio_shape_ramp_unit = shape->ramp_unit; m->audio_shape_ramp = shape->ramp;
     m->driven = (level_half_db != 0U);
@@ -90,7 +90,7 @@ void np_mod_audio_hal_set_noise(uint8_t type, uint8_t level_half_db)
     char args[32];
     (void)snprintf(args, sizeof args, "[%u,%u]", type, level_half_db);
     if (swallowed(m, NP_SIM_OP_AUDIO_NOISE, args)) { return; }
-    m->audio_mode = (type == 0U) ? 3U : 4U; m->audio_level_half_db = level_half_db;
+    m->audio_mode = (type == NP_AUDIO_NOISE_PINK) ? NP_SIM_AUDIO_PINK_NOISE : NP_SIM_AUDIO_BROWN_NOISE; m->audio_level_half_db = level_half_db;
     m->driven = (level_half_db != 0U);
     np_sim_report_hal(m, NP_SIM_OP_AUDIO_NOISE, args, (int)NP_HUB_OK, "default");
 }
@@ -100,7 +100,7 @@ void np_mod_audio_hal_stop_planar(void)
     np_sim_module_t *m = resolve("audio_stop_planar");
     if (m == NULL) { return; }
     if (swallowed(m, NP_SIM_OP_AUDIO_STOP_PLANAR, "[]")) { return; }   /* a lost stop: the planar drivers keep playing */
-    m->audio_mode = 0U; m->audio_level_half_db = 0U;
+    m->audio_mode = NP_SIM_AUDIO_OFF; m->audio_level_half_db = 0U;
     m->driven = m->audio_bone_on;
     np_sim_report_hal(m, NP_SIM_OP_AUDIO_STOP_PLANAR, "[]", (int)NP_HUB_OK, "default");
 }
@@ -113,7 +113,7 @@ void np_mod_audio_hal_bone_set(uint16_t freq_hz, uint8_t level_half_db)
     (void)snprintf(args, sizeof args, "[%u,%u]", freq_hz, level_half_db);
     if (swallowed(m, NP_SIM_OP_AUDIO_BONE_SET, args)) { return; }
     m->audio_bone_on = (level_half_db != 0U); m->audio_bone_hz = freq_hz; m->audio_bone_level_half_db = level_half_db;
-    m->driven = m->audio_mode != 0U || m->audio_bone_on;
+    m->driven = m->audio_mode != NP_SIM_AUDIO_OFF || m->audio_bone_on;
     np_sim_report_hal(m, NP_SIM_OP_AUDIO_BONE_SET, args, (int)NP_HUB_OK, "default");
 }
 
@@ -123,7 +123,7 @@ void np_mod_audio_hal_bone_stop(void)
     if (m == NULL) { return; }
     if (swallowed(m, NP_SIM_OP_AUDIO_BONE_STOP, "[]")) { return; }
     m->audio_bone_on = false; m->audio_bone_level_half_db = 0U;
-    m->driven = m->audio_mode != 0U;
+    m->driven = m->audio_mode != NP_SIM_AUDIO_OFF;
     np_sim_report_hal(m, NP_SIM_OP_AUDIO_BONE_STOP, "[]", (int)NP_HUB_OK, "default");
 }
 
