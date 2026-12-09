@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (23)
+## Not yet answered (22)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -31,7 +31,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-32`** (key), the RPMB key source: [oi-priv-32-rpmb-key-source.md](../oi-priv-32-rpmb-key-source.md). *DRAFT, not sent; recommends Q1 A, Q2 (b) then (a), Q3 (b) if it fits.*
   - **Asked of you:** Q1, where each helmet's RPMB key comes from; Q2, who may program a blank RPMB after manufacture; Q3, C or `no_std` Rust for the bootloader's KDF and MAC. `OI-RESET-05`'s Q2 ruling (2026-12-04) is conditional on Q1 choosing the fused-key path.
   - **Also named as needing to see it:** Firmware, Manufacturing, Security and Service.
-- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; revised 2026-12-09; asks you to confirm Q1 and Q2 and recommends Q3 A, Q4 A, Q5 A and Q6 as drawn.*
+- [x] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *ANSWERED 2026-12-09 by the user: Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. Left for the cryptography reviewer: the wraps' constructions (`OI-EMMC2-02`).*
   - **Asked of you:** confirm Q1 (several people per install, each with their own state) and Q2 (each profile sealed under its own key), which `REQ-SHDR-10` (g) to (k) now require; Q3, what becomes of today's state on upgrade; Q4, how each person identifies at the gate on a shared install; Q5, how a person's data moves when the owner moves it without them; Q6, which state is per person.
   - **With:** the App Lead; the cryptography reviewer (Q2, Q5).
 - [ ] **`OI-PRIV-66`**, at-rest rollback: [oi-priv-66-at-rest-rollback.md](../oi-priv-66-at-rest-rollback.md). *DRAFT, not sent; recommends A.*
