@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 101 (current)
+**Revision:** 103 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -284,7 +284,7 @@ file.
 - **Protection only goes up: UHDR data protection is never made weaker, not now and not ever; making it stronger is fine.** Once the presence gate is on it stays on: there is no way to turn it off, no moving sealed UHDR back to a key the device releases alone, no unsealed or ungated fallback for an install that has the gate, and no shorter or easier passphrase rule. **An erase is not a weakening:** it destroys the data the gate protected and returns the device to factory state, gate included. A change that would lower any protection UHDR has is the principal's decision and is not made as a detail (`REQ-PRES-09`).
 
 **SHDR — System Health Data Record**
-- Owner: NeurOne
+- Owner: NeurOne. **Registering a helmet's warranty is the warranty owner's contract for predictive maintenance, and its price is the SHDR** (the principal, 2026-12-08, `OI-PRIV-101`). A registered helmet reports, and ending the registration is the only way to stop it. What is sent while it is registered is NeurOne's alone, kept as long as NeurOne chooses, and NeurOne may refuse the owner any other use of it. **Ending the registration erases at once the record tying the helmet's serial to the owner and never erases the SHDR**, which stays as the helmet's history and follows the helmet to its next registration. The owner is told this before choosing. Every past owner's contact details stay, tied to no helmet, for safety notices; a recall also reaches every helmet it covers, registered or not, in its software update and blocks its use until NeurOne receives the helmet's signed record that it is addressed. Not built (`OI-PRIV-103`); what counsel must confirm per market is `OI-PRIV-102`. Detail: `docs/reference/data-architecture-detail.md` §5.2
 - Linked to: device ID + opaque TRNG warranty token **only** — never to user identity
 - **Consent subject: warranty owner**, who may be a clinic, institution or purchaser and is NOT assumed to be the wearer (§6.0)
 - Defining test: does this tell us about the **device's condition**, with nothing that reveals user biology? If yes → SHDR
@@ -432,8 +432,11 @@ one of them: `UHDR` = User Health Data Record (user's property, never accessed b
 System Health Data Record (NeurOne property, device-linked only, never user-linked). Both appear in
 full on first use in each document, abbreviated thereafter. (`HDR` meaning a binary *header* —
 `blob(n) = HDR(8) + …` in the LittleFS and NVRAM documents — is a different word and is fine.)
-Signal names, document IDs, `§N` citation form and the other identifier families are
-`docs/np_conv_001.md` (NP-CONV-001).
+**A mode is named by what it does, never by its number** ("the combined photic and EMDR mode", not "mode 3";
+"Autonomous", not "Mode 3"): a number says nothing about what it names, and the same number means different things in
+different fields. Code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark
+(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. Signal names, document IDs, `§N`
+citation form and the other identifier families are `docs/np_conv_001.md` (NP-CONV-001).
 
 ## 17. LOCALIZED STRINGS — CODE GENERATION RULE (locked) → `docs/reference/localization.md`
 

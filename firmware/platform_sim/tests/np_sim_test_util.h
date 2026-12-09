@@ -79,4 +79,16 @@ static __attribute__((unused)) void run(const char *text)
     np_simh_line(buf);
 }
 
+/* An "audio" or "vis" command line whose mode is given by name (NP_AUDIO_MODE_*, NP_VISUAL_MODE_*), not as a bare number,
+ * which says nothing about what it names and means something else in the simulator's own audio state (NP-CONV-001 §6.1; the
+ * user, 2026-12-08).  `rest` is the line after the mode.  A test of a value the wire does not name sends its line raw. */
+static __attribute__((unused)) void run_mode(const char *cmd, unsigned mode, const char *rest)
+{
+    char buf[256];
+    (void)snprintf(buf, sizeof buf, "%s %u %s", cmd, mode, rest);
+    run(buf);
+}
+#define run_audio(mode, rest) run_mode("audio", (unsigned)(mode), (rest))
+#define run_vis(mode, rest)   run_mode("vis", (unsigned)(mode), (rest))
+
 #endif /* NP_SIM_TEST_UTIL_H */
