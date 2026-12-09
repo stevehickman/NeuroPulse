@@ -4,9 +4,9 @@
 
 **Document:** NP-IFU-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-08
+**Date:** 2026-12-09
 
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 
@@ -301,3 +301,4 @@ it closes.
 | 15 | 2026-12-07 | NeurOne Clinical | **§2.15 IFU-42: the goggles do not flash between 1 and 65 times a second, not 60 (OI-FWHUB-40). The wording stays a draft pending Clinical review (OI-IFU-07).** |
 | 16 | 2026-12-09 | NeurOne Software Engineering | **§2.1 `IFU-01` gate (3) and `OI-IFU-02`: the app's Pause, Resume and End controls are built and tested (`SWR-SS-05`, `SWR-SS-06`, `SessionControlsTest`), so gate (3) is met in software; it said the controls were built at the helmet only. Not run against a hub; the hold-up measurement and the re-plugging behaviour remain.** |
 | 17 | 2026-12-08 | NeurOne Quality | **IFU-07 and IFU-08 trace cells: CLAUDE.md §4.6's operating modes are named (Connected, Programming, Autonomous, Download), where they were cited as Modes 1 to 4 (NP-CONV-001 §6.1). No user-facing text changes.** |
+| 18 | 2026-12-09 | NeurOne Systems Engineering | **§2.8: new IFU-50, blanking plugs in empty sockets (information for safety for NP-RISK-004 RISK-SHELL-05), held until NP-DRV-SHELL-002 SH2-DRC-29 passes and reconciled with IFU-24's tethered-cover sentence.** |

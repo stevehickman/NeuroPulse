@@ -4,7 +4,7 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 9
+**Revision:** 10
 
 **Date:** 2026-12-09
 
@@ -512,3 +512,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 7 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's region set to the temple, with its exclusions and clearances (temple status LEDs, goggle arm, audio cup); the coordinate stays open until the wing has geometry; the boss gates the wing's first cut, not A6's or A5's; the retrofit figure is marked underived (UC-265). §8 TS2-01 inspects the coordinate inside the region. §11: OI-TSHELL2-09 narrowed.** |
 | 8 | 2026-12-08 | NeurOne Systems Engineering | **§1.2: the wing is NP-ART-001 A27. §4.2 (3) and (4): a removed blanking plug is stowed in the hard case, no tether; the plug is A26. §11: OI-TSHELL2-03 closed; OI-TSHELL2-10 raised (FMEA-G03-02's de-energised-contacts mitigation is stated in no requirement).** |
 | 9 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): FMEA-G03-02's inventory-poll and de-energised-contacts mitigations found not true of the design; only plug retention and stowage hold. §11: OI-TSHELL2-10 narrowed: FMEA-G03-02 re-rated S3 × P3 = ALARP; open for the ALARP analysis (Safety + EE), which weighs a per-socket VLED gate, a plug presence feature, a per-cluster current limit and an IFU warning.** |
+| 10 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): the de-energised-contacts mitigation is replaced by a SEAT#-asserting plug and a hardware all-seated gate at each cluster's 24 V switch (NP-DRV-SHELL-002 REQ-SKT-02); no shell feature follows. §11: OI-TSHELL2-10 closed (the principal); the ALARP analysis is NP-RISK-004 §2.4.** |

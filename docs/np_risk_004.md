@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-004
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -397,3 +397,4 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 7 | 2026-11-30 | NeurOne Risk | **§2, §3: `RISK-HUB-05`'s control, the one-time upload challenge, is built (`REQ-FWHUB-97`, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)), with its verification listed. Still not rated: severity, probability and the residual are Risk's to assign (`NP-RM-001` §8.2).** |
 | 8 | 2026-12-02 | NeurOne Risk | **§2: `RISK-HUB-05`'s status cell records that `OI-PRIV-31` closed on 2026-12-02 with the one-time upload challenge built and tested (`REQ-FWHUB-97`). The entry stays OPEN, not rated: Risk to rate and re-assess the residual under `NP-RM-001` §8.2, now tracked here.** |
 | 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 10 | 2026-12-09 | NeurOne Systems Engineering | **§2: new RISK-SHELL-05, an open hex socket powered during a session (FMEA-G03-02), S3 × P3 = ALARP. New §2.4: the NP-RM-001 §4.4 ALARP justification; controls selected are a hardware all-seated term at each cluster's 24 V switch with the plug asserting SEAT# (NP-DRV-SHELL-002 REQ-SKT-02) and an IFU warning; provisional residual S3 × P1 = ACCEPTABLE, unverified until SH2-DRC-29 passes and Safety confirms it. §3: verification row added.** |
