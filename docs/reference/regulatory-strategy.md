@@ -2,7 +2,38 @@
 
 > Relocated from CLAUDE.md Rev 32 §10 to slim the always-loaded core. Authoritative content for regulatory strategy. Referenced from CLAUDE.md → Document Map.
 
-## T1 — FDA-exempt wellness pathway
+## T1 — four markets: US, EU/EEA, UK, Canada (DECIDED by the principal, 2026-12-08)
+
+> **T1 launches in the United States, the EU/EEA (every member state at once, with Iceland, Liechtenstein and
+> Norway), the United Kingdom and Canada** (the principal, 2026-12-08, answering `OI-PRIV-85` P1 and P2; carried into
+> this file on the principal's instruction the same day). Until then the strategy was the US general wellness
+> policy alone. **The US route below is unchanged. The other three are named, not planned**, and their first
+> question is not which route but **whether T1 is a medical device there at all**: the US general wellness policy
+> is FDA enforcement discretion and has no counterpart in these markets' law. The table is an engineering reading
+> for regulatory counsel to confirm; every choice in it is open under `OI-REGSTRAT-02`.
+
+| Market | Is T1 a regulated device there? (engineering reading, unconfirmed) | If it is | If it is not |
+|---|---|---|---|
+| **United States** | No, while it stays within FDA's general wellness policy (intended use, low risk), as below | — | As below |
+| **EU / EEA** | **Probably yes.** EU MDR (EU) 2017/745 **Annex XVI** brings brain-stimulation equipment that applies electrical currents or magnetic or electromagnetic fields penetrating the cranium into MDR scope without a medical purpose; Implementing Regulation (EU) 2022/2346 sets its common specifications and, as understood here, Implementing Regulation (EU) 2022/2347 places it in **Class III**. T1's BES/tACS and tDCS read as in scope; whether PBM, the visual and audio modalities and the EEG bring other Annex XVI groups in is not checked (`OI-UPG-02`, `NP-REG-UPG-001` §6.5) | CE marking under the MDR with a notified body, clinical data under the common specifications, the MDR's post-market duties (`NP-PMS-001` §8), an authorised representative if NeurOne is established outside the EU; a timeline and cost unlike the US wellness route | CE marking as consumer electrical and radio equipment (the Radio Equipment Directive 2014/53/EU, the EMC and Low Voltage Directives, RoHS), the General Product Safety Regulation (EU) 2023/988 (accident reporting, recalls), WEEE and the Batteries Regulation |
+| **United Kingdom** | **Great Britain: not checked.** The UK Medical Devices Regulations 2002 have, as understood here, no counterpart to Annex XVI, so a product without a medical purpose may fall outside them; the MHRA has proposed bringing some such products in. **Northern Ireland: as the EU** (Windsor Framework) | GB: UKCA (or CE recognition) and MHRA registration, as for T2. NI: the EU MDR, as above | GB: UKCA or CE marking as electrical and radio equipment (Electrical Equipment (Safety), EMC and Radio Equipment Regulations), general product safety law. NI: as the EU |
+| **Canada** | **Not checked.** The Food and Drugs Act defines a device by its use, including modifying a body function; Canada has no published counterpart to FDA's general wellness policy as understood here. Brain stimulation intended to modify neuronal activity may be a device whatever the claims | A Medical Device Licence (Class II or above) with an MDSAP-certified QMS, as for T2 | The Canada Consumer Product Safety Act (incident reporting within two days, s.14), ISED radio certification, electrical safety certification, English and French labelling |
+
+**Consequences recorded now, open under `OI-REGSTRAT-02`:**
+- **The EU/EEA (and Northern Ireland) may make T1 a Class III medical device.** That is the largest regulatory step
+  in the programme, larger than T2's 510(k), and the product question it raises (a T1 configuration for the EU without
+  the modalities that bring it into Annex XVI, or T1 there as a device) is the principal's, after counsel. Until counsel
+  answers, nothing in the EU T1 plan assumes either.
+- **"Wellness" positioning and claims are US-specific.** The consumer naming below ("Brainwave entrainment
+  stimulation") and the FTC claims substantiation answer US law; each other market's advertising and consumer law
+  needs its own review.
+- **T1's post-market duties outside the US** depend on the answer per market (`NP-PMS-001` §8, `OI-PMS-05`).
+- **Commercial figures are US dollars and US-only**, and T1 is gross-margin negative at every configuration
+  (`CLAUDE.md` §2.1); a device route in the EU adds cost that nothing has counted.
+- **The required-standards line below is the US set.** Radio approval in particular (FCC Part 15) has a counterpart
+  in each market (the Radio Equipment Directive, the UK Radio Equipment Regulations, ISED).
+
+### T1 — United States: FDA general wellness pathway
 - General wellness device (same category as Muse, sens.ai, Apollo Neuro)
 - Consumer naming: "Brainwave entrainment stimulation" (not tACS), "Cortical priming stimulation" (not tDCS)
 - Required standards: IEC 60601-1, IEC 60601-2-10, IEC 62471, IEC 62133, FCC Part 15
@@ -21,9 +52,37 @@
     immunity clause may be what actually requires shielding Layer 2 — `OI-BIBEMF-04`, which **gates any
     proposal to remove that layer**. Resolve before the standards list is relied on.
 
-## T2 — FDA 510(k)
+## T2 — four markets: US, EU/EEA, UK, Canada (DECIDED by the principal, 2026-12-08)
+
+> **T2 launches in the United States, the EU/EEA (every member state at once, with Iceland, Liechtenstein and
+> Norway), the United Kingdom and Canada** (the principal, 2026-12-08, answering `OI-PRIV-85` P1 and P2,
+> `docs/human-input/oi-priv-85-warranty-retention-periods.md` §2). Until then the strategy was the FDA 510(k)
+> alone, and `NP-PMS-001` §8 said EU CE marking was not in it. **The US route below is unchanged. The other three
+> are named, not planned:** the table gives the route each market has in law, as an engineering reading for
+> regulatory counsel to confirm, and every choice inside a route (classification, conformity-assessment route,
+> notified or approved body, representatives, clinical evidence, timeline, budget) is open under `OI-REGSTRAT-01`.
+
+| Market | Route in law (engineering reading, unconfirmed) | What the route needs that the US plan does not have | Open |
+|---|---|---|---|
+| **United States** | FDA 510(k), as below | — | As below |
+| **EU / EEA** | CE marking under the Medical Device Regulation (EU) 2017/745: classification by its Annex VIII rules (an active therapeutic device that delivers energy reads as Class IIa, or IIb where the delivery is potentially hazardous, Rule 9), conformity assessment with a notified body (Annexes IX to XI), technical documentation (Annexes II and III) | A clinical evaluation under Art. 61 and Annex XIV, where equivalence to another manufacturer's device needs access to its data, so the 510(k) predicate argument does not carry over; a person responsible for regulatory compliance (Art. 15); an EU authorised representative if NeurOne is established outside the EU (Art. 11); UDI and EUDAMED registration; a post-market surveillance plan, PSUR and vigilance (Art. 83 to 92, `NP-PMS-001` §8) | Class per modality and for the system; the notified body; the clinical evidence; whether T1's Annex XVI question (`OI-UPG-02`) changes how T1 and T2 are presented together |
+| **United Kingdom** | **Great Britain:** UKCA marking under the UK Medical Devices Regulations 2002 through a UK approved body, with registration with the MHRA; GB has accepted CE-marked devices for a transition period whose end date is to be confirmed. **Northern Ireland:** the EU MDR applies (Windsor Framework): CE marking, with UKNI where a UK notified body is used | A UK Responsible Person if NeurOne is established outside the UK; MHRA registration; GB post-market surveillance and vigilance requirements | Whether to rely on CE recognition in GB or seek UKCA; the approved body; NI handled with the EU |
+| **Canada** | A Medical Device Licence from Health Canada under the Medical Devices Regulations (SOR/98-282) for a Class II to IV device (classification by Schedule 1), with a quality system certified under MDSAP; an establishment licence for importers and distributors | MDSAP certification of the ISO 13485 QMS; English and French labelling; mandatory problem reporting and recall (ss.59 to 65) | The class; the MDSAP auditing organisation; who imports |
+
+**Consequences recorded now, open under `OI-REGSTRAT-01`:**
+- **The $2–5M budget and the 18–36 month timeline below are the US 510(k)'s.** Nothing costs or schedules the
+  other three; their certification, clinical evidence, representatives and audits are uncosted.
+- **The T2 clinical cloud is specified as HIPAA, FHIR R4 and US** (`CLAUDE.md` §3). In the EU/EEA, the UK and
+  Canada the same service falls under the GDPR, the UK GDPR and the DPA 2018, and PIPEDA with provincial
+  health-information laws; `NP-LEGAL-BAA-001` is a US instrument (`OI-PRIV-99`).
+- **Post-market surveillance becomes active in four regimes:** `NP-PMS-001` §8 is no longer a forward reference.
+- **Commercial figures are US dollars and US-only** (`docs/reference/commercial-model.md`); no price is set
+  for any other market (`CLAUDE.md` §2).
+- **The warranty registry's retention periods are asked of counsel for all four markets** (`OI-PRIV-85`).
+
+### T2 — United States: FDA 510(k)
 - Modular predicate: TMS (NeuroStar K083538, BrainsWay K122288) + tACS (Soterix K142485, Neuroelectrics K173185) + taVNS (electroCore K163334, K173323)
-- Timeline: 18–36 months from T1 launch, $2–5M budget
+- Timeline: 18–36 months from T1 launch, $2–5M budget (the 510(k) only; the EU/EEA, UK and Canadian routes are not in it)
 - **QMS (21 CFR Part 820 / ISO 13485:2016): ESTABLISHED at company formation 2026-05-13** — NP-QMS-001 Rev 1 (manual), NP-DHF-001 Rev 1 (DHF index), NP-QMS-DC-001 Rev 1 (design controls), NP-RM-001 Rev 1 (risk management), NP-SW-001 Rev 1 (IEC 62304 SW plan), NP-QMS-CAPA-001 Rev 1 (CAPA procedure). All pre-formation design documents retroactively entered under change control. See Issue #33.
 - Pre-Submission (Q-Sub) meeting with FDA at ~Month 20: free, prevents filing on avoidable grounds
 - IEC 62304 software classification: Safety MCU → **Class C** · Main processor → **Class B** · App → **Class B** — formalized in NP-SW-001 Rev 1
@@ -58,7 +117,7 @@
 
 **Nothing above said how a T1 unit becomes a T2 unit, and the answer is a regulatory one.** T1 sits
 under FDA's general wellness policy, which is enforcement discretion keyed to **intended use**. It is
-not a statutory exemption, whatever the shorthand "FDA-exempt" suggests. T2 is a 510(k) device. So
+not a statutory exemption, whatever the shorthand "FDA-exempt" suggests. In the US, T2 is a 510(k) device. So
 every upgrade model is an answer to *"when, and by whose act, does a wellness product become a device
 intended for a medical purpose?"* The analysis is **`docs/np_reg_upg_001.md` (NP-REG-UPG-001) §6**.
 It is an engineering reading, not a regulatory opinion:
@@ -73,8 +132,8 @@ It is an engineering reading, not a regulatory opinion:
 (GitHub Issue #5), per `NP-REG-PBM1064-001` §1's single-engagement rule. That is `OI-UPG-02`. One of
 them reaches beyond the upgrade question: **EU MDR Annex XVI** may bring non-medical brain-stimulation
 equipment, and so T1, into MDR scope in the EU, and **Article 16** would make any partner that
-converts units the manufacturer. The record's only EU position today is the charger note in
-`commercial-model.md` §2.2.
+converts units the manufacturer. Since 2026-12-08 the EU/EEA is a T1 and a T2 market (above); T1's
+EU status turns on that question (`OI-REGSTRAT-02`).
 
 **Needed under every model:** a tier identity the device can check. T2-D tiles, the cervical VNS
 accessory and possibly the qEEG cap fit interfaces every T1 unit has, so physical absence does not
