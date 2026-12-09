@@ -372,7 +372,9 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  *       freq_hz and cadence, which the hub has judged.  Switching at any rate was ruled out, not just switching in the
  *       zone: the phantom array (flicker made visible by eye movements) was seen with full-depth PWM at every rate tested
  *       up to 11 kHz, with group-mean thresholds of 4 to 10 kHz (Kang et al. 2023, Sci Rep 13:11576; Brown et al. 2019,
- *       Light Res Technol 52:371), and the observers who saw it reported more visual discomfort.  The 1,250 Hz and then
+ *       Light Res Technol 52:371), and the observers who saw it reported more visual discomfort.  With the source most
+ *       like a goggle LED (a 1 arc-minute LED at 10,000 cd/m2 against a dark surround), individual observers saw it up to
+ *       12.4 kHz, and Brown et al. predict it visible up to about 18 kHz for a 58-degree saccade.  The 1,250 Hz and then
  *       3,000 Hz switching floor this replaces (IEEE 1789-2015's lines) guarded the seizure hazard but not that one.
  *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
  *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
