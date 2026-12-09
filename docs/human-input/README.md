@@ -8,6 +8,14 @@ gives the reviewer what they need to answer it, and says what to send back.
 and are not in `NP-DHF-001`. An answer takes effect only when it is recorded in the owning file and
 logged in `docs/status/completed-decisions.md`. Never quote a draft here as a decision.
 
+> **How a PR changes this file (since 2026-12-09).** Not directly. Edit it as usual (a new row, a status cell), then run
+> `bun scripts/assign-revisions.ts --convert-open`: the edit moves into the PR's revision fragment as `## INPUT` hunks
+> and this file goes back as the branch found it; the `assign-revisions` workflow applies the hunks in place when the PR
+> merges. `--expand-open` puts them back to edit again. Each hunk is found by the text of the lines it replaces, so PRs
+> that change neighbouring rows, or both add a row at the end, no longer conflict; two that change the same row do, as a
+> failed check on the second (`check-revision-fragments` rule N). The request files themselves are edited as usual.
+> Procedure: `docs/revisions/README.md`.
+
 ## Rules
 
 1. **One file per open item**, named `<open-item-id-lowercase>-<short-topic>.md`.
