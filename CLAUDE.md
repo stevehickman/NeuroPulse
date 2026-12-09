@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 100 (current)
+**Revision:** 101 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -75,8 +75,8 @@ Two-tier platform sharing a single chassis, processor stack, app, and USB-C conn
 
 | Tier | Name | Regulatory | Modalities | Price range | Timeline |
 |------|------|-----------|------------|-------------|----------|
-| T1 | NeurOne Home | FDA-exempt wellness | 8 | $449–$1,199 | 12–18 months |
-| T2 | NeurOne Pro | FDA 510(k) target | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
+| T1 | NeurOne Home | FDA-exempt wellness (US); EU/EEA, UK and Canada targets, device status open (`OI-REGSTRAT-02`) | 8 | $449–$1,199 | 12–18 months |
+| T2 | NeurOne Pro | FDA 510(k) target; EU/EEA, UK and Canada targets, routes open (`OI-REGSTRAT-01`) | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
 
 **Founding design principles:**
 - Shared platform (one production line, two markets)

@@ -112,6 +112,16 @@ class GattConnectionTest {
         assertFalse(manager.bluetoothUnavailable.value)
     }
 
+    // @verifies REQ-SW03-46#b
+    @Test fun the_manager_keeps_the_adapter_state_the_central_last_reported() = runTest {
+        val manager = NeurOneGattManager(FakeCentral(AdapterState.UNAUTHORIZED), TestScope(testScheduler))
+        assertEquals(AdapterState.UNAUTHORIZED, manager.adapterState.value, "the state at start")
+        manager.onAdapterStateChanged(AdapterState.ON)
+        assertEquals(AdapterState.ON, manager.adapterState.value)
+        manager.onAdapterStateChanged(AdapterState.OFF)
+        assertEquals(AdapterState.OFF, manager.adapterState.value)
+    }
+
     // @verifies REQ-SW03-16
     @Test fun the_characteristics_are_resolved_only_when_every_required_one_is_present() = runTest {
         val manager = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))

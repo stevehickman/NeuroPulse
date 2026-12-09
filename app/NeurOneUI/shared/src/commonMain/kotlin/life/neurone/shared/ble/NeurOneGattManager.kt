@@ -316,6 +316,10 @@ class NeurOneGattManager(
     private val _bluetoothUnavailable = MutableStateFlow(false)
     val bluetoothUnavailable: StateFlow<Boolean> = _bluetoothUnavailable
 
+    /** The radio's state as the central last reported it, so the screen can say why there is no link (`REQ-SW03-46` (b)). */
+    private val _adapterState = MutableStateFlow(AdapterState.UNKNOWN)
+    val adapterState: StateFlow<AdapterState> = _adapterState
+
     private val _allCharacteristicsResolved = MutableStateFlow(false)
     val allCharacteristicsResolved: StateFlow<Boolean> = _allCharacteristicsResolved
 
@@ -542,6 +546,7 @@ class NeurOneGattManager(
     // ── BleCentralListener ───────────────────────────────────────────────
 
     override fun onAdapterStateChanged(state: AdapterState) {
+        _adapterState.value = state
         when (state) {
             AdapterState.ON -> {
                 _bluetoothUnavailable.value = false

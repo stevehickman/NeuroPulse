@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 101 (2026-12-09) — §1: T1 and T2 both target the EU/EEA, the UK and Canada as well as the US; T2's routes outside the US are open (`OI-REGSTRAT-01`), and whether T1 is a medical device there is open (`OI-REGSTRAT-02`). No other locked decision changed.**
+
+**What changed.** The §1 tier table's Regulatory cells read "FDA-exempt wellness (US); EU/EEA, UK and Canada targets, device status open (`OI-REGSTRAT-02`)" for T1 and "FDA 510(k) target; EU/EEA, UK and Canada targets, routes open (`OI-REGSTRAT-01`)" for T2. The detail is in `docs/reference/regulatory-strategy.md` (each market's route in law for T2, and for T1 whether it is a device at all, as an engineering reading for regulatory counsel to confirm) and `NP-PMS-001` §8 (post-market duties outside the US for both tiers, required, not yet specified, `OI-PMS-05`).
+
+**Why.** The principal, 2026-12-08, answering `OI-PRIV-85` P1 and P2 (`docs/human-input/oi-priv-85-warranty-retention-periods.md` §2): T1 and T2 both launch in the United States, the EU/EEA (every member state at once, with the EEA states), the United Kingdom and Canada; then, asked to, the principal had the regulatory strategy updated for T2 and for T1 in all four. Until then the strategy was the 510(k) and the US general wellness policy alone, and `NP-PMS-001` §8 said EU CE marking was not in it. The US general wellness policy is FDA enforcement discretion with no counterpart in the other three markets' law, and EU MDR Annex XVI brings non-medical brain stimulation into scope, so T1 may be a Class III device in the EU/EEA; the product choice that raises is the principal's, after counsel. Nothing costs or schedules the three new markets for either tier, and the T2 clinical cloud is still specified as HIPAA and FHIR R4 (§3), all carried in the two open items.
+
 **Rev 100 (2026-12-07) — §4.2: until the Oz detector is built the goggles refuse photic driving at 1–65 Hz, not 1–60 (`OI-FWHUB-40`, the principal, 2026-12-07). No other locked decision changed.**
 
 **What changed.** The EEG + Visual interlock row of §4.2 states the interim refusal as 1–65 Hz and cites `OI-FWHUB-40`. `VISUAL_HIGH_RISK_MAX_HZ` in `common/npps/constants.json` is 65, generated into the apps and the firmware; `REQ-FWHUB-65` and `-66` in `NP-FW-HUB-001` carry the edge.

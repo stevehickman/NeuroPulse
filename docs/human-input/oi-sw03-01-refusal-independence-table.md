@@ -1,6 +1,6 @@
 # Evidence for OI-SW03-01: what, below the app, independently enforces each app and core refusal
 
-**Status:** DRAFT, evidence for the request in `oi-sw03-01-app-safety-class.md`; not sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, evidence for the request in `oi-sw03-01-app-safety-class.md`; not sent (no addressee named). **Re-verified against the tree on 2026-12-08, with the tests run (§3a); where §3a and §3 differ, §3a is the current reading.** Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#823](https://github.com/stevehickman/NeuroPulse/issues/823)
 
@@ -65,6 +65,65 @@ Legend for the verdict column:
 | 30 | Vibrotactile accessory: at most 1.2 G | The core refuses outside 0.6 to 1.2 G. No hub driver among `firmware/hub_control/modules/`; no SW-01 enable line for it | **App only.** Hazard class not assessed here |
 | 31 | The signing step itself | `HubDescriptorCompiler.compile` runs the core's compile (which holds the refusals above), then `signer.sign` over the unsigned region; nothing is checked after signing. SW-01 and SW-02 verify against an Ed25519 public key in OTP, written at manufacture (provisioning in `NP-FW-OTA-001`, not traced here, including who holds the private key) | **Note on row 1.** The signature proves who signed and that nothing changed. Whatever the signer signs, the helmet accepts. The app is the root of trust for protocol content |
 
+## 3a. Re-verification, 2026-12-08
+
+Every row was re-read against the current tree, and the controls were run where a test exists:
+
+- the firmware host tests: `cmake -DNP_BUILD_TESTS=ON firmware` and `ctest`, **92 of 92 targets pass**, the safety MCU's among them;
+- the shared core's tests: `cargo test -p neurone-npps-core`, **465 pass**.
+
+The tests named below exist and pass; a control with no test is said so. Read-only otherwise: no firmware or app code was changed for this section. Git history before 2026-11-21 is not in the clone, so a change is dated "since 2026-11-11" and no more precisely.
+
+**Two findings change the reading of row 1, and through it rows 4, 5, 26 and 27. They are raised as `OI-FWHUB-48`.**
+
+1. **The safety MCU never receives the session signature on the device.** `REQ-FWHUB-18` (`NP-FW-HUB-001` §7.3) has the hub call `np_safety_spi_send_session_sig` after the first RUNNING heartbeat. No production source calls it; the only callers are the simulator harness and a hub test (`OI-SIMFW-74`). The MCU therefore stays in `SIG_PENDING` and grants no line. That fails closed, but the second, Class C signature check is not in the chain today.
+2. **Even once called, the check could not pass with an app-signed protocol.** `NP-FW-HUB-001` §7.3 sends "32-byte SHA-256 of the signed descriptor portion" and the app's 64-byte signature. `np_session_sig.c` verifies Ed25519 over those 32 bytes. The app (`HubDescriptorCompiler.compile`) signs the raw signed portion, not its hash, and one Ed25519 signature cannot verify over both. The keys do not meet either:
+   - the app's key is a fresh random seed per process (`Ed25519ProtocolSigner`; persistence is `OI-UI-KMP-07`);
+   - the hub verifies with `NP_CFG_PROTO_PUB_KEY` from its Config partition (`np_protocol.c`), which is defined nowhere and read through a HAL that traps on target;
+   - the MCU verifies with the manufacturing root in OTP (`np_hal_otp.c`).
+
+   Whether these are one key, per unit or per fleet, and who holds the private key, is not specified anywhere read (`NP-FW-OTA-001`, cited for provisioning, does not exist as a file).
+
+| # | Still accurate? | What changed, or what §3 missed | Verdict now | Tests that pass |
+|---|---|---|---|---|
+| 1 | Partly | SW-02 also refuses an unknown serial, a missing upload challenge and a zero duration. SW-01's check is built but never reached (finding 1), and could not pass (finding 2) | **Independent at SW-02 only.** SW-01's check is absent from the chain | `test_signature_check_arguments`, `test_upload_challenge` (hub); `test_a_bad_signature_is_a_cutoff` (MCU, through the simulator) |
+| 2 | Yes | SW-01's tier authority key is all zero, so every unit reads T1 (`OI-UPG-08`) | Independent, fail-closed | `test_tier_admit_matrix`, `test_t2_is_derived_not_flagged`, `np_tier_identity_tests.c` |
+| 3 | Yes | New: a version with no hardware profile loads nothing (`np_chan_decl_admit`). The MCU's version record never verifies today, so it reports the default | Independent | `test_hw_version_admit`, `test_a_helmet_whose_version_has_no_hardware_profile_loads_nothing` |
+| 4 | Yes, with gaps | Areas now come from hardware profiles (all PROVISIONAL, `UC-006`). **VNS and cervical VNS have no geometry gate: an undeclared area falls back to 25 cm².** A declared phase of 0 µs counts as no charge and is never cut; two simulator tests pin both as current behaviour. `OI-SIMFW-34` still open. Constant 40 µC/cm² equals §3 | Partial | `test_phase_ceiling_pulse`, `test_decl_gate_*`, `test_bes_geom_gate_*` |
+| 5 | Yes | tDCS area from the signed descriptor, smallest wins. Constant 150 mC/cm² equals §3 (provisional, `OI-CHARGE-06`) | Partial | `test_dc_session_limit_enforced`, `test_tdcs_geom_gate_blocks_until_applied` |
+| 6 | Yes | Refused at dispatch and at upload. New: BES frequency 0.5 to 40 Hz refused. Constants 1 mA, 2 mA, 40 mA equal §3. The tDCS 0.1 mA floor is not checked at the hub | Independent at SW-02 only | `test_bes_above_the_limit_is_refused_and_starts_nothing`, `test_a_command_outside_a_driver_limit_is_refused_at_upload_and_leaves_nothing` |
+| 7 | Partly | The 30 s ramp is refused (`NP_TDCS_MIN_RAMP_S`, equals §3). **"At most 3 electrode pairs" is checked nowhere below the app** | Ramp: independent at SW-02. Pairs: **app only** | `test_tdcs_outside_its_limits_is_refused_and_starts_nothing` |
+| 8 | Partly | The validator now refuses above 400; the compiler still refuses only above full scale (403 at 660 and 808 nm). §3 missed `firmware/pbm`: it throttles **measured** aggregate irradiance above 600 mW/cm² by lowering duty in a running session, the reshaping `OI-FWHUB-35` (7) records | Hardware | None for the validator's 400 or the compiler's full-scale refusal |
+| 9 | Yes | Nothing: no weighted-sum or C_A code anywhere (`OI-HEXTILE-30`, `-31`) | **App only, not built anywhere** | None |
+| 10 | Yes | Three refusals at the interim 25 %: validator, compiler (also refuses continuous wave), hub at dispatch and load. No clamp left on the dispatch path | Independent at SW-02 (interim figure) | `no_silent_clamp.rs`; `np_mod_intranasal_tests.c`; none for a cranial duty refusal |
+| 11 | Partly | `OI-SIMFW-24` fixed (the NTC table is computed from the divider); the circuit is PROVISIONAL (`UC-217`). 62 °C junction is stated, not derived, to correspond to 42 °C | Independent, a cutoff after the fact | `np_thermal_interlock_tests.c`, `np_sim_safety_tests.c` |
+| 12 | Yes | `np_pbm_power_admit` still refuses everything (`OI-FWHUB-09`) | Independent, by refusing everything | `np_socket_dispatch_tests.c` |
+| 13 | Yes | Also refused at upload. New tone ceiling 1,000 Hz (`REQ-AUDIO-25`). The ceiling is a level, not a dose, by design. **§3 cited `OI-AUDIOHW-02` for an exposure model; that item is the bone-conduction ceiling** | Independent at SW-02 only (level and tone) | `np_mod_audio_tests.c` (`REQ-AUDIO-19#b`) |
+| 14 | **No** | The range is **1 to 65 Hz**, not 3 to 30, and EMDR alternation at a cadence of 0.5 Hz or more is refused too (`REQ-FWHUB-65` (b)). Detector code exists but its evidence level is NONE, so the zone stays refused. Equals `CLAUDE.md` §4.2 | Independent at SW-02, plus hardware | `np_mod_visual_tests.c`, `np_runner_load_tests.c` (1, 40, 65 refused; 66 loads), `photic_zone.rs`, `np_ppx_tests.c` |
+| 15 | Partly | RMS and mean current density are not advisory: each has a danger boundary the compiler refuses. New caution-only axes (Shannon k; sessions over 7,200 s). Nothing in firmware | App only for RMS and mean density; partial for charge density | `zones.rs` |
+| 16 | Yes | The long-session caution also needs an acknowledgement | App only, by design | `zones.rs` |
+| 17 | **No** | The hub now **refuses a zero duration**. **The cervical VNS 120 s cap is retired**, so no session-length cap exists anywhere in `firmware/` (searched the whole tree and `common/`; two configured maxima are read by no code). The core's maximum is a configurable limit | Non-zero: independent at SW-02. Upper bound: **app only, for every modality** | `test_rejects_zero_session_duration`, `np_pause_limit_tests.c` |
+| 18 | Partly | Overlap is made unrepresentable or overwritten, not refused | Independent (structural) | `test_bitmap_makes_double_drive_unrepresentable`; none for `CMD_TOO_MANY` |
+| 19 | Partly | **The MCU's window is 500 Ω to 10 kΩ; the hub's and the app's are 500 Ω to 5 kΩ** | The 5 kΩ ceiling: independent at SW-02 only. SW-01 enforces a looser bound | `test_gate_pending_then_pass`, `test_floor_rejects_zero_and_below` |
+| 20 | Yes | New: a hub heart-rate cross-check | Independent of the app | `np_cardiac_interlock_tests.c` |
+| 21 | Yes | The hub passes frequency and pulse width to the HAL unchecked | App only (unsupported behaviour, not a harm limit) | `vns_grammar.rs`, `vns_frequency.rs` |
+| 22 | Yes | Stop, pause, resume and panic reach the runner; stop and panic need no encryption, pause and resume do. No helmet stop control (`OI-FWHUB-42`) | Partial | `test_stop_write_ends_a_running_or_paused_session`, `test_pause_withdraws_the_enables_stops_the_clock_and_resume_redispatches` |
+| 23 | Yes | Rules versioning (#564) is built; the hub refuses only a malformed stamp | App only | `wavelength_version.rs` |
+| 24 | **No** | **The core no longer clamps at 65,535**; it carries 32-bit values and refuses beyond them. An unknown `tmsProtocol` encodes as 0 and only the validator's configurable list refuses it. Hub driver still a stub | App only | `no_silent_clamp.rs` |
+| 25 | Partly | Duty is refused above 25 %, not clamped. A 1,000 mW/cm² constant exists in `firmware/pbm` but no code reads it | App only | `no_silent_clamp.rs` |
+| 26 | Partly | **Clinical tACS declares no area, so the MCU uses the 25 cm² default.** No 4 mA hub constant (only a comment) | Partial, weaker than row 4. Driver is a stub | None |
+| 27 | Partly | Ring and bilateral montages declare an area; `standard_2el` does not (25 cm² default). `np_hd_stim` refuses above 2 mA but no protocol reaches it | Partial | An assert in `np_hd_fai_tests.c` |
+| 28 | **No** | **The 120 s cap is retired.** Current, frequency and pulse width are refused (equal to `REQ-CVNS-04` and `constants.json`) | Independent for current, frequency, pulse width; no duration cap | `test_control_refuses_out_of_range_descriptor` |
+| 29 | Partly | An unauthenticated sleeve is `SLEEVE_NOT_AUTH`; duty above 25 % refused at dispatch and load. No irradiance check | Partial | `np_mod_intranasal_tests.c` |
+| 30 | Partly | A hub stub exists (`NOT_PRESENT`), contrary to §3; the safety MCU gates no line for it | App only | `refusals.rs` |
+| 31 | Partly | Every platform signs with one Rust-backed `Ed25519ProtocolSigner`, seeded at random per process. See findings 1 and 2 | The note stands; no key path works end to end | — |
+
+**What moved against §4's reading:**
+- The clamps of §4 (5) are refusals now, in the core as well as SW-02 (rows 10, 24, 25).
+- The app-only set grows by row 7's pair count and row 17's upper bound for every modality (cervical VNS lost its cap).
+- Rows 4, 26 and 27 have channels whose area falls back to a default instead of being declared.
+- Row 1's SW-01 half is not in force.
+
 ## 4. Reading the table
 
 1. **Where SW-01 is independent, it covers electrical channels, on values the hub declares.** Rows 4, 5, 26 and 27 do not depend on the app but do depend on the hub's declared area and phase width (`OI-SIMFW-34`).
@@ -75,6 +134,8 @@ Legend for the verdict column:
 6. **The signature does not add independence for content** (row 31). It adds integrity and origin.
 
 ## 5. What this does not establish
+
+*(Written 2026-11-11. §3a, 2026-12-08, ran the firmware and core tests, compared every hub and safety MCU constant in rows 4 to 7, 13, 14, 25, 26, 28 and 30 with its limit, widened row 17's search to all of `firmware/` and `common/`, and traced row 31's keys as far as the documents go. What is still not established: any control on a device or against a hub; the hex-tile firmware (SW-04); the bootloader and OTA path; who holds the signing keys.)*
 
 - **Nothing was run.** Read from source and comments. A comment saying a control exists is not evidence that it works; `OI-CHARGE-01` is the example, where the monitor was wired on one side only.
 - **Constants were not checked against limits.** I did not compare each hub clamp's constant with the matching limit in `CLAUDE.md` §3.

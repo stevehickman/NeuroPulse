@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -272,8 +272,9 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 
 ### 6.5 EU/EEA — raised, not analysed
 
-The record's only EU position is the charger note in `commercial-model.md` §2.2. **Two points look
-material and are raised for counsel, not asserted:**
+When this was written, the record's only EU position was the charger note in `commercial-model.md` §2.2. Since
+2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is
+`OI-REGSTRAT-02`). **Two points look material and are raised for counsel, not asserted:**
 
 1. EU MDR (Regulation (EU) 2017/745) **Annex XVI** brings certain products without a medical purpose
    into scope, including brain-stimulation equipment that applies electrical currents or magnetic
@@ -802,3 +803,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
+| 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |

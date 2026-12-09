@@ -51,7 +51,14 @@ class UploadLinkGateTest {
             reads += uuid
             if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) challenge?.let { listener?.onCharacteristicRead(uuid, it.copyOf()) }
         }
-        override fun write(uuid: UUID, value: ByteArray) { writes += uuid }
+        /** The bytes written to PROTOCOL_UPLOAD, so a test can read back the descriptor that was sent. */
+        val uploadBytes = mutableListOf<ByteArray>()
+        override fun write(uuid: UUID, value: ByteArray) {
+            writes += uuid
+            if (uuid == UUID.fromString(GattUuidStrings.PROTOCOL_UPLOAD_ID)) uploadBytes += value.copyOf()
+        }
+        /** The descriptor of the last upload: the written stream after its 4-byte length (ProtocolChunker). */
+        fun lastBlob(from: Int): ByteArray = uploadBytes.drop(from).fold(ByteArray(0)) { a, b -> a + b }.let { it.copyOfRange(4, it.size) }
     }
 
     private class FakeBridge : HubBridge {
@@ -124,19 +131,27 @@ class UploadLinkGateTest {
         val link = FakeLink()
         val manager = linked(link, TestScope(testScheduler))
         manager.onCharacteristicRead(serial, ByteArray(32))
-        // A signer that records what it signs: the header's last 16 bytes (107 to 122, NP-FW-HUB-001 §4.2) are the challenge.
+        // A signer that records what it signs. The message is the SHA-256 of the signed portion (OI-FWHUB-48), so the challenge
+        // is read from the descriptor that was written, the header's last 16 bytes (107 to 122, NP-FW-HUB-001 §4.2), and the
+        // digest signed is checked to be that descriptor's.
         val signed = mutableListOf<ByteArray>()
         val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { message -> signed += message; life.neurone.core.session.SignatureResult(ByteArray(64), "") }
+        fun digestOf(blob: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(blob.copyOfRange(0, blob.size - 64))
 
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
         assertEquals(1, link.reads.count { it == challengeId }, "the upload read the challenge once")
-        assertEquals(link.challenge!!.toList(), signed.single().copyOfRange(107, 123).toList(), "and signed the descriptor with it in the header")
+        val first = link.lastBlob(0)
+        assertEquals(link.challenge!!.toList(), first.copyOfRange(107, 123).toList(), "and the descriptor sent carries it in the header")
+        assertEquals(digestOf(first).toList(), signed.single().toList(), "which the signature covers")
 
         // The next upload reads again: a challenge is used for one upload only, and the hub issues a new one at each read.
+        val before = link.uploadBytes.size
         link.challenge = ByteArray(16) { (0x10 + it).toByte() }
         assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
         assertEquals(2, link.reads.count { it == challengeId })
-        assertEquals(link.challenge!!.toList(), signed.last().copyOfRange(107, 123).toList())
+        val second = link.lastBlob(before)
+        assertEquals(link.challenge!!.toList(), second.copyOfRange(107, 123).toList())
+        assertEquals(digestOf(second).toList(), signed.last().toList())
 
         // No answer (a hub that refuses the read, or publishes none): nothing is written, and the person is told.
         val writes = link.writes.size

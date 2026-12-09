@@ -86,6 +86,11 @@ fun SessionScreen(
     pairingRequired: Boolean = false,
     /** Null when the platform remembers no hub to forget. */
     onForgetHub: (() -> Unit)? = null,
+    /**
+     * The app is not allowed to use Bluetooth (`AdapterState.UNAUTHORIZED`): while no hub is connected the screen asks for the
+     * permission instead of asking for Bluetooth to be turned on (`REQ-SW03-46` (b)).
+     */
+    bluetoothNotAllowed: Boolean = false,
     /** The phone's own HRV (SDNN, ms) for this session, read-only and for display only; null where the host has none. */
     /** Shown under a finished session: the offer to download its recording (Download), or nothing where the host keeps none. */
     finishedContent: (@Composable () -> Unit)? = null,
@@ -163,7 +168,7 @@ fun SessionScreen(
                 }
             }
         } else {
-            Text(stringResource(Res.string.ble_enable_bluetooth))
+            Text(stringResource(if (bluetoothNotAllowed) Res.string.ble_permission_needed else Res.string.ble_enable_bluetooth))
             Spacer(Modifier.height(12.dp))
             val connecting = connectionState == ConnectionState.SCANNING ||
                 connectionState == ConnectionState.CONNECTING
