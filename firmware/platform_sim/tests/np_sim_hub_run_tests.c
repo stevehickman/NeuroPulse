@@ -390,6 +390,73 @@ static void test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu
     check(!runner_is("running"), "and the runner did not keep running a session the MCU refused");
 }
 
+/* hardware(), but the safety MCU's own key list is empty: no earlier pairing left a key in it, and no test aid puts one there. */
+static void hardware_with_no_enrolled_key(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    run("safety_uid 9");
+    run("safety_tier 1 1");
+    run("safety_attach");
+    for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }
+    run("vis_add 1 1 1");
+    run("hub_boot");
+}
+
+/* @verifies REQ-FWHUB-108#b */
+/* @verifies REQ-FWHUB-108#e */
+static void test_a_key_enrolled_through_the_mcu_window_lets_the_paired_app_run_a_protocol(void)
+{
+    hardware_with_no_enrolled_key();
+    uint8_t flags = 0U, count = 0U, result = 0U;
+    run("safety_key_action 1");                     /* the person at the helmet: the MCU senses it on its own input */
+    hub_run_ms(200);
+    run("safety_key_action 0");
+    run("proto_enrol");                             /* the end of pairing: the hub tells the MCU, through its own sender */
+    hub_run_ms(1000);
+    check(np_safety_spi_get_key_report(&flags, &count, &result) && count == 1U && result == NP_SAFETY_KEY_RESULT_OK &&
+          (flags & NP_SAFETY_KEY_FLAG_WINDOW_OPEN) == 0U,
+          "the MCU took the paired app's key in the window its action opened, and the window closed at that key");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U && runner_is("running"),
+          "with no test aid: the hub verified against the paired app's key, the MCU against the key it enrolled, and the line is granted");
+}
+
+/* @verifies REQ-FWHUB-108#b */
+/* @verifies REQ-FWHUB-108#e */
+static void test_with_no_action_at_the_helmet_the_mcu_takes_no_key_and_grants_nothing(void)
+{
+    hardware_with_no_enrolled_key();
+    uint8_t flags = 0U, count = 0U, result = 0U;
+    run("proto_enrol");                             /* the hub asks, but nobody acted at the helmet */
+    hub_run_ms(1000);
+    check(np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U && result == NP_SAFETY_KEY_RESULT_NO_WINDOW,
+          "the MCU refused the key: no window was open");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
+          "the hub accepted the paired app's protocol, but the MCU holds no key for it: no line is granted");
+    check(!runner_is("running"), "and the runner did not keep running a session the MCU refused");
+}
+
+/* @verifies REQ-FWHUB-76#b */
+static void test_a_protocol_from_an_unpaired_app_is_refused_by_the_hub(void)
+{
+    hardware();
+    run("vis_add 1 1 1");
+    run("hub_boot");
+    run("proto_unpair");
+    upload(golden("visual"), 0);
+    hub_run_ms(1500);
+    int st, why;
+    check_frame(&st, &why);
+    check(st == 2 && why == -(int)NP_HUB_ERR_BAD_SIGNATURE,
+          "the app's key is in no pairing entry: the hub refused its protocol as BAD_SIGNATURE, though the MCU still holds the key");
+    check(runner_is("idle") && !np_sim_safety_line_enabled(LINE_VIS), "and nothing started");
+}
+
 /* @verifies REQ-SIMFW-23#f */
 static void test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start(void)
 {
@@ -775,6 +842,9 @@ int main(void)
     in_child(test_a_boot_that_refused_data_refuses_every_protocol);
     in_child(test_the_safety_mcu_grants_the_line_on_the_signature_the_hub_sends_itself);
     in_child(test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu);
+    in_child(test_a_key_enrolled_through_the_mcu_window_lets_the_paired_app_run_a_protocol);
+    in_child(test_with_no_action_at_the_helmet_the_mcu_takes_no_key_and_grants_nothing);
+    in_child(test_a_protocol_from_an_unpaired_app_is_refused_by_the_hub);
     in_child(test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start);
     in_child(test_a_run_repeats_exactly);
     in_child(test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_geometry);

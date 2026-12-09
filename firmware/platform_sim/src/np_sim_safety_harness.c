@@ -65,10 +65,17 @@ void np_simh_safety_init(void)
     g_upset_at_attach = false;
 }
 
-/* One protocol-key command, built as np_safety_spi.c builds its frames, over the hub's own transfer seam.  Until the hub's
- * np_safety_spi.c has a sender for this frame, the harness plays that part (the hub half of OI-FWHUB-49). */
+/* One protocol-key command.  A valid op goes through the hub's own sender, np_safety_spi_send_proto_key (OI-FWHUB-49), which is
+ * what the end of pairing, a removal and the physical reset will call.  An unknown op is one the hub's sender refuses before it sends,
+ * so to show the MCU refusing it too (INVALID) the harness builds that frame itself, as np_safety_spi.c builds its frames. */
 static int send_key_frame(uint8_t op)
 {
+    uint8_t key[NP_ED25519_PUBKEY_SIZE];
+    memset(key, 0, sizeof key);
+    if (op != NP_SAFETY_PROTO_KEY_OP_CLEAR) { (void)np_sim_safety_signer_pubkey(key); }
+    if (op == NP_SAFETY_PROTO_KEY_OP_ENROL || op == NP_SAFETY_PROTO_KEY_OP_REMOVE || op == NP_SAFETY_PROTO_KEY_OP_CLEAR) {
+        return (int)np_safety_spi_send_proto_key(op, (op == NP_SAFETY_PROTO_KEY_OP_CLEAR) ? NULL : key);
+    }
     np_safety_proto_key_cmd_t k;
     uint8_t rx[NP_SAFETY_PROTO_KEY_FRAME_LEN];
     memset(&k, 0, sizeof k);
@@ -76,33 +83,20 @@ static int send_key_frame(uint8_t op)
     k.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
     k.cmd_type     = NP_SAFETY_CMD_PROTO_KEY;
     k.op           = op;
-    if (op != NP_SAFETY_PROTO_KEY_OP_CLEAR) { (void)np_sim_safety_signer_pubkey(k.key); }
-    const uint8_t *b = (const uint8_t *)&k;
+    memcpy(k.key, key, sizeof key);
+    const uint8_t *bb = (const uint8_t *)&k;
     uint16_t sum = 0U;
-    for (unsigned i = 0U; i < NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U; i++) { sum = (uint16_t)(sum + b[i]); }
+    for (unsigned i = 0U; i < NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U; i++) { sum = (uint16_t)(sum + bb[i]); }
     k.checksum = sum;
     return (int)np_safety_hal_spi_transfer((const uint8_t *)&k, rx, (uint8_t)NP_SAFETY_PROTO_KEY_FRAME_LEN);
 }
 
-/* The session-signature command with the signer's key in it (134 bytes since OI-FWHUB-49), over the hub's own transfer seam.  The
- * hub's np_safety_spi_send_session_sig takes the signer key in the hub half of OI-FWHUB-49; until then the harness builds it. */
+/* The session-signature command, through the hub's own sender with the key the app signed with (134 bytes, OI-FWHUB-49). */
 static int send_sig_frame(const uint8_t hash[32], const uint8_t sig[64])
 {
-    np_safety_sig_cmd_t c;
-    uint8_t rx[NP_SAFETY_CMD_FRAME_LEN];
-    memset(&c, 0, sizeof c);
-    c.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
-    c.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
-    c.cmd_type     = NP_SAFETY_CMD_SESSION_SIG;
-    (void)np_sim_safety_signer_pubkey(c.signer_key);
-    memcpy(c.session_hash, hash, NP_SESSION_HASH_LEN);
-    memcpy(c.session_sig, sig, NP_ED25519_SIG_SIZE);
-    const uint8_t *b = (const uint8_t *)&c;
-    uint16_t sum = 0U;
-    for (unsigned i = 0U; i < NP_SAFETY_CMD_FRAME_LEN - 2U; i++) { sum = (uint16_t)(sum + b[i]); }
-    c.checksum = sum;
-    return np_safety_hal_spi_transfer((const uint8_t *)&c, rx, (uint8_t)NP_SAFETY_CMD_FRAME_LEN) == NP_HUB_OK ? (int)NP_HUB_OK
-                                                                                                            : (int)NP_HUB_ERR_TIMEOUT;
+    uint8_t signer[NP_ED25519_PUBKEY_SIZE];
+    (void)np_sim_safety_signer_pubkey(signer);
+    return np_safety_spi_send_session_sig(signer, hash, sig) == NP_HUB_OK ? (int)NP_HUB_OK : (int)NP_HUB_ERR_TIMEOUT;
 }
 
 static void keys_event(const char *cmd, int code)

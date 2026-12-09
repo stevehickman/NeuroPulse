@@ -22,6 +22,8 @@
  *   proto_boot admit|refuse  the boot decision: whether the device's config partition mounted and sessions are admitted
  *   proto_pair         pair the TEST app, whose protocol key is the TEST key (the default; the stand-in for pairing stage 2, OI-SIMFW-71)
  *   proto_unpair       clear the pairing table and keep the TEST app unpaired, so a protocol it signs is refused (OI-FWHUB-49)
+ *   proto_enrol        the hub sends the safety MCU an ENROL of the TEST app's protocol key through its own np_safety_spi_send_proto_key, as
+ *                      the end of pairing stage 2 will (OI-SIMFW-71, not built); the MCU takes it only in a window its own action opened
  *
  * The signing key is a TEST key whose seed is below (REQ-SIMFW-08); signing for the real service stays in Rust (CLAUDE.md §22) and is not
  * on this route (OI-SIMFW-41).  Nothing here is verification evidence (REQ-SIMFW-06).
@@ -233,6 +235,13 @@ bool np_simh_proto_line(const char *cmd, char *a)
         }
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"%s\",\"code\":%d,\"paired\":%s}", cmd, (int)st,
                     np_pairing_is_proto_key(g_pk) ? "true" : "false");
+        return true;
+    }
+    if (strcmp(cmd, "proto_enrol") == 0) {
+        /* What the end of pairing stage 2 will do once the app's protocol key is in the table (OI-FWHUB-49): tell the safety MCU.
+         * The MCU decides; the hub's sender only frames the command, and the outcome is in the MCU's key report. */
+        const np_hub_status_t st = np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_ENROL, g_pk);
+        np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_enrol\",\"code\":%d}", (int)st);
         return true;
     }
     if (strcmp(cmd, "proto_boot") == 0) {
