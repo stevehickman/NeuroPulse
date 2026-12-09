@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 78
+**Revision:** 79
 
 **Date:** 2026-12-09
 
@@ -1140,7 +1140,7 @@ What a task, a tick and a timeout mean on the host was the central question, and
 - **A starting rate in range is ignored.** The pacer sweeps from 4 whenever no personalised rate is given, whatever rate was asked.
 - **A perfectly steady rhythm scores the maximum coherence.** With no variability the LF and HF powers are 0 and the ratio of two near-zero numbers gives 10. A flat rhythm is not a physiological one; the scenario pins the behaviour as found, and says to change the check when the owner decides what it should score. (A first version of the generator made this result depend on the host's uptime, through the beat's phase on the sample grid; the phase is now fixed and the result repeats.)
 - **The detector reads a rate above 200 per minute as half of it** (240 ms beats came out as about 38 intervals of 480 ms in 20 s), a consequence of the 300 ms refractory period that the code's own comment calls the upper limit.
-- **The standalone protocol cannot be started through the driver:** the driver starts no session for `NP_HRV_PROTO_STANDALONE`, and standalone is the library's own pacer-only protocol. *(Rev {NP-SIM-FW-001 to}: the hub's `hrv_proto` is now the library's `np_hrv_protocol_t`; the compiler had written three of the other protocols as numbers the library reads as different ones, `NP-NPPS-REF-001` `REQ-NPPS-47`.)*
+- **The standalone protocol cannot be started through the driver:** the driver starts no session for `NP_HRV_PROTO_STANDALONE`, and standalone is the library's own pacer-only protocol. *(Rev 79: the hub's `hrv_proto` is now the library's `np_hrv_protocol_t`; the compiler had written three of the other protocols as numbers the library reads as different ones, `NP-NPPS-REF-001` `REQ-NPPS-47`.)*
 - **The telemetry readouts are not the library's.** `np_mod_vns_hal_get_rmssd`, `_coherence` and `_hr_bpm` are platform seams, which the twin answers from the values a scenario gives the clip; the device's implementation of them is not in the tree (`firmware/platform/` traps), so what connects the library's coherence to the driver's telemetry is not shown here.
 
 **Not reached, and why.** `np_hrv_session_create` with no end callback and `np_hrv_session_start` on a null or running session, and the taVNS configuration refusal in the session and in `np_hrv_tavns_init` (the driver gives the session no taVNS settings and never starts one twice); the display callback (the driver passes NULL); `np_hrv_tavns_safety_mcu_response` (no caller); `np_hrv_rr_get` with an index out of range, `np_hrv_ppg_rmssd` with too few intervals, and three error returns of `np_hrv_coherence.c` (nothing in the session can produce them). The first four are reachable only by a direct call of the library, which `np_hrv_session_tests.c` already makes for the taVNS configuration.
@@ -1309,3 +1309,4 @@ refused WebSocket, because the device API server was not running.
 | 76 | 2026-12-07 | NeurOne Software Engineering | **§5 REQ-SIMFW-31: its pointer to `OI-PRIV-91` now names the ruling: a clinician's live view is in the room, in the app, never over the device API (`REQ-CONSENT-29`).** |
 | 77 | 2026-12-07 | NeurOne Software Engineering | **§7, §24 and the helmet view's refusal table name the 1 to 65 Hz zone (was 1 to 60, OI-FWHUB-40); the simulator's photic tests drive at 66 Hz instead of 61 Hz, which is now inside the zone.** |
 | 78 | 2026-12-09 | NeurOne Software Engineering | **`OI-SIMFW-74` closed by `OI-FWHUB-48`: the twin grants a line on the signature the hub sends itself, refuses a protocol signed with another key at the MCU, and grants the tDCS line now that the declarations follow the session start; the MCU's root is the TEST protocol key while the key arrangement is open. §31's two findings and the coverage row updated.** |
+| 79 | 2026-12-09 | NeurOne Software Engineering | **§32: the note that the standalone HRV protocol cannot be started through the driver names it by constant, and says the hub's hrv_proto is the library's np_hrv_protocol_t (NP-NPPS-REF-001 REQ-NPPS-47). No simulator behaviour changes.** |
