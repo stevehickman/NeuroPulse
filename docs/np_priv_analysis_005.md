@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-005
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** DRAFT
 
@@ -65,7 +65,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** PII in Logs anti-pattern; LINDDUN Linkability; GDPR Art. 5(1)(c); `CLAUDE.md` §5.1 (SHDR is linked to the device, never to a place or a person).
 - **Remediation:** In every log filter, delete the whole header map (`request>headers delete`), or keep only an allow-list (`Content-Type`, `Content-Length`). Upstream, add `header_up -Forwarded`, `-Via`, `-True-Client-IP`, `-CF-Connecting-IP`, `-X-Client-IP` beside the two already removed. Change F2 and P8 to require the header map deleted, and F3 and P6 to require the full list.
 - **Existing coverage:** New. `OI-PRIV-05` and GitHub #903 decide the analytics relay; `OI-FLEET-01` (e) says the deployed edge is not in the repository. Neither covers these headers in the reference configurations.
-- **Status, 2026-11-21: fixed (`OI-PRIV-51` closed).** Every log filter on both edges deletes `request>headers`; every `reverse_proxy` on both edges removes `X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP` and `Via`. F2 and P8 require the header map deleted, F3 and P6 require the full list in every `reverse_proxy`, and each gate's self-test has a case per new rule. What remains: a header outside that list still reaches the upstream (a forwarded request cannot drop its headers wholesale), though no log keeps it; and `caddy adapt` checks the PostHog file in CI (P9) but nothing checks the fleet file.
+- **Status, 2026-11-21: fixed (`OI-PRIV-51` closed).** Every log filter on both edges deletes `request>headers`; every `reverse_proxy` on both edges removes `X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP` and `Via`. F2 and P8 require the header map deleted, F3 and P6 require the full list in every `reverse_proxy`, and each gate's self-test has a case per new rule. What remains: a header outside that list still reaches the upstream (a forwarded request cannot drop its headers wholesale), though no log keeps it. *Corrected 2026-12-09:* this note said that nothing checks the fleet file with Caddy. That was wrong: `fleet-infra-ci.yml` already runs `caddy validate` on the fleet edge's Caddyfile (with a throwaway certificate for its mutual TLS) and on the relay's, and both pass; P9 does the same for the PostHog file.
 
 ### F2. MEDIUM: 13 of the 22 SHDR month anchors were month-granular by DEFAULT only (`OI-PRIV-52`)
 
@@ -227,3 +227,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 8 | 2026-12-01 | NeurOne Software Engineering | **F4: status 2026-11-30, fixed. OI-PRIV-54 closed on the principal's ruling; retention, erasure and transfer built and tested live (REQ-WARR-05 to -07); the periods remain counsel's (OI-PRIV-85).** |
 | 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 10 | 2026-12-09 | NeurOne Software Engineering | **F1 status: corrected the claim that nothing checks the fleet Caddyfile with Caddy; `fleet-infra-ci.yml` runs `caddy validate` on the edge's and the relay's, and both pass.** |
