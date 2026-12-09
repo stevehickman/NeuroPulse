@@ -4,9 +4,9 @@
 
 **Document:** NP-PMS-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-08
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -187,3 +187,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-06 | NeurOne Quality | **References, §2 and §3.2: the complaint-record rule is cited as 21 CFR §820.35(a) with ISO 13485:2016 §8.2.2, not §820.198, which the QMSR removed on 2026-02-02, and Part 820 is named as the QMSR rather than the QSR (`docs/human-input/oi-priv-86-injury-report-route.md` finding F1). Citations only. Not changed here, and still open under OI-PRIV-86: the §3 definition's §820.3(b) citation, §2's statement that the rule applies to T1, and §3.2's field list against §820.35(a)(4).** |
 | 5 | 2026-12-08 | NeurOne Quality | **§3: the complaint definition is ISO 13485:2016 §3.4 (adds usability and services), which the QMSR applies through 21 CFR §820.3 since 2026-02-02, not the QSR's §820.3(b). §2: the §820.35(a) row applies to T2 as binding and to T1 by NeurOne's choice, since FDA's general wellness policy (January 2026) does not enforce device post-market requirements on low-risk wellness products; whether T1 is within it, and EU MDR Annex XVI, are counsel's (OI-UPG-02). §3.2: the record lists the complainant's name, address and phone number (§820.35(a)(4)), as the complainant gives them and never looked up through the warranty token, and states that the complaint record is its own store, whose access, retention and erasure are OI-PRIV-86's. No process, severity or reporting rule changes. Finding F1 of `docs/human-input/oi-priv-86-injury-report-route.md`.** |
+| 6 | 2026-12-09 | NeurOne Quality | **Front matter, §2, §8, §10, §11: the EU MDR row and §8 cover T1 as well as T2. If T1 is placed on the EU market and MDR Annex XVI covers it (brain-stimulation equipment; Implementing Regulation (EU) 2022/2346 Annex VII, applicable from 22 June 2023), its post-market surveillance (Art. 83–86) and vigilance (Art. 87–92) duties start at T1's first EU sale; if not, the GPSR's accident reporting (Art. 20) and complaints register (Art. 9) apply. Both readings are counsel's to confirm (OI-UPG-02, NP-REG-UPG-001 §6.5). §8 notes that the §5 decision tree is US Part 803 reporting only. New OI-PMS-05: counsel's answer, and the EU route for T1, before T1 is first placed on the EU market. Finding F2 of `docs/human-input/oi-priv-86-injury-report-route.md`.** |
