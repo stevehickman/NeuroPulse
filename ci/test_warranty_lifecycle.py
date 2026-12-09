@@ -2,7 +2,8 @@
 """
 Warranty registry lifecycle tests, on a live PostgreSQL — OI-PRIV-54
 Requirements: REQ-WARR-05 (retention, and the sources of its periods, OI-PRIV-85),
-REQ-WARR-06 (erasure), REQ-WARR-07 (transfer)
+REQ-WARR-06 (erasure), REQ-WARR-07 (transfer), and from OI-PRIV-101 (OI-PRIV-103):
+REQ-WARR-08 (ending a registration), REQ-WARR-09 (the safety-notice list)
 (docs/reference/data-architecture-detail.md §5.7)
 
 The principal's ruling of 2026-11-30 on OI-PRIV-54 is carried by triggers and
@@ -25,7 +26,17 @@ checks one rule by what the tables hold afterwards.
   REQ-WARR-07  a registration for a serial already registered under another token
                marks the earlier one transferred, turns its contact off and removes
                its identity (deferred while a claim is held); only a transferred
-               registration may lack identity.
+               or ended registration may lack identity.
+  REQ-WARR-08  ending a registration removes its identity, turns contact off and
+               marks it ended in one call (deferred while a claim is held); an end
+               is final and an identity once removed is not written back; the rest
+               is kept until its own date.
+  REQ-WARR-09  a registration's contact details join a safety-notice list that
+               holds contact details and a random key only, with no foreign key;
+               the daily job rewrites it in random order under new keys, so no
+               row shares a transaction or a physical position with the
+               registration it came from; ending, transferring or erasing a
+               registration leaves its row.
 
 Dates that need to be in the past (a note whose period has run) are set with the
 date trigger disabled for that one statement: the test stands in for elapsed days,
@@ -43,7 +54,7 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_warranty_lifecycle.py --self-test
 CI-Self-Test-Reads-Tree: every mutant is the PRODUCTION warranty schema with one trigger, cascade, hold test or constraint broken, loaded into a live PostgreSQL, so each test is proven to fail on the file it guards
 CI-Scan-Probe: external — needs a live PostgreSQL server
-CI-Scans: the retention, erasure and transfer behaviour of the warranty registration schema's triggers and functions, against a live PostgreSQL
+CI-Scans: the retention, erasure, transfer, ending and safety-notice-list behaviour of the warranty registration schema's triggers and functions, against a live PostgreSQL
 CI-Scan-Paths: ci/warranty/warranty_registration_schema.sql
 """
 
@@ -155,11 +166,12 @@ def tok(n: int) -> str:
 
 
 def reg(n: int, serial: str = "SN-1", market: str = "GB", expires: str = "2030-01-01",
-        name: str = "'Owner'", email: str = "'owner@example.invalid'", contact: str = "TRUE") -> str:
+        name: str = "'Owner'", email: str = "'owner@example.invalid'", contact: str = "TRUE",
+        address: str = "'1 Street'") -> str:
     return (
         "INSERT INTO warranty_registrations (warranty_token, serial_number, device_model, registered_name, "
         "registered_email, registered_address, market, warranty_expires, support_contact_ok) VALUES "
-        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, '1 Street', '{market}', '{expires}', {contact});"
+        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, {address}, '{market}', '{expires}', {contact});"
     )
 
 
@@ -400,6 +412,134 @@ def test_only_a_transferred_registration_may_lack_identity():
 
 
 # ---------------------------------------------------------------------------
+# REQ-WARR-08 — ending a registration (OI-PRIV-101)
+# ---------------------------------------------------------------------------
+
+def identity_of(db: Database, n: int) -> list[str]:
+    return db.run(f"SELECT coalesce(registered_name, '-'), coalesce(registered_email, '-'), coalesce(registered_address, '-') "
+                  f"FROM warranty_registrations WHERE warranty_token = {tok(n)};")[0]
+
+
+# @verifies REQ-WARR-08#a
+def test_ending_removes_identity_at_once():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(2, serial="S2"))
+        assert db.one(f"SELECT np_warranty_end({tok(1)});") == "ended"
+        assert identity_of(db, 1) == ["-", "-", "-"], f"identity kept after the registration ended: {identity_of(db, 1)}"
+        row = db.run(f"SELECT ended_on = CURRENT_DATE, support_contact_ok FROM warranty_registrations WHERE warranty_token = {tok(1)};")
+        assert row == [["t", "f"]], f"ended registration: marked ended / contact = {row}"
+        assert identity_of(db, 2) != ["-", "-", "-"], "another registration lost its identity"
+        assert db.one(f"SELECT ended_on IS NULL AND support_contact_ok FROM warranty_registrations WHERE warranty_token = {tok(2)};") == "t", \
+            "another registration was ended"
+        assert db.one(f"SELECT np_warranty_end({tok(1)});") == "ended", "ending an ended registration again did not answer 'ended'"
+        assert db.refuses(f"UPDATE warranty_registrations SET ended_on = NULL WHERE warranty_token = {tok(1)};"), \
+            "an ended registration was reopened"
+        assert db.refuses(f"UPDATE warranty_registrations SET ended_on = CURRENT_DATE + 1 WHERE warranty_token = {tok(1)};"), \
+            "an ended registration was re-dated"
+        assert db.refuses(f"UPDATE warranty_registrations SET support_contact_ok = TRUE WHERE warranty_token = {tok(1)};"), \
+            "support contact was turned back on for an ended registration"
+        assert db.refuses(f"UPDATE warranty_registrations SET registered_email = 'back@example.invalid' "
+                          f"WHERE warranty_token = {tok(1)};"), "an ended registration's identity was written back"
+        assert db.refuses(f"SELECT np_warranty_end({tok(9)});"), "ending a token with no registration was not refused"
+
+
+# @verifies REQ-WARR-08#b
+def test_ending_under_hold_defers_removal():
+    with fresh() as db:
+        db.run(reg(1))
+        held = db.one(claim(1, "IN_PROGRESS", "TRUE"))
+        assert db.one(f"SELECT np_warranty_end({tok(1)});") == "held"
+        assert identity_of(db, 1) != ["-", "-", "-"], "identity removed while a claim of the registration was held"
+        assert db.run("SELECT ended_on = CURRENT_DATE, support_contact_ok FROM warranty_registrations;") == [["t", "f"]], \
+            "a held registration was not marked ended with contact off"
+        db.run("SELECT np_warranty_expire();")
+        assert identity_of(db, 1) != ["-", "-", "-"], "the job removed the identity while the hold stood"
+        db.run(f"UPDATE warranty_claims SET legal_hold = FALSE WHERE id = {held}; SELECT np_warranty_expire();")
+        assert identity_of(db, 1) == ["-", "-", "-"], "identity not removed by the job once the hold ended"
+        assert (count(db, "warranty_registrations"), count(db, "warranty_claims")) == (1, 1), \
+            "the end deleted the registration or its claim instead of removing only the identity"
+
+
+# @verifies REQ-WARR-08#c
+def test_ended_registration_kept_until_its_date():
+    with fresh() as db:
+        db.run(reg(1, serial="S1", expires="2099-01-01"))
+        cid = db.one(claim(1, "RESOLVED"))
+        db.run(f"SELECT np_warranty_end({tok(1)}); SELECT np_warranty_expire();")
+        row = db.run(f"SELECT serial_number, ended_on IS NOT NULL FROM warranty_registrations WHERE warranty_token = {tok(1)};")
+        assert row == [["S1", "t"]], f"the ended registration was not kept: {row}"
+        assert db.one(f"SELECT count(*) FROM warranty_claims WHERE id = {cid};") == "1", "its claim was not kept"
+
+
+# ---------------------------------------------------------------------------
+# REQ-WARR-09 — the safety-notice list (OI-PRIV-101)
+# ---------------------------------------------------------------------------
+
+LIST = "warranty_safety_notice_contacts"
+
+
+# @verifies REQ-WARR-09#a
+def test_registration_contact_joins_safety_list():
+    with fresh() as db:
+        db.run(reg(1, serial="S1", name="'First'", email="' Owner@Example.invalid '", address="'1 Street'"))
+        rows = db.run(f"SELECT contact_name, contact_email, contact_address FROM {LIST};")
+        assert rows == [["First", "owner@example.invalid", "1 Street"]], f"the registration's contact was not copied: {rows}"
+        db.run(reg(2, serial="S2", name="'First Again'", email="'owner@example.invalid'", address="'2 Road'"))
+        rows = db.run(f"SELECT contact_name, contact_address FROM {LIST};")
+        assert rows == [["First Again", "2 Road"]], f"the same person registering again: {rows}"
+        db.run(reg(3, serial="S3", email="'other@example.invalid'"))
+        assert count(db, LIST) == 2, "a second person's contact did not join the list"
+
+
+# @verifies REQ-WARR-09#b
+def test_safety_list_holds_contact_details_only():
+    with fresh() as db:
+        cols = db.run(f"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = '{LIST}' "
+                      "ORDER BY column_name;")
+        assert cols == [["contact_address", "text"], ["contact_email", "character varying"], ["contact_key", "uuid"],
+                        ["contact_name", "character varying"]], f"the list holds more than contact details and a key: {cols}"
+        fks = db.one(f"SELECT count(*) FROM pg_constraint WHERE contype = 'f' "
+                     f"AND (conrelid = '{LIST}'::regclass OR confrelid = '{LIST}'::regclass);")
+        assert fks == "0", "a foreign key ties the list to another table"
+
+
+# @verifies REQ-WARR-09#c
+def test_safety_list_key_and_order_tie_nothing():
+    with fresh() as db:
+        default = db.one(f"SELECT column_default FROM information_schema.columns WHERE table_name = '{LIST}' "
+                         "AND column_name = 'contact_key';")
+        assert default == "gen_random_uuid()", f"the list's key is not random: {default}"
+        assert db.one(f"SELECT count(*) FROM pg_depend d JOIN pg_class s ON s.oid = d.objid AND s.relkind = 'S' "
+                      f"WHERE d.refobjid = '{LIST}'::regclass;") == "0", "a sequence numbers the list"
+        n = 30
+        # One statement per registration, so each is its own transaction, as the registry service makes them.
+        db.run("".join(reg(i, serial=f"S{i:02d}", email=f"'owner{i:02d}@example.invalid'") for i in range(1, n + 1)))
+        tied = ("SELECT count(*) FROM warranty_safety_notice_contacts c "
+                "JOIN warranty_registrations r ON r.xmin::text = c.xmin::text;")
+        assert db.one(tied) == str(n), "precondition: a fresh row shares its registration's transaction"
+        keys_before = {r[0] for r in db.run(f"SELECT contact_key FROM {LIST};")}
+        db.run("SELECT np_warranty_expire();")
+        assert count(db, LIST) == n, "the job lost or added rows of the list"
+        assert db.one(tied) == "0", "after the job a row of the list still shares a transaction with a registration"
+        keys_after = {r[0] for r in db.run(f"SELECT contact_key FROM {LIST};")}
+        assert not keys_before & keys_after, "a key written beside its registration survived the job"
+        physical = [r[0] for r in db.run(f"SELECT contact_email FROM {LIST} ORDER BY ctid;")]
+        assert physical != sorted(physical), "the list's physical order still follows the order of registration"
+
+
+# @verifies REQ-WARR-09#e
+def test_safety_list_outlives_registration():
+    with fresh() as db:
+        db.run(reg(1, serial="S1", email="'ended@example.invalid'") + reg(2, serial="S2", email="'erased@example.invalid'")
+               + reg(3, serial="S3", email="'sold@example.invalid'"))
+        db.run(f"SELECT np_warranty_end({tok(1)}); SELECT np_warranty_erase({tok(2)});")
+        db.run(reg(4, serial="S3", email="'buyer@example.invalid'") + "SELECT np_warranty_expire();")
+        emails = sorted(r[0] for r in db.run(f"SELECT contact_email FROM {LIST};"))
+        assert emails == ["buyer@example.invalid", "ended@example.invalid", "erased@example.invalid", "sold@example.invalid"], \
+            f"ending, erasing or transferring a registration removed its safety-notice contact: {emails}"
+
+
+# ---------------------------------------------------------------------------
 # Self-test: each test fails on a schema with its rule broken
 # ---------------------------------------------------------------------------
 
@@ -450,10 +590,51 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
      [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n$fn$;",
        ";\n$fn$;")]),
     ("test_transferred_registration_kept_until_its_date",
-     [("    PERFORM np_warranty_clear_transferred_identity();\n    RETURN NULL;",
+     [("    PERFORM np_warranty_clear_released_identity();\n    RETURN NULL;",
        "    DELETE FROM warranty_registrations WHERE transferred_on IS NOT NULL;\n    RETURN NULL;")]),
     ("test_only_a_transferred_registration_may_lack_identity",
-     [(",\n    CONSTRAINT identity_until_transfer CHECK (transferred_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))", "")]),
+     [("    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),\n", "")]),
+    # REQ-WARR-08: one mutant per protection.
+    ("test_ending_removes_identity_at_once",
+     [("     WHERE (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL)", "     WHERE r.transferred_on IS NOT NULL")]),
+    ("test_ending_removes_identity_at_once",
+     [("CREATE TRIGGER warranty_released_is_final BEFORE UPDATE ON warranty_registrations\n"
+       "    FOR EACH ROW EXECUTE FUNCTION np_warranty_released_is_final();", "")]),
+    ("test_ending_removes_identity_at_once",
+     [("    CONSTRAINT no_contact_once_released CHECK ((transferred_on IS NULL AND ended_on IS NULL) OR NOT support_contact_ok)\n", ""),
+      ("identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),",
+       "identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))")]),
+    ("test_ending_removes_identity_at_once",
+     [("        RAISE EXCEPTION 'no registration holds this warranty token';", "        RETURN 'ended';")]),
+    ("test_ending_under_hold_defers_removal",
+     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n$fn$;",
+       ";\n$fn$;")]),
+    ("test_ended_registration_kept_until_its_date",
+     [("    PERFORM np_warranty_clear_released_identity();\n    IF EXISTS",
+       "    DELETE FROM warranty_registrations WHERE warranty_token = p_token;\n    IF EXISTS")]),
+    # REQ-WARR-09.
+    ("test_registration_contact_joins_safety_list",
+     [("CREATE TRIGGER warranty_safety_notice_copy AFTER INSERT ON warranty_registrations\n"
+       "    FOR EACH ROW EXECUTE FUNCTION np_warranty_safety_notice_copy();", "")]),
+    ("test_registration_contact_joins_safety_list",
+     [("    ON CONFLICT (contact_email) DO UPDATE\n        SET contact_name = EXCLUDED.contact_name, contact_address = EXCLUDED.contact_address;",
+       "    ON CONFLICT (contact_email) DO NOTHING;")]),
+    ("test_safety_list_holds_contact_details_only",
+     [("    contact_address      TEXT\n);", "    contact_address      TEXT,\n    listed_on            DATE         NOT NULL DEFAULT CURRENT_DATE\n);")]),
+    ("test_safety_list_holds_contact_details_only",
+     [("    contact_address      TEXT\n);",
+       "    contact_address      TEXT,\n    serial_number        VARCHAR(32)\n);")]),
+    ("test_safety_list_key_and_order_tie_nothing",
+     [("    contact_key          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),", "    contact_key          BIGSERIAL    PRIMARY KEY,")]),
+    ("test_safety_list_key_and_order_tie_nothing",
+     [("    PERFORM np_warranty_safety_notice_shuffle();\n", "")]),
+    ("test_safety_list_key_and_order_tie_nothing",
+     [("array_agg(c ORDER BY random())", "array_agg(c ORDER BY c.contact_email)")]),
+    ("test_safety_list_outlives_registration",
+     [("    DELETE FROM warranty_registrations WHERE warranty_token = p_token;\n    RETURN 'erased';",
+       "    DELETE FROM warranty_safety_notice_contacts WHERE contact_email IN (SELECT lower(btrim(registered_email)) "
+       "FROM warranty_registrations WHERE warranty_token = p_token);\n"
+       "    DELETE FROM warranty_registrations WHERE warranty_token = p_token;\n    RETURN 'erased';")]),
 ]
 
 
@@ -531,7 +712,7 @@ def main() -> int:
     admin_url()  # fail now, not per test, when there is no server
     if args.self_test:
         return self_test()
-    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54 (REQ-WARR-05 to REQ-WARR-07)")
+    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54, OI-PRIV-103 (REQ-WARR-05 to REQ-WARR-09)")
     print(f"Schema: {SCHEMA_PATH}\n")
     all_tests = tests()
     failed = run_tests(all_tests)
