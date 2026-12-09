@@ -306,6 +306,49 @@ static void test_fixed_areas_are_the_profile_of_the_descriptors_version(void)
     check(NP_CHAN_DECL_AREA_UNKNOWN_MCM2 > 0U, "the area for an unknown version is never 0, the MCU's 25 cm² default");
 }
 
+/* @verifies REQ-FWHUB-106 */
+static void test_a_tdcs_area_other_than_the_profiles_is_refused(void)
+{
+    const uint16_t pad = v1()->tes_pad_area_mcm2;
+
+    reset();
+    add_tdcs(pad);
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_OK, "the profile's pad area is admitted");
+
+    reset();
+    add_tdcs((uint16_t)(pad + 1U));
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a larger area than the profile's (a looser charge budget) is refused");
+
+    reset();
+    add_tdcs((uint16_t)(pad - 1U));
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a smaller area than the profile's is refused too: it was compiled against another copy of the profile");
+
+    reset();
+    add_tdcs(35000U);   /* the area every shipped protocol declared before REQ-NPPS-05 took it out of the grammar */
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "a pre-profile 35 cm² descriptor is refused");
+
+    reset();
+    add_tdcs(pad);
+    add_tdcs((uint16_t)(pad + 1U));
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "one mismatched tDCS command refuses the whole protocol");
+
+    reset();
+    add_bes(10000U, 0U);
+    add_vns(200U);
+    add_cvns(250U);
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_OK, "a protocol with no tDCS command is not refused: the others carry no area");
+
+    reset();
+    g_desc.hardware_version = 0U;
+    add_tdcs(pad);
+    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_NO_LAYOUT, "a version with no profile is the no-layout refusal, not a mismatch");
+    check(np_chan_decl_check_areas(NULL) == NP_HUB_ERR_INVALID_ARG, "no descriptor is an invalid argument");
+    check(NP_HUB_ERR_HW_PROFILE_MISMATCH != NP_HUB_ERR_NO_LAYOUT && NP_HUB_ERR_HW_PROFILE_MISMATCH != NP_HUB_ERR_OUTSIDE_LIMIT,
+          "the mismatch has a status of its own");
+}
+
 /* @verifies REQ-FWHUB-37 */
 static void test_half_period(void)
 {
@@ -369,6 +412,7 @@ int main(void)
     test_nothing_electrical();
     test_half_period();
     test_fixed_areas_are_the_profile_of_the_descriptors_version();
+    test_a_tdcs_area_other_than_the_profiles_is_refused();
     test_every_frequency_declares_its_true_half_period_and_the_ranges_are_refused();
 
     if (g_failures != 0) {

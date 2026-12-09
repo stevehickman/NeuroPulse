@@ -160,6 +160,12 @@ enum class HelmetRefusalCause(val rule: String) {
     /** The helmet's software holds no socket layout for this helmet's hardware version (`NP_HUB_ERR_NO_LAYOUT`, reason 29). */
     NO_LAYOUT("no_layout"),
 
+    /**
+     * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
+     * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
+     */
+    HW_PROFILE_MISMATCH("hw_profile_mismatch"),
+
     /** The protocol drives the goggles photically at 1 to 65 Hz, which the helmet refuses until its Oz detector exists (`NP_HUB_ERR_PHOTIC_ZONE`, reason 30). */
     PHOTIC_ZONE("photic_zone"),
 

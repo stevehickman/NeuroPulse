@@ -85,6 +85,17 @@ typedef struct {
 np_hub_status_t np_chan_decl_admit(uint8_t hardware_version);
 
 /*
+ * np_chan_decl_check_areas — REQ-FWHUB-106 (the principal, 2026-12-09): NP_HUB_OK when every tDCS command carries
+ * exactly the pad area of the hardware profile for desc->hardware_version (TES_PAD_AREA_CM2, in milli-cm² and floored,
+ * the figure the shared core compiles in, REQ-NPPS-05); NP_HUB_ERR_HW_PROFILE_MISMATCH when one carries another.  The
+ * runner calls it at load, after np_chan_decl_admit, so the profile exists (NP_HUB_ERR_NO_LAYOUT if not; a NULL desc is
+ * NP_HUB_ERR_INVALID_ARG).  A descriptor compiled against a different copy of the profile is refused whole rather than
+ * enforced at its own figure: a larger area is a looser charge budget than this helmet's pad allows, and a smaller one is
+ * a stimulus the protocol's author did not get.
+ */
+np_hub_status_t np_chan_decl_check_areas(const np_session_desc_t *desc);
+
+/*
  * np_chan_decl_build — fill *out from a verified descriptor. Always writes
  * every field of *out. desc == NULL yields an empty declaration. A fixed
  * part's area is the hardware profile's for desc->hardware_version.

@@ -797,12 +797,14 @@ static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leav
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "emdr: 0.4 Hz, 0.8 flashes a second across the field, loads");
 }
 
+static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2);
+
 /* @verifies REQ-FWHUB-66 */
 static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name(void)
 {
     /* The reasons the apps group into a cause of their own (common/npps-core/src/library.rs, helmet_cause).  A status that
      * np_runner_load() can return and that is not here would reach a person as "some other reason". */
-    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45 };
+    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45, 51 };
     fresh();
     blob_t b;
     int seen[8]; unsigned n = 0U;
@@ -817,6 +819,8 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
     fresh(); g_admits_sessions = false; blob_t1(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); blob_t2(&b, 1U, 60000U);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, (uint16_t)(np_hw_profile_find(1U)->tes_pad_area_mcm2 + 1U));
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     bool all_named = true;
     for (unsigned i = 0U; i < n; i++) {
@@ -858,12 +862,36 @@ static void blob_bes(blob_t *b, uint16_t amplitude_ua)
     blob_make(b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, (const uint8_t *)&p, sizeof p);
 }
 
-static void blob_tdcs(blob_t *b, uint16_t current_ua, uint16_t ramp_s)
+static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2)
 {
     np_mod_tdcs_params_t p;
     memset(&p, 0, sizeof p);
-    p.current_ua = current_ua; p.ramp_s = ramp_s; p.electrode_area_mcm2 = 25000U;
+    p.current_ua = current_ua; p.ramp_s = ramp_s; p.electrode_area_mcm2 = area_mcm2;
     blob_make(b, 1U, 60000U, NP_MOD_TDCS, NP_HUB_SLOT_TDCS, (const uint8_t *)&p, sizeof p);
+}
+
+/* A tDCS command as the shared core compiles it for version 1: the profile's pad area (REQ-NPPS-05, REQ-FWHUB-106). */
+static void blob_tdcs(blob_t *b, uint16_t current_ua, uint16_t ramp_s)
+{
+    blob_tdcs_area(b, current_ua, ramp_s, np_hw_profile_find(1U)->tes_pad_area_mcm2);
+}
+
+/* @verifies REQ-FWHUB-106 */
+static void test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_leaves_nothing(void)
+{
+    const uint16_t pad = np_hw_profile_find(1U)->tes_pad_area_mcm2;
+    blob_t b;
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, (uint16_t)(pad + 1U));
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tdcs area: a signed tDCS command with an area other than the profile's is refused at load, with a status of its own");
+    expect_nothing_left_behind("tdcs area");
+    check(held_duration_ms(NULL) == 0U, "tdcs area: the descriptor is cleared, not left installed");
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, 35000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tdcs area: a descriptor carrying the 35 cm² every protocol declared before the profile is refused");
+    expect_nothing_left_behind("tdcs 35");
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tdcs area: the same command with the profile's area loads");
 }
 
 static void blob_vns(blob_t *b, uint16_t amplitude_ua)
@@ -1219,6 +1247,7 @@ int main(void)
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
     test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload();
     test_a_reserved_zone_mask_bit_is_refused_at_upload();
+    test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_leaves_nothing();
 
     if (g_unexpected != 0U) {
         printf("FAIL: np_runner_load() reached %u run-loop seam call(s)\n", g_unexpected);

@@ -17,6 +17,27 @@ np_hub_status_t np_chan_decl_admit(uint8_t hardware_version)
     return (np_hw_profile_find(hardware_version) != NULL) ? NP_HUB_OK : NP_HUB_ERR_NO_LAYOUT;
 }
 
+np_hub_status_t np_chan_decl_check_areas(const np_session_desc_t *desc)
+{
+    if (desc == NULL) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    const np_hw_profile_t *hw = np_hw_profile_find(desc->hardware_version);
+    if (hw == NULL) {
+        return NP_HUB_ERR_NO_LAYOUT;
+    }
+    for (uint8_t i = 0U; i < desc->cmd_count; i++) {
+        const np_session_cmd_t *c = &desc->cmds[i];
+        if (c->mod_type == NP_MOD_TDCS && c->params_len >= sizeof(np_mod_tdcs_params_t)) {
+            const np_mod_tdcs_params_t *p = (const np_mod_tdcs_params_t *)(const void *)c->params;
+            if (p->electrode_area_mcm2 != hw->tes_pad_area_mcm2) {
+                return NP_HUB_ERR_HW_PROFILE_MISMATCH;
+            }
+        }
+    }
+    return NP_HUB_OK;
+}
+
 /*
  * np_chan_decl_half_period_us — the duration of ONE phase of a periodic waveform, in µs,
  * from its frequency in milli-Hz.
