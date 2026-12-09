@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 43
+**Revision:** 44
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -156,7 +156,7 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 >   The helmet stores no name (§C.8.2). An unlabelled or imported profile is listed by its identifier and export size
 >   bucket until the owner labels it.
 >
-> **Rev {NP-FW-EMMC-002 to} ({date}): unclaimed guest logs at a reset (the user, 2026-12-08, `OI-PRIV-83` (2), brief
+> **Rev 44 (2026-12-09): unclaimed guest logs at a reset (the user, 2026-12-08, `OI-PRIV-83` (2), brief
 > `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q4 A).** The list shows one `guest` row after the
 > profiles: the number of unclaimed guest logs and nothing else, no times and no protocols, since the warranty owner may
 > not be a user. The row cannot be selected for export, and the confirmation names it with the deselected users ("N
@@ -708,7 +708,7 @@ that; it is in the reviewer's scope (brief §3).
 > **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
 > §C.1 to §C.7 still describe the code that writes UHDR today.
 > **Rev 37 (2026-12-03).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
-> **Rev {NP-FW-EMMC-002 to} ({date}).** The `guest` holder is decided (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 to Q4 A). A guest log is sealed under a helmet-held guest key in the §C.8.7 format and re-sealed under the claimant's profile key at a claim; the guest list is served only to an app with a profile open on the helmet; `guest` is a holder outside the profile slots; and an unclaimed guest log is shown at a factory reset as one counted row, always erased, and never exported (§C.8.3, §C.8.4, §B.2). Nothing of it is built.
+> **Rev 44 (2026-12-09).** The `guest` holder is decided (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 to Q4 A). A guest log is sealed under a helmet-held guest key in the §C.8.7 format and re-sealed under the claimant's profile key at a claim; the guest list is served only to an app with a profile open on the helmet; `guest` is a holder outside the profile slots; and an unclaimed guest log is shown at a factory reset as one counted row, always erased, and never exported (§C.8.3, §C.8.4, §B.2). Nothing of it is built.
 
 > **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
@@ -1861,6 +1861,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 41 | 2026-12-04 | **§C.8.3: the per-person controls of a guest session are ruled (the user, 2026-12-03, `OI-PRIV-83` (1)).** A guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown until a user claims the session (Q5), and whether a guest's raw EEG may be kept before a release is counsel's open question. An absolute dose limit is checked against the last known user's totals plus every guest session (Q3), so the helmet keeps those running totals with no app present; they are UHDR-class and share the guest log's open key question. Not built. |
 | 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
 | 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
 
 Open items created by this document:
 

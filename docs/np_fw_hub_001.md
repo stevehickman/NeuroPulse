@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 129
+**Revision:** 130
 
 **Date:** 2026-12-09
 
@@ -1349,7 +1349,7 @@ sealed object, so it reveals nothing about the person, and it is held only until
 | 4. Export | Each selected profile is exported (§C.8.4) on the same link; the app keeps each export and computes its SHA-256 | Each `0x01` entry carries that digest. Step 10 refuses the blob unless the hub sent exactly that export on this link |
 | 5. Reset | Only after every selected export is held, the app reads the challenge, builds and signs the blob, and writes it | Steps 0 to 10 |
 
-> **Rev {NP-FW-HUB-001 to} ({date}) — unclaimed guest logs (designed, not built; the user, 2026-12-08, `OI-PRIV-83` (2),
+> **Rev 130 (2026-12-09) — unclaimed guest logs (designed, not built; the user, 2026-12-08, `OI-PRIV-83` (2),
 > brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q4 A; `NP-FW-EMMC-002` §B.2).** Stage 1 also
 > shows one `guest` row, the number of unclaimed guest logs and nothing else. It is never exported, so stage 2 cannot
 > select it, and stage 3 names it with the deselected users. The blob is to carry that count, signed, and the verifier is
