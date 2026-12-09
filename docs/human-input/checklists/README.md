@@ -66,7 +66,7 @@ controlled document; see [`../README.md`](../README.md).
 
 ## Every request, by state on 2026-12-06
 
-**Answered: every question ruled (47).**
+**Answered: every question ruled (48).**
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
 [`OI-ANALYTICS-03` (query archive)](../oi-analytics-03-query-archive.md),
@@ -106,6 +106,7 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-PRIV-74`](../oi-priv-74-extract-authenticity.md),
 [`OI-PRIV-78`](../oi-priv-78-phone-erase.md),
 [`OI-PRIV-79`](../oi-priv-79-web-backup-file-sealing.md),
+[`OI-PRIV-89`](../oi-priv-89-owner-role-and-login.md),
 [`OI-RESET-05`](../oi-reset-05-config-survives-reset.md),
 [`OI-SIMFW-04`](../oi-simfw-04-time-model.md),
 [`OI-SIMFW-05`](../oi-simfw-05-storage-block-device.md),

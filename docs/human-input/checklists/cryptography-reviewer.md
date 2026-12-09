@@ -13,7 +13,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Q2, whether the phone-to-phone migration link follows the principal's answer for the helmet channel; Q3, whether the System Health Data Record (SHDR) fleet upload (HPKE with X25519) changes now or follows the relay ecosystem; Q4, whether firmware signature verification (Ed25519) is made replaceable or hybrid before the first production key.
   - **Others:** the principal (Q1, the helmet channel).
 
-## Partly answered: what is left for you (3)
+
+## Partly answered: what is left for you (4)
 
 - [ ] **`OI-PRIV-35`**, the UHDR key and Argon2id: [oi-priv-35-uhdr-xts-key-and-argon2id.md](../oi-priv-35-uhdr-xts-key-and-argon2id.md). *Q1 answered 2026-11-23; Q2 settled 2026-11-24 (option C).*
   - **Left for you:** confirm Q2's two-stage Argon2id for the User Health Data Record (UHDR) key (64 MiB on the phone, 256 KiB on the hub; §2.5); Q3, confirm or replace the built back-off (5 free attempts, then 30 s doubling to 24 h); Q4, whether the failed-attempt count should be anchored in something an eMMC rewrite cannot reset.
@@ -24,3 +25,6 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
   - **Left for you:** Q1's construction under `OI-EMMC2-02`: the guest key `GK` wrapped under the fused key alone, with no credential, as the helmet store key is (`NP-FW-EMMC-002` §C.8.3). The user answered Q1 A on 2026-12-08.
   - **Others:** the principal (lead); Firmware (Q1, Q3); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5).
+- [ ] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user (Q4 A among the rest); the construction is yours.*
+  - **Left for you:** Q4's construction under `OI-EMMC2-02`: an owner key wrapped under the role holder's own credential directly (not under the profile key; for a company's owner-only profile, the warranty owner credentials its agents share) and under the holder's profile recovery code, re-wrapped at a hand-over, with the upload's fields under a separate key the device releases.
+  - **Others:** the principal (lead); the App Lead.
