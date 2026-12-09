@@ -87,6 +87,7 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
         params.customChannels?.let { c -> putJsonArray("customChannels") { c.forEach { add(JsonPrimitive(it)) } } }
         put("band", params.band.wire())
         put("closedLoopEnabled", params.closedLoopEnabled)
+        put("reference", params.reference.rawValue)
     }
     is NPModalityParams.BesTacs -> "bes_tacs" to buildJsonObject {
         put("frequencyHz", params.frequencyHz)

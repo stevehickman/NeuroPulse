@@ -60,7 +60,8 @@
         { "key": "channels", "json": "channels", "kind": "string", "default": "all" },
         { "key": "band", "json": "band", "kind": "string", "default": "alpha" },
         { "key": "closed_loop_enabled", "json": "closedLoopEnabled", "kind": "bool", "default": true },
-        { "key": "custom_channels", "json": "customChannels", "kind": "string_array_optional" }
+        { "key": "custom_channels", "json": "customChannels", "kind": "string_array_optional" },
+        { "key": "reference", "json": "reference", "kind": "string", "default": "linked_ear" }
       ]
     },
     "bes_tacs": {

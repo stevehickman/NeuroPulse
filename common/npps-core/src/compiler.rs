@@ -79,8 +79,11 @@ const FLAG_AUTONOMOUS: u8 = 1 << 1;
 // right on the cervical accessory). Bit values are written as literals, which the gate reads.
 const PBM_CH_1064: u8 = 0x04;
 const INS_SIDE_BILATERAL: u8 = 0;
-const EEG_NOTCH_60HZ: u8 = 2;
+// The notch the compiler writes is always the mains the helmet measures where it is used: a protocol does not know where
+// it will run, and the helmet runs with no device connected (the principal, 2026-12-09, OI-NPPS-EEG-01).
+const EEG_NOTCH_MAINS: u8 = 3;
 const EEG_REF_LINKED_EAR: u8 = 0;
+const EEG_REF_CSD: u8 = 1;
 const EEG_ADAPT_NONE: u8 = 0;
 const EEG_ADAPT_PBM_FREQ: u8 = 0x01;
 const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
@@ -939,13 +942,13 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
     match ty {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
-        "eeg_neurofeedback" => Ok(encode_eeg(p)),
+        "eeg_neurofeedback" => encode_eeg(p),
         "bes_tacs" => encode_bes(p),
         "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
-        "qeeg_21ch" => Ok(encode_qeeg(p)),
+        "qeeg_21ch" => encode_qeeg(p),
         "tms" => encode_tms(p),
         "pbm_deep_1170nm" => encode_deep(p),
         "clinical_tacs" => encode_clinical_tacs(p, profile(opts)?),
@@ -1022,7 +1025,7 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     ))
 }
 
-fn encode_eeg(p: &Value) -> Encoded {
+fn encode_eeg(p: &Value) -> R<Encoded> {
     let mut mask: u32 = match s(p, "channels") {
         "front" => 0x03,
         "central" => 0x3C,
@@ -1040,9 +1043,19 @@ fn encode_eeg(p: &Value) -> Encoded {
         }
     }
     let adaptive = if b(p, "closedLoopEnabled") { EEG_ADAPT_PBM_FREQ | EEG_ADAPT_AUDIO_FREQ } else { EEG_ADAPT_NONE };
-    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number). The notch is always
-    // 60 Hz and the reference always linked ear: the grammar has no field for either.
-    slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_60HZ, EEG_REF_LINKED_EAR, adaptive])
+    // The reference changes the signal fed back, so it is the author's (absent is linked ear); a name the hub has no value
+    // for is refused, never given one.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => EEG_REF_LINKED_EAR,
+        Some("csd") => EEG_REF_CSD,
+        Some(other) => {
+            return Err(format!(
+                "EEG neurofeedback: reference '{other}' is not linked_ear or csd. The protocol is refused, not given a reference."
+            ))
+        }
+    };
+    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number).
+    Ok(slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_MAINS, reference, adaptive]))
 }
 
 fn encode_bes(p: &Value) -> R<Encoded> {
@@ -1295,19 +1308,25 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, VISUAL_WL_BOTH, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
-fn encode_qeeg(p: &Value) -> Encoded {
-    let reference = match s(p, "reference") {
-        "cz" => QEEG_REF_CZ,
-        "average" => QEEG_REF_AVERAGE,
-        _ => QEEG_REF_LINKED_EAR,
+fn encode_qeeg(p: &Value) -> R<Encoded> {
+    // Absent is linked ear; a name the hub has no value for is refused, where it used to become linked ear.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => QEEG_REF_LINKED_EAR,
+        Some("cz") => QEEG_REF_CZ,
+        Some("average") => QEEG_REF_AVERAGE,
+        Some(other) => {
+            return Err(format!(
+                "qEEG: reference '{other}' is not linked_ear, cz or average. The protocol is refused, not given a reference."
+            ))
+        }
     };
     let mut buf = vec![0u8; 8];
     buf[0..4].copy_from_slice(&0x1F_FFFFu32.to_le_bytes());
     buf[4] = 6; // the ADS1299 PGA code for 24x, a vendor register value
-    buf[5] = EEG_NOTCH_60HZ;
+    buf[5] = EEG_NOTCH_MAINS;
     buf[6] = reference;
     buf[7] = b(p, "sloretaEnabled") as u8;
-    slot(MOD_QEEG_21CH, SLOT_QEEG, buf)
+    Ok(slot(MOD_QEEG_21CH, SLOT_QEEG, buf))
 }
 
 fn target_index(t: &str) -> u8 {

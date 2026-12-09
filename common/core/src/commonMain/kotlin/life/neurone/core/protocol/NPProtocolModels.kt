@@ -123,8 +123,15 @@ data class NPEEGNeurofeedbackParams(
     var customChannels: List<String>? = null,
     var band: EEGBand = EEGBand.ALPHA,
     var closedLoopEnabled: Boolean = true,
+    var reference: Reference = Reference.LINKED_EAR,
 ) {
     enum class ChannelSelection { ALL, FRONT, CENTRAL, CUSTOM }
+
+    /** The 8-channel headset's reference (NP-NPPS-REF-001 §4.3). Not the 21-channel cap's [NPqEEG21chParams.Reference]. */
+    enum class Reference(val rawValue: String) {
+        LINKED_EAR("linked_ear"),
+        CSD("csd");
+    }
 
     enum class EEGBand(val rawValue: String) {
         DELTA("delta"),

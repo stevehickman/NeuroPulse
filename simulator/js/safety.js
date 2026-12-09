@@ -253,7 +253,7 @@ const VISUAL_MODE = Object.freeze({ PHOTIC: 0, EMDR: 1, RETINAL_PBM: 2 });
 // (np_hub_config.h; OI-CONV-10).  The HRV protocol is the HRV library's (np_hrv_types.h NP_HRV_PROTO_*).
 const VISUAL_WL = Object.freeze({ NM_660: 0, NM_808: 1, BOTH: 2 });
 const VISUAL_SHADE = Object.freeze({ NONE: 0, S1_OPAQUE: 1 });
-const EEG_NOTCH = Object.freeze({ NONE: 0, HZ_50: 1, HZ_60: 2 });
+const EEG_NOTCH = Object.freeze({ NONE: 0, HZ_50: 1, HZ_60: 2, MAINS: 3 });
 const EEG_REF = Object.freeze({ LINKED_EAR: 0, CSD: 1 });
 const EEG_ADAPT = Object.freeze({ NONE: 0, PBM_FREQ: 1, AUDIO_FREQ: 2 });
 const INS_SIDE = Object.freeze({ BILATERAL: 0, LEFT: 1, RIGHT: 2 });
@@ -271,7 +271,7 @@ const HUB_MODULES = Object.freeze({
     place: [{ type: 'MODULE_SET', socket: 0, patch: { add: 30 } }], on: [fw('drive', { sockets: [0] })], off: [fw('stop', { sockets: [0] })] },
   eeg: { label: 'EEG front end',
     place: [{ type: 'MODULE_SET', kind: 'eeg', patch: { add: {} } }, fw('eeg_init')],
-    on: [fw('eeg', { channel_mask: 255, gain: 6, notch: EEG_NOTCH.HZ_50, ref_mode: EEG_REF.LINKED_EAR, adaptive_out: EEG_ADAPT.NONE })], off: [fw('eeg_stop')] },
+    on: [fw('eeg', { channel_mask: 255, gain: 6, notch: EEG_NOTCH.MAINS, ref_mode: EEG_REF.LINKED_EAR, adaptive_out: EEG_ADAPT.NONE })], off: [fw('eeg_stop')] },
   vns: { label: 'Auricular VNS clip',
     place: [{ type: 'MODULE_SET', kind: 'vns', patch: { add: 5000 } }, fw('vns_init')],
     on: [fw('vns', { side: VNS_SIDE.LEFT, freq_mhz: 25000, amp_ua: 2000, pw_us: 250, ppg: 1, eeg_ref: 1, hrv_proto: HRV_PROTO.STANDALONE })], off: [fw('vns_stop')] },

@@ -175,6 +175,8 @@ object NPPSParser {
             customChannels = p.strList("customChannels"),
             band = byName(p.optStr("band"), NPEEGNeurofeedbackParams.EEGBand.ALPHA),
             closedLoopEnabled = p.bool("closedLoopEnabled", true),
+            reference = NPEEGNeurofeedbackParams.Reference.entries.firstOrNull { it.rawValue == p.optStr("reference") }
+                ?: NPEEGNeurofeedbackParams.Reference.LINKED_EAR,
         ))
         "bes_tacs" -> NPModalityParams.BesTacs(NPBESTacsParams(
             frequencyHz = p.dbl("frequencyHz", 40.0),
