@@ -34,6 +34,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** with the safety MCU owner and the principal, is the hub trusted for the electrode area and phase the charge monitor uses?
 - [ ] **`OI-SIMFW-35`**, the uncommitted compaction: [oi-simfw-35-uncommitted-compaction.md](../oi-simfw-35-uncommitted-compaction.md). *DRAFT, not sent; recommends option A.*
   - **Asked of you:** with the safety MCU owner (lead), is withholding cervical VNS from every user after a compaction that lost its COMMIT intended?
+- [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *DRAFT, not sent.* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** R2 (§6.3): is the hub's recall check a risk control under ISO 14971 for the defect it blocks, and if so is IEC 62304 Class B on the main processor enough?
 - [ ] **`OI-SIMFW-41`**, the open NTC: [oi-simfw-41-open-ntc.md](../oi-simfw-41-open-ntc.md). *DRAFT, not sent; recommends option B.*
   - **Asked of you:** with the safety MCU owner (lead), must an open NTC be detected? `FMEA-M04-02` claims the control; `REQ-SW01-05` and a passing test pin its absence.
 - [ ] **`OI-VNSCLIP-09`**, the auricular current ceiling: [oi-vnsclip-09-current-ceiling.md](../oi-vnsclip-09-current-ceiling.md). *DRAFT, ready to send.*
