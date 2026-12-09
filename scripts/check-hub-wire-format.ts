@@ -44,6 +44,13 @@
  *     that restate a value of common/npps/constants.json are that value, in
  *     the wire's unit. The hub does not take the JSON at build time, so
  *     without this a change to either side is silent.
+ *  F. ENUMERATED VALUES (NP-CONV-001 §6.1, OI-CONV-10): every value the
+ *     compiler writes into an enumerated parameter field is a named constant
+ *     (`const VNS_SIDE_LEFT: u8 = 0;`), and it equals the firmware constant of
+ *     the same name with NP_ in front (np_hub_config.h, or np_hrv_types.h's
+ *     np_hrv_protocol_t for HRV_PROTO_*). A compiler constant with no firmware
+ *     name is a violation too. The HRV protocol byte was written as one set of
+ *     numbers and read as another until 2026-12-09, unseen by A to E.
  *
  * ── Direction of authority ───────────────────────────────────────────────────
  *
@@ -54,7 +61,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-hub-wire-format.ts --self-test
  * CI-Scans: NP-FW-HUB-001 §4's wire format against np_hub_config.h, np_hub_types.h and the Rust NPPS core's compiled output
- * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
+ * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
  * CI-Self-Test-Reads-Tree: its fixtures are the real §4, headers and compiler source with one perturbation each, and the real compiler's output with one byte tampered — the compiler is RUN, and a hand-written fixture compiler would only test itself
  */
 
@@ -87,6 +94,13 @@ const COMPILER = "common/npps-core/src/compiler.rs";
 const LIMITS = "firmware/hub_control/include/np_cmd_limits.h";
 const SHARED = "firmware/common/include/np_shared_constants.h";
 const CONSTANTS = "common/npps/constants.json";
+const HRV_TYPES = "firmware/hrv_biofeedback/include/np_hrv_types.h";
+/** F: the compiler constants that are values of an enumerated parameter field, by name prefix. */
+const ENUM_PREFIXES = [
+  "PBM_CH_", "INS_SIDE_", "EEG_NOTCH_", "EEG_REF_", "EEG_ADAPT_", "QEEG_REF_", "TES_PAIR_", "BES_WAVE_", "TDCS_ANODE_",
+  "TDCS_CATHODE_", "VNS_SIDE_", "HRV_PROTO_", "AUDIO_MODE_", "VISUAL_MODE_", "VISUAL_WL_", "VISUAL_SHADE_", "CVNS_SIDE_",
+  "TMS_PROTO_", "STIM_TARGET_", "CLIN_TACS_WAVE_", "HD_MONTAGE_", "VIBRO_SYNC_",
+];
 /** A hub limit that restates a shared constant: the firmware macro, the JSON constant, and the factor from the JSON's unit to the wire's. */
 const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_BES_FREQ_MHZ_MIN", "BES_TACS_MIN_HZ", 1000],
@@ -127,8 +141,10 @@ function parseDefines(src: string): Map<string, number> {
     const v = raw.get(name);
     if (v === undefined || depth > 8) return undefined;
     const lit = /^\(?\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)?$/.exec(v);
+    const shift = /^\(\s*(\d+)[uU]?\s*<<\s*(\d+)[uU]?\s*\)$/.exec(v);
     let n: number | undefined;
     if (lit) n = Number(lit[1]);
+    else if (shift) n = Number(shift[1]) << Number(shift[2]);
     else if (/^\w+$/.test(v)) n = resolveOne(v, depth + 1);
     if (n !== undefined) out.set(name, n);
     return n;
@@ -580,6 +596,25 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     v.push(`cannot read the hub limits or the shared constants: ${(e as Error).message}`);
   }
 
+  // F. The enumerated values the compiler writes, against the firmware's names for them.
+  try {
+    const hrv = parseEnum(read(root, HRV_TYPES), "np_hrv_protocol_t");
+    if (!hrv) v.push(`${HRV_TYPES}: np_hrv_protocol_t did not parse`);
+    let seen = 0;
+    for (const [name, val] of cc) {
+      if (!ENUM_PREFIXES.some((p) => name.startsWith(p))) continue;
+      seen++;
+      const fwName = `NP_${name}`;
+      const f = name.startsWith("HRV_PROTO_") ? hrv?.get(fwName) : fw(fwName);
+      const where = name.startsWith("HRV_PROTO_") ? HRV_TYPES : CONFIG;
+      if (f === undefined) v.push(`${COMPILER}: ${name} has no firmware ${fwName} in ${where}: an enumerated value the firmware does not name (NP-CONV-001 §6.1)`);
+      else if (f !== val) v.push(`${COMPILER}: ${name} = ${val}, firmware ${fwName} = ${f}: the compiler writes one value and the hub reads another (REQ-FWHUB-08)`);
+    }
+    if (seen === 0) v.push(`${COMPILER}: no enumerated-value constant found (F would check nothing)`);
+  } catch (e) {
+    v.push(`cannot read the enumerated values: ${(e as Error).message}`);
+  }
+
   return { violations: v, scanned: spec.rows.length };
 }
 
@@ -589,7 +624,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
 // each, and must pass on the unperturbed copy.
 if (process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-wirefmt-"));
-  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS];
+  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS, HRV_TYPES];
   let n = 0;
   const build = (edit?: { file: string; from: string | RegExp; to: string }): string => {
     const root = join(box, `t${n++}`);
@@ -645,6 +680,12 @@ if (process.argv.includes("--self-test")) {
     ["compiler: challenge offset constant wrong", { file: COMPILER, from: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;", to: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 106;" }, "UPLOAD_CHALLENGE_OFFSET = 106"],
     ["compiler: a slot constant wrong", { file: COMPILER, from: "const SLOT_TMS: u32 = 12;", to: "const SLOT_TMS: u32 = 13;" }, "SLOT_TMS = 13"],
     ["compiler: target kinds swapped", { file: COMPILER, from: "const TARGET_SOCKET_MASK: u8 = 0x01;", to: "const TARGET_SOCKET_MASK: u8 = 0x02;" }, "TARGET_SOCKET_MASK = 2"],
+    // F: the enumerated values, at each end.
+    ["compiler: an HRV protocol numbered as before 2026-12-09", { file: COMPILER, from: "const HRV_PROTO_PBM: u8 = 3;", to: "const HRV_PROTO_PBM: u8 = 1;" }, "HRV_PROTO_PBM = 1"],
+    ["compiler: a side with no firmware name", { file: COMPILER, from: "const VNS_SIDE_LEFT: u8 = 0;", to: "const VNS_SIDE_LEFT: u8 = 0;\nconst VNS_SIDE_BOTH: u8 = 2;" }, "VNS_SIDE_BOTH has no firmware"],
+    ["firmware: a side renumbered", { file: CONFIG, from: "#define NP_CVNS_SIDE_RIGHT          0U", to: "#define NP_CVNS_SIDE_RIGHT          2U" }, "CVNS_SIDE_RIGHT = 0, firmware NP_CVNS_SIDE_RIGHT = 2"],
+    ["firmware: a bit value moved", { file: CONFIG, from: "#define NP_VIBRO_SYNC_VISUAL        (1U << 1)", to: "#define NP_VIBRO_SYNC_VISUAL        (1U << 2)" }, "VIBRO_SYNC_VISUAL = 2, firmware NP_VIBRO_SYNC_VISUAL = 4"],
+    ["firmware: the HRV library renumbered", { file: HRV_TYPES, from: "NP_HRV_PROTO_TAVNS_SYNC    = 1", to: "NP_HRV_PROTO_TAVNS_SYNC    = 7" }, "HRV_PROTO_TAVNS_SYNC = 1"],
   ];
   for (const [label, edit, needle] of cases) await expect(label, build(edit), needle);
 

@@ -158,7 +158,7 @@ static void test_control_routes_by_slot(void)
     /* tACS: 10 Hz, 800 µA, sinusoidal on pair 0. */
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
-    bes.electrode_pair = 0U;
+    bes.electrode_pair = NP_TES_PAIR_F3_F4;
     bes.freq_mhz       = 10000U;
     bes.amplitude_ua   = 800U;
 
@@ -175,7 +175,7 @@ static void test_control_routes_by_slot(void)
     /* tDCS: 1500 µA with a 60 s ramp on pair 1. */
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
-    tdcs.electrode_pair = 1U;
+    tdcs.electrode_pair = NP_TES_PAIR_P3_P4;
     tdcs.current_ua     = 1500U;
     tdcs.ramp_s         = 60U;
     tdcs.electrode_area_mcm2 = 35000U;   /* OI-CHARGE-04: 35 cm² sponge pad */
@@ -198,7 +198,7 @@ static void test_stop_uses_the_right_channel(void)
 
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
-    tdcs.electrode_pair = 1U;
+    tdcs.electrode_pair = NP_TES_PAIR_P3_P4;
     tdcs.current_ua     = 1000U;
     tdcs.ramp_s         = 30U;
     tdcs.electrode_area_mcm2 = 35000U;
@@ -455,7 +455,7 @@ static void test_tdcs_outside_its_limits_is_refused_and_starts_nothing(void)
 
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = 1U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.electrode_pair = NP_TES_PAIR_P3_P4; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
 
     t.current_ua = 2001U;
     check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_ERR_INVALID_ARG, "tDCS limit: 2001 uA is refused");
@@ -495,7 +495,7 @@ static void test_a_refused_tdcs_command_leaves_a_running_one_as_it_was(void)
 
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = 1U; t.current_ua = 2500U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.electrode_pair = NP_TES_PAIR_P3_P4; t.current_ua = 2500U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
     check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_ERR_INVALID_ARG,
           "tDCS running: a later command above the limit is refused");
     check(g_dc_ramp_calls == 0 && g_disabled_bits == 0U && g_chan_ua[NP_SAFETY_CH_TDCS] == 2000U,
@@ -511,7 +511,7 @@ static np_mod_tdcs_params_t tdcs_2ma(void)
 {
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = 1U; t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.electrode_pair = NP_TES_PAIR_P3_P4; t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
     return t;
 }
 
