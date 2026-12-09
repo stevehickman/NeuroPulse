@@ -219,7 +219,7 @@
  * helmet to notch the mains where it is used: it measures the line frequency at the session's start and notches 50 Hz
  * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
  * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
- * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-49): until it is, the driver stores this value as it
+ * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
  * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench. */
 #define NP_EEG_NOTCH_NONE           0U
 #define NP_EEG_NOTCH_50HZ           1U

@@ -105,3 +105,14 @@ and a cutoff held under the new one does not apply to it. The same profile on tw
 and the blanket warning still shows on both.
 
 **Q1 is still open.**
+
+## 7. The write binding (2026-12-09)
+
+The user chose to specify option D's binding now and enforce it with the secure channel: once the `OI-SIMFW-71` session
+exists, the hub accepts an `ACTIVE_USER` write only from a paired app inside an authenticated session, and refuses it on
+any other link (`NP-FW-HUB-001` `REQ-FWHUB-107`). It cannot be enforced today: pairing, the handshake and the record layer
+are not built, and the hub's protocol key is still a platform stub (`OI-PROTO-02`), so no app identity exists on the hub
+to bind to. Until the session is built, any central that has encrypted the link can still name any tag.
+
+This does not answer Q1. The binding stops a central that is not a paired app; it does not stop a paired app (or a
+modified one) from naming a fresh tag, which is what 25-c's control C6 has to cover. **Q1 is still open.**
