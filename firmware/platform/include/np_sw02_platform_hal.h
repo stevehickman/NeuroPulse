@@ -359,21 +359,19 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * frequency, or whose EMDR alternation counted across the field, is in the photic zone (REQ-FWHUB-65), but it sees only
  * those two numbers.  A device HAL that made light flicker any other way would drive the zone with no detector armed, so
  * every implementation of these calls is bound by the following:
- *   (a) A duty is realised as LED current, or as switching at NP_VISUAL_HAL_MIN_SWITCH_HZ or more, synchronised to the
- *       drive so that every drive period, and every EMDR flash, carries the same light.  It is never realised as switching
- *       below that rate.  The rate is IEEE 1789-2015's no-observable-effect boundary for full-depth modulation
- *       (modulation % <= 0.0333 x f, so 100 % at about 3,000 Hz), chosen over its low-risk boundary of 1,250 Hz (0.08 x f)
- *       because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (OI-FWHUB-29; the
- *       principal, 2026-12-08).  Both lines are read from secondary sources; OI-FWHUB-47 checks them against the standard.  The zone's upper edge is a seizure-risk edge, not a
- *       comfort limit, so switching just above it is not enough.  The synchronisation is what stops a beat between the
- *       switching and the drive, which could fall in the zone, from making the light of successive periods differ.
+ *   (a) A duty is realised as LED current, never as switching (the principal, 2026-12-09, OI-FWHUB-47).  Within a drive
+ *       period and an EMDR flash the light is steady at the level the duty sets; the only modulation is the drive's own
+ *       freq_hz and cadence, which the hub has judged.  Switching at any rate was ruled out, not just switching in the
+ *       zone: the phantom array (flicker made visible by eye movements) was seen with full-depth PWM at every rate tested
+ *       up to 11 kHz, with group-mean thresholds of 4 to 10 kHz (Kang et al. 2023, Sci Rep 13:11576; Brown et al. 2019,
+ *       Light Res Technol 52:371), and the observers who saw it reported more visual discomfort.  The 1,250 Hz and then
+ *       3,000 Hz switching floor this replaces (IEEE 1789-2015's lines) guarded the seizure hazard but not that one.
  *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
  *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
  *   (c) cadence_dhz is one full left-right cycle per period: each lens flashes once a cycle, the field twice.
  *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
  * No mode receives both calls: the combined photic and EMDR mode, whose light was never defined, is refused before any
  * HAL call (REQ-FWHUB-78 (m); the principal, 2026-12-08, OI-FWHUB-46). */
-#define NP_VISUAL_HAL_MIN_SWITCH_HZ 3000U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
  * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
