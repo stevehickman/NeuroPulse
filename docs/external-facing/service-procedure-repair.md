@@ -8,20 +8,25 @@
 
 ## R1. Zone module replacement
 
-*Source: `zone-module-placement-guide.md`, `docs/reference/durability-maintenance.md` §7.1.*
+*Source: `zone-module-placement-guide.md`, `NP-HEX-ZM-001` §5.4a and §5.5 (the cluster clamp and the open-bowl swap). `docs/reference/durability-maintenance.md` §7.1 describes a per-module eject lever and a plug-in connector that the current design no longer has, so it is not used here.*
 
 1. Ask for the module's position and type, in the person's words, and what the app says (Setup, Zone Modules: sockets filled, and whether a seated module could not be identified).
-2. **Re-seat first.** Remove the module (the eject lever frees it with light force; a module that does not free without effort stops here: do not pry), look at the connector and the gasket for dirt or damage, and seat it again. A module fits **one way round**: if it will not seat, turn it, never push.
+2. **Re-seat first.** Open the helmet's bowls (the four corner latches): the cluster clamps are reached only that way, and no session can run while they are open. Release the module's cluster clamp. This loosens the whole cluster (three to seven modules), and each module lifts on its own spring; lift out the one you want. **A module that does not come free once the clamp is released stops here: do not pry.** Look at the module's contact pads and its gasket for dirt or damage, and seat it again. A module fits **one way round**: if it will not seat, turn it, never push.
 3. Close the module's cluster clamp. A module counts as seated only when its cluster's clamp is closed.
 4. Wait for the app to report the module **identified**. If it is, go to step 7.
-5. **Swap in a module of the same type** (the type is the raised mark on its outward face: one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only). Seat it as above.
+5. **Swap in a module of the same type** (the raised type mark on the outward face is designed and **not yet in tooling**: until it exists, take the type from the module you are replacing as NeurOne names it, and if you cannot establish the type, stop and send the helmet to the Depot). Seat it as above.
 6. If the replacement is identified and the original is not, the original is faulty: tag it and keep it for NeurOne's findings report. If neither is identified in this socket, **stop: the fault is in the helmet, not the module.** Send it to the Depot.
 7. **Check:** the app lists the module as identified, the sockets-filled count is right, and the placement check passes for a protocol the person owns (a blocked start that names a module you did not touch is not your fault; a blocked start that names this module is).
 8. Do not run a session to prove it. Report the result.
 
-**Stop and send to the Depot:** a connector or gasket that is damaged, a socket that does not accept any module, a module that is cracked or whose lens is damaged, or any unit that is Pro (T2) and not a plain re-seat.
+**Stop and send to the Depot:** contact pads or a gasket that are damaged, a gasket that is torn, cut, flattened or lifting, a socket that does not accept any module, a module that is cracked or whose lens is damaged, or any unit that is Pro (T2) and not a plain re-seat.
 
-**Not defined yet:** extraction force limits, the gasket check beyond looking at it, and the replacement part numbers.
+**Not defined yet.** Each is undecided, and this procedure supplies none:
+- **A release or extraction force.** The earlier per-module lever and its force limit were retired with that design, and the clamp that replaced it has no stated one-handed effort. Until NeurOne states one, the only rule is *stop, do not pry*.
+- **How a worn gasket is judged.** The gasket is moulded onto the module and is not a separate part. You look; you do not measure; you do not clear a gasket as good.
+- **Replacement part numbers and where modules come from.** No module part number exists yet. Ask NeurOne.
+
+The module's connection to the helmet is a set of spring contact pads, not a connector, and its cycle rating has not yet been tested.
 
 ## R2. Recovery after a failed firmware update (USB recovery, "DFU")
 

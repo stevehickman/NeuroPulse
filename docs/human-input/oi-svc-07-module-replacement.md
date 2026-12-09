@@ -1,0 +1,56 @@
+# Question for the principal: OI-SVC-07, what the zone-module replacement procedure may say about release effort, the gasket and the parts
+
+**Status:** DRAFT, not sent. From NeurOne Hardware (the work on `OI-SVC-07`, 2026-12-09), to the principal as service owner, with Mechanical Engineering and Quality for Q2. Not a controlled document; see `docs/human-input/README.md`.
+
+**GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326)
+
+**What this is.** `OI-SVC-07` says the zone-module replacement (`docs/external-facing/service-procedure-repair.md` R1) has no extraction-force limit, gasket check or part numbers, "because the eject lever and the self-sealing gasket are designed and not committed to tooling". Reading the documents R1 cites showed the open item's premise is partly out of date: **the eject lever it names was retired**. This request records what the documents fix, what they do not, and three decisions only you can make. Nothing here is a decision until it is recorded in the owning file and the log.
+
+## 1. What the documents already fix (each with its source)
+
+| Item | What is fixed | Source |
+|------|---------------|--------|
+| Release mechanism | **One over-centre lever-throw clamp per cluster of 3 to 7 tiles**, with a spring plunger per module. Releasing it lifts the plate and the modules **pop on their own ejector springs**. Swapping one module therefore releases its whole cluster; the others stay in by gasket friction. The clamp is reached **only with the bowls open** (four corner latches), and no modality can run while they are open. | `NP-HEX-ZM-001` §5.4a, FLUSH-1; §5.5 |
+| The per-module eject lever | **Retired.** Its figures (≤1 N at the tip, 3:1 advantage, 10–12 mm arm) belong to the retired design and are **not requirements of the current one**. `docs/reference/durability-maintenance.md` §7.1 still lists the lever, the Hirose FH34S ZIF connector and the 1,000-cycle FPC rating as "locked"; that table pre-dates the hex-tile decision and is stale on those three rows. | `NP-TOOL-HEXTILE-001` §1.2 row F-08; `NP-HW-HEXTILE-001` §7.1 (FH34S "not usable here"); `docs/superseded/np_hw_fpc_001.md` banner |
+| Extraction or release force | **No figure exists.** The retired ≤1 N has no equivalent; the clamp carries **34.2–57.0 N** plate load over 19 contacts (a computed load, not a limit), and whether that is one-handed-achievable at Parkinson's H&Y II–III is open. | `NP-DRV-SHELL-002` §5.1.5, §5.1.6, `OI-SHELL2-03(b)`; `NP-RISK-004` RISK-22, `OI-RISK4-03`; `OI-HFE-04`; MT-25 and MT-26 (`docs/status/manual-test-index.md`) |
+| Module-to-socket connection | **Not a connector.** A 19-contact compression pad array (two staggered rows, 9 + 10 at 2.00 mm), seated by the clamp plunger. Contact force 0.3–0.5 N, **wipe ≥ 0.30 mm, ≥ 1,000 cycles** as a bench design-rule check that **has not been run**; the usable working deflection is unstated (`OI-SHELL2-12`). | `NP-DRV-SHELL-002` `SH2-DRC-08`, §9.1; `NP-HEX-ZM-001` §3 |
+| Gasket | **Co-moulded on the tile body**, Shore 40–50 A medical silicone, D-section, continuous round the hex perimeter, about 20 % compressed when seated, no user re-sealing. **Section dimensions are TBD** (blocked on the bezel decision, `OI-HEXTILE-01`) and the feature is marked BLOCKED. The older 2.5 × 2.0 mm figure belongs to the retired module and is carried only as a starting point. The design has **no separately replaceable module gasket**; the only replaceable gasket in the record is the **conductive parting-plane gasket** between the bowls, a different part. | `NP-TOOL-HEXTILE-001` F-TH-06, F-TH-07, THEX-MDR-08; `NP-HEX-ZM-001` §5.6 |
+| Gasket qualification | **FAI-IPX-02 [BLOCKING]:** every populated tile removed and re-inserted 10 times at user pace, no tools, no re-sealing, then the full IPX4 spray, with zero ingress. About 300 swaps over about 30 independent seals. **Never run:** it needs production-intent modules, and `OI-FAI-03` asks whether the figure scales. `FAI-IPX-03` (10× inspection, compression set < 10 %) and `FAI-IPX-04` (damp-heat ageing, < 15 %) are factory sample checks. | `NP-FAI-001` §5; `NP-QMS-DC-001` |
+| Seal budget | **No per-tile seam budget** (`OI-THEX-03`), so the claim that about 30 gaskets in series hold IPX4 is unbudgeted (`RISK-16`, raised to HIGH). | `NP-RISK-003` RISK-16; `NP-TOOL-HEXTILE-001` §7 |
+| Part identification | **No module part numbers exist.** The tooling document says service inventory is "1 body, N element populations" and lists none; the tile types are T1-A (base), T1-B (electrode), T1-C (1064 nm) and a Pro 1170 nm type. The **raised type mark is designed, not built and not in tooling**, and which face carries it is unresolved (`OI-HFE2-06`). | `NP-TOOL-HEXTILE-001` §6; `docs/external-facing/zone-module-placement-guide.md`; `NP-HFE-002` |
+| Source of modules | **Not stated.** `docs/reference/service-network.md` lists spares for plugs, port covers and rim guards, and none for modules. Supplier category for the co-moulded part is open (`OI-THEX-06`). | `docs/reference/service-network.md` §8.3 (the spares table; no module row) |
+| Retired checklist | `NP-FAI-ZM-001` is retired; its accessibility items FAI-A09 to A15 (including the ≤ 1 N lever) were **not carried forward** into `NP-FAI-001`. | `docs/superseded/README.md`; `docs/status/manual-test-index.md` MT-25 |
+
+## 2. What this changed in the draft procedure
+
+R1 said "the eject lever frees it with light force", "look at the connector and the gasket" and "the type is the raised mark". All three describe the retired design or a feature not in tooling. R1 is corrected in the same change to describe the cluster clamp, the contact pads and the type marks as designed, **with no force, tolerance or part number added**. A corrected R1 still describes a design that is not built, and it stays a draft.
+
+## 3. Questions
+
+**Q1. What may R1 say about the effort to release or remove a module?**
+
+- **A (recommended, and what R1 now does).** State no figure. R1 says: release the cluster clamp, lift the module on its spring, **stop if it does not come free and do not pry**. A qualitative stop needs no derivation and invents nothing.
+- **B.** Hold R1's release step as "not issued" until `OI-SHELL2-03(b)` and the HFE formative give a clamp input force and a measured release behaviour, then write that.
+- No option here sets a number. Any figure would need a derivation first (`CLAUDE.md` §18); the retired ≤ 1 N is not one for this mechanism.
+
+**Q2. How may a technician judge a worn gasket?** *(with Mechanical Engineering and Quality)*
+
+- **A (recommended).** Look only, and send to the Depot on any tear, cut, embedded debris, flattening, lifted edge or contact-pad damage. No measurement. This is the stop list R1 already has, and it clears nothing as good.
+- **B.** Adopt `FAI-IPX-03` (10× inspection, compression set < 10 %) as the field check. It needs a magnifier and a calibrated comparator at tier B, and the figure is a factory criterion on cycled samples. `FAI-IPX-02` has never run, so nothing yet shows the figure predicts field leakage. If chosen, the criterion gets an open item and a register row (`CLAUDE.md` §19).
+- **C.** Remove the judgement from tier B: any module a technician is unsure of goes to the Depot.
+
+**Q3. How are replacement modules identified and supplied?**
+
+- **A (recommended).** Decide the route now and the numbers later: a replacement module is supplied by NeurOne through the Depot only, in the same type as the one removed, and R1 names no part number until the tile tooling is committed (`OI-HEXTILE-01`, `OI-HEXTILE-02`; `OI-THEX-06` for the supplier category).
+- **B.** Wait on both route and numbers until the tooling is committed.
+- Either way, **no part number is assigned by this request.** The gasket is not a separate part under the current design, so a worn gasket means a new module.
+
+## 4. What you need to send back
+
+Per question: the option, a short rationale, conditions that would reopen it, and your name, role and date. Record it in `service-procedure-repair.md` R1 and in the log.
+
+## 5. Not decided here
+
+- **Whether tier B may open the bowls.** The clamp is reached only with the bowls open, so R1 now says to open them. Wearers do the same (the placement guide), and the scope of what a tier B shop may open is `OI-SVC-04`.
+- **The corrected §7.1 table.** `docs/reference/durability-maintenance.md` §7.1 is a locked table; correcting its three stale rows is a locked-decision change for its owner, raised as `OI-SVC-10` and not edited here.
+- **A register row.** No figure was chosen, so no row is added (`CLAUDE.md` §19). The missing release-force figure is carried by `OI-SHELL2-03(b)` and `OI-RISK4-03`, and the gasket section by `OI-HEXTILE-01`.
