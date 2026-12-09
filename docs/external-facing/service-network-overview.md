@@ -42,6 +42,8 @@ document with the procedures that tier follows.
 
 ## The procedures are still being written
 
+Drafts of the intake, repair and calibration procedures exist (`service-procedure-intake.md`, `service-procedure-repair.md`, `service-procedure-calibration.md`). They are not yet reviewed or issued, they name every figure, tool and limit they cannot supply, and the paragraph below still governs until the service owner issues them.
+
 These documents state each tier's scope, the rules that bind it and the hand-offs. **The step-by-step repair and calibration procedures
 for the tasks below have not yet been written down in a form a partner can follow**, and no partner has run them. Each tier document
 lists its unwritten procedures. Until one exists, do not improvise it: route the helmet to the next tier, or to the Depot.

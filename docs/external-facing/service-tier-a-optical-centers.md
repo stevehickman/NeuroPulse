@@ -34,7 +34,7 @@ rules every tier follows.
 | Lens replacement (standard, EC) | **Not yet** | Hand the lens to the owner for self-install on the sliding rail, or contact NeurOne. |
 | Calibration reference measurement | **Not yet** | Do not carry out an uncalibrated measurement; send the helmet to the Depot |
 
-When a written procedure is issued, it replaces this table row. Follow the issued procedure exactly and record any deviation.
+The calibration procedure is drafted in `service-procedure-calibration.md` (it does not yet define a measurement, so it sends the helmet to the Depot). When a written procedure is issued, it replaces this table row. Follow the issued procedure exactly and record any deviation.
 
 ## When to hand on
 
