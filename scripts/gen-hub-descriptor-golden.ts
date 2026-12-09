@@ -122,6 +122,12 @@ const errorDefs: Record<string, any> = {
   blockAfterEnd: def(60, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: 120 })),
   nothingEnabled: def(600, { ...mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' }), enabled: false }),
   tooManyCommands: def(6000, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' }, { intervalOnSeconds: 10, intervalOffSeconds: 10 })),
+  // REQ-NPPS-49: an enumerated value the hub cannot deliver, or that the table does not list, is refused, never defaulted.
+  besTriangular: def(600, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'triangular' })),
+  eegCustomChannelUnknown: def(600, mod('eeg_neurofeedback', { channels: 'custom', customChannels: ['Fp1', 'Cz'], band: 'alpha', closedLoopEnabled: true })),
+  eegCustomNoChannels: def(600, mod('eeg_neurofeedback', { channels: 'custom', band: 'alpha', closedLoopEnabled: true })),
+  tmsTargetUnknown: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 10, intensityPercentMT: 80, target: 'V1', pulseCount: 600 })),
+  hdMontageUnknown: def(600, mod('hd_tdcs', { target: 'DLPFC_L', montage: 'ring_8x1', intensityMilliamps: 1.5 })),
   clinicianSelectedWithoutSockets: def(600, mod('pbm_transcranial', { zones: 'clinician_selected', wavelength: '808nm', irradianceMWcm2: 100, frequencyHz: 40, dutyCyclePercent: 25 })),
 };
 const errors: Record<string, any> = {};

@@ -7252,6 +7252,22 @@
    "source": "protocol \"T\" {\n  family_id: \"not-an-id\"\n}\n",
    "error": "Line 2: family_id \"not-an-id\" is not a 128-bit id — write it as UUID text, 8-4-4-4-12 hex digits"
   },
+  "enum_unknown_band": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  eeg_neurofeedback {\n    band: zzz\n  }\n}\n",
+   "error": "Line 5: eeg_neurofeedback: band 'zzz' is not delta, theta, alpha, beta, gamma, alpha_theta or gamma_theta. The protocol is refused, not given a default."
+  },
+  "enum_rear_channels": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  eeg_neurofeedback {\n    channels: rear\n  }\n}\n",
+   "error": "Line 5: eeg_neurofeedback: channels 'rear' is not all, front, central or custom. The protocol is refused, not given a default."
+  },
+  "enum_old_hrv_spelling": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  vns_hrv {\n    frequency: 25Hz\n    intensity: 0.5mA\n    hrv_protocol: tavnsSync\n  }\n}\n",
+   "error": "Line 7: vns_hrv: hrv_protocol 'tavnsSync' is not standalone, tavns_sync, eeg_biofeedback or combined_pbm. The protocol is refused, not given a default."
+  },
+  "enum_not_a_string": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  visual_stimulation {\n    frequency: 10Hz\n    mode: 3\n  }\n}\n",
+   "error": "Line 6: visual_stimulation: mode 3 is not binocular, emdr, retinal_pbm or irlt. The protocol is refused, not given a default."
+  },
   "family_id_wrong_grouping": {
    "source": "protocol \"T\" {\n  family_id: \"0123456789abcdef0123456789abcdef\"\n}\n",
    "error": "Line 2: family_id \"0123456789abcdef0123456789abcdef\" is not a 128-bit id — write it as UUID text, 8-4-4-4-12 hex digits"

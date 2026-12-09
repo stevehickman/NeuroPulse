@@ -1,5 +1,5 @@
 {
-  "$comment": "NP-NPPS-REF-001 §4 as data: every modality's fields, their spellings, kinds and defaults. The Rust core (common/npps-core) reads this file; common/lib/nppsFieldTable.test.ts fails if defaultParams() in common/types/protocol.ts drifts from it. A runtime that reads a field not listed here, or lists one this file does not, has diverged. `json` is the name the field takes in the normalised parse output. Kinds: number, string, bool, optional_number, optional_string, string_array_optional, pairs, quantity (absolute, unit required on the short name), wavelength (one per block, required), zones (named list or clinician_selected), pulse_frequency and pulse_duty (CW has no duty cycle, OI-SESPWR-03).",
+  "$comment": "NP-NPPS-REF-001 §4 as data: every modality's fields, their spellings, kinds and defaults. The Rust core (common/npps-core) reads this file; common/lib/nppsFieldTable.test.ts fails if defaultParams() in common/types/protocol.ts drifts from it. A runtime that reads a field not listed here, or lists one this file does not, has diverged. `json` is the name the field takes in the normalised parse output. Kinds: number, string, bool, optional_number, optional_string, string_array_optional, pairs, quantity (absolute, unit required on the short name), wavelength (one per block, required), zones (named list or clinician_selected), pulse_frequency and pulse_duty (CW has no duty cycle, OI-SESPWR-03). `values`, on a string or optional_string field, is the complete list of what the field may hold: the parser and the compiler refuse any other value, and a value that is not a string, and never give the field its default in its place (NP-NPPS-REF-001 REQ-NPPS-49; the principal, 2026-12-09). An absent field takes its default.",
   "version": 1,
   "aliases": {
     "frequency": "frequency_hz",
@@ -57,11 +57,11 @@
     "eeg_neurofeedback": {
       "section": "4.3",
       "fields": [
-        { "key": "channels", "json": "channels", "kind": "string", "default": "all" },
-        { "key": "band", "json": "band", "kind": "string", "default": "alpha" },
+        { "key": "channels", "json": "channels", "kind": "string", "default": "all", "values": ["all", "front", "central", "custom"] },
+        { "key": "band", "json": "band", "kind": "string", "default": "alpha", "values": ["delta", "theta", "alpha", "beta", "gamma", "alpha_theta", "gamma_theta"] },
         { "key": "closed_loop_enabled", "json": "closedLoopEnabled", "kind": "bool", "default": true },
         { "key": "custom_channels", "json": "customChannels", "kind": "string_array_optional" },
-        { "key": "reference", "json": "reference", "kind": "string", "default": "linked_ear" }
+        { "key": "reference", "json": "reference", "kind": "string", "default": "linked_ear", "values": ["linked_ear", "csd"] }
       ]
     },
     "bes_tacs": {
@@ -69,7 +69,7 @@
       "fields": [
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 40 },
         { "key": "intensity_milliamps", "json": "intensityMilliamps", "kind": "number", "default": 0.5 },
-        { "key": "waveform", "json": "waveform", "kind": "string", "default": "sinusoidal" }
+        { "key": "waveform", "json": "waveform", "kind": "string", "default": "sinusoidal", "values": ["sinusoidal", "square", "triangular"] }
       ]
     },
     "tdcs": {
@@ -85,11 +85,11 @@
       "fields": [
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 25 },
         { "key": "intensity_milliamps", "json": "intensityMilliamps", "kind": "number", "default": 0.5 },
-        { "key": "hrv_protocol", "json": "hrvProtocol", "kind": "string", "default": "standalone" },
+        { "key": "hrv_protocol", "json": "hrvProtocol", "kind": "string", "default": "standalone", "values": ["standalone", "tavns_sync", "eeg_biofeedback", "combined_pbm"] },
         { "key": "resonance_breathing_rate", "json": "resonanceBreathingRate", "kind": "number", "default": 6 },
-        { "key": "side", "json": "side", "kind": "optional_string" },
+        { "key": "side", "json": "side", "kind": "optional_string", "values": ["left", "right", "bilateral"] },
         { "key": "pulse_width_us", "json": "pulseWidthUs", "kind": "optional_number" },
-        { "key": "trigger", "json": "trigger", "kind": "optional_string" },
+        { "key": "trigger", "json": "trigger", "kind": "optional_string", "values": ["continuous", "movement_cue"] },
         { "key": "burst_seconds", "json": "burstSeconds", "kind": "optional_number" }
       ]
     },
@@ -102,7 +102,7 @@
         { "key": "bone_conduction_pacer", "json": "boneConductionPacer", "kind": "bool", "default": false },
         { "key": "binaural_beats_hz", "json": "binauralBeatsHz", "kind": "optional_number" },
         { "key": "isochronic_tones_hz", "json": "isochronicTonesHz", "kind": "optional_number" },
-        { "key": "noise_type", "json": "noiseType", "kind": "optional_string" },
+        { "key": "noise_type", "json": "noiseType", "kind": "optional_string", "values": ["pink", "brown", "none"] },
         { "key": "shape", "json": "shape", "kind": "optional_string" },
         { "key": "shape_hash", "json": "shapeHash", "kind": "optional_string" }
       ]
@@ -111,7 +111,7 @@
       "section": "4.8",
       "fields": [
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 40 },
-        { "key": "mode", "json": "mode", "kind": "string", "default": "binocular" },
+        { "key": "mode", "json": "mode", "kind": "string", "default": "binocular", "values": ["binocular", "emdr", "retinal_pbm", "irlt"] },
         { "key": "emdr_cadence_hz", "json": "emdrCadenceHz", "kind": "number", "default": 1 },
         { "key": "enable_irlt", "json": "enableIrlt", "kind": "bool", "default": false }
       ]
@@ -119,18 +119,18 @@
     "qeeg_21ch": {
       "section": "4.9",
       "fields": [
-        { "key": "montage", "json": "montage", "kind": "string", "default": "standard_1020" },
+        { "key": "montage", "json": "montage", "kind": "string", "default": "standard_1020", "values": ["standard_1020", "custom"] },
         { "key": "sloreta_enabled", "json": "sloretaEnabled", "kind": "bool", "default": true },
-        { "key": "reference", "json": "reference", "kind": "string", "default": "linked_ear" }
+        { "key": "reference", "json": "reference", "kind": "string", "default": "linked_ear", "values": ["linked_ear", "cz", "average"] }
       ]
     },
     "tms": {
       "section": "4.10",
       "fields": [
-        { "key": "tms_protocol", "json": "tmsProtocol", "kind": "string", "default": "rTMS" },
+        { "key": "tms_protocol", "json": "tmsProtocol", "kind": "string", "default": "rTMS", "values": ["rTMS", "TBS", "iTBS"] },
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 10 },
         { "key": "intensity_percent_mt", "json": "intensityPercentMT", "kind": "number", "default": 110 },
-        { "key": "target", "json": "target", "kind": "string", "default": "DLPFC_L" },
+        { "key": "target", "json": "target", "kind": "string", "default": "DLPFC_L", "values": ["DLPFC_L", "DLPFC_R", "VLPFC_L", "ACC", "MPFC", "M1_L", "M1_R"] },
         { "key": "pulse_count", "json": "pulseCount", "kind": "number", "default": 3000 }
       ]
     },
@@ -148,14 +148,14 @@
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 40 },
         { "key": "intensity_milliamps", "json": "intensityMilliamps", "kind": "number", "default": 2.0 },
         { "key": "channel_count", "json": "channelCount", "kind": "number", "default": 8 },
-        { "key": "waveform", "json": "waveform", "kind": "string", "default": "sinusoidal" }
+        { "key": "waveform", "json": "waveform", "kind": "string", "default": "sinusoidal", "values": ["sinusoidal", "square", "triangular"] }
       ]
     },
     "hd_tdcs": {
       "section": "4.13",
       "fields": [
-        { "key": "target", "json": "target", "kind": "string", "default": "DLPFC_L" },
-        { "key": "montage", "json": "montage", "kind": "string", "default": "ring_4x1" },
+        { "key": "target", "json": "target", "kind": "string", "default": "DLPFC_L", "values": ["DLPFC_L", "DLPFC_R", "VLPFC_L", "ACC", "MPFC", "M1_L", "M1_R"] },
+        { "key": "montage", "json": "montage", "kind": "string", "default": "ring_4x1", "values": ["ring_4x1", "bilateral_4x1", "standard_2_electrode"] },
         { "key": "intensity_milliamps", "json": "intensityMilliamps", "kind": "number", "default": 1.5 }
       ]
     },

@@ -170,7 +170,24 @@ data class NPVNSHRVParams(
     var intensityMilliamps: Double = 1.5,
     var hrvProtocol: HRVProtocol = HRVProtocol.STANDALONE,
     var resonanceBreathingRate: Double = 6.0,
+    /** The ear the clip stimulates; null when the protocol does not say (NP-NPPS-REF-001 §4.6). */
+    var side: Side? = null,
+    var pulseWidthUs: Double? = null,
+    /** What starts each burst; null when the protocol does not say (NP-NPPS-REF-001 §4.6). */
+    var trigger: Trigger? = null,
+    var burstSeconds: Double? = null,
 ) {
+    enum class Side(val rawValue: String) {
+        LEFT("left"),
+        RIGHT("right"),
+        BILATERAL("bilateral");
+    }
+
+    enum class Trigger(val rawValue: String) {
+        CONTINUOUS("continuous"),
+        MOVEMENT_CUE("movement_cue");
+    }
+
     enum class HRVProtocol(val rawValue: String) {
         STANDALONE("standalone"),
         TAVNS_SYNC("tavnsSync"),

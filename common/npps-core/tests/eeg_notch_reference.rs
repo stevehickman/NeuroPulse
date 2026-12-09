@@ -101,10 +101,10 @@ fn an_unknown_reference_is_refused_not_sent_as_linked_ear() {
     // cz and average are the cap's, not the headset's; csd is the headset's, not the cap's.
     for name in ["cz", "average", "laplacian", ""] {
         let e = compile("eeg_neurofeedback", eeg(Some(name))).expect_err("an unknown 8-channel reference must be refused");
-        assert!(e.contains(&format!("reference '{name}'")) && e.contains("not given a reference"), "{e:?}");
+        assert!(e.contains(&format!("reference '{name}'")) && e.contains("refused"), "{e:?}");
     }
     for name in ["csd", "laplacian", ""] {
         let e = compile("qeeg_21ch", qeeg(Some(name))).expect_err("an unknown 21-channel reference must be refused");
-        assert!(e.contains(&format!("reference '{name}'")) && e.contains("not given a reference"), "{e:?}");
+        assert!(e.contains(&format!("reference '{name}'")) && e.contains("refused"), "{e:?}");
     }
 }

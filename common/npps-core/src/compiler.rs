@@ -247,6 +247,20 @@ struct Encoded {
 fn f(v: &Value, k: &str) -> f64 {
     v[k].as_f64().unwrap_or(f64::NAN)
 }
+/// An enumerated field's value, or the field table's default when the JSON leaves it out (an absent field takes its
+/// default, as the parser gives it; REQ-NPPS-49). The value itself was checked against the table's list in `encode`.
+fn choice<'a>(v: &'a Value, ty: &str, k: &str) -> &'a str {
+    if let Some(x) = v.get(k).and_then(Value::as_str) {
+        return x;
+    }
+    crate::table::table()
+        .modality(ty)
+        .and_then(|m| m["fields"].as_array())
+        .and_then(|fs| fs.iter().find(|f| f["json"] == k))
+        .and_then(|f| f["default"].as_str())
+        .unwrap_or("")
+}
+
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
 }
@@ -939,6 +953,11 @@ fn slot(mod_type: u8, slot: u32, params: Vec<u8>) -> Encoded {
 }
 
 fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
+    // A protocol reaches the compiler as JSON as well as through the parser (the apps build it from their models), so the
+    // enumerated fields are checked here too, against the same list (REQ-NPPS-49 (b)).
+    if let Some(msg) = crate::table::table().enum_refusal_in(ty, p) {
+        return Err(msg);
+    }
     match ty {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
@@ -1026,21 +1045,39 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
 }
 
 fn encode_eeg(p: &Value) -> R<Encoded> {
-    let mut mask: u32 = match s(p, "channels") {
+    let channels = choice(p, "eeg_neurofeedback", "channels");
+    let mut mask: u32 = match channels {
+        "all" | "custom" => 0xFF,
         "front" => 0x03,
         "central" => 0x3C,
-        _ => 0xFF,
+        other => return Err(format!("EEG neurofeedback: channels '{other}' has no electrode group. The protocol is refused, not given all eight.")),
     };
-    if s(p, "channels") == "custom" {
-        if let Some(list) = p["customChannels"].as_array() {
-            let labels = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
-            mask = list.iter().fold(0u32, |m, ch| {
-                match labels.iter().position(|l| Some(*l) == ch.as_str()) {
-                    Some(i) => m | (1 << i),
-                    None => m,
+    if channels == "custom" {
+        let labels = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
+        // `custom` reads the electrodes custom_channels names and no others. With none named it used to read all eight.
+        let list = match p["customChannels"].as_array() {
+            Some(list) if !list.is_empty() => list,
+            _ => {
+                return Err(format!(
+                    "EEG neurofeedback: channels 'custom' names no electrodes: give custom_channels from {}. The protocol is refused, not given all eight.",
+                    labels.join(", ")
+                ))
+            }
+        };
+        let mut m = 0u32;
+        // A label the 8-channel headset does not have is refused; it used to be dropped from the mask without a word.
+        for ch in list {
+            match labels.iter().position(|l| Some(*l) == ch.as_str()) {
+                Some(i) => m |= 1 << i,
+                None => {
+                    return Err(format!(
+                        "EEG neurofeedback: custom channel {ch} is not one of the headset's electrodes ({}). The protocol is refused, not run without it.",
+                        labels.join(", ")
+                    ))
                 }
-            });
+            }
         }
+        mask = m;
     }
     let adaptive = if b(p, "closedLoopEnabled") { EEG_ADAPT_PBM_FREQ | EEG_ADAPT_AUDIO_FREQ } else { EEG_ADAPT_NONE };
     // The reference changes the signal fed back, so it is the author's (absent is linked ear); a name the hub has no value
@@ -1061,7 +1098,16 @@ fn encode_eeg(p: &Value) -> R<Encoded> {
 fn encode_bes(p: &Value) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
-    let wf = if s(p, "waveform") == "square" { BES_WAVE_BIPHASIC_SQUARE } else { BES_WAVE_SINE };
+    let wf = match choice(p, "bes_tacs", "waveform") {
+        "sinusoidal" => BES_WAVE_SINE,
+        "square" => BES_WAVE_BIPHASIC_SQUARE,
+        // The language has a triangular waveform and the BES driver does not: it used to be written as a sine.
+        other => {
+            return Err(format!(
+                "BES/tACS: waveform '{other}' cannot be delivered: the hub's BES driver has a sine and a biphasic square only. The protocol is refused, not run as a sine."
+            ))
+        }
+    };
     let mut buf = vec![0u8; 7];
     put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
     put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
@@ -1329,8 +1375,8 @@ fn encode_qeeg(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_QEEG_21CH, SLOT_QEEG, buf))
 }
 
-fn target_index(t: &str) -> u8 {
-    match t {
+fn target_index(ty: &str, t: &str) -> R<u8> {
+    Ok(match t {
         "DLPFC_L" => STIM_TARGET_DLPFC_L,
         "DLPFC_R" => STIM_TARGET_DLPFC_R,
         "VLPFC_L" => STIM_TARGET_VLPFC_L,
@@ -1338,15 +1384,17 @@ fn target_index(t: &str) -> u8 {
         "MPFC" => STIM_TARGET_MPFC,
         "M1_L" => STIM_TARGET_M1_L,
         "M1_R" => STIM_TARGET_M1_R,
-        _ => STIM_TARGET_DLPFC_L,
-    }
+        // Every listed target is above; anything else was refused in `encode`. It used to be written as DLPFC_L.
+        other => return Err(format!("{ty}: target '{other}' has no stimulation target. The protocol is refused, not given DLPFC_L.")),
+    })
 }
 
 fn encode_tms(p: &Value) -> R<Encoded> {
-    let proto = match s(p, "tmsProtocol") {
+    let proto = match choice(p, "tms", "tmsProtocol") {
+        "rTMS" => TMS_PROTO_RTMS,
         "TBS" => TMS_PROTO_TBS,
         "iTBS" => TMS_PROTO_ITBS,
-        _ => TMS_PROTO_RTMS,
+        other => return Err(format!("TMS: tms_protocol '{other}' is not rTMS, TBS or iTBS. The protocol is refused, not run as rTMS.")),
     };
     // The frequency, pulse count and inter-train interval travel as authored. Each used to be capped at 65535 (so a
     // missing frequency or pulse count became 65535), and a frequency under 0.1 Hz was raised to 0.1 Hz for the
@@ -1378,7 +1426,7 @@ fn encode_tms(p: &Value) -> R<Encoded> {
     // pulse_count is 32 bits (OI-UINT16-01), so the inter-train interval and the burst frequency follow it.
     let mut buf = vec![0u8; 14];
     buf[0] = proto;
-    buf[1] = target_index(s(p, "target"));
+    buf[1] = target_index("tms", choice(p, "tms", "target"))?;
     put32(&mut buf, 2, freq_mhz, "TMS frequencyHz")?;
     buf[6] = intensity as u8;
     put32(&mut buf, 7, pulses, "TMS pulseCount")?;
@@ -1402,10 +1450,12 @@ fn encode_deep(p: &Value) -> R<Encoded> {
 fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Clinical tACS", 1000.0, u32::MAX as f64, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Clinical tACS", 1000.0, 4000.0, "mA")?;
-    let wf = match s(p, "waveform") {
+    let wf = match choice(p, "clinical_tacs", "waveform") {
         "sinusoidal" => CLIN_TACS_WAVE_SINE,
         "square" => CLIN_TACS_WAVE_BIPHASIC_SQUARE,
-        _ => CLIN_TACS_WAVE_TRIANGLE,
+        "triangular" => CLIN_TACS_WAVE_TRIANGLE,
+        // Anything else, absence included, used to be written as a triangle.
+        other => return Err(format!("Clinical tACS: waveform '{other}' is not sinusoidal, square or triangular. The protocol is refused, not run as a triangle.")),
     };
     let n = required(p, "channelCount", "Clinical tACS")?;
     let n = js_round(n);
@@ -1431,14 +1481,15 @@ fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
 }
 
 fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
-    let montage = match s(p, "montage") {
+    let montage = match choice(p, "hd_tdcs", "montage") {
+        "ring_4x1" => HD_MONTAGE_RING_4X1,
         "bilateral_4x1" => HD_MONTAGE_BILATERAL_4X1,
         "standard_2_electrode" => HD_MONTAGE_STANDARD_2EL,
-        _ => HD_MONTAGE_RING_4X1,
+        other => return Err(format!("HD-tDCS: montage '{other}' is not ring_4x1, bilateral_4x1 or standard_2_electrode. The protocol is refused, not run as a 4x1 ring.")),
     };
     let cur = scaled(p, "intensityMilliamps", "HD-tDCS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 6];
-    buf[0] = target_index(s(p, "target"));
+    buf[0] = target_index("hd_tdcs", choice(p, "hd_tdcs", "target"))?;
     buf[1] = montage;
     put16(&mut buf, 2, cur, "HD-tDCS intensityMilliamps")?;
     put16(&mut buf, 4, 30.0, "HD-tDCS ramp")?;
