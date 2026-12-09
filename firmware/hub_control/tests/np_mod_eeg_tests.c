@@ -71,8 +71,8 @@ float   np_mod_eeg_hal_get_band_power(uint8_t band)         { (void)band; return
 uint8_t np_mod_eeg_hal_get_dominant_band(void)              { return 0U; }
 void    np_mod_eeg_hal_self_calibrate(void)                 { }
 
-static const np_mod_eeg_params_t PARAMS = { .channel_mask = 0xFFU, .gain = 6U, .notch = 0U,
-                                            .ref_mode = 0U, .adaptive_out = 0U };
+static const np_mod_eeg_params_t PARAMS = { .channel_mask = 0xFFU, .gain = 6U, .notch = NP_EEG_NOTCH_NONE,
+                                            .ref_mode = NP_EEG_REF_LINKED_EAR, .adaptive_out = NP_EEG_ADAPT_NONE };
 
 static np_hub_status_t start(void) { return np_mod_eeg_control(NP_HUB_SLOT_EEG, &PARAMS, (uint16_t)sizeof PARAMS); }
 static np_hub_status_t stop(void)  { return np_mod_eeg_control(NP_HUB_SLOT_EEG, NULL, 0U); }

@@ -72,6 +72,65 @@ const MOD_VIBROTACTILE: u8 = 0x10;
 const FLAG_T2_TIER: u8 = 1;
 const FLAG_AUTONOMOUS: u8 = 1 << 1;
 
+// The values of the enumerated parameter fields, named rather than numbered (NP-CONV-001 section 6.1, OI-CONV-10). Each is the
+// firmware's constant of the same name with NP_ in front (np_hub_config.h; the HRV protocols are np_hrv_types.h's
+// np_hrv_protocol_t), and scripts/check-hub-wire-format.ts holds the two equal. There is one set per field: the same number
+// means different things in different fields (side 0 is bilateral on the intranasal probe, left on the auricular clip and
+// right on the cervical accessory). Bit values are written as literals, which the gate reads.
+const PBM_CH_1064: u8 = 0x04;
+const INS_SIDE_BILATERAL: u8 = 0;
+const EEG_NOTCH_60HZ: u8 = 2;
+const EEG_REF_LINKED_EAR: u8 = 0;
+const EEG_ADAPT_NONE: u8 = 0;
+const EEG_ADAPT_PBM_FREQ: u8 = 0x01;
+const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
+const QEEG_REF_LINKED_EAR: u8 = 0;
+const QEEG_REF_CZ: u8 = 1;
+const QEEG_REF_AVERAGE: u8 = 2;
+const TES_PAIR_F3_F4: u8 = 0;
+const TES_PAIR_P3_P4: u8 = 1;
+const TES_PAIR_FZ_PZ: u8 = 2;
+const BES_WAVE_SINE: u8 = 0;
+const BES_WAVE_BIPHASIC_SQUARE: u8 = 1;
+const TDCS_ANODE_AT_PAIR_A: u8 = 0;
+const VNS_SIDE_LEFT: u8 = 0;
+const VNS_SIDE_RIGHT: u8 = 1;
+const VNS_SIDE_BILATERAL: u8 = 2;
+const HRV_PROTO_STANDALONE: u8 = 0;
+const HRV_PROTO_TAVNS_SYNC: u8 = 1;
+const HRV_PROTO_EEG_DUAL: u8 = 2;
+const HRV_PROTO_PBM: u8 = 3;
+const AUDIO_MODE_BINAURAL: u8 = 0;
+const AUDIO_MODE_ISOCHRONIC: u8 = 1;
+const AUDIO_MODE_PINK_NOISE: u8 = 2;
+const AUDIO_MODE_BROWN_NOISE: u8 = 3;
+const AUDIO_MODE_OFF: u8 = 4;
+const VISUAL_MODE_PHOTIC: u8 = 0;
+const VISUAL_MODE_EMDR: u8 = 1;
+const VISUAL_MODE_RETINAL_PBM: u8 = 2;
+const VISUAL_WL_BOTH: u8 = 2;
+const VISUAL_SHADE_NONE: u8 = 0;
+const VISUAL_SHADE_S1_OPAQUE: u8 = 1;
+const CVNS_SIDE_RIGHT: u8 = 0;
+const TMS_PROTO_RTMS: u8 = 0;
+const TMS_PROTO_TBS: u8 = 1;
+const TMS_PROTO_ITBS: u8 = 2;
+const STIM_TARGET_DLPFC_L: u8 = 0;
+const STIM_TARGET_DLPFC_R: u8 = 1;
+const STIM_TARGET_VLPFC_L: u8 = 2;
+const STIM_TARGET_ACC: u8 = 3;
+const STIM_TARGET_MPFC: u8 = 4;
+const STIM_TARGET_M1_L: u8 = 5;
+const STIM_TARGET_M1_R: u8 = 6;
+const CLIN_TACS_WAVE_SINE: u8 = 0;
+const CLIN_TACS_WAVE_BIPHASIC_SQUARE: u8 = 1;
+const CLIN_TACS_WAVE_TRIANGLE: u8 = 2;
+const HD_MONTAGE_RING_4X1: u8 = 0;
+const HD_MONTAGE_BILATERAL_4X1: u8 = 1;
+const HD_MONTAGE_STANDARD_2EL: u8 = 2;
+const VIBRO_SYNC_AUDIO: u8 = 0x01;
+const VIBRO_SYNC_VISUAL: u8 = 0x02;
+
 /// Full-scale irradiance of a channel, mW/cm² (NP-HW-HEXTILE-001 §4.3; register rows UC-064, UC-065). The figures are the
 /// target helmet's hardware profile's (`hardware/profiles/hw-v<N>.json`), shared with the web's `pbmDrive.ts`
 /// (OI-NPPS-ABS-02): this file holds none.
@@ -944,7 +1003,7 @@ fn encode_pbm_transcranial(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     Ok(match ch {
         Channel::Led660 => Encoded { mod_type: MOD_PBM_BASE, target, params: [&mhz[..], &[duty, cur, 0]].concat() },
         Channel::Led808 => Encoded { mod_type: MOD_PBM_BASE, target, params: [&mhz[..], &[duty, 0, cur]].concat() },
-        Channel::Led1064 => Encoded { mod_type: MOD_PBM_SMART, target, params: [&mhz[..], &[duty, 0, 0, cur, 0x04]].concat() },
+        Channel::Led1064 => Encoded { mod_type: MOD_PBM_SMART, target, params: [&mhz[..], &[duty, 0, 0, cur, PBM_CH_1064]].concat() },
     })
 }
 
@@ -959,7 +1018,7 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     Ok(slot(
         MOD_INTRANASAL,
         SLOT_INTRANASAL,
-        vec![0x00, fc, duty, if ch == Channel::Led660 { cur } else { 0 }, if ch == Channel::Led808 { cur } else { 0 }],
+        vec![INS_SIDE_BILATERAL, fc, duty, if ch == Channel::Led660 { cur } else { 0 }, if ch == Channel::Led808 { cur } else { 0 }],
     ))
 }
 
@@ -980,14 +1039,16 @@ fn encode_eeg(p: &Value) -> Encoded {
             });
         }
     }
-    let adaptive = if b(p, "closedLoopEnabled") { 0x03 } else { 0x00 };
-    slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, 2, 0, adaptive])
+    let adaptive = if b(p, "closedLoopEnabled") { EEG_ADAPT_PBM_FREQ | EEG_ADAPT_AUDIO_FREQ } else { EEG_ADAPT_NONE };
+    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number). The notch is always
+    // 60 Hz and the reference always linked ear: the grammar has no field for either.
+    slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_60HZ, EEG_REF_LINKED_EAR, adaptive])
 }
 
 fn encode_bes(p: &Value) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
-    let wf = if s(p, "waveform") == "square" { 1 } else { 0 };
+    let wf = if s(p, "waveform") == "square" { BES_WAVE_BIPHASIC_SQUARE } else { BES_WAVE_SINE };
     let mut buf = vec![0u8; 7];
     put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
     put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
@@ -997,18 +1058,18 @@ fn encode_bes(p: &Value) -> R<Encoded> {
 
 fn resolve_electrode_pair(p: &Value) -> u8 {
     let pair = p["electrodePairs"].get(0).and_then(Value::as_array);
-    let Some(pair) = pair else { return 0 };
+    let Some(pair) = pair else { return TES_PAIR_F3_F4 };
     let a = pair.first().and_then(Value::as_str).unwrap_or("").to_uppercase();
     let bb = pair.get(1).and_then(Value::as_str).unwrap_or("").to_uppercase();
     let is = |x: &str, y: &str| (a == x && bb == y) || (a == y && bb == x);
     if is("F3", "F4") {
-        0
+        TES_PAIR_F3_F4
     } else if is("P3", "P4") {
-        1
+        TES_PAIR_P3_P4
     } else if is("FZ", "PZ") {
-        2
+        TES_PAIR_FZ_PZ
     } else {
-        0
+        TES_PAIR_F3_F4
     }
 }
 
@@ -1045,7 +1106,7 @@ fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let mut buf = vec![0u8; 8];
     buf[0] = resolve_electrode_pair(p);
     put16(&mut buf, 1, cur_ua, "tDCS intensityMilliamps")?;
-    buf[3] = 0;
+    buf[3] = TDCS_ANODE_AT_PAIR_A;
     put16(&mut buf, 4, ramp, "tDCS rampSeconds")?;
     put16(&mut buf, 6, area, "tDCS pad area")?;
     Ok(slot(MOD_TDCS, SLOT_TDCS, buf))
@@ -1070,9 +1131,9 @@ fn encode_vns(p: &Value) -> R<Encoded> {
         return Err("VNS: burst_seconds needs trigger: movement_cue; a continuous block has no bursts. The protocol is refused, not reshaped.".into());
     }
     let side = match p["side"].as_str().unwrap_or("left") {
-        "left" => 0,
-        "right" => 1,
-        "bilateral" => 2,
+        "left" => VNS_SIDE_LEFT,
+        "right" => VNS_SIDE_RIGHT,
+        "bilateral" => VNS_SIDE_BILATERAL,
         other => return Err(format!("VNS: side '{other}' is not left, right or bilateral.")),
     };
     // 0 on the wire is the firmware's default (250 µs); an authored width travels as written, inside the studied range.
@@ -1102,11 +1163,21 @@ fn encode_vns(p: &Value) -> R<Encoded> {
             num_string(effective_pw_us)
         ));
     }
-    let proto = match s(p, "hrvProtocol") {
-        "combined_pbm" => 1,
-        "tavns_sync" => 2,
-        "eeg_biofeedback" => 3,
-        _ => 0,
+    // The hub hands this byte to the HRV library as it stands, so it is the library's np_hrv_protocol_t (np_hrv_types.h
+    // NP_HRV_PROTO_*). It was written as combined_pbm 1, tavns_sync 2 and eeg_biofeedback 3, which the library runs as taVNS
+    // sync, EEG dual and PBM: every protocol but standalone reached the library as another one (OI-CONV-10). An unknown value used to be
+    // written as standalone; it is refused, as the visual mode is (REQ-NPPS-35 (b)). Absent is standalone, the field's
+    // default (fields.json).
+    let proto = match p["hrvProtocol"].as_str().unwrap_or("standalone") {
+        "standalone" => HRV_PROTO_STANDALONE,
+        "tavns_sync" => HRV_PROTO_TAVNS_SYNC,
+        "eeg_biofeedback" => HRV_PROTO_EEG_DUAL,
+        "combined_pbm" => HRV_PROTO_PBM,
+        other => {
+            return Err(format!(
+                "VNS: hrv_protocol '{other}' is not standalone, tavns_sync, eeg_biofeedback or combined_pbm. The protocol is refused, not given a protocol."
+            ))
+        }
     };
     let mut buf = vec![0u8; 14];
     buf[0] = side;
@@ -1122,14 +1193,14 @@ fn encode_vns(p: &Value) -> R<Encoded> {
 fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     // The beat and the carrier travel as authored. A beat above 65.535 Hz or a carrier above 65535 Hz used to be capped
     // at the field's largest value, and a missing carrier became 65535 Hz; each is refused (REQ-NPPS-33 (a)).
-    let mut mode = 4u8;
+    let mut mode = AUDIO_MODE_OFF;
     let mut beat_mhz = 0.0;
     let mut shape = crate::pulse_shape::Wire { duty_ppm: 0, curve: 0, ramp_unit: 0, ramp: 0 };
     if p["binauralBeatsHz"].as_f64().is_some() {
-        mode = 0;
+        mode = AUDIO_MODE_BINAURAL;
         beat_mhz = carried(p, "binauralBeatsHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
     } else if p["isochronicTonesHz"].as_f64().is_some() {
-        mode = 1;
+        mode = AUDIO_MODE_ISOCHRONIC;
         beat_mhz = carried(p, "isochronicTonesHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
         // A pulse rate of zero is no pulse (the principal, 2026-11-24, OI-NPPS-AUDIO-01); a binaural beat of 0 is allowed.
         if beat_mhz <= 0.0 {
@@ -1155,15 +1226,15 @@ fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
             return Err(format!("Audio: the edge ramp of pulse shape \"{name}\" is longer than half its on-time at {} Hz. The protocol is refused, not shortened to fit.", num_string(beat_mhz / 1000.0)));
         }
     } else if s(p, "noiseType") == "pink" {
-        mode = 2;
+        mode = AUDIO_MODE_PINK_NOISE;
     } else if s(p, "noiseType") == "brown" {
-        mode = 3;
+        mode = AUDIO_MODE_BROWN_NOISE;
     }
     let vol = db_to_level_half_db(f(p, "volumeDb"))?;
     let carrier = carried(p, "carrierHz", "Audio", 1.0, 65535.0, "Hz")?;
     // REQ-AUDIO-25: every tone the planar path produces is checked, the carrier and, for a binaural or isochronic
     // command, the carrier plus the beat or pulse rate. A noise command produces no tone. Refused, never clamped.
-    if mode <= 1 {
+    if mode == AUDIO_MODE_BINAURAL || mode == AUDIO_MODE_ISOCHRONIC {
         let highest = carrier.max(carrier + beat_mhz / 1000.0);
         if highest > AUDIO_MAX_TONE_HZ + EPS {
             return Err(format!(
@@ -1192,8 +1263,9 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     // Invisible Retinal Light Therapy (IRLT; invisible 808-830 nm retinal light during normal-looking wear) is refused
     // until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). The hub compiles IRLT out while
     // NP_IRLT_REGULATORY_CLEARED is 0 (NP-FW-HUB-001 REQ-FWHUB-22), so no descriptor can deliver it: `irlt` used to go out
-    // as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation),
-    // and the reference's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
+    // as the hub's combined photic and EMDR mode, which ran as steady 660 and 808 nm at 50 % duty with the alternation
+    // and which the hub now refuses (NP-FW-HUB-001 REQ-FWHUB-78 (m), OI-FWHUB-46), and the reference's mapping, retinal
+    // PBM with the IRLT flag, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
     // gate. Either is a stimulus nobody authored, so the block is refused, not reshaped into one of them.
     let mode_name = s(p, "mode");
     if mode_name == "irlt" || b(p, "enableIrlt") {
@@ -1203,9 +1275,9 @@ fn encode_visual(p: &Value) -> R<Encoded> {
         ));
     }
     let mode = match mode_name {
-        "binocular" => 0u8,
-        "emdr" => 1,
-        "retinal_pbm" => 2,
+        "binocular" => VISUAL_MODE_PHOTIC,
+        "emdr" => VISUAL_MODE_EMDR,
+        "retinal_pbm" => VISUAL_MODE_RETINAL_PBM,
         // A missing or unknown mode used to be written as 0, photic driving; it is refused (REQ-NPPS-35 (b)).
         other => {
             return Err(format!(
@@ -1218,21 +1290,21 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     // 100 Hz is the validator's VISUAL_MAX_HZ; 25.5 Hz is the width of the cadence byte (0.1 Hz per step).
     let freq = scaled(p, "frequencyHz", "Visual", 1.0, hw::VISUAL_MAX_HZ, "Hz")?;
     let emdr = carried(p, "emdrCadenceHz", "Visual", 10.0, 255.0, "Hz")?;
-    let shade = (mode == 0) as u8;
+    let shade = if mode == VISUAL_MODE_PHOTIC { VISUAL_SHADE_S1_OPAQUE } else { VISUAL_SHADE_NONE };
     // The IRLT byte is 0: a block that asks for IRLT was refused above.
-    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, 0, shade]))
+    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, VISUAL_WL_BOTH, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
 fn encode_qeeg(p: &Value) -> Encoded {
     let reference = match s(p, "reference") {
-        "cz" => 1,
-        "average" => 2,
-        _ => 0,
+        "cz" => QEEG_REF_CZ,
+        "average" => QEEG_REF_AVERAGE,
+        _ => QEEG_REF_LINKED_EAR,
     };
     let mut buf = vec![0u8; 8];
     buf[0..4].copy_from_slice(&0x1F_FFFFu32.to_le_bytes());
-    buf[4] = 6;
-    buf[5] = 2;
+    buf[4] = 6; // the ADS1299 PGA code for 24x, a vendor register value
+    buf[5] = EEG_NOTCH_60HZ;
     buf[6] = reference;
     buf[7] = b(p, "sloretaEnabled") as u8;
     slot(MOD_QEEG_21CH, SLOT_QEEG, buf)
@@ -1240,22 +1312,22 @@ fn encode_qeeg(p: &Value) -> Encoded {
 
 fn target_index(t: &str) -> u8 {
     match t {
-        "DLPFC_L" => 0,
-        "DLPFC_R" => 1,
-        "VLPFC_L" => 2,
-        "ACC" => 3,
-        "MPFC" => 4,
-        "M1_L" => 5,
-        "M1_R" => 6,
-        _ => 0,
+        "DLPFC_L" => STIM_TARGET_DLPFC_L,
+        "DLPFC_R" => STIM_TARGET_DLPFC_R,
+        "VLPFC_L" => STIM_TARGET_VLPFC_L,
+        "ACC" => STIM_TARGET_ACC,
+        "MPFC" => STIM_TARGET_MPFC,
+        "M1_L" => STIM_TARGET_M1_L,
+        "M1_R" => STIM_TARGET_M1_R,
+        _ => STIM_TARGET_DLPFC_L,
     }
 }
 
 fn encode_tms(p: &Value) -> R<Encoded> {
     let proto = match s(p, "tmsProtocol") {
-        "TBS" => 1,
-        "iTBS" => 2,
-        _ => 0,
+        "TBS" => TMS_PROTO_TBS,
+        "iTBS" => TMS_PROTO_ITBS,
+        _ => TMS_PROTO_RTMS,
     };
     // The frequency, pulse count and inter-train interval travel as authored. Each used to be capped at 65535 (so a
     // missing frequency or pulse count became 65535), and a frequency under 0.1 Hz was raised to 0.1 Hz for the
@@ -1312,9 +1384,9 @@ fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Clinical tACS", 1000.0, u32::MAX as f64, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Clinical tACS", 1000.0, 4000.0, "mA")?;
     let wf = match s(p, "waveform") {
-        "sinusoidal" => 0,
-        "square" => 1,
-        _ => 2,
+        "sinusoidal" => CLIN_TACS_WAVE_SINE,
+        "square" => CLIN_TACS_WAVE_BIPHASIC_SQUARE,
+        _ => CLIN_TACS_WAVE_TRIANGLE,
     };
     let n = required(p, "channelCount", "Clinical tACS")?;
     let n = js_round(n);
@@ -1341,9 +1413,9 @@ fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
 
 fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
     let montage = match s(p, "montage") {
-        "bilateral_4x1" => 1,
-        "standard_2_electrode" => 2,
-        _ => 0,
+        "bilateral_4x1" => HD_MONTAGE_BILATERAL_4X1,
+        "standard_2_electrode" => HD_MONTAGE_STANDARD_2EL,
+        _ => HD_MONTAGE_RING_4X1,
     };
     let cur = scaled(p, "intensityMilliamps", "HD-tDCS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 6];
@@ -1360,6 +1432,8 @@ fn encode_cvns(p: &Value) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, 25000.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Cervical VNS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 10];
+    // The grammar has no side field, so every cervical block runs on the right alone (OI-CVNS-16).
+    buf[0] = CVNS_SIDE_RIGHT;
     put16(&mut buf, 1, freq_mhz, "Cervical VNS frequencyHz")?;
     put16(&mut buf, 3, amp_ua, "Cervical VNS intensityMilliamps")?;
     put16(&mut buf, 5, 0.0, "Cervical VNS pulse width")?;
@@ -1377,7 +1451,7 @@ fn encode_vibro(p: &Value) -> R<Encoded> {
         ));
     }
     let gain = js_round((g - 0.6) / 0.6 * f64::from(0x7Fu8));
-    let sync = (b(p, "syncToAudio") as u8) | ((b(p, "syncToVisual") as u8) << 1);
+    let sync = (if b(p, "syncToAudio") { VIBRO_SYNC_AUDIO } else { 0 }) | (if b(p, "syncToVisual") { VIBRO_SYNC_VISUAL } else { 0 });
     let mut buf = vec![0u8; 4];
     buf[0] = uint(gain, f64::from(0x7Fu8), "Vibrotactile intensityG")? as u8;
     buf[1] = sync;

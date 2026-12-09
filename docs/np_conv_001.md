@@ -4,9 +4,9 @@
 
 **Document:** NP-CONV-001
 
-**Revision:** 12
+**Revision:** 14
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -451,6 +451,38 @@ Cross-document references name the document first: `` `NP-HW-HUB-001` §7.4 ``.
 **Why append-only numbering matters.** Renumbering an open item silently breaks every cross-document
 reference to it, and those references are the only mechanism keeping this document set consistent.
 
+### 6.1 A mode is named by what it does, never by its number (BINDING, added at Rev 13)
+
+> **A mode, or any other value of an enumerated field, is named by what it does: "the combined photic and EMDR
+> mode", not "mode 3"; "Autonomous", not "Mode 3".** This binds documents, requirements, open items, code comments,
+> test messages and anything else a person reads. Code compares a field against a named constant
+> (`NP_VISUAL_MODE_COMBINED`), never against a bare number.
+
+**Why** (the user, 2026-11-30 for the operating modes and "Mode F", 2026-12-08 for every mode):
+
+1. **A number says nothing about what it names.** A reader of "mode 2" has to look the encoding up, and a reader who
+   does not, guesses.
+2. **The same number names different things in different fields,** so a bare number can be read as the wrong one,
+   and the misreading looks like agreement, as §1's collisions did. "Mode 3" was both the Autonomous operating mode
+   (CLAUDE.md §4.6 before its Rev 93) and the goggles' combined photic and EMDR mode. Audio 1 is isochronic on the
+   hub's wire and binaural in the simulator's audio state. EEG `ref_mode` 1 is CSD in one struct of `np_hub_types.h`
+   and Cz in another. Side 0 is bilateral on the intranasal probe, left on the auricular clip and right on the cervical
+   accessory. The HRV protocol was written as one set of numbers and read as another, so three of its four protocols
+   reached the library as other ones until `OI-CONV-10` named them.
+
+**What it does not reach.** The number stays where it *is* the value rather than a name for it: the definition of the
+encoding (`np_hub_config.h` `NP_VISUAL_MODE_*` and `NP_AUDIO_MODE_*`, `NP-NPPS-REF-001` §4.8's mode-byte table); a
+test of a value the encoding does not name (a goggles mode of 4 or 255); a raw command line a harness parses. Vendor
+and standards names keep their numbers (SPI mode 0, an HPKE mode), as this document's scope says. History rows,
+revision notes and closed records are left as written.
+
+**Where it is enforced, and where not.** A pattern for "mode" followed by a digit also matches the values above, so no
+script can hold prose to the rule, and it is the author's to keep. The numbers themselves are held: every enumerated
+field of `np_hub_types.h` has a named constant in `np_hub_config.h` (one set per field, since the encodings differ), the
+compiler writes each value as a named constant of the same name, and `scripts/check-hub-wire-format.ts` (section F)
+fails when the two differ or the compiler names a value the firmware does not (`OI-CONV-10`, closed at Rev
+14).
+
 ## 7. Revising a locked position
 
 When a document replaces one of its own earlier positions, **state what it was, what replaced it,
@@ -588,6 +620,7 @@ confirm the check fails.
 | ~~OI-CONV-02~~ | **✅ CLOSED 2026-09-25 (GitHub #394).** The modality, firmware and app specifications were swept for active-low signals without `#`. That covered every *active-low* mention, the part pins conventionally active-low (ADS1299 `DRDY`/`PWDN`/`RESET`/`CS`, STM32 `NRST`, i.MX `POR_B`) and every `_N`/`_B`/`_L`/leading-`/` name. **One violation was found and fixed:** `NP-EMC-EMIRR-001` named the ADS1299's active-low data-ready output `DRDY`, and it is now `DRDY#` (Rev 2). Everything else was a firmware identifier (outside §1 by §3: `NP_EN_CVNS`, `FAULT_NOTIFY`), a register bit (`OCP_B`), a laterality (`DLPFC_L`, `M1_L`), or already conforming (`ALERT#`, `SEAT#`, `ATTN#`, `PBM_CRANIAL_EN#`). §5's half is `scripts/check-section-refs.ts`, which is repo-wide in CI and passes. *The item read:* Sweep the remaining document set against §1 and §5. This revision covers the socket/cluster interface documents (`NP-HW-HEXTILE-001`, `NP-DRV-SHELL-002`, `NP-HW-HUB-001`); the modality, firmware and app specs have not been audited for active-low signals carrying no `#` | — (closed) | — |
 
 | **OI-CONV-09** | **§7.1 residuals from the `.docx` and prose passes (Rev 9).** Each was searched and not found, so each is raised and none retired (§7.1 scope). **(a) `NP-TOOL-LENS-001`, unfounded numbers:** goggle-arm torsional stiffness *"≤ 0.5° under 5 N"* (qualitative rationale), tether break strength ≥ 50 N for a < 15 g guard, PDMS diffuser haze ≤ 10 % with uniformity ±15 %, and lens-rim-guard snap ≥ 5 N / ≤ 20 N (no rationale). **(b) `NP-TOOL-LENS-001`, internal contradiction:** P-03's anti-fouling criterion is *"contact angle ≤ 30° after 1,000"* proximity cycles in the materials table and *"after 500 cycles"* in the FAI table. **(c) `NP-TOOL-LENS-001`, dead citations:** its LOCKED rows cite CLAUDE.md subsections 7.1, 7.2 and 3.1 (written without the section sign here, because `check-section-refs.ts` rightly rejects them). CLAUDE.md has had no section 7 since Rev 32's relocation, so the *locked* status those rows claim is not traceable as cited. `scripts/check-section-refs.ts` does not read `.docx`. **(d) The PDMS window is specified three ways in three documents:** transmission > 92 % at 660 nm (`NP-PROC-FPC-001` §6), ≥ 85 % (`NP-PROC-SUP-001` SUP-C-07) and > 99 % (`NP-TOOL-LENS-001` P-03), and cure 80 °C / 2 h or 120 °C / 1 h, 120 °C / 2 h (SUP-C-03), and 150 °C / 15 min (P-03). The substrates differ, but P-03 claims *"consistent with the zone module PDMS spec"*. **(e) `NP-APP-ROADMAP-001` Phase 4:** *"≥ 100 nits sustained output at 40 Hz"* is stated as a requirement with no photometric derivation. (f) `NP-TOOL-SHELL-001` SH-19's ≥ 15 N axial / ≥ 10 N lateral on the live F-04 boss is already `OI-05` there, which holds the analysis and not the load's source. Add the source | Owners of each document; Systems | (a)–(c): lens tooling release (G2). (d): PDMS qualification (`RISK-04`). (e), (f): none |
+| ~~OI-CONV-10~~ | **CLOSED at Rev 14 (2026-12-09): every enumerated command field is named, and the numbers are diffed.** *Was:* the numbered fields that §6.1 did not yet reach are named. **Done:** each enumerated field of `np_hub_types.h` has a named constant in `np_hub_config.h` (`NP_INS_SIDE_*`, `NP_EEG_NOTCH_*`, `NP_EEG_REF_*`, `NP_QEEG_REF_*`, `NP_EEG_ADAPT_*`, `NP_TES_PAIR_*`, `NP_BES_WAVE_*`, `NP_TDCS_*_AT_PAIR_A`, `NP_VNS_SIDE_*`, `NP_VISUAL_WL_*`, `NP_VISUAL_SHADE_*`, `NP_CVNS_SIDE_*`, `NP_TMS_PROTO_*`, `NP_STIM_TARGET_*`, `NP_CLIN_TACS_WAVE_*`, `NP_VIBRO_SYNC_*`, `NP_PBM_CH_*`); the HRV protocol is the library's `NP_HRV_PROTO_*`, and the cervical library's electrode choice and the intranasal HAL's nostril have their own (`NP_CVNS_ELECTRODES_*`, `NP_INS_HAL_*`). The firmware, its tests and the simulator compare against them, and the comments name the values. The compiler writes each value as a constant of the same name, and `scripts/check-hub-wire-format.ts` section F holds the two equal. **The two `ref_mode` fields are two fields**, not one misdocumented: the 8-channel headset's (`NP_EEG_REF_*`) and the 21-channel cap's (`NP_QEEG_REF_*`) are separate structs on separate modules, and the compiler writes each as its own header reads it. **What naming found:** the compiler wrote three of the four HRV protocols as numbers the library reads as other protocols, and an unknown name as standalone; fixed (`NP-NPPS-REF-001` `REQ-NPPS-47`; no stimulus followed, because the library's taVNS gate is a stub, `NP-FW-HRV-001` `OI-HRV-07`). Raised: `NP-FW-CVNS-001` `OI-CVNS-16` (every cervical block runs on the right alone, which nothing chose), `NP-FW-HRV-001` `OI-HRV-08` (the taVNS sync is configured from library defaults) and `OI-NPPS-EEG-01` (the EEG notch is always 60 Hz). No wire value changed except the HRV protocol's. | Firmware | No |
 
 ---
 
@@ -607,3 +640,5 @@ confirm the check fails.
 | **2** | **2026-08-11** | NeurOne Systems Engineering | **Document revisions become integers (§4.1), replacing Rev 1's single-uppercase-letter rule.** Rev 1's rule is stated, then replaced with the four pieces of evidence that took it: `NP-DHF-001` had reached **Rev AA** (27th issue) which text-sorts before `B`; letters carry no magnitude; `NP-DHF-001` §5.1 was *already* numbering the design briefs 1–4 in a table whose other rows used letters; and `NP-COORD-001` had a third, dotted scheme (`Rev A.10`) that no rule described. Mapping is **positional and total** (`A`=1 … `Z`=26, `AA`=27) and published as a table, so revisions cited in git history stay resolvable; no letter was skipped in this set, so it is injective. **§4.2 states the boundary the conversion did not cross** — PCB revisions, SHDR database schema revisions and vendor/standards revisions keep letters, each with its reason; the exclusions were established by enumerating every token preceding `Rev <letter>` in the tree, not by assumption. **§4.3 forbids revision information in filenames** (`np_db_005.docx` → `np_db_005.docx`) and **§4 adds `docs/superseded/`** as the home for retired documents. Superseded documents are **not** converted — §1.1's *rename forward, never backward* applies to revision labels as it does to signal names. Raises **OI-CONV-03** (NP-COORD-001's dotted scheme mapped, not resolved; register and document also disagree on A.9 vs A.10) and **OI-CONV-04** (eleven active `.docx` retain letters internally — their revision text is split across Word runs, so partial conversion was the only mechanical option and was refused). |
 | 1 | 2026-08-11 | NeurOne Systems Engineering | Initial release. Consolidates rules previously stated inline in `NP-HW-HEXTILE-001` §7.4 and `NP-DRV-SHELL-002` §5.1.7. **Binding rule: all active-low NeurOne signals terminate with `#`** (§1.1), applied to `ALERT#`, `SEAT#` and newly to `ATTN#`. §1.2 records the five suffixes and one prefix that are unavailable for polarity, each with the evidence that took it. §1.3 introduces `SIGNAL[n]` index notation, replacing `SAFE_EN_n`. **§2 corrects the firmware mapping from `_L` to `_ACTIVE_LOW`** — `_L` already means *Left* in `NP-FW-CVNS-001` §5.1, which the original mapping missed. §3 states the Class C boundary: no firmware identifier is renamed, and OI-FMEA-01 keeps ownership of the unmarked safety-MCU enable lines. §4–§8 record document-ID, section-marking, identifier-family, revision-practice and verification conventions already in use but never written down. **Raises OI-CONV-01** — applying §1.1 exposed an inverted `SAFE_EN[n]` polarity between `NP-DRV-SHELL-002` §6 and the safety-MCU firmware, which is a safety-architecture question and is not resolved here. |
 | 12 | 2026-12-06 | NeurOne Quality | **§4: the front-matter row adds that each field starts on its own line, with a blank line between fields, so each renders on its own line (`docs/FRONT_MATTER_TEMPLATES.md` rules 6 and 7), enforced by `scripts/check-front-matter-lines.ts`. This document's own front matter is reformatted to match.** No other rule changed. |
+| 13 | 2026-12-08 | NeurOne Systems Engineering | **§6.1 added (BINDING): a mode, or any other value of an enumerated field, is named by what it does, never by its number, and code compares against a named constant (the user, 2026-12-08). Two reasons: a number says nothing about what it names, and the same number names different things in different fields ("Mode 3" was both the Autonomous operating mode and the goggles' combined mode). The encoding's own definition, a test of an unnamed value and vendor names keep their numbers. OI-CONV-10 raised for the numbered fields not yet reached.** |
+| 14 | 2026-12-09 | NeurOne Systems Engineering | **§6.1: the reasons gain the side byte (bilateral, left or right on three modules) and the HRV protocol (written as one set of numbers and read as another); the paragraph on enforcement says the numbers are now held by scripts/check-hub-wire-format.ts section F, and points at OI-CONV-10, where it said OI-CONV-09. §9: OI-CONV-10 CLOSED, every enumerated field of np_hub_types.h named; the two ref_mode fields are two fields on two modules, not one misdocumented.** |

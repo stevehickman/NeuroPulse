@@ -237,6 +237,9 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         // A reason the table does not know is still a refusal the person is told about, and 0xFF is the hub's "no reason".
         // 29 is NP_HUB_ERR_NO_LAYOUT: the hub does not know this helmet's sockets. Its own number on the wire and its own cause.
         (29, "no_layout"),
+        // 51 is NP_HUB_ERR_HW_PROFILE_MISMATCH: a tDCS area other than the helmet's profile's, so app and helmet are out of step
+        // (REQ-FWHUB-106). Neither a failed upload nor something the author can change.
+        (51, "hw_profile_mismatch"),
         // 30 is NP_HUB_ERR_PHOTIC_ZONE and 31 NP_HUB_ERR_BAD_ADDRESS: what the author must change, each with a cause of its own. 8 is
         // NP_HUB_ERR_CMD_TOO_MANY, which was `malformed` and is now `too_many_commands`.
         (30, "photic_zone"), (31, "bad_address"), (8, "too_many_commands"),

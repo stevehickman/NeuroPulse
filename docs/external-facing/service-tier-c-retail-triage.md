@@ -26,7 +26,8 @@ rules every tier follows. **You do not repair anything.**
 
 ## Triage (interim routing guidance, the order to follow)
 
-1. **Take down the helmet's serial number and what the person says is wrong**, in their own words. Ask only for what you need.
+1. **Take down the helmet's serial number and what the person says is wrong with the helmet**, in their own words. Ask only for what you
+   need. If they say someone was hurt or felt unwell, do not write that down: follow step 5.
 2. **Ask whether it was dropped or knocked.** If yes, route to tier B (impact inspection) and say so.
 3. **Route by the problem:**
 
@@ -38,17 +39,21 @@ rules every tier follows. **You do not repair anything.**
 
 4. **Tell the person what happens next**, who holds the helmet, and how they will be contacted. Remind them to keep their own backup and
    recovery code, and never to give them to you.
-5. **For a Pro (T2) unit with a safety-relevant complaint**, pass it to NeurOne within **two business days**.
+5. **If the person says someone was hurt or felt unwell, or the complaint is safety-relevant**, pass it to NeurOne support within **two
+   business days**, for a Home (T1) or a Pro (T2) helmet alike, separately from the helmet. Write nothing about anyone's health; tell
+   the person NeurOne will contact them. (Until 2026-12-09 this step named Pro units only.)
 
 Owners can swap zone modules, mount lenses on the sliding rail, and clean the hub fan themselves. If that is all the person needs, help them
 do it (see `zone-module-placement-guide.md`) instead of taking the helmet in.
 
 ## Written procedures
 
+The step-by-step intake is drafted in `service-procedure-intake.md`; it is not issued until the service owner issues it, so the triage above stays in force.
+
 The warranty terms, the intake form and the hand-off steps for the partner app have **not yet been issued** to this document. Until they
 are, follow the triage above and ask NeurOne for the intake process. Do not invent a warranty decision.
 
 ## Records
 
-Record the serial number, the date, the problem as stated, and where it was sent. Do **not** record anything about the person's health,
-sessions, settings or data.
+Record the serial number, the date, the problem with the helmet as stated, where it was sent, and, if you passed a report to NeurOne
+under step 5, that you did and the date. Do **not** record anything about anyone's health, sessions, settings or data.

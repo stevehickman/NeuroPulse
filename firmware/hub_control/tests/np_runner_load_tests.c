@@ -719,7 +719,7 @@ static void blob_visual(blob_t *b, uint8_t hw_version, uint8_t mode, uint8_t fre
     blob_make(b, hw_version, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
 }
 
-/* REQ-FWHUB-22 (b) (the user, 2026-12-04): a descriptor asking for IRLT (retinal mode 2 with the IRLT flag) is refused at
+/* REQ-FWHUB-22 (b) (the user, 2026-12-04): a descriptor asking for IRLT (retinal PBM with the IRLT flag) is refused at
  * load while IRLT is compiled out, with a status of its own, and leaves nothing behind.  The shared core never signs one
  * (REQ-NPPS-35); this is the hub's own layer. */
 /* @verifies REQ-FWHUB-22#b */
@@ -728,13 +728,13 @@ static void test_irlt_is_refused_at_upload_while_compiled_out_and_leaves_nothing
     fresh();
     np_mod_visual_params_t p;
     memset(&p, 0, sizeof p);
-    p.mode = 2U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM;
     p.duty_pct = 50U;
     p.irlt_enable = 1U;
     blob_t b;
     blob_make(&b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IRLT_NOT_CLEARED,
-          "irlt: mode 2 with the IRLT flag is refused at load, with a status of its own");
+          "irlt: retinal PBM with the IRLT flag is refused at load, with a status of its own");
     expect_nothing_left_behind("irlt");
     fresh();
     p.irlt_enable = 0U;
@@ -776,7 +776,7 @@ static void test_photic_driving_in_the_risk_zone_is_refused_at_upload_and_leaves
 /* @verifies REQ-FWHUB-66 */
 static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leaves_nothing(void)
 {
-    /* The descriptor 10-ptsd-emdr-support compiles to: mode 1, 1 Hz written as freq 1 (unused by EMDR), cadence byte 10. */
+    /* The descriptor 10-ptsd-emdr-support compiles to: EMDR, 1 Hz written as freq 1 (unused by EMDR), cadence byte 10. */
     fresh();
     blob_t b;
     blob_visual_emdr(&b, 1U, 1U, 10U);
@@ -797,12 +797,14 @@ static void test_emdr_alternation_in_the_risk_zone_is_refused_at_upload_and_leav
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "emdr: 0.4 Hz, 0.8 flashes a second across the field, loads");
 }
 
+static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2);
+
 /* @verifies REQ-FWHUB-66 */
 static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_name(void)
 {
     /* The reasons the apps group into a cause of their own (common/npps-core/src/library.rs, helmet_cause).  A status that
      * np_runner_load() can return and that is not here would reach a person as "some other reason". */
-    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45 };
+    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45, 51 };
     fresh();
     blob_t b;
     int seen[8]; unsigned n = 0U;
@@ -817,6 +819,8 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
     fresh(); g_admits_sessions = false; blob_t1(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); blob_t2(&b, 1U, 60000U);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, (uint16_t)(np_hw_profile_find(1U)->tes_pad_area_mcm2 + 1U));
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     bool all_named = true;
     for (unsigned i = 0U; i < n; i++) {
@@ -858,12 +862,36 @@ static void blob_bes(blob_t *b, uint16_t amplitude_ua)
     blob_make(b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, (const uint8_t *)&p, sizeof p);
 }
 
-static void blob_tdcs(blob_t *b, uint16_t current_ua, uint16_t ramp_s)
+static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2)
 {
     np_mod_tdcs_params_t p;
     memset(&p, 0, sizeof p);
-    p.current_ua = current_ua; p.ramp_s = ramp_s; p.electrode_area_mcm2 = 25000U;
+    p.current_ua = current_ua; p.ramp_s = ramp_s; p.electrode_area_mcm2 = area_mcm2;
     blob_make(b, 1U, 60000U, NP_MOD_TDCS, NP_HUB_SLOT_TDCS, (const uint8_t *)&p, sizeof p);
+}
+
+/* A tDCS command as the shared core compiles it for version 1: the profile's pad area (REQ-NPPS-05, REQ-FWHUB-106). */
+static void blob_tdcs(blob_t *b, uint16_t current_ua, uint16_t ramp_s)
+{
+    blob_tdcs_area(b, current_ua, ramp_s, np_hw_profile_find(1U)->tes_pad_area_mcm2);
+}
+
+/* @verifies REQ-FWHUB-106 */
+static void test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_leaves_nothing(void)
+{
+    const uint16_t pad = np_hw_profile_find(1U)->tes_pad_area_mcm2;
+    blob_t b;
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, (uint16_t)(pad + 1U));
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tdcs area: a signed tDCS command with an area other than the profile's is refused at load, with a status of its own");
+    expect_nothing_left_behind("tdcs area");
+    check(held_duration_ms(NULL) == 0U, "tdcs area: the descriptor is cleared, not left installed");
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, 35000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tdcs area: a descriptor carrying the 35 cm² every protocol declared before the profile is refused");
+    expect_nothing_left_behind("tdcs 35");
+    fresh(); blob_tdcs_area(&b, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tdcs area: the same command with the profile's area loads");
 }
 
 static void blob_vns(blob_t *b, uint16_t amplitude_ua)
@@ -926,7 +954,7 @@ static void blob_audio(blob_t *b, uint8_t level_half_db)
 {
     np_mod_audio_params_t p;
     memset(&p, 0, sizeof p);
-    p.mode = 2U; p.level_half_db = level_half_db;
+    p.mode = NP_AUDIO_MODE_PINK_NOISE; p.level_half_db = level_half_db;
     blob_make(b, 1U, 60000U, NP_MOD_AUDIO, NP_HUB_SLOT_AUDIO, (const uint8_t *)&p, sizeof p);
 }
 
@@ -935,7 +963,7 @@ static void blob_audio_tone(blob_t *b, uint8_t mode, uint16_t carrier_hz, uint16
     np_mod_audio_params_t p;
     memset(&p, 0, sizeof p);
     p.mode = mode; p.carrier_hz = carrier_hz; p.beat_mhz = beat_mhz; p.level_half_db = 120U;
-    if (mode == 1U) {   /* a valid pulse shape, so what the test refuses is the tone and nothing else (test inputs, OI-AUDIOHW-18) */
+    if (mode == NP_AUDIO_MODE_ISOCHRONIC) {   /* a valid pulse shape, so what the test refuses is the tone and nothing else (test inputs, OI-AUDIOHW-18) */
         p.shape_duty_ppm = 500000U; p.shape_curve = NP_AUDIO_SHAPE_CURVE_RAISED_COSINE; p.shape_ramp_unit = NP_AUDIO_SHAPE_RAMP_US;
     }
     blob_make(b, 1U, 60000U, NP_MOD_AUDIO, NP_HUB_SLOT_AUDIO, (const uint8_t *)&p, sizeof p);
@@ -1003,12 +1031,12 @@ static void test_audio_and_cervical_vns_outside_their_ranges_are_refused_at_uplo
     expect_loads(&b, false, "audio: exactly 85 dB SPL");
 
     /* REQ-AUDIO-25: a planar tone above 1,000 Hz, the carrier or the carrier plus the beat, is refused; at it, allowed. */
-    blob_audio_tone(&b, 1U, 10000U, 40000U); expect_refused_at_load(&b, false, "audio: a 10 kHz isochronic carrier");
-    blob_audio_tone(&b, 0U, 1001U, 0U);      expect_refused_at_load(&b, false, "audio: a 1001 Hz binaural carrier");
-    blob_audio_tone(&b, 0U, 990U, 10001U);   expect_refused_at_load(&b, false, "audio: 990 Hz plus a 10.001 Hz beat");
-    blob_audio_tone(&b, 1U, 990U, 10001U);   expect_refused_at_load(&b, false, "audio: 990 Hz plus a 10.001 Hz pulse rate");
-    blob_audio_tone(&b, 0U, 990U, 10000U);   expect_loads(&b, false, "audio: exactly 1000 Hz");
-    blob_audio_tone(&b, 2U, 5000U, 0U);      expect_loads(&b, false, "audio: noise has no tone frequency");
+    blob_audio_tone(&b, NP_AUDIO_MODE_ISOCHRONIC, 10000U, 40000U); expect_refused_at_load(&b, false, "audio: a 10 kHz isochronic carrier");
+    blob_audio_tone(&b, NP_AUDIO_MODE_BINAURAL, 1001U, 0U);      expect_refused_at_load(&b, false, "audio: a 1001 Hz binaural carrier");
+    blob_audio_tone(&b, NP_AUDIO_MODE_BINAURAL, 990U, 10001U);   expect_refused_at_load(&b, false, "audio: 990 Hz plus a 10.001 Hz beat");
+    blob_audio_tone(&b, NP_AUDIO_MODE_ISOCHRONIC, 990U, 10001U);   expect_refused_at_load(&b, false, "audio: 990 Hz plus a 10.001 Hz pulse rate");
+    blob_audio_tone(&b, NP_AUDIO_MODE_BINAURAL, 990U, 10000U);   expect_loads(&b, false, "audio: exactly 1000 Hz");
+    blob_audio_tone(&b, NP_AUDIO_MODE_PINK_NOISE, 5000U, 0U);      expect_loads(&b, false, "audio: noise has no tone frequency");
 
     blob_cvns(&b, 25001U, 2000U, 250U, 0U);  expect_refused_at_load(&b, true, "cVNS: 25.001 Hz");
     blob_cvns(&b, 999U, 2000U, 250U, 0U);    expect_refused_at_load(&b, true, "cVNS: 0.999 Hz");
@@ -1048,7 +1076,7 @@ static void test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command(vo
 {
     np_mod_pbm_base_params_t base = { .freq_mhz = 40000U, .duty = NP_PBM_DUTY_MAX_REG, .cur_a = 1U, .cur_b = 1U };
     np_mod_pbm_smart_params_t smart = { .freq_mhz = 40000U, .duty = NP_PBM_DUTY_MAX_REG, .cur_a = 1U, .cur_b = 1U,
-                                        .cur_c = 1U, .ch_mask = 7U };
+                                        .cur_c = 1U, .ch_mask = NP_PBM_CH_ALL };
     check(np_cmd_limits_check(NP_MOD_PBM_BASE, &base, sizeof base) == NP_HUB_OK &&
           np_cmd_limits_check(NP_MOD_PBM_SMART, &smart, sizeof smart) == NP_HUB_OK,
           "predicate: PBM duty at exactly 0x32 is inside the limit");
@@ -1123,7 +1151,7 @@ static void blob_visual_mask(blob_t *b, uint8_t lo, uint8_t hi)
 {
     np_mod_visual_params_t p;
     memset(&p, 0, sizeof p);
-    p.mode = 0U; p.freq_hz = 70U; p.duty_pct = 50U; p.zone_mask_lo = lo; p.zone_mask_hi = hi;
+    p.mode = NP_VISUAL_MODE_PHOTIC; p.freq_hz = 70U; p.duty_pct = 50U; p.zone_mask_lo = lo; p.zone_mask_hi = hi;
     blob_make(b, 1U, 60000U, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, (const uint8_t *)&p, sizeof p);
 }
 
@@ -1137,7 +1165,8 @@ static void test_a_reserved_zone_mask_bit_is_refused_at_upload(void)
     blob_visual_mask(&b, 0x01U, 0x00U); expect_loads(&b, false, "zone mask: 0x00 in the hi byte");
 }
 
-/* The goggles accept modes 0, 1 and 2; mode 3 (combined photic and EMDR, no defined light) and every higher mode are
+/* The goggles accept photic driving, EMDR and retinal PBM; the combined photic and EMDR mode (no defined light) and every
+ * value the wire does not name are
  * refused at upload (the principal, 2026-12-08, OI-FWHUB-46).  Each command is outside the photic zone, so only the
  * mode can refuse it. */
 static void blob_visual_mode(blob_t *b, uint8_t mode)
@@ -1152,12 +1181,12 @@ static void blob_visual_mode(blob_t *b, uint8_t mode)
 static void test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload(void)
 {
     blob_t b;
-    blob_visual_mode(&b, 3U);   expect_refused_at_load(&b, false, "visual mode: 3, combined photic and EMDR");
-    blob_visual_mode(&b, 4U);   expect_refused_at_load(&b, false, "visual mode: 4");
-    blob_visual_mode(&b, 255U); expect_refused_at_load(&b, false, "visual mode: 255");
-    blob_visual_mode(&b, 0U);   expect_loads(&b, false, "visual mode: 0, photic");
-    blob_visual_mode(&b, 1U);   expect_loads(&b, false, "visual mode: 1, EMDR");
-    blob_visual_mode(&b, 2U);   expect_loads(&b, false, "visual mode: 2, retinal PBM");
+    blob_visual_mode(&b, NP_VISUAL_MODE_COMBINED);   expect_refused_at_load(&b, false, "visual mode: combined photic and EMDR");
+    blob_visual_mode(&b, 4U);   expect_refused_at_load(&b, false, "visual mode: a value the wire does not name (4)");
+    blob_visual_mode(&b, 255U); expect_refused_at_load(&b, false, "visual mode: a value the wire does not name (255)");
+    blob_visual_mode(&b, NP_VISUAL_MODE_PHOTIC);   expect_loads(&b, false, "visual mode: photic driving");
+    blob_visual_mode(&b, NP_VISUAL_MODE_EMDR);   expect_loads(&b, false, "visual mode: EMDR");
+    blob_visual_mode(&b, NP_VISUAL_MODE_RETINAL_PBM);   expect_loads(&b, false, "visual mode: retinal PBM");
 }
 
 /* The load-time refusal has a status of its own (the principal, 2026-11-11).  It is not the status a descriptor
@@ -1218,6 +1247,7 @@ int main(void)
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
     test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload();
     test_a_reserved_zone_mask_bit_is_refused_at_upload();
+    test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_leaves_nothing();
 
     if (g_unexpected != 0U) {
         printf("FAIL: np_runner_load() reached %u run-loop seam call(s)\n", g_unexpected);

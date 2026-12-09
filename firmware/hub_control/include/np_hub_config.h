@@ -174,6 +174,126 @@
 #define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
 #define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
 
+/* The modes, named by what each does (the user, 2026-12-08; NP-CONV-001 §6.1).  The number is the wire's value of the
+ * mode byte and nothing else: no comment, test or document names a mode by it, because a number says nothing about what
+ * it names and the same number means different things in different fields (audio 1 is isochronic here and binaural in
+ * the simulator's audio model; "Mode 3" was both the Autonomous operating mode and the goggles' combined mode). */
+
+/* np_mod_audio_params_t.mode */
+#define NP_AUDIO_MODE_BINAURAL      0U   /* a tone in each ear, the two differing by beat_mhz */
+#define NP_AUDIO_MODE_ISOCHRONIC    1U   /* one carrier gated at beat_mhz in the stated pulse shape */
+#define NP_AUDIO_MODE_PINK_NOISE    2U
+#define NP_AUDIO_MODE_BROWN_NOISE   3U
+#define NP_AUDIO_MODE_OFF           4U
+
+/* np_mod_audio_hal_set_noise(type, ...) */
+#define NP_AUDIO_NOISE_PINK         0U
+#define NP_AUDIO_NOISE_BROWN        1U
+
+/* np_mod_visual_params_t.mode.  Only photic driving, EMDR and retinal PBM are accepted (REQ-FWHUB-78 (m)). */
+#define NP_VISUAL_MODE_PHOTIC       0U   /* both lenses flash together at freq_hz */
+#define NP_VISUAL_MODE_EMDR         1U   /* the left and right lenses alternate at emdr_cadence_dhz */
+#define NP_VISUAL_MODE_RETINAL_PBM  2U   /* steady 808 nm, no flashing and no alternation */
+#define NP_VISUAL_MODE_COMBINED     3U   /* combined photic and EMDR: no defined light, refused (OI-FWHUB-46) */
+
+/* ── The values of the other enumerated command fields (np_hub_types.h; NP-CONV-001 §6.1, OI-CONV-10) ──────────────
+ * Code compares a field against these, never against a bare number, and a comment or a test message names the value.
+ * There is one set per field.  The same number means different things in different fields: side 0 is bilateral on
+ * the intranasal probe, left on the auricular clip and right on the cervical accessory, and ref_mode 1 is CSD on the
+ * 8-channel headset and Cz on the 21-channel cap.  So two fields share a set only when they share one encoding (the
+ * two notch fields, the two electrode_pair fields, the two target fields).  The numbers are the wire's and are
+ * unchanged; common/npps-core/src/compiler.rs writes the same numbers. */
+
+/* np_mod_pbm_smart_params_t.ch_mask: one bit per LED channel; a bit above NP_PBM_CH_ALL is refused */
+#define NP_PBM_CH_660               (1U << 0)
+#define NP_PBM_CH_808               (1U << 1)
+#define NP_PBM_CH_1064              (1U << 2)
+#define NP_PBM_CH_ALL               (NP_PBM_CH_660 | NP_PBM_CH_808 | NP_PBM_CH_1064)
+
+/* np_mod_intranasal_params_t.side */
+#define NP_INS_SIDE_BILATERAL       0U
+#define NP_INS_SIDE_LEFT            1U
+#define NP_INS_SIDE_RIGHT           2U
+
+/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter */
+#define NP_EEG_NOTCH_NONE           0U
+#define NP_EEG_NOTCH_50HZ           1U
+#define NP_EEG_NOTCH_60HZ           2U
+
+/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference.  No driver reads it yet (np_mod_eeg.c ignores the
+ * field), and the compiler writes only NP_EEG_REF_LINKED_EAR. */
+#define NP_EEG_REF_LINKED_EAR       0U   /* A1 and A2 linked */
+#define NP_EEG_REF_CSD              1U   /* current source density */
+
+/* np_mod_qeeg_21ch_params_t.ref_mode: the 21-channel cap's reference.  A different field, with its own encoding. */
+#define NP_QEEG_REF_LINKED_EAR      0U   /* A1 and A2 linked */
+#define NP_QEEG_REF_CZ              1U
+#define NP_QEEG_REF_AVERAGE         2U
+
+/* np_mod_eeg_params_t.adaptive_out: which outputs follow the EEG, one bit each */
+#define NP_EEG_ADAPT_NONE           0U
+#define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
+#define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
+
+/* np_mod_bes_tacs_params_t.electrode_pair and np_mod_tdcs_params_t.electrode_pair: the 10-20 sites of the pair */
+#define NP_TES_PAIR_F3_F4           0U
+#define NP_TES_PAIR_P3_P4           1U
+#define NP_TES_PAIR_FZ_PZ           2U
+
+/* np_mod_bes_tacs_params_t.waveform */
+#define NP_BES_WAVE_SINE            0U
+#define NP_BES_WAVE_BIPHASIC_SQUARE 1U
+
+/* np_mod_tdcs_params_t.polarity: which electrode of the pair is the anode */
+#define NP_TDCS_ANODE_AT_PAIR_A     0U
+#define NP_TDCS_CATHODE_AT_PAIR_A   1U
+
+/* np_mod_vns_hrv_params_t.side: the auricular clip */
+#define NP_VNS_SIDE_LEFT            0U
+#define NP_VNS_SIDE_RIGHT           1U
+#define NP_VNS_SIDE_BILATERAL       2U
+
+/* np_mod_vns_hrv_params_t.hrv_proto is an np_hrv_protocol_t, handed to the HRV library as it stands: its values are
+ * NP_HRV_PROTO_* (firmware/hrv_biofeedback/include/np_hrv_types.h), and no second set is defined here. */
+
+/* np_mod_visual_params_t.wl_select: the lens LEDs' wavelength */
+#define NP_VISUAL_WL_660            0U
+#define NP_VISUAL_WL_808            1U
+#define NP_VISUAL_WL_BOTH           2U
+
+/* np_mod_visual_params_t.shade_req */
+#define NP_VISUAL_SHADE_NONE        0U
+#define NP_VISUAL_SHADE_S1_OPAQUE   1U
+
+/* np_mod_cvns_params_t.side: the cervical accessory.  Not the library's electrode_config, which numbers the same
+ * three choices differently (NP_CVNS_ELECTRODES_*, np_cvns_types.h); np_mod_cvns_build_config() maps one to the other. */
+#define NP_CVNS_SIDE_RIGHT          0U
+#define NP_CVNS_SIDE_LEFT           1U
+#define NP_CVNS_SIDE_BILATERAL      2U
+
+/* np_mod_tms_params_t.protocol */
+#define NP_TMS_PROTO_RTMS           0U   /* repetitive TMS */
+#define NP_TMS_PROTO_TBS            1U   /* theta burst */
+#define NP_TMS_PROTO_ITBS           2U   /* intermittent theta burst */
+
+/* np_mod_tms_params_t.target and np_mod_hd_tdcs_params_t.target: the cortical target */
+#define NP_STIM_TARGET_DLPFC_L      0U
+#define NP_STIM_TARGET_DLPFC_R      1U
+#define NP_STIM_TARGET_VLPFC_L      2U
+#define NP_STIM_TARGET_ACC          3U
+#define NP_STIM_TARGET_MPFC         4U
+#define NP_STIM_TARGET_M1_L         5U
+#define NP_STIM_TARGET_M1_R         6U
+
+/* np_mod_clin_tacs_params_t.waveform */
+#define NP_CLIN_TACS_WAVE_SINE            0U
+#define NP_CLIN_TACS_WAVE_BIPHASIC_SQUARE 1U
+#define NP_CLIN_TACS_WAVE_TRIANGLE        2U
+
+/* np_mod_vibrotactile_params_t.sync_flags: one bit each */
+#define NP_VIBRO_SYNC_AUDIO         (1U << 0)
+#define NP_VIBRO_SYNC_VISUAL        (1U << 1)
+
 /* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
  * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
  * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
@@ -372,15 +492,15 @@
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif
 
-/* Photic driving in the zone: visual modes 0 (photic) and 3 (combined) drive at freq_hz, in whole hertz.  Evaluates its
- * arguments more than once.  Mode 3 is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m), OI-FWHUB-46);
- * it stays in this macro and the next so the zone refusal does not rest on that one. */
+/* Photic driving in the zone: photic driving and the combined mode drive at freq_hz, in whole hertz.  Evaluates its
+ * arguments more than once.  The combined mode is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m),
+ * OI-FWHUB-46); it stays in this macro and the next so the zone refusal does not rest on that one. */
 #define NP_VISUAL_PPX_PHOTIC_ZONE(mode, hz)                                           \
-    ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_PHOTIC) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&    \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
-/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): visual modes 1 (EMDR) and 3
- * (combined) alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
+/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): EMDR and the combined mode
+ * alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
  * period.  Each lens flashes once a cycle and each eye's flash reaches both hemispheres, so the rate counted is the flash
  * rate across the whole field, two flashes a cycle: 2 x cadence, here in tenths of a hertz.  It is in the zone when it is
  * from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ inclusive, so a cadence of 0.5 Hz (one flash a second
@@ -388,13 +508,13 @@
  * once. */
 #define NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz)  (2U * (uint32_t)(cadence_dhz))
 #define NP_VISUAL_PPX_EMDR_ZONE(mode, cadence_dhz)                                    \
-    ((((mode) == 1U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_EMDR) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&      \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) >= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MIN_HZ) && \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) <= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MAX_HZ))
 
 /* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
- * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
- * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
+ * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (photic driving
+ * and the combined mode) or alternates there (EMDR and the combined mode).  Retinal PBM neither flashes at freq_hz nor alternates; how its duty is
  * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
 #define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
     (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))

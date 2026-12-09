@@ -62,6 +62,9 @@ summarises; where they disagree, those documents are right.
 | `service-tier-b-electronics-repair.md` | Electronics repair: module swap, failed-update recovery, storage recovery, impact inspection, magnetometer calibration |
 | `service-tier-c-retail-triage.md` | Retail desks: warranty intake, routing, consumable sales (no repairs) |
 | `service-depot.md` | Owners and partners sending a helmet to NeurOne |
+| `service-procedure-intake.md` | Retail desks (tier C): the step-by-step warranty intake and triage, and the record to keep |
+| `service-procedure-repair.md` | Repair technicians (tier B): module replacement, failed-update recovery, storage recovery and impact inspection, with what each cannot yet do |
+| `service-procedure-calibration.md` | Optical centers, repair technicians and owners: what the helmet calibrates itself, and the magnetometer and reference calibrations |
 
 ## Simulator and test harness
 

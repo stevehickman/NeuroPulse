@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (23)
+## Not yet answered (22)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -31,9 +31,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-32`** (key), the RPMB key source: [oi-priv-32-rpmb-key-source.md](../oi-priv-32-rpmb-key-source.md). *DRAFT, not sent; recommends Q1 A, Q2 (b) then (a), Q3 (b) if it fits.*
   - **Asked of you:** Q1, where each helmet's RPMB key comes from; Q2, who may program a blank RPMB after manufacture; Q3, C or `no_std` Rust for the bootloader's KDF and MAC. `OI-RESET-05`'s Q2 ruling (2026-12-04) is conditional on Q1 choosing the fused-key path.
   - **Also named as needing to see it:** Firmware, Manufacturing, Security and Service.
-- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A.*
-  - **Asked of you:** Q1, is an install several people's, each with their own state, or one wearer's; if several (A), Q2, is each profile's state sealed under a key only that person's credential opens, and Q3, on upgrade, what becomes of the consent store, history and release that exist now.
-  - **With:** the App Lead.
+- [x] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *ANSWERED 2026-12-09 by the user: Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. Left for the cryptography reviewer: the wraps' constructions (`OI-EMMC2-02`).*
+  - **Asked of you:** confirm Q1 (several people per install, each with their own state) and Q2 (each profile sealed under its own key), which `REQ-SHDR-10` (g) to (k) now require; Q3, what becomes of today's state on upgrade; Q4, how each person identifies at the gate on a shared install; Q5, how a person's data moves when the owner moves it without them; Q6, which state is per person.
+  - **With:** the App Lead; the cryptography reviewer (Q2, Q5).
 - [ ] **`OI-PRIV-66`**, at-rest rollback: [oi-priv-66-at-rest-rollback.md](../oi-priv-66-at-rest-rollback.md). *DRAFT, not sent; recommends A.*
   - **Asked of you:** keep host stores out of OS backups (A), bind a write generation (B), both (C), or accept (D).
 - [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
@@ -43,16 +43,16 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Q1, what app analytics requires: its own consent, independent of L1 to L4 (A), blanket consent (L3) (B), or any research consent (C); Q2, if A, does a withdrawal of blanket consent still turn analytics off?
 - [ ] **`OI-PRIV-81`**, User Health Data Record (UHDR) fields in the device API: [oi-priv-81-device-api-uhdr-fields.md](../oi-priv-81-device-api-uhdr-fields.md). *DRAFT, put to you in the session of 2026-11-27.*
   - **Asked of you:** Q1, how `NP-API-001` §4.3 and §4.4, whose session messages name fields `CLAUDE.md` §5.1 classes UHDR, are brought into line: no UHDR value on the session socket (A), every UHDR field behind the §2.3 gate (B), or some fields ruled device data, each with §5.1's positive demonstration (C).
-- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table; §2a (the `OI-PRIV-101` ruling) added 2026-12-08.*
   - **Asked of you:** Q1 to Q8: how to read "says nothing about anyone's use" (condition passes, activity does not, recommended); whether any per-session or per-event record leaves the helmet; which month anchors stay; counts of use coarsened or removed; `module_ref` for module UIDs; accepting faults that reveal a modality; the characterisation window; what the warranty-contact role reads and may tell the owner; and a ruling per field (§5), or "accepted".
   - **With:** the Privacy Lead; Quality or Regulatory for Q9.
 - [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** Q1 to Q5: the key that seals a guest log until it is claimed; who may see the guest list; whether `guest` is a profile slot; unclaimed guest logs at a factory reset and in the owner's backup; whether the clinician grant, the research consent screens and the clinician's view say that a profile's records may not match who wore the helmet.
   - **With:** Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5); the App Lead (Q2, Q5).
-- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A with B and D, Q4 B.*
+- [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
   - **Asked of you:** Q1, which process receives the report (the complaint process of `NP-PMS-001` §3, for both tiers, is recommended); Q2, what the warranty registry records of it, and under B whether every warranty claim opens a complaint record; Q3, what keeps the report out of the claim's notes; Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches; and approval of the draft support instruction (§6).
   - **With:** the Quality Lead, Regulatory (counsel, under the RISK-03 engagement) and the Privacy Lead on Q3 and Q4; Clinical words step 6 of the instruction.
-- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *P1 to P3 answered 2026-12-08; counsel's questions not sent.* Added 2026-12-08, after the snapshot.
+- [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *P1 to P3 answered 2026-12-08; counsel's questions not sent. §3a (S1 to S7, `OI-PRIV-102`, SHDR ownership and the erasure when a registration ends) added 2026-12-08, not sent.* Added 2026-12-08, after the snapshot.
   - **Asked of you:** ~~P1 to P3~~ (answered 2026-12-08: T1 and T2 in the US, EU/EEA, UK and Canada; the EU/EEA at once; privacy and consumer-law counsel); still owed: engaging that counsel and sending §3 to §5, then, once counsel answers, the market key (§7, recommends A wherever counsel accepts the longest period across a country).
   - **Others:** counsel (R1 to R6, K1 to K3).
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*

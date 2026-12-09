@@ -17,6 +17,27 @@ np_hub_status_t np_chan_decl_admit(uint8_t hardware_version)
     return (np_hw_profile_find(hardware_version) != NULL) ? NP_HUB_OK : NP_HUB_ERR_NO_LAYOUT;
 }
 
+np_hub_status_t np_chan_decl_check_areas(const np_session_desc_t *desc)
+{
+    if (desc == NULL) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    const np_hw_profile_t *hw = np_hw_profile_find(desc->hardware_version);
+    if (hw == NULL) {
+        return NP_HUB_ERR_NO_LAYOUT;
+    }
+    for (uint8_t i = 0U; i < desc->cmd_count; i++) {
+        const np_session_cmd_t *c = &desc->cmds[i];
+        if (c->mod_type == NP_MOD_TDCS && c->params_len >= sizeof(np_mod_tdcs_params_t)) {
+            const np_mod_tdcs_params_t *p = (const np_mod_tdcs_params_t *)(const void *)c->params;
+            if (p->electrode_area_mcm2 != hw->tes_pad_area_mcm2) {
+                return NP_HUB_ERR_HW_PROFILE_MISMATCH;
+            }
+        }
+    }
+    return NP_HUB_OK;
+}
+
 /*
  * np_chan_decl_half_period_us — the duration of ONE phase of a periodic waveform, in µs,
  * from its frequency in milli-Hz.
@@ -117,7 +138,7 @@ void np_chan_decl_build(const np_session_desc_t *desc, np_chan_decl_t *out)
             out->area_mcm2[NP_SAFETY_CH_BES_TACS] = tes_area;
             out->geom_bes = true;
             out->wave_class[NP_SAFETY_CH_BES_TACS] |=
-                (p->waveform == 0U) ? NP_CHARGE_WAVE_SINE
+                (p->waveform == NP_BES_WAVE_SINE) ? NP_CHARGE_WAVE_SINE
                                     : NP_CHARGE_WAVE_PULSE;
             declare_phase(out->phase_us, NP_SAFETY_CH_BES_TACS,
                           np_chan_decl_half_period_us(p->freq_mhz));
@@ -130,7 +151,7 @@ void np_chan_decl_build(const np_session_desc_t *desc, np_chan_decl_t *out)
              * MCU runs both checks.  Declares no geometry of its own, so
              * it never arms the OI-CHARGE-03 gate (unchanged behaviour). */
             out->wave_class[NP_SAFETY_CH_CLIN_STIM] |=
-                (p->waveform == 0U) ? NP_CHARGE_WAVE_SINE
+                (p->waveform == NP_CLIN_TACS_WAVE_SINE) ? NP_CHARGE_WAVE_SINE
                                     : NP_CHARGE_WAVE_PULSE;
             declare_phase(out->phase_us, NP_SAFETY_CH_CLIN_STIM,
                           np_chan_decl_half_period_us(p->freq_mhz));
