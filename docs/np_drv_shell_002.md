@@ -344,7 +344,7 @@ with one **STM32G071 in UFQFPN32** per board.
 | Function | Part class | Qty per controller | Note |
 |---|---|---|---|
 | **Cluster MCU** | **STM32G071, UFQFPN32** | **1** | **NEW in Rev 2.** I2C slave to the hub, I2C master to the PCA9548A, 12-bit ADC, timers. Rationale §3.2a; part choice HUB-001 §8.3 |
-| Socket contacts | spring-contact array | ≤8 × **19** (§5.1) | Seated by the §5.4a clamp plunger. **19, not 18** — two staggered rows, REQ-SKT-01 |
+| Socket contacts | spring-contact array | ≤8 × **19** (§5.1) | Seated by the §5.4a clamp plunger. **Three free heights** set the mating order (`NP-HW-HEXTILE-001` §7.3, {date}); the height gaps wait on `OI-SHELL2-12` (`OI-HEXTILE-28`). **19, not 18** — two staggered rows, REQ-SKT-01 |
 | I2C segment switch | **PCA9548A** 8-channel | 1 | Exact fit at capacity 8. Per-socket isolation — resolves the shared-0x30 collision |
 | **PD current mux** | **16:1 (2 × TMUX1308 class)** | **1 set** | PD1 + PD2 of ≤8 sockets into one TIA. Rev 1 said "mux" without sizing it |
 | PD front end | **one shared switched-gain TIA (DG2788A + zero-drift op-amp)** | 1 | Per-*cluster*, per-sample gain — not per socket (§3.3) |
@@ -991,7 +991,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > **★ `ALT-SKT-D` — net-to-position assignment. This one IS free, and it is the answer to "is there
 > an arrangement that only improves things?".** **Which net lands at which position in the array is
 > specified nowhere.** `REQ-SKT-01` gives the outline; `SH2-DRC-05a` checks span, mis-key and
-> `SEAT#`'s extreme; `NP-HW-HEXTILE-001` §7.3 orders mating by **pad-length stagger in Z**, not by
+> `SEAT#`'s extreme; `NP-HW-HEXTILE-001` §7.3 orders mating by **spring-pin height in Z** *(it said "pad-length stagger" until {date}, which orders nothing at a compression contact; `OI-HEXTILE-28`)*, not by
 > position in XY; and the §7.2 pin table is a *numbering*. **So the XY assignment is an unallocated
 > degree of freedom** — stating it costs nothing, changes no count, span, force, sequencing or
 > outline, and cannot make anything worse.
@@ -1403,7 +1403,9 @@ parts and placement remain open (`OI-SHELL2-15`, narrowed).
 **The blanking plug's conductive element (decided 2026-12-09, `NP-ART-001` A26):** a small rigid PCB
 insert with two pads in the tile's own plating (hard gold ≥0.8 µm over nickel, `NP-HW-HEXTILE-001`
 §7.1) and a 1 kΩ resistor, overmoulded into the PC/LSR plug. The pads sit at a tile's `SEAT#` and
-`PGND` positions. **The `SEAT#` pad keeps the tile's last-to-mate stagger**, so a part-seated plug
+`PGND` positions. **The plug inherits the tile's last-to-mate order from the socket's spring-pin
+heights** (`NP-HW-HEXTILE-001` §7.3, corrected {date}: the order is set by pin height, not pad length),
+so its pads are flat like a tile's, and a part-seated plug
 reads open, as a part-seated tile does. The plug therefore has the tile's thresholds and wear
 behaviour, and REQ-SKT-03's bound needs no second case.
 
@@ -1817,7 +1819,7 @@ pass/fail with supporting evidence.
 | SH2-DRC-04 | Cluster tail static bend radius at every formed bend | CAD measurement | ≥12.5 mm (REQ-BR2-01) | ME |
 | SH2-DRC-05 | No bend within 5 mm of any rigid-flex transition, stiffener, boss or carrier edge | CAD | REQ-BR2-03 | ME |
 | SH2-DRC-05b | Socket pin table matches `NP-HW-HEXTILE-001` §7.2 pin for pin **and name for name** | Mechanical diff of the two tables, not a review | Identical; zero signals differing only in spelling (§5.1.7) | EE |
-| SH2-DRC-05a | **19-contact pad array is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`) mid-array, `VLED`/`PGND` broadside pairs contiguous | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position | ME/EE |
+| SH2-DRC-05a | **19-contact pad array is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`) mid-array, `VLED`/`PGND` broadside pairs contiguous. **Also ({date}, `NP-HW-HEXTILE-001` §7.3): each socket pin's free height is in its mating group (group 1 tallest, group 3 middle, group 4 `SEAT#` shortest), with each gap above `Δz_max` and the sum within the usable deflection** | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position; pin heights meet §7.3's bound once `OI-SHELL2-12` gives `d_usable` | ME/EE |
 | SH2-DRC-06 | No formed bend under a clamp plate footprint or a socket | CAD | REQ-BR2-05 | ME |
 | SH2-DRC-07 | Zero dynamic-flex paths in the module interconnect | Design review | Set is empty (REQ-BR2-02) | ME |
 | SH2-DRC-08 | Socket contact force, wipe distance, **usable working deflection** and mating cycle rating. **Run on a CURVED pair per `CURV-1`** — flat coupons do not test this interface | Bench | ≥1,000 cycles, wipe ≥0.3 mm; **working deflection range REPORTED, not assumed** — it is the quantity a height error actually spends, and no document states it (`OI-SHELL2-12`) | ME/EE |

@@ -1114,7 +1114,7 @@ It cannot be used, for three independent reasons, any one of which is sufficient
 - **It is not on the Class C side.** `NP-HW-HUB-001` places `ALERT#` and `SEAT#` aggregation at the
   **cluster controller**, so the earliest tier that can observe it is Class B, arriving over the
   cluster bus.
-- **The window's duration is not derivable.** It is set by the pad-length stagger between group 3 and
+- **The window's duration is not derivable.** It is set by the stagger between group 3 and
   `SEAT#` divided by the extraction velocity of a human hand. `NP-HW-HEXTILE-001` §7.3 specifies the
   stagger's **order** and not one dimension of it; no document states an extraction-speed assumption.
   A design that commits inside an undimensioned window is a design with an invented constant in it.
