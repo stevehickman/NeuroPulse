@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 104 (2026-12-09) — §6.0: an install holds several people, each with their own sealed state (the user, 2026-12-09, `OI-PRIV-59`). No other locked decision changed.**
+
+**What changed.** A bullet joins §6.0 after the one on the owner's login: consent, treatment consent, the biometric release and the history are per person, under a key only that person's login opens (the device credential for one person, a passphrase for each other), so neither a clinic's operator nor the warranty owner reads them, and a recovery code made with each profile lets the owner move it sealed. Not built. The rule is `NP-SW-001` `REQ-SW03-47`; the gate's side is `NP-APP-PRESENCE-001` §3.
+
+**Why.** §6.0 already said each patient on a clinic device has their own `ConsentStore`, and the rulings of 2026-11-30 and 2026-12-01 (`REQ-SHDR-10` (g) to (k)) need per-person state that the owner never reads and one login per person. The app still kept one consent, release and history per install (`OI-PRIV-59`, `NP-PRIV-ANALYSIS-006` F-03); the user accepted the revised brief's recommendations (`docs/human-input/oi-priv-59-one-install-several-wearers.md` §8).
+
 **Rev 103 (2026-12-09) — §5.1: registering a helmet's warranty is the contract for predictive maintenance; SHDR sent while registered is NeurOne's alone, kept as long as NeurOne chooses; ending the registration, the only way to stop reports, erases the owner's record at once and never the SHDR (the principal, `OI-PRIV-101`). No other locked decision changed.**
 
 **What changed.** §5.1's SHDR "Owner: NeurOne" line gains the rule and points at `docs/reference/data-architecture-detail.md` §5.2, which holds it in full, at `OI-PRIV-102` for what counsel must confirm per market and at `OI-PRIV-103` for the build.
