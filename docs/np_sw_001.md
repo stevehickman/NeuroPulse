@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 265
+**Revision:** 266
 
 **Date:** 2026-12-09
 
@@ -1018,3 +1018,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 263 | 2026-12-06 | NeurOne Software Engineering | **§5.3.1, §6.3.8: the React app is deleted (`OI-UI-KMP-05`). `REQ-SW03-39` is rescoped to the Compose web page and its (c), the Vite dev server, is retired in place; `SWR-UI-01` (b) to (e), the React controls, are retired in place and its lead rewritten; `REQ-SW03-18` (d) is kept and marked untested, a decision for the principal (the Compose apps write plain `.npps`); `SWR-UI-01` and `SWR-UI-02` test paths point at the moved `common/lib/appBounds.test.ts`.** |
 | 264 | 2026-12-07 | NeurOne Software Engineering | **§6.3.3 and §6.3.4: the helmet's photic refusal and its manual override cover 1 to 65 Hz, not 1 to 60 (OI-FWHUB-40).** |
 | 265 | 2026-12-09 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-46` (`OI-UI-KMP-03` (2)): the desktop Bluetooth library reports a refused permission as not authorised, both when it stops the adapter opening and when it is refused at the prompt, and the Session screen asks for the permission instead of asking for Bluetooth to be turned on.** |
+| 266 | 2026-12-09 | NeurOne Software Engineering | **§5.3 `REQ-SW03-23`: (a) the fleet notice also states the terms of the predictive-maintenance trade; (c), not built (`OI-PRIV-103`), makes registration and reports one choice, withdraws (b)'s separate switch once built, and requires a dialog before a registration ends that says the owner's record is erased at once, the reports stay NeurOne's as the helmet's history and pass to its next registration, and safety notices still reach them (the principal's ruling on `OI-PRIV-101`; `OI-PRIV-102`).** |

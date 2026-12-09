@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 603
+**Revision:** 604
 
 **Date:** 2026-12-09
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 603 | 2026-12-09 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 604 | 2026-12-09 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 14 | 2026-12-08 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | IEC 62304 Software Development Plan | 265 | 2026-12-09 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | IEC 62304 Software Development Plan | 266 | 2026-12-09 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | Corrective and Preventive Action Procedure | 2 | 2026-12-06 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 2 | 2026-12-06 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 13 | 2026-12-08 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -114,7 +114,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-DB-004 | Design Brief | 4 | 2026-05-07 | [np_db_004.docx](./superseded/np_db_004.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-005 | Master Design Brief | 6 | 2026-08-11 | [np_db_005.docx](./np_db_005.docx) | DRAFT — PENDING APPROVAL | REQ |
 | NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 11 | 2026-12-06 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
-| — | CLAUDE.md — Project Design Memory | 102 | 2026-12-08 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
+| — | CLAUDE.md — Project Design Memory | 103 | 2026-12-09 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
 
 **Note on CLAUDE.md:** CLAUDE.md serves as the living design authority document capturing all locked design decisions and pending items. It is under git version control and constitutes a design record for DHF purposes. Each revision (tracked by git commit) is a controlled design change. Rev 24 (2026-06-09) adds: OTA firmware update locked decision entry to §13.5 (opcode wire values, SPKI pinning, fingerprint-first ordering, 27 iOS + 21 firmware tests); OTA document entry in §14 document register; ISA progress updated to 36/164.
 
@@ -281,7 +281,7 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | NP-LEGAL-BAA-001 | Business Associate Agreement Template | 3 | 2026-12-08 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
 | NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 2 | 2026-12-06 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 9 | 2026-12-06 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
-| NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 6 | 2026-12-06 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
+| NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 7 | 2026-12-09 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
 | NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 3 | 2026-12-07 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |
 
 Also privacy-relevant, indexed once in their own subsection: NP-APP-TELEMETRY-001 (§5.5) and NP-FW-EMMC-002 (§5.4).

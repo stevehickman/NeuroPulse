@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 103 (2026-12-09) — §5.1: registering a helmet's warranty is the contract for predictive maintenance; SHDR sent while registered is NeurOne's alone, kept as long as NeurOne chooses; ending the registration, the only way to stop reports, erases the owner's record at once and never the SHDR (the principal, `OI-PRIV-101`). No other locked decision changed.**
+
+**What changed.** §5.1's SHDR "Owner: NeurOne" line gains the rule and points at `docs/reference/data-architecture-detail.md` §5.2, which holds it in full, at `OI-PRIV-102` for what counsel must confirm per market and at `OI-PRIV-103` for the build.
+
+**Why.** The principal ruled on 2026-12-08 that contracting for predictive maintenance is a trade: the warranty owner gives NeurOne sole ownership of the SHDR generated while it runs, and when the contract ends NeurOne erases the owner, not the data, so the SHDR becomes the helmet's history. The rule belongs in the always-loaded core because it decides what may be built (no fleet expiry rule, no erasure-on-request path for that SHDR, no reports switch apart from the registration) and what an owner-facing text may promise.
+
 **Rev 102 (2026-12-08) — §16: a mode is named by what it does, never by its number. No other locked decision changed.**
 
 **What changed.** §16 gains one rule: a mode, or any other value of an enumerated field, is named by what it does ("the combined photic and EMDR mode", not "mode 3"; "Autonomous", not "Mode 3"), and code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark (the encoding's own definition, a test of a value the encoding does not name, vendor names) is `NP-CONV-001` §6.1. The goggles' and the audio modes are named through the firmware (`NP_VISUAL_MODE_*`, `NP_AUDIO_MODE_*`, `NP_AUDIO_NOISE_*` in `np_hub_config.h`), the simulator (`NP_SIM_AUDIO_*`, mode names in its events, `run_audio()` and `run_vis()` in the tests), the shared core's comments and the documents. The other numbered fields of `np_hub_types.h` are `OI-CONV-10`.
