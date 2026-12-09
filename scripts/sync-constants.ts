@@ -42,8 +42,35 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const rootAt = process.argv.indexOf('--root');
-const ROOT = rootAt > 0 ? process.argv[rootAt + 1] : join(import.meta.dir, '..');
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--check", "--self-test"], ["--root"]);
+
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--root --check` cannot read a tree named `--check`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = flagValue(process.argv, '--root') ?? join(import.meta.dir, '..');
 const SOURCE = 'common/npps/constants.json';
 
 // ─── Self-test ─────────────────────────────────────────────────────────────────

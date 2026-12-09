@@ -327,6 +327,11 @@ typedef struct {
     uint8_t           cmd_count;
     uint8_t           hardware_version; /* from the signed header; compared with the helmet's at load (SWR-HV-08) */
     uint8_t           rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN]; /* the wavelength-rules stamp, for the session record (SWR-HV-03) */
+    /* What the signature covers and the signature itself, kept from the check at load so the runner can hand both to the
+     * safety MCU at session start (REQ-FWHUB-18, NP-FW-HUB-001 §7.3): the SHA-256 of the signed portion, and the 64-byte
+     * Ed25519 signature the app made over that digest (OI-FWHUB-48). */
+    uint8_t           sig_hash[NP_SHA256_SIZE];
+    uint8_t           signature[NP_HUB_PROTO_SIG_LEN];
     np_session_cmd_t  cmds[NP_HUB_PROTO_CMD_MAX];
 } np_session_desc_t;
 

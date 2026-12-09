@@ -21,6 +21,7 @@
  * `extern` of np_ed25519_verify here had the message first and the library defines the key first, so no signed
  * protocol verified, and the library refuses a message over 256 bytes (OI-SIMFW-42). */
 #include "np_proto_verify.h"
+#include "np_crypto.h"      /* np_sha256: the signature covers the SHA-256 of the signed portion (OI-FWHUB-48) */
 
 /* ── Internal helpers ─────────────────────────────────────────────────────────── */
 
@@ -214,7 +215,12 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
-    if (np_proto_verify_signature(pub_key, buf, (uint32_t)msg_len, sig) != 0) {
+    /* The app signs the SHA-256 of the signed portion, not the portion itself, so that the safety MCU, which is handed
+     * only that digest and the signature (REQ-FWHUB-18, NP-FW-HUB-001 §7.3), checks the same message the hub does
+     * (OI-FWHUB-48). The digest and the signature are kept for the runner to send at session start. */
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(buf, (uint32_t)msg_len, digest);
+    if (np_proto_verify_signature(pub_key, digest, (uint32_t)sizeof digest, sig) != 0) {
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
@@ -257,6 +263,8 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
     desc_out->cmd_count        = hdr->cmd_count;
     desc_out->hardware_version = hdr->hardware_version;
     memcpy(desc_out->rules_stamp, hdr->rules_stamp, NP_HUB_PROTO_RULES_STAMP_LEN);
+    memcpy(desc_out->sig_hash, digest, sizeof digest);
+    memcpy(desc_out->signature, sig, NP_HUB_PROTO_SIG_LEN);
 
     size_t offset = 0U;
     for (uint8_t i = 0U; i < hdr->cmd_count; i++) {

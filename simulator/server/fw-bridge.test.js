@@ -1194,7 +1194,8 @@ async function hubSession(unsignedHex, steps, { modules = [], boot = { cmd: 'hub
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const send = (m) => bridge.handle({ type: 'FW_COMMAND', ...m });
   await wait(300);
-  send({ cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
+  // The MCU's root is the TEST protocol key (seed 0xC0), so it accepts the signature the hub's runner hands it (REQ-FWHUB-18; OI-FWHUB-48 part 3).
+  send({ cmd: 'safety_attach', seed: 0xC0, tier: 1, uid: 9, hw_version: 1 });
   for (let ch = 0; ch < 4; ch++) send({ cmd: 'safety_imp', channel: ch, ohm: 5000 });
   for (const m of modules) bridge.handle(m);
   send(boot);

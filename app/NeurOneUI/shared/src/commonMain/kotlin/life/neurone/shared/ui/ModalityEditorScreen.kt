@@ -357,13 +357,14 @@ private fun NumField(label: String, value: Double, mustExceedZero: Boolean = fal
     // A refused value blocks Save at once; the message waits for focus to leave the field, so typing "0." on the way to
     // "0.5" is not flagged mid-edit.
     ReportUnread(unread || refused)
+    val showsError = unread || (refused && left)
     OutlinedTextField(
         value = text,
         onValueChange = { raw ->
             text = numberText(text, raw)
             typedDouble(text)?.let(onChange)
         },
-        isError = unread || (refused && left),
+        isError = showsError,
         supportingText = when {
             unread -> { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } }
             refused && left -> { { Text(stringResource(Res.string.validate_msg_audio_entrainment_isochronictoneshz_2, text, "0")) } }
@@ -371,7 +372,7 @@ private fun NumField(label: String, value: Double, mustExceedZero: Boolean = fal
         },
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).onFocusChanged {
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(showsError).onFocusChanged {
             if (focused && !it.isFocused) left = true
             focused = it.isFocused
         },
@@ -393,7 +394,7 @@ private fun IntField(label: String, value: Int, onChange: (Int) -> Unit) {
         supportingText = if (unread) { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } } else null,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(unread),
     )
 }
 

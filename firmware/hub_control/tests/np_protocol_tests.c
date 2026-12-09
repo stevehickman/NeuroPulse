@@ -20,6 +20,7 @@
 
 #include "../include/np_protocol.h"
 #include "../include/np_proto_verify.h"
+#include "np_crypto.h"
 
 /* The doubles below define symbols declared in np_sw02_platform_hal.h.
  * Including it is what makes drift from the production contract a compile
@@ -88,7 +89,9 @@ np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
 }
 
 /* What the last verifier call was given (REQ-FWHUB-76). */
-static const uint8_t *g_vf_key, *g_vf_msg, *g_vf_sig;
+static const uint8_t *g_vf_key, *g_vf_sig;
+static uint8_t g_vf_msg_copy[64];
+static bool    g_vf_msg_copy_ok;
 static uint32_t       g_vf_len;
 static uint8_t        g_vf_key0;
 static int            g_vf_calls;
@@ -96,7 +99,10 @@ static int            g_vf_calls;
 int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32_t msg_len,
                               const uint8_t *sig)
 {
-    g_vf_key = pub_key; g_vf_msg = msg; g_vf_len = msg_len; g_vf_sig = sig;
+    g_vf_key = pub_key; g_vf_len = msg_len; g_vf_sig = sig;
+    /* The message is a digest on the caller's stack (OI-FWHUB-48), so keep a copy to compare after the call returns. */
+    g_vf_msg_copy_ok = msg_len <= sizeof g_vf_msg_copy;
+    if (g_vf_msg_copy_ok) { memcpy(g_vf_msg_copy, msg, msg_len); }
     g_vf_key0 = pub_key[0];
     g_vf_calls++;
     return 0;   /* accept */
@@ -219,9 +225,17 @@ static void test_signature_check_arguments(void)
     check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "verify args: parses");
     check(g_vf_calls == 1, "verify args: the signature is checked once");
     check(g_vf_key0 == 0xA5U, "verify args: the first argument is the public key the HAL reported, not the message");
-    check(g_vf_msg == b.buf, "verify args: the message is the start of the blob");
-    check(g_vf_len == (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), "verify args: the message is every byte but the trailing signature");
+    /* OI-FWHUB-48: the message is the SHA-256 of every byte but the trailing signature, the digest the safety MCU is
+     * handed at session start, so both check one message. */
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(b.buf, (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), digest);
+    check(g_vf_len == (uint32_t)NP_SHA256_SIZE, "verify args: the message is a 32-byte digest");
+    check(g_vf_msg_copy_ok && memcmp(g_vf_msg_copy, digest, sizeof digest) == 0,
+          "verify args: the message is the SHA-256 of every byte but the trailing signature");
     check(g_vf_sig == b.buf + len - NP_HUB_PROTO_SIG_LEN, "verify args: the signature is the trailing 64 bytes");
+    check(memcmp(desc.sig_hash, digest, sizeof digest) == 0, "verify args: the parsed descriptor keeps the digest for the safety MCU");
+    check(memcmp(desc.signature, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
+          "verify args: the parsed descriptor keeps the signature for the safety MCU");
 }
 
 /* @verifies SWR-HV-08 */

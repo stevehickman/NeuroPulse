@@ -8,7 +8,7 @@
  * and a resume reach the runner through the hub's own GATT handlers, as the app's writes do.
  *
  * What the scenarios play, because the device's own code does not: the contact impedances and the modules (hardware), and the session
- * signature step (`safety_sig`: np_safety_spi_send_session_sig has no caller in hub_control/, OI-SIMFW-74).
+ * signature step, which the hub's runner now sends itself (REQ-FWHUB-18; `safety_sig` remains a test aid).
  *
  * What these tests are, and are not.  The kernel is the twin's model of the calls the hub makes, a task is never preempted between kernel
  * calls, and time is a virtual clock (UC-124); a pass is NOT verification evidence (REQ-SIMFW-06).  Each scenario runs in a forked child
@@ -179,7 +179,7 @@ static void hardware(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_root 0xC0");   /* the TEST protocol key, so the MCU accepts the signature the hub sends (OI-FWHUB-48 part 3 is open) */
     run("safety_uid 9");
     run("safety_tier 1 1");
     run("safety_attach");
@@ -251,7 +251,10 @@ static void test_a_loaded_protocol_starts_a_session_that_the_runner_steps(void)
     check(runner_is("running"), "np_runner_run started: the runner is running");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"session\"") != NULL, "and the status LED says session");
     check((active_mask() & (1U << NP_MOD_VISUAL)) != 0U, "the runner's own progress frame names the visual command active");
-    check(elapsed() > 1000.0 && elapsed() <= 1500.0, "elapsed session time is the runner's own, on the virtual clock");
+    /* The session clock starts when the MCU has verified the signature (REQ-FWHUB-18): at least five heartbeats after the run began
+     * (three to see the session start, two for the verdict), so no command is late by the handshake's length. */
+    check(elapsed() > 0.0 && elapsed() <= 1500.0 - 4.0 * NP_SAFETY_HEARTBEAT_MS,
+          "elapsed session time is the runner's own, on the virtual clock, from the signature's verdict");
     printf("  (elapsed %.0f ms after 1500 virtual ms)\n", elapsed());
     check(count2("\"id\":\"visual:0\"", "\"op\":\"vis_led_set\"") >= 1, "the hub's visual driver commanded the goggles through the seam");
     const double before = elapsed();
@@ -294,7 +297,7 @@ static void test_a_session_that_reaches_its_length_completes_and_releases_the_le
 {
     start_visual(4000U);
     check(runner_is("running"), "a 4 s protocol is running at 1.5 s");
-    hub_run_ms(8000);   /* 2.5 s more to its length, then the runner's own 5 s shutdown wait */
+    hub_run_ms(9000);   /* the signature handshake (about 1 s), 2.5 s more to its length, then the runner's own 5 s shutdown wait */
     check(runner_is("complete"), "it ran to its length and the runner reports complete");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"idle\"") != NULL, "and the LED went back to idle");
     check(elapsed() >= 3990.0 && elapsed() <= 4010.0, "the length it reports is the length it ran, on the virtual clock");
@@ -349,16 +352,15 @@ static void test_a_boot_that_refused_data_refuses_every_protocol(void)
 }
 
 /* @verifies REQ-SIMFW-23#f */
-static void test_the_safety_mcu_gates_the_module_the_hub_commands(void)
+/* @verifies REQ-FWHUB-18 */
+static void test_the_safety_mcu_grants_the_line_on_the_signature_the_hub_sends_itself(void)
 {
     start_visual(0U);
     check(count2("\"id\":\"visual:0\"", "\"op\":\"vis_led_set\"") >= 1, "the hub commanded the goggles");
     check((np_safety_spi_get_requested_mask() & 0x100U) != 0U, "and its driver requested the visual enable");
-    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
-          "the safety MCU grants nothing before the session signature: the line is not asserted while the hub commands");
-    run("safety_sig good");
-    hub_run_ms(2000);
-    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U, "a verified signature: the MCU grants the line and asserts it");
+    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U,
+          "with no test aid: the hub's runner sent the descriptor's own signature, the MCU verified it and asserted the line (OI-SIMFW-74)");
+    check((np_safety_spi_get_status() & 0x80U) == 0U, "and SIG_PENDING is clear");
     run("safety_sig bad");
     hub_run_ms(1000);
     check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_status() & 0x01U) != 0U,
@@ -367,20 +369,38 @@ static void test_the_safety_mcu_gates_the_module_the_hub_commands(void)
 }
 
 /* @verifies REQ-SIMFW-23#f */
-static void test_an_electrical_line_without_declarations_is_withheld_while_the_hub_commands_it(void)
+/* @verifies REQ-FWHUB-18 */
+static void test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu(void)
+{
+    /* hardware(), but with an MCU whose OTP root is not the key that signed the protocol (OTP is written once, so not after it). */
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    run("safety_root 7");
+    run("safety_uid 9");
+    run("safety_tier 1 1");
+    run("safety_attach");
+    for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }
+    run("vis_add 1 1 1");
+    run("hub_boot");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
+          "the hub accepted the protocol, the MCU did not: no line is granted");
+    check(!runner_is("running"), "and the runner did not keep running a session the MCU refused");
+}
+
+/* @verifies REQ-SIMFW-23#f */
+static void test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start(void)
 {
     hardware();
     run("hub_boot");
     upload(golden("tdcs"), 0);
-    hub_run_ms(1500);
-    run("safety_sig good");
-    hub_run_ms(2500);
+    hub_run_ms(4000);
     run("safety_status");
     check(runner_is("running") && count2("\"id\":\"stim_pair:1\"", "\"op\":\"stim_dc_ramp\"") >= 1, "the hub's tDCS driver commanded the pair (a ramp)");
-    check((np_safety_spi_get_requested_mask() & 0x40U) != 0U && (np_safety_spi_get_granted_mask() & 0x40U) == 0U && !np_sim_safety_line_enabled(2),
-          "the hub requested the tDCS line and the MCU withheld it: no line, a status of OK, no fault");
-    check(field("\"ev\":\"safety_state\"", "\"withhold_decl\":") == 64.0,
-          "the withhold report names the declaration gate (why the declarations did not survive to a grant was not traced, OI-SIMFW-74)");
+    check((np_safety_spi_get_granted_mask() & 0x40U) != 0U && np_sim_safety_line_enabled(2),
+          "the declarations now go after the MCU's session-start reset, so the MCU grants the tDCS line (OI-SIMFW-74)");
 }
 
 /* @verifies REQ-SIMFW-23#c */
@@ -753,8 +773,9 @@ int main(void)
     in_child(test_a_second_protocol_is_refused_while_a_session_holds_the_lease);
     in_child(test_a_protocol_with_a_bad_signature_starts_nothing);
     in_child(test_a_boot_that_refused_data_refuses_every_protocol);
-    in_child(test_the_safety_mcu_gates_the_module_the_hub_commands);
-    in_child(test_an_electrical_line_without_declarations_is_withheld_while_the_hub_commands_it);
+    in_child(test_the_safety_mcu_grants_the_line_on_the_signature_the_hub_sends_itself);
+    in_child(test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu);
+    in_child(test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start);
     in_child(test_a_run_repeats_exactly);
     in_child(test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_geometry);
     in_child(test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them);

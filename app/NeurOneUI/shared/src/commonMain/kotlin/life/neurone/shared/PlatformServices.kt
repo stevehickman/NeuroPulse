@@ -241,6 +241,14 @@ interface PlatformServices {
     val qrScanner: QrScanner? get() = null
 
     /**
+     * True when the host itself moves the focused text field above the on-screen keyboard. The iOS host does (Compose Multiplatform shifts
+     * the view, `MainViewController`), so the shared screens leave the keyboard out of what they keep clear of, or the field would move
+     * twice. False, the default, where the window only reports the keyboard as an inset and the screens keep clear of it themselves:
+     * Android, whose manifest asks for `adjustResize` so the window does not pan, and a computer or a browser, which report no keyboard.
+     */
+    val movesFocusedFieldAboveKeyboard: Boolean get() = false
+
+    /**
      * An action that asks the operating system for whatever it needs before [bleCentral] may scan
      * (Android's runtime Bluetooth permissions) and then re-reads the adapter state. Composable
      * because Android registers its permission launcher with the composition; a platform with

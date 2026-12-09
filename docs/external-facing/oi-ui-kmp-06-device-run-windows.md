@@ -48,6 +48,9 @@ ARM64 Windows is not built.
       own Add a device list, and record both results.
 - [ ] **Pairing:** the unverified question. Does connecting make Windows show its own pairing prompt, or does the app say **Pair your hub** and need you to
       pair in system settings first? Record which, exactly. Either is acceptable if the app tells the person what to do in plain words.
+- [ ] **After pairing, the link still answers** (btleplug issue #325, open upstream): once paired, the app reads the hub's values
+      and a protocol upload completes. If reads or the upload stall for more than a minute, record it: that is the known Windows
+      defect (`NP-SOUP-BTLE-001` §5.2.2).
 - [ ] Then C4 (live values, disconnect, reconnect, remember the hub), C5 and C6.
 - [ ] Bluetooth switched off in Windows mid-link: the app says so and recovers when it is back.
 

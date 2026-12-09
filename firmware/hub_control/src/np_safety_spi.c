@@ -94,6 +94,9 @@ static volatile uint32_t s_channel_ua[NP_SAFETY_MAX_CHANNELS];   /* 32 bits: no 
  * carried in session_status bits 5–7.  Advanced on every heartbeat built,
  * whether or not its transfer succeeds, so a retry is never a repeat. */
 static uint8_t s_beat_seq = 0U;
+/* Well-formed heartbeat replies received since boot, so a caller can tell a reply staged after an event from one staged
+ * before it (np_safety_spi_get_reply_count; REQ-FWHUB-18, OI-FWHUB-48).  Wraps; callers compare differences. */
+static volatile uint32_t s_reply_count = 0U;
 
 /* s_requested_mask is protected by the FreeRTOS task-level critical section
  * (taskENTER_CRITICAL / taskEXIT_CRITICAL).  These functions are called from
@@ -355,12 +358,18 @@ np_hub_status_t np_safety_spi_heartbeat(np_session_state_t  session_state,
     }
     s_granted_mask = new_granted;
     s_mcu_status   = mcu_reply.status;
+    s_reply_count++;
 
     if (mcu_reply.status & (NP_SAFETY_STATUS_FAULT | NP_SAFETY_STATUS_CUTOFF)) {
         return NP_HUB_ERR_SAFETY_FAULT;
     }
 
     return NP_HUB_OK;
+}
+
+uint32_t np_safety_spi_get_reply_count(void)
+{
+    return s_reply_count;
 }
 
 np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash,
