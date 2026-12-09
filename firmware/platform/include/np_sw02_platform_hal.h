@@ -176,8 +176,12 @@ extern "C" {
  * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
+ *
+ * 124 → 123 on 2026-12-09 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
+ * is retired with NP_CFG_PROTO_PUB_KEY; the hub verifies a protocol against the paired
+ * apps' protocol keys in its pairing table, so no platform seam reports a key.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   123
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
