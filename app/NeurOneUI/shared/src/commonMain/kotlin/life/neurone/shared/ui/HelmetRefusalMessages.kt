@@ -28,6 +28,7 @@ fun helmetRefusalMessages(): Map<HelmetRefusalCause, String> = mapOf(
         HelmetRefusalCause.SESSION_ACTIVE to stringResource(Res.string.protocol_menu_refused_session_active),
         HelmetRefusalCause.BOOT_REFUSED to stringResource(Res.string.protocol_menu_refused_boot),
         HelmetRefusalCause.NO_LAYOUT to stringResource(Res.string.protocol_menu_refused_no_layout),
+        HelmetRefusalCause.HW_PROFILE_MISMATCH to stringResource(Res.string.protocol_menu_refused_hw_profile_mismatch),
         HelmetRefusalCause.PHOTIC_ZONE to stringResource(Res.string.protocol_menu_refused_photic_zone),
         HelmetRefusalCause.IRLT_NOT_CLEARED to stringResource(Res.string.protocol_menu_refused_irlt_not_cleared),
         HelmetRefusalCause.BAD_ADDRESS to stringResource(Res.string.protocol_menu_refused_bad_address),

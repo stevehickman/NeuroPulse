@@ -999,6 +999,17 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* REQ-FWHUB-106 (the principal, 2026-12-09): the tDCS pad area a signed descriptor carries is the profile's, as the
+     * shared core compiles it (REQ-NPPS-05).  One that carries another was built against another copy of the profile, so
+     * it is refused whole rather than enforced at its own figure. */
+    rc = np_chan_decl_check_areas(&s_ctx.desc);
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* REQ-FWHUB-64: every socket address the protocol names must be one this helmet has.  Checked against the
      * bound layout, so after the admission above, and a protocol that names one that is not is refused whole
      * as an invalid address, not trimmed and not counted. */
@@ -1138,11 +1149,12 @@ np_hub_status_t np_runner_run(void)
      *
      *   CLIN_STIM (OI-CHARGE-02) — HD-tDCS ring/bilateral 4×1 montages use the
      *     3.5mm electrodes, a fixed area the montage code implies (3.84µC).
-     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area is NOT implied by anything the
-     *     descriptor otherwise carries: electrode_pair names 10-20 sites, not
-     *     pad sizes.  It is authored per protocol and travels in the signed
-     *     descriptor as np_mod_tdcs_params_t.electrode_area_mcm2, so the app
-     *     pre-flight and this enforcer divide by the same declared number.
+     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area travels in the signed descriptor
+     *     as np_mod_tdcs_params_t.electrode_area_mcm2.  It is the hardware
+     *     profile's TES_PAD_AREA_CM2, compiled in by the shared core
+     *     (REQ-NPPS-05), and load has held it equal to this firmware's profile
+     *     (REQ-FWHUB-106), so the app pre-flight and this enforcer divide by
+     *     the same number.
      *
      * A tDCS command that declares NO area (0) deliberately leaves
      * area_mcm2[TDCS] at 0 — "keep default" to the MCU — while still arming
