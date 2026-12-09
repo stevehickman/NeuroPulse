@@ -31,9 +31,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-32`** (key), the RPMB key source: [oi-priv-32-rpmb-key-source.md](../oi-priv-32-rpmb-key-source.md). *DRAFT, not sent; recommends Q1 A, Q2 (b) then (a), Q3 (b) if it fits.*
   - **Asked of you:** Q1, where each helmet's RPMB key comes from; Q2, who may program a blank RPMB after manufacture; Q3, C or `no_std` Rust for the bootloader's KDF and MAC. `OI-RESET-05`'s Q2 ruling (2026-12-04) is conditional on Q1 choosing the fused-key path.
   - **Also named as needing to see it:** Firmware, Manufacturing, Security and Service.
-- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A.*
-  - **Asked of you:** Q1, is an install several people's, each with their own state, or one wearer's; if several (A), Q2, is each profile's state sealed under a key only that person's credential opens, and Q3, on upgrade, what becomes of the consent store, history and release that exist now.
-  - **With:** the App Lead.
+- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; revised 2026-12-09; asks you to confirm Q1 and Q2 and recommends Q3 A, Q4 A, Q5 A and Q6 as drawn.*
+  - **Asked of you:** confirm Q1 (several people per install, each with their own state) and Q2 (each profile sealed under its own key), which `REQ-SHDR-10` (g) to (k) now require; Q3, what becomes of today's state on upgrade; Q4, how each person identifies at the gate on a shared install; Q5, how a person's data moves when the owner moves it without them; Q6, which state is per person.
+  - **With:** the App Lead; the cryptography reviewer (Q2, Q5).
 - [ ] **`OI-PRIV-66`**, at-rest rollback: [oi-priv-66-at-rest-rollback.md](../oi-priv-66-at-rest-rollback.md). *DRAFT, not sent; recommends A.*
   - **Asked of you:** keep host stores out of OS backups (A), bind a write generation (B), both (C), or accept (D).
 - [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
