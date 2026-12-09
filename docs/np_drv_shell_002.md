@@ -4,7 +4,7 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 8
+**Revision:** 9
 
 **Date:** 2026-12-09
 
@@ -350,7 +350,9 @@ with one **STM32G071 in UFQFPN32** per board.
 | PD front end | **one shared switched-gain TIA (DG2788A + zero-drift op-amp)** | 1 | Per-*cluster*, per-sample gain — not per socket (§3.3) |
 | **NTC mux + ADC** | **8:1 mux → cluster-MCU ADC** | **1** | Rev 1 folded this into "TIA + mux + ADC"; it is a separate chain |
 | Electrode mux | low-leakage analog mux | 1 | Record/stim path select (§3.5) |
-| Cluster power gate | high-side load switch, **24 V-rated** | 1 | Gated by `SAFE_EN[n]` (§6). Part class changed by the rail decision (§5.4) |
+| Cluster power gate | high-side load switch, **24 V-rated** | 1 | Gated by `SAFE_EN[n]` AND `PBM_CRANIAL_PERMIT` AND the filtered `ALL_SEATED` (§6, §6.2). Part class changed by the rail decision (§5.4) |
+| **All-seated gate** *(2026-12-09, §6.2)* | 8-input NOR class (74HC4078 class) + 3-input AND class; `SEAT#` pull-ups; RC + bypass diode | 1 + 1; 8 pull-ups; 1 RC | REQ-SKT-02 to REQ-SKT-04. Values and parts open (`OI-SHELL2-15`) |
+| **Gate self-test** *(2026-12-09, §6.2)* | series diodes, one per `SEAT#` input | 8 | Test output and read-back on 2 cluster MCU pins (REQ-SKT-05) |
 | Local bulk decoupling | ceramic + polymer bulk | — | Sized for edges/carrier only (§9.2) |
 
 > **★ DECIDED 2026-09-21 (principal direction) — PCB-1: the cluster controller board is
@@ -1339,9 +1341,75 @@ through skin. The full ALARP analysis is `NP-RISK-004` §2.4.
   beside ground needs a control of its own is part of the residual Safety confirms (`NP-RISK-004`
   §2.4 (4)).
 
-**Not decided here** (`OI-SHELL2-15`): the gate's logic part and its place on the 0.80 mm board;
-the routing of each `SEAT#` both to the gate and to the cluster MCU, so the app can name the open
-socket (availability, not safety); and the plug's conductive element.
+**How it is built is §6.2** (`OI-SHELL2-15`, narrowed 2026-12-09).
+
+### 6.2 How REQ-SKT-02 is built — REQ-SKT-03 to REQ-SKT-05 (2026-12-09, the principal, `OI-SHELL2-15`)
+
+Four choices were open under `OI-SHELL2-15`. The principal decided all four on 2026-12-09. Values,
+parts and placement remain open (`OI-SHELL2-15`, narrowed).
+
+> **REQ-SKT-03: the gate is digital, two logic gates per cluster.** (1) Each of the controller's
+> eight `SEAT#` inputs has a pull-up to `VCC_3V3` on the controller board, so an open socket reads
+> high. **Until now no document gave `SEAT#` a receiving side at all.** (2) One 8-input NOR-class
+> gate (74HC4078 class) forms `ALL_SEATED`, high only when all eight read low. (3) A 3-input AND-class
+> gate combines `ALL_SEATED` (after REQ-SKT-04's filter), `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]` into
+> the one enable that drives the 24 V load switch and the tES record/stim selector.
+> **The pull-up is a derived bound, not a figure:** a seated module's 1 kΩ (`R_seat`) must pull the
+> input below the gate's maximum low-level input voltage, so `R_pu > R_seat × (VCC_3V3 / V_IL,max − 1)`,
+> taken at the worst-case resistor tolerances and supply. The bound moves with `R_seat` and with the
+> part chosen. EE sets the value above it. **What fails if it is not met:** a seated tile reads open
+> and its cluster never powers (availability, RISK-18), or, if the bound is broken the other way by a
+> part change, an open socket could read seated. **Traces to:** REQ-SKT-02. Verified by
+> **SH2-DRC-30**.
+
+> **REQ-SKT-04: an open reading cuts at once; power returns slowly.** The filter is asymmetric and
+> sits on `ALL_SEATED`, one per cluster, not one per socket. **Seated → open adds no delay:** a
+> bypass diode discharges the filter, so the cut is as fast as the gates and the load switch. The
+> break-first stagger of `SEAT#` (`NP-HW-HEXTILE-001` §7.3) is the only time margin before the
+> supply pins part, and its length is not yet dimensioned (`OI-HEXTILE-28`). A filter must not spend
+> it. **Open → seated restores power only after `SEAT#` has read seated without a break for a
+> hold-off time** (an RC). Contact chatter therefore costs a briefly dark cluster, never a delayed
+> cut. **The hold-off time has no value yet;** when EE sets one, it enters
+> `docs/status/unjustified-choices.md` unless it is derived (CLAUDE.md §19). **What fails if it is
+> not met:** a symmetric filter delays the cut past the stagger margin and 24 V reaches an exposed
+> pin; no filter makes a chattering contact flicker the cluster mid-session. **Traces to:**
+> REQ-SKT-02; RISK-18. Verified by **SH2-DRC-29** (cut not lengthened) and **SH2-DRC-30**.
+
+> **REQ-SKT-05: the gate is tested at every power-up, and the result is reported per cluster.** A gate
+> stuck at "seated" is a latent fault: nothing shows it until a socket is open, and then the hazard
+> is back. (1) The cluster MCU has a **test output** that drives every `SEAT#` input toward
+> "open" through a series diode per input. **The diodes allow it only to remove power, never to add
+> it**: a stuck or runaway test output can darken the cluster, never enable it. It must lift an input
+> that a seated module holds low through 1 kΩ above the gate's minimum high-level input voltage,
+> after the diode drop: a derived bound on the drive and any series resistance, worked like
+> REQ-SKT-03's. (2) It has a
+> **read-back input** on `ALL_SEATED`, taken before the filter. (3) After each power-up, once `ALL_SEATED`
+> first reads high and before the hub first asserts `SAFE_EN[n]`, the MCU asserts the test output
+> and checks that `ALL_SEATED` falls, then releases it and checks that it returns. (4) It reports the result to the hub over I2C, and **the hub does not assert
+> `SAFE_EN[n]` for a cluster whose test failed or was not reported**. The app reports that cluster as
+> needing service. (5) During a session, the read-back lets the app name a dark cluster as having an
+> open or part-seated socket, and list the cluster's sockets with no module as the place to look.
+> **Per-socket reading is deferred:** the MCU's spare pins are budgeted nowhere, and naming the exact
+> socket is availability, not safety. Two MCU pins, test and read-back. **What the test does not
+> see:** one input stuck at "seated" while the others work, and a pull-up failed open on an empty
+> socket (a floating input). Both are inside `NP-RISK-004` RISK-SHELL-05's residual (§2.4 (4)).
+> **Class:** the test can only withhold power, so a fault in its software leaves the hardware control
+> in place and at worst leaves a latent fault unseen. It is written as IEC 62304 Class B (hub and
+> cluster MCU, `NP-HW-HUB-001` §7.2.1), and Safety confirms that class with the residual. **What fails
+> if it is not met:** a gate stuck at "seated" goes unseen until an open socket carries 24 V.
+> **Traces to:** REQ-SKT-02; IEC 60601-1 single-fault condition (a protective measure whose failure is
+> latent). Verified by **SH2-DRC-31**. **Not built:** no cluster MCU or hub firmware does this yet.
+
+**The blanking plug's conductive element (decided 2026-12-09, `NP-ART-001` A26):** a small rigid PCB
+insert with two pads in the tile's own plating (hard gold ≥0.8 µm over nickel, `NP-HW-HEXTILE-001`
+§7.1) and a 1 kΩ resistor, overmoulded into the PC/LSR plug. The pads sit at a tile's `SEAT#` and
+`PGND` positions. **The `SEAT#` pad keeps the tile's last-to-mate stagger**, so a part-seated plug
+reads open, as a part-seated tile does. The plug therefore has the tile's thresholds and wear
+behaviour, and REQ-SKT-03's bound needs no second case.
+
+**What these add to the controller board** (§3.2): eight pull-ups, eight test diodes, two logic
+gates, one RC and diode, and two MCU pins. They are not costed (`OI-SHELL2-05`), and the board
+already competes with the clamp boss for the PAN-facing gap (BOARD-1).
 
 ---
 
@@ -1776,6 +1844,8 @@ pass/fail with supporting evidence.
 | SH2-DRC-27 | Electrode mux leakage and Ron mismatch impact on EEG CMRR | Bench | Leakage <1 nA; CMRR within ADS1299 spec | EE |
 | SH2-DRC-28 | Broadcast-write and addressed-read modes verified with a full cluster set | Bench | Whole-vault stop in one transaction | FW |
 | SH2-DRC-29 | **An open socket is never powered (REQ-SKT-02, §6.1).** The cluster load switch conducts only when every socket position reads `SEAT#` asserted; unpopulated positions are tied asserted; the tES record/stim selector takes the same enable | Schematic review, then bench: a full cluster with tiles and blanking plugs, each socket in turn left open, part-seated, and lifted mid-session, with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]` both HIGH | `VLED+` absent at every socket of the cluster whenever any socket is open or part-seated, with no firmware running on the cluster MCU or the hub; a full set of tiles and plugs powers the cluster | EE + Safety |
+| SH2-DRC-30 | **The all-seated gate's circuit (REQ-SKT-03, REQ-SKT-04, §6.2).** Pull-up on every `SEAT#` input above `R_seat × (VCC_3V3 / V_IL,max − 1)` at worst-case tolerances; 8-input NOR into a 3-input AND with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`; filter on `ALL_SEATED` with a bypass diode on the open edge | Schematic review against the chosen parts' datasheets; bench: `SEAT#` chatter injected on a seated socket, and a tile and a plug each seated through a worst-case contact resistance | A seated tile and a seated plug each read seated; chatter shorter than the hold-off never restores power early; the open edge's cut time equals the unfiltered gate's | EE |
+| SH2-DRC-31 | **The gate's power-up self-test (REQ-SKT-05, §6.2).** The test output lifts every input above `V_IH,min` against a seated module's 1 kΩ, through its diode; it can only remove power | Bench: gate output forced stuck at "seated" (fault injection), test output held asserted, test output left floating; firmware host test of the hub's refusal once the firmware exists | A stuck gate fails the test and the hub never asserts `SAFE_EN[n]` for that cluster; a held or floating test output never powers the cluster | EE + FW + Safety |
 
 *(33 items at Rev 2; 28 at Rev 1; the retired document carried 23.)*
 
@@ -1799,7 +1869,7 @@ pass/fail with supporting evidence.
 | **OI-SHELL2-12** | **NEW — `SH2-DRC-08` specifies no working DEFLECTION range, and that is the quantity a height error actually spends.** The DRC gives contact force (0.3–0.5 N), wipe (≥0.3 mm) and cycles (≥1,000). `CURV-1` and §5.1.6a both had to compare a sagitta against the **wipe** figure — 0.471 mm vs 0.30 mm — because wipe is the only published *length* at this contact. **Wipe is a proxy and is being used past its warrant:** it is a sliding distance during mating, not the usable compression window, and the two are related only through beam geometry that is also unspecified (§5.1.6a notes beam ORIENTATION is likewise nowhere stated). Until the window is a number, no array-topology decision here can be closed on evidence — `ALT-SKT-A`'s trigger is written against it. **Report it from the `SH2-DRC-08` bench, on a curved pair; do not back-derive it from the wipe spec.** | ME/EE | `SH2-DRC-08`; gates `ALT-SKT-A` |
 | **OI-SHELL2-13** | **NEW — `SEAT#` is a SINGLE-POINT detector and `SH2-DRC-10b` asks it a whole-interface question.** §5.1.3(a) places `SEAT#` at a mechanical extreme so it mates last, and `SH2-DRC-10b` requires *"no plausible-but-wrong dose reading at any insertion depth"*. One point sees lift **at itself**: a tilt about an axis through `SEAT#` lifts the core while `SEAT#` reads home, and the §5.4a plunger permits tilt in any direction. **This is a hole in the CURRENT arrangement, not one created by any §5.1.6a alternative** — `ALT-SKT-B` moves the point without closing it. Closing it properly costs contacts (three extremes 120° apart, or a two-pad sense loop across a diameter), and contact count is the one budget §5.1.5 and RISK-22 have already closed. **So either `SH2-DRC-10b`'s criterion is narrowed to the tilt directions one point can see, or the count is reopened with §5.1.5's rule.** Do not let the bench close it by testing only the favourable direction. | ME/EE/FW | `SH2-DRC-10b`; couples to `OI-SHELL2-03` |
 | **OI-SHELL2-14** | **NEW — are arc / non-rectangular spring-pin fields available in this class at all?** §5.1.6a's `ALT-SKT-C` is the only topology that drives height variation to **exactly zero**, and its viability turns on a supplier question nobody has asked: spring-pin blocks at this size are supplied as **rectangular grids**, and `NP-HW-HEXTILE-001` §7.1 deliberately puts the springs in the socket to keep the module a passive gold pad. A 19-pin arc is a custom pin field on the wearing half. **Ask this before costing anything else in §5.1.6a** — a "no" closes `ALT-SKT-C` outright and a "yes" makes it the leading candidate, and either answer is cheap to get. Fold into `OI-SHELL2-05`'s quotation round. | EE/Supply | `ALT-SKT-C`; `OI-SHELL2-05` |
-| **OI-SHELL2-15** | **NEW 2026-12-09 — implement REQ-SKT-02 (§6.1).** The principal chose a hardware all-seated term at each cluster's 24 V switch (`NP-TOOL-SHELL-002` OI-TSHELL2-10, `NP-RISK-004` §2.4). Open: (a) the gate's logic part (an AND of up to 8 `SEAT#` inputs with the two existing enables) and its place on the 0.80 mm board (PCB-1), which competes with the clamp-boss gap (BOARD-1); (b) routing each `SEAT#` to the gate and also to a cluster MCU input, so the app can name the open socket (availability only, never in the safety path); (c) the hardware debounce on the gate's inputs (`OI-HEXTILE-08`, RISK-18); (d) the blanking plug's conductive element (pads and 1 kΩ in an overmoulded PC/LSR part, `NP-ART-001` A26), which no specification yet describes | EE Lead + ME | SH2-DRC-29; cluster controller schematic; blanking plug design |
+| **OI-SHELL2-15** | **NARROWED 2026-12-09 (the principal) — implement REQ-SKT-02 (§6.1).** Raised the same day by `NP-TOOL-SHELL-002` OI-TSHELL2-10. **Decided (§6.2):** (a) the gate is an 8-input NOR (74HC4078 class) into a 3-input AND with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`, with a pull-up on each `SEAT#` (REQ-SKT-03); (b) the cluster MCU tests the gate at every power-up through one diode-coupled test output and one read-back, the hub withholds `SAFE_EN[n]` from a cluster that fails, and the app is told per cluster, per-socket reading deferred (REQ-SKT-05); (c) the filter cuts with no added delay and restores only after a hold-off (REQ-SKT-04); (d) the blanking plug's element is an overmoulded PCB insert with hard-gold pads and 1 kΩ, `SEAT#` keeping the tile's last-to-mate stagger (`NP-ART-001` A26). **Still open:** (1) the pull-up value above REQ-SKT-03's bound, the test drive against REQ-SKT-05's, and the parts; (2) the hold-off time (into `docs/status/unjustified-choices.md` unless derived); (3) placement on the 0.80 mm board against the clamp boss (BOARD-1) and the two MCU pins in a pin budget no document holds; (4) the cluster MCU and hub firmware for REQ-SKT-05, not built; (5) a specification for the plug and its insert (none exists, `NP-ART-001` A26); (6) cost (`OI-SHELL2-05`). Original text: implement REQ-SKT-02: the gate's logic part and placement, `SEAT#` routing to the cluster MCU, debounce (`OI-HEXTILE-08`, RISK-18), and the plug's conductive element | EE Lead + ME + FW | SH2-DRC-29 to SH2-DRC-31; cluster controller schematic; blanking plug design |
 
 ---
 
@@ -1852,3 +1922,4 @@ pass/fail with supporting evidence.
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-09 | NeurOne Systems Engineering | **New §6.1 REQ-SKT-02 (the principal, NP-TOOL-SHELL-002 OI-TSHELL2-10): each cluster's 24 V load switch, and the tES record/stim selector, conduct only when every socket position reads SEAT# asserted, formed in hardware in series with PBM_CRANIAL_PERMIT and SAFE_EN[n]; unpopulated positions tied asserted; the blanking plug asserts SEAT# through 1 kΩ like a tile. §11: SH2-DRC-29 verifies it. §12: OI-SHELL2-15 raised to build it (gate part and placement, SEAT# routing to the cluster MCU, debounce, the plug's conductive element).** |
+| 9 | 2026-12-09 | NeurOne Systems Engineering | **New §6.2 (the principal, OI-SHELL2-15): REQ-SKT-03 the gate (SEAT# pull-ups to a derived bound, 8-input NOR, 3-input AND with PBM_CRANIAL_PERMIT and SAFE_EN[n]); REQ-SKT-04 the asymmetric filter (no added delay on the open edge, hold-off on restore); REQ-SKT-05 the power-up self-test (diode-coupled test drive that can only remove power, read-back, hub withholds SAFE_EN[n] on failure, per-cluster report); the plug's overmoulded PCB insert. §3.2: two rows added. §11: SH2-DRC-30, SH2-DRC-31. §12: OI-SHELL2-15 narrowed.** |
