@@ -34,7 +34,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (counsel):** Q1, the clinic as covered entity and NeurOne its no-view business associate (A), a conduit (B) or something else (C); Q2, is the sealed data secured PHI; Q3, is the queue metadata PHI, and the audit log's retention; Q4, what `NP-LEGAL-BAA-001` §3.5 to §3.7 should say for a business associate with no key.
   - **With:** the principal.
 
-## Partly answered: what is left for you (4)
+## Partly answered: what is left for you (5)
 
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
@@ -45,6 +45,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
   - **Left for you (counsel):** Q5's open part: may a guest's raw EEG be kept before anyone has given a biometric release? The rest of Q5 is answered: the guest log records the release as unknown until a user claims the session.
   - **Others:** the risk owner (Q1, Q2) and Clinical (the screening list).
+- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
+  - **Left for you:** with Clinical, the wording of Q5's statement (brief §4, and the clinician's version), as consent and clinician text, before it enters the eleven locales. The user answered Q5 A on 2026-12-08.
+  - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
 
 ## Noted, not counted
 

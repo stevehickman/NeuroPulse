@@ -17,6 +17,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
   - **Asked of you:** with the principal, Q1 to Q8 and the field-by-field table (§5).
   - **With:** the principal (lead); Quality or Regulatory for Q9.
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+  - **Asked of you:** with the principal, Q2 (who may see the guest list) and Q4 (unclaimed guest logs at a factory reset and in the owner's backup).
+  - **With:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); Clinical and Regulatory (Q5).
 - [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-08`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
   - **Asked of you (consulted):** Q3, what keeps an injury or symptom report out of the warranty claim's notes, and Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches.
   - **Lead:** the principal.

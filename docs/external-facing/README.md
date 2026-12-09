@@ -22,6 +22,16 @@ here, or a link to a controlled document in the table below, adds it to every pa
 |----------|-----|
 | `install-guide.md` | Warranty owners and users: installing the app on Android, Mac, Windows or a browser, what the unsigned-build warnings mean, what is blocked on iPhone, and removing it. Building an app is a developer job: `app/NeurOneUI/BUILDING.md`. |
 
+## Using the app (for warranty owners and users)
+
+| Document | For |
+|----------|-----|
+| `user-runbook-android.md` | An Android phone: first start, permissions, connecting the hub, backup and erase, taking it off. |
+| `user-runbook-ios.md` | An iPhone: what is possible today (the signed build is blocked), the other platforms to use meanwhile, and what to expect once a build exists. |
+| `user-runbook-macos.md` | An Apple Silicon Mac: first open past Gatekeeper, Bluetooth, backup and erase, taking it off. |
+| `user-runbook-windows.md` | A Windows 10/11 PC: first open past SmartScreen, Bluetooth, backup and erase, taking it off. |
+| `user-runbook-web.md` | A browser: which browsers can reach the hub, why nothing is kept, and how to keep a backup. |
+
 ## Reference documents for warranty owners and users
 
 These are controlled documents. They stay where they are (they are in the `NP-DHF-001` index) and are listed here so a reader can find them.
