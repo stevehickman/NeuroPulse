@@ -294,8 +294,9 @@ const REASON_HW_VERSION_UNVERIFIED: u64 = 28;
 /// hardware-version refusal of the protocol and not "retry": it has no refusal kind and is not `notReady`, and it has a cause
 /// of its own, `no_layout`, so a screen can say so (`PROTOCOL_MENU_REFUSED_NO_LAYOUT`).
 const REASON_NO_LAYOUT: u64 = 29;
-/// `NP_HUB_ERR_PHOTIC_ZONE` (REQ-FWHUB-66, `OI-FWHUB-29`): the protocol drives the goggles photically at 3 to 30 Hz, which the helmet
-/// refuses until its Oz detector exists. The author can change the frequency, so it has a cause of its own, `photic_zone`.
+/// `NP_HUB_ERR_PHOTIC_ZONE` (REQ-FWHUB-66, `OI-FWHUB-29`): the protocol drives the goggles photically at 1 to 65 Hz, or alternates
+/// them for EMDR at a flash rate across the field in that range (REQ-FWHUB-65 (b), `OI-FWHUB-41`), which the helmet refuses until
+/// its Oz detector exists. The author can change the frequency or the cadence, so it has a cause of its own, `photic_zone`.
 const REASON_PHOTIC_ZONE: u64 = 30;
 /// `NP_HUB_ERR_BAD_ADDRESS` (REQ-FWHUB-64): the protocol names a socket this helmet does not have. It was reason 2 (`malformed`); the
 /// author can make the protocol again for this helmet, so it has a cause of its own, `bad_address`.
@@ -310,6 +311,32 @@ const REASON_OUTSIDE_LIMIT: u64 = 40;
 /// checks, not limits; the author can change the block's length, so each has a cause of its own.
 const REASON_CVNS_BLOCK_TOO_SHORT: u64 = 41;
 const REASON_CVNS_BLOCK_TOO_LONG: u64 = 42;
+/// `NP_HUB_ERR_SERIAL_UNKNOWN` (REQ-FWHUB-90 (b), (c), `OI-PRIV-31` (NP-PRIV-ANALYSIS-004); the principal, 2026-11-24): the helmet
+/// cannot read its own device serial, or reads it as all zero, so it cannot show a protocol was signed for it. Not `wrong_device`:
+/// the protocol is not known to be for another helmet, and sending it again from a reconnected app does not help.
+const REASON_SERIAL_UNKNOWN: u64 = 44;
+/// `NP_HUB_ERR_CHALLENGE` (REQ-FWHUB-97 (d), `OI-PRIV-31` (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A): the protocol does
+/// not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one signed before the last
+/// upload. Not `signature` or `damaged`: the bytes are intact and signed, and the fix is to send it again from the app, which reads
+/// a fresh challenge and signs the protocol afresh.
+const REASON_CHALLENGE: u64 = 45;
+/// The factory-reset blob's refusals (REQ-FWHUB-102, `NP-FW-HUB-001` §4.7.4; `OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). They reach the owner's
+/// app on the same upload-check frame as a descriptor's verdict. Each erased nothing, and each has a cause of its own because the
+/// owner does something different next: connect over Bluetooth (46); reset from the app paired as the owner (47); read the list of
+/// profiles again (48); export the selected profiles again on this link (49).
+const REASON_TRANSPORT_REFUSED: u64 = 46;
+const REASON_UNKNOWN_SIGNER: u64 = 47;
+const REASON_PROFILE_SET: u64 = 48;
+const REASON_EXPORT_UNCONFIRMED: u64 = 49;
+/// `NP_HUB_ERR_IRLT_NOT_CLEARED` (REQ-FWHUB-22 (b); the user, 2026-12-04): the protocol asks the goggles for Invisible Retinal Light
+/// Therapy while the helmet's firmware has it switched off, until the regulatory opinion clears it. The author can remove the IRLT
+/// setting, so it has a cause of its own, `irlt_not_cleared` (`PROTOCOL_MENU_REFUSED_IRLT_NOT_CLEARED`).
+const REASON_IRLT_NOT_CLEARED: u64 = 50;
+/// `NP_HUB_ERR_HW_PROFILE_MISMATCH` (REQ-FWHUB-106; the principal, 2026-12-09): a tDCS command carries a pad area other than the
+/// helmet's hardware profile's, so the app compiled against another copy of the profile than the helmet's software holds. Nothing
+/// in the protocol fixes it (the area is not a protocol field); updating the app and the helmet does, so it has a cause of its own,
+/// `hw_profile_mismatch` (`PROTOCOL_MENU_REFUSED_HW_PROFILE_MISMATCH`).
+const REASON_HW_PROFILE_MISMATCH: u64 = 51;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -340,11 +367,18 @@ fn helmet_cause(req: &Value) -> R<Value> {
         REASON_TIER_UNVERIFIED | REASON_HW_VERSION_UNVERIFIED => "not_ready",
         6 => "signature",       // NP_HUB_ERR_BAD_SIGNATURE
         7 => "wrong_device",    // NP_HUB_ERR_WRONG_DEVICE
+        REASON_SERIAL_UNKNOWN => "serial_unknown", // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know which helmet it is
+        REASON_CHALLENGE => "challenge", // NP_HUB_ERR_CHALLENGE: not signed for this upload (a copy sent again, or out of date)
+        REASON_TRANSPORT_REFUSED => "transport_refused", // NP_HUB_ERR_TRANSPORT_REFUSED: a reset over anything but encrypted BLE
+        REASON_UNKNOWN_SIGNER => "unknown_signer",       // NP_HUB_ERR_UNKNOWN_SIGNER: a reset not signed by the owner's paired key
+        REASON_PROFILE_SET => "profile_set",             // NP_HUB_ERR_PROFILE_SET: the reset's list is not the helmet's profiles
+        REASON_EXPORT_UNCONFIRMED => "export_unconfirmed", // NP_HUB_ERR_EXPORT_UNCONFIRMED: an export the hub did not send on this link
         5 => "format_version",  // NP_HUB_ERR_BAD_VERSION
         4 => "damaged",         // NP_HUB_ERR_BAD_MAGIC (or shorter than a header and signature)
         2 | 9 => "malformed",   // INVALID_ARG, PARAMS_TOO_LONG: a descriptor the app built wrongly
         REASON_CMD_TOO_MANY => "too_many_commands", // NP_HUB_ERR_CMD_TOO_MANY: more steps than the helmet holds
         REASON_PHOTIC_ZONE => "photic_zone",   // NP_HUB_ERR_PHOTIC_ZONE
+        REASON_IRLT_NOT_CLEARED => "irlt_not_cleared", // NP_HUB_ERR_IRLT_NOT_CLEARED: IRLT is switched off in this helmet's firmware
         REASON_BAD_ADDRESS => "bad_address",   // NP_HUB_ERR_BAD_ADDRESS
         REASON_OUTSIDE_LIMIT => "outside_limit", // NP_HUB_ERR_OUTSIDE_LIMIT
         REASON_CVNS_BLOCK_TOO_SHORT => "cervical_block_too_short", // NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT
@@ -352,6 +386,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         13 => "session_active", // NP_HUB_ERR_SESSION_ACTIVE
         25 => "boot_refused",   // NP_HUB_ERR_BOOT_REFUSED
         REASON_NO_LAYOUT => "no_layout", // NP_HUB_ERR_NO_LAYOUT: the helmet does not know its own hardware version's sockets
+        REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));
@@ -657,7 +692,10 @@ pub fn library_json(request: &str) -> R<String> {
         "mapVariant" => map_variant(&req)?,
         "familyTree" => family_tree(&req)?,
         "importFamilies" => import_families(&req)?,
-        other => return Err(format!("unknown library operation '{other}'")),
+        other => match crate::shape_library::op(other, &req) {
+            Some(answer) => answer?,
+            None => return Err(format!("unknown library operation '{other}'")),
+        },
     };
     Ok(out.to_string())
 }

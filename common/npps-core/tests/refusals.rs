@@ -29,7 +29,6 @@ fn refused(r: Result<Vec<u8>, String>, needle: &str) {
 fn a_missing_intensity_is_refused_not_compiled_to_the_ceiling() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "waveform": "sine" })), "intensityMilliamps is required");
     refused(compile("tdcs", json!({ "electrodePairs": [["F3", "F4"]] })), "intensityMilliamps is required");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1 })), "electrodeAreaCm2 is required");
     refused(compile("pbm_deep_1170nm", json!({ "frequencyHz": 10, "dutyCyclePercent": 50 })), "intensityMWcm2 is required");
     refused(compile("vibrotactile_40hz", json!({})), "intensityG is required");
     refused(compile("vns_hrv", json!({ "frequencyHz": 10 })), "intensityMilliamps is required");
@@ -43,9 +42,7 @@ fn a_missing_intensity_is_refused_not_compiled_to_the_ceiling() {
 #[test]
 fn an_out_of_range_value_is_refused_not_clamped() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 3 })), "refused, not reduced to fit");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 3, "electrodeAreaCm2": 25 })), "refused, not reduced to fit");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1, "electrodeAreaCm2": 70 })), "electrodeAreaCm2");
-    refused(compile("tdcs", json!({ "intensityMilliamps": 1, "electrodeAreaCm2": 0 })), "electrodeAreaCm2");
+    refused(compile("tdcs", json!({ "intensityMilliamps": 3 })), "refused, not reduced to fit");
     refused(compile("pbm_deep_1170nm", json!({ "intensityMWcm2": 1500, "frequencyHz": 10, "dutyCyclePercent": 50 })), "refused, not reduced to fit");
     refused(compile("vibrotactile_40hz", json!({ "intensityG": 2 })), "refused, not reduced to fit");
     refused(compile("clinical_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "channelCount": 24 })), "channelCount");
@@ -56,8 +53,8 @@ fn an_out_of_range_value_is_refused_not_clamped() {
 #[test]
 fn an_in_range_value_still_compiles() {
     let b = compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sine" })).unwrap();
-    // params follow the 14-byte command header after the 107-byte descriptor header (68 + the 39-byte rules stamp): [0, freq mHz (LE), amp µA (LE), waveform].
-    assert_eq!(&b[107 + 14..107 + 14 + 5], &[0, 0x10, 0x27, 0xE8, 0x03]);
+    // params follow the 14-byte command header after the 123-byte descriptor header (68 + the 39-byte rules stamp + the 16-byte upload challenge): [0, freq mHz (LE), amp µA (LE), waveform].
+    assert_eq!(&b[123 + 14..123 + 14 + 5], &[0, 0x10, 0x27, 0xE8, 0x03]);
 }
 
 // @verifies REQ-NPPS-04

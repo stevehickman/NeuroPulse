@@ -24,12 +24,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import life.neurone.core.protocol.NPAudioEntrainmentParams
@@ -54,10 +60,49 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ModalityEditorView — the deep per-modality parameter editor. Each enabled
+// Port of ModalityEditorView from the retired SwiftUI app — the deep per-modality parameter editor. Each enabled
 // modality is an expandable card with an enable toggle and typed controls; T1 modalities have
 // full widget editing here (T2/accessory show a note to edit via the script editor). Add a
 // modality from the picker, tune params, Save writes the updated protocol to the library.
+
+/**
+ * The number fields of the open editor that hold text that is not a number (blank, or a lone point). Each field reports
+ * itself here and Save is disabled while any does. A field that is not in the editor reports nowhere (null).
+ */
+private val LocalUnreadFields = compositionLocalOf<SnapshotStateMap<Any, Unit>?> { null }
+
+/** What a number field holds: the number, or null when the text is not one (blank, a lone point) or is not finite. */
+internal fun typedDouble(text: String): Double? = text.toDoubleOrNull()?.takeIf { it.isFinite() }
+
+/**
+ * Whether a typed rate that must be above 0 is at or below it. An isochronic rate of 0 is refused by the validator and the
+ * compiler (`OI-NPPS-AUDIO-01`), so the field says so as soon as focus leaves it. Text that is not a number is the unread
+ * case, not this one.
+ */
+internal fun notAboveZero(text: String): Boolean = typedDouble(text)?.let { it <= 0.0 } == true
+
+/** What a whole-number field holds: the number, or null when the text is not one (blank) or is too large for an Int. */
+internal fun typedInt(text: String): Int? = text.toIntOrNull()
+
+/**
+ * The text a decimal field takes after an edit. Characters that are not digits or a point are dropped, and an edit that
+ * could not be the start of a number (a second point, or digits too many to be finite) is refused, leaving [previous].
+ * Blank and a lone point are kept: a person passes through them while typing, and the field marks them unread, so what
+ * the field shows is never different from what is stored without the field saying so (`NP-SW-001` SWR-UI-01 (f)).
+ */
+internal fun numberText(previous: String, edited: String): String {
+    val kept = edited.filter { it.isDigit() || it == '.' }
+    if (kept.count { it == '.' } > 1) return previous
+    if (kept.isNotEmpty() && kept != "." && typedDouble(kept) == null) return previous
+    return kept
+}
+
+/** As [numberText] for a whole-number field: digits only, and an edit too large for an Int is refused. */
+internal fun wholeNumberText(previous: String, edited: String): String {
+    val kept = edited.filter { it.isDigit() }
+    if (kept.isNotEmpty() && kept.toIntOrNull() == null) return previous
+    return kept
+}
 
 @Composable
 fun ModalityEditorScreen(
@@ -70,11 +115,13 @@ fun ModalityEditorScreen(
     var modalities by remember { mutableStateOf(existing.modalities) }
     var refusal by remember { mutableStateOf<Pair<NPProtocolEntry, SaveResult>?>(null) }
     var expanded by remember { mutableStateOf<Int?>(0) }
+    val unreadFields = remember { mutableStateMapOf<Any, Unit>() }
 
     fun updateAt(index: Int, transform: (NPProtocolModality) -> NPProtocolModality) {
         modalities = modalities.mapIndexed { i, m -> if (i == index) transform(m) else m }
     }
 
+    CompositionLocalProvider(LocalUnreadFields provides unreadFields, LocalShapeLibrary provides library) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         refusal?.let { (e, r) ->
             SaveRefusalDialog(library, e, r, onResolved = { refusal = null; onSaved() }, onDismiss = { refusal = null })
@@ -90,7 +137,7 @@ fun ModalityEditorScreen(
                 val entry = NPProtocolEntry.Single(existing.copy(modalities = modalities))
                 val result = library.save(entry)
                 if (result is SaveResult.RefusedFamilyUsed || result is SaveResult.RefusedVariantExists) refusal = entry to result else onSaved()
-            }) { Text(stringResource(Res.string.protocol_composer_save)) }
+            }, enabled = unreadFields.isEmpty()) { Text(stringResource(Res.string.protocol_composer_save)) }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -112,6 +159,7 @@ fun ModalityEditorScreen(
         AddModalityButton(onAdd = { type ->
             defaultModality(type)?.let { modalities = modalities + it; expanded = modalities.lastIndex }
         })
+    }
     }
 }
 
@@ -218,11 +266,6 @@ private fun Bes(p: NPBESTacsParams, on: (NPBESTacsParams) -> Unit) {
 @Composable
 private fun Tdcs(p: NPTDCSParams, on: (NPTDCSParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_intensity_ma), p.intensityMilliamps) { on(p.copy(intensityMilliamps = it)) }
-    // OI-CHARGE-04: the pad geometry the 40 µC/cm² ceiling divides by. The pairs below
-    // name 10-20 sites and say nothing about pad size, and the device enforces against
-    // whatever is declared here, so it has to be authored — editable, not a summary line.
-    NumField(stringResource(Res.string.modality_tdcs_electrode_area_label), p.electrodeAreaCm2) { on(p.copy(electrodeAreaCm2 = it)) }
-    Text(stringResource(Res.string.modality_tdcs_electrode_area_help), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(Res.string.and_modality_ramp_0_s_hardware_enforced, p.rampSeconds), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(Res.string.and_modality_electrode_pairs_0, p.electrodePairs.joinToString("; ") { it.joinToString("–") }), style = MaterialTheme.typography.bodySmall)
 }
@@ -238,7 +281,10 @@ private fun Vns(p: NPVNSHRVParams, on: (NPVNSHRVParams) -> Unit) {
 @Composable
 private fun Audio(p: NPAudioEntrainmentParams, on: (NPAudioEntrainmentParams) -> Unit) {
     OptionalTone(stringResource(Res.string.modality_binaural_beats), stringResource(Res.string.and_modality_binaural_beat_hz), p.binauralBeatsHz, BINAURAL_START_HZ) { on(p.copy(binauralBeatsHz = it)) }
-    OptionalTone(stringResource(Res.string.modality_isochronic_tones), stringResource(Res.string.and_modality_isochronic_tone_hz), p.isochronicTonesHz, ISOCHRONIC_START_HZ) { on(p.copy(isochronicTonesHz = it)) }
+    OptionalTone(stringResource(Res.string.modality_isochronic_tones), stringResource(Res.string.and_modality_isochronic_tone_hz), p.isochronicTonesHz, ISOCHRONIC_START_HZ, mustExceedZero = true) { on(p.copy(isochronicTonesHz = it)) }
+    if (p.isochronicTonesHz != null) {
+        PulseShapePicker(p.shape, p.isochronicTonesHz!!) { name, hash -> on(p.copy(shape = name, shapeHash = hash)) }
+    }
     NumField(stringResource(Res.string.and_modality_volume_db), p.volumeDb) { on(p.copy(volumeDb = it)) }
     ToggleRow(stringResource(Res.string.and_modality_eeg_adaptive), p.eegAdaptive) { on(p.copy(eegAdaptive = it)) }
     ToggleRow(stringResource(Res.string.and_modality_bone_conduction_pacer), p.boneConductionPacer) { on(p.copy(boneConductionPacer = it)) }
@@ -249,7 +295,7 @@ private fun Visual(p: NPVisualStimParams, on: (NPVisualStimParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_frequency_hz), p.frequencyHz) { on(p.copy(frequencyHz = it)) }
     EnumDropdown(stringResource(Res.string.validate_param_mode), p.mode, NPVisualStimParams.VisualMode.entries, { it.rawValue }) { on(p.copy(mode = it)) }
     NumField(stringResource(Res.string.and_modality_emdr_cadence_hz), p.emdrCadenceHz) { on(p.copy(emdrCadenceHz = it)) }
-    ToggleRow(stringResource(Res.string.and_modality_mode_f_invisible_nir), p.enableModeF) { on(p.copy(enableModeF = it)) }
+    ToggleRow(stringResource(Res.string.and_modality_irlt_invisible_nir), p.enableIrlt) { on(p.copy(enableIrlt = it)) }
 }
 
 // ── Add-modality picker ─────────────────────────────────────────────────────
@@ -290,33 +336,65 @@ private fun AddModalityButton(onAdd: (NPModalityType) -> Unit) {
 
 // ── Reusable controls ───────────────────────────────────────────────────────
 
+/** Reports whether the calling field holds unread text, and stops reporting when the field leaves the screen. */
 @Composable
-private fun NumField(label: String, value: Double, onChange: (Double) -> Unit) {
+internal fun ReportUnread(unread: Boolean) {
+    val registry = LocalUnreadFields.current
+    val key = remember { Any() }
+    DisposableEffect(unread) {
+        if (unread) registry?.put(key, Unit)
+        onDispose { registry?.remove(key) }
+    }
+}
+
+@Composable
+private fun NumField(label: String, value: Double, mustExceedZero: Boolean = false, onChange: (Double) -> Unit) {
     var text by remember { mutableStateOf(fmt(value)) }
+    var focused by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(false) }
+    val unread = typedDouble(text) == null
+    val refused = mustExceedZero && notAboveZero(text)
+    // A refused value blocks Save at once; the message waits for focus to leave the field, so typing "0." on the way to
+    // "0.5" is not flagged mid-edit.
+    ReportUnread(unread || refused)
+    val showsError = unread || (refused && left)
     OutlinedTextField(
         value = text,
         onValueChange = { raw ->
-            text = raw.filter { it.isDigit() || it == '.' }
-            text.toDoubleOrNull()?.let(onChange)
+            text = numberText(text, raw)
+            typedDouble(text)?.let(onChange)
+        },
+        isError = showsError,
+        supportingText = when {
+            unread -> { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } }
+            refused && left -> { { Text(stringResource(Res.string.validate_msg_audio_entrainment_isochronictoneshz_2, text, "0")) } }
+            else -> null
         },
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(showsError).onFocusChanged {
+            if (focused && !it.isFocused) left = true
+            focused = it.isFocused
+        },
     )
 }
 
 @Composable
 private fun IntField(label: String, value: Int, onChange: (Int) -> Unit) {
     var text by remember { mutableStateOf(value.toString()) }
+    val unread = typedInt(text) == null
+    ReportUnread(unread)
     OutlinedTextField(
         value = text,
         onValueChange = { raw ->
-            text = raw.filter { it.isDigit() }
-            text.toIntOrNull()?.let(onChange)
+            text = wholeNumberText(text, raw)
+            typedInt(text)?.let(onChange)
         },
+        isError = unread,
+        supportingText = if (unread) { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } } else null,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(unread),
     )
 }
 
@@ -331,9 +409,9 @@ private const val ISOCHRONIC_START_HZ = 40.0
  * not being below 0 (`NPBounds.Param.Audio.beatRate`), so it is a typed field.
  */
 @Composable
-private fun OptionalTone(toggleLabel: String, rateLabel: String, rateHz: Double?, startHz: Double, onChange: (Double?) -> Unit) {
+private fun OptionalTone(toggleLabel: String, rateLabel: String, rateHz: Double?, startHz: Double, mustExceedZero: Boolean = false, onChange: (Double?) -> Unit) {
     ToggleRow(toggleLabel, rateHz != null) { on -> onChange(if (on) startHz else null) }
-    if (rateHz != null) NumField(rateLabel, rateHz) { onChange(it) }
+    if (rateHz != null) NumField(rateLabel, rateHz, mustExceedZero) { onChange(it) }
 }
 
 @Composable

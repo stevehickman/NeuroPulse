@@ -33,6 +33,7 @@
 #include "np_log_backend.h"    /* per-session UHDR files (OI-LFS-11) */
 #include "np_log_hrv.h"        /* HRV session record (OI-HRV-03) */
 #include "np_session_fitting.h"   /* the fitting frame layout (SWR-HV-02, SWR-HV-03) */
+#include "np_module_usage.h"
 #include <string.h>
 
 /* ── Internal buffers (flushed to eMMC by HAL) ───────────────────────────────── */
@@ -302,12 +303,16 @@ void np_log_session_end(const np_session_uhdr_record_t *uhdr_rec,
     }
 
     if (shdr_rec != NULL) {
-        /* SHDR: the session count and the firmware version, and nothing else
-         * (REQ-FWHUB-89).  Duration, abort reason and the modalities that ran
-         * describe the session and stay in the UHDR record above (§5.1). */
+        /* SHDR: the session count, the firmware version and the cause-free
+         * stopped-early flag, and nothing else (REQ-FWHUB-89).  Duration, abort
+         * reason, the modalities that ran and the cause of any stop describe the
+         * session and stay in the UHDR record above (§5.1).  The flag is written
+         * as 0 or 1 in every record, so its presence says nothing. */
+        const uint8_t stopped_early = (shdr_rec->stopped_early != 0U) ? 1U : 0U;
         shdr_u8(NP_LOG_TAG_SHDR_SESSION_END);
         shdr_write(&s_device_session_count,  sizeof(s_device_session_count));
         shdr_write(shdr_rec->firmware_version, sizeof(shdr_rec->firmware_version));
+        shdr_write(&stopped_early, 1U);
     }
 
     /* The session-end record is the last thing in this session's file. */
@@ -377,8 +382,12 @@ void np_log_telemetry(const np_telem_record_t *rec)
         uhdr_write(&h->coherence_score,     sizeof(h->coherence_score));
         uhdr_write(&h->hr_bpm,              sizeof(h->hr_bpm));
         uhdr_write(&h->impedance_ohm,       sizeof(h->impedance_ohm));
-        /* SHDR: contact pass/fail only — no HR, no impedance raw value. */
-        /* (contact_confirmed bool is written in SHDR fault record on disconnect) */
+        /* Nothing to SHDR, contact_confirmed included: the flag is derived from the
+         * contact impedance check, which measures through the wearer, so it is UHDR
+         * like the reading itself (OI-PRIV-40, NP-PRIV-ANALYSIS-004;
+         * data-architecture-detail.md §5.1).  The UHDR record above does not
+         * write it today, and no SHDR record carries it, on disconnect or
+         * otherwise. */
         break;
     }
 
@@ -561,9 +570,14 @@ np_hub_status_t np_log_eeg_sample_block(const uint8_t *samples,
 
 void np_log_shdr_zone_auth(uint8_t slot, np_hub_mod_type_t type, bool pass)
 {
+    /* No session count (OI-PRIV-38 (NP-PRIV-ANALYSIS-004) part 3, REQ-NASAL-16).
+     * The record is written once per insertion of an authenticating accessory,
+     * and the intranasal probe is inserted for every intranasal session, so a
+     * count in each record made a per-session timeline of that modality's use:
+     * the shape the principal's F14 ruling forbids for tiles.  The record is
+     * the same four bytes for every caller and every result. */
     take();
     shdr_u8(NP_LOG_TAG_SHDR_ZONE_AUTH);
-    shdr_write(&s_device_session_count, sizeof(s_device_session_count));
     shdr_write(&slot, 1U);
     uint8_t t = (uint8_t)type;
     shdr_write(&t, 1U);
@@ -598,6 +612,10 @@ void np_log_shdr_fault(uint8_t slot, np_hub_mod_type_t type,
         s_fq_dropped++;
     }
     crit_exit(saved);
+
+    /* REQ-FWHUB-93: the module's running fault totals, outside the queue's
+     * critical section.  A fault with no slot belongs to no module. */
+    np_mu_note_fault(slot, (uint8_t)type, fault_code);
 }
 
 /* Called with the lock held, by the outermost take() only.  Each entry leaves

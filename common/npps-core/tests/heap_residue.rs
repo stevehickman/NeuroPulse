@@ -8,6 +8,14 @@
 //! What this can and cannot see. It sees the heap, and only the exact bytes named: the decoded key, not the hex text
 //! of it in the request, which is the caller's and is in the JSON the core parsed (OI-PRIV-12 stage 2). It does not
 //! see the stack.
+//!
+//! It counts every block released while it searches, whoever released it, so a test here must put no copy of the
+//! secret on the heap itself. A secret a test derives for itself, to know what to search for, does that by way of the
+//! stack: the derivation's dead frames keep copies of it, and a value made later over them takes their bytes to the
+//! heap in its padding. A `serde_json::Value` is 32 bytes and `Value::Bool` writes 2 of them, so a `json!` request built
+//! by the test carried 24 bytes of a derived key into a block the test itself released, counted against the core (macOS
+//! arm64, debug build; Linux x86-64 CI passed the same code). So such a secret is derived out of line, before any
+//! operation that uses a key, and the stack it was derived on is cleared at once ([`clear_the_stack_below`]).
 
 use neurone_npps_core::api::migration_json;
 use serde_json::{json, Value};
@@ -63,6 +71,27 @@ fn ask(v: Value) -> Value {
     serde_json::from_str(&migration_json(&v.to_string()).unwrap()).unwrap()
 }
 
+/// A request with its secrets beside it as bytes, as a host sends them (`SWR-MG-32`): the answer, and the secrets it carries.
+fn beside(v: Value, secrets: &[&[u8]]) -> (Value, Vec<zeroize::Zeroizing<Vec<u8>>>) {
+    // Held in buffers that are wiped when dropped, so this helper leaves no copy of a key for the searches to find.
+    let mut framed = zeroize::Zeroizing::new(Vec::with_capacity(secrets.iter().map(|s| 4 + s.len()).sum()));
+    for s in secrets {
+        framed.extend_from_slice(&(s.len() as u32).to_be_bytes());
+        framed.extend_from_slice(s);
+    }
+    let (answer, answered) = neurone_npps_core::api::migration_secret_json(&v.to_string(), &framed).unwrap();
+    let mut out = vec![];
+    let mut rest: &[u8] = &answered;
+    while !rest.is_empty() {
+        let len = u32::from_be_bytes([rest[0], rest[1], rest[2], rest[3]]) as usize;
+        let mut one = zeroize::Zeroizing::new(Vec::with_capacity(len));
+        one.extend_from_slice(&rest[4..4 + len]);
+        out.push(one);
+        rest = &rest[4 + len..];
+    }
+    (serde_json::from_str(&answer).unwrap(), out)
+}
+
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -75,6 +104,23 @@ const RAW_KEY: [u8; 32] = [
 ];
 const PART: usize = 8;
 const NONCE: &str = "a0a1a2a3a4a5a6a7a8a9aaab";
+
+/// A recording's own key (`SWR-MG-31`) under [`RAW_KEY`], by the core's recipe, written into `out`: HKDF-SHA-256 with the
+/// header's salt as salt and `"np.archive.file-key"` and the header as info. Out of line, so every working copy the
+/// derivation makes is in frames below its caller, where [`clear_the_stack_below`] reaches them.
+#[inline(never)]
+fn file_key_of(header: &[u8], out: &mut [u8; 32]) {
+    hkdf::Hkdf::<sha2::Sha256>::new(Some(&header[5..21]), &RAW_KEY).expand_multi_info(&[b"np.archive.file-key", header], out).unwrap();
+}
+
+/// Overwrites with zeros the stack below its caller, where the call just made left its dead frames (the module text).
+/// 64 KiB reaches far below [`file_key_of`]'s frames, which left eight copies of the key within 4 KiB of its caller and
+/// none after this (macOS arm64, debug build, 2026-12-06).
+#[inline(never)]
+fn clear_the_stack_below() {
+    let mut below = [0u8; 64 * 1024];
+    zeroize::Zeroize::zeroize(&mut below);
+}
 
 // @verifies-none a check of this file's own detector: a buffer released with the bytes in it is counted, and one cleared first is not.
 #[test]
@@ -92,17 +138,16 @@ fn the_detector_counts_a_block_released_with_the_bytes_in_it() {
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_data_key_is_cleared_after_a_value_is_sealed_and_after_it_is_opened() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let key = hex(&RAW_KEY);
+    let key = json!({ "$secret": 0 });
     let mut sealed = Value::Null;
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        sealed = ask(json!({ "op": "sealValue", "key": key, "nonce": NONCE, "name": "np.session.history", "value": "history" }));
+        sealed = beside(json!({ "op": "sealValue", "key": key, "nonce": NONCE, "name": "np.session.history", "value": "history" }), &[&RAW_KEY]).0;
     });
     assert_eq!(n, 0, "sealValue released the decoded key uncleared");
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        let opened = ask(json!({ "op": "openValue", "key": key, "name": "np.session.history", "sealed": sealed["sealed"] }));
+        let opened = beside(json!({ "op": "openValue", "key": key, "name": "np.session.history", "sealed": sealed["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(opened["value"], "history");
     });
     assert_eq!(n, 0, "openValue released the decoded key uncleared");
@@ -110,30 +155,32 @@ fn the_data_key_is_cleared_after_a_value_is_sealed_and_after_it_is_opened() {
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and_opened() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let key = hex(&RAW_KEY);
+    let key = json!({ "$secret": 0 });
     let kdf = ask(json!({ "op": "bundleKdf", "method": "recoveryCode", "salt": "5a".repeat(32) }))["kdf"].clone();
     let header = ask(json!({ "op": "archiveStart", "salt": "0102030405060708090a0b0c0d0e0f10" }))["header"].clone();
+    // The recording's own key (`SWR-MG-31`) is made from the backup key and the header, and is as much a key: made here
+    // by the same recipe before any operation that uses a key, and the stack it was made on cleared, so that every copy of
+    // it on the heap is one the core made (the module text).
+    let header_bytes: Vec<u8> = (0..header.as_str().unwrap().len()).step_by(2).map(|i| u8::from_str_radix(&header.as_str().unwrap()[i..i + 2], 16).unwrap()).collect();
+    let mut file_key = [0u8; 32];
+    file_key_of(&header_bytes, &mut file_key);
+    clear_the_stack_below();
+
     let n = released_holding(&[&RAW_KEY[..PART]], || {
-        let b = ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": kdf }));
-        let opened = ask(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": b["bundle"], "key": key }));
+        let b = beside(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": kdf }), &[&RAW_KEY]).0;
+        let opened = beside(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": b["bundle"], "key": key }), &[&RAW_KEY]).0;
         assert_eq!(opened["ok"], true, "{opened}");
-        let c = ask(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "data": "00ff" }));
-        let o = ask(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "sealed": c["sealed"] }));
+        let c = beside(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "data": "00ff" }), &[&RAW_KEY]).0;
+        let o = beside(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "sealed": c["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(o["data"], "00ff", "{o}");
     });
     assert_eq!(n, 0, "a bundle or archive operation released the decoded key uncleared");
 
-    // The recording's own key (`SWR-MG-31`) is made from the backup key and the header, and is as much a key: made here
-    // by the same recipe, on the stack, so that every copy of it on the heap is one the core made.
-    let header_bytes: Vec<u8> = (0..header.as_str().unwrap().len()).step_by(2).map(|i| u8::from_str_radix(&header.as_str().unwrap()[i..i + 2], 16).unwrap()).collect();
-    let mut file_key = [0u8; 32];
-    hkdf::Hkdf::<sha2::Sha256>::new(Some(&header_bytes[5..21]), &RAW_KEY).expand_multi_info(&[b"np.archive.file-key", &header_bytes], &mut file_key).unwrap();
     let n = released_holding(&[&file_key[..PART]], || {
-        let c = ask(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "data": "ab" }));
-        let o = ask(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "sealed": c["sealed"] }));
+        let c = beside(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "data": "ab" }), &[&RAW_KEY]).0;
+        let o = beside(json!({ "op": "archiveOpenChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 1, "last": false, "sealed": c["sealed"] }), &[&RAW_KEY]).0;
         assert_eq!(o["data"], "ab", "{o}");
     });
     assert_eq!(n, 0, "an archive operation released the file's own key uncleared");
@@ -141,7 +188,6 @@ fn the_backup_key_is_cleared_after_a_bundle_and_a_recording_chunk_are_sealed_and
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_secret_a_passphrase_stands_for_is_cleared() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     // Typed in full-width letters, so the normalised secret (plain ASCII) is not the text of the request: every copy of
@@ -149,22 +195,22 @@ fn the_secret_a_passphrase_stands_for_is_cleared() {
     let typed = "ｃｏｒｒｅｃｔ ｈｏｒｓｅ ｂａｔｔｅｒｙ";
     let secret = b"correct horse battery";
     let n = released_holding(&[secret], || {
-        let r = ask(json!({ "op": "passphraseSecret", "passphrase": typed }));
-        assert_eq!(r["secret"], hex(secret), "{r}");
+        let (r, answered) = beside(json!({ "op": "passphraseSecret", "passphrase": { "$secret": 0 } }), &[typed.as_bytes()]);
+        assert_eq!(answered.len(), 1, "{r}");
+        assert_eq!(&answered[0][..], &secret[..], "{r}");
     });
     assert_eq!(n, 0, "passphraseSecret released the normalised passphrase uncleared");
 }
 
 // @verifies SWR-MG-28#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn the_prefixed_aws_secret_is_cleared_after_a_request_is_signed() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let secret = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
     let n = released_holding(&[b"AWS4", secret.as_bytes()], || {
-        let r = ask(json!({ "op": "awsSigV4", "method": "GET", "host": "examplebucket.s3.amazonaws.com", "path": "/test.txt", "query": [],
+        let r = beside(json!({ "op": "awsSigV4", "method": "GET", "host": "examplebucket.s3.amazonaws.com", "path": "/test.txt", "query": [],
             "headers": {}, "payloadHash": "UNSIGNED-PAYLOAD", "region": "us-east-1", "service": "s3",
-            "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "secretAccessKey": secret, "amzDate": "20130524T000000Z" }));
+            "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "secretAccessKey": { "$secret": 0 }, "amzDate": "20130524T000000Z" }), &[secret.as_bytes()]).0;
         assert!(r["signature"].is_string(), "{r}");
     });
     assert_eq!(n, 0, "awsSigV4 released \"AWS4\" + the secret uncleared");

@@ -52,9 +52,9 @@ import life.neurone.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// Port of the iOS tier editor (LimitsSettingsView, the Form and its field views): every modality's caps,
+// Port of the tier editor of the retired SwiftUI app (LimitsSettingsView, the Form and its field views): every modality's caps,
 // each section switched on to create its block, each field optional. A blank field is "no configured cap".
-// The sections are a table (below), so a modality's fields are declared once. The ranges are the iOS editor's
+// The sections are a table (below), so a modality's fields are declared once. The ranges are that editor's
 // input bounds; they are not the hardware ceilings, which the validator enforces whatever is typed here.
 // The auricular VNS frequency has no upper bound (OI-VNSCLIP-08), so its range is open at the top.
 
@@ -104,7 +104,7 @@ private val hrvProtocols = listOf(
 )
 private val visualModes = listOf(
     NPVisualStimParams.VisualMode.BINOCULAR.rawValue to Res.string.visual_mode_binocular, NPVisualStimParams.VisualMode.EMDR.rawValue to Res.string.visual_mode_emdr,
-    NPVisualStimParams.VisualMode.RETINAL_PBM.rawValue to Res.string.visual_mode_retinalpbm, NPVisualStimParams.VisualMode.MODE_F.rawValue to Res.string.visual_mode_modef,
+    NPVisualStimParams.VisualMode.RETINAL_PBM.rawValue to Res.string.visual_mode_retinalpbm, NPVisualStimParams.VisualMode.IRLT.rawValue to Res.string.visual_mode_irlt,
 )
 private val hdMontages = listOf(
     NPHDTdcsParams.Montage.RING_4X1.rawValue to Res.string.hdtdcs_montage_ring4x1, NPHDTdcsParams.Montage.BILATERAL_4X1.rawValue to Res.string.hdtdcs_montage_bilateral4x1,
@@ -456,7 +456,7 @@ private fun OptionalDuration(label: String, seconds: Int?, onChange: (Int?) -> U
     }
 }
 
-/** Twenty minutes: the value a freshly set duration limit starts at (the iOS editor's). */
+/** Twenty minutes: the value a freshly set duration limit starts at (as in the editor of the retired SwiftUI app). */
 internal const val DEFAULT_DURATION_SECONDS = 1200
 
 internal fun formatNumber(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()

@@ -49,7 +49,11 @@
 #include "np_session_lease.h"
 #include "np_session_log.h"
 #include "np_session_progress.h"
+#include "np_crypto.h"
 #include "np_session_runner.h"
+#include "np_module_usage.h"
+#include "np_work_env.h"
+#include "np_module_map.h"
 #include "np_socket_dispatch.h"
 #include "np_stim_xcheck.h"
 #include "np_sw02_platform_hal.h"
@@ -203,7 +207,17 @@ typedef enum {
     RUN_EV_GEOM_CLIN,
     RUN_EV_SEND_LIMITS,
     RUN_EV_SEND_WAVE,
+    RUN_EV_SEND_SIG,        /* np_safety_spi_send_session_sig (REQ-FWHUB-18) */
     RUN_EV_HOLD,            /* a = cause (SESSION_HOLD notified) */
+    RUN_EV_MU_BEGIN,        /* np_mu_session_begin */
+    RUN_EV_MU_PRESENT,      /* a = key kind, b = id[0] | id[1] << 8 */
+    RUN_EV_MU_USED,         /* a = id[0] (a tile's first UID byte), b = on_ms */
+    RUN_EV_MU_ON,           /* a = slot, b = mod type | lit channels << 8 */
+    RUN_EV_MU_OFF,          /* a = slot */
+    RUN_EV_MU_END,          /* a = session_ms */
+    RUN_EV_MU_CHANNEL,      /* a = id[0] | channel << 8, b = on_ms */
+    RUN_EV_MU_THROTTLE,     /* a = id[0] */
+    RUN_EV_WENV_COMMIT,     /* np_wenv_request_commit (REQ-FWHUB-100) */
 } run_ev_kind_t;
 
 typedef struct {
@@ -282,10 +296,14 @@ static bool                     g_lease_held_at_cons;
 static uint32_t                 g_cons_mask;
 static np_chan_decl_t           g_unused_decl;
 
+/* The one-time upload challenge the control task took with the blob (REQ-FWHUB-97): blob_begin stamps the same bytes. */
+static np_upload_challenge_t g_taken = {
+    true, { 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 0xD2 } };
+
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 {
-    (void)buf; (void)len;
-    return NP_HUB_ERR_NOT_PRESENT;
+    memset(buf, 0x5A, len);             /* a provisioned serial; blob_begin stamps the same bytes (the guard fails closed, REQ-FWHUB-90) */
+    return NP_HUB_OK;
 }
 
 np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
@@ -314,6 +332,9 @@ bool np_safety_spi_get_tier_report(uint8_t *reason_out, bool *refused_out)
 void np_safety_spi_request_enable(uint16_t channel_mask)  { note(RUN_EV_ENABLE, channel_mask, 0U); }
 void np_safety_spi_request_disable(uint16_t channel_mask) { note(RUN_EV_DISABLE, channel_mask, 0U); }
 void np_safety_spi_disable_all(void)                      { note(RUN_EV_DISABLE_ALL, 0U, 0U); }
+/* REQ-FWHUB-89 (c): the safety SPI's grant-withdrawal latch, set by a test, taken (read and cleared) by the runner. */
+static bool g_grant_withdrawn;
+bool np_safety_spi_take_grant_withdrawn(void)             { bool w = g_grant_withdrawn; g_grant_withdrawn = false; return w; }
 void np_safety_spi_set_geom_required(bool v)              { if (v) { note(RUN_EV_GEOM_CLIN, 0U, 0U); } }
 void np_safety_spi_set_geom_required_tdcs(bool v)         { if (v) { note(RUN_EV_GEOM_TDCS, 0U, 0U); } }
 void np_safety_spi_set_geom_required_bes(bool v)          { if (v) { note(RUN_EV_GEOM_BES, 0U, 0U); } }
@@ -329,6 +350,41 @@ np_hub_status_t np_safety_spi_send_channel_waveforms(const uint8_t *wave_class, 
 {
     (void)wave_class; (void)phase_us; (void)count;
     note(RUN_EV_SEND_WAVE, 0U, 0U);
+    return NP_HUB_OK;
+}
+
+/* REQ-FWHUB-18: the safety MCU as the session-signature handshake sees it.  PROMPT answers at once (every read of the
+ * reply count is three replies on, and a sent signature is verified), so the other tests' timings are unchanged.  The
+ * other modes are the ways the handshake must fail closed. */
+typedef enum { MCU_PROMPT, MCU_REFUSES, MCU_SILENT, MCU_NO_START, MCU_BEATS } mcu_mode_t;
+static mcu_mode_t g_mcu_mode;
+static uint32_t   g_replies;
+static bool       g_sig_sent;
+static uint32_t   g_sig_sent_reply;
+static uint8_t    g_sig_hash_seen[NP_SHA256_SIZE];
+static uint8_t    g_sig_seen[NP_HUB_PROTO_SIG_LEN];
+uint32_t np_safety_spi_get_reply_count(void)
+{
+    switch (g_mcu_mode) {
+    case MCU_SILENT: return g_replies;
+    case MCU_BEATS:  return (g_now_ms - RUN_T0_MS) / NP_SAFETY_HEARTBEAT_MS;   /* one reply per heartbeat of virtual time */
+    default:         return g_replies += 3U;
+    }
+}
+uint8_t np_safety_spi_get_status(void)
+{
+    if (g_mcu_mode == MCU_NO_START) { return 0U; }
+    if (!g_sig_sent || g_mcu_mode == MCU_REFUSES) { return NP_SAFETY_STATUS_SIG_PENDING; }
+    if (g_mcu_mode == MCU_BEATS && np_safety_spi_get_reply_count() - g_sig_sent_reply < 2U) { return NP_SAFETY_STATUS_SIG_PENDING; }
+    return 0U;
+}
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash, const uint8_t *sig)
+{
+    memcpy(g_sig_hash_seen, hash, sizeof g_sig_hash_seen);
+    memcpy(g_sig_seen, sig, sizeof g_sig_seen);
+    g_sig_sent = true;
+    g_sig_sent_reply = (g_mcu_mode == MCU_BEATS) ? np_safety_spi_get_reply_count() : 0U;
+    note(RUN_EV_SEND_SIG, 0U, 0U);
     return NP_HUB_OK;
 }
 
@@ -432,6 +488,78 @@ void np_cons_on_session_end(uint32_t mods_active_mask)
     note(RUN_EV_CONS_END, mods_active_mask, 0U);
 }
 
+/* ── The per-module running totals (REQ-FWHUB-93), recorded ──────────────────── */
+
+static uint8_t  g_fit_uid0[4];   /* first UID byte of each fitted tile; 0 = empty socket */
+static uint16_t g_fit_n;
+static uint32_t g_pst_on_ms[4];  /* drive time the dose meter reports per fitted tile */
+static uint32_t g_pst_ch_ms[4][3]; /* the time each tile's wavelength was lit, ms */
+static uint8_t  g_ins_lit;         /* the intranasal driver's lit channels */
+static uint8_t  g_pst_flags[4];   /* NP_PST_FLAG_* per tile */
+
+uint16_t np_module_map_socket_count(void) { return g_fit_n; }
+np_hub_status_t np_module_map_socket_uid(uint16_t socket_id, np_module_uid_t *uid_out)
+{
+    if (socket_id >= g_fit_n || g_fit_uid0[socket_id] == 0U) { return NP_HUB_ERR_NOT_PRESENT; }
+    memset(uid_out, 0, sizeof *uid_out);
+    uid_out->b[0] = g_fit_uid0[socket_id];
+    return NP_HUB_OK;
+}
+bool np_module_uid_is_zero(const np_module_uid_t *a)
+{
+    for (size_t i = 0U; i < sizeof a->b; i++) { if (a->b[i] != 0U) { return false; } }
+    return true;
+}
+bool np_pst_usage(uint32_t index, uint16_t *socket_id, uint32_t *on_ms)
+{
+    if (index >= g_fit_n || g_pst_on_ms[index] == 0U) { return false; }
+    *socket_id = (uint16_t)index;
+    *on_ms = g_pst_on_ms[index];
+    return true;
+}
+np_mu_key_t np_mu_key_uid(const uint8_t uid[NP_MU_ID_LEN])
+{
+    np_mu_key_t k; memset(&k, 0, sizeof k); k.kind = (uint8_t)NP_MU_KEY_UID; memcpy(k.id, uid, NP_MU_ID_LEN); return k;
+}
+np_mu_key_t np_mu_key_port(uint8_t slot, np_hub_mod_type_t type)
+{
+    np_mu_key_t k; memset(&k, 0, sizeof k); k.kind = (uint8_t)NP_MU_KEY_PORT; k.id[0] = slot; k.id[1] = (uint8_t)type; return k;
+}
+void np_mu_session_begin(void) { note(RUN_EV_MU_BEGIN, 0U, 0U); }
+void np_mu_mark_present(const np_mu_key_t *key)
+{
+    note(RUN_EV_MU_PRESENT, key->kind, (uint32_t)key->id[0] | ((uint32_t)key->id[1] << 8));
+}
+void np_mu_add_used(const np_mu_key_t *key, uint32_t on_ms) { note(RUN_EV_MU_USED, key->id[0], on_ms); }
+void np_mu_add_channel_used(const np_mu_key_t *key, uint8_t ch, uint32_t on_ms)
+{
+    note(RUN_EV_MU_CHANNEL, (uint32_t)key->id[0] | ((uint32_t)ch << 8), on_ms);
+}
+void np_mu_note_throttle(const np_mu_key_t *key) { note(RUN_EV_MU_THROTTLE, key->id[0], 0U); }
+bool np_pst_channel_usage(uint32_t index, uint8_t wl, uint32_t *on_ms)
+{
+    if (index >= g_fit_n || wl >= 3U || g_pst_on_ms[index] == 0U) { return false; }
+    *on_ms = g_pst_ch_ms[index][wl];
+    return true;
+}
+uint8_t np_mod_intranasal_lit_channels(void) { return g_ins_lit; }
+bool np_pst_get_record(uint16_t socket_id, np_pst_socket_record_t *out)
+{
+    if (socket_id >= g_fit_n) { return false; }
+    memset(out, 0, sizeof *out);
+    out->socket_id = socket_id;
+    out->flags = g_pst_flags[socket_id];
+    return true;
+}
+void np_mu_slot_on(uint8_t slot, np_hub_mod_type_t type, uint8_t ch_mask, uint32_t now_ms)
+{
+    (void)now_ms;
+    note(RUN_EV_MU_ON, slot, (uint32_t)type | ((uint32_t)ch_mask << 8));
+}
+void np_mu_slot_off(uint8_t slot, uint32_t now_ms) { (void)now_ms; note(RUN_EV_MU_OFF, slot, 0U); }
+np_hub_status_t np_mu_session_end(uint32_t session_ms) { note(RUN_EV_MU_END, session_ms, 0U); return NP_HUB_OK; }
+void np_wenv_request_commit(void) { note(RUN_EV_WENV_COMMIT, 0U, 0U); }
+
 void np_progress_notify(void) { note(RUN_EV_PROGRESS, 0U, 0U); }
 void np_hold_notify(void)     { note(RUN_EV_HOLD, (uint32_t)np_runner_hold_cause(), 0U); }
 
@@ -527,9 +655,11 @@ static void blob_begin(blob_t *b, uint32_t duration_ms)
     memcpy(b->buf + 0, &magic, 4);
     memcpy(b->buf + 4, &version, 2);
     memcpy(b->buf + 24, &compiled_at, 4);
+    memset(b->buf + 28, 0x5A, NP_GATT_DEVICE_SERIAL_LEN);   /* device_serial: the stub HAL's */
     memcpy(b->buf + 60, &duration_ms, 4);
     b->buf[64] = 1U;                            /* hardware_version; the rules stamp (68..106) is zero: not stated */
-    b->len = 107U;
+    for (size_t i = 0U; i < NP_UPLOAD_CHALLENGE_LEN; i++) { b->buf[107U + i] = (uint8_t)(0xC3U + i); }   /* 107..122: the challenge (v4) */
+    b->len = 123U;
 }
 
 static void blob_cmd(blob_t *b, uint8_t mod_type, uint8_t slot_id, uint32_t start_ms, uint32_t duration_ms,
@@ -583,6 +713,12 @@ static unsigned       g_mid_n;
 
 static void fresh(void)
 {
+    memset(g_fit_uid0, 0, sizeof g_fit_uid0);
+    memset(g_pst_on_ms, 0, sizeof g_pst_on_ms);
+    memset(g_pst_ch_ms, 0, sizeof g_pst_ch_ms);
+    g_ins_lit = 0U;
+    memset(g_pst_flags, 0, sizeof g_pst_flags);
+    g_fit_n = 0U;
     memset(g_fitting_stamp, 0xEE, sizeof g_fitting_stamp);
     g_fitting_stamp_calls = 0U;
     g_waits = g_waits_instant = 0U;
@@ -612,6 +748,11 @@ static void fresh(void)
     g_panic_rc = NP_HUB_OK;
     memset(&g_end_uhdr, 0, sizeof g_end_uhdr);
     memset(&g_end_shdr, 0, sizeof g_end_shdr);
+    g_grant_withdrawn = false;
+    g_mcu_mode = MCU_PROMPT;
+    g_replies = 0U;
+    g_sig_sent = false;
+    g_sig_sent_reply = 0U;
     g_lease_held_at_end = g_lease_held_at_flush = g_lease_held_at_cons = false;
     g_cons_mask = 0U;
     (void)g_unused_decl;
@@ -622,7 +763,7 @@ static void fresh(void)
 static np_hub_status_t load_and_run(blob_t *b)
 {
     const size_t len = blob_finish(b);
-    const np_hub_status_t rc = np_runner_load(b->buf, len);
+    const np_hub_status_t rc = np_runner_load(b->buf, len, &g_taken);
     check(rc == NP_HUB_OK, "setup: the protocol loads");
     g_event_bits &= ~NP_EV_SESSION_START;
     return np_runner_run();
@@ -710,6 +851,147 @@ static void test_a_session_runs_to_its_duration_and_completes(void)
           "complete: the session is closed, flushed and counted once");
 }
 
+static void do_pause_now(void);
+static void do_resume_now(void);
+
+/* @verifies REQ-FWHUB-93#b */
+static void test_the_module_totals_open_with_what_is_fitted_and_follow_each_drive(void)
+{
+    fresh();
+    blob_t b;
+    two_command_session(&b);
+    g_fit_n = 3U;                       /* three sockets: two fitted tiles and an empty one */
+    g_fit_uid0[0] = 0xA1U;
+    g_fit_uid0[2] = 0xA3U;
+    g_pst_on_ms[2] = 2500U;             /* only the second tile was driven, for 2.5 s */
+    (void)load_and_run(&b);
+
+    const int begin = first_of(RUN_EV_MU_BEGIN);
+    check(count_of(RUN_EV_MU_BEGIN) == 1U && begin > first_of(RUN_EV_LOG_FITTING) && begin < first_of(RUN_EV_CONTROL),
+          "totals: the session's totals open once, after the fitting and before any command");
+    check(find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_UID, 0) >= 0 && g_log[find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_UID, 0)].b == 0xA1U
+          && g_log[find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_UID, 1)].b == 0xA3U && find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_UID, 2) < 0,
+          "totals: each fitted tile is present by its UID; the empty socket is not");
+    check(find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_PORT, 0) >= 0 && find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_PORT, 1) >= 0
+          && find_a(RUN_EV_MU_PRESENT, NP_MU_KEY_PORT, 2) < 0,
+          "totals: each fitted accessory is present by its port");
+    check(within(when_a(RUN_EV_MU_ON, NP_HUB_SLOT_EEG, 0), 0U, RUN_SLACK_MS)
+          && within(when_a(RUN_EV_MU_OFF, NP_HUB_SLOT_EEG, 0), 4000U, RUN_SLACK_MS),
+          "totals: EEG's drive time runs from its start to its implicit stop");
+    check(within(when_a(RUN_EV_MU_ON, NP_HUB_SLOT_VISUAL, 0), 1000U, RUN_SLACK_MS)
+          && within(when_a(RUN_EV_MU_OFF, NP_HUB_SLOT_VISUAL, 0), 3000U, RUN_SLACK_MS),
+          "totals: the goggles' drive time runs from 1 s to 3 s");
+    const int used = find_a(RUN_EV_MU_USED, 0xA3U, 0);
+    check(used >= 0 && g_log[used].b == 2500U && find_a(RUN_EV_MU_USED, 0xA1U, 0) < 0,
+          "totals: the driven tile adds the dose meter's drive time; the undriven tile adds none");
+    const int end = first_of(RUN_EV_MU_END);
+    check(count_of(RUN_EV_MU_END) == 1U && end > first_of(RUN_EV_CONS_END) && used < end,
+          "totals: they are committed once, at session end, after the tiles' time is added");
+    check(within(g_log[end].a, 6000U, RUN_SLACK_MS), "totals: with the length the session ran");
+}
+
+/* @verifies REQ-FWHUB-100#d */
+static void test_a_session_end_asks_for_the_working_environment_record_to_be_written(void)
+{
+    fresh();
+    blob_t b;
+    two_command_session(&b);
+    (void)load_and_run(&b);
+    const int end = first_of(RUN_EV_MU_END);
+    const int wenv = first_of(RUN_EV_WENV_COMMIT);
+    check(count_of(RUN_EV_WENV_COMMIT) == 1U && wenv > end,
+          "work env: a session end asks once, after the module totals, for the band totals to be written");
+}
+
+/* @verifies REQ-FWHUB-93#f */
+static void test_a_driven_tile_adds_its_throttle_and_no_dose(void)
+{
+    fresh();
+    blob_t b;
+    two_command_session(&b);
+    g_fit_n = 3U;
+    g_fit_uid0[0] = 0xA1U;
+    g_fit_uid0[1] = 0xA2U;
+    g_fit_uid0[2] = 0xA3U;
+    g_pst_on_ms[1] = 1000U;
+    g_pst_on_ms[2] = 2500U;
+    g_pst_flags[2] = NP_PST_FLAG_THROTTLED;
+    (void)load_and_run(&b);
+
+    check(find_a(RUN_EV_MU_THROTTLE, 0xA3U, 0) >= 0 && find_a(RUN_EV_MU_THROTTLE, 0xA3U, 1) < 0
+          && find_a(RUN_EV_MU_THROTTLE, 0xA2U, 0) < 0,
+          "throttle: the tile whose throttle tripped adds one; the other adds none");
+    const int end = first_of(RUN_EV_MU_END);
+    check(find_a(RUN_EV_MU_THROTTLE, 0xA3U, 0) < end, "throttle: added before the one commit at session end");
+}
+
+/* @verifies REQ-FWHUB-93#j */
+static void test_each_tile_channel_adds_the_time_it_was_lit(void)
+{
+    fresh();
+    blob_t b;
+    two_command_session(&b);
+    g_fit_n = 3U;
+    g_fit_uid0[0] = 0xA1U;
+    g_fit_uid0[1] = 0xA2U;
+    g_fit_uid0[2] = 0xA3U;
+    g_pst_on_ms[1] = 1000U;
+    g_pst_ch_ms[1][0] = 1000U; g_pst_ch_ms[1][1] = 400U;   /* 660 nm all along, 808 nm for part */
+    g_pst_on_ms[2] = 2500U;
+    g_pst_ch_ms[2][2] = 2500U;                              /* 1064 nm only */
+    (void)load_and_run(&b);
+
+    const int a0 = find_a(RUN_EV_MU_CHANNEL, 0xA2U | (0U << 8), 0);
+    const int a1 = find_a(RUN_EV_MU_CHANNEL, 0xA2U | (1U << 8), 0);
+    const int c2 = find_a(RUN_EV_MU_CHANNEL, 0xA3U | (2U << 8), 0);
+    check(a0 >= 0 && g_log[a0].b == 1000U && a1 >= 0 && g_log[a1].b == 400U && c2 >= 0 && g_log[c2].b == 2500U,
+          "channels: each lit wavelength of each driven tile adds the time it was lit");
+    check(find_a(RUN_EV_MU_CHANNEL, 0xA2U | (2U << 8), 0) < 0 && find_a(RUN_EV_MU_CHANNEL, 0xA3U | (0U << 8), 0) < 0,
+          "channels: a wavelength that was never lit adds nothing, so it counts no session");
+    check(find_a(RUN_EV_MU_CHANNEL, 0xA1U, 0) < 0, "channels: a tile the dose meter did not track adds none");
+    const int end = first_of(RUN_EV_MU_END);
+    check(a0 < end && a1 < end && c2 < end, "channels: added before the one commit at session end");
+    const int gog = find_a(RUN_EV_MU_ON, NP_HUB_SLOT_VISUAL, 0);
+    check(gog >= 0 && (g_log[gog].b >> 8) == 0U,
+          "channels: the goggles count no channel, because what their zone bits drive is not known (OI-FWHUB-35)");
+}
+
+/* @verifies REQ-FWHUB-93#j */
+static void test_the_intranasal_probe_reports_the_channels_its_driver_lit(void)
+{
+    static const uint8_t INS_PARAMS[5] = { 0U /* bilateral */, 1U, 0x20U, 10U, 0U /* no 808 nm */ };
+    fresh();
+    blob_t b;
+    blob_begin(&b, 4000U);
+    blob_slot(&b, NP_MOD_INTRANASAL, NP_HUB_SLOT_INTRANASAL, 0U, 3000U, INS_PARAMS, sizeof INS_PARAMS);
+    module_present(NP_HUB_SLOT_INTRANASAL);
+    g_ins_lit = 0x05U;                      /* left 660 and right 660, as the driver reports them */
+    (void)load_and_run(&b);
+
+    const int on = find_a(RUN_EV_MU_ON, NP_HUB_SLOT_INTRANASAL, 0);
+    check(on >= 0 && (g_log[on].b & 0xFFU) == (uint32_t)NP_MOD_INTRANASAL && (g_log[on].b >> 8) == 0x05U,
+          "channels: the probe's drive opens the channels its driver says it lit");
+}
+
+/* @verifies REQ-FWHUB-93#b */
+static void test_a_pause_stops_a_module_drive_time(void)
+{
+    fresh();
+    blob_t b;
+    blob_begin(&b, 10000U);
+    blob_slot(&b, NP_MOD_VISUAL, NP_HUB_SLOT_VISUAL, 0U, 8000U, RUN_GATED_PARAMS, RUN_GATED_PARAMS_LEN);
+    module_present(NP_HUB_SLOT_VISUAL);
+    script_at(2000U, do_pause_now);
+    script_at(4000U, do_resume_now);
+    (void)load_and_run(&b);
+
+    const int pause_at = find_a(RUN_EV_LOG_PAUSE, 1U, 0);
+    const int off = find_a(RUN_EV_MU_OFF, NP_HUB_SLOT_VISUAL, 0);
+    check(pause_at >= 0 && off >= 0 && g_log[off].at_ms <= g_log[pause_at].at_ms + RUN_SLACK_MS,
+          "pause: the goggles' drive time stops when the pause begins");
+    check(find_a(RUN_EV_MU_ON, NP_HUB_SLOT_VISUAL, 1) > off, "pause: and starts again with the resume");
+}
+
 /* @verifies REQ-FWHUB-84#b */
 static void test_session_end_wipes_the_protocol_and_the_records(void)
 {
@@ -718,7 +1000,7 @@ static void test_session_end_wipes_the_protocol_and_the_records(void)
     two_command_session(&b);
     const np_runner_ctx_t *ctx = np_runner_test_ctx();
     const size_t len = blob_finish(&b);
-    check(np_runner_load(b.buf, len) == NP_HUB_OK && ctx->desc.cmd_count == 2U,
+    check(np_runner_load(b.buf, len, &g_taken) == NP_HUB_OK && ctx->desc.cmd_count == 2U,
           "wipe: the loaded descriptor holds the protocol's commands");
     g_event_bits &= ~NP_EV_SESSION_START;
     (void)np_runner_run();
@@ -824,6 +1106,8 @@ static void post_abort_seizure(void)  { np_runner_abort(NP_ABORT_EEG_SEIZURE); }
 static void do_pause_now(void)        { g_pause_rc = np_runner_pause(); }
 static void do_resume_now(void)       { g_resume_rc = np_runner_resume(); }
 static void try_resume_now(void)      { g_resume_rc = np_runner_resume(); }
+static np_hub_status_t g_resume_rc_first;
+static void try_resume_first(void)    { g_resume_rc_first = np_runner_resume(); }
 static void do_panic_now(void)        { g_panic_rc = np_runner_panic(); }
 static void do_halt_discharge_now(void) { g_panic_rc = np_runner_halt(NP_HOLD_DETECTOR_DISCHARGE); }
 static void do_halt_blind_now(void)     { g_panic_rc = np_runner_halt(NP_HOLD_DETECTOR_BLIND); }
@@ -874,10 +1158,32 @@ static void test_each_stop_event_ends_the_session_with_its_own_reason_and_the_wo
         char name[128];
         snprintf(name, sizeof name, "reasons: %s: recorded in the UHDR record", cases[i].name);
         check(g_end_uhdr.abort_reason == cases[i].expect, name);
-        snprintf(name, sizeof name, "reasons: %s: the run reports a fault and ends FAULT", cases[i].name);
-        check(rc == NP_HUB_ERR_SAFETY_FAULT && np_runner_get_state() == NP_SESSION_FAULT, name);
+        /* REQ-FWHUB-85: a stop by the person is not a fault (NP_HUB_ERR_STOPPED, no red indicator); every fault reason
+         * is.  The state stays FAULT for both (OI-PRIV-37 records that as undecided). */
+        const np_hub_status_t want = (cases[i].expect == NP_ABORT_USER) ? NP_HUB_ERR_STOPPED : NP_HUB_ERR_SAFETY_FAULT;
+        snprintf(name, sizeof name, "reasons: %s: the run reports %s and ends FAULT", cases[i].name,
+                 want == NP_HUB_ERR_STOPPED ? "a stop, not a fault," : "a fault");
+        check(rc == want && np_runner_get_state() == NP_SESSION_FAULT, name);
         snprintf(name, sizeof name, "reasons: %s: it ended early and shut down once", cases[i].name);
         check(count_of(RUN_EV_DISABLE_ALL) == 1U && !g_runaway && g_log[first_of(RUN_EV_DISABLE_ALL)].at_ms < 60000U, name);
+    }
+}
+
+/* @verifies REQ-FWHUB-85#a,b */
+static void test_only_a_stop_and_a_pause_timeout_end_without_a_fault_status(void)
+{
+    /* The closed list: every reason in np_abort_reason_t, so a reason added later is caught here as a fault until
+     * someone decides it is not. */
+    check(np_runner_end_status(NP_ABORT_NONE) == NP_HUB_OK, "end status: a completed session is OK");
+    check(np_runner_end_status(NP_ABORT_USER) == NP_HUB_ERR_STOPPED, "end status: a stop by the person is STOPPED, not a fault");
+    check(np_runner_end_status(NP_ABORT_PAUSE_TIMEOUT) == NP_HUB_ERR_STOPPED, "end status: a pause timeout is STOPPED, not a fault");
+    const np_abort_reason_t faults[] = { NP_ABORT_SAFETY_MCU, NP_ABORT_WATCHDOG, NP_ABORT_THERMAL, NP_ABORT_POWER,
+                                         NP_ABORT_EEG_SEIZURE, NP_ABORT_MOD_FAULT, NP_ABORT_LOG_FAIL, (np_abort_reason_t)10,
+                                         (np_abort_reason_t)0xFF };
+    for (size_t i = 0U; i < sizeof faults / sizeof faults[0]; i++) {
+        char name[96];
+        snprintf(name, sizeof name, "end status: abort reason %u is a fault", (unsigned)faults[i]);
+        check(np_runner_end_status(faults[i]) == NP_HUB_ERR_SAFETY_FAULT, name);
     }
 }
 
@@ -900,6 +1206,62 @@ static void test_an_abort_keeps_the_reason_it_was_given(void)
     (void)load_and_run(&b);
     check(g_end_uhdr.abort_reason == NP_ABORT_USER,
           "abort: np_runner_abort(USER) is recorded as a user stop");
+}
+
+/* A grant the safety MCU takes away, and a channel the cervical driver stops, set the same moment-free bit. */
+static void post_grant_withdrawn(void) { g_grant_withdrawn = true; }
+static void post_early_stop(void)      { np_runner_note_early_stop(); }
+
+/* @verifies REQ-FWHUB-89#c */
+static void test_shdr_learns_that_a_session_stopped_early_and_never_why(void)
+{
+    blob_t b;
+
+    fresh();
+    two_command_session(&b);
+    (void)load_and_run(&b);
+    check(g_end_shdr.stopped_early == 0U, "stopped early: a session that runs to its end leaves the flag 0");
+
+    fresh();
+    long_session(&b, 60000U);
+    script_at(300U, post_abort_user);
+    (void)load_and_run(&b);
+    const uint8_t by_user = g_end_shdr.stopped_early;
+    fresh();
+    long_session(&b, 60000U);
+    script_at(300U, post_abort_seizure);
+    (void)load_and_run(&b);
+    const uint8_t by_halt = g_end_shdr.stopped_early;
+    check(by_user == 1U && by_halt == 1U, "stopped early: an abort sets it, a person's stop and a halt alike");
+
+    fresh();
+    two_command_session(&b);
+    script_at(1500U, post_grant_withdrawn);
+    (void)load_and_run(&b);
+    check(np_runner_get_state() == NP_SESSION_COMPLETE && g_end_shdr.stopped_early == 1U,
+          "stopped early: a grant the safety MCU withdrew sets it though the session ran to its end");
+
+    fresh();
+    two_command_session(&b);
+    script_at(1500U, post_early_stop);
+    (void)load_and_run(&b);
+    check(g_end_shdr.stopped_early == 1U,
+          "stopped early: a channel stopped by its driver (a cervical VNS fault, any reason) sets it");
+
+    fresh();
+    g_grant_withdrawn = true;            /* left over from before this session */
+    two_command_session(&b);
+    (void)load_and_run(&b);
+    check(g_end_shdr.stopped_early == 0U, "stopped early: a withdrawal from before the session does not count");
+
+    fresh();
+    two_command_session(&b);
+    script_at(1500U, post_early_stop);
+    (void)load_and_run(&b);
+    fresh();
+    two_command_session(&b);
+    (void)load_and_run(&b);
+    check(g_end_shdr.stopped_early == 0U, "stopped early: the flag does not carry into the next session");
 }
 
 /* @verifies SWR-SS-06 SWR-SS-05 */
@@ -997,7 +1359,7 @@ static void test_the_lease_is_held_for_the_whole_run_and_released_after_the_fina
     check(!np_lease_held() && np_runner_get_state() == NP_SESSION_COMPLETE, "lease: released once the final state is set");
     blob_t again;
     two_command_session(&again);
-    check(np_runner_load(again.buf, blob_finish(&again)) == NP_HUB_OK, "lease: the next protocol loads");
+    check(np_runner_load(again.buf, blob_finish(&again), &g_taken) == NP_HUB_OK, "lease: the next protocol loads");
 }
 
 /* @verifies SWR-SS-07 */
@@ -1072,7 +1434,8 @@ static void test_a_pause_that_outlasts_the_owners_limit_ends_the_session(void)
     const int pause_at = find_a(RUN_EV_LOG_PAUSE, 1U, 0);
     check(pause_at >= 0, "limit: the session paused");
     check(g_end_uhdr.abort_reason == NP_ABORT_PAUSE_TIMEOUT, "limit: it ended because the pause outlasted the limit");
-    check(rc == NP_HUB_ERR_SAFETY_FAULT && np_runner_get_state() == NP_SESSION_FAULT, "limit: and ends FAULT");
+    check(rc == NP_HUB_ERR_STOPPED && np_runner_get_state() == NP_SESSION_FAULT,
+          "limit: and reports a stop, not a fault (REQ-FWHUB-85), in state FAULT");
     const uint32_t ended = g_log[first_of(RUN_EV_DISABLE_ALL)].at_ms;
     const uint32_t p = g_log[pause_at].at_ms;
     check(ended + RUN_SLACK_MS >= p + 2000U && ended <= p + 2000U + RUN_SLACK_MS * 2U, "limit: after the 2 s, measured from the start of the pause");
@@ -1134,6 +1497,106 @@ static void test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code
     check(at == 2000U, "divergence: raised at the telemetry pass that saw it");
     check(count_of(RUN_EV_TELEM) >= 2U * 5U, "divergence: telemetry is taken from every present module once a second");
     check(g_observe_calls >= 10U, "divergence: and every reading is checked");
+}
+
+/* The runner's derived reply counts (np_session_runner.c), restated so a change to either is seen here. */
+#define NP_SIG_REPLIES_TO_SEE_START_T 3U
+#define NP_SIG_REPLIES_TO_VERDICT_T   2U
+
+/* The BES session the signature tests run: it declares a waveform and a geometry, then requests an enable. */
+static void bes_session(blob_t *b)
+{
+    blob_begin(b, 5000U);
+    const uint8_t bes[7] = { 0, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };     /* 40 Hz, 1 mA, sinusoidal */
+    blob_slot(b, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, 0U, 3000U, bes, sizeof bes);
+    module_present(NP_HUB_SLOT_BES_TACS);
+}
+
+static uint32_t at_of(int i) { return (i >= 0) ? g_log[i].at_ms : UINT32_MAX; }
+
+/* @verifies REQ-FWHUB-18 */
+static void test_the_session_signature_goes_to_the_safety_mcu_before_any_declaration_or_enable(void)
+{
+    fresh();
+    blob_t b;
+    bes_session(&b);
+    const size_t len = blob_finish(&b);
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(b.buf, (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), digest);
+    check(np_runner_load(b.buf, len, &g_taken) == NP_HUB_OK, "signature: the protocol loads");
+    g_event_bits &= ~NP_EV_SESSION_START;
+    (void)np_runner_run();
+
+    const int sig = first_of(RUN_EV_SEND_SIG);
+    check(sig >= 0 && count_of(RUN_EV_SEND_SIG) == 1U, "signature: sent to the safety MCU once per session");
+    check(sig < first_of(RUN_EV_GEOM_BES) && sig < first_of(RUN_EV_SEND_WAVE) && sig < first_of(RUN_EV_ENABLE),
+          "signature: before the declarations (the MCU's session-start reset would wipe them) and before any enable");
+    check(memcmp(g_sig_hash_seen, digest, sizeof digest) == 0,
+          "signature: the hash is the SHA-256 of the signed portion, the message the app signed (OI-FWHUB-48)");
+    check(memcmp(g_sig_seen, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
+          "signature: and the signature is the descriptor's own");
+    check(g_end_uhdr.abort_reason == NP_ABORT_NONE, "signature: a verified signature lets the session run to its end");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothing_requested(void)
+{
+    fresh();
+    g_mcu_mode = MCU_REFUSES;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) >= 0, "refused signature: it was sent");
+    unsigned started = 0U;
+    for (unsigned i = 0U; i < g_log_n; i++) { if (g_log[i].kind == RUN_EV_CONTROL && g_log[i].b != 0U) { started++; } }
+    check(first_of(RUN_EV_ENABLE) < 0 && started == 0U, "refused signature: no enable is requested and no command is started");
+    check(first_of(RUN_EV_SEND_WAVE) < 0 && first_of(RUN_EV_GEOM_BES) < 0, "refused signature: and nothing is declared");
+    check(g_end_uhdr.abort_reason == NP_ABORT_SAFETY_MCU, "refused signature: the session ends as a safety-MCU fault");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature(void)
+{
+    fresh();
+    g_mcu_mode = MCU_NO_START;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) < 0, "no start: the signature is not sent to an MCU that did not mark the session");
+    check(first_of(RUN_EV_ENABLE) < 0, "no start: no enable is requested");
+    check(g_end_uhdr.abort_reason == NP_ABORT_SAFETY_MCU, "no start: the session ends as a safety-MCU fault");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_silent_safety_mcu_ends_the_session_at_its_own_watchdog_time(void)
+{
+    fresh();
+    g_mcu_mode = MCU_SILENT;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) < 0 && first_of(RUN_EV_ENABLE) < 0, "silent: nothing is sent or requested without replies");
+    check(g_end_uhdr.abort_reason == NP_ABORT_WATCHDOG, "silent: the session ends as a watchdog fault");
+    const uint32_t shut = at_of(first_of(RUN_EV_DISABLE_ALL));
+    check(shut >= NP_SAFETY_WATCHDOG_MS && shut <= NP_SAFETY_WATCHDOG_MS + NP_SAFETY_HEARTBEAT_MS,
+          "silent: it shuts down once the MCU's own watchdog time has passed, not before and within a heartbeat after");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_with_real_heartbeats_the_signature_waits_for_the_session_start_and_the_enables_for_the_verdict(void)
+{
+    fresh();
+    g_mcu_mode = MCU_BEATS;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    const uint32_t sig_at = at_of(first_of(RUN_EV_SEND_SIG));
+    const uint32_t en_at = at_of(find_a(RUN_EV_ENABLE, NP_SAFETY_EN_BES_TACS, 0));
+    check(sig_at >= NP_SIG_REPLIES_TO_SEE_START_T * NP_SAFETY_HEARTBEAT_MS,
+          "beats: the signature waits three replies, until the MCU has certainly seen the session start");
+    check(en_at != UINT32_MAX && en_at >= sig_at + NP_SIG_REPLIES_TO_VERDICT_T * NP_SAFETY_HEARTBEAT_MS,
+          "beats: the enable waits two more, until the reply that carries the MCU's verdict");
+    check(g_end_uhdr.abort_reason == NP_ABORT_NONE, "beats: and the session runs");
 }
 
 /* @verifies REQ-FWHUB-36 REQ-FWHUB-37 */
@@ -1366,15 +1829,13 @@ static void test_the_hold_cause_says_who_held_the_session_and_clears_when_it_run
     script_at(5000U, do_panic_now);
     script_at(6000U, do_resume_now);
     script_at(8000U, do_halt_discharge_now);
-    script_at(9000U, do_resume_now);
-    script_at(11000U, do_halt_blind_now);
-    script_at(12000U, post_abort_user);
+    script_at(9000U, do_halt_blind_now);        /* blindness outranks a discharge (np_hold_outranks) */
+    script_at(12000U, post_abort_user);      /* a detector hold ends only with a stop (REQ-FWHUB-67) */
     (void)load_and_run(&b);
     const unsigned n = hold_seq(seq, 8U);
-    check(n == 8U && seq[0] == NP_HOLD_USER_PAUSE && seq[1] == NP_HOLD_NONE &&
+    check(n == 7U && seq[0] == NP_HOLD_USER_PAUSE && seq[1] == NP_HOLD_NONE &&
           seq[2] == NP_HOLD_USER_PANIC && seq[3] == NP_HOLD_NONE &&
-          seq[4] == NP_HOLD_DETECTOR_DISCHARGE && seq[5] == NP_HOLD_NONE &&
-          seq[6] == NP_HOLD_DETECTOR_BLIND && seq[7] == NP_HOLD_NONE,
+          seq[4] == NP_HOLD_DETECTOR_DISCHARGE && seq[5] == NP_HOLD_DETECTOR_BLIND && seq[6] == NP_HOLD_NONE,
           "hold: a pause, a panic, a detector discharge and a detector blindness each say so, and each clears when the session runs again or ends");
 }
 
@@ -1398,6 +1859,36 @@ static void test_a_detector_cause_outranks_a_persons_and_is_never_lowered_by_it(
     bool lowered = false;
     for (unsigned i = 2U; i + 1U < n; i++) { if (seq[i] == NP_HOLD_USER_PANIC) { lowered = true; } }
     check(!lowered, "hold: and a person's panic afterwards does not lower it");
+}
+
+/* @verifies REQ-FWHUB-67 REQ-FWHUB-69 */
+static void test_a_detector_hold_is_never_resumed_and_ends_only_with_a_stop(void)
+{
+    static void (*const HALT[2])(void) = { do_halt_discharge_now, do_halt_blind_now };
+    static const char *const NAME[2] = { "discharge", "blind" };
+    for (unsigned k = 0U; k < 2U; k++) {
+        fresh();
+        blob_t b;
+        blob_begin(&b, 20000U);
+        blob_slot(&b, NP_MOD_EEG, NP_HUB_SLOT_EEG, 0U, 20000U, RUN_EEG_PARAMS, RUN_EEG_PARAMS_LEN);
+        module_present(NP_HUB_SLOT_EEG);
+        script_at(2000U, HALT[k]);
+        script_at(3000U, try_resume_first);    /* refused: the detector holds it */
+        script_at(3500U, look_midrun);
+        script_at(4000U, do_panic_now);        /* a person's panic does not lower the cause ... */
+        script_at(5000U, try_resume_now);      /* ... so a resume is still refused */
+        script_at(5500U, look_midrun);
+        script_at(7000U, post_abort_user);     /* the only second step: Stop */
+        (void)load_and_run(&b);
+        char msg[160];
+        snprintf(msg, sizeof msg, "detector hold (%s): a resume is refused (NP_HUB_ERR_PPX_HALT), before and after a panic", NAME[k]);
+        check(g_resume_rc_first == NP_HUB_ERR_PPX_HALT && g_resume_rc == NP_HUB_ERR_PPX_HALT &&
+              g_mid_n == 2U && g_mid_state == NP_SESSION_PAUSED, msg);
+        snprintf(msg, sizeof msg, "detector hold (%s): nothing is started again while it is held", NAME[k]);
+        check(find_a(RUN_EV_CONTROL, NP_HUB_SLOT_EEG, 2) < 0 || when_a(RUN_EV_CONTROL, NP_HUB_SLOT_EEG, 2) >= 7000U, msg);
+        snprintf(msg, sizeof msg, "detector hold (%s): Stop ends the session", NAME[k]);
+        check(count_of(RUN_EV_LOG_END) == 1U, msg);
+    }
 }
 
 /* @verifies SWR-SS-09 */
@@ -1442,13 +1933,21 @@ static void test_the_runner_tells_the_cervical_driver_the_authored_block_length(
 int main(void)
 {
     test_a_session_runs_to_its_duration_and_completes();
+    test_the_module_totals_open_with_what_is_fitted_and_follow_each_drive();
+    test_a_session_end_asks_for_the_working_environment_record_to_be_written();
+    test_a_driven_tile_adds_its_throttle_and_no_dose();
+    test_each_tile_channel_adds_the_time_it_was_lit();
+    test_the_intranasal_probe_reports_the_channels_its_driver_lit();
+    test_a_pause_stops_a_module_drive_time();
     test_session_end_wipes_the_protocol_and_the_records();
     test_the_session_start_record_and_the_fitting_come_before_any_command();
     test_the_fitting_is_given_the_stamp_of_the_descriptor_being_run();
     test_a_refused_command_is_logged_refused_and_not_counted_delivered();
     test_a_device_local_driver_status_is_never_written_to_the_shdr_fault_log();
     test_each_stop_event_ends_the_session_with_its_own_reason_and_the_worst_wins();
+    test_only_a_stop_and_a_pause_timeout_end_without_a_fault_status();
     test_an_abort_keeps_the_reason_it_was_given();
+    test_shdr_learns_that_a_session_stopped_early_and_never_why();
     test_a_stop_or_a_pause_is_acted_on_when_it_is_posted_not_when_the_sleep_would_have_ended();
     test_waiting_on_the_event_group_does_not_spin();
     test_shutdown_drops_the_enables_first_then_stops_the_modules_then_waits_then_records();
@@ -1463,9 +1962,15 @@ int main(void)
     test_panic_during_a_resume_ramp_holds_what_the_gate_had_not_started_for_the_next_resume();
     test_the_hold_cause_says_who_held_the_session_and_clears_when_it_runs_again();
     test_a_detector_cause_outranks_a_persons_and_is_never_lowered_by_it();
+    test_a_detector_hold_is_never_resumed_and_ends_only_with_a_stop();
     test_panic_is_refused_only_with_no_session();
     test_a_session_stopped_while_paused_reports_the_time_it_was_running();
     test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code();
+    test_the_session_signature_goes_to_the_safety_mcu_before_any_declaration_or_enable();
+    test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothing_requested();
+    test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature();
+    test_a_silent_safety_mcu_ends_the_session_at_its_own_watchdog_time();
+    test_with_real_heartbeats_the_signature_waits_for_the_session_start_and_the_enables_for_the_verdict();
     test_electrode_geometry_reaches_the_safety_mcu_before_any_enable();
     test_a_socket_command_never_reaches_a_slot_module_and_a_slot_command_never_reaches_the_sockets();
     test_the_runner_tells_the_cervical_driver_the_authored_block_length();

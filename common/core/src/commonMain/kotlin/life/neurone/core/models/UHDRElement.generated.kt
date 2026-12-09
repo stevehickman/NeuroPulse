@@ -7,8 +7,8 @@ package life.neurone.core.models
  * UHDR data elements (per NP-FW-EMMC-001 §12).
  *
  * [wireName] is the **identity**, for the reason given on [ResearchCategory]: a signed study
- * descriptor names its requested elements by it, and the signature covers those names. It matches
- * iOS `UHDRElement.rawValue`, which is that platform's persisted Codable value, so the two agree
+ * descriptor names its requested elements by it, and the signature covers those names. It matched
+ * `UHDRElement.rawValue` of the retired SwiftUI app, which was that app's persisted Codable value, so the two agreed
  * on what a descriptor says by construction rather than by coincidence —
  * `StudyDescriptorCanonicalForm` is where that agreement is used and tested.
  */

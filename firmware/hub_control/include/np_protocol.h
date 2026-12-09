@@ -11,19 +11,28 @@
 #define NP_PROTOCOL_H
 
 #include "np_hub_types.h"
+#include "np_upload_challenge.h"
 
 /* ── API ─────────────────────────────────────────────────────────────────────── */
 
 /*
  * np_protocol_verify_and_parse
  *
- * Verifies the Ed25519 signature over buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1]
+ * Verifies the Ed25519 signature over the SHA-256 of buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1] (the signed portion)
  * using the device's stored protocol public key, then parses the header and
- * command list into *desc_out.
+ * command list into *desc_out, keeping that digest and the signature in desc_out->sig_hash and desc_out->signature
+ * for the safety MCU's own check at session start (REQ-FWHUB-18, OI-FWHUB-48).
  *
  * Also validates:
  *   - magic word and version
  *   - device serial matches the stored serial in Config partition
+ *   - the header's upload_challenge equals `challenge`, the one-time upload
+ *     challenge the control task consumed when it took this blob from the
+ *     transport mailbox (REQ-FWHUB-97 (d)).  NULL, or held == false (none was
+ *     outstanding), refuses every descriptor with NP_HUB_ERR_CHALLENGE.  Checked
+ *     after the signature and the serial, so a forged or foreign blob is refused
+ *     for that first.  This is an UPLOAD check: a repeat run of the stored
+ *     protocol (not built) must never reach it (OI-PRIV-31 brief §1a).
  *   - cmd_count ≤ NP_HUB_PROTO_CMD_MAX
  *   - each command's params_len ≤ NP_HUB_PROTO_PARAMS_MAX
  *   - each command's target_kind is a known np_proto_target_kind_t, and its
@@ -41,9 +50,21 @@
  * Returns NP_HUB_OK on success.  desc_out is only valid on NP_HUB_OK.
  * Any failure leaves desc_out in an undefined state — caller must not use it.
  */
-np_hub_status_t np_protocol_verify_and_parse(const uint8_t   *buf,
-                                              size_t           len,
-                                              np_session_desc_t *desc_out);
+np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
+                                              size_t                       len,
+                                              const np_upload_challenge_t *challenge,
+                                              np_session_desc_t           *desc_out);
+
+/*
+ * np_protocol_check_serial — the device-serial replay guard (REQ-FWHUB-90), shared by the descriptor and the
+ * factory-reset blob (NP-FW-HUB-001 4.7.4 step 6, REQ-FWHUB-102 (f)).  Reads the helmet's own serial through
+ * np_proto_hal_get_device_serial() and compares it with `carried`:
+ *   NP_HUB_OK                  the helmet knows its serial, it is not all zero, and `carried` equals it
+ *   NP_HUB_ERR_SERIAL_UNKNOWN  the read failed, or the serial read is all zero
+ *   NP_HUB_ERR_WRONG_DEVICE    `carried` differs
+ *   NP_HUB_ERR_INVALID_ARG     carried == NULL
+ */
+np_hub_status_t np_protocol_check_serial(const uint8_t carried[NP_GATT_DEVICE_SERIAL_LEN]);
 
 /* ── Socket-target accessors ──────────────────────────────────────────────────
  * These read the parsed socket bitmap of a NP_PROTO_TARGET_SOCKET_MASK command.
@@ -150,14 +171,24 @@ np_hub_status_t np_protocol_hw_version_admit(const np_session_desc_t *desc,
  * np_protocol_photic_admit — REQ-FWHUB-66 (OI-FWHUB-29), the load-time half of REQ-FWHUB-65.
  *
  * Refuses a descriptor that has a visual-goggles command (NP_MOD_VISUAL) whose parameter block drives photically
- * (mode 0 or 3) at a whole-hertz frequency from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, with
- * NP_HUB_ERR_PHOTIC_ZONE.  A command with a short parameter block (a stop) names no frequency and is not checked here;
+ * (photic driving or the combined mode) at a whole-hertz frequency from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, or alternates
+ * (EMDR or the combined mode) at an EMDR cadence whose flash rate across the field, two flashes a cycle, is in that range (cadence
+ * 0.5 Hz and above; the principal, 2026-12-07, OI-FWHUB-41), with NP_HUB_ERR_PHOTIC_ZONE.  A command with a short parameter block (a stop) names no frequency and is not checked here;
  * the goggles refuse it at dispatch if it is not a stop.  The rule is NP_VISUAL_PPX_ZONE, the one the goggles use.
  *
  * `zone_permitted` is np_ppx_zone_permitted() (REQ-FWHUB-70): true only where the detector has the evidence to stand in for the
  * refusal, so it is false today and the check refuses as it always has.  The caller passes it so that this file stays pure.
  */
 np_hub_status_t np_protocol_photic_admit(const np_session_desc_t *desc, bool zone_permitted);
+
+/*
+ * np_protocol_irlt_admit — REQ-FWHUB-22 (b), the load-time half of (c).
+ *
+ * Refuses a descriptor that has a visual-goggles command (NP_MOD_VISUAL) whose parameter block asks for IRLT
+ * (irlt_enable not zero) while NP_IRLT_REGULATORY_CLEARED is 0, with NP_HUB_ERR_IRLT_NOT_CLEARED.  A command with a short
+ * parameter block (a stop) asks for nothing and is not checked.  The rule is NP_VISUAL_IRLT_REFUSED, the one the goggles use.
+ */
+np_hub_status_t np_protocol_irlt_admit(const np_session_desc_t *desc);
 
 /*
  * np_protocol_sort_cmds

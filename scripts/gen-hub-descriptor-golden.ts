@@ -3,17 +3,36 @@
  * gen-hub-descriptor-golden.ts — the web compiler's own descriptors, as the Android
  * compiler's golden vectors (OI-AND-WIRE-01).
  *
- *   bun scripts/gen-hub-descriptor-golden.ts   # rewrites common/testdata/hub-descriptor-golden.json
+ *   bun scripts/gen-hub-descriptor-golden.ts           # rewrites both outputs below
+ *   bun scripts/gen-hub-descriptor-golden.ts --check   # fails if either committed file is stale
+ *   bun scripts/gen-hub-descriptor-golden.ts <path>    # writes the descriptor golden to <path> instead
+ *
+ * Outputs: common/testdata/hub-descriptor-golden.json (the hex descriptors) and
+ * app/NeurOneShared/TestData/hub-descriptor-cases.json (the same cases in the shared core's
+ * shape, with the refusals). An argument starting with `-` is never taken as the path: any
+ * flag other than `--check` is a usage error (a run with `--check` once wrote a file named
+ * `--check` at the repository root, before this mode existed).
  *
  * The session UUID and compile time are pinned (0xAB x16, 1700000000) so the bytes are
  * reproducible. Run it when hubCompiler.ts changes, then update HubDescriptorCompilerTests.
  * Needs `bun scripts/sync-locales.ts` first (hubCompiler.ts reaches i18n).
  */
 import fs from 'node:fs';
-// Loaded by computed specifier: the web sources reach generated locales (git-ignored), which
+const USAGE = 'usage: bun scripts/gen-hub-descriptor-golden.ts [--check | <output path>]';
+const argv = process.argv.slice(2);
+const CHECK = argv.includes('--check');
+const unknownFlags = argv.filter(a => a.startsWith('-') && a !== '--check');
+const paths = argv.filter(a => !a.startsWith('-'));
+if (unknownFlags.length || paths.length > 1 || (CHECK && paths.length)) {
+  console.error(unknownFlags.length ? `unknown option ${unknownFlags.join(', ')}\n${USAGE}` : USAGE);
+  process.exit(2);
+}
+const GOLDEN = paths[0] ?? new URL('../common/testdata/hub-descriptor-golden.json', import.meta.url).pathname;
+const CASES = new URL('../app/NeurOneShared/TestData/hub-descriptor-cases.json', import.meta.url).pathname;
+// Loaded by computed specifier: the compiler wrapper reaches generated locales (git-ignored), which
 // the scripts/ type-check (tsconfig.scripts.json) has not built, so it must not follow them.
-const WEB = new URL('../app/web/src/lib/', import.meta.url).pathname;
-const { compileProtocol } = (await import(WEB + 'hubCompiler.ts')) as any;
+const LIB = new URL('../common/lib/', import.meta.url).pathname;
+const { compileProtocol } = (await import(LIB + 'hubCompiler.ts')) as any;
 const { parseNPPSFile } = (await import(new URL('../common/lib/', import.meta.url).pathname + 'nppsParser.ts')) as any;
 const zones = new Map(parseNPPSFile(fs.readFileSync(new URL('../protocols/predefined/00-zones.npps', import.meta.url).pathname,'utf8')).zones.map((z:any)=>[z.name,z]));
 Date.now = () => 1_700_000_000_000;
@@ -34,11 +53,12 @@ const cases: Record<string, any> = {
   eegAll: def(600, mod('eeg_neurofeedback', { channels: 'all', band: 'alpha', closedLoopEnabled: true })),
   eegCustom: def(600, mod('eeg_neurofeedback', { channels: 'custom', customChannels: ['Fp1','P4'], band: 'alpha', closedLoopEnabled: false })),
   bes: def(600, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' })),
-  tdcs: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 30, electrodeAreaCm2: 25.5 })),
+  tdcs: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 30 })),
   vns: def(600, mod('vns_hrv', { frequencyHz: 25, intensityMilliamps: 1.5, hrvProtocol: 'tavns_sync', resonanceBreathingRate: 6 })),
   audioBin: def(600, mod('audio_entrainment', { binauralBeatsHz: 20, carrierHz: 440, volumeDb: 75, eegAdaptive: true, boneConductionPacer: false })),
   audioPink: def(600, mod('audio_entrainment', { noiseType: 'pink', carrierHz: 440, volumeDb: 60, eegAdaptive: false, boneConductionPacer: true })),
-  visual: def(600, mod('visual_stimulation', { frequencyHz: 40, mode: 'binocular', emdrCadenceHz: 1.5, enableModeF: false })),
+  // 70 Hz, outside the 1-65 Hz photic zone the hub refuses (OI-FWHUB-37, -40); it was 40 Hz, which the hub now refuses at load.
+  visual: def(600, mod('visual_stimulation', { frequencyHz: 70, mode: 'binocular', emdrCadenceHz: 1.5, enableIrlt: false })),
   qeeg: def(600, mod('qeeg_21ch', { montage: 'standard_1020', sloretaEnabled: true, reference: 'average' })),
   tms: def(600, mod('tms', { tmsProtocol: 'iTBS', frequencyHz: 10, intensityPercentMT: 80, target: 'M1_R', pulseCount: 600 })),
   deep: def(600, mod('pbm_deep_1170nm', { intensityMWcm2: 500, frequencyHz: 40, dutyCyclePercent: 25 })),
@@ -47,15 +67,14 @@ const cases: Record<string, any> = {
   cvns: def(600, mod('cervical_vns', { frequencyHz: 25, intensityMilliamps: 1.5 })),
   vibro: def(600, mod('vibrotactile_40hz', { frequencyHz: 40, intensityG: 0.9, syncToAudio: true, syncToVisual: false })),
   interval: def(100, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'square' }, { intervalOnSeconds: 20, intervalOffSeconds: 10 }),
-                     mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['F3','F4']], rampSeconds: 45, electrodeAreaCm2: 10 }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: 30 })),
+                     mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['F3','F4']], rampSeconds: 45 }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: 30 })),
 };
 const out: Record<string,string> = {};
 for (const [k, d] of Object.entries(cases)) {
   const r = compileProtocol(d, { zones, clinicianSockets: [7, 3] });
   out[k] = Buffer.from(r.blob).toString('hex');
 }
-fs.writeFileSync(process.argv[2] ?? new URL('../common/testdata/hub-descriptor-golden.json', import.meta.url).pathname, JSON.stringify(out, null, 1));
-console.log(Object.keys(out).length);
+const goldenText = JSON.stringify(out, null, 1);
 
 // The same definitions, in the normalised shape the shared NPPS core takes (common/npps-core),
 // with the zone namespace they were compiled against and the refusals the compiler writes.
@@ -80,16 +99,16 @@ const errorDefs: Record<string, any> = {
   pbmFrequencyWraps: def(600, pbm('808nm', 100, { frequencyHz: 300 })),
   pbmFrequencyRoundsToCw: def(600, pbm('808nm', 100, { frequencyHz: 0.4 })),
   irradianceBelowOneStep: def(600, pbm('808nm', 0.5)),
-  tdcsRampShort: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 29, electrodeAreaCm2: 25 })),
-  tdcsRampMissing: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], electrodeAreaCm2: 25 })),
+  tdcsRampShort: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 29 })),
+  tdcsRampMissing: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']] })),
   tmsFrequencyTooHigh: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 66, intensityPercentMT: 80, target: 'M1_R', pulseCount: 600 })),
   tmsPulseCountTooHigh: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 10, intensityPercentMT: 80, target: 'M1_R', pulseCount: 4294967296 })),
   tmsIntervalTooLong: def(600, mod('tms', { tmsProtocol: 'rTMS', frequencyHz: 0.01, intensityPercentMT: 80, target: 'M1_R', pulseCount: 600 })),
   audioBeatTooHigh: def(600, mod('audio_entrainment', { binauralBeatsHz: 66, carrierHz: 440, volumeDb: 60, eegAdaptive: true, boneConductionPacer: false })),
   audioCarrierTooHigh: def(600, mod('audio_entrainment', { noiseType: 'pink', carrierHz: 65536, volumeDb: 60, eegAdaptive: false, boneConductionPacer: false })),
   audioLevelBelowOneStep: def(600, mod('audio_entrainment', { noiseType: 'pink', carrierHz: 440, volumeDb: 0.2, eegAdaptive: false, boneConductionPacer: false })),
-  visualFrequencyTooHigh: def(600, mod('visual_stimulation', { frequencyHz: 101, mode: 'binocular', emdrCadenceHz: 1.5, enableModeF: false })),
-  visualCadenceTooHigh: def(600, mod('visual_stimulation', { frequencyHz: 40, mode: 'emdr', emdrCadenceHz: 25.6, enableModeF: false })),
+  visualFrequencyTooHigh: def(600, mod('visual_stimulation', { frequencyHz: 101, mode: 'binocular', emdrCadenceHz: 1.5, enableIrlt: false })),
+  visualCadenceTooHigh: def(600, mod('visual_stimulation', { frequencyHz: 40, mode: 'emdr', emdrCadenceHz: 25.6, enableIrlt: false })),
   negativeStartOffset: def(600, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' }, { intervalOnSeconds: 0, intervalOffSeconds: 0, startOffsetSeconds: -5 })),
   irradianceAboveFullScale: def(600, pbm('808nm', 500)),
   irradianceAbove1064Wall: def(600, pbm('1064nm', 100)),
@@ -123,4 +142,19 @@ const casesOut = {
   cases: Object.fromEntries(Object.entries(cases).map(([k, d]) => [k, { def: flat(d), hex: out[k] }])),
   errors,
 };
-fs.writeFileSync(new URL('../app/NeurOneShared/TestData/hub-descriptor-cases.json', import.meta.url).pathname, JSON.stringify(casesOut, null, 1) + '\n');
+const casesText = JSON.stringify(casesOut, null, 1) + '\n';
+
+if (CHECK) {
+  const stale = [[GOLDEN, goldenText], [CASES, casesText]]
+    .filter(([p, text]) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '') !== text)
+    .map(([p]) => p);
+  if (stale.length) {
+    for (const p of stale) console.error(`${p} is stale: run \`bun scripts/gen-hub-descriptor-golden.ts\` and commit it.`);
+    process.exit(1);
+  }
+  console.log(`hub-descriptor goldens are current (${Object.keys(out).length} descriptors, ${Object.keys(errors).length} refusals)`);
+} else {
+  fs.writeFileSync(GOLDEN, goldenText);
+  fs.writeFileSync(CASES, casesText);
+  console.log(Object.keys(out).length);
+}

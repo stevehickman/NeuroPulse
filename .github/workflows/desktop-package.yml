@@ -40,17 +40,68 @@ jobs:
       macos: ${{ steps.pins.outputs.macos }}
     env:
       NP_SCOPE_PATHS: |
+        # What `gradle :desktop:packageDmg|packageMsi` reads, and nothing else (NP-SW-CI-001 §6.22). A `!` entry
+        # excludes. Gradle configures every project settings.gradle.kts includes, so each build script is read even
+        # where its sources are not.
+        app/android/settings.gradle.kts
+        app/android/build.gradle.kts
+        app/android/gradle.properties
+        app/android/app/build.gradle.kts
+        # :desktop, and :shared's commonMain + socketsMain (its JVM target is `desktop`).
         app/NeurOneUI/**
+        !app/NeurOneUI/README.md
+        !app/NeurOneUI/BUILDING.md
+        !app/NeurOneUI/iosApp/**
+        !app/NeurOneUI/shared/src/iosMain/**
+        !app/NeurOneUI/shared/src/iosTest/**
+        !app/NeurOneUI/shared/src/desktopTest/**
+        !app/NeurOneUI/desktop/src/test/**
+        !app/NeurOneUI/web/src/**
+        # :core, :cloudauth, :cloudstore: commonMain and jvmMain only.
         common/core/**
+        !common/core/src/commonTest/**
+        !common/core/src/jvmTest/**
+        !common/core/src/iosMain/**
+        !common/core/src/iosTest/**
+        !common/core/src/wasmJsMain/**
+        !common/core/src/wasmJsTest/**
+        !common/core/src/nativeInterop/**
+        common/cloudauth/**
+        !common/cloudauth/src/jvmTest/**
+        common/cloudstore/**
+        !common/cloudstore/src/jvmTest/**
+        # :core bundles the predefined protocols into its commonMain (generateBundledProtocols).
+        protocols/predefined/**
+        # The two JNI libraries (cargo build -p neurone-npps-jni, -p neurone-btle-jni). cargo reads every workspace
+        # member's manifest; the release build reads no test file. npps-core's build.rs reads constants.json and the
+        # socket map, and its sources include_str! four more files of common/npps. bounds.json reaches the app only
+        # through the generated Kotlin committed under common/core/src/commonMain.
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
+        !common/npps/bounds.json
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-jni/**
-        common/cloudstore/**
-        common/cloudauth/**
         common/btle-jni/**
+        !common/btle-jni/tests/**
+        common/npps-ffi/Cargo.toml
+        hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
+        # :shared's syncLocales runs scripts/sync-locales.ts over locales/ into the Compose resources.
         locales/**
+        scripts/sync-locales.ts
+        # The user documents every package ships: docs/external-facing and the controlled ones it links. The build reads them only
+        # to copy them unchanged into the package (scripts/stage-user-docs.ts, which stays listed), so no test or compile step here
+        # depends on their text and a change to one can break only the copy. tooling-ci's user-docs job checks that copy, and a
+        # document-only change does not start this workflow (NP-SW-CI-001 §6.22.10).
+        # copied: docs/external-facing/** (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_npps_ref_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_ifu_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_priv_notice_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        scripts/stage-user-docs.ts
         .github/workflows/desktop-package.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -95,9 +146,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base desktop-package.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -106,7 +162,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -154,6 +210,59 @@ jobs:
           ls "$d"
           test -f "$d/${{ matrix.lib }}"
           ls "$d" | grep -q neurone_btle_jni
+      # Every user document is staged into the resources the installer carries (common/user-docs, scripts/stage-user-docs.ts).
+      - name: User documents are staged for the installer
+        shell: bash
+        run: |
+          d="../NeurOneUI/desktop/build/native-resources/common/user-docs"
+          test -f "$d/MANIFEST.txt"
+          test -f "$d/docs/external-facing/install-guide.md"
+          test -f "$d/docs/np_npps_ref_001.md"
+      # The installed app loads both libraries (OI-UI-KMP-02's closing condition): install the package just built, as a person would,
+      # and run the installed launcher with --check-native, which loads each library from the app's own resource directory, calls the
+      # core once, writes a report and exits without opening a window (NativeSelfCheck.kt).
+      - name: Install the DMG and check the installed app loads both libraries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg=$(ls ../NeurOneUI/desktop/build/compose/binaries/main/dmg/*.dmg | head -n 1)
+          mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -n 1)
+          cp -R "$mnt/NeurOne.app" "$RUNNER_TEMP/"
+          hdiutil detach "$mnt"
+          report="$RUNNER_TEMP/native-check.txt"
+          rc=0
+          "$RUNNER_TEMP/NeurOne.app/Contents/MacOS/NeurOne" "--check-native=$report" || rc=$?
+          cat "$report" || echo "::error::the installed app wrote no report (exit $rc)"
+          if [ "$rc" -ne 0 ]; then
+            echo "--- launcher configuration"; cat "$RUNNER_TEMP"/NeurOne.app/Contents/app/*.cfg || true
+            echo "--- resources"; ls "$RUNNER_TEMP/NeurOne.app/Contents/app/resources" || true
+          fi
+          exit "$rc"
+      - name: Install the MSI and check the installed app loads both libraries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem ../NeurOneUI/desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'msi.log'
+          $install = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v `"$log`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { Get-Content $log -Tail 60; Write-Error "msiexec exited $($install.ExitCode)"; exit 1 }
+          $exe = Get-ChildItem $env:ProgramFiles, $env:LOCALAPPDATA -Recurse -Filter NeurOne.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-Content $log -Tail 60; Write-Error 'NeurOne.exe was not found after the install'; exit 1 }
+          $report = Join-Path $env:RUNNER_TEMP 'native-check.txt'
+          $out = Join-Path $env:RUNNER_TEMP 'native-check.out'
+          $err = Join-Path $env:RUNNER_TEMP 'native-check.err'
+          # A GUI launcher has no console: its output is only seen if it is redirected.
+          $run = Start-Process $exe.FullName -ArgumentList "--check-native=$report" -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          if (Test-Path $report) { Get-Content $report }
+          if ($run.ExitCode -ne 0 -or -not (Test-Path $report)) {
+            Write-Output "--- exit $($run.ExitCode); stdout"; Get-Content $out -ErrorAction SilentlyContinue
+            Write-Output '--- stderr'; Get-Content $err -ErrorAction SilentlyContinue
+            $dir = Split-Path $exe.FullName
+            Write-Output "--- installed in $dir"; Get-ChildItem $dir, (Join-Path $dir 'app') -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            Write-Output '--- launcher configuration'; Get-ChildItem (Join-Path $dir 'app') -Filter *.cfg -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+            Write-Error "the installed app did not pass the check (exit $($run.ExitCode))"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: neurone-desktop-${{ matrix.dir }}

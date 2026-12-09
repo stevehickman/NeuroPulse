@@ -70,7 +70,7 @@ impl Token {
 
 const KEYWORDS: &[&str] = &[
     "protocol", "composite", "limits", "zone", "condition", "layer",
-    "wavelength_rules", "channel",
+    "wavelength_rules", "channel", "pulse_shape",
     "pbm_transcranial", "pbm_intranasal", "pbm_deep_1170nm", "eeg_neurofeedback",
     "bes_tacs", "tdcs", "vns_hrv", "audio_entrainment", "visual_stimulation",
     "qeeg_21ch", "tms", "clinical_tacs", "hd_tdcs", "cervical_vns",
@@ -208,6 +208,9 @@ pub fn tokenize(text: &str) -> Result<Vec<Token>, ParseError> {
                 } else if c[pos] == 's' && !next_alnum(1) {
                     unit = Some("s");
                     pos += 1;
+                } else if rest(2) == "ms" && !next_alnum(2) {
+                    unit = Some("ms");
+                    pos += 2;
                 } else if c[pos] == 'm' && !next_alnum(1) {
                     unit = Some("m");
                     pos += 1;

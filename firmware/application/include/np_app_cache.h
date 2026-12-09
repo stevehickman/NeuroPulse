@@ -35,8 +35,10 @@
  *   2. Cache maintenance around every DMA buffer.  There is none, because
  *      there is no DMA yet: firmware/platform/ is 94 traps.  The buffers that
  *      will face DMA first are already identifiable and already in OCRAM2 —
- *      np_session_log.c's s_uhdr_buf/s_shdr_buf, np_transport.c's s_blob and
- *      np_hub_control_main.c's g_proto_buf, 20,480 B between them.
+ *      np_session_log.c's s_uhdr_buf/s_shdr_buf and np_transport.c's s_blob.
+ *      (A fourth, np_hub_control_main.c's g_proto_buf, was removed on
+ *      2026-11-30: task_protocol_rx verifies the blob in s_blob, under the
+ *      mailbox lease, NP-FW-HUB-001 §2.3.)
  *   3. A handover contract.  The bootloader stages this image into OCRAM2 with
  *      CPU stores (np_emmc.c is PIO, not ADMA) and jumps.  With a D-cache on
  *      and no clean before the jump, those stores sit in dirty lines and the

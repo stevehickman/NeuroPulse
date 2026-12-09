@@ -26,6 +26,7 @@ name: Firmware Cross-Compile (ARM)
 #   firmware/edf             → np_edf_tests      (EDF+ privacy header)
 #   firmware/factory_reset   → np_factory_reset_tests (device reset)
 #   firmware/uhdr_key        → np_uhdr_key_tests (two-layer UHDR key, §C)
+#                              np_uhdr_profile_tests (per-person keys, §C.8)
 #   firmware/shdr            → np_accel_shdr_tests (SHDR accelerometer: the §G
 #                              standing rule and the §H characterisation window)
 #   firmware/ota             → np_ota_tests      (OTA state CRC + rollback)
@@ -173,6 +174,13 @@ on:
   # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
   merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege.  Required for actions/checkout, which hard-fails without it
 # once the repository is private.  Matches every other workflow in the repo.
@@ -244,12 +252,30 @@ env:
   # 62 → 63: np_stim_xcheck_nonfinite_tests (OI-SIMFW-31, REQ-FWHUB-41).
   # 64 → 65: np_bootloader_rollback_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15).
   # 65 → 66: np_bootloader_sanitize_tests (OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-SW02-13).
-  NP_CLASS_B_TEST_COUNT: '66'
+  # 66 → 67: np_status_led_tests (NP-FW-HUB-001 §5.5a, OI-PRIV-37 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-85, REQ-FWHUB-86).
+  # 67 → 68: np_uhdr_profile_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8, REQ-EMMC2-02..05).
+  # 68 → 69: np_bootloader_rpmb_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16).
+  # 69 → 70: np_uhdr_seal_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.7, REQ-EMMC2-07).
+  # 70 → 71: np_module_usage_tests (REQ-FWHUB-93, per-module running totals; OI-CVNS-04).
+  # 71 → 70: np_map3_record_tests removed with the retired journal codec (OI-NVRAM-20; the version check is in np_module_usage_tests).
+  # 70 → 71: np_audio_synth_tests (REQ-AUDIO-29, OI-AUDIOHW-18).
+  # 71 → 72: np_bootloader_erase_range_tests (OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17).
+  # 72 → 73: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
+  # 73 → 74: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
+  # 74 → 75: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
+  # 75 → 76: np_shdr_content_tests (REQ-FWHUB-98, the general-SHDR content gate; OI-NVRAM-28).
+  # 76 → 77: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
+  # 77 → 78: np_bootloader_emmc_proto_tests (OI-RESET-01, REQ-SW02-18).
+  # 78 → 79: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
+  # 79 → 80: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
+  # 80 → 81: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
+  NP_CLASS_B_TEST_COUNT: '81'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -398,9 +424,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base firmware-cross-build.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -409,7 +440,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -439,6 +470,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install build tools
         run: |
@@ -545,6 +579,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install build tools
         run: |
@@ -660,6 +697,9 @@ jobs:
     # OI-SWCI-04 at phase 6.
     steps:
       - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install ARM GNU toolchain
         uses: ./.github/actions/setup-toolchain
@@ -825,6 +865,9 @@ jobs:
     # phase 6.
     steps:
       - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install ARM GNU toolchain
         uses: ./.github/actions/setup-toolchain
@@ -920,6 +963,10 @@ jobs:
           origin=$(arm-none-eabi-nm build/cross/application/np_application.elf | awk '$3=="__isr_vector_start"{print $1}')
           used=$(( 0x$bss_end - 0x$origin ))
           echo "STAGING region ${used}/${staging_max} B"
+          # 75% (UC-238). Raised to 80% on 2026-11-30 when the factory-reset command (+3.4 KB code, +1.2 KB .bss)
+          # tripped 75% with main at 74.7%; put back to 75% the same day (the principal, 2026-11-30) once #1157
+          # recovered 30,784 B of .bss (69.07% with the reset command, measured). Nothing derives the figure;
+          # the linker's hard limit (the 440 KiB reservation) is unchanged.
           [ "$used" -le $(( staging_max * 75 / 100 )) ] || { echo "::error::STAGING use ${used} B exceeds 75% of ${staging_max} B — .bss is crowding the reservation."; exit 1; }
 
       # NP-SW-CI-001 §4.10 (OI-SWCI-39).  The application's MSP stack is pinned
@@ -1132,7 +1179,7 @@ jobs:
           obj=$(find build/cross -name 'np_platform_stub.c.obj' -type f | head -1)
           [ -n "$obj" ] || { echo "::error::np_platform_stub.c.obj not found — the census has nothing to count."; exit 1; }
           count=$(arm-none-eabi-nm --defined-only --extern-only "$obj" | grep -cE ' [Tt] ')
-          echo "SW-02 platform seams: ${count} trapped, 0 driven (expected ${expected})"
+          echo "SW-02 platform seams: ${count} trapped (expected ${expected}); driven seams are outside np_platform_stub.c and not counted"
           [ "${count}" -eq "${expected}" ] || { echo "::error::census is ${count}, header says ${expected}."; exit 1; }
 
       - name: Upload map and logs on failure
@@ -1145,3 +1192,26 @@ jobs:
             build/cross/**/CMakeFiles/*.log
           retention-days: 7
           if-no-files-found: ignore
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, host-tests, host-tests-sanitized, bootloader, main-firmware]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/firmware-cross-build.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

@@ -1,0 +1,31 @@
+# Checklist: the Privacy Lead
+
+**Who:** the Privacy Lead. Three requests record the role as held by the principal for now
+(`oi-priv-05-analytics-relay.md`, `oi-priv-54-warranty-retention-and-erasure.md`, `oi-priv-86-injury-report-route.md`).
+
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+
+**Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
+
+## Not yet answered (4)
+
+- [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
+  - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the User Health Data Record (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
+- [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *DRAFT, ready to send; leans to "no" on Q3.*
+  - **Asked of you:** with the principal (lead), Q1 to Q7, what the backup location can still learn (padding, object names, the claim and confirmation, the clear header, and the two follow-ons from the epoch).
+- [ ] **`OI-PRIV-102`**, what each market's law leaves a warranty owner once SHDR sent for predictive maintenance is NeurOne's, and whether erasing the owner's link when the registration ends leaves the SHDR anonymous: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md) §3a. *DRAFT, not sent; goes to privacy and consumer-law counsel with `OI-PRIV-85`.* Added 2026-12-08, after the snapshot.
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table; §2a (the `OI-PRIV-101` ruling) added 2026-12-08.*
+  - **Asked of you:** with the principal, Q1 to Q8 and the field-by-field table (§5).
+  - **With:** the principal (lead); Quality or Regulatory for Q9.
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+  - **Asked of you:** with the principal, Q2 (who may see the guest list) and Q4 (unclaimed guest logs at a factory reset and in the owner's backup).
+  - **With:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); Clinical and Regulatory (Q5).
+- [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
+  - **Asked of you (consulted):** Q3, what keeps an injury or symptom report out of the warranty claim's notes, and Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches.
+  - **Lead:** the principal.
+
+## Noted, not counted
+
+- **`OI-PRIV-33`** ([oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md)): the Privacy Lead is named only as a second reader, if the principal wants one.
+- **`OI-PRIV-47`** ([oi-priv-47-read-log-deployment.md](../oi-priv-47-read-log-deployment.md)): the read log's bucket must have the Privacy Lead as its only administrator; the open part of Q2 (which account, who administers it) is the principal's.

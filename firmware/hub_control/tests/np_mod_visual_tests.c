@@ -79,6 +79,13 @@ static uint16_t g_last_zone_mask;    /* the mask the last led_set() was given */
 static np_hub_status_t g_led_rc;     /* what led_set() answers (OI-SIMFW-20) */
 static int      g_emdr_sets;         /* emdr_set() calls since reset */
 static uint8_t  g_last_wl, g_last_freq, g_last_duty;
+/* What the EMDR call and the MPE check were given (REQ-FWHUB-105). */
+static uint8_t  g_emdr_cadence, g_emdr_wl, g_emdr_duty;
+static uint16_t g_emdr_zone_mask;
+static int      g_mpe_calls;
+static bool     g_mpe_null;            /* a check was called with no drive */
+static bool     g_mpe_after_led;       /* a check ran after an LED or EMDR call of the same command */
+static np_mod_visual_drive_t g_mpe_drive;
 static int      g_task_call_in_isr;   /* task-only API called from the ISR */
 static np_hub_status_t g_register_rc;
 static np_mod_visual_unseated_isr_t g_isr;
@@ -115,6 +122,12 @@ static void reset_doubles(void)
     g_led_rc = NP_HUB_OK;
     g_emdr_sets = 0;
     g_last_wl = g_last_freq = g_last_duty = 0U;
+    g_emdr_cadence = g_emdr_wl = g_emdr_duty = 0U;
+    g_emdr_zone_mask = 0U;
+    g_mpe_calls = 0;
+    g_mpe_null = false;
+    g_mpe_after_led = false;
+    memset(&g_mpe_drive, 0, sizeof(g_mpe_drive));
 }
 
 np_hub_status_t np_mod_visual_hal_hall_irq_register(np_mod_visual_unseated_isr_t on_unseated)
@@ -144,8 +157,20 @@ np_hub_status_t np_mod_visual_hal_led_set(uint16_t zone_mask, uint8_t wl_sel,
 void np_mod_visual_hal_led_stop(void)        { g_leds_on = false; }
 bool np_mod_visual_hal_ir_eye_open(void)     { return g_eye_open; }
 bool np_mod_visual_hal_goggle_seated(void)   { return g_seated; }
-void np_mod_visual_hal_emdr_set(uint8_t r)   { (void)r; g_emdr_sets++; g_leds_on = true; }
-bool np_mod_visual_hal_mpe_check(void)       { return g_mpe_ok; }
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
+{
+    g_emdr_sets++;
+    g_emdr_cadence = cadence_dhz; g_emdr_zone_mask = zone_mask; g_emdr_wl = wl_sel; g_emdr_duty = duty_pct;
+    g_leds_on = true;
+}
+bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
+{
+    g_mpe_calls++;
+    if (drive == NULL) { g_mpe_null = true; return false; }
+    if (g_led_sets != 0 || g_emdr_sets != 0) { g_mpe_after_led = true; }
+    g_mpe_drive = *drive;
+    return g_mpe_ok;
+}
 
 void np_safety_spi_request_enable(uint16_t bits)
 {
@@ -176,8 +201,8 @@ static np_mod_visual_params_t photic(void)
 {
     np_mod_visual_params_t p;
     memset(&p, 0, sizeof(p));
-    p.mode = 0U;
-    p.freq_hz = 40U;      /* outside the photoparoxysmal zone (OI-FWHUB-29): 3-30 Hz is refused */
+    p.mode = NP_VISUAL_MODE_PHOTIC;
+    p.freq_hz = 70U;      /* outside the photoparoxysmal zone (OI-FWHUB-29, -37, -38, -40): 1-65 Hz is refused */
     p.duty_pct = 50U;
     p.zone_mask_lo = 0xFFU;
     p.zone_mask_hi = 0x0FU;
@@ -280,47 +305,62 @@ static void test_telemetry_backstop(void)
     check(!emitting(), "backstop: telemetry still cuts a missed edge");
 }
 
-/* REQ-FWHUB-22 / DI-SAFE-11: Mode F is compiled out while
- * NP_MODE_F_REGULATORY_CLEARED is 0, so a command asking for it is run as the
- * plain photic command it also is, and nothing extra is emitted. */
-/* @verifies REQ-FWHUB-22 */
+/* REQ-FWHUB-22 / DI-SAFE-11: IRLT is compiled out while NP_IRLT_REGULATORY_CLEARED is 0, and a command that asks for
+ * it is refused with a status of its own (the user, 2026-12-04), not run as its other mode with the flag ignored.
+ * Nothing is driven and no enable is requested, whatever the command's mode. */
+/* @verifies REQ-FWHUB-22#a,c */
 /* @verifies DI-SAFE-11#a */
-static void test_mode_f_is_compiled_out(void)
+static void test_irlt_is_compiled_out(void)
 {
-    check(NP_MODE_F_REGULATORY_CLEARED == 0, "mode F: the build flag is 0");
+    check(NP_IRLT_REGULATORY_CLEARED == 0, "irlt: the build flag is 0");
 
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    np_mod_visual_params_t p = photic();
-    p.mode_f_enable = 1U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
-          "mode F: a photic command that also asks for mode F is admitted as photic");
-    check(g_led_sets == 1,
-          "mode F: exactly one LED command, the photic one, so no NIR walk is added");
-    check(g_last_wl == p.wl_select && g_last_freq == p.freq_hz && g_last_duty == p.duty_pct,
-          "mode F: that command carries the authored wavelength, frequency and duty");
+    for (uint8_t mode = NP_VISUAL_MODE_PHOTIC; mode <= NP_VISUAL_MODE_RETINAL_PBM; mode++) {        /* the modes the hub accepts; any other is refused first (REQ-FWHUB-78 (m)) */
+        reset_doubles();
+        (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
+        np_mod_visual_params_t p = photic();
+        p.mode = mode;
+        p.freq_hz = 0U;                  /* continuous: outside the photic zone, so only the IRLT flag can refuse it */
+        p.irlt_enable = 1U;
+        check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_IRLT_NOT_CLEARED,
+              "irlt: a command that asks for IRLT is refused with its own status, in every mode");
+        check(g_led_sets == 0 && !emitting(), "irlt: nothing is driven and no enable is requested");
+    }
 
+    /* Retinal PBM with the flag, as a descriptor from outside the shared core might ask for IRLT.  Refused before the
+     * eye check, so the refusal is the IRLT one whether the eye is open or not. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     g_eye_open = false;
-    p = photic();
-    p.mode_f_enable = 1U;
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK,
-          "mode F: the flag alone does not invoke the retinal eye-open check");
+    np_mod_visual_params_t p = photic();
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM;
+    p.freq_hz = 0U;
+    p.irlt_enable = 1U;
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_IRLT_NOT_CLEARED,
+          "irlt: retinal PBM with the flag is refused as IRLT, not as a closed eye");
 
+    p.irlt_enable = 0U;               /* the dedicated retinal PBM mode keeps its own check */
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_EYE_NOT_OPEN,
+          "irlt: retinal PBM without the flag is still refused with the eye closed, as its own status");
+
+    reset_doubles();
+    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     p = photic();
-    p.mode = 2U;               /* the dedicated retinal PBM mode keeps its check */
-    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p))
-              == NP_HUB_ERR_EYE_NOT_OPEN,
-          "mode F: retinal mode 2 is still refused with the eye closed, as its own status");
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_led_sets == 1,
+          "irlt: the same photic command without the flag is driven, so the refusal is the flag's");
 }
 
-static np_hub_status_t start_with(uint8_t mode, uint8_t freq_hz)
+static np_hub_status_t start_emdr(uint8_t mode, uint8_t freq_hz, uint8_t cadence_dhz)
 {
     np_mod_visual_params_t p = photic();
     p.mode = mode;
     p.freq_hz = freq_hz;
+    p.emdr_cadence_dhz = cadence_dhz;
     return np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
+}
+
+static np_hub_status_t start_with(uint8_t mode, uint8_t freq_hz)
+{
+    return start_emdr(mode, freq_hz, 0U);
 }
 
 /* A fresh, armed, seated goggle. */
@@ -330,28 +370,72 @@ static void armed(void)
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
 }
 
-/* @verifies REQ-FWHUB-65 */
+/* @verifies REQ-FWHUB-65#a */
 static void test_the_photoparoxysmal_zone_is_never_driven(void)
 {
     /* Both ends of the zone are inside it, and nothing is driven or enabled when the answer is a refusal. */
-    for (uint8_t f = 3U; f <= 30U; f++) {
+    for (uint8_t f = 1U; f <= 65U; f++) {
         armed();
-        check(start_with(0U, f) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
-              "zone: photic driving at every whole hertz from 3 to 30 is refused, with no LED and no enable");
+        check(start_with(NP_VISUAL_MODE_PHOTIC, f) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_led_sets == 0,
+              "zone: photic driving at every whole hertz from 1 to 65 is refused, with no LED and no enable");
     }
     armed();
-    check(start_with(3U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
-          "zone: the combined mode drives at freq_hz too, so it is refused as well");
+    check(start_with(NP_VISUAL_MODE_COMBINED, 10U) == NP_HUB_ERR_INVALID_ARG && !emitting(),
+          "zone: the combined mode is refused before the zone is looked at (REQ-FWHUB-78 (m))");
+    check(NP_VISUAL_PPX_ZONE(3U, 10U, 0U),
+          "zone: and the zone test still counts the combined mode's frequency, so the zone refusal does not rest on that one");
     armed();
-    check(start_with(0U, 2U) == NP_HUB_OK && emitting(), "zone: 2 Hz is outside it, and drives");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 1U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "zone: 1 Hz, below the old 3 Hz edge, is inside it and refused (OI-FWHUB-38)");
     armed();
-    check(start_with(0U, 31U) == NP_HUB_OK && emitting(), "zone: 31 Hz is outside it, and drives");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 0U) == NP_HUB_OK && emitting(), "zone: 0 Hz is continuous light, not a flash, and drives");
     armed();
-    check(start_with(0U, 40U) == NP_HUB_OK && emitting(), "zone: 40 Hz, the gamma protocols' frequency, drives");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 61U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "zone: 61 Hz, above the old 60 Hz edge, is inside it and refused (OI-FWHUB-40)");
     armed();
-    check(start_with(1U, 10U) == NP_HUB_OK, "zone: EMDR does not drive at freq_hz, so a stray value there is not a photic drive");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 66U) == NP_HUB_OK && emitting(), "zone: 66 Hz is outside it, and drives");
     armed();
-    check(start_with(2U, 10U) == NP_HUB_OK && emitting(), "zone: retinal PBM is not a photic drive either");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 40U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "zone: 40 Hz, the gamma protocols' frequency, is inside it and refused (OI-FWHUB-37)");
+    armed();
+    check(start_with(NP_VISUAL_MODE_EMDR, 10U) == NP_HUB_OK, "zone: EMDR does not drive at freq_hz, so a stray value there is not a photic drive");
+    armed();
+    check(start_with(NP_VISUAL_MODE_RETINAL_PBM, 10U) == NP_HUB_OK && emitting(), "zone: retinal PBM is not a photic drive either");
+}
+
+/* @verifies REQ-FWHUB-65#b */
+static void test_emdr_alternation_in_the_zone_is_never_driven(void)
+{
+    /* The cadence byte is tenths of a hertz, one full left-right cycle per period, so the field sees 2 x cadence flashes a
+     * second.  Every cadence from 0.5 Hz (one flash a second across the field) to the byte's 25.5 Hz is in the zone. */
+    for (unsigned c = 5U; c <= 255U; c++) {
+        armed();
+        check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, (uint8_t)c) == NP_HUB_ERR_PHOTIC_ZONE && !emitting() && g_emdr_sets == 0 && g_led_sets == 0,
+              "emdr zone: every cadence from 0.5 to 25.5 Hz is refused, with no alternation, no LED and no enable");
+    }
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 10U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "emdr zone: 1 Hz, the shipped PTSD protocol's cadence, is two flashes a second across the field and refused");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 5U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(),
+          "emdr zone: 0.5 Hz is one flash a second across the field, the zone's lower edge, and refused");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 4U) == NP_HUB_OK && g_emdr_sets == 1,
+          "emdr zone: 0.4 Hz is 0.8 flashes a second across the field, below the zone, and runs");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 1U) == NP_HUB_OK && g_emdr_sets == 1, "emdr zone: 0.1 Hz, the smallest cadence, runs");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 0U) == NP_HUB_OK, "emdr zone: a cadence of 0 runs no alternation and is outside the zone");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_COMBINED, 70U, 4U) == NP_HUB_ERR_INVALID_ARG && !emitting() && g_led_sets == 0 && g_emdr_sets == 0,
+          "emdr zone: the combined mode is refused even with both rates outside the zone (REQ-FWHUB-78 (m))");
+    check(NP_VISUAL_PPX_ZONE(3U, 0U, 10U) && NP_VISUAL_PPX_ZONE(3U, 70U, 10U) && !NP_VISUAL_PPX_ZONE(3U, 70U, 4U),
+          "emdr zone: and the zone test still counts the combined mode's alternation, so the zone refusal does not rest on that one");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_PHOTIC, 70U, 10U) == NP_HUB_OK && emitting() && g_emdr_sets == 0,
+          "emdr zone: photic mode does not alternate, so a stray cadence there is not an alternation");
+    armed();
+    check(start_emdr(NP_VISUAL_MODE_RETINAL_PBM, 0U, 10U) == NP_HUB_OK && emitting() && g_emdr_sets == 0,
+          "emdr zone: retinal PBM does not alternate either");
 }
 
 
@@ -403,13 +487,13 @@ static void unguard(void)
 static void test_the_zone_is_driven_only_where_the_evidence_and_the_override_allow_it(void)
 {
     armed(); guarded(NP_PPX_EVIDENCE_NONE, true);
-    check(start_with(0U, 20U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "guard: no evidence: refused, even with the override");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "guard: no evidence: refused, even with the override");
     armed(); guarded(NP_PPX_EVIDENCE_BENCH, false);
-    check(start_with(0U, 20U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "guard: bench evidence without the override: refused");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_ERR_PHOTIC_ZONE && !emitting(), "guard: bench evidence without the override: refused");
     armed(); guarded(NP_PPX_EVIDENCE_BENCH, true);
-    check(start_with(0U, 20U) == NP_HUB_OK && emitting(), "guard: bench evidence with the clinician's override, detector seeing: driven");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_OK && emitting(), "guard: bench evidence with the clinician's override, detector seeing: driven");
     armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
-    check(start_with(0U, 20U) == NP_HUB_OK && emitting(), "guard: clinical evidence: driven");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_OK && emitting(), "guard: clinical evidence: driven");
     unguard();
 }
 
@@ -420,9 +504,9 @@ static void test_the_zone_is_not_started_when_the_detector_cannot_see(void)
     np_ppx_params_t pr; np_ppx_params_provisional(&pr);
     np_ppx_roles_t roles = { 0x03U, 0xFCU };
     np_ppx_init(&pr, roles, true);                 /* a fresh session: still warming up, so blind */
-    check(start_with(0U, 20U) == NP_HUB_ERR_PPX_BLIND && !emitting() && g_led_sets == 0,
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_ERR_PPX_BLIND && !emitting() && g_led_sets == 0,
           "blind: a detector that cannot see: the zone is refused, with no LED and no enable");
-    check(start_with(0U, 40U) == NP_HUB_OK && emitting(), "blind: a drive outside the zone does not wait for it");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 70U) == NP_HUB_OK && emitting(), "blind: a drive outside the zone does not wait for it");
     unguard();
 }
 
@@ -431,12 +515,24 @@ static void test_the_zone_is_not_started_when_the_detector_cannot_see(void)
 static void test_a_discharge_during_a_zone_drive_cuts_the_leds_and_pauses_the_session(void)
 {
     armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
-    check(start_with(0U, 20U) == NP_HUB_OK && emitting() && np_mod_visual_photic_zone_active(), "halt: the zone is being driven");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_OK && emitting() && np_mod_visual_photic_zone_active(), "halt: the zone is being driven");
     feed_quiet(2.0f, 300);
     check(!emitting() && !np_mod_visual_photic_zone_active(), "halt: the LEDs are off and the enable is withdrawn");
     check(g_panics == 1 && g_last_cause == NP_HOLD_DETECTOR_DISCHARGE, "halt: and the session is held paused, not aborted, with the detector's discharge as the cause");
-    check(start_with(0U, 20U) == NP_HUB_ERR_PPX_HALT && start_with(0U, 40U) == NP_HUB_ERR_PPX_HALT,
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_ERR_PPX_HALT && start_with(NP_VISUAL_MODE_PHOTIC, 70U) == NP_HUB_ERR_PPX_HALT,
           "halt: after a detection the goggles refuse every later drive in the session, as a halt");
+    unguard();
+}
+
+/* @verifies REQ-FWHUB-67 */
+static void test_a_discharge_during_an_emdr_zone_drive_halts_it(void)
+{
+    armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
+    check(start_emdr(NP_VISUAL_MODE_EMDR, 0U, 10U) == NP_HUB_OK && np_mod_visual_photic_zone_active(),
+          "halt: with the evidence to permit it, a 1 Hz EMDR alternation is a zone drive the detector guards");
+    feed_quiet(2.0f, 300);
+    check(!emitting() && g_panics == 1 && g_last_cause == NP_HOLD_DETECTOR_DISCHARGE,
+          "halt: a discharge during it cuts the goggles and holds the session paused, as for photic driving");
     unguard();
 }
 
@@ -444,9 +540,9 @@ static void test_a_discharge_during_a_zone_drive_cuts_the_leds_and_pauses_the_se
 static void test_a_discharge_while_nothing_in_the_zone_is_driven_stops_nothing(void)
 {
     armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
-    check(start_with(0U, 40U) == NP_HUB_OK && emitting(), "halt: 40 Hz drives");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 70U) == NP_HUB_OK && emitting(), "halt: 70 Hz drives");
     feed_quiet(2.0f, 300);
-    check(emitting() && g_panics == 0, "halt: a discharge while only 40 Hz runs does not stop it (the zone is the guarded range)");
+    check(emitting() && g_panics == 0, "halt: a discharge while only 70 Hz runs does not stop it (the zone is the guarded range)");
     unguard();
 }
 
@@ -454,7 +550,7 @@ static void test_a_discharge_while_nothing_in_the_zone_is_driven_stops_nothing(v
 static void test_losing_sight_during_a_zone_drive_halts_it(void)
 {
     armed(); guarded(NP_PPX_EVIDENCE_CLINICAL, false);
-    check(start_with(0U, 20U) == NP_HUB_OK && emitting(), "blind: the zone is being driven");
+    check(start_with(NP_VISUAL_MODE_PHOTIC, 20U) == NP_HUB_OK && emitting(), "blind: the zone is being driven");
     float blk[20 * 8];
     for (int b = 0; b < 400; b++) {                 /* every lead goes flat: 16 s is longer than the level's time constant needs */
         for (int s = 0; s < 20; s++) { for (int c = 0; c < 8; c++) { blk[s * 8 + c] = 5.0f; } }
@@ -471,7 +567,7 @@ static void test_a_failed_led_command_is_not_a_running_session(void)
     np_mod_visual_params_t p;
     np_hub_status_t rc;
 
-    /* Photic (mode 0). */
+    /* Photic driving. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     g_led_rc = NP_HUB_ERR_MOD_FAULT;
@@ -485,24 +581,14 @@ static void test_a_failed_led_command_is_not_a_running_session(void)
     g_led_rc = NP_HUB_OK;
     check(start() == NP_HUB_OK && emitting(), "led fault: a later command that lands is admitted");
 
-    /* Retinal PBM (mode 2). */
+    /* Retinal PBM. */
     reset_doubles();
     (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
     p = photic();
-    p.mode = 2U;
+    p.mode = NP_VISUAL_MODE_RETINAL_PBM;
     g_led_rc = NP_HUB_ERR_MOD_FAULT;
     rc = np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
     check(rc == NP_HUB_ERR_MOD_FAULT && !emitting(), "led fault: retinal PBM fails closed with the failure status");
-
-    /* Combined (mode 3): the EMDR half is not started after a failed LED half. */
-    reset_doubles();
-    (void)np_mod_visual_init(NP_HUB_SLOT_VISUAL);
-    p = photic();
-    p.mode = 3U;
-    g_led_rc = NP_HUB_ERR_MOD_FAULT;
-    rc = np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p));
-    check(rc == NP_HUB_ERR_MOD_FAULT && !emitting() && g_emdr_sets == 0,
-          "led fault: combined mode fails closed and does not start the EMDR half");
 
     /* A running session whose next command fails is stopped, not left on the old command. */
     reset_doubles();
@@ -513,28 +599,112 @@ static void test_a_failed_led_command_is_not_a_running_session(void)
     check(rc == NP_HUB_ERR_MOD_FAULT && !emitting(), "led fault: a failed replacement command stops the running session");
 }
 
+/* A command whose every field can be told apart from the others, outside the photic zone, in the mode asked for. */
+static np_mod_visual_params_t distinct(uint8_t mode, uint8_t wl, uint8_t duty)
+{
+    np_mod_visual_params_t p = photic();
+    p.mode = mode;
+    p.freq_hz = 70U;                  /* above the zone's 65 Hz edge */
+    p.duty_pct = duty;
+    p.wl_select = wl;
+    p.zone_mask_lo = 0xA5U;
+    p.zone_mask_hi = 0x09U;           /* mask 0x9A5 */
+    p.emdr_cadence_dhz = 3U;          /* 0.3 Hz: 0.6 flashes a second across the field, under the zone */
+    return p;
+}
+
+static bool drive_is(uint8_t mode, uint8_t wl, uint8_t freq, uint8_t duty, uint8_t cadence)
+{
+    return g_mpe_drive.mode == mode && g_mpe_drive.zone_mask == 0x9A5U && g_mpe_drive.wl_sel == wl &&
+           g_mpe_drive.freq_hz == freq && g_mpe_drive.duty_pct == duty && g_mpe_drive.emdr_cadence_dhz == cadence &&
+           g_mpe_drive.irlt_enable == 0U;
+}
+
+/* @verifies REQ-FWHUB-105#d */
+static void test_the_mpe_check_judges_the_drive_that_is_then_commanded(void)
+{
+    np_mod_visual_params_t p;
+
+    /* Photic: the check sees the photic drive and no alternation, then led_set gets that drive. */
+    armed();
+    p = distinct(NP_VISUAL_MODE_PHOTIC, NP_VISUAL_WL_BOTH, 30U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: photic runs");
+    check(g_mpe_calls == 1 && !g_mpe_null && !g_mpe_after_led, "mpe drive: photic is checked once, before any LED call");
+    check(drive_is(NP_VISUAL_MODE_PHOTIC, NP_VISUAL_WL_BOTH, 70U, 30U, 0U), "mpe drive: photic is judged as zones, wavelength, frequency and duty, no cadence");
+    check(g_led_sets == 1 && g_last_zone_mask == 0x9A5U && g_last_wl == NP_VISUAL_WL_BOTH && g_last_freq == 70U && g_last_duty == 30U &&
+              g_emdr_sets == 0,
+          "mpe drive: and led_set is given that drive and nothing else is started");
+
+    /* EMDR: no photic frequency, the alternation, and the flash's zones, wavelength and duty. */
+    armed();
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 40U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: emdr runs");
+    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 0U, 40U, 3U),
+          "mpe drive: emdr is judged before it starts, with its cadence and no photic frequency it does not drive");
+    check(g_led_sets == 0 && g_emdr_sets == 1, "mpe drive: emdr starts the alternation only");
+
+    /* Retinal PBM: 808 nm and no switching, whatever the descriptor's wavelength and frequency say. */
+    armed();
+    p = distinct(NP_VISUAL_MODE_RETINAL_PBM, NP_VISUAL_WL_660, 20U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK, "mpe drive: retinal runs");
+    check(g_mpe_calls == 1 && !g_mpe_after_led && drive_is(NP_VISUAL_MODE_RETINAL_PBM, NP_VISUAL_WL_808, 0U, 20U, 0U),
+          "mpe drive: retinal PBM is judged as what it drives, 808 nm continuous at its duty");
+    check(g_led_sets == 1 && g_last_wl == NP_VISUAL_WL_808 && g_last_freq == 0U && g_last_duty == 20U && g_emdr_sets == 0,
+          "mpe drive: and led_set is given exactly that");
+
+    /* A drive the check refuses is never configured. */
+    armed();
+    g_mpe_ok = false;
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_BOTH, 30U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_MPE_CHECK &&
+              g_led_sets == 0 && g_emdr_sets == 0 && !emitting(),
+          "mpe drive: a refused drive is never configured, and no enable is requested");
+}
+
+/* @verifies REQ-FWHUB-105#b */
+static void test_each_emdr_flash_is_told_its_zones_wavelength_and_duty(void)
+{
+    np_mod_visual_params_t p;
+
+    armed();
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_660, 40U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_sets == 1 &&
+              g_emdr_cadence == 3U && g_emdr_zone_mask == 0x9A5U && g_emdr_wl == NP_VISUAL_WL_660 && g_emdr_duty == 40U,
+          "emdr flash: the call carries the cadence, the zones, 660 nm and 40 %");
+
+    /* Different values travel as they are, so the flash is the descriptor's and not a constant of the driver's. */
+    armed();
+    p = distinct(NP_VISUAL_MODE_EMDR, NP_VISUAL_WL_BOTH, 15U);
+    p.zone_mask_lo = 0x3FU;
+    p.zone_mask_hi = 0x00U;
+    p.emdr_cadence_dhz = 1U;
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && g_emdr_cadence == 1U &&
+              g_emdr_zone_mask == 0x03FU && g_emdr_wl == 2U && g_emdr_duty == 15U,
+          "emdr flash: other zones, both wavelengths and 15 % travel unchanged");
+}
+
 /* @verifies REQ-FWHUB-77#a */
 static void test_each_goggle_check_refuses_with_its_own_status(void)
 {
     /* Seated but the eye closed, in the retinal mode only. */
     armed();
     g_eye_open = false;
-    check(start_with(2U, 0U) == NP_HUB_ERR_EYE_NOT_OPEN && !emitting(), "own status: eye not open in a retinal mode");
+    check(start_with(NP_VISUAL_MODE_RETINAL_PBM, 0U) == NP_HUB_ERR_EYE_NOT_OPEN && !emitting(), "own status: eye not open in a retinal mode");
 
     /* The exposure check. */
     armed();
     g_mpe_ok = false;
-    check(start_with(1U, 0U) == NP_HUB_ERR_MPE_CHECK && !emitting(), "own status: the exposure check");
+    check(start_with(NP_VISUAL_MODE_EMDR, 0U) == NP_HUB_ERR_MPE_CHECK && !emitting(), "own status: the exposure check");
 
     /* Not seated. */
     armed();
     g_seated = false;
-    check(start_with(1U, 0U) == NP_HUB_ERR_GOGGLES_NOT_SEATED && !emitting(), "own status: goggles not seated");
+    check(start_with(NP_VISUAL_MODE_EMDR, 0U) == NP_HUB_ERR_GOGGLES_NOT_SEATED && !emitting(), "own status: goggles not seated");
 
     /* No two of the goggle checks, and none of them and the old shared status, are one code (REQ-FWHUB-77 a). */
     const np_hub_status_t codes[] = {
         NP_HUB_ERR_PHOTIC_ZONE, NP_HUB_ERR_PPX_HALT, NP_HUB_ERR_PPX_BLIND, NP_HUB_ERR_GOGGLE_LIFT_UNARMED,
-        NP_HUB_ERR_GOGGLES_NOT_SEATED, NP_HUB_ERR_EYE_NOT_OPEN, NP_HUB_ERR_MPE_CHECK,
+        NP_HUB_ERR_GOGGLES_NOT_SEATED, NP_HUB_ERR_EYE_NOT_OPEN, NP_HUB_ERR_MPE_CHECK, NP_HUB_ERR_IRLT_NOT_CLEARED,
     };
     int distinct = 1;
     for (size_t i = 0U; i < sizeof codes / sizeof codes[0]; i++) {
@@ -544,6 +714,42 @@ static void test_each_goggle_check_refuses_with_its_own_status(void)
         }
     }
     check(distinct, "own status: no two goggle checks share a code, and none is the shared -10");
+}
+
+/* The goggles accept photic driving, EMDR and retinal PBM (the principal, 2026-12-08, OI-FWHUB-46).  The combined photic
+ * and EMDR mode had no defined light, so the MPE check could not judge what it would emit; a value the wire does not name
+ * started a session that lit
+ * nothing and requested the enable.  Each is refused before any check or HAL call. */
+/* @verifies REQ-FWHUB-78#m */
+static void test_a_mode_the_goggles_do_not_define_is_refused_and_nothing_is_lit(void)
+{
+    armed();
+    bool refused = true;
+    for (unsigned mode = NP_VISUAL_MODE_COMBINED; mode <= 255U; mode++) {
+        np_mod_visual_params_t p = distinct((uint8_t)mode, 0U, 30U);
+        if (np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) != NP_HUB_ERR_INVALID_ARG) { refused = false; }
+    }
+    check(refused, "mode: every mode from 3 to 255 is refused");
+    check(g_mpe_calls == 0 && g_led_sets == 0 && g_emdr_sets == 0 && !emitting(),
+          "mode: no MPE check, no LED or EMDR call and no enable for any of them");
+
+    for (uint8_t mode = NP_VISUAL_MODE_PHOTIC; mode <= NP_VISUAL_MODE_RETINAL_PBM; mode++) {
+        armed();
+        np_mod_visual_params_t p = distinct(mode, 1U, 30U);
+        check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_OK && emitting(),
+              "mode: photic, EMDR and retinal PBM are accepted");
+        (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
+    }
+
+    /* A refused command leaves a running one as it was. */
+    armed();
+    check(start() == NP_HUB_OK && emitting(), "mode: a session is running");
+    const int running = g_led_sets;
+    np_mod_visual_params_t p = distinct(NP_VISUAL_MODE_COMBINED, NP_VISUAL_WL_660, 30U);
+    check(np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof(p)) == NP_HUB_ERR_INVALID_ARG &&
+              g_led_sets == running && g_emdr_sets == 0 && emitting(),
+          "mode: a refused combined command leaves the goggles that were running exactly as they were");
+    (void)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U);
 }
 
 /* The zone mask is 12 bits.  The upper four bits of zone_mask_hi used to be masked off, so a descriptor that set
@@ -587,16 +793,21 @@ int main(void)
     test_edge_inside_control_window();
     test_reseat_does_not_resume();
     test_telemetry_backstop();
-    test_mode_f_is_compiled_out();
+    test_irlt_is_compiled_out();
     test_the_photoparoxysmal_zone_is_never_driven();
+    test_emdr_alternation_in_the_zone_is_never_driven();
     test_the_zone_is_driven_only_where_the_evidence_and_the_override_allow_it();
     test_the_zone_is_not_started_when_the_detector_cannot_see();
     test_a_discharge_during_a_zone_drive_cuts_the_leds_and_pauses_the_session();
+    test_a_discharge_during_an_emdr_zone_drive_halts_it();
     test_a_discharge_while_nothing_in_the_zone_is_driven_stops_nothing();
     test_losing_sight_during_a_zone_drive_halts_it();
     test_a_failed_led_command_is_not_a_running_session();
     test_each_goggle_check_refuses_with_its_own_status();
     test_a_reserved_zone_mask_bit_is_refused_and_nothing_is_lit();
+    test_a_mode_the_goggles_do_not_define_is_refused_and_nothing_is_lit();
+    test_the_mpe_check_judges_the_drive_that_is_then_commanded();
+    test_each_emdr_flash_is_told_its_zones_wavelength_and_duty();
 
     if (g_failures != 0) {
         printf("\n%d check(s) FAILED\n", g_failures);

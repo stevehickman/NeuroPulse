@@ -1,9 +1,14 @@
 # OSV-Scanner configuration for common/Cargo.lock (read from the lock file's own directory).
 #
-# One accepted finding, with the reason and an expiry, recorded in docs/np_soup_rust_001.md section 6.1a (NP-SOUP-RUST-001).
+# Each accepted finding has a reason and an expiry, recorded in docs/np_soup_rust_001.md sections 6.1a and 6.1b (NP-SOUP-RUST-001).
 # The expiry forces a re-read: a suppression without one would outlive the reason for it.
 
 [[IgnoredVulns]]
 id = "GHSA-qwgh-2vcv-g2f7"
 ignoreUntil = 2027-01-27
 reason = """block-buffer 0.10.4 (fixed in 0.12.1). The defect needs a panic inside a compression callback AND safe code that catches it and keeps using the same buffer; the core's catch_unwind sites wrap whole FFI/JNI calls whose hashers are locals. It cannot be upgraded: the direct-link pairing crate spake2 has no stable release on the digest 0.11 generation (0.4.0 pins digest 0.10; 0.5.0-pre.0 is a pre-release, against the no-pre-release rule). Revisit when spake2 ships a stable release (tracked by issue #689). See NP-SOUP-RUST-001 6.1a and UC-109."""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0620"
+ignoreUntil = 2027-02-28
+reason = """curve25519-dalek 4.1.3 (fixed in 5.1.0). The defect is in the AVX-512 backend only, and in 4.0.0-4.1.3 that backend is compiled only when rustc reports the nightly channel (build.rs sets cfg(nightly); get_selected_backend selects Avx512 only under it). Every build here uses the exact stable toolchain in .github/toolchain.json, and nothing sets RUSTC_BOOTSTRAP, +nightly, curve25519_dalek_backend or target-cpu, so the serial or AVX2 backend is used. The acceptance holds only while that stays true. It cannot be upgraded: 5.x needs ed25519-dalek and x25519-dalek 3.x and a spake2 on curve25519-dalek 5, and spake2 has no stable release past 0.4.0 (the same blocker as GHSA-qwgh-2vcv-g2f7, issue #689). See NP-SOUP-RUST-001 6.1b and UC-239."""

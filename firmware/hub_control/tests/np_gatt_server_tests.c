@@ -24,6 +24,8 @@
 #include "../include/np_session_stop.h"
 #include "../include/np_upload_check.h"
 #include "../include/np_transport.h"
+#include "../include/np_char_window.h"
+#include "np_uhdr_export.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -137,6 +139,19 @@ uint8_t np_safety_spi_get_hardware_version(void) { return g_hw_version; }
 static uint8_t g_tier = 0U;   /* what the safety MCU reports: NP_TIER_UNKNOWN until a valid report */
 uint8_t np_safety_spi_get_tier(void) { return g_tier; }
 
+/* The §H enrolment record on the Config partition (CHAR_WINDOW, REQ-FWHUB-99): `g_enr_readable` false is a read that
+ * fails, which must report not ended. */
+static np_accel_char_enrolment_t g_enr;
+static bool                      g_enr_readable;
+np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
+{
+    if (!g_enr_readable) {
+        return NP_ACCEL_ERR_WRITE;
+    }
+    *enr = g_enr;
+    return NP_ACCEL_OK;
+}
+
 static uint32_t g_session_count;
 uint32_t np_log_session_count(void) { return g_session_count; }
 
@@ -207,6 +222,8 @@ static void reset_world(void)
     g_posted_users = 0;
     g_confirm_rc = NP_HUB_OK;
     g_confirms = 0;
+    memset(&g_enr, 0, sizeof g_enr);
+    g_enr_readable = false;
     link_one_encrypted();   /* the stack has reported one encrypted link (REQ-FWHUB-81); each test below that needs another says so */
     np_warranty_token_reset_cache();
     np_cvfs_init();
@@ -283,6 +300,149 @@ static void test_device_tier_is_the_safety_mcus_verdict_and_cannot_be_written(vo
     check(read_only, "device tier: read-only in the table");
 }
 
+/* ── CHAR_WINDOW (REQ-FWHUB-99, OI-NVRAM-26) ──────────────────────────────── */
+
+static np_accel_char_enrolment_t granted_enrolment(uint32_t records_emitted)
+{
+    np_accel_char_enrolment_t e = {0};
+    e.enrolled        = true;
+    e.programme_id    = NP_ACCEL_CHAR_PROGRAMME_ID;
+    e.consent_epoch   = 1U;
+    e.records_emitted = records_emitted;
+    e.crc32           = np_accel_char_enrolment_crc(&e);
+    return e;
+}
+
+/* Reads CHAR_WINDOW through the table; returns the state byte, or 0xEE when the read or its shape is wrong. */
+static uint8_t read_char_window(void)
+{
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    memset(buf, 0xAA, sizeof buf);
+    if (np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) != NP_ATT_OK || len != NP_GATT_CHAR_WINDOW_LEN) {
+        return 0xEEU;
+    }
+    const uint16_t programme = (uint16_t)(buf[0] | ((uint16_t)buf[1] << 8));
+    if (programme != NP_ACCEL_CHAR_PROGRAMME_ID) {
+        return 0xEEU;   /* the programme is the hub's own */
+    }
+    return buf[2];
+}
+
+/* @verifies REQ-FWHUB-99#a */
+static void test_char_window_reports_ended_only_for_a_granted_window_that_ran_out(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    /* The positive controls first, so every "not ended" below is the decision and not a dead path. */
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: a granted record whose budget is spent reads ended");
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET - 1U);
+    NP_ACCEL_CHAR_BUILD_GATE = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: a granted record reads ended once the programme is built out");
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: one record short of the budget is not ended");
+    g_enr = granted_enrolment(0U);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a fresh enrolment is not ended");
+
+    np_accel_char_enrolment_t e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.crc32 ^= 1U;
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a corrupt record is not ended");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.enrolled = false;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a withdrawn record is not ended, however much it spent");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.programme_id = (uint16_t)(NP_ACCEL_CHAR_PROGRAMME_ID + 1U);
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: another programme's spent record is not this programme's end");
+
+    e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    e.consent_epoch = 0U;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: epoch zero (never granted) is not ended");
+
+    memset(&g_enr, 0, sizeof g_enr);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: an all-zero record (never enrolled) is not ended");
+    NP_ACCEL_CHAR_BUILD_GATE = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: never enrolled is not ended when the programme is built out either");
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    g_enr_readable = false;
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_NOT_ENDED, "char window: a record that cannot be read is not ended");
+}
+
+/* @verifies REQ-FWHUB-99#b */
+static void test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && len == 3U &&
+          buf[0] == (uint8_t)(NP_ACCEL_CHAR_PROGRAMME_ID & 0xFFU) && buf[1] == (uint8_t)(NP_ACCEL_CHAR_PROGRAMME_ID >> 8) &&
+          buf[2] == NP_GATT_CHAR_WINDOW_ENDED,
+          "char window: three bytes, the programme id little-endian and the state");
+
+    /* The epoch and the record count differ between these two records; the wire does not. */
+    uint8_t other[NP_GATT_VALUE_MAX];
+    size_t  olen = 0U;
+    np_accel_char_enrolment_t e = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET + 7U);
+    e.consent_epoch = 9U;
+    e.crc32 = np_accel_char_enrolment_crc(&e);
+    g_enr = e;
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, other, sizeof other, &olen) == NP_ATT_OK && olen == len &&
+          memcmp(buf, other, len) == 0,
+          "char window: no epoch, record count or anything else of the record reaches the wire");
+
+    check(np_char_window_encode(NULL, buf, 2U, &len) == NP_HUB_ERR_INVALID_ARG &&
+          np_char_window_encode(NULL, NULL, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
+          np_char_window_encode(NULL, buf, sizeof buf, NULL) == NP_HUB_ERR_INVALID_ARG,
+          "char window: a short or missing buffer is refused");
+
+    check(np_gatt_on_write(NP_GATT_CHAR_WINDOW_ID, buf, 3U) == NP_ATT_WRITE_NOT_PERMITTED,
+          "char window: nothing in the field writes it");
+    size_t n = 0U;
+    const np_gatt_char_t *t = np_gatt_table(&n);
+    bool read_only = false;
+    for (size_t i = 0U; i < n; i++) {
+        if (t[i].id == NP_GATT_CHAR_WINDOW_ID) {
+            read_only = (t[i].props & NP_GATT_PROP_READ) != 0U &&
+                        (t[i].props & (NP_GATT_PROP_WRITE | NP_GATT_PROP_NOTIFY)) == 0U;
+        }
+    }
+    check(read_only, "char window: read-only in the table");
+}
+
+/* @verifies REQ-FWHUB-99#c */
+static void test_char_window_needs_an_encrypted_link(void)
+{
+    reset_world();
+    NP_ACCEL_CHAR_BUILD_GATE = true;
+    g_enr_readable = true;
+    g_enr = granted_enrolment(NP_ACCEL_CHAR_RECORD_BUDGET);
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    np_gatt_set_link_encrypted(false);
+    check(np_gatt_on_read(NP_GATT_CHAR_WINDOW_ID, 0U, buf, sizeof buf, &len) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "char window: refused on an unencrypted link (ATT 0x0F)");
+    np_gatt_set_link_encrypted(true);
+    check(read_char_window() == NP_GATT_CHAR_WINDOW_ENDED, "char window: control, read on the encrypted link");
+}
+
 /* @verifies REQ-FWHUB-56 */
 static void test_uuids_match_the_contract(void)
 {
@@ -302,6 +462,8 @@ static void test_uuids_match_the_contract(void)
         { NP_GATT_SESSION_HOLD_ID,          "4E455550-001F-1000-8000-00805F9B34FB" },
         { NP_GATT_PPX_SENSITIVITY_ID,       "4E455550-0020-1000-8000-00805F9B34FB" },
         { NP_GATT_CARDIAC_SENSITIVITY_ID,   "4E455550-0021-1000-8000-00805F9B34FB" },
+        { NP_GATT_CHAR_WINDOW_ID,           "4E455550-0023-1000-8000-00805F9B34FB" },
+        { NP_GATT_UPLOAD_CHALLENGE_ID,      "4E455550-0024-1000-8000-00805F9B34FB" },
     };
     bool ok = true;
     for (size_t i = 0U; i < sizeof(k) / sizeof(k[0]); i++) {
@@ -322,7 +484,7 @@ static void test_table_is_what_the_hub_produces(void)
 {
     size_t n = 0U;
     const np_gatt_char_t *t = np_gatt_table(&n);
-    check(n == 18U, "table: eighteen characteristics, each with a producer");
+    check(n == 21U, "table: twenty-one characteristics, each with a producer (UPLOAD_CHALLENGE, REQ-FWHUB-97, is the twenty-first)");
 
     bool coherent = true;
     bool pending_absent = true;
@@ -630,7 +792,7 @@ static void test_fault_status_read_and_notify_agree(void)
     check(np_gatt_on_read(NP_GATT_CVNS_FAULT_STATUS_ID, 0U, rd, sizeof rd, &len) == NP_ATT_OK &&
           len == g_ntf_len && memcmp(rd, g_ntf, len) == 0,
           "fault status: a READ returns the frame last notified");
-    check(rd[0] == NP_CVFS_WIRE_VERSION && rd[1] == 2U && rd[2] == 1U && rd[3] == 0x01U &&
+    check(rd[0] == NP_CVFS_WIRE_VERSION && rd[1] == 2U && rd[2] == 1U && rd[3] == (0x01U | NP_CVFS_FLAG_REPORT_VALID) &&
           rd[4] == 43U && rd[8] == (uint8_t)NP_CVNS_FAULT_IMPEDANCE && rd[9] == NP_CVFS_SIDE_RIGHT,
           "fault status: the frame is the one the apps parse");
 
@@ -1133,7 +1295,7 @@ static void test_upload_reassembles_at_every_write_size(void)
                 all_ok = false;
             }
             size_t got = 0U;
-            np_hub_status_t rc = np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U);
+            np_hub_status_t rc = np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL);
             if (rc != NP_HUB_OK || got != SIZES[si] || memcmp(g_got, g_blob, SIZES[si]) != 0) {
                 all_equal = false;
             }
@@ -1158,7 +1320,7 @@ static void test_upload_write_lengths(void)
     check(total == NP_GATT_STREAM_WRITE_MAX && np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, total) == NP_ATT_OK,
           "upload: a write of exactly 512 bytes is accepted");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 508U, "upload: and it was the whole blob");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 508U, "upload: and it was the whole blob");
 }
 
 /* @verifies REQ-FWHUB-80#b */
@@ -1176,16 +1338,16 @@ static void test_upload_refusals_say_which(void)
     size_t total = make_stream(300U);
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: a good blob right after a malformed prefix is taken: reassembly restarted");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 300U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 300U &&
           memcmp(g_got, g_blob, 300U) == 0, "upload: and it is the good blob, not a mix");
 
     /* A second blob while the first has not been taken: BUSY, the bytes dropped; after the first is taken the stream is accepted. */
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: the first blob completes into the mailbox");
     check(np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, 10U) == NP_ATT_APP_BUSY,
           "upload: a write while the last blob waits to be taken says BUSY, not refused");
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 300U, "upload: the waiting blob is taken");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 300U, "upload: the waiting blob is taken");
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "upload: and the stream is accepted again from its start");
-    (void)np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U);
+    (void)np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL);
 }
 
 /* @verifies REQ-FWHUB-80#c */
@@ -1203,14 +1365,14 @@ static void test_disconnect_drops_a_partial_blob_and_keeps_a_complete_one(void)
     const size_t total2 = make_stream(200U);
     check(write_stream(0U, total2, 512U) == NP_ATT_OK, "disconnect: the next link's blob is accepted from its start");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 200U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 200U &&
           memcmp(g_got, g_blob, 200U) == 0, "disconnect: the consumer gets the next blob, whole, and nothing of the half");
 
     /* A blob that completed and was not yet taken survives the link going down. */
     check(write_stream(0U, total2, 512U) == NP_ATT_OK, "disconnect: a blob completes");
     np_gatt_on_disconnect();
     link_one_encrypted();   /* a disconnect clears the link state; the next link is encrypted again */
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 200U,
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 200U,
           "disconnect: a completed blob that was not yet taken is kept");
 }
 
@@ -1380,10 +1542,10 @@ static void test_encrypted_reads_work_and_the_protocol_upload_takes_a_stream(voi
     np_gatt_set_link_encrypted(false);
     check(write_stream(0U, total, 512U) == NP_ATT_INSUFFICIENT_ENCRYPTION, "link: an unencrypted upload is refused");
     size_t got = 0U;
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_ERR_TIMEOUT, "link: and nothing reached the transport");
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_ERR_TIMEOUT, "link: and nothing reached the transport");
     np_gatt_set_link_encrypted(true);
     check(write_stream(0U, total, 512U) == NP_ATT_OK, "link: the same upload on an encrypted link is accepted");
-    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U) == NP_HUB_OK && got == 100U &&
+    check(np_hal_proto_queue_receive(g_got, sizeof(g_got), &got, 0U, NULL, NULL) == NP_HUB_OK && got == 100U &&
           memcmp(g_got, g_blob, 100U) == 0, "link: and it arrives whole");
 }
 
@@ -1402,7 +1564,7 @@ static void test_the_stop_and_panic_writes_do_not_wait_on_a_key(void)
 }
 
 /* @verifies REQ-FWHUB-81#e */
-static void test_a_resume_needs_an_encrypted_link_whatever_holds_the_session(void)
+static void test_a_pause_or_resume_needs_an_encrypted_link_whatever_holds_the_session(void)
 {
     const uint8_t pause  = NP_SESSION_PAUSE_VALUE;
     const uint8_t resume = NP_SESSION_RESUME_VALUE;
@@ -1418,20 +1580,249 @@ static void test_a_resume_needs_an_encrypted_link_whatever_holds_the_session(voi
     np_gatt_set_link_encrypted(false);
     check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_INSUFFICIENT_ENCRYPTION && g_resume_calls == 0,
           "resume: on a link that is not encrypted a resume is refused (ATT 0x0F) and reaches no handler");
-    check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &pause, 1U) == NP_ATT_OK && g_pause_calls == 1,
-          "resume: a pause on the same link is still taken (REQ-FWHUB-81 (c))");
+    check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &pause, 1U) == NP_ATT_INSUFFICIENT_ENCRYPTION && g_pause_calls == 0,
+          "resume: so is a pause, its pair (ATT 0x0F, no handler reached; the principal, 2026-11-23)");
     check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &panic, 1U) == NP_ATT_OK && g_panic_calls == 1,
-          "resume: and so is a panic");
+          "resume: a panic on the same link is still taken (REQ-FWHUB-81 (c))");
     check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_INSUFFICIENT_ENCRYPTION && g_resume_calls == 0,
           "resume: a resume after that panic is still refused on the unencrypted link");
 
     np_gatt_set_link_encrypted(true);
-    check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_OK && g_resume_calls == 1,
-          "resume: on an encrypted link the same resume reaches the runner");
+    check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_OK && g_resume_calls == 1 &&
+          np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &pause, 1U) == NP_ATT_OK && g_pause_calls == 1,
+          "resume: on an encrypted link the same resume and pause reach the runner");
     np_gatt_on_disconnect();
     check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_INSUFFICIENT_ENCRYPTION && g_resume_calls == 1,
           "resume: after a disconnect the next link must be encrypted again before a resume is taken");
     np_gatt_set_link_encrypted(true);
+}
+
+/* @verifies REQ-FWHUB-81#f */
+static void test_an_unencrypted_stop_pause_or_panic_says_nothing_of_the_session(void)
+{
+    const uint8_t stop = NP_SESSION_STOP_VALUE, pause = NP_SESSION_PAUSE_VALUE, panic = NP_SESSION_PANIC_VALUE;
+    const uint8_t resume = NP_SESSION_RESUME_VALUE, junk = 0x04U, two[2] = { 0x01U, 0x01U };
+    reset_world();
+    np_session_stop_init(stop_state_fn, stop_abort_fn);
+    np_session_pause_init(pause_fn, resume_fn);
+    np_session_panic_init(panic_fn);
+    g_aborts = g_pause_calls = g_resume_calls = g_panic_calls = 0;
+    np_gatt_set_link_encrypted(false);
+
+    /* Stop: a session running and none running get the same answer; only the running one is stopped. */
+    g_stop_state = NP_SESSION_IDLE;
+    const np_att_status_t idle = np_gatt_on_write(NP_GATT_SESSION_STOP_ID, &stop, 1U);
+    g_stop_state = NP_SESSION_RUNNING;
+    const np_att_status_t running = np_gatt_on_write(NP_GATT_SESSION_STOP_ID, &stop, 1U);
+    check(idle == NP_ATT_OK && running == NP_ATT_OK && g_aborts == 1,
+          "uniform: unencrypted, a stop answers OK with or without a session, and still stops the running one");
+
+    /* Panic: whatever the runner says (no session, ramping, done), the answer is OK and the runner was asked.  A pause is
+     * refused for want of encryption (REQ-FWHUB-81 (e)), the same whatever the runner would have said. */
+    static const np_hub_status_t RC[] = { NP_HUB_OK, NP_HUB_ERR_NO_SESSION, NP_HUB_ERR_RAMPING };
+    bool all_ok = true, pause_same = true;
+    for (size_t i = 0U; i < sizeof(RC) / sizeof(RC[0]); i++) {
+        g_pause_rc = g_panic_rc = RC[i];
+        if (np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &panic, 1U) != NP_ATT_OK) { all_ok = false; }
+        if (np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &pause, 1U) != NP_ATT_INSUFFICIENT_ENCRYPTION) { pause_same = false; }
+    }
+    check(all_ok && g_panic_calls == 3,
+          "uniform: unencrypted, a panic answers OK whether the runner took it, had no session or was ramping");
+    check(pause_same && g_pause_calls == 0,
+          "uniform: unencrypted, a pause is refused (0x0F) the same whatever the runner would have said, and reaches it never");
+
+    np_session_stop_init(NULL, NULL);
+    np_session_pause_init(NULL, NULL);
+    np_session_panic_init(NULL);
+    check(np_gatt_on_write(NP_GATT_SESSION_STOP_ID, &stop, 1U) == NP_ATT_OK &&
+          np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &panic, 1U) == NP_ATT_OK,
+          "uniform: so does a hub with no runner bound");
+    np_session_stop_init(stop_state_fn, stop_abort_fn);
+    np_session_pause_init(pause_fn, resume_fn);
+    np_session_panic_init(panic_fn);
+
+    /* A malformed write is refused, the same in every state, and reaches nothing. */
+    bool malformed_same = true;
+    const int calls = g_pause_calls + g_panic_calls + g_resume_calls, aborts = g_aborts;
+    static const np_session_state_t ST[] = { NP_SESSION_IDLE, NP_SESSION_RUNNING };
+    for (size_t i = 0U; i < 2U; i++) {
+        g_stop_state = ST[i];
+        if (np_gatt_on_write(NP_GATT_SESSION_STOP_ID, &junk, 1U) != NP_ATT_APP_REFUSED ||
+            np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &junk, 1U) != NP_ATT_APP_REFUSED ||
+            np_gatt_on_write(NP_GATT_SESSION_STOP_ID, two, 2U) != NP_ATT_INVALID_VALUE_LENGTH) {
+            malformed_same = false;
+        }
+    }
+    check(malformed_same && g_pause_calls + g_panic_calls + g_resume_calls == calls && g_aborts == aborts,
+          "uniform: a malformed stop or pause is refused the same way in every state and reaches no handler");
+    check(np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &resume, 1U) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "uniform: a resume is still refused for want of encryption (REQ-FWHUB-81 (e))");
+
+    /* Encrypted, the app gets the exact answer. */
+    np_gatt_set_link_encrypted(true);
+    g_stop_state = NP_SESSION_IDLE;
+    g_pause_rc = NP_HUB_ERR_RAMPING;
+    check(np_gatt_on_write(NP_GATT_SESSION_STOP_ID, &stop, 1U) == NP_ATT_APP_REFUSED &&
+          np_gatt_on_write(NP_GATT_SESSION_PAUSE_ID, &pause, 1U) == NP_ATT_APP_RAMPING,
+          "uniform: on an encrypted link a stop with no session is refused (0x80) and a pause while ramping says so (0x82)");
+}
+
+/* ── The one-time upload challenge (REQ-FWHUB-97, OI-PRIV-31) ─────────────────────────────────────────────── */
+
+static bool challenge_row_is_an_encrypted_16_byte_read(void)
+{
+    size_t n = 0U;
+    const np_gatt_char_t *t = np_gatt_table(&n);
+    for (size_t i = 0U; i < n; i++) {
+        if (t[i].id == NP_GATT_UPLOAD_CHALLENGE_ID) {
+            return (t[i].props & NP_GATT_PROP_ENC) != 0U && (t[i].props & NP_GATT_PROP_READ) != 0U &&
+                   (t[i].props & (NP_GATT_PROP_WRITE | NP_GATT_PROP_NOTIFY)) == 0U &&
+                   t[i].max_len == NP_GATT_UPLOAD_CHALLENGE_LEN;
+        }
+    }
+    return false;
+}
+
+/* Puts one whole blob of `n` bytes in the mailbox, through the upload characteristic. */
+static void upload_blob(size_t n)
+{
+    make_blob(n);
+    (void)write_stream(0U, make_stream(n), 512U);
+}
+
+/* @verifies REQ-FWHUB-97#a,b */
+static void test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves_none(void)
+{
+    uint8_t a[NP_GATT_VALUE_MAX], b[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    reset_world();
+    np_transport_init();
+    np_upload_challenge_init();
+    check(challenge_row_is_an_encrypted_16_byte_read(), "challenge: a read-only row, encrypted link only, 16 bytes");
+    check(!np_upload_challenge_test_outstanding(), "challenge: none is outstanding at boot");
+
+    check(np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, a, sizeof a, &len) == NP_ATT_OK && len == 16U &&
+          g_trng_draws == 1 && np_upload_challenge_test_outstanding(),
+          "challenge: a read draws 16 bytes from the TRNG and leaves that challenge outstanding");
+    g_trng_fill = 0x77U;
+    check(np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, b, sizeof b, &len) == NP_ATT_OK && len == 16U &&
+          g_trng_draws == 2 && memcmp(a, b, 16U) != 0,
+          "challenge: every read draws afresh, so a second read is a different challenge");
+    /* The second replaced the first: a blob taken now carries the second, and the first is gone. */
+    upload_blob(200U);
+    np_upload_challenge_t taken;
+    size_t got = 0U;
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && taken.held &&
+          memcmp(taken.value, b, 16U) == 0 && memcmp(taken.value, a, 16U) != 0,
+          "challenge: a read replaces the earlier challenge; the take finds only the latest");
+
+    /* A failed draw: nothing is issued, and the challenge read before it is discarded too (fail closed). */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, a, sizeof a, &len);
+    g_trng_rc = NP_HUB_ERR_GENERIC;
+    memset(b, 0xEE, sizeof b);
+    check(np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, b, sizeof b, &len) == NP_ATT_APP_UNAVAILABLE &&
+          !np_upload_challenge_test_outstanding(),
+          "challenge: a TRNG failure answers UNAVAILABLE and leaves none outstanding, the earlier one included");
+    g_trng_rc = NP_HUB_OK;
+    g_trng_stuck = true;
+    check(np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, b, sizeof b, &len) == NP_ATT_APP_UNAVAILABLE &&
+          !np_upload_challenge_test_outstanding(),
+          "challenge: a draw whose bytes are all the same (a stuck source, all zero here) is refused the same way");
+    g_trng_stuck = false;
+    upload_blob(100U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && !taken.held,
+          "challenge: after a failed draw a blob is taken with no challenge, so the verifier refuses it");
+
+    check(np_gatt_on_write(NP_GATT_UPLOAD_CHALLENGE_ID, a, 16U) == NP_ATT_WRITE_NOT_PERMITTED,
+          "challenge: nothing writes it");
+    np_gatt_set_link_encrypted(false);
+    check(np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, a, sizeof a, &len) == NP_ATT_INSUFFICIENT_ENCRYPTION &&
+          !np_upload_challenge_test_outstanding(),
+          "challenge: an unencrypted read is refused (ATT 0x0F) and issues nothing");
+    link_one_encrypted();
+}
+
+/* @verifies REQ-FWHUB-97#c,e */
+static void test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it(void)
+{
+    uint8_t c[NP_GATT_VALUE_MAX];
+    size_t  len = 0U, got = 0U;
+    np_upload_challenge_t taken;
+    reset_world();
+    np_transport_init();
+    np_upload_challenge_init();
+
+    /* Used once: the first blob takes it, the second (a resend of the same bytes) finds none. */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
+    upload_blob(300U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && taken.held &&
+          memcmp(taken.value, c, 16U) == 0 && !np_upload_challenge_test_outstanding(),
+          "take: the blob takes the outstanding challenge and none is left");
+    upload_blob(300U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && !taken.held,
+          "take: a second blob with no read between finds none: a refused or resent upload cannot reuse it");
+
+    /* Whatever the blob: one dropped as too long for the consumer's buffer uses it up as well. */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
+    upload_blob(300U);
+    uint8_t small[16];
+    check(np_hal_proto_queue_receive(small, sizeof small, &got, 0U, &taken, NULL) == NP_HUB_ERR_PARAMS_TOO_LONG && taken.held &&
+          !np_upload_challenge_test_outstanding(),
+          "take: a blob dropped at the take still consumes the challenge");
+    /* A caller that does not want the value consumes it all the same. */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
+    upload_blob(50U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, NULL, NULL) == NP_HUB_OK && !np_upload_challenge_test_outstanding(),
+          "take: a take that passes no place for the challenge consumes it too");
+    /* No blob, nothing taken: a wake with an empty mailbox leaves the challenge for the upload that is coming. */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_ERR_TIMEOUT &&
+          np_upload_challenge_test_outstanding(),
+          "take: an empty mailbox consumes nothing");
+
+    /* A disconnect discards it, and a blob completed on that link and taken after it finds none. */
+    upload_blob(120U);
+    np_gatt_on_disconnect();
+    link_one_encrypted();
+    check(!np_upload_challenge_test_outstanding(), "disconnect: the outstanding challenge is discarded");
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, &taken, NULL) == NP_HUB_OK && got == 120U && !taken.held,
+          "disconnect: the blob kept across the disconnect is taken with no challenge, so it is refused");
+    /* At boot there is none. */
+    (void)np_gatt_on_read(NP_GATT_UPLOAD_CHALLENGE_ID, 0U, c, sizeof c, &len);
+    np_upload_challenge_init();
+    check(!np_upload_challenge_test_outstanding(), "boot: none is outstanding after bring-up");
+}
+
+/* @verifies REQ-FWHUB-102#c */
+static void test_an_upload_written_over_the_encrypted_link_is_recorded_as_such(void)
+{
+    size_t got = 0U;
+    np_transport_src_t src = NP_TRANSPORT_SRC_NONE;
+    reset_world();
+    np_transport_init();
+    upload_blob(200U);
+    check(np_hal_proto_queue_receive(g_got, sizeof g_got, &got, 0U, NULL, &src) == NP_HUB_OK && got == 200U &&
+          src == NP_TRANSPORT_SRC_BLE_ENCRYPTED,
+          "source: a blob written to PROTOCOL_UPLOAD on the one encrypted link is taken as BLE_ENCRYPTED");
+    np_gatt_set_link_encrypted(false);
+    make_blob(64U);
+    check(np_gatt_on_write(NP_GATT_PROTOCOL_UPLOAD_ID, g_stream, make_stream(64U)) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "source: on a link that is not encrypted nothing reaches the transport");
+    link_one_encrypted();
+}
+
+/* @verifies REQ-FWHUB-102#k */
+static void test_a_disconnect_ends_the_export_receipts(void)
+{
+    reset_world();
+    np_uhdr_export_receipt_t r;
+    memset(&r, 0x3C, sizeof r);
+    check(np_uhdr_export_receipt_record(&r) == NP_UHDR_OK && np_uhdr_export_receipt_matches(r.profile_id, r.sha256),
+          "receipts: an export completed on this link counts");
+    np_gatt_on_disconnect();
+    link_one_encrypted();
+    check(np_uhdr_export_receipt_count() == 0U && !np_uhdr_export_receipt_matches(r.profile_id, r.sha256),
+          "receipts: the link went down, and with it every receipt (an export on an earlier link never counts)");
 }
 
 int main(void)
@@ -1448,6 +1839,9 @@ int main(void)
     test_device_serial();
     test_hardware_version_is_read_from_the_safety_mcu_and_cannot_be_written();
     test_device_tier_is_the_safety_mcus_verdict_and_cannot_be_written();
+    test_char_window_reports_ended_only_for_a_granted_window_that_ran_out();
+    test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written();
+    test_char_window_needs_an_encrypted_link();
     test_active_user_write();
     test_reenable_confirm_write();
     test_fault_status_read_and_notify_agree();
@@ -1473,7 +1867,12 @@ int main(void)
     test_every_characteristic_that_carries_data_refuses_an_unencrypted_link();
     test_encrypted_reads_work_and_the_protocol_upload_takes_a_stream();
     test_the_stop_and_panic_writes_do_not_wait_on_a_key();
-    test_a_resume_needs_an_encrypted_link_whatever_holds_the_session();
+    test_an_unencrypted_stop_pause_or_panic_says_nothing_of_the_session();
+    test_a_pause_or_resume_needs_an_encrypted_link_whatever_holds_the_session();
+    test_each_challenge_read_issues_a_fresh_one_and_a_failed_draw_leaves_none();
+    test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it();
+    test_an_upload_written_over_the_encrypted_link_is_recorded_as_such();
+    test_a_disconnect_ends_the_export_receipts();
 
     if (g_failures != 0) {
         printf("\n%d FAILURE(S)\n", g_failures);

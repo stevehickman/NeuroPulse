@@ -3,6 +3,7 @@ package life.neurone.core.analytics
 import life.neurone.core.common.PresenceInstall
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The launch count under the presence gate (`REQ-PRES-01` (d), `OI-PRIV-19`): a locked read of 0 must not become a write of 1. */
 class EngagementTierPresenceTests {
@@ -38,5 +39,17 @@ class EngagementTierPresenceTests {
         run.unlock()
 
         assertEquals(11, run.kv.getInt(EngagementTier.LAUNCH_COUNT_KEY))
+    }
+
+    // A locked read of the count is 0, which would put every gated person in the "new" tier on every locked launch.
+    // @verifies REQ-PRES-01#d
+    @Test fun the_tier_is_not_known_while_locked_and_is_the_sealed_one_after_the_unlock() {
+        val run = installWithLaunches(60).Run()
+
+        assertNull(EngagementTier.current(run.kv, run.lock), "locked: not known, so nothing is sent")
+
+        run.unlock()
+
+        assertEquals(EngagementTier.ESTABLISHED, EngagementTier.current(run.kv, run.lock))
     }
 }

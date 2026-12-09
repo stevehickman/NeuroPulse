@@ -223,7 +223,7 @@ fn a_refusal_before_sending_or_for_hardware_clone_or_tier_marks_nothing() {
     }
 }
 
-// @verifies SWR-UP-02
+// @verifies SWR-UP-02 REQ-FWHUB-102#n
 #[test]
 fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
     let cause = |reason: u64| {
@@ -237,13 +237,24 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         // A reason the table does not know is still a refusal the person is told about, and 0xFF is the hub's "no reason".
         // 29 is NP_HUB_ERR_NO_LAYOUT: the hub does not know this helmet's sockets. Its own number on the wire and its own cause.
         (29, "no_layout"),
+        // 51 is NP_HUB_ERR_HW_PROFILE_MISMATCH: a tDCS area other than the helmet's profile's, so app and helmet are out of step
+        // (REQ-FWHUB-106). Neither a failed upload nor something the author can change.
+        (51, "hw_profile_mismatch"),
         // 30 is NP_HUB_ERR_PHOTIC_ZONE and 31 NP_HUB_ERR_BAD_ADDRESS: what the author must change, each with a cause of its own. 8 is
         // NP_HUB_ERR_CMD_TOO_MANY, which was `malformed` and is now `too_many_commands`.
         (30, "photic_zone"), (31, "bad_address"), (8, "too_many_commands"),
+        // 50 is NP_HUB_ERR_IRLT_NOT_CLEARED: the protocol asks for IRLT, which the firmware has switched off (REQ-FWHUB-22 (b)).
+        (50, "irlt_not_cleared"),
         // 40 is NP_HUB_ERR_OUTSIDE_LIMIT: a value outside a limit the helmet holds, refused at upload (REQ-FWHUB-78 (g)).
         (40, "outside_limit"),
         // 41 and 42 are NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT and _TOO_LONG: a cervical VNS block the helmet cannot represent (REQ-FWHUB-78 (k)).
         (41, "cervical_block_too_short"), (42, "cervical_block_too_long"),
+        // 44 is NP_HUB_ERR_SERIAL_UNKNOWN: the helmet cannot read its own serial, or it is all zero (REQ-FWHUB-90 (b), (c)).
+        (44, "serial_unknown"),
+        // 45 is NP_HUB_ERR_CHALLENGE: the protocol does not carry the one-time challenge issued for this upload (REQ-FWHUB-97 (d)).
+        (45, "challenge"),
+        // 46 to 49 are the factory-reset blob's refusals (REQ-FWHUB-102 (c), (d), (i), (j)), each with a cause of its own.
+        (46, "transport_refused"), (47, "unknown_signer"), (48, "profile_set"), (49, "export_unconfirmed"),
         (255, "other"), (99, "other"),
     ] {
         assert_eq!(cause(reason).as_deref(), Some(want), "reason {reason}");

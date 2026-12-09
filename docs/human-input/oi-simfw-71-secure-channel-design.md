@@ -1,8 +1,11 @@
 # OI-SIMFW-71: a combined secure-channel design for `CLAUDE.md` §23, and what other systems do
 
 **Status:** ANSWERED 2026-11-13 by the Principal; the rulings are in §14 and are recorded in `docs/np_sim_fw_001.md` (`OI-SIMFW-70`, `OI-SIMFW-71`) and `docs/status/completed-decisions.md`. The rest of the file is the trail.
+
 **Sender:** the design session (a Claude agent), drafted 2026-11-11.
+
 **Addressee:** the Principal (also the owner of the safety MCU; nothing here touches the safety MCU).
+
 **Owning open items:** `OI-SIMFW-70` (which layer carries the rule), `OI-SIMFW-71` (end-to-end payload encryption, which USB-C needs), `OI-SIMFW-72` (whether pairing is authenticated), `OI-SIMFW-73` (the unencrypted stop and pause/panic writes).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): it carries no serial, is not in `NP-DHF-001`, and writes no requirement (`CLAUDE.md` §18). Nothing in the repo may act as if any part of it were decided, except the rulings recorded in §14.
 
@@ -181,11 +184,11 @@ The same Rust code runs on both ends in the simulator, as the hub's own sources 
 | BLE protocol upload (0x0008) | link encryption required (`REQ-FWHUB-81`) | link encryption plus the record layer | nothing, once built |
 | BLE reads and notifications (data characteristics) | link encryption required | link encryption; a value that is user or session data is carried in a record, the rest (device serial, sensitivities) stays link-encrypted only until you decide | the low-value reads are covered by the link only |
 | USB-C CDC | **none** | the record layer is the only protection | everything until stage 3 is built |
-| Mode 4 download (EDF+ and logs) | does not exist | through the record layer | not built |
+| Download (EDF+ and logs) | does not exist | through the record layer | not built |
 | OTA firmware and the bootloader | does not exist | a transfer through the record layer; the image's secrecy at rest and the bootloader's own signature check are a separate design | not designed here |
 | SHDR upload | hub to app leg is a download over the channel; the app to cloud leg is the existing path | the hub to app leg through the record layer | the app to cloud leg is not in this design |
-| Stop, pause and panic writes (`OI-SIMFW-73`) | not encrypted on purpose (`REQ-FWHUB-81` (c)) | unchanged: one command byte, no data, can only reduce stimulation | an exception to §23; your ruling |
-| Resume, the pause write's code 0x02 (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004)) | link encryption required since 2026-11-21 (`REQ-FWHUB-81` (e)) | link encryption; an authenticated link for a detector hold is `OI-PRIV-24` (NP-PRIV-ANALYSIS-004)'s open question | not authenticated (`OI-SIMFW-72`) |
+| Stop and panic writes (`OI-SIMFW-73`; pause left this row on 2026-11-23) | not encrypted on purpose (`REQ-FWHUB-81` (c)); answered uniformly on an unencrypted link (`REQ-FWHUB-81` (f)) | unchanged: one command byte, no data, can only reduce or end stimulation | an exception to §23, ruled to stand (the principal, 2026-11-23, `OI-PRIV-24` Q1) |
+| Resume and pause, the pause write's codes 0x02 and 0x01 (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004)) | link encryption required (resume since 2026-11-21; pause since 2026-11-23, the principal) (`REQ-FWHUB-81` (e)) | link encryption; an authenticated link for a detector hold is `OI-PRIV-24` (NP-PRIV-ANALYSIS-004)'s open question | not authenticated (`OI-SIMFW-72`) |
 
 **Correction (2026-11-21, `OI-PRIV-24`, NP-PRIV-ANALYSIS-004 H4).** As first written, the stop, pause and panic row said these writes "can only reduce stimulation". That was false: the pause characteristic also carried resume (0x02), which restarts stimulation, and the hub took it from any central, including after a photoparoxysmal-detector halt. The row above is now true only because resume was split off it at the hub. The open questions are in `docs/human-input/oi-priv-24-resume-and-the-section-23-exception.md`.
 
@@ -250,3 +253,8 @@ The Principal answered all nine questions of §12 on 2026-11-13 by accepting the
 | 9 Attestation | Deferred. | It needs a CA held by NeurOne; a counterfeit hub that knows the code could pair, which is a stimulation-safety question for the ISO 14971 analysis. | The risk analysis asks for it. | Final (deferred) |
 
 Choices adopted without a derivation (the 3 to 5 min window, the failure counter of 10, the 8-entry table) go into `docs/status/unjustified-choices.md` when they are built, not before.
+
+**Addendum (2026-11-26), from another brief.** The principal answered `docs/human-input/oi-priv-27-factory-reset-command.md`
+§13 Q9 (option A) and Q10 (yes), which add to Q8 and to §4.2: **the admin pairing is the warranty owner's**, and at
+pairing the admin app also sends **an Ed25519 public key** inside the SPAKE2-authenticated channel, with its X25519 key,
+which the hub keeps in the admin's table entry. It signs the owner's factory-reset blob (`NP-FW-HUB-001` §4.7.3).

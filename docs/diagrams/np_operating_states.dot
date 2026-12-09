@@ -1,0 +1,91 @@
+/*
+ * NeurOne hub: operating states, and who moves the hub between them
+ * Source of truth: NP-FW-HUB-001 §5.1 and §5.1a (the session runner, np_session_runner.c), the GATT server
+ * (np_gatt_server.c), NP-SW-001 SWR-SS-05, -06, -08, -09, NP-FW-EMMC-002 §B (factory reset), and the OI-SIMFW-71 rulings
+ * (pairing roles). Drawn 2026-11-30 from the code as built.
+ *
+ * WHAT IT SHOWS
+ *   The four "operating modes" of CLAUDE.md §4.6 (Connected, Programming, Autonomous, Download) are not states. The hub has
+ *   one state machine, the session runner (IDLE, LOADING, VERIFYING, RUNNING, PAUSED, STOPPING, COMPLETE, FAULT), and,
+ *   separately, whether a device (phone, tablet, computer) is connected over USB-C, Bluetooth or Wi-Fi. A link change never changes the session state. The four names are labels on
+ *   parts of that picture, and they overlap: a session can be running with a device connected ("Connected") or without one
+ *   ("Autonomous"), and "Programming" is one event (an upload), which also starts the session.
+ *
+ * ENCODING
+ *   Edge colour  = who acts: purple = warranty owner, blue = user (wearer), grey = the hub itself, or the radio link.
+ *   Edge style   = solid: built. dashed: specified or claimed, but no path exists in the firmware.
+ *   One edge per combination of party and action (an action both parties may take has two edges).
+ *   STOPPING is folded into the edges that end a session; LOADING and VERIFYING are one node.
+ *
+ * Render: dot -Tsvg docs/diagrams/np_operating_states.dot -o docs/diagrams/np_operating_states.svg
+ */
+digraph np_operating_states {
+    graph [compound=true, rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.5, ranksep=0.7,
+           label="NeurOne hub: operating states and transitions, by party\n(purple: warranty owner  ·  blue: user  ·  grey: hub or radio  ·  dashed: no path built)\nConnecting or disconnecting a device never changes the session state. The quoted names are CLAUDE.md §4.6's operating modes: they label parts of this picture and overlap.",
+           labelloc=t, bgcolor="white", pad=0.3];
+    node  [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Helvetica", fontsize=11, color="#555555"];
+    edge  [fontname="Helvetica", fontsize=9, arrowsize=0.7];
+
+    off [label="Unpowered", shape=box, style="rounded,filled", fillcolor="#e0e0e0"];
+
+    subgraph cluster_powered {
+        label="Powered (USB-C PD)"; style="rounded"; color="#888888"; fontsize=12;
+
+        subgraph cluster_nolink {
+            label="No device connected\n(\"Autonomous\" when a session runs here)"; style="rounded,filled"; fillcolor="#fff8e6"; color="#c9a227";
+            n_idle    [label="Idle\nno session"];
+            n_run     [label="Session running\n(RUNNING)"];
+            n_pause   [label="Session paused\n(PAUSED)"];
+            n_end     [label="Session ended\n(COMPLETE or FAULT)"];
+        }
+
+        subgraph cluster_link {
+            label="Connected to a device: USB-C, Bluetooth or Wi-Fi\n(\"Connected\"; only Bluetooth is built)"; style="rounded,filled"; fillcolor="#eaf3ff"; color="#3b78c2";
+            l_idle    [label="Idle\nno session"];
+            l_load    [label="Uploading and verifying\n(LOADING, VERIFYING)\n\"Programming\"", fillcolor="#ffffff"];
+            l_run     [label="Session running\n(RUNNING; progress notified)"];
+            l_pause   [label="Session paused\n(PAUSED)"];
+            l_end     [label="Session ended\n(COMPLETE or FAULT)"];
+            l_dl      [label="Downloading EDF+ and logs\n\"Download\"\nnot built: no hub path", style="rounded,dashed,filled", fillcolor="#ffffff"];
+        }
+    }
+
+    /* ── Power: either party may plug in or pull the cable (SWR-SS-08: pulling it is the accepted stop) ── */
+    off -> n_idle  [label="plug in USB-C power", color="#7b3fa0", fontcolor="#7b3fa0", lhead=cluster_nolink];
+    off -> n_idle  [label="plug in USB-C power", color="#2a6fd6", fontcolor="#2a6fd6", lhead=cluster_nolink];
+    l_end -> off   [label="pull USB-C power\n(ends everything)", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_powered];
+    l_end -> off   [label="pull USB-C power\n(SWR-SS-08)", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_powered];
+
+    /* ── Connection: connecting or disconnecting a device never changes the session state ── */
+    n_run -> l_run [label="connect a device\n(admin pairing, not built)", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_nolink, lhead=cluster_link];
+    n_run -> l_run [label="connect a device", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_nolink, lhead=cluster_link];
+    l_pause -> n_pause [label="disconnect, or\ngo out of range", color="#7b3fa0", fontcolor="#7b3fa0", ltail=cluster_link, lhead=cluster_nolink];
+    l_pause -> n_pause [label="disconnect, or\ngo out of range", color="#2a6fd6", fontcolor="#2a6fd6", ltail=cluster_link, lhead=cluster_nolink];
+    l_end -> n_end [label="link lost\n(radio or cable)", color="#888888", fontcolor="#666666", style=solid, ltail=cluster_link, lhead=cluster_nolink];
+
+    /* ── With a device connected ── */
+    l_idle  -> l_load  [label="upload protocol\n(also starts it)", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_end   -> l_load  [label="upload next protocol", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_load  -> l_idle  [label="refused at admission\n(signature, limits, zone…)", color="#888888", fontcolor="#666666"];
+    l_load  -> l_run   [label="accepted: runs at once\n(no separate Start)", color="#888888", fontcolor="#666666"];
+    l_run   -> l_pause [label="pause (SWR-SS-05)", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_run   -> l_pause [label="panic (SWR-SS-09)", color="#2a6fd6", fontcolor="#2a6fd6", penwidth=2];
+    l_run   -> l_pause [label="panic (SWR-SS-09)", color="#7b3fa0", fontcolor="#7b3fa0", penwidth=2];
+    l_pause -> l_run   [label="resume", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_run   -> l_end   [label="stop (SWR-SS-06)", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_pause -> l_end   [label="stop", color="#2a6fd6", fontcolor="#2a6fd6"];
+    l_run   -> l_end   [label="duration reached;\nsafety fault", color="#888888", fontcolor="#666666"];
+    l_pause -> l_end   [label="pause limit\n(owner's setting)", color="#888888", fontcolor="#666666"];
+    l_end   -> l_dl    [label="request EDF+ download", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    l_dl    -> l_end   [label="done", color="#888888", fontcolor="#666666", style=dashed];
+    l_idle  -> n_idle  [label="factory reset (signed;\nspecified, not built)", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
+
+    /* ── With no device connected: the hub acts, a party presses run, reconnects or pulls the cable ── */
+    n_run   -> n_end   [label="duration reached;\nsafety fault", color="#888888", fontcolor="#666666"];
+    n_pause -> n_end   [label="pause limit", color="#888888", fontcolor="#666666"];
+    n_idle  -> n_run   [label="press run: the last loaded\nprotocol (ruled 2026-11-23;\nnot built, OI-FWHUB-42)", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_idle  -> n_run   [label="press run", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
+    n_end   -> n_run   [label="press run again", color="#2a6fd6", fontcolor="#2a6fd6", style=dashed];
+    n_end   -> n_run   [label="press run again", color="#7b3fa0", fontcolor="#7b3fa0", style=dashed];
+
+}

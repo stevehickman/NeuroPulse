@@ -1,10 +1,15 @@
 # Firmware, safety and clinical question for review: OI-NPPS-VNS-01 (a), where does the movement cue come from?
 
 **Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#847](https://github.com/stevehickman/NeuroPulse/issues/847)
+
 **From:** NeurOne Software (`OI-NPPS-VNS-01` (a) in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` §4.6)
+
 **To:** Firmware (hub), Safety and a clinical adviser (names to be assigned; the item's owner column reads "FW Hub + App + Clinical")
+
 **Response needed:** a ruling on each of Q1 to Q4, with rationale, the reviewers' names and roles, and the date.
+
 **Related:** `oi-npps-vns-01-right-and-bilateral-side.md` ((f), a separate question on the same item). The threshold-relative intensity fields ((b), (b2)) were retired on 2026-10-30 and are not part of this.
 
 ## 1. The question
@@ -36,7 +41,7 @@ wrong?
 - The safety MCU owns every stimulation enable line (`CLAUDE.md` §4.2) and enforces the 40 µC/cm² per-phase
   charge limit. It has no burst-count, spacing or duty term. The app-side zone model does bring pulse rate
   and duty in, through current density, but it is advisory.
-- Connected mode streams in real time (under 1 ms is the stated target); autonomous mode (Mode 3) runs from a
+- Connected mode streams in real time (under 1 ms is the stated target); Autonomous operation runs from a
   power bank with no phone and no app (`CLAUDE.md` §4.6).
 - A change to an accessory port lands on both tiers or neither (`REQ-UPG-03`).
 
@@ -45,7 +50,7 @@ session, a minimum spacing between bursts, or what a stuck or lost cue should do
 
 ## 3. Options for the source
 
-| | Where the cue comes from | Works in Mode 3 | What it costs |
+| | Where the cue comes from | Works in Autonomous operation | What it costs |
 |---|---|---|---|
 | **A** | The app, over Bluetooth or USB: a button, or an app-side integration with the task | No (needs the app) | The cheapest. Latency is the app link's, which is variable. The cue stops if the link drops |
 | **A2** | A wearable motion sensor, such as an Apple Watch worn on the affected arm, detecting movement onset and sending the cue to the app (or to the hub) | No (needs the app, or a hub that accepts a second Bluetooth device) | See the note below. It adds a detection algorithm, a second link and a platform dependency |

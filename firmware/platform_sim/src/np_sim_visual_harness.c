@@ -6,7 +6,7 @@
  *   vis_absent | vis_present | vis_clear
  *   vis_sensor seated|eye|mpe 0|1            change what a sensor reads
  *   vis_detect | vis_init
- *   vis <mode> <freq_hz> <duty_pct> <wl> <zone_lo> <zone_hi> <emdr_mhz> <mode_f> <shade>   np_mod_visual_control
+ *   vis <mode> <freq_hz> <duty_pct> <wl> <zone_lo> <zone_hi> <emdr_dhz> <irlt> <shade>   np_mod_visual_control
  *   vis_stop | vis_shutdown
  *   vis_lift                                 the goggle is lifted: the Hall edge reaches the registered handler
  *   vis_lift_silent                          lifted, no edge (the poll backstop is all that sees it)
@@ -83,14 +83,14 @@ bool np_simh_visual_line(const char *cmd, char *a, char *b, char *c, char *d, ch
     } else if (strcmp(cmd, "vis_init") == 0) {
         vis_result(cmd, (int)np_mod_visual_init(NP_HUB_SLOT_VISUAL));
     } else if (strcmp(cmd, "vis") == 0 && a && b && c && d && e) {
-        int zlo = 0, zhi = 0, emdr = 0, modef = 0, shade = 0;     /* e is the rest of the line */
-        if (sscanf(e, "%d %d %d %d %d", &zlo, &zhi, &emdr, &modef, &shade) != 5) { return false; }
-        /* a=mode b=freq c=duty d=wl then zone_lo zone_hi emdr mode_f shade; the params struct's order is its own */
+        int zlo = 0, zhi = 0, emdr = 0, irlt = 0, shade = 0;     /* e is the rest of the line */
+        if (sscanf(e, "%d %d %d %d %d", &zlo, &zhi, &emdr, &irlt, &shade) != 5) { return false; }
+        /* a=mode b=freq c=duty d=wl then zone_lo zone_hi emdr irlt shade; the params struct's order is its own */
         np_mod_visual_params_t p;
         memset(&p, 0, sizeof p);
         p.mode = NP_SIMH_U8(a); p.freq_hz = NP_SIMH_U8(b); p.duty_pct = NP_SIMH_U8(c); p.wl_select = NP_SIMH_U8(d);
-        p.zone_mask_lo = (uint8_t)zlo; p.zone_mask_hi = (uint8_t)zhi; p.emdr_rate_mhz = (uint8_t)emdr;
-        p.mode_f_enable = (uint8_t)modef; p.shade_req = (uint8_t)shade;
+        p.zone_mask_lo = (uint8_t)zlo; p.zone_mask_hi = (uint8_t)zhi; p.emdr_cadence_dhz = (uint8_t)emdr;
+        p.irlt_enable = (uint8_t)irlt; p.shade_req = (uint8_t)shade;
         vis_result(cmd, (int)np_mod_visual_control(NP_HUB_SLOT_VISUAL, &p, (uint16_t)sizeof p));
     } else if (strcmp(cmd, "vis_stop") == 0) {
         vis_result(cmd, (int)np_mod_visual_control(NP_HUB_SLOT_VISUAL, NULL, 0U));

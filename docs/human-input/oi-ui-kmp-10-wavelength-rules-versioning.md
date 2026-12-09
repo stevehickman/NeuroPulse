@@ -1,10 +1,15 @@
 # Principal decision for review: OI-UI-KMP-10 (H3), a versioning scheme for the wavelength rules
 
-**Status:** DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-13 by the principal, in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Not built. *Was:* DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#564](https://github.com/stevehickman/NeuroPulse/issues/564)
+
 **From:** NeurOne Software Engineering (`OI-UI-KMP-10` open question (3) in `docs/status/pending-decisions.md`; GitHub #564)
+
 **To:** the principal
+
 **Response needed:** a ruling on each of Q1 to Q8 (§8), with a short rationale, any condition that would reopen it, and the date.
+
 **Rulings so far (the principal, in chat, 2026-11-13):** Q1 option D, Q2 yes, Q3 yes, Q4 yes, Q5 a 0.1 pm grid (this document was first written for 1 pm; the form, windows and vectors of §4.8 and §5 are recomputed for 0.1 pm, and the hashes differ from the 1 pm ones), Q6 the staged option, Q7 edited rules travel with the warranty owner (first answered as "with the user", corrected the same day: the rules belong to the warranty owner, so a clinic's set covers all its patients). Q8 confirmed in three parts (the definition is owner configuration, neither UHDR nor SHDR; the stamp in the session record is UHDR; NeurOne never receives the definition). All eight are ruled; the live record is `OI-WRV-01` in `docs/status/pending-decisions.md`. **The rest is a proposal.** §4 to §7 are a proposal. No code, firmware or controlled document acts on it: the session
 record still carries no rules version (`SWR-HV-02`, `np_session_fitting.h`), and nothing computes one.
 
@@ -123,7 +128,7 @@ descriptor**. The rules were applied when it was compiled, so the descriptor sta
 under, and that statement travels with it.
 
 - **Each upload compiles under the rules in force at that moment.** There is no stored compilation to migrate.
-- **A descriptor already on the helmet** (Mode 3) keeps running under the set it was compiled with, and each session
+- **A descriptor already on the helmet** (Autonomous) keeps running under the set it was compiled with, and each session
   records that set. This is true: the channels in the descriptor were chosen by that set.
 - **The app compares.** When the rules in force differ from the set a stored descriptor states, the app says so. When
   the difference changes this protocol (one of its wavelengths now maps to another channel, or is refused), the app

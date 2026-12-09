@@ -448,7 +448,7 @@ for (const n of [6, 10, 20, 30]) {
 }
 console.log(`\n  Ice (334 kJ/kg) beats paraffin (${L_PARAFFIN / 1000} kJ/kg) by ${(L_ICE / L_PARAFFIN).toFixed(2)}x — use ice.`);
 console.log(`  A TEC removing the 6-tile via load draws ${(viaLoad(6) / TEC_COP).toFixed(0)} W and rejects ${(viaLoad(6) * (1 + 1 / TEC_COP)).toFixed(0)} W:`);
-console.log(`  mains only. The ice pack draws ~1-2 W (pump), so it alone preserves Mode 3.\n`);
+console.log(`  mains only. The ice pack draws ~1-2 W (pump), so it alone preserves Autonomous.\n`);
 
 function printGovernor(label: string, band: [number, number], gain: number) {
   console.log(`  ${label} (thermal band ${band[0].toFixed(1)}-${band[1].toFixed(1)} W, cooling gain ${gain.toFixed(2)}x)`);
@@ -518,7 +518,7 @@ console.log("  case — unlimited room air, continuous sweating — so they need
 
 console.log("§14 Accessory BOM (ESTIMATE — no chiller costing exists anywhere in the document set)");
 const boms: Array<[string, Array<[string, number, number]>]> = [
-  ["Hip ice/PCM loop (USB-C, Mode 3 preserved)", [
+  ["Hip ice/PCM loop (USB-C, Autonomous preserved)", [
     ["2x PCM/ice pack, 500 g, HDPE shell", 8, 16], ["insulated hip pouch + belt clip", 6, 12],
     ["insulated silicone tubing, ~2 m", 5, 11], ["dry-break quick-disconnect pair", 7, 15],
     ["micropump, 5 V brushless, ~1-2 W", 9, 18], ["coolant, fill port, expansion volume", 3, 6],

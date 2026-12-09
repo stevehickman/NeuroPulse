@@ -1,18 +1,31 @@
 # Power-Source Architecture — Multi-Source Supply, Purchase-Time Selection, and the Deliberate-Heat Proposition (Design Study)
 
 **Project:** NeurOne
+
 **Document:** NP-PWRSRC-001
-**Revision:** 4
-**Date:** 2026-10-28
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a tooling, firmware or release baseline. Every numeric value is derived from the cited specifications, from the authored protocol library, or from the two committed scripts named in §1; none is measured. **Modifies no locked section.** CLAUDE.md §2 (charger policy) and §4 (power table) are read, quoted and analysed but not edited — §12 and §13 say what they would have to become and route the change to the principal.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
-**References:** CLAUDE.md §1 (founding principles — wired-first USB-C, Mode 3 autonomy), §2 (configurations, retail unlocked, charger policy LOCKED), §3 (modality stack), §4 (safety architecture, EMF shielding, power table), §5 (UHDR/SHDR); NP-PWR-BUDGET-001 Rev 3 (§3.2 aggregate thermal estimate, §3.3 export efficiency, §4.4 second-inlet assessment, §4.4.1 isolation, §4.4.4 what it does not do, D-4, OI-PWR-01…13); NP-SES-PWR-001 Rev 1 (§1 per-tile model, §2.1 the tile-count governor, §2.3 CW ceiling, §2.4 the CW+duty ambiguity, D-1, OI-SESPWR-01…06); NP-THERM-CFD-R1-001 Rev 1 (§2 Path-A rejection, §3 the inward-flux ceiling and R_face→core, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); NP-THERM-CFD-001 (heat-source model, η_wp); NP-ENV-OPRANGE-001 (ambient/duty envelope); NP-ENV-001 (survival vs operating envelopes); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-SAFE-08, DI-SAFE-13, VE-11); NP-HW-HEXTILE-001 Rev 8 (§4.3 V_f design targets, §9.1 overhead, §9.2 concurrency, R-4/R-5/R-6, OI-HEXTILE-02/06/09/20/21); NP-HW-HUB-001 Rev 5; NP-TOOL-HUB-001 Rev 1 (§3 F-02, HUB-MDR-04/05, FAI-HTOOL-02); NP-COST-001 Rev 2 (§2 A-1/A-2/A-3, §6, §8, OI-COST-01/05/10); NP-FW-BENCH-001 Rev 1 (head-presence gate); NP-FW-EMMC-002 Rev 2 (§G.2, §H — record-denominated windows, no wall clock); NP-RISK-003 / NP-RISK-004 (risk-row shape); NP-CONV-001 Rev 6 (§4 document identifiers, §8 a convention worth writing down is worth a script); `docs/reference/regulatory-strategy.md` (T1 wellness pathway); `scripts/check-pbm-power.ts`; `scripts/check-power-source-coverage.ts`
+
+**References:** CLAUDE.md §1 (founding principles — wired-first USB-C, Autonomous operation), §2 (configurations, retail unlocked, charger policy LOCKED), §3 (modality stack), §4 (safety architecture, EMF shielding, power table), §5 (UHDR/SHDR); NP-PWR-BUDGET-001 Rev 3 (§3.2 aggregate thermal estimate, §3.3 export efficiency, §4.4 second-inlet assessment, §4.4.1 isolation, §4.4.4 what it does not do, D-4, OI-PWR-01…13); NP-SES-PWR-001 Rev 1 (§1 per-tile model, §2.1 the tile-count governor, §2.3 CW ceiling, §2.4 the CW+duty ambiguity, D-1, OI-SESPWR-01…06); NP-THERM-CFD-R1-001 Rev 1 (§2 Path-A rejection, §3 the inward-flux ceiling and R_face→core, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); NP-THERM-CFD-001 (heat-source model, η_wp); NP-ENV-OPRANGE-001 (ambient/duty envelope); NP-ENV-001 (survival vs operating envelopes); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-SAFE-08, DI-SAFE-13, VE-11); NP-HW-HEXTILE-001 Rev 8 (§4.3 V_f design targets, §9.1 overhead, §9.2 concurrency, R-4/R-5/R-6, OI-HEXTILE-02/06/09/20/21); NP-HW-HUB-001 Rev 5; NP-TOOL-HUB-001 Rev 1 (§3 F-02, HUB-MDR-04/05, FAI-HTOOL-02); NP-COST-001 Rev 2 (§2 A-1/A-2/A-3, §6, §8, OI-COST-01/05/10); NP-FW-BENCH-001 Rev 1 (head-presence gate); NP-FW-EMMC-002 Rev 2 (§G.2, §H — record-denominated windows, no wall clock); NP-RISK-003 / NP-RISK-004 (risk-row shape); NP-CONV-001 Rev 6 (§4 document identifiers, §8 a convention worth writing down is worth a script); `docs/reference/regulatory-strategy.md` (T1 wellness pathway); `scripts/check-pbm-power.ts`; `scripts/check-power-source-coverage.ts`
+
 **Related Issues:** GitHub #440 (Rev 3, `OI-PWRSRC-13`)
+
 **Gate:** No gate. Routes four items to principal decision (§17 D-1, D-6, D-9, D-12) and raises `OI-PWRSRC-01…16`, of which four are marked BLOCKING.
+
 **IEC 62304 Class:** — (analysis document; no code changed). §15 argues the classification of the software this study would create if adopted.
+
 **Supersedes:** — (new document). Does **not** supersede `NP-PWR-BUDGET-001` §4.4; it tests it, confirms its conclusion by a different route, and corrects one row of its reasoning (§8).
+
 **Parent Document:** NP-PWR-BUDGET-001
 
 ---
@@ -193,7 +206,7 @@ choice is not a continuum. There are exactly four rungs worth considering:
 |---|---:|---:|---|
 | ~40 W | 40 | 2/23 | today |
 | ~92–132 W | 92–132 | 4–6/23 | PD 100 W / PD 140 W EPR |
-| **~232 W** | 232 | **16/23** | **PD 240 W EPR — one connector, one contract, Mode 3 intact** |
+| **~232 W** | 232 | **16/23** | **PD 240 W EPR — one connector, one contract, Autonomous intact** |
 | ~470–500 W | 472–492 | 21/23 | dual EPR **or** a 500 W mains station — indistinguishable |
 | ~1,800 W+ | 1,792 | 22/23 | mains only, for the top two protocols |
 
@@ -204,7 +217,7 @@ existing 15 / 30 / 45 / 65 W ladder has exactly one live rung in protocol terms.
 ### 3.2 The single biggest step is free, and it is not a power decision
 
 **PD 240 W EPR takes coverage from 2/23 to 16/23 — a 70 % library, from one USB-C connector, on a
-commodity brick, with Mode 3 fully intact.** That is 14 of the 21 protocols any source can ever
+commodity brick, with Autonomous fully intact.** That is 14 of the 21 protocols any source can ever
 unlock, bought by a contract renegotiation and a connector already in the design.
 
 The remaining five (330–400 W) and `Vascular Baseline` (1,600 W) are exactly the protocols
@@ -844,7 +857,7 @@ on a dedicated LED state that stealth mode cannot suppress, with an audit record
 
 ### 6.9 What the split buys, and it is the resolution of the whole brief
 
-> **T1 stays on USB-C and keeps Mode 3 autonomy. The high-draw, high-dose protocols become T2, where
+> **T1 stays on USB-C and keeps Autonomous operation. The high-draw, high-dose protocols become T2, where
 > mains power, a clinician and a 510(k) posture already exist.** The demand cliff does not have to be
 > met by one architecture, and §4's thermal finding does not have to be argued against a library that
 > was never going to run on a home device anyway.
@@ -998,24 +1011,24 @@ an 1,800 W one. **`OI-PWRSRC-07`; fold into `OI-PWR-01`'s scope.**
 
 ### 7.1 The set
 
-| ID | Source | Envelope | To emitters | Mode 3? | Status |
+| ID | Source | Envelope | To emitters | Autonomous? | Status |
 |---|---|---:|---:|---|---|
 | **S-1** | **USB-C PD, 15–45 W** (today) | 15 / 30 / 45 W | ≤ 40 W | **Yes** | **In force. Recommended as the T1 source, unchanged** |
 | **S-2** | **USB-C PD 100–240 W EPR**, single sink | 100–240 W | 92–232 W | Yes, if a bank supports it (§7.2) | **Conditional**, gated on `OI-PWRSRC-07` + `OI-SESPWR-01`. Not a T1 default |
-| **S-3** | **USB-C PD power bank** — *this is what Mode 3 is* | 45–140 W realistic | ≤ 132 W | **Yes, by definition** | In force. §7.2 records that its ceiling is below a wall brick's |
+| **S-3** | **USB-C PD power bank** — *this is what Autonomous is* | 45–140 W realistic | ≤ 132 W | **Yes, by definition** | In force. §7.2 records that its ceiling is below a wall brick's |
 | **S-4** | **Mains base station**, separate attached accessory, DC to the helmet | 500 W class | 492 W | No — but §8.3 | **T2 only. Deferred**, not rejected: `OI-PWR-11`/`-02`/`-03` gate it |
 | ~~S-5~~ | ~~Mains inlet in the head-worn assembly or the hub~~ | — | — | — | **REJECTED — §8** |
 
-### 7.2 Mode 3's ceiling is below a wall socket's, and nothing says so
+### 7.2 Autonomous's ceiling is below a wall socket's, and nothing says so
 
-CLAUDE.md §4 defines Mode 3 as running *"from any USB-C PD power bank"*. But a bank is a different
+CLAUDE.md §4 defines Autonomous as running *"from any USB-C PD power bank"*. But a bank is a different
 source class from a wall brick: **140 W and 240 W EPR wall bricks are commodity and banks at those
 contracts are not**, and a bank's deliverable power **falls as its cells sag**, so its contract is not
 constant across a session.
 
-> **`Mode 3 Autonomous` is not one mode; it is a source class with its own, lower envelope**, and any
+> **`Autonomous` is not one mode; it is a source class with its own, lower envelope**, and any
 > protocol above what a bank can hold is **wall-only**. CLAUDE.md §4's table has no column for that.
-> **Mode 3 is named in CLAUDE.md §1 as the primary competitive moat — a moat whose width nobody has
+> **Autonomous is named in CLAUDE.md §1 as the primary competitive moat — a moat whose width nobody has
 > written down.** `OI-PWRSRC-08`.
 
 ### 7.3 What S-2 actually costs, since the connector already exists
@@ -1065,9 +1078,9 @@ current telemetry**; and a **hub dock** reusing `NP-TOOL-HUB-001`'s mechanical v
 **accessory, not a BOM line** (§17), so it never touches a T1 configuration's gross margin — which
 matters, because all four are negative before it starts.
 
-### 8.3 It can preserve Mode 3's mechanism, and that is a real choice
+### 8.3 It can preserve Autonomous's mechanism, and that is a real choice
 
-S-4 is *"Mode 3: no"* because a mains-tethered device is not autonomous by CLAUDE.md §4's definition.
+S-4 is *"Autonomous: no"* because a mains-tethered device is not autonomous by CLAUDE.md §4's definition.
 **But the base station can present its DC output as a USB-C PD source**, and then the helmet has one
 inlet type, one negotiation path, one filter and one governor input whether it is fed by a brick, a
 bank or the base station.
@@ -1286,7 +1299,7 @@ upgrade at checkout. §14 records the consequence.
 
 ## 13. What CLAUDE.md §4's power table becomes (proposed; not edited here)
 
-| Mode | Draw | **Min contract** | **Thermal bound** | **Mode 3 (bank) reachable?** | Bank runtime (10,000 mAh) |
+| Mode | Draw | **Min contract** | **Thermal bound** | **Autonomous (bank) reachable?** | Bank runtime (10,000 mAh) |
 |------|------|---|---|---|---|
 | Standby | 1 W | 5 V/0.5 A | n/a | Yes | ~330 h |
 | EEG only | 2.5 W | 5 V/1 A | n/a | Yes | ~130 h |
@@ -1298,7 +1311,7 @@ upgrade at checkout. §14 records the consequence.
 
 **Four changes, each earning its column:** a **thermal-bound** column, because §7.0 shows it binds
 below the electrical one and a power table that cannot express its own binding constraint invites the
-"buy more watts" reasoning this study rejects; a **Mode 3** column, because *min PD* does not imply a
+"buy more watts" reasoning this study rejects; a **Autonomous** column, because *min PD* does not imply a
 bank can deliver it (§7.2); a **TMS row that says "not specified"** rather than being absent, so the
 gap `NP-PWR-BUDGET-001` §4 found is visible (`NP-CONV-001` §4.0's *a document can be named before it
 exists*, applied to a table row); and **provenance on the T2 rows**, since 70–74 W was derived for the
@@ -1616,7 +1629,7 @@ Fresh family, append-only, never renumbered — `NP-CONV-001` §4.
 | **OI-PWRSRC-05** | **`check-thermal-dose.ts` is flag-for-review, not a gate, until `OI-PWR-01` lands.** Its constants are named exports precisely so the verification-grade CFD can replace them without rewriting the check. **No constant in it is a derived figure.** **RE-POINTED 2026-09-03 by `NP-THERM-CFD-N1-001` §10: it stays flag-for-review, but it now follows `OI-R1-02` (THERM-1b bench correlation), not `OI-PWR-01`.** The N-tile study re-derives the *network*, not the *tissue* constants (CEM43 reference, perfusion bounds, ambient sensitivity) this check actually carries — those still need bench correlation. Add `R_sink` to the constants it must carry once `OI-N1-02` closes | Thermal. **Follows `OI-R1-02`**, not `OI-PWR-01` |
 | **OI-PWRSRC-06** | **Do not nominate protocols for T2 gating until `OI-SESPWR-01` resolves.** Most high-demand protocols are over-scoped rather than intrinsically high-power (`clinical-04` irradiates 37 sockets for a bilateral-DLPFC indication). **Tier-gating a scope defect freezes it into the product structure**, and it is a data edit to fix (§6.10) | Clinical + Product. **Sequencing item, and it binds** |
 | **OI-PWRSRC-07** | **The transient thermal ceiling could justify buying one rung.** τ_face 35–45 min against 6–30-min sessions means ~39 % of steady rise is reached, implying ~70–125 W transiently for one isolated session. **Would make the 92–132 W rung defensible (4–6/23); does not rescue mains.** Caveats: τ was derived for the face lumped mass in the fan-off case, not the cavity, and §5.4's carry-over is real though mild. **REFUTED 2026-09-03 — `NP-THERM-CFD-N1-001` §7 (N1-D-5), recommended CLOSED as NOT SUPPORTED.** This row's own caveat is the defect: τ_face 35–45 min is R1 §4's **fan-off** value, built on `R_in ∥ R_out(off)` = 0.087 m²K/W. In the healthy state the via is in parallel too, giving **0.0056** — ~15× lower — so the module equilibrates in ~3 min and the slow node is the **scalp**, not the module. Measured on the N-tile model, a 30-min session reaches **75–91 % of steady rise, not 39 %**; ~39 % is approached only by a 6-min session at N = 80. **No transient allowance may be spent on a power rung.** Its one durable point: the credit grows with N, so any allowance must be a function of N and session length, never a flat multiplier | Thermal. Recommended CLOSED. **Does not gate S-2 or `OI-PWRSRC-12` in the direction it proposed** |
-| **OI-PWRSRC-08** | **What PD contract can a power bank actually hold, for a full session, at end of charge?** CLAUDE.md §4 defines Mode 3 as running *"from any USB-C PD power bank"* and gives no envelope. **Mode 3 is CLAUDE.md §1's primary competitive moat, and its width is undocumented** (§7.2) | Product + EE. Blocks §13's Mode 3 column |
+| **OI-PWRSRC-08** | **What PD contract can a power bank actually hold, for a full session, at end of charge?** CLAUDE.md §4 defines Autonomous as running *"from any USB-C PD power bank"* and gives no envelope. **Autonomous is CLAUDE.md §1's primary competitive moat, and its width is undocumented** (§7.2) | Product + EE. Blocks §13's Autonomous column |
 | **OI-PWRSRC-09** | **The 24 V emitter rail's converter topology inverts at EPR** — 20 V in is a boost, 48 V EPR is a buck, resized ~40 W → ~232 W with ~19 W of loss inside the hub (§7.3) | EE. Gates S-2 |
 | **OI-PWRSRC-10** | **Is an IEC 62368-1 commodity PD brick adequate for a device with conductive applied parts under IEC 60601-1?** *"The certified charger is the barrier"* does not identify which standard certified it. **This applies to the inlet that ships today**, and CLAUDE.md §2's *"any PD-compliant charger must work"* is the stance under test (§9.3a) | **Regulatory + EE. BLOCKING for `VE-11`** |
 | **OI-PWRSRC-11** | **Dimension the hub's hold-up.** No battery; the 22 F supercapacitor is specified for duty-cycle transients, and no controlled document gives its rail voltage or usable depth of discharge. CLAUDE.md §3's hardware-enforced **30 s tDCS ramp** is certainly longer than any plausible hold-up (§10.1) | **Safety + EE. BLOCKING for `OI-PWR-13` and, since Rev 4, for `IFU-01` in `NP-IFU-001`** (the cable pull is the accepted link-independent stop, `SWR-SS-08`). Pre-exists multi-source |
@@ -1667,7 +1680,7 @@ reachability precedent behind D-14) · `NP-RISK-003` / `NP-RISK-004` (row and ve
 `NP-CONV-001` §4, §8 · `firmware/hub_control/include/np_hub_types.h:89,193`
 (`NP_PROTO_FLAG_T2_TIER`) · `app/web/src/lib/hubCompiler.ts:158,333` (`T2_MODALITY_TYPES`) ·
 `app/web/src/lib/protocolValidator.ts` (`maxIntensityMilliamps` at scope `'global'`) · CLAUDE.md §1
-(wired-first USB-C, Mode 3, measured shielding, the two-tier structure §6.9 strengthens), §2 (charger
+(wired-first USB-C, Autonomous, measured shielding, the two-tier structure §6.9 strengthens), §2 (charger
 policy LOCKED — §14; the margin-negative configurations §17 costs against; `OI-COST-08`), §3 (the 30 s
 tDCS ramp, the 40 µC/cm² limit, the sLORETA reachability rule), §4 (power table — §13; Layer 5; the
 safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
@@ -1714,3 +1727,5 @@ safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 | **2** | **2026-09-23** | NeurOne Systems Engineering | **Annotations only, for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391).** The two dated notes quoting `NP-PWR-THERM-001` (the §4.1 note and the T1-peak note) carry the current values beside the published ones: **30.5 / 8.8 / 17.5 W** emitter, **37.5 / 15.8 W** device draw (`NP-THERM-SINK-001` Rev 3 §3a — the re-loft shrinks the exterior 4.6 %, `OI-SINK-10`). **§4.1's own 27.6–49.1 W band is not re-stated here**: its conservative end is 11.3 K over the as-was 0.41, and at the current 0.335 it would read 33.7 W (`check-power-envelope.ts` §1) — the band is already superseded as a ceiling by `NP-PWR-THERM-001` §3, and its restatement is this document's owner's call, raised rather than made. §5's CEM43 audit keeps its 0.41 bound deliberately: `check-thermal-dose.ts` now prints the current-path case beside it (worst single session 292 → 291 CEM43; 4 → 3 protocols at the 40 line) and **fails loudly if any protocol's dose rises** — none does. **No conclusion changes.** |
 | **3** | **2026-09-26** | NeurOne Systems Engineering + Firmware | **`OI-PWRSRC-13` closed (GitHub #440).** The PBM power and thermal model constants now have one source, `hardware/np_pbm_model.json`. It feeds the TypeScript audits (`scripts/pbm-model.ts`) and a generated C header for the hub governor (`np_pbm_model.generated.h`, included by `np_pbm_power_gov.c`). `scripts/check-pbm-model.ts` is the CI gate that proves they agree. Six scripts were moved onto it (`check-pbm-power`, `check-thermal-dose`, `check-power-source-coverage`, `check-power-envelope`, `check-thermal-bowl`, `check-thermal-network`), which removes 20 literal re-declarations, among them an 8.0 W / 7.0 W split in the non-PBM overhead. **Every script's output is byte-identical before and after**, so no figure in this document moves. §11 item 5 annotated and the `OI-PWRSRC-13` row struck. No other section changed |
 | **4** | **2026-10-28** | NeurOne Systems Engineering | **Annotation only: the open hold-up risk now also gates a user instruction.** The principal accepted the USB-C cable pull as the way for a wearer to stop a session when the link to the app is unavailable (`OI-UI-KMP-09`; `NP-SW-001` `SWR-SS-08`). `RISK-PWRSRC-01` and `OI-PWRSRC-11` now carry that dependency, and the instruction to users (`IFU-01`, `NP-IFU-001`) is held until the hold-up behaviour is measured. No design content of this study changes. |
+| 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

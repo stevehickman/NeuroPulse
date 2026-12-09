@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "../include/np_consumables.h"
+#include "np_accel_shdr.h"
 #include "../include/np_gatt_server.h"
 #include "../include/np_cfg_store.h"
 #include "../include/np_cvns_fault_summary.h"
@@ -49,6 +50,13 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 /* HARDWARE_VERSION (SWR-HV-06) is in the table this test links; nothing here reads it. */
 uint8_t np_safety_spi_get_hardware_version(void) { return 1U; }
 uint8_t np_safety_spi_get_tier(void) { return 1U; }   /* the GATT table serves DEVICE_TIER (OI-HWFIT-01); T1 */
+
+/* CHAR_WINDOW (REQ-FWHUB-99) is in the table this test links; nothing here reads it.  No record: not ended. */
+np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
+{
+    (void)enr;
+    return NP_ACCEL_ERR_WRITE;
+}
 
 np_hub_status_t np_gatt_hal_register(const np_gatt_char_t *table, size_t count)
 {

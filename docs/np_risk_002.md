@@ -1,18 +1,31 @@
 # Risk File Re-Baseline and NP-RISK-001 Disposition
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-002
-**Revision:** 17
-**Date:** 2026-11-11
+
+**Revision:** 19
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-001 Rev 3 (superseded — `docs/superseded/np_risk_001.docx`); NP-RM-001 Rev 1 §4 (scales), §8.1 (baseline), §8.2 (change control); NP-RISK-003 Rev 1; NP-RISK-004 Rev 1; NP-ART-001 Rev 3; NP-FAI-001 Rev 2 §2.1, §7; NP-HW-AUDIO-001 Rev 1 §7; NP-HW-NASAL-001 Rev 1 §7; NP-HW-VNSCLIP-001 Rev 1 §7; NP-HW-CVNS-001 Rev 1 §7; NP-HW-TMS-001 Rev 1 §7; NP-FMEA-001 Rev 21; NP-FW-CVNS-001 Rev 12; NP-FMEA-GEOM-001 Rev 1; NP-QMS-DC-001 Rev 1; NP-QMS-CAPA-001 Rev 1; NP-DHF-001 Rev 27; ISO 14971:2019
+
 **Related Issues:** GitHub Issue #343 (RISK-25 FAI-bench blocker restated); GitHub Issue #332 (A11–A15 hardware specifications — `OI-RISK2-02` unblocked); GitHub Issue #554 and #559 (auricular VNS current ceiling: hazard, and a pulse-width- and frequency-dependent cap); GitHub PR #557
+
 **Gate:** NP-COORD-001 G2
+
 **IEC 62304 Class:** N/A (hardware risk file)
+
 **Supersedes:** **NP-RISK-001 Rev 3** — as the ISO 14971 risk file of record. Content is dispositioned in §3, not discarded.
+
 **Parent Document:** NP-RM-001 Rev 1
 
 ---
@@ -170,7 +183,7 @@ read as coverage. Corrected in `NP-ART-001` Rev 3.
 
 **A stated mitigation held only while the device stayed powered.** The row above lists the 30 s
 re-enable lockout and app confirmation (`REQ-CVNS-09`) as mitigations. Both were RAM state. The
-headset has no battery, so in Mode 3 an unplug and re-plug of the power bank cleared them. Cervical
+headset has no battery, so in Autonomous operation an unplug and re-plug of the power bank cleared them. Cervical
 stimulation could then restart after a cardiac cutoff with no confirmation (`NP-SW-FAULTMSG-001` F1,
 `OI-FAULTMSG-01`).
 
@@ -248,7 +261,7 @@ P1 is the target once those four close. The rating stays **ALARP** either way, b
 | C3 | 30 s re-enable lockout, then app confirmation and repeat impedance (`REQ-CVNS-09`) | 2 | Implemented |
 | C4 | **C3 persisted across power loss**, per user, failing closed (`NP-FW-CVNS-001` §5.4.1; SW01-M09) | 2 | Implemented, host-tested (12 fault-injection tests). **Not run on silicon** |
 | C5 | A cutoff withholds cervical VNS for the triggering user until re-enabled. Other users are scoped out by the named profile | 2 | Implemented |
-| C6 | Blanket warning to every profile, and a one-shot "is this your profile?" confirmation before a cervical upload, in Mode 2 and Mode 3 | 3 | Implemented (iOS, Android); the hub side is owed (`OI-FAULTMSG-03`) |
+| C6 | Blanket warning to every profile, and a one-shot "is this your profile?" confirmation before a cervical upload, in Programming and Autonomous | 3 | Implemented (iOS, Android); the hub side is owed (`OI-FAULTMSG-03`) |
 | C7 | Offline-fault explanation, and an unread-cutoff upload gate | 3 | Implemented (apps); the hub side is owed |
 | C8 | Stimulation limits (`REQ-CVNS-04`), per-phase charge ceiling 40 µC/cm² | 2 | Implemented; electrode area PROVISIONAL (`OI-CHARGE-07`). *(Rev 17: `REQ-CVNS-04`'s session-length part is retired, 2026-11-11; the frequency, current and pulse-width parts stand. See hazard 25-f, `OI-RISK2-11`.)* |
 | C9 | IFU contraindications and warnings (`NP-REG-CVNS-001` §7.3–§7.4) | 3 | Proposed text |
@@ -267,7 +280,7 @@ P1 is the target once those four close. The rating stays **ALARP** either way, b
 #### 4.3.4 ALARP justification (`NP-RM-001` §4.4)
 
 1. **Options considered.**
-   - Remove cervical VNS from Mode 3 (P1b).
+   - Remove cervical VNS from Autonomous (P1b).
    - Persist the lockout in safety-MCU flash (P1, taken).
    - A device-wide lockout rather than per user.
    - Dedicated cardiac sensing on A14, rather than A13's PPG (`OI-CVNSHW-03`).
@@ -522,3 +535,5 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | **2** | **2026-09-14** | **NeurOne Quality** | **RISK-25's FAI-bench blocker is restated: it is the missing hardware specification, not a missing checklist.** Rev 1's §4 row said the bench *"cannot run because `NP-FAI-CVNS-001` has never existed"*, which inverted cause and effect — a checklist is absent **because** A14 has no mechanical or electrical specification (GitHub #332), and `NP-FAI-001` §2 F1 forbids writing one against nothing. GitHub #343 closed `NP-ART-001` OI-ART-05 and established that four of the five cited `NP-FAI-*` serials were duplicate names for firmware-specification sections; `NP-FAI-CVNS-001` is the one real absence and stays named in `NP-ART-001` §3.2. FAI-CV01…CV03 themselves are specified in `NP-FW-CVNS-001` §9 and always were. **No risk is re-scored, re-classified or re-dispositioned; no mitigation changes; RISK-25 remains LOW / MITIGATED and CARRIED.** |
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Re-baselines the ISO 14971 risk file after the 2026-07-15 hex-tile architecture change, replacing `NP-RISK-001` Rev 3 as the file of record. **All twenty-six RISK IDs dispositioned individually (§3)** — 5 retired with the mechanism that produced them (RISK-01, -07, -09, -11, -15), 20 carried (10 → `NP-RISK-003`, 9 → `NP-RISK-004`, RISK-25 held in §4), 1 (**RISK-24**) closed by being *confirmed*: the 15 mm PBM-to-EEG separation was found geometrically impossible in the hex architecture and the requirement was replaced by the < 5 µVpp threshold it was a proxy for. Records that **RISK-16 is the one risk the architecture change made worse** (5 → ~30 perimeter seals) and that **RISK-11 is the largest improvement** (dynamic-flex set is now empty). No risk is re-scored — deliberately, and OI-RISK2-01 holds that work. §4 surfaces that three shipping T1 modalities (intranasal, audio, auricular clip) have **never had a hazard analysis**, invisible while the file was zone-module-shaped. §5 records five new hazards the architecture created, under prefixed IDs so the `RISK-NN` sequence stays closed at 26 and append-only. §6 amends `NP-RM-001` §8.1's change-control statement. Raises OI-RISK2-01…04. |
 | 17 | 2026-11-11 | NeurOne Firmware Engineering | **§4.3.2 C8, §4.3.3, §7: new hazard 25-f (cervical VNS session length is no longer bounded by a hardcoded limit), entered not scored and not accepted, with the controls that still apply and what none covers; new OI-RISK2-11 for its evaluation by Quality and Safety; C8 notes that REQ-CVNS-04's session part is retired. No existing rating changes.** |
+| 18 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -1,0 +1,45 @@
+# The Depot: NeurOne mail-in service
+
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+
+**For:** warranty owners and clinics who send a helmet to NeurOne, and partners who route one there. Read `service-network-overview.md`
+first for the rules every tier follows.
+
+## What the Depot handles
+
+The Depot does every task in the network and is the place of last resort.
+
+| Task | Notes |
+|------|-------|
+| Everything tiers A, B and C do | Done in-house |
+| Precision magnetometer (fluxgate) calibration | Not done by partners |
+| Same-day loaner for a Pro (T2) unit | So a clinic is not left without a helmet |
+| Anything a partner could not finish | Including all unresolved safety questions |
+| Pro (T2) work that needs a hub swap inside the same device family | If a Pro configuration needs a hub variant |
+
+## What the Depot does **not** do
+
+- It does not convert a Home (T1) helmet into a Pro (T2) helmet, and no service tool writes a unit's tier identity. Pro is built as Pro.
+  Moving up means buying a new unit; the owner's modules carry over by the ordinary module swap.
+- It does not read, hold or recover a person's health data. The data is sealed under the person's own key, which NeurOne does not have.
+  A storage fault is a hardware swap; the person restores from their own backup.
+
+## How to send a helmet
+
+1. Contact NeurOne support (a partner can do this on the owner's behalf) and give the **serial number** and what is wrong.
+2. **Keep your own backup and your recovery code or passphrase.** Do not send them with the helmet and do not read them to anyone.
+3. Pack the helmet in its hard case, with the hub and its cables, and mark the outside with the serial number only.
+4. Do not enclose a note that contains health information.
+
+NeurOne tells you how to ship it, where it goes and how you will be contacted. The Depot's shipping instructions, turnaround and
+loaner terms **have not yet been issued to this document**: ask support for them.
+
+## Procedures
+
+Depot procedures are internal, and they are controlled under NeurOne's quality system. This page does not restate them.
+
+## For a partner who is routing a helmet here
+
+Say what you did and what you saw, in words. Do not send any health data, and do not open the helmet beyond your tier's scope. A
+safety-relevant report, or a report that someone was hurt or felt unwell, goes to NeurOne support within two business days, separately
+from the helmet, for a Home (T1) or a Pro (T2) unit alike. Write nothing about anyone's health on the helmet's paperwork.

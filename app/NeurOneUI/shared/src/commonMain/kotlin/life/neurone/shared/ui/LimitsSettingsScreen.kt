@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS LimitsSettingsView: the three limit tiers (global, per-helmet, per-individual). Each tier
+// Port of LimitsSettingsView from the retired SwiftUI app: the three limit tiers (global, per-helmet, per-individual). Each tier
 // edits the same safety-relevant dosage caps. They layer under the firmware hardware ceilings
 // (NPHardwareLimits, which can never be exceeded) and are enforced by the validator, field by field,
 // individual over helmet over global. Blank field = no configured cap for that value.
@@ -120,7 +120,8 @@ private fun HelmetTier(store: NPLimitsStore, hubId: String?, changed: () -> Unit
         Spacer(Modifier.height(8.dp))
         LimitsTierEditor(
             initial = store.helmetLimits[hubId],
-            name = hubId,
+            // Named for the tier, never the serial: the name travels in the share form (SWR-WO-07 (g), NP-PRIV-ANALYSIS-006 F-07).
+            name = stringResource(Res.string.web_tab_helmet),
             clearLabel = stringResource(Res.string.limits_clear_these_limits),
             exportScript = store::shareLimitsAsNPPS,
             importScript = store::importLimitsFromNPPS,
@@ -168,7 +169,8 @@ private fun IndividualTier(store: NPLimitsStore, changed: () -> Unit) {
     key(profile.id) {
         LimitsTierEditor(
             initial = store.individualLimits[profile.id],
-            name = profile.name,
+            // Named for the tier, never the person: the name travels in the share form (SWR-WO-07 (g), NP-PRIV-ANALYSIS-006 F-07).
+            name = stringResource(Res.string.web_tab_individual),
             clearLabel = stringResource(Res.string.limits_clear_these_limits),
             exportScript = store::shareLimitsAsNPPS,
             importScript = store::importLimitsFromNPPS,

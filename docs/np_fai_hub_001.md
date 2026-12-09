@@ -1,18 +1,31 @@
 # Hub Enclosure — First Article Inspection Checklist
 
 **Project:** NeurOne
+
 **Document:** NP-FAI-HUB-001
-**Revision:** 3
-**Date:** 2026-09-23
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — issued for first-article use; six items gated (see §0)
+
 **Effective Date:** — (effective at hub housing first shot)
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** —
+
 **References:** NP-TOOL-HUB-001 Rev 3 (**the sole source of every dimension below**); NP-HW-NASAL-001 Rev 2 (OI-NASAL-09 — the probe geometry F-01 is stated against); NP-FAI-001 Rev 1 §2–§3 (issue conditions, structure, markers); NP-ART-001 Rev 1 §2.2 (artifact A8); NP-RISK-004 Rev 1; NP-REQ-FANHEALTH-001 Rev 1 (SR-FAN-05); NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01 / RISK-26); IEC 60529; IEC 60601-1 Fig. 6 test finger; CLAUDE.md §3 (PBM Intranasal), §4.4 (Boa), §4.5
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G1 (hub tooling design review) → G3 (pre-production)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** Expands `NP-TOOL-HUB-001` Rev 1 §5, which carried FAI-HTOOL-01…04 as a four-line stub. Those four items are preserved by number.
+
 **Parent Document:** NP-TOOL-HUB-001 Rev 1
 
 ---
@@ -170,3 +183,4 @@ No waiver without **both** Engineering and Quality sign-off (`NP-FAI-001` §3).
 | 3 | 2026-09-23 | NeurOne Systems Engineering | **`OI-ART-07` closed — `NP-TOOL-HUB-001` (Rev 3) owns every hub port cover; `NP-TOOL-SHELL-001` F-02 retired.** No criterion changes. FAI-HUB-14 is now `[GATED: OI-HTOOL-08]` because the port list it counts has no source (a DFU/service port no other document describes; the hub accessory port(s) omitted). FAI-HUB-23's sweep is stated to cover every tethered cover on the hub. |
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **Three F-01 items gated on `NP-HW-NASAL-001` OI-NASAL-09; §0 corrected.** Rev 1's §0 counted *"saddle radius keyed to the Y-junction OD"* as dimensioned geometry; it is keyed to a value the probe's own specification does not state. FAI-HUB-09 (saddle radius), FAI-HUB-10 (pad placement) and FAI-HUB-20 (retention and durability, which need a probe article) now carry `[GATED]` markers, following the FAI-HUB-11 precedent; each keeps its Rev 1 criterion as the text that applies once the gate lifts. Gated count 2 → 5. FAI-HUB-01 now requires `NP-TOOL-HUB-001` Rev 2. **No accept criterion is changed or invented.** Follows `NP-TOOL-HUB-001` Rev 2 and closes `NP-HW-NASAL-001` OI-NASAL-01. |
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Expands `NP-TOOL-HUB-001` Rev 1 §5's four-item stub (FAI-HTOOL-01…04) into a full nine-section checklist per `NP-FAI-001` §3; the four originals are preserved and mapped (FAI-HUB-20/23/21/24). **First and, at this date, only NeurOne artifact FAI checklist that meets `NP-FAI-001` §2's F1 condition** — `NP-TOOL-HUB-001` is the sole BASELINED artifact specification. Two items issued `[GATED]` rather than given fabricated criteria: FAI-HUB-11 (Boa bend radius, needs `OI-HTOOL-02`'s lace OD) and FAI-HUB-16 (ingress, needs `OI-HTOOL-03` — **the hub enclosure has no environmental rating in any NeurOne document**). Two items are `[BLOCKING]`, both covering hazards that mitigations introduced: FAI-HUB-23 (tethered cover reaching the fan intake) and FAI-HUB-24 (finger access through the service door). §9 records RISK-HUB-01…03, new to `NP-RISK-004`. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

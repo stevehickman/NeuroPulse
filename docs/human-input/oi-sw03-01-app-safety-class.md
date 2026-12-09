@@ -1,10 +1,15 @@
 # Quality and safety request: OI-SW03-01, the companion app's software safety class
 
 **Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#823](https://github.com/stevehickman/NeuroPulse/issues/823)
+
 **From:** NeurOne Software (`OI-SW03-01` in `docs/status/pending-decisions.md`; `NP-SW-001` §3.1)
+
 **To:** Quality and Safety (names to be assigned; the item's owner column reads "Quality + Safety")
+
 **Response needed:** a ruling on each of Q1 to Q4, with rationale, the reviewers' names and roles, and the date.
+
 **Kind of decision:** an IEC 62304 §4.3 classification and an ISO 14971 argument. It is not a design choice the sender can make.
 
 ## 1. The question
@@ -32,7 +37,7 @@ that stops the harm?
 ## 3. What each app or core refusal depends on
 
 **This table is the sender's preliminary reading of the documents and a few source files. It is not verified, and establishing it is the point of
-the item.** **A fuller code reading, 31 rows with the lower-level control found for each and the gaps, is in `oi-sw03-01-refusal-independence-table.md`; where the two differ, that file is the later reading (still unverified, and nothing in it was run).** For each function the app or core performs, the question is whether something else independently
+the item.** **A fuller code reading, 31 rows with the lower-level control found for each and the gaps, is in `oi-sw03-01-refusal-independence-table.md`; where the two differ, that file is the later reading. It was re-verified against the tree on 2026-12-08, with the firmware and core tests run (its §3a): four rows had gone stale, and the safety MCU's signature check turned out not to be in force (`OI-FWHUB-48`).** For each function the app or core performs, the question is whether something else independently
 enforces the same limit.
 
 | Function | What the app or core does | What may enforce it independently | Sender's reading |

@@ -62,8 +62,8 @@ import kotlin.coroutines.resume
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosGatedSecretKeyStore(
-    private val service: String = "life.neurone.uhdr-key",
-    private val account: String = "np-uhdr-key",
+    private val service: String = SERVICE,
+    private val account: String = ACCOUNT,
 ) : GatedSecretKeyStore {
     private var dataKey: ByteArray? = null
     private var unlocked = false
@@ -173,7 +173,10 @@ class IosGatedSecretKeyStore(
         }
     }
 
-    private companion object {
-        const val ENABLED = "np.presence.enabled"
+    companion object {
+        /** The item's service and account, also deleted by the reinstall check (`purgeLeftoverKeychainItems`, `SWR-MG-36`). */
+        const val SERVICE = "life.neurone.uhdr-key"
+        const val ACCOUNT = "np-uhdr-key"
+        private const val ENABLED = "np.presence.enabled"
     }
 }

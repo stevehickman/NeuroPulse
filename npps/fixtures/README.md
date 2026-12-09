@@ -82,7 +82,7 @@ NPPS source fields are snake_case shorthand. The expected JSON uses camelCase re
 | `ramp: 30s` | `rampSeconds`: 30 |
 | `breathing_rate: 6` | `breathingRateBPM`: 6 |
 | `hrv_protocol: standalone` | `hrvProtocol`: "standalone" |
-| `enable_mode_f: false` | `enableModeF`: false |
+| `enable_irlt: false` | `enableIrlt`: false |
 | `eeg_adaptive: false` | `eegAdaptive`: false |
 | `bone_conduction_pacer: false` | `boneConductionPacer`: false |
 
@@ -119,10 +119,10 @@ suites, not two:
 
 | Platform | Test |
 |---|---|
-| Web | `app/web/src/lib/conditionLink.test.ts` |
+| Web | retired with the React app (`app/web`, OI-UI-KMP-05); the Kotlin suite covers the shared browser app |
 | Apple | retired with the SwiftUI app (`app/ios`, OI-UI-KMP-05); the Kotlin suite covers iOS |
 | Android | `common/core/src/jvmTest/kotlin/life/neurone/core/protocol/ConditionLinkPolicyTests.kt` |
-| Windows | `app/windows/NeurOne/Protocol/NPConditionLinkPolicy.cs` (see §3 of the spec for the harness) |
+| Windows | retired with the Windows project (`app/windows`, OI-UI-KMP-05); the Kotlin suite covers the shared desktop app |
 
 Each vector is `{ name, url, verdict, reason, host? }` where `verdict` is
 `allow` or `block` and `reason` is one of the seven values listed in the file's

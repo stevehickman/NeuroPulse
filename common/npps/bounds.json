@@ -1,5 +1,5 @@
 {
-  "note": "EVERY range a control applies, in every app, and the one place to change one (the principal, 2026-11-15). scripts/sync-constants.ts writes it into common/lib/bounds.generated.ts (web), NppsBounds.generated.kt (Compose and Android) and NppsBounds.generated.swift (iOS); `bun scripts/sync-constants.ts --check` fails CI if any is stale or hand-edited. An id is <namespace>.<group>.<field>: `param` is a modality parameter, `limit` a clinician limit, `interval` and `protocol` the timing fields. An edge is { value } or { ref }, where ref names a constant in common/npps/constants.json so a hardware or safety figure still has one copy. basis is natural (cannot be otherwise), hardware (the device or its wire format), practical (what a person can perceive or do), safety (a health or safety limit, with its source) or unestablished (carried over with no source on record: a question for the principal, register row UC-191). A side with no edge is open on purpose and `unbounded` says why. A range bounded on both sides is a slider and any other range is a typed field.",
+  "note": "EVERY range a control applies, in every app, and the one place to change one (the principal, 2026-11-15). scripts/sync-constants.ts writes it into common/lib/bounds.generated.ts (web) and NppsBounds.generated.kt (Compose: Android, iOS, desktop and browser); `bun scripts/sync-constants.ts --check` fails CI if any is stale or hand-edited. An id is <namespace>.<group>.<field>: `param` is a modality parameter, `limit` a clinician limit, `interval` and `protocol` the timing fields. An edge is { value } or { ref }, where ref names a constant in common/npps/constants.json so a hardware or safety figure still has one copy. basis is natural (cannot be otherwise), hardware (the device or its wire format), practical (what a person can perceive or do), safety (a health or safety limit, with its source) or unestablished (carried over with no source on record: a question for the principal, register row UC-191). A side with no edge is open on purpose and `unbounded` says why. A range bounded on both sides is a slider and any other range is a typed field.",
   "bounds": [
     {
       "id": "interval.onSeconds",
@@ -196,20 +196,6 @@
       },
       "step": 1,
       "unbounded": "No maximum: the former 120 s was a form figure with no hardware, practical or safety source."
-    },
-    {
-      "id": "param.tdcs.electrodeArea",
-      "min": {
-        "value": 0.001,
-        "basis": "hardware",
-        "source": "The descriptor writes an area under 0.001 cm² as 0, which the compiler refuses (REQ-NPPS-33(c))."
-      },
-      "max": {
-        "ref": "TDCS_MAX_ELECTRODE_AREA_CM2",
-        "basis": "hardware",
-        "source": "Width of the descriptor field (np_mod_tdcs_params_t.electrode_area_mcm2, uint16)."
-      },
-      "step": 0.1
     },
     {
       "id": "param.vns.frequency",
@@ -591,7 +577,7 @@
       "max": {
         "value": 500,
         "basis": "unestablished",
-        "source": "Form figure carried by the Compose and iOS limits editors, no source on record."
+        "source": "Form figure carried by the Compose limits editor (and the editor of the retired SwiftUI app), no source on record."
       },
       "step": 5
     },

@@ -1,27 +1,28 @@
 {
-  "_comment": "Every key the apps store in their key-value stores, sorted for migration (SWR-MG-01). Read by the shared core (migration.rs itemKeys; migration_flow.rs) and by scripts/check-migration-keys.ts, which fails when a key literal in any app's source is in none of these lists. A key moves only when it is in 'carried'. 'consent' keys are never moved by key: grants are never carried (ruling, issue #569) and only the withdrawal records inside them travel, through the consent adapter (SWR-MG-04). 'perInstall' keys belong to a device, an install or a warranty owner and never move with a user's data: the warranty owner's records ('np.warranty-owner.records', REQ-SHDR-10) are not user data, and the four keys an earlier version kept them under are listed only so they are sealed until removed. 'unsorted' keys are neither moved nor dropped yet (SWR-MG-01). Spellings that differ between platforms are listed as they are written (UC-088).",
+  "_comment": "Every key the apps store in their key-value stores, sorted for migration (SWR-MG-01). Read by the shared core (migration.rs itemKeys; migration_flow.rs) and by scripts/check-migration-keys.ts, which fails when a key literal in any app's source is in none of these lists. A key moves only when it is in 'carried'. 'consent' keys are never moved by key: grants are never carried (ruling, issue #569) and only the withdrawal records inside them travel, through the consent adapter (SWR-MG-04). 'perInstall' keys belong to a device or an install and never move with a user's data; the four keys an earlier version kept the warranty owner's decisions under are listed here only so they are sealed until removed. 'np.archived-families' is the person's own archive of their list and is carried; the owner's offered set is never kept in it. 'warrantyOwner' keys are the warranty owner's and no user's (REQ-SHDR-10; the principal, 2026-11-30, OI-PRIV-63): the owner's records and the hub's SHDR token, which is kept only while the owner consents (REQ-SHDR-08 (e)). A host seals them under the owner's own key, in neither user tier; a user's move off the phone neither carries nor forgets them (SWR-MG-09), and only an erase (SWR-MG-17) or the owner's own move removes them. 'unsorted' keys are neither moved nor dropped yet (SWR-MG-01). 'hostPlain' keys are per-install keys in neither tier that the stores never seal (OI-PRIV-62, REQ-PRES-11): the presence gate's own records, which the host reads before anyone is present and which a seal under the key they guard would destroy (the passphrase record seals itself under the device key, REQ-PRES-10), and the held-change record, which seals itself to a public key whose private half is under the gated key and is written while locked (REQ-PRES-12). 'np.install.checked' is the iOS reinstall marker (SWR-MG-36): the host writes and reads it before any store opens, only its presence counts, and a clear that forgets it leaves the next launch to check again, and the check deletes the Keychain items only beside an empty container. Spellings that differ between platforms are listed as they are written (UC-088).",
   "carried": {
-    "protocols": ["np.user-protocols.npps", "np.used-families", "np.archived-families", "np.clone-sources"],
-    "sessionHistory": ["np.session.history", "np.session.history-retention"],
+    "protocols": ["np.user-protocols.npps", "np.used-families", "np.archived-families", "np.clone-sources", "np.shapes.inactive", "np.shapes.creator-seed", "np.shapes.trusted-keys"],
+    "sessionHistory": ["np.session.history", "np.session.history-retention", "np.session.history-quarantine"],
     "limitsProfiles": ["np.limits.global", "np.limits.profiles", "np.limits.active-profile", "np.limits.individuals", "np.wavelength-rules.user"]
   },
   "consent": [
     "np.consent.research",
+    "np.consent.research-analytics-withdrawn",
     "np.consent.clinician-grants",
     "np.consent.clinician-expansions",
+    "np.consent.clinician-views",
     "np.consent.study-invitations",
     "np.consent.study-participations",
     "np.consent.study-withdrawals",
     "np.consent.quarantine",
+    "np.consent.treatment",
     "np.research.consent-granted",
     "np.research.suggestions"
   ],
   "perInstall": [
     "np.research.device-token",
-    "np.shdr.device-token",
     "np.analytics.launch-count",
     "np.warranty.consent-granted",
-    "np.warranty-owner.records",
     "np.characterisation.enrolled",
     "np.characterisation.consent-epoch",
     "np.characterisation.programme-id",
@@ -35,12 +36,17 @@
     "np.backup.auto-failure",
     "np.presence.enabled",
     "np.presence.passphrase-wrap",
+    "np.presence.held-changes",
+    "np.presence.held-cursor",
+    "np.presence.unreadable-acknowledged",
     "np.cloud.accounts",
     "np.backup.cloud-account",
     "np.backup.cloud-target",
     "np.migration.pending-clear",
-    "np.migration.seen-epoch"
+    "np.migration.seen-epoch",
+    "np.install.checked"
   ],
+  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.records"],
   "unsorted": [
     "np.consumable.snooze-counts",
     "np.consumable.pending-resets",
@@ -51,5 +57,6 @@
     "np.onboarding.consent-shown",
     "np.setup.first-complete"
   ],
-  "deviceTier": ["np.shdr.device-token", "np.warranty.consent-granted", "ble.last-hub-id", "np.analytics.distinct-id", "np.analytics.pending-erasures"]
+  "hostPlain": ["np.presence.enabled", "np.presence.passphrase-wrap", "np.presence.held-changes"],
+  "deviceTier": ["ble.last-hub-id", "np.analytics.distinct-id", "np.analytics.pending-erasures", "np.presence.held-cursor"]
 }

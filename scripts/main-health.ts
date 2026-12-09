@@ -229,8 +229,9 @@ async function postStatus(): Promise<void> {
   // A run of a workflow that holds nothing cannot change the status: skip the sweep.
   const trigger = process.env.NP_TRIGGER_PATH;
   if (trigger && !gateFiles.includes(trigger.split("/").pop()!)) { console.log(`${trigger} holds no required context: nothing to post`); return; }
-  const pi = process.argv.indexOf("--pr");
-  const only = pi >= 0 ? Number(process.argv[pi + 1]) : null;
+  const pr = flagValue(process.argv, "--pr");
+  const only = pr !== undefined ? Number(pr) : null;
+  if (only !== null && !(Number.isInteger(only) && only > 0)) { console.error(`--pr must be a pull request number, got ${pr}`); process.exit(2); }
 
   const main = await readMain(repo, gateFiles);
   console.log(main.ok ? `main: ${main.red.length ? `RED (${main.red.map((r) => r.name).join(", ")})` : "green"}` : `main: unreadable (${main.why})`);
@@ -383,6 +384,19 @@ function selfTest(): never {
   if (failed) { console.error(`main-health: ${failed} of ${cases} self-test case(s) FAILED`); process.exit(1); }
   console.log(`main-health: self-test OK (${cases} cases)`);
   process.exit(0);
+}
+
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
 }
 
 const mode = process.argv[2];

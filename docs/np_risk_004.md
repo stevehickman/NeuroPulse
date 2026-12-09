@@ -1,18 +1,31 @@
 # Shell, Socket, Interconnect and Hub — Risk Register and Problem Analysis
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-004
-**Revision:** 4
-**Date:** 2026-09-25
+
+**Revision:** 10
+
+**Date:** 2026-12-09
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-16
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-DRV-SHELL-002 Rev 2 §3–§11 (REQ-BR2, REQ-SKT, REQ-EMI, SH2-DRC, OI-SHELL2-01…11); NP-HW-HEXTILE-001 Rev 3 §7–§8; NP-HW-HUB-001 Rev 3 (OI-HUB-C01…C19); NP-HELMET-GEOM-001 Rev 1; NP-TOOL-HUB-001 Rev 1; NP-FAI-HUB-001 Rev 1 §9; NP-REQ-FANHEALTH-001 Rev 1; NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01); NP-THERM-CFD-C2-001 Rev 1 §7; NP-CONV-001 Rev 2 (OI-CONV-01); NP-PROC-SUP-001 Rev 1; ISO 14971:2019
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G2 (pre-tooling)
+
 **IEC 62304 Class:** N/A (hardware; Class C firmware implications flagged, not specified here)
+
 **Supersedes:** Partially supersedes `NP-RISK-001` Rev 3 — the shell/routing/hub subset, per `NP-RISK-002` §3
+
 **Parent Document:** NP-RISK-002 Rev 1
 
 ---
@@ -114,6 +127,7 @@ file, because the hub had no risk entries at all.
 | **RISK-SHELL-03** | **HIGH** *(re-scored 2026-09-25 from CRITICAL, §2.3; target MEDIUM once HUB-REQ-C07 is verified)* | `SAFE_EN[n]` polarity inverted between the interconnect spec and the safety MCU | `NP-DRV-SHELL-002` §6 declares active-high; `np_safety_config.h:7-8` declares active-low-enables | Implementing to the MCU convention makes power-on reset **enable** cranial stimulation across the lattice | **Polarity resolved 2026-09-25 (§2.2 adopted):** the MCU pin `PBM_CRANIAL_EN#` is inverted to an active-high `PBM_CRANIAL_PERMIT`, which ANDs with an active-high `SAFE_EN[n]`. Pull-downs hold both disabled when undriven, and the pull-up and buffer share one rail (`NP-HW-HUB-001` **HUB-REQ-C06**). **The residual single fault is detected and cut (2026-09-25, OI-RISK4-06):** the safety MCU reads back `PBM_CRANIAL_PERMIT` and drives an independent Class C vault-feed cut, `VAULT_FEED_EN` (**HUB-REQ-C07**). *Previously: none; `OI-CONV-01`. `OI-HUB-C07` closed 2026-08-16 and the basis changed, see §2.1* | Safety + EE Lead | **OPEN — re-scored HIGH 2026-09-25 (§2.3). Closes on verification of HUB-REQ-C06/-C07 (`NP-HW-HUB-001` OI-HUB-C22, OI-HUB-C23, bench fault injection)** |
 | **RISK-26** | HIGH | Fan/heatsink airflow loss → scalp face > 42 °C while junction NTC ≤ 62 °C | Junction throttle at 62 °C leaves the scalp-facing face 14–21 °C over the IEC 60601 applied-part limit at the worst fault | Thermal injury to the scalp with no sensor reading out of range — sensor nominal while hazard grows (FMEA-G07-01) | Path B1: scalp-facing NTC co-located with PD2 + SW01-M04 duty derate; SR-FAN-05 predictive alert; FAI-HUB-25/26 verify the telemetry. Constants provisional pending verification-grade CFD + THERM-1b | Thermal + FW | **ALARP — path selected** |
 | **RISK-SHELL-02** | HIGH | 18 cluster controllers dissipate continuously behind the dominant outward thermal resistance | Rev 2 made the carrier active; emitters duty-cycle, controllers do not | Unbudgeted heat inside the inter-bowl gap; §4.1's "out of the scalp thermal path" claim unestablished; interacts with RISK-26 on the same budget | **None yet.** `OI-SHELL2-11`: needs a per-controller dissipation budget and a CFD case with the source on the gap-facing side of L1 | Thermal + EE Lead | **OPEN — new** |
+| **RISK-SHELL-05** | **S3 × P3 = ALARP** (`NP-RM-001` §4.3); **provisional residual S3 × P1 = ACCEPTABLE, unverified** (§2.4) | An open hex socket powered during a session | Blanking plug lost or not fitted (`NP-FMEA-GEOM-001` FMEA-G03-02); `VLED` was switched per cluster with no presence term, and a plug has no UID, so nothing detected the open socket | 24 V beside ground on scalp-facing spring pins at 2.00 mm pitch, limited only by skin and sweat: a DC skin injury on the scalp | **REQ-SKT-02** (`NP-DRV-SHELL-002` §6.1): the blanking plug asserts `SEAT#` like a tile, and each cluster's 24 V switch conducts only when every socket position reads `SEAT#` asserted, formed in hardware; plus `NP-IFU-001` IFU-50 | EE + Safety | **ALARP — control selected 2026-12-09 (the principal), not built** |
 | **RISK-SHELL-01** | HIGH | A partially-seated tile answers I2C and returns a plausible but wrong dose | Contacts mate progressively; `PD1_K` at elevated resistance still reads | Silent dose under-read — a wrong number, not a missing one. Worse than a detected fault | `SEAT#` asserts only when every other contact is home (`NP-DRV-SHELL-002` §5.1.3a); verified by SH2-DRC-10b partial-insertion sweep | EE + FW | **MITIGATED — unverified** |
 | **RISK-20** | HIGH | CFRP rim Ra ≤ 1.6 µm may require secondary operations | Moulded CFRP surface finish unconfirmed by any tooling manufacturer in writing | Gasket seat non-conforming → RISK-16; or unbudgeted secondary machining across ~80 rims | Written confirmation required from tooling manufacturer before G2 (`NP-PROC-SUP-001` SUP-M-07, SUP-B-01, both BLOCKING) | ME / Procurement | **OPEN — never mitigated** |
 | **RISK-22** | MEDIUM | Cluster clamp force exceeds one-handed capability for users with reduced grip or tremor | 34.2–57.0 N plate load on a 6-tile plate; retired per-module lever (≤ 1 N at the tip) is gone | Users with Parkinson's H&Y II–III cannot service their own device — an accessibility failure in a device sold for neurological conditions | Over-centre lever-throw actuator with per-module spring plungers (`NP-HEX-ZM-001` §5.4a). **Unverified**: `OI-SHELL2-03(b)`, SH2-DRC-10, HFE formative | ME + HFE | **OPEN — mechanism changed, unverified** |
@@ -126,6 +140,8 @@ file, because the hub had no risk entries at all.
 | **RISK-HUB-01** | MEDIUM | Tethered port cover reaches the fan intake | A mitigation (loss-prevention tether) creates a captive object near a rotating blade | Foreign object drawn into the fan; fan damage or debris | Tether ≤ 20 mm free length, anchor position chosen so the reachable envelope excludes the intake; **FAI-HUB-23 [BLOCKING]**; `OI-HTOOL-05` 3D sweep | ME | **MITIGATED — unverified** |
 | **RISK-HUB-02** | MEDIUM | Finger contact with the fan blade through the open service door | A mitigation (tool-free access for SR-FAN-05) creates an access path | Laceration | Louvre slot ≤ 6.0 mm against the IEC 60601-1 Fig. 6 test finger; **FAI-HUB-24 [BLOCKING]** | ME / Safety | **MITIGATED — unverified** |
 | **RISK-HUB-03** | LOW | Boa lace fatigue at a bend inside the hub housing | Hub segment continues the shell's lace channel through a new set of turns | Lace fracture in the one segment that is **not** field-replaceable with the in-box spare and hook tool | ≥ 12 × lace OD at every hub turn; **FAI-HUB-11 is [GATED] on `OI-HTOOL-02`** — the OD is not on file; FAI-HUB-21 50,000-cycle test | ME | **OPEN — criterion not derivable** |
+| **RISK-HUB-04** | **not rated** *(Risk to assign severity and probability, `NP-RM-001` §8.2; added 2026-11-23 on the principal's ruling, `OI-PRIV-24` Q3)* | Stimulation restarted by a Bluetooth central the wearer did not authorise | The hub's pause write carried resume (0x02) on a link with no encryption, and took it from any paired-or-not central in radio range, from any paused state, a photoparoxysmal-detector halt included (NP-PRIV-ANALYSIS-004 H4); a central that pairs by Just Works still gets an encrypted link | Stimulation the wearer paused restarts without their decision; after a detector halt, photic stimulation restarts after a detected discharge (the detector is not armed today, and photic driving at 3–30 Hz is refused outright, `REQ-FWHUB-65`) | `REQ-FWHUB-81` (e): pause and resume refused (ATT 0x0F) on a link that is not encrypted, whatever holds the session; a resume is a full start-up through every interlock, and the safety MCU grants each line again (`SWR-SS-05`). A hold the detector made is never resumed: only a stop ends it (`REQ-FWHUB-67`, `REQ-FWHUB-69`; the principal, 2026-11-23, `OI-PRIV-24` Q2). **Residual:** an unauthenticated (Just Works) pairing can resume a person's own pause or panic (`OI-SIMFW-72`) | FW + Safety | **MITIGATED in part — residual open** (`OI-SIMFW-72`) |
+| **RISK-HUB-05** | **not rated** *(Risk to assign severity and probability, `NP-RM-001` §8.2; added 2026-11-29 on the principal's instruction, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004))* | An older signed protocol uploaded again in place of the one the wearer loaded | The signed header carries no nonce or counter, `compiled_at_unix` is never checked (the hub has no RTC backup), and the hub keeps no record of descriptors it has accepted, so a copy of a protocol once signed for this helmet passes every check when sent again (NP-PRIV-ANALYSIS-004 M4). Sending it needs a bonded, encrypted Bluetooth link to the upload stream (0x0008, `REQ-FWHUB-80`) or physical USB-C access, and USB-C CDC carries the descriptor unencrypted (CLAUDE.md §23, `OI-SIMFW-62`) | The helmet holds and runs a protocol the wearer did not choose now: an earlier one they or a clinician loaded, within its signed limits. Once the autonomous re-run path exists, the helmet repeats it with no phone present (the principal, 2026-11-23: repeat runs are not gated). A second UHDR session record is written under the same session UUID | What a replay can run is bounded: the Ed25519 signature, checked by the hub and again by the safety MCU (CLAUDE.md §4.2); every hub limit, the tier, the hardware version, the socket layout and the photic zone at load; the device-serial guard, which refuses a copy signed for another helmet and fails closed when this helmet's serial is unreadable or all zero (`REQ-FWHUB-90`). **Built 2026-11-29 (`REQ-FWHUB-97`, `NP-FW-HUB-001` §4.2; option A, the principal, 2026-11-23, built ahead of `OI-SIMFW-62` on the principal's instruction of 2026-11-29):** a one-time hub challenge per upload, read from the hub on the link and carried in the signed header, used up when the hub takes the blob whatever follows, refuses a re-sent copy with `NP_HUB_ERR_CHALLENGE`; it gates uploads only, never a repeat run. A USB-C CDC upload cannot read a challenge and is refused. **Residual:** none from a captured copy; a protocol freshly signed for the current challenge is accepted, as a reload by the wearer must be | FW + SW + Safety | **OPEN — control built, not yet rated** (`OI-PRIV-31`, closed 2026-12-02 with the control built and tested): Risk to rate and re-assess the residual (`NP-RM-001` §8.2), which this entry now tracks |
 | **RISK-SHELL-04** | MEDIUM | Hub enclosure has no environmental rating | No NeurOne document sets one; CLAUDE.md's IPX4 scope is the module connector | Ingress path into the hub, which holds the antennas, the PDN and the fan | **None.** `OI-HTOOL-03`; FAI-HUB-16 is `[GATED]` on it | ME + Quality | **OPEN — new** |
 
 ### 2.1 RISK-SHELL-03 — basis changed by the OI-HUB-C07 decision, score deliberately not re-assessed
@@ -285,12 +301,61 @@ enable pin at their last state. That is `NP-RISK-002` OI-RISK2-05 (no IWDG), and
 not assume it is solved. The other nine enable lines were outside the decision's scope, and stay at
 `NP-FMEA-001` FMEA-M01-05's S5×P1 ALARP.
 
+### 2.4 RISK-SHELL-05 — ALARP justification (2026-12-09, the principal; `NP-TOOL-SHELL-002` OI-TSHELL2-10)
+
+FMEA-G03-02 (an empty socket left unplugged) was re-rated **S3 × P3 = ALARP** on 2026-12-09
+(`NP-FMEA-GEOM-001` OI-GEOM-FMEA-04), when two of its three mitigations were found not true of the
+design. Lattice tiles are never authenticated and `VLED` is switched per cluster of up to seven
+sockets, so an open socket in a powered cluster carries 24 V, 3.3 V and ground; a blanking plug has
+no UID, so the inventory poll cannot see that it is missing. Only plug retention while seated and
+stowage of a removed plug in the hard case hold. `NP-RM-001` §4.4 requires the five points below.
+
+**(1) Every technically feasible control considered.**
+
+| Control | What it does | Weighed |
+|---|---|---|
+| **A. Plug asserts `SEAT#`; hardware all-seated term at the cluster's 24 V switch** | Removes `VLED` from any cluster with an open or part-seated socket, with no software in the path | **Selected** |
+| B. Plug asserts `SEAT#`; firmware refuses `SAFE_EN[n]` for a cluster with an open socket | Same detection, enforced by hub software | Rejected: `SAFE_EN[n]` is commanded by IEC 62304 Class B software, which a main-processor or bus fault can defeat (`NP-DRV-SHELL-002` §6). An S3 hazard would rest on it |
+| C. A 24 V load switch per socket, enabled by that socket's `SEAT#` | De-energises one open socket, no plug change | Rejected for now: about 80 switches on 0.80 mm cluster boards that already compete for the clamp-boss gap (BOARD-1); cost and space unassessed. It improves availability, not safety, over A, since both remove 24 V from the open socket. Revisit if A's availability cost proves unacceptable |
+| D. A current limit on each cluster's `VLED` feed | Limits current | Rejected: it must pass the LED load of up to seven tiles, so it cannot bound a current through skin. Not a control for this hazard |
+| E. IFU warning | Tells the user to fit a plug in every empty socket | **Selected, in addition to A**, as information for safety, the weakest control (`NP-RM-001` §9). Never relied on alone |
+| F. Tether the plug | Prevents loss | Rejected 2026-12-08 (`NP-TOOL-SHELL-002` OI-TSHELL2-03): 80 tether anchors on the scalp-facing face would sit in the clamp-boss and seal lands. Stowage in the hard case was chosen instead, and it does not stop a plug being left out |
+
+**(2) Why A and E.** A is a control by inherent design in the sense of `NP-RM-001` §9's order: an
+open socket is never energised, whatever the user does. It reuses the presence contact every tile
+already has (`SEAT#`, pin 19) and the per-cluster switch that already exists, so it adds one gate
+input per cluster and two pads and a resistor to the plug. It carries no software class. It also
+hardens `RISK-SHELL-01`, because a part-seated tile gets no supply. E covers the user's
+understanding of why a cluster stays dark.
+
+**(3) Why further reduction is not reasonably practicable now.** C would also remove 24 V from an
+open socket while its neighbours run, which is availability, not further safety. Its cost is about
+80 load switches and board area that is not available on the current layout. No control was found
+that removes `VCC_3V3` from an open socket short of C extended to the 3.3 V rail.
+
+**(4) Residual after controls: S3 × P1 = ACCEPTABLE, provisional and unverified** (the principal,
+2026-12-09). An open socket is powered only if the gate fails conducting, or a socket reads `SEAT#`
+asserted with no module in it. Neither failure rate is measured or derived, so P1 is a judgment
+until **SH2-DRC-29** passes and Safety confirms the rating (UC-271). Two terms are inside this
+residual and not separately controlled: **`VCC_3V3` stays live on an open socket** (3.3 V beside
+ground; Safety confirms whether it needs its own control), and a **`SEAT#` false negative now costs a
+whole cluster** (RISK-18, availability).
+
+**(5) Benefit against residual.** At P1 the residual is ACCEPTABLE under `NP-RM-001` §4.3 and needs
+no benefit-risk argument. Until it is verified, the device's benefit is not argued against an S3 ×
+P3 risk, because the control is a design requirement (`NP-DRV-SHELL-002` REQ-SKT-02): no device is
+released without it, and if SH2-DRC-29 fails this analysis is reopened, not argued on benefit.
+
+**What remains open:** building it (`NP-DRV-SHELL-002` OI-SHELL2-15), the plug's design (`NP-ART-001`
+A26), and Safety's confirmation of the residual after SH2-DRC-29.
+
 ## 3. Verification map
 
 | Risk | Verified by |
 |---|---|
 | RISK-SHELL-01 | SH2-DRC-10b (partial-insertion sweep with PD readback) |
 | RISK-SHELL-03 | **Defined 2026-09-25 (§2.2 adopted):** (1) `NP-DRV-SHELL-002` **SH2-DRC-13**, as restated, at schematic + BSP review; (2) `NP-HW-HUB-001` **HUB-REQ-C06** at the Hub PCB Rev C schematic review (**OI-HUB-C22**); (3) `NP-FMEA-001` **OI-FMEA-01** bench cutoff timing, measured at the named nodes; (4) **HUB-REQ-C07**: firmware host tests (OI-HUB-C23), plus bench fault injection of pull-up open, pin shorted to GND and buffer supply lost, each measured to feed-off. *Previously: no verification defined, pending `OI-CONV-01` / `OI-FMEA-01`, see §2.1* |
+| RISK-SHELL-05 | `NP-DRV-SHELL-002` **SH2-DRC-29** (schematic review, then bench: each socket open, part-seated and lifted mid-session, no firmware in the path); Safety's confirmation of the §2.4 residual |
 | RISK-SHELL-02 | THERM-1a CFD case with source on the gap-facing side of L1 — case does not exist |
 | RISK-12 | SH2-DRC-05a |
 | RISK-13, RISK-21 | SH2-DRC-16 (oscilloscope, all LEDs at full PWM load, < 5 µVpp) |
@@ -298,6 +363,8 @@ not assume it is solved. The other nine enable lines were outside the decision's
 | RISK-26 | FAI-HUB-25, FAI-HUB-26; THERM-1b bench |
 | RISK-HUB-01, -02 | FAI-HUB-23, FAI-HUB-24 — both `[BLOCKING]` |
 | RISK-HUB-03, RISK-SHELL-04 | FAI-HUB-11, FAI-HUB-16 — both `[GATED]` |
+| RISK-HUB-04 | `np_gatt_server_tests` (`REQ-FWHUB-81#e`), `np_runner_run_tests` (`REQ-FWHUB-67`, `-69`: a detector hold is never resumed) and the end-to-end twin test in `simulator/server/fw-bridge.test.js` — host and simulator only; no radio |
+| RISK-HUB-05 | The replay refusal (`REQ-FWHUB-97`): `np_protocol_tests` (`test_upload_challenge`), `np_runner_load_tests` (`test_a_load_without_the_challenge_is_refused_and_leaves_nothing`), `np_gatt_server_tests` (the challenge read, the take, the disconnect), and the bridge test of `REQ-FWHUB-97`#c,d in `simulator/server/fw-bridge.test.js` (the same signed bytes sent again are refused as reason 45, and a fresh challenge is accepted). The bounding controls: `np_protocol_tests` (`REQ-FWHUB-90`, `test_serial_guard_fails_closed`) and the bridge tests of `REQ-FWHUB-90` |
 | RISK-20 | `NP-PROC-SUP-001` SUP-M-07 / SUP-B-01 |
 
 All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL-001`.
@@ -325,3 +392,9 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 3 | 2026-09-25 | NeurOne Systems Engineering | **Label only (GitHub #331): A6 was called the "L0 outer bowl"; it is the outer bowl, stations L2 + L3.** `NP-HELMET-GEOM-001` §2 owns the radial stack and puts L0 at the scalp face. `NP-TOOL-SHELL-002` §1.4 records the collision. No hazard, score or mitigation changes. `NP-TOOL-SHELL-002` §5.6 asks `OI-RISK4-05` to check whether RISK-20's CFRP scope shrinks to the outer-bowl lip seat, because the ~80 socket rims are on the glass-filled PBT inner bowl. §5.2 finds no hazard row for a session enabled with the bowls open (`OI-TSHELL2-02`). Neither is decided here. |
 | 2 | 2026-08-16 | SmartyPants / PAI | **`RISK-SHELL-03` basis changed by the OI-HUB-C07 decision; no score re-assessed, no hazard added or removed.** `OI-HUB-C07` / `OI-HEXTILE-13` closed 2026-08-16 (`NP-HW-HUB-001` Rev 4 §7.2.1): the cranial PBM safety enable is **one Class C broadcast bit**, and the 18 per-cluster `SAFE_EN[n]` gates are retained as **IEC 62304 Class B** availability gates in series with it. The conflicted `SAFE_EN[n]` line is therefore no longer a Class C stimulation enable, which changes what the entry's consequence column describes. **The entry stays OPEN, stays CRITICAL, and is deliberately NOT re-scored** — re-scoring is hazard analysis rather than editorial correction, per the `NP-FMEA-001` Rev 4 precedent; the standing score holds until `OI-RISK4-01` re-assesses it. New §2.1 records the changed basis in full, including that the safety claim now rests on the **Class C broadcast line's** own reset polarity — the same unresolved convention question (`OI-CONV-01`, `OI-FMEA-01`) one level up. `OI-RISK4-01` updated: it no longer waits on OI-HUB-C07, and gains two inputs — the Class C line's reset polarity, and **`HUB-REQ-C05`** (`NP-HW-HUB-001` §7.2.2), which requires the Class B gate to be commanded from a tier above the cluster controller carrying it. Verification map updated to say the item still has no verification defined and why. **No firmware changed; no other register touched.** |
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Holds the shell/routing/hub subset of the retired `NP-RISK-001` risk file per `NP-RISK-002` §3: RISK-10, -12, -13, -17, -18, -20, -21, -22, -26 carried with their original IDs, plus six new hazards under prefixed IDs (RISK-SHELL-01…04, RISK-HUB-01…03). **Problem analysis (§1) records that the interconnect stopped being a cable and became a distributed system** — 18 active controllers laminated into L1 — which deleted the cable risks (RISK-11) and created system ones, chiefly an unbudgeted continuous heat source behind ~59 % of the outward thermal resistance. **§1.2 records the pattern by which the ≥ 15 mm PBM-to-EEG separation requirement was correctly withdrawn**: 15 mm was a proxy for < 5 µVpp, the proxy became unsatisfiable, and the threshold was kept while the mechanism was replaced. **§1.3 records `RISK-SHELL-03`, the only CRITICAL entry** — `SAFE_EN[n]` polarity is inverted between `NP-DRV-SHELL-002` §6 and the safety MCU, so a power-on reset that is safe under one convention is *stimulation enabled at reset* under the other; it was found by applying a naming convention, not by review. §1.4 names two hub hazards created by their own mitigations. Raises OI-RISK4-01…05. |
+| 5 | 2026-11-24 | NeurOne Risk | **§2, §3: new `RISK-HUB-04`, stimulation restarted by an unauthorised Bluetooth central (the principal, 2026-11-23, `OI-PRIV-24` Q3). Controls: pause and resume need an encrypted link; a detector hold is never resumed. Not rated: severity and probability are Risk's to assign under `NP-RM-001` §8.2.** |
+| 6 | 2026-11-29 | NeurOne Risk | **§2, §3: new `RISK-HUB-05`, an older signed protocol uploaded again in place of the one the wearer loaded (the principal's instruction, 2026-11-29, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)). Bounding controls: the signature, the load-time limits and the fail-closed device-serial guard (`REQ-FWHUB-90`). The one-time upload challenge that refuses a re-sent copy is decided and not built; it waits for `OI-SIMFW-62`. Not rated: severity and probability are Risk's to assign under `NP-RM-001` §8.2, and Safety's acceptance is owed.** |
+| 7 | 2026-11-30 | NeurOne Risk | **§2, §3: `RISK-HUB-05`'s control, the one-time upload challenge, is built (`REQ-FWHUB-97`, `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)), with its verification listed. Still not rated: severity, probability and the residual are Risk's to assign (`NP-RM-001` §8.2).** |
+| 8 | 2026-12-02 | NeurOne Risk | **§2: `RISK-HUB-05`'s status cell records that `OI-PRIV-31` closed on 2026-12-02 with the one-time upload challenge built and tested (`REQ-FWHUB-97`). The entry stays OPEN, not rated: Risk to rate and re-assess the residual under `NP-RM-001` §8.2, now tracked here.** |
+| 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 10 | 2026-12-09 | NeurOne Systems Engineering | **§2: new RISK-SHELL-05, an open hex socket powered during a session (FMEA-G03-02), S3 × P3 = ALARP. New §2.4: the NP-RM-001 §4.4 ALARP justification; controls selected are a hardware all-seated term at each cluster's 24 V switch with the plug asserting SEAT# (NP-DRV-SHELL-002 REQ-SKT-02) and an IFU warning; provisional residual S3 × P1 = ACCEPTABLE, unverified until SH2-DRC-29 passes and Safety confirms it. §3: verification row added.** |

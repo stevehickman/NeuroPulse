@@ -1,6 +1,8 @@
 # neurone-npps-core — one NPPS implementation for every runtime
 
-**Open item:** `OI-NPPS-CORE-01` (`docs/status/pending-decisions.md`). **Status:** v0; every app's parser, serializer, validator and hub-descriptor compiler (Android, iOS, Windows, web) and the simulator run on it (the Windows and iOS bindings are written and unrun here: no .NET or Xcode).
+**Open item:** `OI-NPPS-CORE-01` (`docs/status/pending-decisions.md`).
+
+**Status:** v0; every app's parser, serializer, validator and hub-descriptor compiler (Android, iOS, Windows, web) and the simulator run on it (the Windows and iOS bindings are written and unrun here: no .NET or Xcode).
 
 NPPS had five hand-written parsers and four hand-written hub-descriptor compilers (web, simulator bundle,
 iOS, Android, Windows). Each port drifted: the iOS tDCS parser read one field of four, iOS and Android read
@@ -92,7 +94,7 @@ a per-field `limitSources` map names (iOS's `NPLimitSourceMap`); the web said `g
   built to `wasm32` for the web and the simulator (`scripts/build-npps-wasm.sh`, `common/lib/nppsCore.ts`).
   **iOS and Windows cannot be built or tested from this environment** (their CI is the first execution).
   Every app's parser and compiler call their binding. `common/lib/nppsParser.ts` and
-  `app/web/src/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
+  `common/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
   independent reference: the goldens are the core's own output, and the wire layout is held by
   `scripts/check-hub-wire-format.ts` reading `compiler.rs` and decoding the core's output at the firmware's
   offsets.

@@ -22,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import life.neurone.core.analytics.GeneralShdrContent
 import life.neurone.core.models.CardiacSensitivity
 import life.neurone.core.models.PauseLimit
 import life.neurone.core.models.PpxConfig
@@ -53,9 +55,13 @@ import org.jetbrains.compose.resources.stringResource
 // protocol families, and the pause limit is a number of minutes. A choice made for one person is in that person's records.
 // The screen cannot tell the owner from anyone else holding the phone; a change to the helmet's setting asks the person to
 // confirm that it is for everyone who uses the helmet.
+// The offered set is kept in the owner's store, per helmet, never in the person's archive, which travels with the person's
+// protocols (REQ-SHDR-10, OI-PRIV-60). Nothing here says whether a protocol has been run: which protocols the wearer has run is
+// the wearer's (CLAUDE.md §5.1), and the owner may be a clinic. The page never shows it (the principal, 2026-11-30, OI-PRIV-60
+// Q1 A): a clinic that needs to know what a wearer ran asks that wearer for a clinician grant (CLAUDE.md §6.1).
 
-/** One family of protocols, as the owner sees it: a name, how many versions it has and whether it has been used. */
-private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val used: Boolean, val archived: Boolean)
+/** One family of protocols, as the owner sees it: a name, how many versions it has, and whether the owner offers it on this helmet. */
+private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)
 
 @Composable
 fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
@@ -76,12 +82,23 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
     // The helmet health reports choice is the connected helmet's, and each helmet has its own (`REQ-SHDR-08`).
     val hub by gatt.hubIdentifier.collectAsState()
     var fleetOn by remember(hub) { mutableStateOf(app.warrantyAnalyticsGate.isOpen(hub)) }
+    // REQ-SHDR-12: the owner's general-consent prompt for this helmet, if one is due. It is recorded as put the first time it is
+    // shown, so it shows once per owner and helmet, and leaving it unanswered changes nothing. A prompt whose added items this
+    // build cannot all name in words is not shown and not recorded (the shipped history is held to the table by a test).
+    val prompts = app.generalShdrConsentPrompts
+    var prompt by remember(hub) {
+        mutableStateOf(prompts.due(hub)?.takeIf { p -> p.added.all { it in GENERAL_CONSENT_ITEM_NAMES } })
+    }
+    LaunchedEffect(hub, prompt) { prompt?.let { prompts.markShown(hub, it) } }
+    // SWR-IND-02: the owner's stealth lock, per helmet like the reports choice.
+    var stealthAllowed by remember(hub) { mutableStateOf(!app.stealthForbidden(hub)) }
 
     val offeredLabel = stringResource(Res.string.warranty_owner_offered_switch)
 
-    val families = remember(version) {
+    val families = remember(version, hub) {
+        val withdrawn = app.warrantyOwnerStore.withdrawnFamilies(hub)
         library.allProtocols.filter { it.isRunnable }.groupBy { it.familyKey() }.map { (key, members) ->
-            FamilyRow(key, members.first(), members.size, members.any { library.isUsed(it) }, library.isArchived(members.first()))
+            FamilyRow(key, members.first(), members.size, key !in withdrawn)
         }.sortedBy { it.first.name.lowercase() }
     }
 
@@ -94,7 +111,10 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         Text(stringResource(Res.string.warranty_owner_offered_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.warranty_owner_offered_body), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        if (families.isEmpty()) {
+        if (hub == null) {
+            // The offered set is a helmet's (SWR-WO-01): with no helmet there is none to show or change.
+            Text(stringResource(Res.string.warranty_owner_offered_no_helmet), style = MaterialTheme.typography.bodyMedium)
+        } else if (families.isEmpty()) {
             Text(stringResource(Res.string.warranty_owner_no_protocols))
         } else {
             families.forEach { row ->
@@ -105,18 +125,42 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(row.first.name, style = MaterialTheme.typography.bodyLarge)
-                        val detail = buildList {
-                            if (row.versions > 1) add(stringResource(Res.string.warranty_owner_variants, row.versions.toString()))
-                            if (row.used) add(stringResource(Res.string.warranty_owner_used))
-                        }.joinToString(" · ")
-                        if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall)
+                        if (row.versions > 1) {
+                            Text(stringResource(Res.string.warranty_owner_variants, row.versions.toString()), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     Switch(
                         // Named for a screen reader: the row's own text is a separate element.
                         modifier = Modifier.semantics { contentDescription = "$offeredLabel: ${row.first.name}" },
-                        checked = !row.archived,
+                        checked = row.offered,
                         onCheckedChange = { offered ->
-                            if (offered) library.unarchiveFamily(row.first) else library.archiveFamily(row.first)
+                            // The owner's record for this helmet, never the person's archive (OI-PRIV-60).
+                            hub?.let { app.warrantyOwnerStore.setOffered(it, row.key, offered) }
+                            version++
+                        },
+                    )
+                }
+            }
+        }
+
+        // The owner's offering covers pulse shapes too (REQ-NPPS-40): a shape the owner does not offer acts as inactive on this helmet.
+        if (hub != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(Res.string.warranty_owner_shapes_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.warranty_owner_shapes_body), style = MaterialTheme.typography.bodySmall)
+            val withdrawnShapes = remember(version, hub) { app.warrantyOwnerStore.withdrawnShapes(hub) }
+            library.pulseShapes.forEach { shape ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(shape.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(
+                        modifier = Modifier.semantics { contentDescription = "$offeredLabel: ${shape.name}" },
+                        checked = shape.name !in withdrawnShapes,
+                        onCheckedChange = { offered ->
+                            hub?.let { app.warrantyOwnerStore.setShapeOffered(it, shape.name, offered) }
                             version++
                         },
                     )
@@ -173,7 +217,66 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         )
 
         Spacer(Modifier.height(24.dp))
+        StealthLockSection(
+            hub = hub,
+            allowed = stealthAllowed,
+            onChange = { allowed ->
+                hub?.let { app.setStealthForbidden(it, !allowed) }
+                stealthAllowed = !app.stealthForbidden(hub)
+            },
+        )
+
+        Spacer(Modifier.height(24.dp))
+        BackupSection()
+
+        Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
+    }
+
+    prompt?.let { p ->
+        GeneralConsentPromptDialog(
+            prompt = p,
+            itemNames = p.added.map { stringResource(GENERAL_CONSENT_ITEM_NAMES.getValue(it)) },
+            onAnswer = { answer ->
+                prompts.answer(hub, p, answer)
+                prompt = null
+                fleetOn = app.warrantyAnalyticsGate.isOpen(hub)
+            },
+        )
+    }
+}
+
+/**
+ * Says plainly where the owner's choices are kept, while the owner's own backup is not built (`REQ-SHDR-10` (m), `OI-PRIV-20`): on this
+ * phone, in no person's backup and in no person's move. It offers nothing, because there is nothing to offer: no bundle, key or route
+ * for the owner's data is designed, and one must not be invented here. Built so that a clinic does not rely on a backup that is not there.
+ */
+@Composable
+private fun BackupSection() {
+    Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * Whether the wearers of this helmet may turn its lights off (`SWR-IND-02`, `OI-PRIV-37`). Allowed by default: stealth is the
+ * wearer's choice, made with their profile. An owner who must see the helmet's state (a clinic supervising a session) turns it
+ * off, and the app then asks the helmet for its lights on, whatever a profile chose. The hub cannot tell who asks, so the app
+ * enforces this; a fault always shows red either way. Kept in the owner's store, per helmet, so with no helmet there is nothing
+ * to set.
+ */
+@Composable
+private fun StealthLockSection(hub: String?, allowed: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(Res.string.warranty_owner_stealth_switch)
+    Text(stringResource(Res.string.warranty_owner_stealth_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.warranty_owner_stealth_body), style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(8.dp))
+    if (hub == null) {
+        Text(stringResource(Res.string.warranty_owner_stealth_no_helmet), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(modifier = Modifier.semantics { contentDescription = label }, checked = allowed, onCheckedChange = onChange)
     }
 }
 
@@ -216,6 +319,14 @@ private fun FleetReportsSection(helmetConnected: Boolean, isOn: Boolean, onGrant
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.warranty_fleet_notice_body))
+                    Spacer(Modifier.height(8.dp))
+                    // The grant is recorded for the content set in force (REQ-SHDR-12 (d)), so the dialog says what that covers.
+                    Text(stringResource(Res.string.general_consent_baseline))
+                    val added = GeneralShdrContent.shipped.fields.mapNotNull { GENERAL_CONSENT_ITEM_NAMES[it] }
+                    if (added.isNotEmpty()) {
+                        Text(stringResource(Res.string.general_consent_added_heading))
+                        added.forEach { Text(stringResource(it), modifier = Modifier.padding(start = 16.dp)) }
+                    }
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = mayDecide, onCheckedChange = { mayDecide = it })

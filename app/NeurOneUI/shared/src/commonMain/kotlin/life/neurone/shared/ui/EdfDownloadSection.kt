@@ -26,7 +26,7 @@ import life.neurone.shared.session.EdfState
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The button that fetches a finished session's EDF+ recording from the hub (Mode 4), with its progress and outcome. The recording is the
+ * The button that fetches a finished session's EDF+ recording from the hub (Download), with its progress and outcome. The recording is the
  * person's raw waveform data (UHDR): it is stored in the app's own folder, unchanged, and nothing here reads or sends it. When the hub's
  * file does not arrive, the person can choose the file the hub saved and the app keeps a copy ([EdfDownloadModel.adopt]).
  */
@@ -53,6 +53,7 @@ fun EdfDownloadSection(model: EdfDownloadModel, sessionId: Long, fileTransfer: F
                     stringResource(
                         when (s.problem) {
                             EdfProblem.NOT_CONNECTED -> Res.string.edf_not_connected
+                            EdfProblem.NOT_PAIRED -> Res.string.hub_not_paired_nothing_sent
                             EdfProblem.NO_DATA -> Res.string.edf_no_data
                             EdfProblem.NOT_EDF -> Res.string.edf_not_edf
                             EdfProblem.NOT_SAVED -> Res.string.edf_not_saved

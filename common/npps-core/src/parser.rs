@@ -31,6 +31,8 @@ pub struct ParsedFile {
     pub conditions: Vec<Value>,
     pub wavelength_rules: Vec<Value>,
     pub limits: Vec<Value>,
+    /// The `pulse_shape` blocks (`OI-AUDIOHW-19`).
+    pub pulse_shapes: Vec<Value>,
 }
 
 /// The protocol entries of a file. A block that is not a protocol or composite is still parsed, and
@@ -332,6 +334,9 @@ impl Parser {
             } else if self.try_keyword("condition") {
                 let c = self.parse_condition_block()?;
                 self.out.conditions.push(c);
+            } else if self.try_keyword("pulse_shape") {
+                let s = self.parse_pulse_shape_block()?;
+                self.out.pulse_shapes.push(s);
             } else if self.try_keyword("wavelength_rules") {
                 let w = self.parse_wavelength_rules_block()?;
                 self.out.wavelength_rules.push(w);
@@ -339,7 +344,7 @@ impl Parser {
                 let t = self.cur();
                 return Err(ParseError::at(
                     format!(
-                        "Expected 'protocol', 'composite', 'limits', 'zone', 'condition', or 'wavelength_rules', got '{}'",
+                        "Expected 'protocol', 'composite', 'limits', 'zone', 'condition', 'pulse_shape', or 'wavelength_rules', got '{}'",
                         t.value_string()
                     ),
                     t.line,
@@ -600,6 +605,16 @@ impl Parser {
                     continue;
                 }
                 _ => {}
+            }
+
+            // A hardware design constant is the helmet's, not the protocol's: refused with where it lives now.
+            if let Some(constant) = table().hardware_constant(&key, type_name) {
+                return Err(ParseError::at(
+                    format!(
+                        "{type_name}: '{key}' is not a protocol field. It is a hardware design constant ({constant}), held in the hardware profile of each helmet hardware version (hardware/profiles/hw-v<N>.json) and taken from the profile of the helmet the protocol is compiled for. Remove it (NP-NPPS-REF-001 §4.5)."
+                    ),
+                    key_tok.line,
+                ));
             }
 
             if let Some((canonical, value)) = self.read_absolute_quantity(type_name, &key, key_tok.line)? {

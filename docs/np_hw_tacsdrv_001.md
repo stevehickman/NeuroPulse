@@ -1,18 +1,31 @@
 # 21-Channel Clinical tACS Driver Stage (T2) — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TACSDRV-001
-**Revision:** 4
-**Date:** 2026-09-23
+
+**Revision:** 6
+
+**Date:** 2026-12-08
+
 **Status:** DRAFT — **requirements-grade. No silicon is named and none is named here; §7 states why selecting one is `OI-TCAP-03`'s act and not this document's.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 T2 additions (clinical tACS ≤4 mA 21-ch; sLORETA-guided HD-tDCS), §3 hard-limits table (150 mC/cm² per session DC; 40 µC/cm² per phase charge-balanced), §4.2 (safety architecture), §2.1 (every cost figure is a floor; `OI-COST-10`); **NP-HW-TCAP-001 Rev 2 §2, §3 (`REQ-TCAP-02`), §4 (`REQ-TCAP-04`, `REQ-TCAP-05`), §7, §8** (the cap-side half of this interface, and the item this document completes); NP-FW-HD-001 Rev 6 §6.3, §6.4, §7.1, §12; NP-NPPS-REF-001 Rev 15 §4.12, §4.13; NP-DT-001 §3.2.1 DI-SAFE-01, DI-SAFE-01a; NP-SW-001 Rev 8 §5.1 SW01-M03; NP-COST-001 Rev 3 §5, **§5.1**; NP-HW-HUB-001 Rev 6 §7.4 (Hub PCB; `OI-HUB-C16`'s crosspoint residual; **`OI-HUB-C19`'s boost-placement rule**); NP-DRV-SHELL-002 Rev 2 §3.5, §4.2, §4.3 (network N4; the PAN; the one parting-plane aperture); **NP-HW-EEGNET-001 §6.2 `REQ-NET-16`**; NP-HW-TCAP-001 §4.3, §5; NP-ART-001 Rev 3 §1, §2, §6 (OI-ART-06, OI-ART-08); NP-FAI-001 Rev 3 §2; NP-CONV-001 Rev 6 §4, §5, §6; **NP-REG-UPG-001 Rev 1 §4, §5, §7.3** (the T1 → T2 upgrade model, `OI-TACSDRV-06`); `firmware/hub_control/include/np_hub_config.h`, `np_hub_types.h`; `firmware/sloreta_hdtdcs/include/np_hd_config.h`
+
 **Related Issues:** GitHub Issue #332 (`OI-TACS-02` — *"the 21-channel clinical tACS driver has no hardware source of truth and no costed BOM"*); `OI-TCAP-01`…`OI-TCAP-04`; `OI-TACS-01` (closed 2026-09-07, PR #318); PR #325
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) for the artifact; **G1 (PCB layout)** for §4's siting question
+
 **IEC 62304 Class:** N/A (hardware specification). The stage sits behind the Class C enable `NP_SAFETY_EN_CLIN_STIM` and is the hardware the Class C charge monitor's two ceilings act on.
+
 **Supersedes:** None — first issue. It removes the T2 firmware stubs and the wire format from the role of de-facto authority for a driver nobody had specified.
+
 **Parent Document:** None
 
 ---
@@ -308,7 +321,7 @@ configuration was cleared. `docs/reference/regulatory-strategy.md` does not addr
 
 | Parameter | Value | Source |
 |---|---|---|
-| Channel count | **21**, `NP_HD_DRIVER_CHANNELS` = `NP_CLIN_TACS_CHANNELS` = 21, asserted equal in `np_protocol_tests.c` | `np_hd_config.h`; `np_hub_types.h` |
+| Channel count | **21**, the hardware profile's `CLINICAL_TACS_MAX_CHANNELS` (`hardware/profiles/hw-v1.json`), generated into `np_app_wire_constants.h` as `NP_CLINICAL_TACS_MAX_CHANNELS`; `NP_HD_DRIVER_CHANNELS` and `NP_CLIN_TACS_CHANNELS` are both that macro, still asserted equal in `np_protocol_tests.c` (Rev 6, `OI-HWPROF-01` (3)) | `hw-v1.json`; `np_hd_config.h`; `np_hub_types.h` |
 | Channel map | **Identity** — electrode *i* ↔ channel *i* | `NP-HW-TCAP-001` `REQ-TCAP-02` |
 | Wire format | `np_mod_clin_tacs_params_t`, **8 bytes**: `channel_mask_lo` (0–7), `channel_mask_hi` (8–15), `channel_mask_ext` (16–20, bits 5–7 reserved and written clear), `waveform` at offset 7 | `np_hub_types.h`; `NP-NPPS-REF-001` §4.12 |
 | Validation | `channel_count` **validated, not clamped**, 1–21, in all three runtimes | `NP-NPPS-REF-001` §4.12 |
@@ -475,3 +488,5 @@ first — *no hardware source of truth* — is what this document supplies.
 | 3 | 2026-09-23 | NeurOne Systems Engineering | **`OI-TACSDRV-06` analysed and recommended, not decided, in the new `NP-REG-UPG-001`.** The recommendation is a **new unit**: no T1 unit is converted. §4.1.1 (g) gains a Rev 3 note recording two findings its table lacked. **The PAN is tier-specific before A16 arrives**, because its ADS1299 bank is 8 channels on T1 and 21 on T2, on the laminated L1. **Users already open the parting plane** for tile swaps, so a conversion is distinguished by touching factory-only assemblies, not by opening the shell. Under the recommendation, **Q1 holds with (e)1's saving in full, Q3 survives, and Q2 is unaffected.** The §9 rows for `OI-TACSDRV-01` and `-06` are updated. The `-06` row's *"cap connector's shell opening"* is corrected: no document puts an outer-bowl opening there. **`OI-TACSDRV-01` and `-06` stay open. No silicon, price, cost figure, firmware constant, requirement or locked decision changes.** |
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **`OI-TACSDRV-01` analysed and recommended, not decided (§4.1.1).** Rev 1's three candidates mixed two questions: own board is an artifact boundary, and hub vs PAN are locations. Split three ways, the recommendation is: **Q1: own T2-only board**, so A16 keeps its row and does not fold into A9. That keeps a T2-only stage off a Hub PCB every gross-margin-negative T1 unit pays for, and off a board with 19 open items. **Q2: sources and sense paths at the PAN**, where `REQ-NET-16` already lands the cap tail. The 21 in-band drive lanes then never cross the one parting-plane aperture, which is the ADS1299's reason for being there, applied to the same conductors going the other way. **Q3: compliance-supply magnetics on the Hub PCB**, following `OI-HUB-C19`'s rule, or no new stage if `OI-TACSDRV-02` allows an existing rail. **Corrects Rev 1:** `OI-HUB-C16`'s crosspoint residual does not attach to the PAN option, because the T2 cap bypasses N4 (`REQ-NET-16`: *"no pogo contact and no analog mux"*). Records that the only impedance figure in the record, `NP-HW-TCAP-001` §4.3's 10 kΩ at 1 kHz abort threshold, implies 40 V at 4 mA, so the PAN's 24 V rail cannot be assumed. Raises **`OI-TACSDRV-04`**: the PAN has no thermal budget, worst-case dissipation is about V_c × 84 mA (~3.4 W at 40 V), and it is the recommendation's falsifier, time-boxed to MECH-1. Raises **`OI-TACSDRV-05`**: SHELL-002's N4 T2 sizing conflicts with the cap-tail routing. Notes the PAN has no `NP-ART-001` row, a third `OI-ART-06` instance, against `OI-TACSDRV-03`. **§4.1.1 (g) records what the analysis assumed without saying so: that T2 is always built as T2.** A service conversion of a T1 headset shrinks Q1's saving, weakens Q3 and raises a regulatory question. Raises **`OI-TACSDRV-06`** (define the T1 → T2 upgrade path) and makes `OI-TACSDRV-01` depend on it. **`OI-TACSDRV-01` stays open. No silicon, price, cost figure, firmware constant or locked decision changes.** |
 | 1 | 2026-09-20 | NeurOne Systems Engineering | Initial release, against GitHub #332's `OI-TACS-02` task. **Supplies the half of `OI-TACS-02` its own title names first and neither prior closure touched: a hardware source of truth for the driver.** Half (i) closed with `NP-HW-TCAP-001` (the cap-side map) and half (ii) was answered with a bound and re-scoped (`NP-COST-001` §5.1); since PR #318 the wire format, every encoder and every validator commit to 21 independently driven electrodes, **and no controlled hardware document stated what those channels must do.** §3 states the envelope as the union of both modalities that share the stage — **4 mA per channel concurrent on all 21**, 0.5–100 Hz arbitrary waveform, against HD-tDCS's ≤ 2 mA DC at ≤ 5-of-21 concurrency — and records that **channel independence means waveform independence** (`REQ-TACSD-03`). **§3.2 names the figure the record most conspicuously lacks: no compliance voltage exists anywhere, and neither does a T2 cap electrode impedance, which is the input it derives from** (`OI-TACSDRV-02`, a precondition for `OI-TCAP-03` rather than a consequence of it). **§3.3 states that the envelope's 4 mA row is currently unsatisfiable** on a 0.0962 cm² electrode per `NP-HW-TCAP-001` §4.2, that the driver is specified to it anyway so as not to foreclose a claimed capability, and that — exactly as that document rules for a cap drawing — **it must not reach a silicon selection**; if `OI-TCAP-01` resolves by capability reduction the envelope is re-derived. §4.1 sets out three candidate sitings and requires the choice to be made rather than defaulted, noting the posterior-node option inherits `OI-HUB-C16`'s unresolved tES rating through the analog crosspoint (`OI-TACSDRV-01`). §5 records that **one Class C bit gates all 21 channels**, names the `OI-HUB-C07` precedent, and requires any per-channel disable to be specified as a **Class B availability gate** (`REQ-TACSD-06`); §5.3 records that the sense path exists for `OI-FMEA-09`'s cross-check and **not** as the interlock's input, because the interlock is commanded-dose by decision. §2 registers the stage as **A16** — the second instance of the `OI-ART-06` miss after `OI-ART-08`'s cap — with the fold into A9 stated as a legitimate outcome if it is sited on the Hub PCB. **No silicon is named, no price is set, no cost figure is revised, `OI-COST-10`'s sequencing is untouched, and no locked decision changes.** Raises OI-TACSDRV-01…03. |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-08 | NeurOne Software Engineering | **§4.2: the channel count's source is the hardware profile's CLINICAL_TACS_MAX_CHANNELS, generated into np_app_wire_constants.h; NP_HD_DRIVER_CHANNELS and NP_CLIN_TACS_CHANNELS are both that macro (OI-HWPROF-01 (3)). The count stays 21.** |

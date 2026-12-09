@@ -1,10 +1,15 @@
 # Clinical question for review: OI-HLIM-02, which limits are health limits, and which modalities need a limit on session length or daily dose
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). **Partly answered 2026-11-13 by the principal's direction, not by a reviewer:** Table A was filled from the documents and Table B and Q-C from the research (`docs/reference/health-limits.md` §8); a clinical reviewer is still needed to confirm the classes. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-08 to Clinical, with Risk and Regulatory, on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7532256563); the reviewers are not named yet. Not answered by a reviewer. **Partly answered 2026-11-13 by the principal's direction, not by a reviewer:** Table A was filled from the documents and Table B and Q-C from the research (`docs/reference/health-limits.md` §8); a clinical reviewer is still needed to confirm the classes. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#563](https://github.com/stevehickman/NeuroPulse/issues/563)
+
 **From:** NeurOne Systems Engineering (`OI-HLIM-02` in `docs/status/pending-decisions.md`; GitHub #563; survey in `docs/reference/health-limits.md`)
+
 **To:** a clinical reviewer, with Risk and Regulatory (names to be assigned)
+
 **Response needed:** a ruling per row of the two tables in §3, with rationale, the reviewer's name and role, and the date.
+
 **Out of scope:** the value of the 150 mC/cm² ceiling (`docs/human-input/oi-charge-06-dc-charge-ceiling.md`), the auricular current ceiling (`oi-vnsclip-09-current-ceiling.md`), the zone boundaries (`oi-zone-01-safety-zones.md`) and the T1 contraindications (`oi-ifu-07-t1-contraindications.md`). Those have their own requests.
 
 ## 1. The question
@@ -49,7 +54,7 @@ The full table, with where each figure is stated and enforced, is `docs/referenc
 | B5 | tDCS | A3 | Covered by A3 | None enforced. A risk-management line mentions a "3-session daily limit" with no source (`UC-171`) |
 | B6 | Auricular VNS, with HRV biofeedback | A4, and a 40 mA stop-gap | None found | None found |
 | B7 | Visual stimulation (photic, EMDR, retinal PBM mode) | "IEC 62471 MPE at 50 % of exempt-group threshold"; no exposure time stated | None found | None found |
-| B8 | Mode F (NIR retinal, during ordinary wear) | Blocked; the daily limit is a zero placeholder awaiting the RISK-03 opinion (Q-13) | Not applicable | To be set |
+| B8 | Invisible Retinal Light Therapy (IRLT) (NIR retinal, during ordinary wear) | Blocked; the daily limit is a zero placeholder awaiting the RISK-03 opinion (Q-13) | Not applicable | To be set |
 | B9 | TMS | Nothing patient-facing (`OI-TMS-03`) | None | None |
 | B10 | 1170 nm deep PBM | A2 | As A2 | None found |
 | B11 | HD-tDCS | A3, which a normal session cannot meet on the declared electrode (`OI-CHARGE-06` Q2, `OI-TCAP-01`) | Unresolved | None found |

@@ -19,7 +19,7 @@ import life.neurone.core.platform.toHex
  * What it sends: the event name, the property map the gate already checked against the allowlist (`AnalyticsEventPolicy`), the
  * installation's pseudonymous `distinct_id`, the project token, and two switches that tell the server not to build a person
  * (`$process_person_profile` false) and not to look the address up (`$geoip_disable` true). Nothing else: no client timestamp, no
- * device model, no operating-system version, no locale, no session or screen. The iOS SDK this replaces added its own device
+ * device model, no operating-system version, no locale, no session or screen. The SDK of the retired SwiftUI app, which this replaces, added its own device
  * properties; this adds none.
  *
  * What it keeps: the `distinct_id` (a random value the vendor holds events under; see [AnalyticsErasureQueue] for how it is erased)

@@ -5,7 +5,7 @@
   PRIVACY INVARIANTS (app/android/ISA.md ISC-29, ISC-37):
   - allowBackup="false" + dataExtractionRules: session history, consent state,
     and the opaque SHDR device token must never flow to Google cloud backup or
-    device-to-device transfer (parallel of iOS .isExcludedFromBackupKey usage).
+    device-to-device transfer (parallel of the .isExcludedFromBackupKey usage in the retired SwiftUI app).
   - BLUETOOTH_SCAN carries neverForLocation: the app derives no location from
     BLE scanning, and must not request any location permission.
 -->
@@ -37,6 +37,13 @@
     <!-- The system prompt that establishes the person's presence before UHDR is readable (NP-APP-PRESENCE-001). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- Reads a colleague's creator key code (REQ-NPPS-44). Asked for when the person taps Scan, never at launch; nothing is recorded. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Not required: a phone with no camera still runs the app, and the key is typed instead. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <uses-feature
         android:name="android.hardware.bluetooth_le"
         android:required="true" />
@@ -50,10 +57,15 @@
         android:theme="@style/Theme.NeurOne"
         android:supportsRtl="true">
 
+        <!-- adjustResize: the window does not pan for the keyboard; it reports the keyboard as an inset, and the shared screens make room for
+             it (keyboardInsets in app/NeurOneUI/shared, NeurOneApp.kt). Left unset, the system pans a Compose window: the bottom of a screen
+             (its last controls) stays behind the keyboard, out of reach until the keyboard is closed, and the top goes under the status bar.
+             Panning while the shared screens make room would move them twice. -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

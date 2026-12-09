@@ -34,13 +34,25 @@ CI-Covers: ci/test_shdr_schema.py
 from __future__ import annotations
 
 import sys
+import tempfile
 from pathlib import Path
 
 # Import the gate module regardless of the current working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import test_shdr_schema as gate  # noqa: E402
 from test_shdr_schema import (  # noqa: E402
     SCHEMA_DEFAULT,
+    CHAN_TABLE,
+    PROHIBITED_DOSE_COLUMN_PATTERNS,
+    CHAN_EXEMPT_COLUMNS,
+    check_characterisation_window,
+    check_channel_totals_window,
+    channel_totals_exempt_columns,
+    check_prohibited_dose_columns,
+    check_prohibited_time_types as _time01,
+    check_pii_columns,
+    run_all_checks,
     parse_columns,
     characterisation_exempt_columns,
     check_prohibited_accel_columns,
@@ -48,6 +60,7 @@ from test_shdr_schema import (  # noqa: E402
     check_permitted_accel_columns_present,
     check_prohibited_time_types,
     check_month_anchor_constraints,
+    check_no_fleet_wide_order,
 )
 
 # ---------------------------------------------------------------------------
@@ -195,7 +208,7 @@ def test_production_accel_assertion_is_not_vacuous() -> None:
 # ---------------------------------------------------------------------------
 
 def _table(*column_ddl: str) -> str:
-    cols = ",\n".join("    " + c for c in ("id                  BIGSERIAL    PRIMARY KEY",
+    cols = ",\n".join("    " + c for c in ("id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid()",
                                            "warranty_token      BYTEA        NOT NULL") + column_ddl)
     return f"CREATE TABLE fault_log (\n{cols}\n);\n"
 
@@ -236,7 +249,8 @@ def test_counters_named_like_clocks_are_not_rejected() -> None:
 # @verifies REQ-SHDR-11#b
 def test_month_anchor_without_its_check_is_rejected() -> None:
     """TIME-02 must flag a DATE anchor that is month-granular only by its
-    DEFAULT, accept it with the CHECK, and exempt a manufacture date."""
+    DEFAULT, accept it with the CHECK, and give a manufacture date no exemption
+    (schema Rev G, OI-PRIV-58)."""
     anchor = "ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date"
     check = "CONSTRAINT ck_fault_log_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)"
     default_only = _table(anchor)
@@ -247,7 +261,13 @@ def test_month_anchor_without_its_check_is_rejected() -> None:
     assert check_month_anchor_constraints(in_a_comment, parse_columns(in_a_comment)), \
         "a CHECK that is only a comment was accepted"
     manufacture = _table("manufacture_date    DATE         NOT NULL")
-    assert not check_month_anchor_constraints(manufacture, parse_columns(manufacture))
+    assert [f.check_id for f in check_month_anchor_constraints(manufacture, parse_columns(manufacture))] == ["TIME-02"], \
+        "a day-precise manufacture date was exempted"
+    manufacture_checked = _table(
+        "manufacture_date    DATE         NOT NULL\n"
+        "        CONSTRAINT ck_devices_manufacture_month\n"
+        "        CHECK (manufacture_date = DATE_TRUNC('month', manufacture_date)::date)")
+    assert not check_month_anchor_constraints(manufacture_checked, parse_columns(manufacture_checked))
 
 
 # @verifies REQ-SHDR-11#b
@@ -256,9 +276,9 @@ def test_production_month_anchors_are_all_checked() -> None:
     vacuous), and removing one real CHECK makes it fail."""
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
-    anchors = [c for c in columns if c.col_type.strip().upper().startswith("DATE")
-               and not c.column.endswith("manufacture_date")]
-    assert len(anchors) >= 22, f"TIME-02 sees only {len(anchors)} month anchors — the parser has lost tables"
+    anchors = [c for c in columns if c.col_type.strip().upper().startswith("DATE")]
+    assert len(anchors) >= 24, f"TIME-02 sees only {len(anchors)} date columns — the parser has lost tables"
+    assert {"manufacture_date", "module_manufacture_date"} <= {c.column for c in anchors}
     assert not check_month_anchor_constraints(sql, columns)
     assert not check_prohibited_time_types(columns)
     broken = sql.replace(
@@ -267,6 +287,234 @@ def test_production_month_anchors_are_all_checked() -> None:
     assert broken != sql, "the mutation changed nothing — the test and the schema have drifted"
     flagged = {f.location.split(":")[0] for f in check_month_anchor_constraints(broken, parse_columns(broken))}
     assert flagged == {"devices.last_seen_month"}, f"removing ck_devices_month flagged {flagged}"
+
+
+# @verifies REQ-SHDR-11#c
+def test_every_source_of_a_fleet_wide_order_is_rejected() -> None:
+    """SEQ-01 must flag each way a row can carry an insert order or a time:
+    a SERIAL type, an identity column, a sequence, nextval(), and a UUID drawn
+    from a time-based generator."""
+    bad = [
+        _table("seq_no              BIGSERIAL    NOT NULL"),
+        _table("seq_no              SERIAL       NOT NULL"),
+        _table("seq_no              BIGINT       GENERATED ALWAYS AS IDENTITY"),
+        _table("seq_no              BIGINT       NOT NULL DEFAULT nextval('fault_seq')"),
+        "CREATE SEQUENCE fault_seq;\n" + _table(),
+        _table("row_key             UUID         NOT NULL DEFAULT uuidv7()"),
+        _table("row_key             UUID         NOT NULL DEFAULT uuid_generate_v1()"),
+        _table("row_key             UUID         NOT NULL DEFAULT some_time_ordered_uuid()"),
+    ]
+    for sql in bad:
+        assert any(f.check_id == "SEQ-01" for f in check_no_fleet_wide_order(sql, parse_columns(sql))), \
+            f"SEQ-01 did not flag:\n{sql}"
+    good = _table("row_key             UUID         NOT NULL DEFAULT gen_random_uuid()",
+                  "-- an id BIGSERIAL in a comment is not a column")
+    assert not check_no_fleet_wide_order(good, parse_columns(good)), "SEQ-01 flagged a random UUID or a comment"
+
+
+# @verifies REQ-SHDR-11#c
+def test_production_schema_has_no_fleet_wide_order() -> None:
+    """The real schema passes SEQ-01, its row keys are random UUIDs (the check
+    is not vacuous), and putting one BIGSERIAL back makes it fail."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    keys = [c for c in columns if c.column == "id"]
+    assert len(keys) >= 22 and all(c.col_type.strip().upper().startswith("UUID") for c in keys), \
+        f"expected the row keys to be UUIDs, saw {sorted({c.col_type for c in keys})}"
+    assert not check_no_fleet_wide_order(sql, columns)
+    broken = sql.replace("UUID         PRIMARY KEY DEFAULT gen_random_uuid()", "BIGSERIAL    PRIMARY KEY", 1)
+    assert broken != sql, "the mutation changed nothing — the test and the schema have drifted"
+    assert any(f.check_id == "SEQ-01" for f in check_no_fleet_wide_order(broken, parse_columns(broken)))
+
+
+# ---------------------------------------------------------------------------
+# Tests — CHAN-01 (REQ-SHDR-13): the per-channel on-time is admitted in one
+# table, inside the characterisation window, and nowhere else
+# ---------------------------------------------------------------------------
+
+def _chan_table(*, drop: str | None = None, swap: tuple[str, str] | None = None,
+                extra: tuple[str, ...] = (), name: str = CHAN_TABLE) -> str:
+    """A well-formed per-channel totals table, as REQ-SHDR-13 specifies it. The
+    programme id in the marker CHECK is read from the firmware header, so the
+    fixture agrees with whatever the build declares."""
+    consts, reason = gate.parse_firmware_constants()
+    assert consts is not None, reason
+    pid = consts["programme_id"]
+    cols = [
+        "id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid()",
+        "warranty_token          BYTEA        NOT NULL",
+        "ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date "
+        "CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)",
+        "module_ref              BYTEA        CHECK (module_ref IS NULL OR octet_length(module_ref) = 16)",
+        "port_slot               SMALLINT     CHECK (port_slot IS NULL OR port_slot BETWEEN 0 AND 18)",
+        "port_module_type        SMALLINT",
+        "channel                 SMALLINT     NOT NULL CHECK (channel BETWEEN 0 AND 3)",
+        "channel_emitter_seconds BIGINT       NOT NULL CHECK (channel_emitter_seconds >= 0)",
+        "channel_session_count   BIGINT       NOT NULL CHECK (channel_session_count >= 0)",
+        f"char_programme_id       SMALLINT     NOT NULL CHECK (char_programme_id = {pid})",
+        "char_consent_granted    BOOLEAN      NOT NULL CHECK (char_consent_granted)",
+        "char_consent_epoch      INTEGER      NOT NULL CHECK (char_consent_epoch >= 1)",
+    ]
+    if drop is not None:
+        cols = [c for c in cols if not c.startswith(drop + " ")]
+    if swap is not None:
+        cols = [c.replace(swap[0], swap[1]) for c in cols]
+    cols += list(extra)
+    body = ",\n".join("    " + c for c in cols)
+    return f"CREATE TABLE {name} (\n{body}\n);\n"
+
+
+def _dose01(sql: str) -> list[str]:
+    """The columns DOSE-01 flags, with CHAN-01's exemption derived exactly as
+    run_all_checks derives it."""
+    columns = parse_columns(sql)
+    exempt = channel_totals_exempt_columns(sql, columns)
+    return [f.location.split(":")[0] for f in check_prohibited_dose_columns(columns, exempt)]
+
+
+class _Header:
+    """Point the gate at a synthetic firmware header for one block."""
+
+    def __init__(self, enabled: int) -> None:
+        real = gate.FIRMWARE_ACCEL_HEADER.read_text(encoding="utf-8")
+        old = "#define NP_ACCEL_CHAR_WINDOW_ENABLED       1"
+        assert old in real, "the window constant moved — this test and the header have drifted"
+        self.text = real.replace(old, f"#define NP_ACCEL_CHAR_WINDOW_ENABLED       {enabled}")
+
+    def __enter__(self) -> None:
+        self.dir = tempfile.TemporaryDirectory()
+        path = Path(self.dir.name) / "np_accel_shdr.h"
+        path.write_text(self.text, encoding="utf-8")
+        self.saved = gate.FIRMWARE_ACCEL_HEADER
+        gate.FIRMWARE_ACCEL_HEADER = path
+
+    def __exit__(self, *exc) -> None:
+        gate.FIRMWARE_ACCEL_HEADER = self.saved
+        self.dir.cleanup()
+
+
+# @verifies REQ-SHDR-13#a,b
+def test_the_registered_table_admits_its_on_time_column_inside_the_window() -> None:
+    """Positive control for every refusal below: the well-formed table passes
+    CHAN-01, and DOSE-01 admits its one on-time column because CHAN-01 passed.
+    The same column with no exemption is a DOSE-01 violation, so the PASS is
+    the exemption's doing and not a pattern that stopped matching."""
+    sql = _chan_table()
+    columns = parse_columns(sql)
+    assert {c.column for c in columns if c.table == CHAN_TABLE} >= set(CHAN_EXEMPT_COLUMNS), \
+        "parser did not see the fixture's on-time column — the test would be vacuous"
+    assert not check_channel_totals_window(sql, columns), check_channel_totals_window(sql, columns)
+    assert not check_characterisation_window(sql, columns), "CHAR-01 refused the table's markers"
+    assert channel_totals_exempt_columns(sql, columns) == {(CHAN_TABLE, "channel_emitter_seconds")}
+    assert _dose01(sql) == []
+    raw = [f.location for f in check_prohibited_dose_columns(columns)]
+    assert any("channel_emitter_seconds" in loc for loc in raw), \
+        "without the exemption DOSE-01 must flag the on-time column — the name no longer matches DOSE-01"
+    assert not _time01(columns) and not check_pii_columns(columns)
+
+
+# @verifies REQ-SHDR-13#a,d
+def test_an_on_time_column_outside_the_registered_table_still_fails() -> None:
+    """The same column in any other table, or another on-time name in the
+    registered table, is rejected: the exemption covers one column of one
+    table, not the pattern."""
+    other = _chan_table(name="module_life_totals")
+    assert any(loc.endswith(".channel_emitter_seconds") for loc in _dose01(other)), \
+        "an on-time column outside the registered table passed DOSE-01"
+    assert any(f.check_id == "CHAR-01" for f in check_characterisation_window(other, parse_columns(other))), \
+        "the window's markers were accepted on an unregistered table"
+    for col in ("channel_on_time_s      BIGINT       NOT NULL",
+                "socket_emitter_seconds BIGINT       NOT NULL",
+                "on_hours_total         BIGINT       NOT NULL"):
+        sql = _chan_table(extra=(col,))
+        name = col.split()[0]
+        assert any(loc.endswith("." + name) for loc in _dose01(sql)), f"'{name}' passed DOSE-01 in the registered table"
+        assert any(name in f.location for f in check_channel_totals_window(sql, parse_columns(sql))), \
+            f"'{name}' is not on CHAN-01's list and was not flagged"
+
+
+# @verifies REQ-SHDR-13#b,c
+def test_the_exemption_lapses_with_the_window_and_with_any_weak_marker() -> None:
+    """Close the window, or weaken any marker, and the on-time column is a
+    DOSE-01 violation again in the same run."""
+    with _Header(enabled=0):
+        sql = _chan_table()
+        found = check_channel_totals_window(sql, parse_columns(sql))
+        assert any("CLOSED" in f.description for f in found), "a closed window with the table present passed CHAN-01"
+        assert any(loc.endswith(".channel_emitter_seconds") for loc in _dose01(sql)), \
+            "the exemption outlived the window"
+    weakened = [
+        dict(drop="char_programme_id"),
+        dict(drop="char_consent_granted"),
+        dict(drop="char_consent_epoch"),
+        dict(swap=("CHECK (char_consent_granted)", "")),
+        dict(swap=("CHECK (char_consent_epoch >= 1)", "CHECK (char_consent_epoch >= 0)")),
+        dict(swap=("NOT NULL CHECK (char_programme_id", "CHECK (char_programme_id")),
+        dict(swap=("octet_length(module_ref) = 16", "octet_length(module_ref) = 8")),
+    ]
+    for w in weakened:
+        sql = _chan_table(**w)
+        assert check_channel_totals_window(sql, parse_columns(sql)), f"CHAN-01 accepted a weakened table: {w}"
+        assert any(loc.endswith(".channel_emitter_seconds") for loc in _dose01(sql)), f"the exemption survived: {w}"
+    # And a programme the firmware does not run.
+    consts, _ = gate.parse_firmware_constants()
+    pid = consts["programme_id"]
+    sql = _chan_table(swap=(f"char_programme_id = {pid})", f"char_programme_id = {pid + 1})"))
+    assert any(loc.endswith(".channel_emitter_seconds") for loc in _dose01(sql)), "consent to programme N admitted N+1"
+
+
+# @verifies REQ-SHDR-13#d
+def test_no_dose_energy_irradiance_or_duty_column_is_ever_exempted() -> None:
+    """Every DOSE-01 pattern but the two on-time ones applies inside the
+    registered table, exemption or not, and the exempt column names nothing
+    else DOSE-01 forbids."""
+    never = [p for p, _ in PROHIBITED_DOSE_COLUMN_PATTERNS if p not in gate.CHAN_EXEMPTIBLE_DOSE_PATTERNS]
+    assert {"dose", "joule", "_j_cm2", "irradiance", "energy"} <= set(never)
+    import re
+    for col in CHAN_EXEMPT_COLUMNS:
+        assert not any(re.search(p, col, re.IGNORECASE) for p in never), f"the exempt column '{col}' matches a dose pattern"
+    for bad in ("channel_dose_mj_cm2", "channel_energy_j", "channel_irradiance", "channel_duty_pct",
+                "channel_j_cm2_total", "channel_joules", "peak_mw_cm2"):
+        sql = _chan_table(extra=(f"{bad:<23} BIGINT       NOT NULL",))
+        assert any(loc.endswith("." + bad) for loc in _dose01(sql)), f"'{bad}' passed DOSE-01 inside the registered table"
+    # Even if CHAN-01 were to admit it by name: the dose patterns are not skipped
+    # for an exempt pair.
+    columns = parse_columns(_chan_table(extra=("channel_dose_total      BIGINT       NOT NULL",)))
+    forced = {(CHAN_TABLE, "channel_dose_total")}
+    assert any(f.location.split(":")[0].endswith(".channel_dose_total")
+               for f in check_prohibited_dose_columns(columns, forced)), "an exempt pair skipped a dose pattern"
+
+
+# @verifies REQ-SHDR-13#a
+def test_the_registered_table_holds_no_raw_uid_and_no_unlisted_column() -> None:
+    """A raw module_uid, or any column not on the list, fails CHAN-01 and so
+    withdraws the exemption."""
+    for extra in ("module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8)",
+                  "socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128)",
+                  "pulse_count             BIGINT       NOT NULL"):
+        sql = _chan_table(extra=(extra,))
+        name = extra.split()[0]
+        assert any(name in f.location for f in check_channel_totals_window(sql, parse_columns(sql))), \
+            f"'{name}' was accepted in the registered table"
+        assert any(loc.endswith(".channel_emitter_seconds") for loc in _dose01(sql)), \
+            f"the exemption survived an unlisted '{name}'"
+
+
+# @verifies REQ-SHDR-13#c
+def test_the_production_schema_carries_no_on_time_column_yet() -> None:
+    """Until the hub's upload and module_ref exist the production schema has no
+    registered table, CHAN-01 permits nothing, and adding the column to a real
+    table fails the whole gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert not any(c.table == CHAN_TABLE for c in columns)
+    assert channel_totals_exempt_columns(sql, columns) == set()
+    assert not run_all_checks(sql).failures
+    anchor = "    thermal_throttle_flag   BOOLEAN      NOT NULL DEFAULT FALSE,\n"
+    assert anchor in sql, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, anchor + "    channel_emitter_seconds BIGINT       NOT NULL DEFAULT 0,\n", 1)
+    assert any(f.check_id == "DOSE-01" and "channel_emitter_seconds" in f.location
+               for f in run_all_checks(broken).failures), "an on-time column in a production table passed the gate"
 
 
 # ---------------------------------------------------------------------------
@@ -284,8 +532,16 @@ def _main() -> int:
         test_counters_named_like_clocks_are_not_rejected,
         test_month_anchor_without_its_check_is_rejected,
         test_production_month_anchors_are_all_checked,
+        test_every_source_of_a_fleet_wide_order_is_rejected,
+        test_production_schema_has_no_fleet_wide_order,
+        test_the_registered_table_admits_its_on_time_column_inside_the_window,
+        test_an_on_time_column_outside_the_registered_table_still_fails,
+        test_the_exemption_lapses_with_the_window_and_with_any_weak_marker,
+        test_no_dose_energy_irradiance_or_duty_column_is_ever_exempted,
+        test_the_registered_table_holds_no_raw_uid_and_no_unlisted_column,
+        test_the_production_schema_carries_no_on_time_column_yet,
     ]
-    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02)")
+    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02, SEQ-01, CHAN-01)")
     print()
     failed = 0
     for t in tests:

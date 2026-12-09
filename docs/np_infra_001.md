@@ -1,16 +1,27 @@
 # NeurOne Infrastructure Setup Guide
 
-**Project:** NeurOne  
-**Document:** NP-INFRA-001  
-**Revision:** 7
-**Date:** 2026-11-21  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-14  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** —  
-**Gate:** Required before TestFlight beta and T1 launch  
+**Project:** NeurOne
+
+**Document:** NP-INFRA-001
+
+**Revision:** 12
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-14
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** —
+
+**Gate:** Required before TestFlight beta and T1 launch
+
 **IEC 62304 Class:** —
 
 ---
@@ -68,7 +79,7 @@ fleet.neurone.internal:443
   └── Writes to fleet analytics database
 ```
 
-The device token is a 256-bit TRNG opaque warranty token — it is never joined to user identity (no-join rule enforced by CI, see docs/status/pending-decisions.md §13.4 OI-EMMC2-07). The fleet DB links to the hub device only.
+The device token is a 256-bit TRNG opaque warranty token. The ingest joins it to nothing: the fleet DB links each record to the hub device only. **The warranty token also keys the helmet's warranty registration, and NeurOne may link a fleet record to the registered warranty owner, outside the ingest, to contact the owner about a fault the fleet predicts** (the principal, 2026-11-29, `OI-PRIV-55`; `NP-FW-EMMC-002` §A, the note before §A.6; §3.3d). It is never joined to a user's (wearer's) identity: the warranty owner is not assumed to be the user or the only one (`CLAUDE.md` §6.0), and SHDR must say nothing about anyone's use, which the fields are being checked against (`OI-PRIV-82`). `ci/test_warranty_nojoin.py` (`OI-EMMC2-06`) is a static check that neither schema references the other's tables and that SHDR holds no personal-data column.
 
 ### 3.3 API contract
 
@@ -81,9 +92,9 @@ The device token is a 256-bit TRNG opaque warranty token — it is never joined 
 | `X-NP-Device-Token` header | 64-char lowercase hex string (256-bit opaque TRNG token) |
 | Body | Raw SHDR binary blob as received from hub CDC interface via `shdr_staging.bin` |
 | Success response | `200 OK` (body ignored by client) |
-| Error responses | `400` for malformed token format; `5xx` for server error (client retries on next USB-C connect) |
+| Error responses | `400` for a malformed token, or a record the ingest refuses (not stored); `415` for another content type; `503` while the ingest cannot read records (`OI-FLEET-02`) or the database is unavailable. The app deletes its staged record only on a `2xx` (`FleetUploader.uploadStaged`), so after any other answer, `400` included, it keeps the record and sends it again at its next USB-C connection. `200` is sent only once the upload is sealed and committed (§3.4 item 5, `REQ-SHDR-15`) |
 
-The server must not attempt to correlate `X-NP-Device-Token` with any user identity, email, or purchase record. The token is the sole linkage key between the SHDR blob and any warranty record. See NP-FW-EMMC-002 Rev 1 §A for the token architecture.
+The ingest does not correlate `X-NP-Device-Token` with any user identity, email or purchase record, and needs no such correlation to store a record: it holds no copy of the warranty registry and no role that reads it. The token is the sole linkage key between the SHDR blob and any warranty record. Linking a record to its warranty owner is a separate process with its own role and purpose (§3.3d), never the ingest. See NP-FW-EMMC-002 §A for the token architecture, and the note before its §A.6 for the ruling that allows that link.
 
 ### 3.3a What the ingest keeps and what it cannot hide (Rev 2, privacy review Finding 6)
 
@@ -95,21 +106,23 @@ The device token is permanent, and the server sees the connection's source addre
 
 `infra/fleet/Caddyfile` is the reference edge and `ci/test_fleet_ingest_config.py` (CI: `fleet-infra-ci.yml`) checks it. The deployed edge is not in this repository, so the check shows the reference does this, not that the deployment does.
 
-**What this does not remove, and what removes it.** The address still reaches whatever the phone connects to, because the connection needs it, and the network path (an internet provider, a corporate proxy) sees that a device talks to that host at some time and how much it sends. §3.3b moves that host from the fleet service to a relay, so the party that reads the record no longer sees the address. **The notice the warranty owner is shown before the first upload must say so:** that a relay run separately from the fleet service sees the connection's network address while it passes the report on, that it does not keep it and cannot read the report, that the fleet service does not see the address, and that the record carries a device token and no name. The Helmet owner screen shows it in a dialog before reports can be turned on, and turning on is the only call to `WarrantyAnalyticsGate.grant()` (`REQ-SW03-23`); the wording is `WARRANTY_FLEET_NOTICE_BODY` in `locales/en.json` and must be changed with this paragraph. **It is true only of a deployment that meets §3.3b**, which none yet does (`OI-FLEET-01`).
+**What this does not remove, and what removes it.** The address still reaches whatever the phone connects to, because the connection needs it, and the network path (an internet provider, a corporate proxy) sees that a device talks to that host at some time and how much it sends. §3.3b moves that host from the fleet service to a relay, so the party that reads the record no longer sees the address. **The notice the warranty owner is shown before the first upload must say so:** that a relay run separately from the fleet service sees the connection's network address while it passes the report on, that it does not keep it and cannot read the report, that the fleet service does not see the address, that the record carries a device token and no name, and that NeurOne can match that token to the helmet's warranty registration and may use the report to contact the registered owner about a fault it predicts, if the owner agreed to be contacted (§3.3d). The Helmet owner screen shows it in a dialog before reports can be turned on, and turning on is the only call to `WarrantyAnalyticsGate.grant()` (`REQ-SW03-23`); the wording is `WARRANTY_FLEET_NOTICE_BODY` in `locales/en.json` and must be changed with this paragraph. **It is true only of a deployment that meets §3.3b**, which none yet does (`OI-FLEET-01`).
 
 ### 3.3b The Oblivious HTTP relay and gateway (Rev 5, `OI-FLEET-01` (1), `REQ-SHDR-07`)
 
-The fleet upload is Oblivious HTTP (RFC 9458). The phone seals the request (`POST /v1/shdr`, the device token header and the SHDR record) to the **gateway's** public key, and posts the sealed message to a **relay**. The relay forwards it to the gateway; the gateway opens it, passes the record to the ingest service on the internal network, and seals the ingest's status back along the same path.
+The fleet upload is Oblivious HTTP (RFC 9458). The phone seals the request (`POST /v1/shdr`, the device token header and the SHDR record) to the **gateway's** public key, and posts the sealed message to a **relay**. The relay forwards it to the gateway; the gateway opens it, passes the record to the ingest service on the internal network over mutual TLS, and seals the ingest's status back along the same path.
 
 | Party | Sees the phone's address | Reads the record and the token |
 |---|---|---|
 | Relay | Yes | No (ciphertext) |
 | Gateway | No (the relay's) | Yes |
 | Ingest | No (the gateway's) | Yes |
+| The internal network between gateway and ingest | No | No (TLS 1.3, Rev 9) |
 
 - **The relay and the gateway must be run by different parties.** One party running both can join the address to the record by timing and size, which is exactly the link this removes. Nothing in the repository, and no test, can check this; it is a deployment fact and a contract with whoever runs the relay, and until it is true §3.3a's notice must not be shown. A NeurOne-run relay beside a NeurOne-run gateway protects against a breach of one, not against NeurOne.
 - **The relay keeps no log.** `infra/fleet/relay/Caddyfile` configures no access log, discards the runtime log, strips every forwarded header and serves only `POST /relay` carrying `message/ohttp-req` (`REQ-SHDR-07` (g), `ci/test_fleet_relay_config.py`).
 - **The gateway** is `infra/fleet/gateway` (Rust, on the shared core's `ohttp.rs`, `CLAUDE.md` §22). It forwards only `POST /v1/shdr`, with only the token and content-type headers, and answers anything else sealed to it with a sealed 403. It writes no per-request log. `neurone-fleet-gateway --generate <file>` makes its key (a file readable by its owner only: keep it as a secret, never in the repository); the key configuration it prints is what the apps carry as `GATEWAY_KEY_CONFIG_HEX`, and `GET /ohttp-keys` serves the same.
+- **The hop from the gateway to the ingest is mutual TLS 1.3** (Rev 9; `OI-PRIV-49`, the principal 2026-11-26, after `docs/human-input/oi-priv-49-gateway-to-ingest-transport.md`; `REQ-SHDR-07` (j)). What crosses it is every record with its permanent device token, the whole fleet database as it is written, so it is not left to the internal network's boundary as the analytics stack's traffic is (`OI-ANALYTICS-02` (4)). **The gateway** (`rustls`, `ring` provider, `NP-SOUP-RUST-001` §2a) trusts only the CA in `INGEST_TLS_CA_FILE` (no public roots), checks that the ingest's certificate names `INGEST_TLS_NAME` (sent as `Host` too), presents the client certificate and key in `INGEST_TLS_CERT_FILE` and `INGEST_TLS_KEY_FILE`, and completes the handshake before it writes a byte of the request. All four settings are required and **there is no plain mode**: a failed handshake is a sealed 502 to the phone, which keeps the record. **The ingest edge** (`infra/fleet/Caddyfile`) serves TLS 1.3 only with its certificate from the internal CA (§3.5) and requires and verifies a client certificate from `FLEET_CLIENT_CA`, so anything that is not a gateway is refused at the handshake, before a request is read (`ci/test_fleet_ingest_config.py` F6). **Certificates:** the fleet's internal CA issues the edge's server certificate (the one §3.5 already plans); a **separate CA that issues only gateway client certificates** is the client trust pool, because the edge accepts any certificate its pool issued. The gateway's private key is a secret beside its OHTTP key file, never in the repository. The certificate lifetimes and the renewal procedure are deployment choices with no derivation: each is registered (`CLAUDE.md` §19) when it is set, and neither exists yet (`OI-FLEET-01` (b)). **What it does not protect against:** a compromise of the gateway's or the ingest's host (each reads the record by design); a stolen gateway client key, until its certificate expires (no revocation list is configured); and a recording of the traffic decrypted later by a quantum computer, since the key exchange is classical like the rest of the fleet path (`OI-PRIV-73`).
 - **The phone** carries three build settings per app: the relay's host and its SPKI pins (§3.5, now the relay's certificate, not the fleet's) and the gateway's key configuration. With the key configuration empty the app sends nothing, and a release build refuses it empty (`scripts/check-release-pins.ts`, P4).
 - **Key rotation is designed (§3.3c) and not built.** Until it is, a key configuration change needs an app release.
 - **What it does not hide.** The relay, or the network between the phone and the relay, still sees that this phone sends something to the fleet's relay at some time and about how much (the padding is to 1 KiB, `UC-097`). A phone that connects only to upload makes the timing a signal. The gateway sees the relay's address, so a relay that is one machine shows the gateway one address for every phone.
@@ -134,15 +147,37 @@ The phone must use the gateway's real key, and nobody on the path may be able to
 
 **The interim token.** Until the hub delivers its own (OI-BLE-01), the app sends a token it made for the connected helmet, kept per helmet and never per phone (`REQ-SHDR-05`).
 
+### 3.3d Warranty contact from a fleet prediction (designed, not built; `OI-PRIV-82`)
+
+The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is allowed and wanted, so NeurOne can contact the owner when the fleet predicts a warranty fault (`NP-FW-EMMC-002` §A, the note before §A.6; `OI-PRIV-55`). That contact is the only purpose this section serves. No part of it is built, and no process anywhere in the repository contacts an owner today.
+
+1. **It is not the ingest.** It runs under a role that reads the warranty registry and the fleet database, or a query that joins them, used for this stated purpose with Privacy Lead sign-off, and every read of either database is audited (`NP-FW-EMMC-002` §A.5 as reworded; read auditing is not built). The ingest keeps no such role (§3.3).
+2. **It contacts only an owner who agreed to be contacted.** A registration is contacted about a predicted fault only when its `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c), `docs/reference/data-architecture-detail.md` §5.7). That column is opt-in, `FALSE` by default, and turned off when the helmet changes hands (`REQ-WARR-07`); a token with no registration has no one to contact. **Not checked before 2026-12-06:** the column existed, and only its default was tested; nothing conditioned any contact on it, because no contact process exists.
+3. **It tells the owner the truth beforehand.** The owner notice says that NeurOne may use the report for this contact, if the owner agreed to be contacted (`WARRANTY_FLEET_BODY`, `WARRANTY_FLEET_NOTICE_BODY`, §3.3a; `REQ-SW03-23`).
+
+**Waiting on the principal** (`docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md`): which fleet fields stay now that a record can be read beside a name (the brief's §5); whether this process reads only a table of predictions rather than the fleet tables, and what a message may say (Q8: the recommendation is the part and the predicted fault, never how much or when the helmet was used, because the owner may not be the one who used it); and whether a field safety notice or recall is outside the opt-in (Q9).
+
 ### 3.4 Infrastructure setup
 
 1. **Private DNS:** add an A/CNAME record for `fleet.neurone.internal` in your private DNS zone pointing to the fleet service host. The `.internal` TLD is not publicly routable — this is intentional.
 
 2. **Server:** provision an HTTPS server (nginx, Caddy, or a cloud API gateway). Minimum spec for T1 at 10,000 devices: 2 vCPU, 4 GB RAM, 500 GB block storage.
 
-3. **Database:** append-only store keyed by `(device_token, session_timestamp)`. ClickHouse works well for fleet telemetry at scale; PostgreSQL is sufficient for < 50,000 devices.
+3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random UUID (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
 
 4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection.
+
+5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run SQL reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
+   - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the WAL. The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
+   - **The month's batch.** After the month ends, one transaction opens every sealed row of it, shuffles the uploads, loads them, and writes them into the SHDR tables in random order (`INSERT … SELECT … ORDER BY random()`), with every month column set to the batch month; it records the month as written and deletes its sealed rows. Then the month's key is destroyed. A failure, or a sealed row that does not open, writes nothing and keeps both. A transaction staging at midnight holds its month until it commits, so the batch never misses it, and staging into a written month is refused.
+   - **Merges ignore arrival order.** Every upload carries one `devices` row, whose `(session_count, usb_c_insertion_count)` orders that device's uploads. A one-row-per-key table (`module_life`, `module_inventory`, `socket_life`, `socket_part_type_wear`, `consumable_counts`, `module_rotation_advice`) takes each key from the newest upload carrying it, and an upload older than the newest already stored for its device (a second phone that held it) changes none of those rows. Grow-only counters merge by `GREATEST`. `module_inventory` and `module_rotation_advice` are written in an order that never trips their one-socket-per-module and one-pending-advice indexes partway through. No write is wrapped in an exception handler: a subtransaction has its own `xid`, so its rows would carry their own `xmin`.
+   - **Why a calendar month and not a count.** A month batch's shared `xmin` says exactly what `ingest_month` says, which every row already carries (`REQ-SHDR-11`). A count would close a batch partway through a month, at a moment set by traffic, and `xmin` would place each row before or after it. A small month is no worse: every row of a batch shares one `xmin` whatever the count.
+   - **Why sealed staging.** It is an ordinary logged table, so it survives a crash. Its rows, the WAL, replicas and backups still hold arrival order and arrival time, but of ciphertext that names no device and no table, and the edge already knows when uploads arrive. Destroying the key makes every copy unreadable at once, including copies in backups that no `DELETE` reaches. The test reads the staging table's file and every WAL segment for the device token and finds none, then finds it once the batch writes it.
+   - **The month keys** are 32-byte files in `NP_INGEST_KEY_DIR`, readable by the ingest only. **The directory must be excluded from every backup**, because a backed-up key outlives its destruction, and should be on encrypted storage, because overwriting a file does not erase it from a copy-on-write or wear-levelled disk. Losing the directory loses the open month's staged uploads.
+   - **The server settings are checked by the ingest itself**, on every connection, and it refuses to run when one is wrong: no statement logging (`log_statement = none`, `log_min_duration_statement = -1`, `log_min_duration_sample = -1`, `log_transaction_sample_rate = 0`), no values logged on error (`log_parameter_max_length_on_error = 0`), **`log_error_verbosity = terse`** (at the default, a refused row is logged as `DETAIL: Failing row contains (…)`, device token included), `track_commit_timestamp = off`, no `auto_explain` logging and no `pgaudit.log` for its own session, and `fsync = on` with `synchronous_commit` on, so an upload answered `200` survives a crash. `deploy/postgresql.conf` is the reference that passes.
+   - **Access.** The ingest connects over the local Unix socket with peer authentication and holds no password; its PostgreSQL client accepts nothing else. It refuses to run when any role but itself and the superusers can reach `np_stage`, directly, through membership, or through a built-in role such as `pg_read_all_data`. `deploy/roles.sql` is the reference: `np_ingest`, and `np_shdr_reader`, which reads the SHDR tables and never `np_stage`.
+   - **What the ingest cannot check, and the deployment must do:** audit the people who read the fleet database (with `pgaudit` object auditing through a role holding `SELECT` on the SHDR tables, and `pgaudit.log_parameter = off`; the reference conf says how); keep the key directory out of backups; keep superusers few, because a superuser reads `np_stage` during the open month and can read a key file on the same host; and run the relay and the gateway as different parties (§3.3b).
+   - **The record parser does not exist.** The binary format of the SHDR record the hub stages and the phone uploads is not defined anywhere (`OI-FLEET-02`), so the service's parser refuses every record and answers `503`; the phone keeps the record and tries again at its next connection. Everything after the parser is built and tested on a real PostgreSQL with a test parser (`infra/fleet/ingest/tests/ingest.rs`; the SQL layer in `ci/test_shdr_batch_writer.py`, both in CI).
 
 ### 3.5 TLS and SPKI pinning — pre-launch actions
 
@@ -439,3 +474,8 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 7 | 2026-11-21 | NeurOne Software Engineering | **§3.3a: the fleet edge's logs delete every request header, and the edge removes nine client-address headers before the ingest service, not two (`OI-PRIV-51`, `REQ-SHDR-06`).** |
+| 8 | 2026-11-22 | NeurOne Software Engineering | **§3.4: the fleet store is the SHDR schema as it stands, keyed by a random UUID and never by a timestamp (the item said `(device_token, session_timestamp)`), run with `track_commit_timestamp = off`; `OI-PRIV-53`, `OI-PRIV-76`.** |
+| 9 | 2026-11-29 | NeurOne Software Engineering | **§3.3b: the hop from the Oblivious HTTP gateway to the ingest is mutual TLS 1.3 (OI-PRIV-49, the principal 2026-11-26, option A; REQ-SHDR-07 (j)). The gateway trusts only the CA it is given, checks the ingest's name, presents a client certificate and has no plain mode; the reference ingest edge requires and verifies a gateway client certificate. The certificates, a separate CA for gateway client certificates, and what it does not protect against (either host, a stolen client key until expiry, classical key exchange under OI-PRIV-73) are stated.** |
+| 10 | 2026-12-02 | NeurOne Software Engineering | **§3.3: the error answers now say 400 for a refused record, 415 and 503, and that the app keeps its record after any answer that is not 2xx. §3.4 item 5 (new): the ingest stages each upload sealed under a month key held outside the database and destroyed after the month's batch, writes each closed calendar month in one transaction in random order, merges by each device's own counters, and checks the server's settings and access at every connection (log_error_verbosity = terse among them); the key directory stays out of backups; what the ingest cannot check is listed. Item 3 points at item 5 (REQ-SHDR-14, REQ-SHDR-15, OI-PRIV-76, OI-FLEET-02).** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,11 +27,13 @@ import life.neurone.core.net.HttpTransport
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.resources.*
+import life.neurone.shared.ui.CLOUD_BEFORE_REMOVAL_TAG
 import life.neurone.shared.ui.CloudAccountsScreen
 import life.neurone.shared.ui.SettingsScreen
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The cloud accounts screen drives the model: what it offers follows the build's registrations, and a sign-in shows its outcome in words (SWR-MG-20). */
@@ -38,7 +41,7 @@ import kotlin.test.assertTrue
 class CloudAccountsScreenTest {
     private var shown = 0
 
-    private fun app(config: CloudAuthConfig, withCloud: Boolean = true) = AppServices(
+    private fun app(config: CloudAuthConfig, withCloud: Boolean = true, phone: Boolean = false) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = InMemoryKeyValueStore()
             override val bleCentral = UnavailableBleCentral()
@@ -56,12 +59,49 @@ class CloudAccountsScreenTest {
                     return "$redirectUri?code=c&state=${Regex("[?&]state=([^&]+)").find(authorizationUrl)!!.groupValues[1]}"
                 }
             }
+            override val removalRunsNoCode = phone
             @Composable
             override fun rememberBleConnectAction(): () -> Unit = {}
         },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         cloudAuthConfig = config,
     )
+
+    private fun androidx.compose.ui.test.ComposeUiTest.signInAndOut(phone: Boolean): Pair<Boolean, Boolean> {
+        var signIn = ""
+        var signOut = ""
+        var signedInNotice = ""
+        var signedOutNotice = ""
+        setContent {
+            signIn = stringResource(Res.string.cloud_button_sign_in)
+            signOut = stringResource(Res.string.cloud_button_sign_out)
+            signedInNotice = stringResource(Res.string.cloud_notice_signed_in, stringResource(Res.string.cloud_service_google_drive))
+            signedOutNotice = stringResource(Res.string.cloud_notice_signed_out, stringResource(Res.string.cloud_service_google_drive))
+            CloudAccountsScreen(app(CloudAuthConfig(google = OAuthClientConfig("g", "http://127.0.0.1:53682")), phone = phone), onDone = {})
+        }
+        waitForIdle()
+        val notice = { onAllNodesWithTag(CLOUD_BEFORE_REMOVAL_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse(notice(), "no account kept: nothing to sign out of")
+        onAllNodesWithText(signIn)[0].performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedInNotice).fetchSemanticsNodes().isNotEmpty() }
+        val whileSignedIn = notice()
+        onNodeWithText(signOut).performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedOutNotice).fetchSemanticsNodes().isNotEmpty() }
+        return whileSignedIn to notice()
+    }
+
+    // @verifies SWR-MG-30#g
+    @Test fun on_a_phone_a_kept_account_says_to_sign_out_before_removing_the_app() = runComposeUiTest {
+        val (whileSignedIn, afterSignOut) = signInAndOut(phone = true)
+        assertTrue(whileSignedIn, "removing a phone app revokes nothing, so the person is told to sign out first")
+        assertFalse(afterSignOut, "signed out, there is no access left to warn about")
+    }
+
+    // @verifies SWR-MG-30#g
+    @Test fun on_a_computer_no_removal_notice_is_shown() = runComposeUiTest {
+        val (whileSignedIn, _) = signInAndOut(phone = false)
+        assertFalse(whileSignedIn, "a computer offers its own erase, and its removal leaves the data folder")
+    }
 
     // @verifies SWR-MG-20#a
     @Test fun a_provider_the_build_is_not_registered_for_says_so_and_offers_no_sign_in() = runComposeUiTest {

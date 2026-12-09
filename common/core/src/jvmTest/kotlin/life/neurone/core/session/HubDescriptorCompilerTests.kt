@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /**
  * OI-AND-WIRE-01: the Android compiler writes the descriptor of NP-FW-HUB-001 §4, byte for byte
- * what app/web/src/lib/hubCompiler.ts writes. hub-descriptor-golden.json is the web compiler's
+ * what common/lib/hubCompiler.ts writes. hub-descriptor-golden.json is the web compiler's
  * output (bun scripts/gen-hub-descriptor-golden.ts), with the session UUID pinned to 0xAB and the
  * compile time to 1700000000.
  */
@@ -50,12 +50,12 @@ class HubDescriptorCompilerTests {
     }
 
     // @verifies REQ-FWHUB-08
-    @Test fun mode3SetsOnlyTheAutonomousBitInTheHeaderAndNothingElseDiffers() {
+    @Test fun autonomousSetsOnlyTheAutonomousBitInTheHeaderAndNothingElseDiffers() {
         val d = def(1200, pbm("660nm", 200.0))
         val plain = compiler.build(d, null, listOf(7, 3)).blob
         val autonomous = compiler.build(d, null, listOf(7, 3), autonomous = true).blob
-        assertEquals(0, plain[6].toInt() and 0b10, "Mode 2 leaves the autonomous bit clear")
-        assertEquals(0b10, autonomous[6].toInt() and 0b10, "Mode 3 sets bit 1 of the flags byte")
+        assertEquals(0, plain[6].toInt() and 0b10, "Programming leaves the autonomous bit clear")
+        assertEquals(0b10, autonomous[6].toInt() and 0b10, "Autonomous sets bit 1 of the flags byte")
         assertEquals(plain[6].toInt() or 0b10, autonomous[6].toInt() and 0xFF)
         assertContentEquals(plain.copyOfRange(0, 6), autonomous.copyOfRange(0, 6))
         assertContentEquals(plain.copyOfRange(7, plain.size), autonomous.copyOfRange(7, autonomous.size))
@@ -76,11 +76,11 @@ class HubDescriptorCompilerTests {
             target = NPPBMTarget.Named(listOf("Occipital Left")), wavelength = NPPBMTranscranialParams.Wavelength("808nm"),
             irradianceMWcm2 = 100.0, frequencyHz = 40.0, dutyCyclePercent = 25)))
         val blob = compiler.build(def(600, occipital), null, null).blob
-        // header(107: 68 + the 39-byte rules stamp) + cmd_hdr(14) -> target[16]
-        assertEquals(1, blob[107 + 12].toInt(), "target_kind = socket mask")
-        assertEquals(16, blob[107 + 13].toInt(), "target_len")
+        // header(123: 68 + the 39-byte rules stamp + the 16-byte upload challenge) + cmd_hdr(14) -> target[16]
+        assertEquals(1, blob[123 + 12].toInt(), "target_kind = socket mask")
+        assertEquals(16, blob[123 + 13].toInt(), "target_len")
         val ids = mutableListOf<Int>()
-        for (i in 0 until 16) for (bit in 0 until 8) if ((blob[121 + i].toInt() and (1 shl bit)) != 0) ids += i * 8 + bit + 1
+        for (i in 0 until 16) for (bit in 0 until 8) if ((blob[123 + 14 + i].toInt() and (1 shl bit)) != 0) ids += i * 8 + bit + 1
         assertEquals(listOf(72, 73, 74, 77, 78), ids)
     }
 
@@ -131,14 +131,15 @@ class HubDescriptorCompilerTests {
             channels = NPEEGNeurofeedbackParams.ChannelSelection.CUSTOM, customChannels = listOf("Fp1", "P4"), closedLoopEnabled = false)))))
         check("bes", def(600, mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8)))))
         check("tdcs", def(600, mod(NPModalityParams.Tdcs(NPTDCSParams(
-            intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")), electrodeAreaCm2 = 25.5)))))
+            intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")))))))
         check("vns", def(600, mod(NPModalityParams.VnsHRV(NPVNSHRVParams(hrvProtocol = NPVNSHRVParams.HRVProtocol.TAVNS_SYNC)))))
         check("audioBin", def(600, mod(NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = 20.0, isochronicTonesHz = null, noiseType = null, volumeDb = 75.0, boneConductionPacer = false)))))
         check("audioPink", def(600, mod(NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = null, isochronicTonesHz = null, noiseType = NPAudioEntrainmentParams.NoiseType.PINK,
             volumeDb = 60.0, eegAdaptive = false)))))
-        check("visual", def(600, mod(NPModalityParams.VisualStimulation(NPVisualStimParams(emdrCadenceHz = 1.5)))))
+        // 70 Hz, outside the 1-65 Hz photic zone the hub refuses (OI-FWHUB-37, -40); matches scripts/gen-hub-descriptor-golden.ts.
+        check("visual", def(600, mod(NPModalityParams.VisualStimulation(NPVisualStimParams(frequencyHz = 70.0, emdrCadenceHz = 1.5)))))
     }
 
     // @verifies REQ-FWHUB-08
@@ -161,15 +162,17 @@ class HubDescriptorCompilerTests {
         mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8, waveform = NPBESTacsParams.Waveform.SQUARE)),
             NPIntervalConfig(20, 10, null)),
         mod(NPModalityParams.Tdcs(NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")),
-            rampSeconds = 45, electrodeAreaCm2 = 10.0)), NPIntervalConfig(0, 0, null, startOffsetSeconds = 30))))
+            rampSeconds = 45)), NPIntervalConfig(0, 0, null, startOffsetSeconds = 30))))
 
-    // @verifies REQ-FWHUB-08 DI-SAFE-06
-    @Test fun signatureCoversTheRawRegionAndLandsInTheLast64Bytes() {
+    // @verifies REQ-FWHUB-08 DI-SAFE-06 REQ-FWHUB-18
+    @Test fun signatureCoversTheSha256OfTheSignedRegionAndLandsInTheLast64Bytes() {
         var seen: ByteArray? = null
         val c = HubDescriptorCompiler({ m -> seen = m; SignatureResult(ByteArray(64) { 7 }, "fp") }, { 1L }, { ByteArray(it) })
         val d = c.compile(def(600, pbm("808nm", 100.0)))
-        assertEquals(d.blob.size - 64, seen!!.size)
-        assertContentEquals(seen, d.blob.copyOfRange(0, d.blob.size - 64))
+        // The message signed is the SHA-256 of every byte but the signature slot: the digest the hub and the safety MCU
+        // both verify against (OI-FWHUB-48), not the region itself.
+        assertEquals(32, seen!!.size)
+        assertContentEquals(java.security.MessageDigest.getInstance("SHA-256").digest(d.blob.copyOfRange(0, d.blob.size - 64)), seen)
         assertTrue(d.blob.takeLast(64).all { it == 7.toByte() })
         assertEquals("fp", d.publicKeyFingerprint)
     }
@@ -186,12 +189,17 @@ class HubDescriptorCompilerTests {
         val d = def(600, pbm("808nm", 100.0))
         // None given: the default, 1 (SWR-HV-07). Given: stamped as is, in the byte after the session length.
         assertEquals(listOf<Byte>(1, 0, 0, 0), compiler.build(d, null, null).blob.copyOfRange(64, 68).toList())
-        assertEquals(listOf<Byte>(3, 0, 0, 0), compiler.build(d, null, null, hardwareVersion = 3).blob.copyOfRange(64, 68).toList())
+        assertEquals(listOf<Byte>(1, 0, 0, 0), compiler.build(d, null, null, hardwareVersion = 1).blob.copyOfRange(64, 68).toList())
+        // The stamp names the hardware profile the descriptor was built from (hardware/profiles/hw-v<N>.json): a version
+        // with no profile is refused, not stamped onto another version's figures. Version 1 is the only profile so far.
+        val noProfile = assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 3) }
+        assertTrue(noProfile.message!!.contains("no hardware profile for hardware version 3"), noProfile.message)
         // The stamp is inside the signed region the signature covers.
         var seen: ByteArray? = null
         val c = HubDescriptorCompiler({ m -> seen = m; SignatureResult(ByteArray(64), "fp") }, { 1L }, { ByteArray(it) })
-        c.compile(d, hardwareVersion = 5)
-        assertEquals(5, seen!![64].toInt())
+        val signed = c.compile(d, hardwareVersion = 1)
+        assertEquals(1, signed.blob[64].toInt())
+        assertContentEquals(java.security.MessageDigest.getInstance("SHA-256").digest(signed.blob.copyOfRange(0, signed.blob.size - 64)), seen)
         // A version a helmet cannot have is refused, not clamped.
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 0) }
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 16) }

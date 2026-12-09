@@ -1,21 +1,36 @@
 # App Analytics and Crash Reporting Policy
 
 **Project:** NeurOne
+
 **Document:** NP-APP-TELEMETRY-001
-**Revision:** 8
-**Date:** 2026-11-21
+
+**Revision:** 10
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-03
+
 **Author:** Quality Lead (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-09; NP-APP-ROADMAP-001 Rev 1; FTC HBNR 16 CFR Part 318; GDPR Art. 7, 25; Apple App Store Review Guidelines §5.1; Apple Privacy Manifest requirements (Spring 2024)
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** FTC HBNR 16 CFR Part 318; GDPR Art. 7, 25; Apple App Store Review Guidelines §5.1
+
 **Next Review:** Annual; also triggered by any analytics vendor change or new SDK addition
+
 **Jurisdiction Scope:** US federal (FTC Act §5, FTC HBNR), US state (WA MHMD), EU/EEA GDPR, Apple/Google platform policies
-**Change Summary:** **Rev 5 (2026-11-19):** new §4.1 records the principal's decision on the network address (`OI-PRIV-05` (5)): analytics events are to go through an Oblivious HTTP relay, as SHDR does, so that the analytics host never receives the address; until that is built the floor is that NeurOne's edge writes the address nowhere and hands it to nothing. The relay is decided and not built. The floor's log filter is new in this revision; the header removal already existed. **Rev 5 (2026-11-16):** §3 closes three ways the permitted list still let a holder of the events rebuild a person's timeline (`OI-PRIV-05`, privacy review of `common/` Findings 5, 18 and 19). (1) Event names are a literal list (new §3.3); a name was permitted if it was short snake_case with no §7 term, which passes any name nobody thought of. (2) `screen_name` loses the three session screens and the two consent screens (§3.1). (3) `error_code` is a literal list of app failures (new §3.4); it was any 1 to 4 digits, which admitted a helmet fault slot. `engagement_tier` is ruled to stay (§3.2). §7's terms are applied to the list, by a test. Whether events go through a relay that hides the network address is asked of the principal and not decided (`docs/human-input/oi-priv-05-analytics-relay.md`). No event is emitted by the app yet. **Rev 4 (2026-10-18):** §5's withdrawal rule now says how the deletion is made to happen on the phone (privacy review Finding 3, `REQ-SW03-19`): the app reads the pseudonymous analytics ID before the SDK resets it and keeps it in a durable queue until the erasure relay has accepted or permanently refused it. The 30 days and the vendor deletion call are unchanged. The relay is not built (`docs/np_analytics_001.md` §7.6, `OI-ANALYTICS-01`). **Rev 3 (2026-10-18):** §3 is now enforced in code as an allowlist (privacy review Finding 5, `REQ-SW03-07`). The apps checked an event against a list of twelve keys to forbid, which passes any key nobody thought of, so the permitted list in §3 was a statement the code did not keep. The shared core (`common/npps-core/src/analytics.rs`, data in `common/npps/analytics-properties.json`) now drops any event whose name is not lowercase snake_case without a §7 term, or that carries a property §3 does not name, or a value not of its property's form. The text of §3 and §7 is unchanged. **Rev 2:** `session_sequence` (unsigned integer) replaced with `engagement_tier` (coarsened 3-bucket enum) per NP-PRIV-001 Rev 2 finding LOW-03. Rationale: raw session count is health-adjacent behavioural data under Washington MHMD and GDPR Art. 9 by inference. §3.2 added with implementation requirements. NP-PRIV-REM-001 Rev 2 STEP-33 cross-reference added.
+
+**Change Summary:** **Rev 7 (2026-11-19):** new §4.1 records the principal's decision on the network address (`OI-PRIV-05` (5)): analytics events are to go through an Oblivious HTTP relay, as SHDR does, so that the analytics host never receives the address; until that is built the floor is that NeurOne's edge writes the address nowhere and hands it to nothing. The relay is decided and not built. The floor's log filter is new in this revision; the header removal already existed. **Rev 6 (2026-11-16):** §3 closes three ways the permitted list still let a holder of the events rebuild a person's timeline (`OI-PRIV-05`, privacy review of `common/` Findings 5, 18 and 19). (1) Event names are a literal list (new §3.3); a name was permitted if it was short snake_case with no §7 term, which passes any name nobody thought of. (2) `screen_name` loses the three session screens and the two consent screens (§3.1). (3) `error_code` is a literal list of app failures (new §3.4); it was any 1 to 4 digits, which admitted a helmet fault slot. `engagement_tier` is ruled to stay (§3.2). §7's terms are applied to the list, by a test. Whether events go through a relay that hides the network address is asked of the principal and not decided (`docs/human-input/oi-priv-05-analytics-relay.md`). No event is emitted by the app yet. **Rev 4 (2026-10-18):** §5's withdrawal rule now says how the deletion is made to happen on the phone (privacy review Finding 3, `REQ-SW03-19`): the app reads the pseudonymous analytics ID before the SDK resets it and keeps it in a durable queue until the erasure relay has accepted or permanently refused it. The 30 days and the vendor deletion call are unchanged. The relay is not built (`docs/np_analytics_001.md` §7.6, `OI-ANALYTICS-01`). **Rev 3 (2026-10-18):** §3 is now enforced in code as an allowlist (privacy review Finding 5, `REQ-SW03-07`). The apps checked an event against a list of twelve keys to forbid, which passes any key nobody thought of, so the permitted list in §3 was a statement the code did not keep. The shared core (`common/npps-core/src/analytics.rs`, data in `common/npps/analytics-properties.json`) now drops any event whose name is not lowercase snake_case without a §7 term, or that carries a property §3 does not name, or a value not of its property's form. The text of §3 and §7 is unchanged. **Rev 2:** `session_sequence` (unsigned integer) replaced with `engagement_tier` (coarsened 3-bucket enum) per NP-PRIV-001 Rev 2 finding LOW-03. Rationale: raw session count is health-adjacent behavioural data under Washington MHMD and GDPR Art. 9 by inference. §3.2 added with implementation requirements. NP-PRIV-REM-001 Rev 2 STEP-33 cross-reference added.
 
 ---
 
@@ -270,7 +285,7 @@ email, name, token, uid, device_id, serial
 
 Any flagged call must be reviewed by the Privacy Lead before it is merged. This rule does not replace human review but catches the most common accidental violations.
 
-**How the terms are applied in code** (Rev 5). Every event name and every property value, apart from version and step numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The lint rule above, on call sites, is still not written.
+**How the terms are applied in code** (Rev 6). Every event name and every property value, apart from version and step numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The lint rule above, on call sites, is still not written.
 
 ---
 
@@ -295,3 +310,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-11-16 | NeurOne Software Engineering | **§3: event names are a literal list (new §3.3); `screen_name` loses the session and consent screens (§3.1); `error_code` is a literal list of app failures, each above 255, never a helmet fault code (new §3.4); `engagement_tier` is ruled to stay (§3.2); §7's terms are checked against the list by a test (`OI-PRIV-05`).** |
 | 7 | 2026-11-19 | NeurOne Software Engineering | **New §4.1: analytics events are to go through an Oblivious HTTP relay (decided, not built); until then the edge hands the address to nothing and writes it in no log (`OI-PRIV-05` (5), the principal, 2026-11-19); analytics may share the fleet path's relay and gateway, and no event ships before the relay is built (the principal, 2026-11-20).** |
 | 8 | 2026-11-21 | NeurOne Software Engineering | **§4.1 (the floor): the analytics proxy removes every header a proxy can carry the address in, before PostHog or the erasure relay, and neither log keeps any request header (`OI-PRIV-51`).** |
+| 9 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the Change Summary's §4.1 entry is Rev 7 and its §3 entry Rev 6 (both were 5), and "How the terms are applied in code" is Rev 6 (was 5), as the history rows record. Resolved by another fragment's assignment (#1165).** |
+| 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

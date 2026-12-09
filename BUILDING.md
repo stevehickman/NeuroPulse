@@ -97,20 +97,22 @@ cmake --build build/safety-mcu                               # the linked image
 A green cross-build means everything compiled and linked with no unresolved symbols. It does not
 mean the image runs (NP-SW-CI-001 §4.8).
 
-## Web app (`app/web/`)
+## Shared TypeScript (`common/lib`) and its tests
+
+The React app that used to build here is retired (OI-UI-KMP-05); the browser app is `app/NeurOneUI/web`
+(Compose Multiplatform, `app/NeurOneUI/BUILDING.md`). What stays is the shared TypeScript under `common/`
+(the hub-descriptor wrapper, the parser and validator wrappers, the bounds) and its tests, run from the repository root:
 
 ```sh
-cd app/web && bun install --frozen-lockfile && cd ../..
+bun install --frozen-lockfile
 bun scripts/sync-locales.ts          # generated locale files; git-ignored, needed before tsc
-scripts/build-npps-wasm.sh           # NPPS core as WebAssembly; git-ignored, needed by tests and build
-cd app/web
-bun run tsc --noEmit
+scripts/build-npps-wasm.sh           # NPPS core as WebAssembly; git-ignored, needed by the tests
+bun run typecheck                    # tsc -p common/tsconfig.json
 bun run vitest run
-bun run build
 ```
 
-`bun run dev` starts the Vite dev server. Never edit or commit the generated locale files. Strings
-live in `locales/<bcp47>.json` (`docs/reference/localization.md`, CLAUDE.md §17).
+Never edit or commit the generated locale files. Strings live in `locales/<bcp47>.json`
+(`docs/reference/localization.md`, CLAUDE.md §17).
 
 The shared Rust NPPS core is tested separately:
 

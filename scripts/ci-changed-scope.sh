@@ -2,6 +2,12 @@
 #
 # ci-changed-scope.sh — decide whether a change is in scope for a workflow.
 #
+# CI-Kind: gate
+# CI-Self-Test: scripts/ci-changed-scope.sh --self-test
+# CI-Scan-Probe: external — the matcher runs against relevance lists a CI job generates
+# CI-Scans: workflow relevance lists against the changed-file set
+# CI-Scan-Paths: .github/workflows/**
+#
 # NP-SW-CI-001 §6.7 (phase 6).  This exists so a workflow can stop using a
 # workflow-level `paths:` filter and still build only what the change could have
 # affected.  The distinction matters for exactly one reason:
@@ -28,6 +34,13 @@
 #   prefix/**        every file at or below prefix/
 #   some/exact/path  that one path, byte for byte
 #
+# Either may be written with a leading `!` to EXCLUDE (NP-SW-CI-001 §6.22): a file
+# is in scope when a plain entry matches it and no `!` entry does, whatever the
+# order.  `app/NeurOneUI/**` with `!app/NeurOneUI/iosApp/**` is every file under
+# app/NeurOneUI except the Xcode project.  A new directory is then in scope by
+# default, which is the safe direction; listing subdirectories instead would let
+# one added later fall out of scope.  A list of exclusions only is an ERROR.
+#
 # Anything else — `firmware/*.c`, `**/x`, a bare `**` — is a hard ERROR (exit 2)
 # rather than a silent non-match.  That direction is deliberate: a pattern shape
 # this script does not understand must be loud, because the failure mode of
@@ -49,8 +62,10 @@
 #   ci-changed-scope.sh --match    <patterns-file> <files-file>
 #       Print the subset of <files-file> matched by <patterns-file>.
 #
-#   ci-changed-scope.sh --relevant <patterns-file> <files-file>
-#       Print `true` if any file matched, else `false`.
+#   ci-changed-scope.sh --relevant <patterns-file> <files-file> [<branch-files>]
+#       `true` if any file matched (and, given, any branch file), else `false`.
+#   ci-changed-scope.sh --branch-files <event> <merge-base> <base> <head>
+#       The branch's own files, for --relevant.  See np_branch_files.
 #
 #   ci-changed-scope.sh --diff-base <event> <event-base> <head> <default-branch> <ref>
 #       Print the revision to diff <head> against, or NOTHING when the scope of
@@ -69,12 +84,6 @@
 #
 # Pattern files may contain blank lines and `#` comments, so the relevance list
 # can carry its reasoning inline next to the entries it explains.
-#
-# CI-Kind: gate
-# CI-Self-Test: scripts/ci-changed-scope.sh --self-test
-# CI-Scan-Probe: external — the matcher runs against relevance lists a CI job generates
-# CI-Scans: workflow relevance lists against the changed-file set
-# CI-Scan-Paths: .github/workflows/**
 
 set -euo pipefail
 
@@ -88,6 +97,7 @@ np_match_one() {
 
   case $pattern in
     '') np_die "empty pattern" ;;
+    '!'*) np_die "np_match_one takes the pattern without its '!': '$pattern'" ;;
     */'**')
       # Keep the trailing slash: `firmware/bootloader/` must not match
       # `firmware/bootloader_notes.md`.  This is the boundary bug that a naive
@@ -113,19 +123,26 @@ np_match_one() {
 np_read_patterns() {
   file=$1
   [ -f "$file" ] || np_die "pattern file not found: $file"
-  count=0
+  count=0 includes=0
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line%%#*}
     # strip surrounding whitespace (bash 3.2 compatible)
     while case $line in ' '*|"$(printf '\t')"*) true ;; *) false ;; esac; do line=${line# }; line=${line#	}; done
     while case $line in *' '|*"$(printf '\t')") true ;; *) false ;; esac; do line=${line% }; line=${line%	}; done
     [ -n "$line" ] || continue
+    case $line in
+      '!'|'!!'*) np_die "malformed exclusion: '$line'" ;;
+      '!'*) ;;
+      *) includes=$((includes + 1)) ;;
+    esac
     printf '%s\n' "$line"
     count=$((count + 1))
   done < "$file"
   # An empty relevance list must never mean "nothing is relevant" — that would
-  # skip every build while every check went green.
+  # skip every build while every check went green.  Nor may a list of exclusions
+  # only, which matches nothing for the same reason.
   [ "$count" -gt 0 ] || np_die "pattern file has no patterns: $file"
+  [ "$includes" -gt 0 ] || np_die "pattern file has only '!' exclusions: $file"
 }
 
 np_match() {
@@ -133,18 +150,25 @@ np_match() {
   files_file=$2
   [ -f "$files_file" ] || np_die "file list not found: $files_file"
 
-  patterns=$(np_read_patterns "$patterns_file")
+  # `|| exit 2`: an assignment's failure must stop the match even where the caller
+  # has turned `set -e` off, or a bad list would read as "nothing matched".
+  patterns=$(np_read_patterns "$patterns_file") || exit 2
 
+  # A file is in scope when a plain entry matches it and no `!` entry does.  Every
+  # pattern is still checked for shape, so a malformed one is loud even when an
+  # earlier entry has already decided the file.
   while IFS= read -r path || [ -n "$path" ]; do
     [ -n "$path" ] || continue
     printf '%s\n' "$patterns" | {
+      hit=0 excluded=0
       while IFS= read -r pattern || [ -n "$pattern" ]; do
         [ -n "$pattern" ] || continue
-        if np_match_one "$pattern" "$path"; then
-          printf '%s\n' "$path"
-          break
-        fi
+        case $pattern in
+          '!'*) if np_match_one "${pattern#!}" "$path"; then excluded=1; fi ;;
+          *)    if np_match_one "$pattern" "$path"; then hit=1; fi ;;
+        esac
       done
+      if [ "$hit" -eq 1 ] && [ "$excluded" -eq 0 ]; then printf '%s\n' "$path"; fi
     }
   done < "$files_file"
 }
@@ -179,7 +203,7 @@ np_match() {
 #
 # The consequence for a push is deliberate: the diff is the WHOLE branch, not the
 # commits in this push, so a later docs-only commit on a branch that touched
-# app/web earlier still builds the web app.  That is the pull request's answer
+# common/lib earlier still runs the web tests.  That is the pull request's answer
 # too, and it errs toward building.
 np_diff_base() {
   event=$1 event_base=$2 head=$3 default_branch=$4 ref=$5
@@ -210,7 +234,7 @@ np_diff_base() {
 }
 
 # np_last_green_base <head> <candidates-file>
-# Print the nearest proper ancestor of <head> named in <candidates-file>.
+# Print the candidate whose tree differs from <head>'s in the fewest files.
 #
 # <candidates-file> lists commits whose run of the calling workflow concluded
 # `success` — the CALLER fetches them (the API is not this script's business).
@@ -218,22 +242,26 @@ np_diff_base() {
 # every refusal is the safe direction (print nothing, the caller diffs from the
 # merge base and builds everything the PR touches):
 #
-#   * not a commit in this clone      a force-pushed-away head, or garbage
+#   * not a commit in this clone      a force-pushed-away head never fetched, or garbage
 #   * <head> itself                   a re-run; nothing was verified before it
-#   * not an ancestor of <head>       a force-push replaced it; what it verified
-#                                     is no longer part of this tree
 #
-# "Nearest" is the fewest commits between it and <head>, which is the smallest
-# diff.  Any ancestor would be sound; the nearest is the cheapest.
+# The base is compared by CONTENT, not by ancestry (NP-SW-CI-001 §6.22).  `git
+# diff <green> <head>` lists every file whose content differs between the two
+# trees, whatever history joins them, so a file it does not list is byte for
+# byte one a passing run had.  Until §6.22 a candidate also had to be an ancestor
+# of <head>; after a rebase or a force-push none is, and the run fell back to the
+# merge base and rebuilt everything the pull request touches, though not one
+# file a job reads had changed.  A force-push back to an older commit is the same
+# case: its diff to the newer green head lists what differs, and only that.
 #
-# Why this is sound (inductively): the first run on a branch has no candidate
-# and diffs the whole branch against the merge base.  A later run diffs from a
-# commit whose own run succeeded, so every file changed since is examined, and
-# files changed earlier were examined by a run that passed.  A run that FAILED
-# is never a candidate, so the files it examined stay in the next diff until a
-# run passes.  A run that was skipped as irrelevant concluded `success` having
-# built nothing, and is a valid base for exactly that reason: nothing it
-# skipped was in scope.
+# "Nearest" is the fewest files in that diff, the smallest changed list.  Any
+# candidate would be sound; the nearest is the cheapest.  On a tie the earlier
+# line in <candidates-file> wins (the API lists newest first).
+#
+# Why a skipped run is a valid base: it concluded `success` having built nothing
+# because nothing in scope differed from a base that was itself verified, or the
+# branch changed nothing in scope (np_relevant).  A run that FAILED is never a
+# candidate, so the files it examined stay in the next diff until a run passes.
 np_last_green_base() {
   head=$1 candidates=$2
   [ -f "$candidates" ] || np_die "candidates file not found: $candidates"
@@ -244,8 +272,7 @@ np_last_green_base() {
     [ -n "$c" ] || continue
     sha=$(git rev-parse --verify -q "${c}^{commit}" 2>/dev/null) || continue
     [ "$sha" != "$head_sha" ] || continue
-    git merge-base --is-ancestor "$sha" "$head_sha" 2>/dev/null || continue
-    n=$(git rev-list --count "${sha}..${head_sha}")
+    n=$(git diff --name-only "$sha" "$head_sha" 2>/dev/null | wc -l | tr -d ' ') || continue
     if [ -z "$best" ] || [ "$n" -lt "$best_n" ]; then best=$sha; best_n=$n; fi
   done < "$candidates"
   [ -z "$best" ] || printf '%s\n' "$best"
@@ -291,15 +318,63 @@ np_resolve_base() {
        > "$tmp/cands" 2> "$tmp/err"; then
     green=$(np_last_green_base "$head" "$tmp/cands" || true)
     if [ -n "$green" ]; then
-      printf '::notice::diffing from last green head %s (merge base %s); files it already built are not rebuilt\n' "$green" "$merge_base" >&2
+      printf '::notice::diffing from green head %s (merge base %s); files it already built are not rebuilt\n' "$green" "$merge_base" >&2
       rm -rf "$tmp"; printf '%s\n' "$green"; return 0
     fi
-    printf '::notice::no earlier green head is an ancestor — diffing from the merge base\n' >&2
+    printf '::notice::no earlier green head — diffing from the merge base\n' >&2
   else
     printf '::warning::could not list earlier runs (%s) — diffing from the merge base\n' "$(head -c 200 "$tmp/err")" >&2
   fi
   rm -rf "$tmp"
   printf '%s\n' "$merge_base"
+}
+
+# np_branch_files <event> <merge-base> <base> <head>
+# Print the files the pull request's branch itself changes: <merge-base>..<head>.
+#
+# Why (NP-SW-CI-001 §6.22, PR #1185): from a last-green base, a branch that has
+# merged `main` since its green run counts every file `main` brought in as
+# changed.  #1185 changed three files under docs/, merged `main`, and its next
+# run built the desktop installers, the Android and iOS apps and both firmware
+# images, because `main` had touched app/, common/ and locales/ in between.
+# This list is what np_relevant checks those files against.
+#
+# For any event but pull_request it prints <base>..<head>, the changed list
+# itself, so np_relevant gives the answer it gave before this function existed.
+# That is deliberate for a push to the default branch: its rule (§6.20) is that a
+# red run's files stay in scope until a run passes, and filtering by the push's
+# own diff would let the revision App's docs-only commit report green over a red
+# `main` again.  A merge group's base is its merge base, so the two lists agree.
+np_branch_files() {
+  event=$1 merge_base=$2 base=$3 head=$4
+  case $event in
+    pull_request) git diff --name-only "$merge_base" "$head" ;;
+    *)            git diff --name-only "$base" "$head" ;;
+  esac
+}
+
+# np_relevant <patterns-file> <files-file> [<branch-files-file>]
+# Print `true` if <files-file> has a file in scope and, when given, so does
+# <branch-files-file>; else `false`.
+#
+# Why the second condition is sound: when the branch's own diff touches nothing
+# in scope, every in-scope file at the head is byte-identical to the merge base,
+# a commit on the default branch.  That commit's push run tests it, and a red
+# `main` holds merging until it is green (§6.20), so there is no in-scope tree
+# here that `main` has not already built.  When the branch does touch the scope,
+# the combined tree is new and §6.15.3 item 3 holds unchanged: everything changed
+# since the last green head is in scope, `main`'s files included.
+np_relevant() {
+  patterns_file=$1 files_file=$2 branch_file=${3:-}
+  if [ -z "$(np_match "$patterns_file" "$files_file")" ]; then
+    printf 'false\n'; return 0
+  fi
+  if [ -n "$branch_file" ] && [ -z "$(np_match "$patterns_file" "$branch_file")" ]; then
+    printf '%s: in-scope changes came only from the base branch; the branch itself changes nothing in scope\n' \
+      "$patterns_file" >&2
+    printf 'false\n'; return 0
+  fi
+  printf 'true\n'
 }
 
 # ── Self-test ─────────────────────────────────────────────────────────────────
@@ -412,6 +487,24 @@ STUB
   chmod +x "$np_st_stub/gh"
 }
 
+np_st_branch() { # <label> <expected, space-separated> <np_branch_files args...>
+  label=$1 want=$2; shift 2
+  got=$(np_branch_files "$@" | tr '\n' ' ' | sed 's/ $//')
+  [ "$got" = "$want" ] || {
+    printf 'FAIL branch-files-%s: expected [%s], got [%s]\n' "$label" "$want" "$got" >&2
+    np_st_fail=$((np_st_fail + 1))
+  }
+}
+
+np_st_rel() { # <label> <expected true|false> <np_relevant args...>
+  label=$1 want=$2; shift 2
+  got=$(np_relevant "$@" 2>/dev/null)
+  [ "$got" = "$want" ] || {
+    printf 'FAIL relevant-%s: expected %s, got %s\n' "$label" "$want" "$got" >&2
+    np_st_fail=$((np_st_fail + 1))
+  }
+}
+
 # A real history, because the defect was in which revision gets diffed, and no
 # string fixture can show that.  main advances a web-relevant script while the
 # branch edits only a doc, then the branch merges main in.
@@ -465,17 +558,50 @@ np_self_test_diff_base() {
   orphan=$(GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
     GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
     git commit-tree -m orphan "$(git rev-parse "${merge}^{tree}")")
+  # Not an ancestor of the head, with the branch's tree before it merged main.
+  rebased=$(GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
+    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+    git commit-tree -m rebased "$(git rev-parse "${before}^{tree}")")
   np_st_green nearest       "$before" "$merge" "$root" "$before"
   np_st_green order-free    "$before" "$merge" "$before" "$root"
   np_st_green only-head     NONE      "$merge" "$merge"
-  np_st_green orphan        NONE      "$merge" "$orphan"
-  np_st_green orphan-skips  "$root"   "$merge" "$orphan" "$root"
+  # Content, not ancestry (§6.22).  The orphan has the head's tree, so it differs
+  # in no file: it is the base, as a rebase that changed nothing would be.
+  np_st_green orphan        "$orphan" "$merge" "$orphan"
+  np_st_green orphan-nearest "$orphan" "$merge" "$root" "$orphan"
+  # A rebased head with a different tree: the fewest differing files wins.
+  np_st_green rebased       "$rebased" "$merge" "$root" "$rebased"
   np_st_green missing       NONE      "$merge" "$zero" "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
   np_st_green empty         NONE      "$merge"
   np_st_green unknown-head  NONE      "$zero" "$root"
-  # A descendant of the head is not a base: the head would then be diffed
-  # BACKWARDS, and a force-push to an older commit would verify nothing.
-  np_st_green descendant    NONE      "$before" "$merge"
+  # A force-push back to an older head: its diff to the newer green head lists
+  # what differs, and only that (§6.22; refused before).
+  np_st_green descendant    "$merge"  "$before" "$merge"
+
+  # ── branch files and two-list relevance (§6.22, PR #1185) ──
+  # The fixture is #1185's shape: the branch edits docs/a.md, was green at
+  # `before`, then merged main, which had edited scripts/s.ts.
+  np_st_branch pr-own-files   'docs/a.md'    pull_request "$main" "$before" "$merge"
+  np_st_branch pr-first-run   'docs/a.md'    pull_request "$main" "$main"   "$merge"
+  np_st_branch push-main      'scripts/s.ts' push         "$root" "$root"   "$main"
+  np_st_branch merge-group    'docs/a.md'    merge_group  "$main" "$main"   "$merge"
+  printf 'scripts/**\n'           > "$repo/../rel.scripts.paths"
+  printf 'docs/**\nscripts/**\n'  > "$repo/../rel.both.paths"
+  printf 'docs/**\n'              > "$repo/../rel.docs.paths"
+  git diff --name-only "$before" "$merge" > "$repo/../rel.changed"
+  git diff --name-only "$main"   "$merge" > "$repo/../rel.branch"
+  # The regression: main's script is in scope since the last green head, the
+  # branch's own doc is not, so nothing the branch made new is in scope.
+  np_st_rel main-only        false "$repo/../rel.scripts.paths" "$repo/../rel.changed" "$repo/../rel.branch"
+  # Without the branch list the old answer stands (a push to main, every caller
+  # before §6.22).
+  np_st_rel no-branch-list   true  "$repo/../rel.scripts.paths" "$repo/../rel.changed"
+  # The branch touches the scope and main moved it too: the combined tree is new
+  # and is rebuilt (§6.15.3 item 3), though the branch's file did not change
+  # since its green run.
+  np_st_rel combined-tree    true  "$repo/../rel.both.paths"    "$repo/../rel.changed" "$repo/../rel.branch"
+  # The branch's own file was built green and nothing in scope moved since.
+  np_st_rel built-already    false "$repo/../rel.docs.paths"    "$repo/../rel.changed" "$repo/../rel.branch"
 
   # ── np_resolve_base: the API half (OI-SWCI-52) ──
   # Arguments: <workflow> <merge-base> <event> <head> <branch> <default> <head-repo> <repo>.
@@ -493,7 +619,7 @@ np_self_test_diff_base() {
   np_st_resolve other-repo     "$main"   yes ok   "fork/r $before$nl"            w.yml "$main" pull_request "$merge" feature main o/r o/r
   np_st_resolve fork-pr        "$before" yes ok   "o/r $root${nl}fork/r $before$nl" w.yml "$main" pull_request "$merge" feature main fork/r o/r
   np_st_resolve only-this-head "$main"   yes ok   "o/r $merge$nl"                w.yml "$main" pull_request "$merge" feature main o/r o/r
-  np_st_resolve force-pushed   "$main"   yes ok   "o/r $orphan$nl"               w.yml "$main" pull_request "$merge" feature main o/r o/r
+  np_st_resolve force-pushed   "$orphan" yes ok   "o/r $orphan$nl"               w.yml "$main" pull_request "$merge" feature main o/r o/r
   # The default branch (§6.20).  `before` stands in as the merge base.  When the
   # run at `before` succeeded it is the answer, as it was before §6.20; when it
   # did not, the nearest older green head is, so a red run's files stay in the
@@ -574,6 +700,25 @@ np_self_test() {
     }
   done
 
+  # exclusions (§6.22): a plain entry admits, a `!` entry removes, order-free
+  printf 'app/ui/**\n!app/ui/ios/**\n!app/ui/README.md\n' > "$tmp/excl.paths"
+  printf '!app/ui/ios/**\napp/ui/**\n' > "$tmp/excl-first.paths"
+  printf 'app/ui/a.kt\napp/ui/ios/b.swift\napp/ui/README.md\napp/ui/iosx/c.kt\n' > "$tmp/excl.files"
+  got=$(np_match "$tmp/excl.paths" "$tmp/excl.files" | tr '\n' ' ')
+  [ "$got" = "app/ui/a.kt app/ui/iosx/c.kt " ] || { printf 'FAIL exclude: got [%s]\n' "$got" >&2; np_st_fail=$((np_st_fail + 1)); }
+  got=$(np_match "$tmp/excl-first.paths" "$tmp/excl.files" | tr '\n' ' ')
+  [ "$got" = "app/ui/a.kt app/ui/README.md app/ui/iosx/c.kt " ] || { printf 'FAIL exclude-order: got [%s]\n' "$got" >&2; np_st_fail=$((np_st_fail + 1)); }
+  printf '!app/ui/**\n' > "$tmp/only-excl.paths"
+  printf 'app/ui/**\n!\n' > "$tmp/bare-bang.paths"
+  printf 'app/ui/**\n!app/*.kt\n' > "$tmp/bad-excl.paths"
+  for f in only-excl bare-bang bad-excl; do
+    set +e
+    ( np_match "$tmp/$f.paths" "$tmp/excl.files" ) >/dev/null 2>&1
+    got=$?
+    set -e
+    [ "$got" -eq 2 ] || { printf 'FAIL exclude-%s: expected exit 2, got %s\n' "$f" "$got" >&2; np_st_fail=$((np_st_fail + 1)); }
+  done
+
   # end-to-end: relevance in both directions
   got=$(np_match "$tmp/real.paths" "$tmp/docsonly.files" | wc -l | tr -d ' ')
   [ "$got" = "0" ] || { printf 'FAIL e2e-negative: expected 0 matches, got %s\n' "$got" >&2; np_st_fail=$((np_st_fail + 1)); }
@@ -604,9 +749,9 @@ np_check_tree() {
   printf '%s\n' "$patterns" | {
     while IFS= read -r pattern || [ -n "$pattern" ]; do
       [ -n "$pattern" ] || continue
-      case $pattern in
-        */'**') probe=${pattern%'**'} ;;
-        *)      probe=$pattern ;;
+      probe=${pattern#!}
+      case $probe in
+        */'**') probe=${probe%'**'} ;;
       esac
       if [ -z "$(git ls-files -- "$probe" | head -n 1)" ]; then
         printf '::error::relevance pattern matches nothing in the tracked tree: %s\n' "$pattern" >&2
@@ -630,8 +775,17 @@ case ${1:-} in
     np_match "$2" "$3"
     ;;
   --relevant)
-    [ $# -eq 3 ] || np_die "usage: --relevant <patterns-file> <files-file>"
-    if [ -n "$(np_match "$2" "$3")" ]; then printf 'true\n'; else printf 'false\n'; fi
+    [ $# -eq 3 ] || [ $# -eq 4 ] || np_die "usage: --relevant <patterns-file> <files-file> [<branch-files-file>]"
+    if [ $# -eq 4 ]; then
+      [ -f "$4" ] || np_die "branch file list not found: $4"
+      np_relevant "$2" "$3" "$4"
+    else
+      np_relevant "$2" "$3"
+    fi
+    ;;
+  --branch-files)
+    [ $# -eq 5 ] || np_die "usage: --branch-files <event> <merge-base> <base> <head>"
+    np_branch_files "$2" "$3" "$4" "$5"
     ;;
   --diff-base)
     [ $# -eq 6 ] || np_die "usage: --diff-base <event> <event-base> <head> <default-branch> <ref>"
@@ -646,6 +800,6 @@ case ${1:-} in
     np_last_green_base "$2" "$3"
     ;;
   *)
-    np_die "usage: $0 --self-test | --match <patterns> <files> | --relevant <patterns> <files> | --diff-base <event> <event-base> <head> <default-branch> <ref> | --last-green-base <head> <candidates> | --resolve-base ..."
+    np_die "usage: $0 --self-test | --match <patterns> <files> | --relevant <patterns> <files> [<branch-files>] | --branch-files <event> <merge-base> <base> <head> | --diff-base <event> <event-base> <head> <default-branch> <ref> | --last-green-base <head> <candidates> | --resolve-base ..."
     ;;
 esac

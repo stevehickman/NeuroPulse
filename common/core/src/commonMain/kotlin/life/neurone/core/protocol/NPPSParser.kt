@@ -63,6 +63,7 @@ object NPPSParser {
         }
         for (z in parsed["zones"]!!.jsonArray) out.add(NPProtocolEntry.Zone(zoneOf(z.jsonObject)))
         for (c in parsed["conditions"]!!.jsonArray) out.add(NPProtocolEntry.Condition(conditionOf(c.jsonObject)))
+        for (s in (parsed["pulseShapes"] as? JsonArray).orEmpty()) out.add(NPProtocolEntry.PulseShape(pulseShapeOf(s.jsonObject)))
         for (l in parsed["limits"]!!.jsonArray) out.add(NPProtocolEntry.Limits(limitsOf(l.jsonObject)))
         return out
     }
@@ -185,7 +186,6 @@ object NPPSParser {
             electrodePairs = (p["electrodePairs"] as? JsonArray)?.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
                 ?: listOf(listOf("Fp1", "Fp2")),
             rampSeconds = p.int("rampSeconds", 30),
-            electrodeAreaCm2 = p.dbl("electrodeAreaCm2", NPHardwareLimits.TDCS_DEFAULT_ELECTRODE_AREA_CM2),
         ))
         "vns_hrv" -> NPModalityParams.VnsHRV(NPVNSHRVParams(
             frequencyHz = p.dbl("frequencyHz", 25.0),
@@ -196,6 +196,8 @@ object NPPSParser {
         "audio_entrainment" -> NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = p.optDbl("binauralBeatsHz"),
             isochronicTonesHz = p.optDbl("isochronicTonesHz"),
+            shape = p.optStr("shape"),
+            shapeHash = p.optStr("shapeHash"),
             noiseType = p.optStr("noiseType")?.let { n -> NPAudioEntrainmentParams.NoiseType.entries.firstOrNull { it.rawValue == n } },
             carrierHz = p.dbl("carrierHz", 200.0),
             volumeDb = p.dbl("volumeDb", 75.0),
@@ -207,7 +209,7 @@ object NPPSParser {
             mode = NPVisualStimParams.VisualMode.entries.firstOrNull { it.rawValue == p.optStr("mode") }
                 ?: NPVisualStimParams.VisualMode.BINOCULAR,
             emdrCadenceHz = p.dbl("emdrCadenceHz", 1.0),
-            enableModeF = p.bool("enableModeF", false),
+            enableIrlt = p.bool("enableIrlt", false),
         ))
         "qeeg_21ch" -> NPModalityParams.Qeeg21ch(NPqEEG21chParams(
             montage = NPqEEG21chParams.Montage.entries.firstOrNull { it.rawValue == p.optStr("montage") }
@@ -263,6 +265,20 @@ object NPPSParser {
         types = z.strList("types"),
         excludeTypes = z.bool("excludeTypes", false),
         isPredefined = z.bool("isPredefined", false),
+    )
+
+    private fun pulseShapeOf(s: JsonObject) = NPPulseShapeDefinition(
+        name = s.str("name"),
+        dutyPercent = s.dbl("dutyPercent", 0.0),
+        rampMs = s.optDbl("rampMs"),
+        rampPercent = s.optDbl("rampPercent"),
+        curve = s.str("curve", "raised_cosine"),
+        id = s.optStr("id"),
+        description = s.optStr("description"),
+        author = s.optStr("author"),
+        source = s.optStr("source"),
+        creatorKey = s.optStr("creatorKey"),
+        signature = s.optStr("signature"),
     )
 
     private fun conditionOf(c: JsonObject) = NPConditionDefinition(

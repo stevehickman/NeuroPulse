@@ -37,14 +37,13 @@ script reading a file does not make that file shared.
   `common/generated/locales/` (git-ignored) and `bun scripts/sync-socket-map.ts` writes
   `common/lib/socketMap.generated.ts`. A generator never writes a shared file into one app's tree.
 - **Tests of `common/` code live in `common/`**, beside the file (`common/lib/x.test.ts`), and run under the
-  web app's vitest (`app/web/vite.config.ts` includes `../../common`). A test that needs an app's code
-  (the web serializer, for example) is not a test of `common/`; it stays with the app.
+  repository's vitest (`vitest.config.mts` at the root, which includes `common/`). A test that needs an app's code
+  is not a test of `common/`; it stays with the app (the React app that once held such tests, `app/web`, is deleted).
 - **`common/` is the lowest layer.** It imports nothing outside `common/` (packages aside), so it may
   not depend on an app. If it needs one, the shared piece was cut in the wrong place.
 - **Nothing non-app reaches into `app/`.** An import, `require` or `#include` under `simulator/` or
   `firmware/` that names a path under `app/` is a violation. A comment naming one is prose.
-- **Never a React dependency.** `common/` has no `node_modules` above it, so a module needing React
-  or another package the web app installs belongs in the app, not here.
+- **Never a UI-framework dependency.** No React is installed anywhere now (`app/web` is deleted), and the root `package.json` holds only the test and type-check tools; a module needing a UI framework or another package an app installs belongs in the app, not here.
 
 **The UI is written once, in `app/NeurOneUI/` (Compose Multiplatform).** `shared/` holds every screen and
 the composition root (`AppServices`); `desktop/` (macOS, Windows), `web/` and `iosApp/` are thin hosts, and

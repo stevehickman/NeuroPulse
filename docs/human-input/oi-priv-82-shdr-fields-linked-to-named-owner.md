@@ -1,0 +1,331 @@
+# Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay now that a fleet record is linked to a named owner
+
+**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link). Not a controlled document; see `docs/human-input/README.md`.
+
+**GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
+
+**From:** NeurOne Software Engineering (`OI-PRIV-82` in `docs/status/pending-decisions.md`). Drafted 2026-12-06.
+
+**To:** the principal, with the Privacy Lead. Counsel is not asked anything here; §8 says where counsel's open question
+(`NP-PRIV-AUDIT-001`, Washington's My Health My Data Act) touches this.
+
+**Response needed:** an answer to each of Q1 to Q9 (§4), a ruling per field where you depart from §5's recommendation,
+a short rationale (`CLAUDE.md` §18), anything that would reopen it, and your name, role and the date. The rulings are
+then recorded per field in `docs/reference/data-architecture-detail.md` §5.1, which closes the item with the alignment
+work already done (§7).
+
+## 1. The question
+
+On 2026-11-29 you ruled that the fleet database (System Health Data Record, SHDR) and the warranty registry both keep
+the raw warranty token, and that **linking SHDR to the warranty owner is allowed and wanted**, so NeurOne can contact
+the owner when the fleet predicts a warranty fault (`NP-FW-EMMC-002` §A, the note before §A.6;
+`oi-priv-55-warranty-token-keyed-hash.md` §9). The owner is not the user, nor the only user: a household often shares
+one helmet, guest mode lets a second wearer repeat another's protocol, and the helmet runs with no app at all
+(`OI-PRIV-83`). So **a fleet record may describe the owner, someone else, or several people**, and which is unknown
+for any one helmet. You set the test: **a field passes only if it says nothing about anyone's use.**
+
+Every SHDR field was accepted while SHDR was meant to be linked to no one. Plain form: **for each field, does it say
+anything about how, how much, when or with what the helmet was used, and if so, is it kept, coarsened or removed?**
+
+## 2. What changed, and why the test needs a reading first
+
+Before the ruling, a reader of the fleet database learned about a device; reaching a person needed the registry join
+that §A.4 (3) prohibited. Now a role that reads both, used for warranty contact with Privacy Lead sign-off and read
+auditing (§A.5 as reworded), reaches **a named person's helmet**. Every usage figure in SHDR is then a usage figure
+about a named household or clinic. In a one-person household it is that person's.
+
+**The test cannot be read literally without ending predictive maintenance.** Almost every wear figure exists because
+the helmet was used: a remaining-life bucket falls faster on a helmet used daily, and a part's fault can occur only
+while it runs. What can be separated is **condition** from **activity**:
+
+- **Condition:** the state a part is in. A verdict, a flag, a trend per unit of wear, a remaining-life bucket, a fault
+  that happened. It changes with use, but slowly and coarsely, and it is what a warranty contact is about.
+- **Activity:** how much, how often, when, or with which modality the helmet was used. A count of sessions, insertions,
+  power-ups or seconds; a row written per session or per event; the month in which rows arrived.
+
+§5 rules every field on that line (Q1), and gives the cost of each recommendation.
+
+## 2a. Added 2026-12-08: what your ruling on `OI-PRIV-101` changes here
+
+You ruled that SHDR sent while a helmet is registered is NeurOne's alone, kept as long as NeurOne chooses, with no
+return or erasure when the registration ends, and that NeurOne may refuse the owner any other use of it; and that ending
+the registration, the only way to stop reports, erases at once the record tying the helmet's serial number to the owner
+(`docs/reference/data-architecture-detail.md` §5.2; `REQ-WARR-08`). **No question below changes, and no recommendation changes.** What
+changes is the weight of each "keep":
+
+- **A field kept is kept for good, beside a name only while the registration lasts.** Before, a fleet row was due to go
+  with "while warranty is active + 5 years" (never built). Now nothing ends it: a usage figure kept is readable beside the
+  owner's name for as long as the registration lives, then stays in the fleet tied to the helmet's serial number only,
+  and is read beside the next owner's name once the helmet is registered again. Q2 B, Q3 B and Q4's keep options cost
+  more than §4 says, because a usage history now passes to the next owner's registration.
+- **Q3 A loses one cost and one gain.** With no expiry rule for SHDR, "a child row can no longer expire before its
+  device" no longer applies, and "retention keeps one anchor" no longer gives anything. `devices.last_seen_month` is
+  kept for warranty contact alone, so Q3's question is only whether contact needs it.
+- **Q8 is unchanged.** The ruling lets NeurOne refuse the owner other uses of SHDR; Q8 A (the contact role reads a
+  verdict and never tells the owner how much or when the helmet was used) already goes further.
+- **Ownership admits no field.** Who owns a record decides who controls it, not what it may hold; the test of Q1 stands.
+
+Whether the law of each launch market lets an identifiable record be kept with no end date, or keeps rights for the
+owner that a contract cannot remove, is with counsel (`OI-PRIV-102`; `oi-priv-85-warranty-retention-periods.md` §3a,
+S2 in particular). If counsel says the record is anonymous once the registry lets go of the owner, keeping it
+indefinitely costs less; if not, these fields are where the cost lands.
+
+## 3. What was checked (on `main`, 2026-12-06)
+
+Two layers, because they disagree.
+
+| Layer | Source | State |
+|-------|--------|-------|
+| The fleet schema | `ci/shdr/shdr_fleet_schema.sql` Rev G, 22 tables keyed on `warranty_token` | Not deployed: no project is deployed and no record exists (`NP-FW-EMMC-002` §A, the note before §A.6). **Not reconciled with the firmware rulings since 2026-09-27** (§6) |
+| What the hub writes to SHDR | `firmware/hub_control/include/np_session_log.h:45`–`:53` (tags `0x80`, `0x82`, `0x83`, `0x86`, `0x87`, `0x88`); `np_session_log.c`; the per-module running totals (`np_module_usage.c`, `REQ-FWHUB-93`) | Built and host-tested |
+| What SHDR is ruled to carry | `docs/reference/data-architecture-detail.md` §5.1 (its contents lists and boundary resolutions) | The authority per field |
+
+**The cross-cutting finding, which no single column ruling fixes.** Every SHDR record the hub writes carries the device
+session count: the session-open marker (`0x86`) and session-end record (`0x80`) once per session, the PBM count record
+(`0x88`) at every session end whether PBM ran or not, and every fault record (`0x82`, `np_session_log.c:602`). The
+schema's per-session tables carry `session_index`, and every row carries an `ingest_month`. Together they give **the
+number of sessions in each month for each helmet**: a monthly usage diary, which with the join is a named household's.
+Removing `devices.session_count` alone changes nothing, because the number of `0x80` records in an upload is the
+number of sessions since the last one. Hence Q2 and Q3.
+
+## 4. Questions
+
+**Q1. What does "says nothing about anyone's use" mean for a fleet field?**
+
+- **A. Literally:** a field fails if its value changes with use. *Costs:* nearly every field fails (remaining-life
+  buckets, trend slopes, faults), predictive maintenance has nothing to learn from, and there is no fault to contact
+  an owner about. Not recommended.
+- **B. Condition passes, activity does not (recommended).** As §2 defines them. A count of use passes only once the
+  helmet has turned it into condition (Q4). *Costs:* the fleet's figures of exposure become coarse; §5 states each.
+- **C. Keep the fields and rely on the joining role's purpose and audit.** *Costs:* the role reads every table, and the
+  test you set is about content, whoever reads it. Not recommended.
+
+**Q2. Does any per-session or per-event record leave the helmet?**
+
+- **A. No (recommended).** The hub keeps its per-session SHDR records (`0x80`, `0x86`, `0x88`, the per-gap accelerometer
+  rows, the placement events) on the helmet, and the upload carries a latest-state snapshot: condition fields, running
+  totals of faults, and the coarsened counts of Q4. This is the shape you ruled for the per-module totals on 2026-11-23
+  and 2026-11-24 (§5.1, the per-module running totals row: "one upserted record, no per-session row, no session number, no time stamp"), extended
+  to every SHDR record. *Costs:* the fleet loses the order of faults relative to sessions and the per-session sequence
+  that the §5.2 Phase 2 model (a fleet-trained LSTM) would train on; Phase 2 then trains on snapshots of condition, or
+  in the characterisation window (Q7). The session-open/end pairing (`OI-FMEA-09`) still detects an unclean end on the
+  helmet; whether a count of them reaches the fleet is a §5 row.
+- **B. Yes, without the session count.** *Costs:* the number of records per upload still counts sessions. Not
+  recommended.
+
+**Q3. Which month anchors stay?**
+
+- **A. Only `devices.last_seen_month`, one value overwritten at each upload (recommended).** Every child table's
+  `ingest_month` or `last_seen_month` is removed and the child rows are kept and deleted with their device row.
+  *Gives:* warranty contact can tell a helmet still in service (it needs that), and retention keeps one anchor.
+  *Costs:* one value still says the helmet was connected in that month, which in a one-person household says that
+  person had it powered that month, and anyone who reads it each month rebuilds the months of use; a child row can no
+  longer expire before its device. Taking the quarter instead of the month is a further option, and would be a new
+  unjustified choice (`CLAUDE.md` §19).
+- **B. Keep every month anchor.** *Costs:* with Q2 B, the monthly diary of §3; with Q2 A, a month per snapshot. Not
+  recommended.
+
+**Q4. Counts of use (sessions, insertions, mate cycles, power cycles, time): coarsen or remove?**
+
+The recommendation (§5, per field) is: **remove** a count whose wear is already measured as condition elsewhere, and
+**coarsen** the rest **on the helmet** into a few buckets of the part's rated life (for example the socket's ≥500 mating
+cycles), so the value moves a handful of times in the part's life. *Costs:* survival analysis sees exposure only in
+those bands; the bucket edges are new choices with no derivation yet, and each gets a row in
+`docs/status/unjustified-choices.md` when built. Exact counts stay on the helmet, where the person's app and service can
+read them.
+
+**Q5. Module identity: keep the raw module UID, or a per-device keyed handle (`module_ref`)?**
+
+The schema's acceptance of the raw UID (`OI-EMMC2-08`, schema lines 143–172 and 386–393) rests on *"it links DEVICES, not
+people; warranty_token→person still requires the consented warranty_db, which the no-join rule (§3) blocks"*. That no longer
+holds: a UID seen under two tokens now links two named owners (a tile resold, lent, or moved between a clinic's
+helmets), and a T1 tile carried to its owner's T2 says the person moved to a medical device (§5.1, the Module UID row).
+
+- **A. `module_ref` = a keyed hash of the UID under a device-local key (recommended).** It is the drop-in swap the
+  schema already costs, and `MODID-1` already names it for the running totals. *Costs:* a module's history no longer
+  follows it between helmets; a clinic's pooled tiles restart their record on each move; the
+  `module_life_fleet_lower_bound` view goes.
+- **B. Raw UID.** Not recommended.
+
+**Q6. A fault in a part that runs for only one modality says that modality was used. Accept it?**
+
+A stimulation driver fault, a delivery-divergence flag (slot and modality, §5.1, the delivery-divergence row), an intranasal reader fault:
+each can occur only while that modality runs, so its presence says someone on the helmet uses that treatment.
+
+- **A. Accept (recommended).** A fault is the device's condition, and contacting the owner about it is the purpose of
+  the link. The notice can say so (§7). *Costs:* a contact names the faulty part, and through it a modality.
+- **B. Strip the part and modality.** *Costs:* the prediction and the contact no longer say what is failing.
+
+**Q7. The characterisation window (`NP-FW-EMMC-002` §H; `NP-MOD-ID-001` §7).**
+
+Its consent argument is that the warranty owner's opt-in is enough *"because there is no identifiable subject: SHDR
+holds no user identifier, the warranty DB (which SHDR cannot join) names the REGISTRANT"* (schema lines 1321–1324;
+`NP-MOD-ID-001` §7.5.1). The join is now allowed. The window carries exact per-channel on-time, sessions per channel,
+`throttle_count`, the temperature bands and the per-gap impact histogram, all activity under Q1 B.
+
+- **A. Keep it under the owner's opt-in, with the joining role barred from every characterisation table, and the rows
+  deleted at window close as §H already requires (recommended).** The data never meets a name in practice, and is gone
+  when the question it answers is answered. *Costs:* a characterised helmet cannot be contacted on the window's raw
+  evidence, only on the model's prediction (Q8).
+- **B. Coarsen the window's content too.** *Costs:* the window exists to validate thresholds that coarse data cannot
+  validate (`OI-EMMC2-09`), so B ends its purpose.
+- **C. Keep as is.** Not recommended: the owner would consent for data about other people's use, linked to the owner's
+  name.
+
+**Q8. What does the warranty-contact process read, and what may it tell the owner?**
+
+- **A. It reads a verdict, not the data (recommended).** The fleet side writes its predictions to one table (token,
+  part, predicted fault, model version); the joining role reads only that table and the registry, never the fleet
+  tables. The message names the part and the predicted fault and **never says how much or when the helmet was used**,
+  because the owner may not be the one who used it. *Costs:* support answering an owner's question cannot quote the
+  fleet record from the contact role; a deeper look is a complaint investigation, a separate stated purpose under
+  §A.5.
+- **B. The role reads the fleet tables.** *Costs:* every field ruled under Q1 is then read beside a name; §5 assumes it
+  might be, so A is defence in depth, not a substitute.
+
+**Q9. Does `support_contact_ok` govern a field safety notice too?**
+
+`REQ-WARR-01` makes support contact opt-in (default `FALSE`), and the alignment work (§7) conditions **contact about a
+predicted warranty fault** on it. A recall or field safety corrective action is a duty, not a service, and §A.5 lists it
+as a separate purpose. **Recommended:** it is outside the opt-in, a question for Quality or Regulatory to confirm before
+T2 (the brief for `OI-PRIV-55` §4 asked the same of FDA correction and removal). Nothing is built for either.
+
+## 5. Field by field (recommendations under Q1 B, Q2 A, Q3 A)
+
+"Owner-linked" means read beside the registered owner's name. Line numbers are in `ci/shdr/shdr_fleet_schema.sql`
+unless another file is named; "§5.1" is `docs/reference/data-architecture-detail.md`, whose rows are named rather than numbered.
+
+### 5.1 The `devices` row
+
+| Field | Owner-linked, it says | Recommendation | Reason | Cost |
+|-------|-----------------------|----------------|--------|------|
+| `warranty_token` (276) | Whose helmet | **Keep** | The link you ruled | — |
+| `device_model`, `hw_revision`, `factory_id`, `manufacture_date` (month) (279–289) | What was bought and when it was made | **Keep** | Product facts the registry already holds (model, serial); no use | — |
+| `session_count` (292) | How many sessions the household ran, and with Q3 B per month. Flagged under WA MHMDA (`NP-PRIV-AUDIT-001`, GitHub #93) | **Remove** from the fleet; the helmet keeps it | Activity; every part that wears has its own record (§5.2 to §5.4 below) | Helmet-level exposure for survival analysis; the per-part buckets stand in |
+| `usb_c_insertion_count` (293) | How often the helmet was plugged in. With no battery (`CLAUDE.md` §4.5) every use needs power, so it tracks uses closely | **Coarsen** to a bucket of the receptacle's rated cycles | The receptacle wears per insertion; its warranty question is "near the rating?" | Exact cycles to failure; the rating is not yet cited (a `UC` row with the bucket edges) |
+| `supercap_cycle_count` (294) | Power-ups and LED duty transients: use | **Coarsen** to a bucket of rated cycles | `power_telemetry`'s capacitance, ESR and end-of-life flag already give the condition | As above |
+| `factory_reset_count` (295) | How often the helmet was wiped, usually at a change of hands | **Keep** | About owners, not use | A wipe can also follow a death or a dispute; one integer, rarely non-zero |
+| `device_transferred` (298) | That the row belongs to a previous owner | **Keep**; its meaning changes | No longer a privacy de-link (the join is allowed); it still keeps an old owner's history out of the new owner's contact. It has no setter (`OI-PRIV-55` brief §7) | — |
+| `last_seen_month` (304) | The month the helmet was last connected | **Keep** (Q3 A) | Warranty contact needs to know the helmet is in service | §4 Q3 A's residual |
+
+### 5.2 Firmware, OTA, storage and faults
+
+| Field | Owner-linked, it says | Recommendation | Reason | Cost |
+|-------|-----------------------|----------------|--------|------|
+| `firmware_history`: versions, `install_method`, `signature_verified` (316–319) | Which firmware runs | **Keep** | Device facts | — |
+| `firmware_history.session_at_install`, `ota_events.session_at_attempt` (322, 342) | The session count at an event | **Remove**; order by a per-device install or attempt sequence | Activity | None for ordering |
+| `ota_events`: versions, `outcome`, `failure_reason` (337–340) | Whether an update worked | **Keep** | Device facts | — |
+| `storage_health`: `pre_eol_info`, `wear_indicator_slc`, `eol_block_flag` (1434–1437) | eMMC wear | **Keep**, latest state | Condition | — |
+| `storage_health.littlefs_block_utilisation` (1436) | How full storage is. If it covers the UHDR partition, it grows with what people recorded | **Remove**, or restrict to partitions that hold no UHDR | When in doubt, UHDR (`CLAUDE.md` §5.1 rule 1); not checked which partition it measures | One fill figure |
+| `fault_log`: `fault_type`, `fault_source`, `fault_cleared` (1415–1417); hub `0x82` type, code, slot | A part failed | **Keep** (Q6 A) | Condition, and the purpose of contact | Q6 |
+| `fault_log.session_index` (1419); `0x82`'s session count (`np_session_log.c:602`) | When, in sessions | **Replace** by a per-device fault sequence | Orders faults among themselves, says nothing of sessions | Faults can no longer be placed among sessions in the fleet |
+
+### 5.3 Sessions (firmware records; no schema table yet)
+
+| Record | Owner-linked, it says | Recommendation | Reason | Cost |
+|--------|-----------------------|----------------|--------|------|
+| `0x86` session open, `0x80` session end (count, firmware version), `0x88` PBM counts per session | One record per session: how many sessions, and with Q3 B in which months | **Do not upload** (Q2 A); the helmet keeps them | Activity; §3's finding | Per-session sequences (Q2 A's cost) |
+| `0x80.stopped_early` (§5.1, the session-end row) | How often a session on the helmet stopped early: a person's stop, a panic, a cardiac cutoff and a device fault alike | **Remove** from the fleet | Its stated purpose was usage accounting ("a stop changed the hardware's usage"), which leaves with Q1 B; a rate of stops is behaviour | None the fleet uses |
+| Unclean ends (an OPEN with no END) | Power loss or watchdog, and also a cable pull, which is the accepted safety stop | **Remove** from the fleet | A cable pull is a person's act, and the count cannot tell it from a fault | Fleet view of power-loss rates |
+| `0x88`'s throttle, pre-drive refusal and drive-fault counts (`np_session_log.c:515`) | How hard PBM was driven per session | **Running totals** of drive faults only, in the latest-state record; throttle counts only in the window (Q7) | Faults are condition; throttling follows dose | Per-session diagnosis |
+
+### 5.4 Modules, sockets and placement
+
+| Field | Owner-linked, it says | Recommendation | Reason | Cost |
+|-------|-----------------------|----------------|--------|------|
+| `module_inventory`: socket, part type, module firmware (422–428); idle tile record `0x87` | What is fitted where | **Keep** | Configuration, not use; already ruled SHDR (F14, §5.1, the socket-lattice row) | — |
+| `module_uid` in every table (426, 590, 714, 855, 946, 1053) | Links helmets, now owners, across devices | **`module_ref`** (Q5 A) | The Module UID row of §5.1 already holds raw UIDs back until `OI-UPG-07` | Q5 |
+| `placement_index` (432, 625), `module_placement_events` (583–652), `power_cycle_index` (624) | Every insertion and removal, and the number of power-ups: how the helmet is handled and how often it is switched on. A clinic swapping tiles per patient shows its patient flow | **Do not upload** the event log (Q2 A); `NO_RESPONSE` and cluster faults become fault totals | Activity; power cycles track uses (no battery) | Event-level diagnosis of cluster faults moves to the helmet or service |
+| `socket_life`: `socket_present_in_shell`, contact trend, flags, `remaining_life_bucket` (486–511) | Socket condition | **Keep** | Condition | — |
+| `socket_life.socket_mate_cycles_observed` (492) | Handling | **Coarsen** to a bucket of the ≥500-cycle rating | The rating question is the warranty one; `mate_cycle_limit_flag` is its verdict | Field evidence for `OI-HEXTILE-11` is banded; exact counts go to the window |
+| `socket_life.distinct_module_count`, `socket_part_type_wear.distinct_module_count` (497, 548) | How many modules a socket hosted: rotation or swapping habits | **Remove** | Activity | Rotation-versus-failure attribution; window |
+| `socket_part_type_wear` (539–564): `mate_cycles`, `occupancy_session_count` per socket per kind | Sessions run with each kind of module in each socket: where on the head, how often | **Remove** from general SHDR; the question (does a kind wear sockets faster) moves to the window | Per-socket use is treatment geography (DOSE-01's reason) | Fleet-wide answer only from enrolled helmets |
+| `contact_resistance_delta_per_cycle` (552) | Socket wear per kind | **Window only**, with the table | As above | As above |
+| `module_life`: part type, revision, manufacture month, trends, flags, bucket (710–780) | Module condition | **Keep** (keyed by `module_ref`) | Condition. The PD-ratio slope still lacks rule 1's demonstration (F9 residual) | — |
+| `module_life.module_session_count`, `module_mate_cycles_observed` (730, 742) | How much each tile was used | **Coarsen** to rated-life buckets | Activity; the trends and bucket carry the condition | Survival analysis per part is banded |
+| `module_life.distinct_socket_count` (744) | How often a tile moved | **Remove** | Handling | — |
+| `module_rotation_advice` (1046–1106) | Which socket a tile should leave and why: `DERATE_BALANCE` and `THERMAL_BALANCE` mark the sockets that work hardest, which is the montage; `snooze_count` and `outcome` are how a person answered a reminder | **Do not upload**; the advice stays on the helmet, and evaluating the advice model is window work (Q7) | The advice is computed on the helmet from duty, which is UHDR (schema DOSE-01 note), and its sockets carry that duty out; a person's response to reminders is behaviour | The fleet cannot tell whether rotation advice works outside enrolled helmets |
+| Per-module running totals (`REQ-FWHUB-93`, §5.1, the per-module running totals row): sessions and time present, sessions and time used, per tile and per accessory port | How much each tile and each accessory (VNS clip, intranasal probe, audio cup) was used; lifetime per-tile use at fixed sockets is the habitual montage | **Coarsen** the four exposure totals to rated-life buckets; **keep** the count per fault code and `detail_lost` | You ruled these SHDR on 2026-11-24 because they need no session; they still say how much each part, and so each modality, was used | The warranty-lifetime position per module is banded; exact totals stay on the helmet and go to the window |
+| Per-channel on-time and sessions; `throttle_count`; temperature bands (§5.1, the Map 3 dose and emitter row) | Emitter use; total powered seconds (the bands' sum) | **Window only** (Q7 A), as now; when general consent is widened by the §7.4 review gate, bands as **shares** of powered time, never seconds | The sum of the bands is total powered time, a usage figure; the shares describe the environment | Absolute exposure in hot or humid bands |
+
+### 5.5 Per-session telemetry tables in the schema
+
+| Table | Owner-linked, it says | Recommendation | Reason | Cost |
+|-------|-----------------------|----------------|--------|------|
+| `pbm_module_telemetry` (848–902) | Per session, per lit socket, per wavelength | **Remove** | Already outside F1, F7, F9 and `REQ-FWHUB-48` (§6); activity | None: the idle tile record carries the slope and flags |
+| `module_thermal_telemetry` (941–971) | Per session, per socket, peak scalp-side temperature | **Remove** | Already UHDR by F7 (§6) | None |
+| `hub_thermal_telemetry` (981–997) | One row per session | **Latest state**: `ntc_reference_drift_flag` and the hub ageing estimate (`OI-HUB-C24`) | Condition; the per-session row is activity, and the hub NTC's exposure to the head is unmeasured (`OI-NVRAM-24`) | Per-session thermal history |
+| `emf_shielding_telemetry` (908–923) | One row per session | **Latest state** plus a trend slope; `fabric_integrity_ok` kept | Condition (Layer 3 permanence, `CLAUDE.md` §4.3); whether a session reading depends on the head is not shown | Per-session attenuation history |
+| `power_telemetry` (1118–1139) | Per session: the charger's power level (home charger or power bank, so where the helmet is used), fan speed | **Latest state**: supercap capacitance, ESR, end-of-life flag, fan fault, PD negotiation failures as a running total, the lowest PD level seen | Condition; per-session PD level is circumstance of use | Per-session power history |
+| `calibration_history` (1192–1205) | Coefficient values; `AUTO` rows per session; `session_at_cal` | **Latest coefficient per key**, `cal_type` kept, `session_at_cal` removed | Condition. Any coefficient an `AUTO` calibration fits on the head needs rule 1's demonstration first | Coefficient history |
+| `eeg_impedance_trend` (1212–1224) | Per session, per electrode, through the wearer's scalp | **`replacement_flag` only**, latest state; the slope stays on the helmet | Activity per session; and the impedance runs through the wearer, the reasoning that made the stimulation contact check UHDR (`OI-PRIV-40`). The device-only test through a known load (`OI-FWHUB-36`) is the clean source | The fleet's electrode-wear slope |
+
+### 5.6 Consumables, accessories, IRLT, accelerometer, research
+
+| Field | Owner-linked, it says | Recommendation | Reason | Cost |
+|-------|-----------------------|----------------|--------|------|
+| `consumable_counts` (1146–1167): electrode tips, VNS pads, intranasal sleeves, audio cups and meshes | How often the household uses VNS, intranasal PBM and audio | **Remove** from the fleet | Per-modality use is the clearest failure of the test; replacement prompts run on the helmet and app (`CLAUDE.md` §2.3) and need nothing from the fleet | Fleet consumable-life distributions (window); any sales use of the counts, which would be a new purpose anyway |
+| `accessory_auth_log` (1174–1185) and the `0x83` event per insertion | Each insertion; the intranasal probe is inserted once per intranasal session, so the count of passes is that modality's use. The schema's `session_index` is already against `REQ-NASAL-16` (§6) | **Do not upload** the events; a **latest-state verdict per accessory port**, written for every port whether or not anything was inserted | Your 2026-11-23 ruling accepted the event because insertion time is not use time; the count of insertions is still use. A record only for ports in use would leak the predicate (`CLAUDE.md` §5.1 rule 2), hence every port | Counterfeit-sleeve counts per helmet |
+| `irlt_telemetry` (1388–1401): `irlt_session_count`; `irlt_enabled` | How often retinal NIR therapy ran; whether it is on | **Remove** the count; **keep** `regulatory_cleared` (a build flag); `irlt_enabled` **removed** unless shown to be a hardware or build fact | Per-modality use. Nothing in the documents says what sets `irlt_enabled` (searched 2026-12-06) | — |
+| `shdr_accel_records` (1256–1271) | One row per between-session gap: the gap count is the session count; drop counts by aggregate (`OI-EMMC2-11`) | **One upserted row**: `drop_detected` and `maintenance_alert` as latest state | Activity per gap; also closes `OI-EMMC2-11` outside the window | Per-gap sequence outside the window |
+| `shdr_accel_characterisation` (1339–1373) | Per gap, within the window | **Q7** | — | — |
+| `anonymization_failed` (ruled allowed, §5.1, the study audit trail row; in no table) | That a research extract ran on the helmet: someone in the household takes part in research | **Never add** | It can be true only when a study ran, so its presence leaks participation, which §5.1, the study audit trail row already keeps out of SHDR | None |
+| `CHAR_WINDOW` (§5.1, the `CHAR_WINDOW` row), `NVSTATE` fault slot (the `NVSTATE` row), fault-latch `{status, count}` (the fault-latch row) | Enrolment state; device faults | **Keep** | The owner's own choice; condition | — |
+
+## 6. Already outside an existing ruling, whatever is decided here
+
+The schema predates the firmware rulings of 2026-09-27 onward and has not been brought into line. These need no new
+ruling, only the rebuild in §7:
+
+- `pbm_module_telemetry` and `module_thermal_telemetry` hold per-session, per-socket values that F1, F7, F9 and
+  `REQ-FWHUB-48` put in UHDR or keep out of session data (§5.1, the socket-lattice row).
+- `module_uid` columns in six tables, against the Module UID row of §5.1 (no module UID uploaded until `OI-UPG-07`).
+- `accessory_auth_log.session_index`, against `REQ-NASAL-16` (§5.1, the accessory authentication row).
+- No table holds the per-module running totals or the session-end record the firmware writes.
+- The schema header's rule 3 and `OI-EMMC2-08` mitigation text, and the warranty schema's header, still describe a
+  prohibited join (`ci/shdr/shdr_fleet_schema.sql:143`–`:172`, `:229`–`:232`, `:386`–`:393`; `ci/warranty/warranty_registration_schema.sql:5`).
+
+## 7. What is done now, and what follows a ruling
+
+**Done in the change that adds this brief (it follows a ruling already made):**
+
+- The owner notice (`WARRANTY_FLEET_BODY`, `WARRANTY_FLEET_NOTICE_BODY`, all eleven locales, English until translated)
+  now says that NeurOne can match the report to the warranty registration and may use it to contact the registered
+  owner about a fault it predicts, if the owner agreed to be contacted. The sentence *"It holds nothing about any person
+  who uses it"* is replaced by *"It does not say who uses the helmet"*, which is true today; the stronger sentence can
+  return once §5's rulings are built.
+- `REQ-SW03-23` (`NP-SW-001`) and `NP-INFRA-001` §3.2, §3.3 and §3.3a say the same; `NP-INFRA-001` §3.3d records the
+  warranty-contact process as designed, not built: outside the ingest, under the §A.5 role, and only for a
+  registration whose `support_contact_ok` is `TRUE`.
+- `REQ-WARR-01` (c): contact about a predicted fault only when `support_contact_ok` is `TRUE`. **Nothing conditioned
+  contact on it before:** no contact process exists anywhere in the repository, and the column was checked only for
+  its default (searched 2026-12-06).
+
+**After the ruling:** each field's ruling and reason in §5.1 of `data-architecture-detail.md`; a schema revision (H)
+that rebuilds the tables to §5 and §6, with `ci/test_shdr_schema.py` checks for the shapes (no `session_index`,
+`power_cycle_index` or child month anchor; latest-state tables unique per device); the hub's SHDR records to Q2's
+shape; `UC` rows for the bucket edges; the notice's stronger sentence; and `OI-EMMC2-08`, `OI-EMMC2-11` closed or
+re-scoped by Q5 and §5.6.
+
+## 8. Assumed, and not checked
+
+- **Nothing is stored yet.** No fleet record exists anywhere (schema Rev D, F, G), so every recommendation is a design
+  change, not a migration.
+- **The predictive-maintenance models are not built** (§5.2 of `data-architecture-detail.md`). The costs above are
+  what the models would lose, judged from their documented inputs, not measured.
+- **Rated lives are not all cited.** The socket's ≥500 cycles is (`NP-HW-HEXTILE-001`); the USB-C receptacle's and the
+  supercapacitor's are not.
+- **Counsel's open question.** `NP-PRIV-AUDIT-001` asks counsel whether SHDR usage counts are consumer health data
+  under Washington's My Health My Data Act, and the update of 2026-07-10 already applies its protections to everyone.
+  Q1 B with §5 removes or coarsens every count the audit names, so counsel's answer then bears on far less.
+- **Whether the hub's SHDR upload carries anything not listed here.** The tags in `np_session_log.h` and the running
+  totals were read; the upload path itself (`NP-FW-HUB-001` §2) was not traced byte by byte.
+
+## 9. What I need back
+
+- An answer to Q1 to Q9.
+- For §5, "accepted" or the rows you rule differently, with the ruling.
+- A sentence of rationale, for the per-field record.
+- Anything that would reopen it (for example a regulator requiring exposure figures for a T2 post-market surveillance
+  plan that a bucket cannot meet).
+- Your name, role and the date.

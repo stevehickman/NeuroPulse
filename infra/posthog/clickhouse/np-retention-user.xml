@@ -1,0 +1,43 @@
+<!--
+  NeurOne PostHog — ClickHouse user for the event-retention script
+  NP-ANALYTICS-001 §7.1 and §7.7 (OI-PRIV-47, REQ-SW03-34 (e))
+  Path: /etc/clickhouse-server/users.d/np-retention-user.xml
+
+  apply_event_retention.py reads each events table's DDL from system.tables and, with apply, changes its TTL. Its user may do
+  those two things and nothing else: it cannot read, insert, delete or drop any row of analytics data. Before OI-PRIV-47 the
+  script ran as PostHog's application user, which reads every table, so a retention run was indistinguishable in any log from
+  a read of every installation's timeline. The separate-users rule of NP-ANALYTICS-001 §7.7 forbids that; the script now refuses
+  to run as `posthog`.
+
+  It also sets the row TTL of PostHog's query archive, posthog.sharded_query_log_archive_v3 (REQ-SW03-34 (f), NP-ANALYTICS-001
+  §7.6): that table keeps the text of every finished query, the erasure relay's included, and ClickHouse fills the IDs the relay
+  passes as parameters into that text. One more right, ALTER MODIFY TTL on that table, and still no right to read a row of it.
+  The archive is stopped (stop_query_archive.py, REQ-SW03-34 (g), run as PostHog's administrator, not as this user); the TTL is
+  the backstop if a PostHog migration builds its view again.
+
+  The password comes from the container's environment (RETENTION_CLICKHOUSE_PASSWORD, set in .env, required by the compose file
+  so the user never exists with an empty password). The table name must match the script's tables option and the pinned PostHog commit's
+  schema. NOT YET EXERCISED AGAINST A REAL STACK (OI-ANALYTICS-01 (2)): whether MODIFY TTL, which by default also materialises the
+  TTL on existing parts, needs any grant beyond ALTER MODIFY TTL on ClickHouse 23.12 is to be confirmed by NP-MAN-OPS-001 §4.
+-->
+<clickhouse>
+  <users>
+    <np_retention>
+      <password from_env="RETENTION_CLICKHOUSE_PASSWORD"/>
+      <!-- analytics-internal and loopback only, like PostHog's own users (np-posthog-users.xml, P15): run the script in a
+           container on analytics-internal or through `docker compose exec clickhouse`. -->
+      <networks>
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+      <profile>default</profile>
+      <quota>default</quota>
+      <grants>
+        <query>GRANT SELECT(database, name, create_table_query) ON system.tables</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.sharded_events</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3</query>
+      </grants>
+    </np_retention>
+  </users>
+</clickhouse>

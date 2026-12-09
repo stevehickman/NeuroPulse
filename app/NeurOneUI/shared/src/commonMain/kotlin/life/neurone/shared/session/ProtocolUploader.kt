@@ -16,21 +16,28 @@ import life.neurone.core.models.UploadCheck
 import life.neurone.core.models.UploadCheckStatus
 import life.neurone.core.models.UploadVerdict
 
-// Mode-2 protocol upload: compile the definition to the signed binary descriptor of
-// NP-FW-HUB-001 §4 (OI-AND-WIRE-01), chunk it to BLE-MTU frames, and write each to the hub's
-// PROTOCOL_UPLOAD characteristic. Compile + chunk are pure-JVM (unit-tested in :core); this
-// class only sequences the GATT writes.
+// Programming protocol upload: read the hub's one-time upload challenge on the link (REQ-FWHUB-97), compile the
+// definition to the signed binary descriptor of NP-FW-HUB-001 §4 (OI-AND-WIRE-01) with that challenge in its
+// header, chunk it to BLE-MTU frames, and write each to the hub's PROTOCOL_UPLOAD characteristic. Compile + chunk
+// are pure-JVM (unit-tested in :core); this class only sequences the GATT reads and writes. A descriptor is never
+// kept to send again: each upload reads a fresh challenge and is signed afresh, because the hub refuses a copy.
 class ProtocolUploader internal constructor(
     private val gatt: NeurOneGattManager,
     /** The compiler; a test passes one with its own clock and session id to pin the bytes written. */
     private val compiler: HubDescriptorCompiler,
+    /**
+     * The modalities, of those given, the person has not consented to be treated with (`TreatmentConsentStore.missing`,
+     * `NP-SW-001` `SWR-TC-04`). Required, so the app cannot be wired without the consent check.
+     */
+    private val treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
 ) {
     constructor(
         gatt: NeurOneGattManager,
         /** The wavelength rules in force, read at each upload; null keeps the shipped defaults. */
         wavelengthRules: () -> life.neurone.core.protocol.NPWavelengthRules? = { null },
+        treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
         signer: ProtocolSigner,
-    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules))
+    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules), treatmentConsentMissing)
 
     sealed interface Result {
         /** Every chunk was written. [sentHash] is the SHA-256 of the exact bytes sent, which [verify] waits for the helmet to echo. */
@@ -45,6 +52,17 @@ class ProtocolUploader internal constructor(
         data object CervicalRestartBlocked : Result
         /** Another person on this device has an outstanding cutoff — confirm the profile is yours. */
         data object DifferentPersonConfirmationRequired : Result
+        /**
+         * Nothing was written: the hub gave no one-time upload challenge on this link (`REQ-FWHUB-97` (f)): it does not publish
+         * one, refused the read, the link dropped, or no answer came. A descriptor without it would be refused, so none is sent.
+         */
+        data object ChallengeUnavailable : Result
+        /**
+         * Nothing was written: the protocol uses [modalities] the person has not consented to be treated with (`SWR-TC-04`). It is
+         * refused, not sent without them, because a protocol run in part is a different stimulus from the one authored. The app
+         * offers the consent screen at those modalities.
+         */
+        data class TreatmentConsentRequired(val modalities: List<NPModalityType>) : Result
     }
 
     private var differentPersonConfirmed = false
@@ -61,27 +79,36 @@ class ProtocolUploader internal constructor(
      * @param clinicianSockets operator-chosen 1-based sockets for `clinician_selected` PBM targets.
      * @param acknowledgedCautions the ids from [cautions] the author acknowledged; without them a protocol in the
      *   caution zone is refused by the compiler.
-     * @param autonomous Mode 3: program the protocol for use without a phone (the iOS `programAutonomous`). It goes through
-     *   the same cervical gate and the same compile, so a cutoff blocks it exactly as it blocks a Mode 2 upload.
+     * @param autonomous For Autonomous operation: program the protocol for use without a phone (`programAutonomous` in the retired SwiftUI
+     *   app, OI-UI-KMP-05). It goes through the same cervical gate and the same compile, so a cutoff blocks it exactly as it
+     *   blocks a Programming upload.
+     *
+     * Suspends while it reads the hub's one-time upload challenge, right before the compile and the signature
+     * (`REQ-FWHUB-97` (f)); the challenge goes into the signed header and is used for this upload only.
      */
-    fun upload(
+    suspend fun upload(
         definition: NPProtocolDefinition,
         deviceSerial: ByteArray? = null,
         clinicianSockets: List<Int>? = null,
         acknowledgedCautions: List<String> = emptyList(),
         autonomous: Boolean = false,
     ): Result {
+        consentGate(listOf(definition))?.let { return it }
         if (gatt.connectionState.value != ConnectionState.CONNECTED) {
             return Result.Failure("Hub not connected. Connect via USB-C or Bluetooth first.")
         }
         linkGate()?.let { return it }
         checkCervicalGate(definition)?.let { return it }
+        // REQ-FWHUB-97 (f): the challenge is read last, right before the compile, so nothing between the read and the write
+        // can be a reason to keep it. No challenge, nothing sent.
+        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable
         return try {
             val blob = compiler.compile(
                 definition, deviceSerial ?: gatt.deviceSerial, clinicianSockets, acknowledgedCautions,
                 // The layout the helmet reported at link (SWR-HV-08): the helmet refuses a protocol stamped for another.
                 hardwareVersion = gatt.hardwareVersion.value,
                 autonomous = autonomous,
+                uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob))
@@ -95,27 +122,40 @@ class ProtocolUploader internal constructor(
      * are the protocols its layers name. A composite whose layers cannot be laid out, or overlap on one modality, is refused
      * by the compiler with its reason, and a cervical protocol among the members is held by the same gate as on its own.
      */
-    fun uploadComposite(
+    suspend fun uploadComposite(
         composite: NPCompositeProtocol,
         members: List<NPProtocolDefinition>,
         deviceSerial: ByteArray? = null,
         acknowledgedCautions: List<String> = emptyList(),
     ): Result {
+        consentGate(members)?.let { return it }
         if (gatt.connectionState.value != ConnectionState.CONNECTED) {
             return Result.Failure("Hub not connected. Connect via USB-C or Bluetooth first.")
         }
         linkGate()?.let { return it }
         members.firstNotNullOfOrNull { checkCervicalGate(it) }?.let { return it }
+        val challenge = gatt.readUploadChallenge() ?: return Result.ChallengeUnavailable   // REQ-FWHUB-97 (f)
         return try {
             val blob = compiler.compileComposite(
                 composite, members, deviceSerial ?: gatt.deviceSerial, acknowledgedCautions,
                 hardwareVersion = gatt.hardwareVersion.value,
+                uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob))
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
         }
+    }
+
+    /**
+     * Holds back a protocol, or a composite's members, that uses a modality the person has not consented to (`SWR-TC-04`). First,
+     * before the link is touched: no challenge is read and nothing is compiled or sent for it.
+     */
+    private fun consentGate(definitions: List<NPProtocolDefinition>): Result? {
+        val used = definitions.flatMap { d -> d.modalities.filter { it.enabled }.map { it.modalityType } }.distinct()
+        val missing = treatmentConsentMissing(used)
+        return if (missing.isEmpty()) null else Result.TreatmentConsentRequired(missing)
     }
 
     /** Holds an upload back until the encrypted-only read has succeeded on the link, and asks for that read again in case the hub was paired since. */
@@ -160,12 +200,15 @@ class ProtocolUploader internal constructor(
      * What the author must acknowledge before [upload] will compile this protocol (docs/reference/safety-zones.md).
      * Empty when it is safe; a protocol in the danger zone is a validation error and is refused whatever is
      * acknowledged. The caller shows the acknowledgement screen and passes the ids back; nothing is kept between calls.
+     * Read for the connected helmet's hardware version, the one [upload] compiles for: a caution is a reading against that
+     * version's pad areas, and an acknowledgement of another version's reading would not be the one the compile asks for.
      */
     fun cautions(definition: NPProtocolDefinition): List<NPZoneCaution> =
-        NPProtocolValidator(NPLimitsSet(name = "unlimited")).validate(definition).zoneCautions
+        NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = gatt.hardwareVersion.value)
+            .validate(definition).zoneCautions
 
     /**
-     * NP-SW-FAULTMSG-001 P4 and the per-user cardiac scope (iOS SessionProtocolUploader parity).
+     * NP-SW-FAULTMSG-001 P4 and the per-user cardiac scope (parity with the SessionProtocolUploader of the retired SwiftUI app).
      * The safety MCU holds every cutoff regardless (P1); these make the app say why, and put a
      * profile switch on the record. A blocked user can still start a cervical session: the
      * device holds cervical VNS and the re-enable confirmation runs inside it.
@@ -182,7 +225,8 @@ class ProtocolUploader internal constructor(
 }
 
 /**
- * What to tell the person after a protocol was programmed for Mode 3 (the iOS `ProtocolUploadFlow.program`). "Stored" is true only
+ * What to tell the person after a protocol was programmed for Autonomous (`ProtocolUploadFlow.program` in the retired SwiftUI
+ * app, OI-UI-KMP-05). "Stored" is true only
  * when the helmet holds the protocol, so it waits for the helmet's report: the answer to this upload accepted, or no answer
  * (`UploadVerdict.causeFor` is null for both) is [Stored]; every refusal, and an answer for other bytes, is [Refused] with its
  * cause, and the protocol is not reported stored (SWR-UP-02, SWR-HV-08).

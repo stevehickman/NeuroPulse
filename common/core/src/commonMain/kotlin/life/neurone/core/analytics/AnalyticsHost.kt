@@ -1,7 +1,8 @@
 package life.neurone.core.analytics
 
 /**
- * The host the app sends analytics and erasure requests to, from the build (`REQ-SW03-20`). Port of the iOS `AnalyticsHost`.
+ * The host the app sends analytics and erasure requests to, from the build (`REQ-SW03-20`). Ported from the
+ * `AnalyticsHost` of the retired SwiftUI app, OI-UI-KMP-05.
  *
  * It is a build setting and not a literal in the source, so a release build names its production domain and a test host never
  * ships by accident. Only a bare host name (and an optional port) is accepted: the app always speaks HTTPS, and a build file may

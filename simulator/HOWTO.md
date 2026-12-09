@@ -1,8 +1,11 @@
 # NeurOne Helmet Simulator — User Manual
 
-**Document:** NP-SIM-001-HOWTO  
-**Version:** 2.6  
-**Date:** 2026-08-24  
+**Document:** NP-SIM-001-HOWTO
+
+**Version:** 2.6
+
+**Date:** 2026-08-24
+
 **Applies to:** NP-SIM-001 v0.3.0+
 
 ---
@@ -56,14 +59,21 @@ The zone/protocol data (socket positions, named zones, and the full protocol lis
 
 ### Dependencies and how they are loaded
 
-All external libraries are fetched automatically from CDN the first time you open the simulator. After the first load, the browser caches them and the simulator works offline.
+Every library and font the page uses is in the repository, in `simulator/vendor/`, and the page loads it from your own file server. **The page asks no third party for anything:** no CDN, no font service, on the first load or any other (`OI-PRIV-44`; `NP-SIM-FW-001` §35, `REQ-SIMFW-30`). It used to fetch Three.js from `cdn.jsdelivr.net` and the fonts from `fonts.googleapis.com`, which sent every viewer's network address, and the page's URL, to those services.
 
-| Library | Version | Source | Used for |
-|---------|---------|--------|---------|
-| **Three.js** | 0.164.1 | `cdn.jsdelivr.net` | 3D rendering engine |
-| **Three.js OrbitControls** | 0.164.1 | `cdn.jsdelivr.net` | Mouse/touch camera orbit |
-| **Inter** (font) | Variable | `fonts.googleapis.com` | UI text |
-| **JetBrains Mono** (font) | Variable | `fonts.googleapis.com` | Metrics and timer readouts |
+| Library | Version | Where it is | Licence | Used for |
+|---------|---------|-------------|---------|---------|
+| **Three.js** | 0.164.1 | `simulator/vendor/three/build/three.module.js` | MIT | 3D rendering engine |
+| **Three.js OrbitControls** | 0.164.1 | `simulator/vendor/three/examples/jsm/controls/OrbitControls.js` | MIT | Mouse/touch camera orbit |
+| **Inter** (font) | 4.001, variable | `simulator/vendor/fonts/Inter-*.woff2` | SIL OFL 1.1 | UI text |
+| **JetBrains Mono** (font) | 2.211, variable | `simulator/vendor/fonts/JetBrainsMono-*.woff2` | SIL OFL 1.1 | Metrics and timer readouts |
+
+Where each file came from, and its SHA-256, is in `simulator/vendor/VENDOR.md`; the SOUP record is `NP-SOUP-SIM-001`. **Do not edit a vendored file.** A version change replaces the files from the same source and updates `VENDOR.md`, the record and, for Three.js, the importmap in `index.html` together; `simulator/js/page-policy.test.mjs` fails if a file does not match its recorded hash.
+
+**The page's own policy.** `index.html` carries a Content-Security-Policy and a referrer policy as `<meta>` elements, so they apply under any static server. The CSP allows scripts, styles and fonts from the page's own origin, the inline importmap by its hash, the WebAssembly NPPS core, and connections to the page's origin and to `ws://localhost:9000` (§17) only; the referrer policy is `no-referrer`. Two consequences for anyone editing the page:
+
+- **Editing the importmap changes its hash.** Put the new SHA-256 of the importmap's text in the CSP's `script-src` (the test prints a mismatch).
+- **No inline script and no `style="…"` attribute.** The CSP refuses them. Use a class in `css/app.css`, or set the style from a module (`el.style.setProperty(…)`), which the CSP allows.
 
 All other code (helmet geometry, session engine, UI) is plain JavaScript ES modules shipped with the repository. No framework, no transpiler.
 
@@ -99,9 +109,9 @@ npx serve . --listen 8080
 
 **VS Code Live Server extension:** Right-click `simulator/index.html` → Open with Live Server, with the workspace opened at the repository root.
 
-### First-load internet requirement
+### No internet needed
 
-The protocol library is read from your own file server, never the network. The simulator needs an internet connection **only on the very first load** to fetch Three.js and the fonts from CDN. Once the browser caches them, the simulator runs fully offline. If you need guaranteed offline operation from the first load (e.g. an air-gapped environment), download the Three.js files from the CDN and update the importmap in `simulator/index.html` to use local paths.
+The simulator needs no internet connection, on the first load or any other: the protocol library, the libraries and the fonts are all served by your own file server. It runs in an air-gapped environment as it is.
 
 ---
 
@@ -135,6 +145,14 @@ python3 -m http.server 8080
 If the protocol library cannot be reached, the simulator says so on a red panel
 instead of starting with an empty or stale library.
 
+**Debug handles.** Open `http://localhost:8080/simulator/?debug=1` to get
+`window.__sim` (the whole simulator) and `window.__accessoriesInUse` in the
+devtools console, or in a test harness that drives the page. Without
+`?debug=1` (exactly that value) neither is attached: `window.__sim` reaches
+`DeviceAPI.sendFirmware`, and every script on the page, the CDN ones included,
+could otherwise read the session and send firmware commands (`REQ-SIMFW-27`,
+`OI-PRIV-45`).
+
 ### Option B — Embed in a web page
 
 Copy **both** `simulator/` and `protocols/predefined/` to your web server,
@@ -147,6 +165,8 @@ relative to `index.html`. Point an `<iframe>` at `index.html`:
         style="border:none; border-radius:8px;">
 </iframe>
 ```
+
+Embedded this way the page still asks no third party for anything (§2), so a visitor to your site is not sent to Google or a CDN by it. The page cannot say from a `<meta>` element which sites may frame it; if that matters, have your server send a `Content-Security-Policy: frame-ancestors …` header for `simulator/`.
 
 For full-page use, the simulator's layout is responsive to the viewport size. Minimum recommended viewport: 1024 × 600 px.
 
@@ -532,7 +552,7 @@ As of this writing that's **65 protocols** — the 15 numbered T1/T2 presets (`0
 | Protocol | Tier | Duration | Target zone(s) | Wavelengths | Frequency | Modalities |
 |----------|------|----------|-----------------|-------------|-----------|-----------|
 | **Alpha Calm** | T1 | 20 min | Vault (excl. Occipital) | 660, 808 nm | 10 Hz | PBM · EEG · Audio |
-| **Gamma Focus** | T1 | 20 min | Vault (excl. Occipital) | 660, 808 nm | 40 Hz | PBM · EEG · Visual · Audio |
+| **Gamma Focus** | T1 | 20 min | Vault (excl. Occipital) | 660, 808 nm | 40 Hz | PBM · EEG · Audio |
 | **Deep Sleep** | T1 | 30 min | Posterior | 660, 808 nm | 2 Hz | PBM · EEG · BES · Audio |
 | **PBM — Cognitive Enhancement 1064nm** | T1 | 20 min | Frontal Right (excl. midline) | 660, 808, 1064 nm | varies | PBM · EEG |
 | **PBM — Parkinson's (transcranial)** | T1 | 20 min | Motor / SMA | 660, 808 nm | 40 Hz | PBM |
@@ -662,9 +682,17 @@ npm install          # first time only — installs the ws package
 node index.js        # starts ws://localhost:9000
 ```
 
+The server checks every `SESSION_START` signature with the shared NPPS core, so it needs the same WebAssembly module as the page (`scripts/build-npps-wasm.sh`, §2). Without it the server starts, says so, and refuses every `SESSION_START`.
+
+The link is plain `ws://`, so everything on it travels in the clear: a known gap against `CLAUDE.md` §23, tracked as `OI-SIMFW-71`.
+
 Then open `simulator/index.html`. The **API** badge in the header turns green: **API: Connected**.
 
 If the server is not running, the badge remains grey (**API: Offline**) and all simulator UI controls work exactly as before. The browser retries automatically every 5 seconds.
+
+**Who can connect** (NP-SIM-FW-001 `REQ-SIMFW-28`). The server listens on `127.0.0.1` only, so no other machine can reach it. A browser page may connect only if it was served from `http://localhost`, `http://127.0.0.1` or `http://[::1]` (any port, so the file servers of §2 work); a page from any other origin, or a `file://` page, is refused with HTTP 403. A native client that sends no `Origin` header, such as Node's `ws` in the examples below, connects as before. Set `NP_SIM_PORT` to run it on a port other than 9000.
+
+The server's log never names a client's network address. A client's version (from `CLIENT_HELLO`) and a session's protocol ID (from `SESSION_START`) are printed only when the server is started with `NP_SIM_DEBUG=1 node index.js` (`REQ-SIMFW-27`, `OI-PRIV-45`).
 
 ### 17.2 Client roles
 
@@ -689,19 +717,19 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 
 | Message type | Required fields | Description |
 |-------------|-----------------|-------------|
-| `SESSION_START` | `descriptor` object | Start a session. See §17.4 for descriptor format. |
+| `SESSION_START` | `descriptor` object, signed | Start a session. The descriptor must carry a valid signature; one without is refused, as the hub refuses it. Refused while a session runs. See §17.4. |
 | `SESSION_PAUSE` | _(none)_ | Toggle pause. Idempotent if already paused. |
 | `SESSION_STOP` | _(none)_ | Stop and reset to 0:00. |
-| `ZONE_CONFIG` | `zoneId`, `config` | Install or reconfigure a zone module. |
-| `ACCESSORY_CONFIG` | `name`, `visible` | Trigger an accessory state change. `name` is one of `goggles`, `vnsClip`, `hapticPad`, `intranasal`. For `intranasal`, toggles the Y-probe insertion / removal animation. See §17.7. |
+
+There is no `ZONE_CONFIG` and no `ACCESSORY_CONFIG`. The hub has neither: a zone module or an accessory is hardware the hub detects, not something an app tells it. The server refuses both with `ERROR` code `NOT_A_HUB_COMMAND`, and nothing reaches the page (`NP-SIM-FW-001` `REQ-SIMFW-29` (e), `OI-PRIV-87`). Zones go inside a signed `SESSION_START` (§17.6); accessories follow the session's protocol (§17.7). The page's own controls set both (§5).
 
 #### Simulator → App (display → controller)
 
 | Message type | Fields | Rate | Description |
 |-------------|--------|------|-------------|
-| `TELEMETRY` | `timestamp`, `snap` | 10 Hz | Full session snapshot (see §17.5). |
+| `TELEMETRY` | `session_id`, `phase`, `hub_temp_c` | 10 Hz | The session's phase, never its values (see §17.5). |
 | `FAULT` | `code`, _(modality fields)_ | On event | Simulated safety interlock. |
-| `SESSION_COMPLETE` | `uhdr_summary`, `shdr_summary` | Once | End-of-session summary. |
+| `SESSION_COMPLETE` | `session_id`, `uhdr_written` | Once | The session ended; no summary (see §17.10). |
 
 #### Server → all clients (on connect)
 
@@ -709,8 +737,8 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 {
   "type": "CONNECTED",
   "version": "0.1.0-sim",
+  "deviceSerial": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
   "capabilities": ["SESSION_START", "SESSION_PAUSE", "SESSION_STOP",
-                   "ZONE_CONFIG", "ACCESSORY_CONFIG",
                    "TELEMETRY", "FAULT", "SESSION_COMPLETE"]
 }
 ```
@@ -721,17 +749,33 @@ Identify your client by sending `CLIENT_HELLO` immediately after connecting:
 {
   "type": "SESSION_START",
   "descriptor": {
-    "protocolId": "01-gamma-focus",
-    "signature":  "<base64-encoded Ed25519 signature — optional>"
+    "protocolId":   "01-gamma-focus",
+    "deviceSerial": "<the deviceSerial from CONNECTED — required, signed>",
+    "signature":    "<base64-encoded Ed25519 signature — required>"
   }
 }
 ```
 
-`protocolId` must match the slug of one of the protocol files in `protocols/predefined/*.npps` (the filename without `.npps`, e.g. `01-gamma-focus`, `clinical-08-pbm-parkinsons`) — see §11. If `signature` is present the server verifies it with the test public key (`simulator/server/keys/test-public.pem`) before forwarding; an invalid signature returns an `ERROR` message and the session does not start.
+`protocolId` must match the slug of one of the protocol files in `protocols/predefined/*.npps` (the filename without `.npps`, e.g. `01-gamma-focus`, `clinical-08-pbm-parkinsons`) — see §11.
+
+**The signature is required** (`CLAUDE.md` §4.2: the headset rejects an unsigned protocol; `NP-SIM-FW-001` `REQ-SIMFW-29`). The server verifies it with the shared NPPS core against the **test** public key (`simulator/server/keys/test-public.pem`) before forwarding. A refused `SESSION_START` returns an `ERROR` and the session does not start:
+
+| `code` | Why |
+|--------|-----|
+| `UNSIGNED` | No `signature`, or an empty one |
+| `INVALID_SIGNATURE` | Not 64 bytes of padded base64, or it does not verify (another key, or the descriptor changed after signing) |
+| `INVALID_DESCRIPTOR` | `descriptor` is missing, is not an object, holds a value JSON cannot carry exactly (a non-finite number), or has a `deviceSerial` that is not 32 bytes as 64 hex digits |
+| `WRONG_DEVICE` | The signature is good, but the descriptor names another device serial, or none (`OI-PRIV-88`) |
+| `SESSION_ACTIVE` | A session is already running (paused included); send `SESSION_STOP` first |
+| `VERIFIER_UNAVAILABLE` | The NPPS core is not built (`scripts/build-npps-wasm.sh`) |
+
+**What is signed.** Not the JSON text you send, so key order and whitespace do not matter. The signed bytes are framed the way the hub frames an upload: a 4-byte little-endian length, then the blob. The blob is `NP-SIM-SESSION-START/1`, a zero byte, then the descriptor without `signature` as RFC 8785 canonical JSON (members sorted, no whitespace). `signedBytes()` in `simulator/server/session-auth.js` builds them. The descriptor names a protocol by slug: it is not the compiled protocol the hub verifies, which only the firmware-in-the-loop path carries (`NP-SIM-FW-001` §26).
+
+**The descriptor is bound to one device.** Like the hub, which refuses a protocol signed for another helmet's serial, the simulator refuses a descriptor whose `deviceSerial` is not its own (`NP-SIM-FW-001` `REQ-SIMFW-29` (d)). Its serial is a **test** serial, announced in `CONNECTED` as the hub publishes `DEVICE_SERIAL` at link: `0x5a` in every byte by default, the same as the firmware-in-the-loop twin, or `NP_SIM_DEVICE_SERIAL` (64 hex digits) when the server starts. Read it from `CONNECTED` and sign it into the descriptor; do not hard-code it. As on the hub, there is no nonce or expiry: a descriptor for this serial can be sent again whenever no session is running.
 
 **Available protocol IDs:** every filename slug under `protocols/predefined/*.npps` except `00-zones`, `00-conditions`, and the `composite-*` files (see §11). Run `bun scripts/generate-simulator-data.ts` and check `Object.keys(PROTOCOLS)` in `simulator/js/protocols.generated.js` for the exact current list.
 
-Optional: include `zones` to reconfigure modules before the session starts:
+Optional: include `zones` to reconfigure modules before the session starts (they are signed with the rest of the descriptor):
 
 ```json
 {
@@ -746,118 +790,82 @@ Optional: include `zones` to reconfigure modules before the session starts:
 
 `zoneId` is a zone **name** from `protocols/predefined/00-zones.npps` (see §5.1 for the full list), not a legacy `ZM-nn` slot id.
 
-**Signing a descriptor with the test private key (Node.js):**
+**Signing a descriptor with the test private key (Node.js, from the repository root):**
 
 ```js
-const { sign } = require('crypto');
 const fs = require('fs');
+const { signDescriptorForTest } = require('./simulator/server/session-auth');
 const privateKey = fs.readFileSync('simulator/server/keys/test-private.pem', 'utf8');
 
-const payload   = { protocolId: '01-gamma-focus' };
-const signature = sign(null, Buffer.from(JSON.stringify(payload)), privateKey).toString('base64');
-const descriptor = { ...payload, signature };
-
+// A simulator test aid: it signs through the shared NPPS core, with the TEST key.
+// `connected` is the CONNECTED message the server sent when the socket opened.
+const descriptor = signDescriptorForTest({ protocolId: '01-gamma-focus', deviceSerial: connected.deviceSerial }, privateKey);
 ws.send(JSON.stringify({ type: 'SESSION_START', descriptor }));
 ```
 
-### 17.5 TELEMETRY snapshot format
+From Swift or C#, compute the same bytes (`signedBytes()` above) and sign them through the app's shared core (`CLAUDE.md` §22), never with a platform library. The examples in §17.7 take a descriptor already signed this way.
+
+### 17.5 TELEMETRY message
 
 ```json
-{
-  "type": "TELEMETRY",
-  "timestamp": 1716000000000,
-  "snap": {
-    "running":  true,
-    "paused":   false,
-    "elapsed":  47.3,
-    "duration": 1200,
-    "progress": 0.039,
-    "pbm":    { "active": true, "zones": ["Frontal Left","Frontal Right"], "intensity": 0.94, "dose": { "Frontal Left": "9.3", "Frontal Right": "9.1" } },
-    "eeg":    { "active": true, "bands": { "alpha": 38.2, "theta": 29.1, "beta": 21.4, "delta": 44.5, "gamma": 15.8 },
-                "impedance": { "Fp1": "good", "F3": "marginal" }, "alphaPower": 38.2, "neurofeedbackScore": 7.1 },
-    "bes":    { "active": false, "frequency": 0, "intensity_ma": "0.00" },
-    "tdcs":   { "active": false, "intensity_ma": "0.00" },
-    "vns":    { "active": false, "coherence": 0, "rmssd": 0, "hr": 0 },
-    "audio":  { "active": true, "binaural_hz": 40, "type": "isochronic" },
-    "visual": { "active": true, "frequency": 40, "mode": "photic_driving" },
-    "tms":    { "active": false },
-    "hdtdcs": { "active": false }
-  }
-}
+{ "type": "TELEMETRY", "session_id": "sess_3f9a0c41d27be865", "phase": "running", "hub_temp_c": null }
 ```
 
-### 17.6 ZONE_CONFIG message
+- `session_id` is random, one per session (`sess_` and 16 hex digits). It names no protocol, person, device or time.
+- `phase` is `running`, `paused` or `stopped`.
+- `hub_temp_c` is always `null`, because the simulator models no hub temperature.
+
+TELEMETRY carries no UHDR value (User Health Data Record, `CLAUDE.md` §5.1). That rules out the EEG bands, HRV,
+coherence, impedance, dose, the protocol and its parameters, and the session's time stamps and elapsed time. The
+server relays these three fields only, whatever the page sends (`NP-SIM-FW-001` `REQ-SIMFW-31`, `OI-PRIV-42`). An
+app that needs the session's own values reads them from the user's record, under the user's key, and never from the
+device API. NP-API-001 §4.4 gives the same three fields, having retired the rest (`OI-PRIV-81`). The
+page itself still draws every value on screen from its own snapshot. None of them leaves the page.
+
+### 17.6 Zones: only inside a signed SESSION_START
+
+The device API has no message that installs or removes a zone module. An app that wants a zone layout puts it in the descriptor's `zones` member (§17.4), where the signature covers it, and the layout applies when the session starts. A `SESSION_START` is refused while a session runs, so zones never change under one. To change zones by hand, use the page's own Hardware Configuration panel (§5).
+
+A `ZONE_CONFIG` is refused:
 
 ```json
-{
-  "type": "ZONE_CONFIG",
-  "zoneId": "Temporal Right",
-  "config": {
-    "installed":   true,
-    "wavelengths": ["660nm", "808nm"],
-    "frequency":   40
-  }
-}
+{ "type": "ERROR", "code": "NOT_A_HUB_COMMAND",
+  "message": "The hub takes no ZONE_CONFIG: a zone module is hardware it detects. Send the zones inside a signed SESSION_START (its zones member), or set them with the page's own controls" }
 ```
 
-`zoneId` is a zone name from `protocols/predefined/00-zones.npps` (§5.1) — installing a zone installs every hex-tile socket it contains. Set `installed: false` to remove that zone's modules. Changes take effect immediately in the 3D view.
+Why: on the hub a zone module is physical hardware it detects, not a command an app sends. An unsigned `ZONE_CONFIG` also bypassed the signature on `zones`, because both reached the page the same way (`OI-PRIV-87`).
 
-### 17.7 ACCESSORY_CONFIG message
+### 17.7 Accessories: driven by the protocol
 
-Controls optional accessories visible on the 3D helmet. For `intranasal`, the simulator plays the full insertion / removal animation rather than a simple show/hide — see §5.2 and §9a.
+The device API has no message that shows, hides or moves an accessory. An accessory is drawn while the session uses it (§19): the intranasal Y-probe while the protocol's `pbm_intranasal` block is active, the goggles while its visual block is, and so on. With the firmware in the loop (§18), it follows the modules the firmware reports instead. The haptic pad, which no shipped protocol drives, has a switch in the page's Accessories panel (§5.2), and §9a demonstrates the probe from that panel.
 
-```json
-{
-  "type":    "ACCESSORY_CONFIG",
-  "name":    "intranasal",
-  "visible": true
-}
-```
+An `ACCESSORY_CONFIG` is refused with `ERROR` code `NOT_A_HUB_COMMAND`, as a `ZONE_CONFIG` is.
 
-**Valid `name` values:**
-
-| `name` | Accessory | Animation behaviour |
-|--------|-----------|---------------------|
-| `goggles` | Visual goggle assembly | Instant show/hide |
-| `vnsClip` | Auricular VNS + HRV clip | Instant show/hide |
-| `hapticPad` | Mastoid 40 Hz LRA pad | Instant show/hide |
-| `intranasal` | Bilateral Y-probe | Animated insertion / removal (~1 s arc) |
-| `tmsCoil` | T2 focal figure-8 TMS coil | Instant show/hide; pulses when TMS session active |
-
-**Intranasal probe states driven by `visible`:**
-
-| `visible` | Effect |
-|-----------|--------|
-| `true` | Probe animates from hub dock → face insertion position. LEDs ramp up on arrival. |
-| `false` | Probe animates from insertion position → hub dock. LEDs cut immediately on reversal. |
-
-Mid-animation reversal is supported: sending the opposite `visible` value while the probe is in motion reverses direction from the current position.
-
-**Minimal intranasal insertion sequence (Node.js):**
+**Running a session that uses the intranasal probe (Node.js, from the repository root):**
 
 ```js
+const fs = require('fs');
 const WebSocket = require('ws');
+const { signDescriptorForTest } = require('./simulator/server/session-auth');
+const privateKey = fs.readFileSync('simulator/server/keys/test-private.pem', 'utf8');
 const ws = new WebSocket('ws://localhost:9000');
 
 ws.on('open', () => {
   // Identify as controller
   ws.send(JSON.stringify({ type: 'CLIENT_HELLO', role: 'controller', version: '1.0.0' }));
+});
 
-  // Start a session that includes PBM so the probe LEDs glow on arrival
-  ws.send(JSON.stringify({
-    type: 'SESSION_START',
-    descriptor: { protocolId: '02-alpha-calm' }
-  }));
+ws.on('message', (raw) => {
+  const msg = JSON.parse(raw);
+  if (msg.type !== 'CONNECTED') return;
 
-  // Insert the intranasal probe 2 seconds into the session
-  setTimeout(() => {
-    ws.send(JSON.stringify({ type: 'ACCESSORY_CONFIG', name: 'intranasal', visible: true }));
-  }, 2000);
+  // A protocol with a pbm_intranasal block: the probe is drawn while that block is active.
+  // The descriptor must be signed for this simulator's serial (§17.4); an unsigned or unbound one is refused.
+  const descriptor = signDescriptorForTest({ protocolId: '15-full-t1-immersive', deviceSerial: msg.deviceSerial }, privateKey);
+  ws.send(JSON.stringify({ type: 'SESSION_START', descriptor }));
 
-  // Retract the probe after 10 seconds
-  setTimeout(() => {
-    ws.send(JSON.stringify({ type: 'ACCESSORY_CONFIG', name: 'intranasal', visible: false }));
-  }, 10000);
+  // Stop after 10 seconds; the probe is put away with the session.
+  setTimeout(() => ws.send(JSON.stringify({ type: 'SESSION_STOP' })), 10000);
 });
 ```
 
@@ -877,12 +885,13 @@ class NeurOneAPI: NSObject, URLSessionWebSocketDelegate {
         send(["type": "CLIENT_HELLO", "role": "controller", "version": "1.0.0"])
     }
 
-    func insertProbe() {
-        send(["type": "ACCESSORY_CONFIG", "name": "intranasal", "visible": true])
+    // `signedDescriptor` is the descriptor with its signature (§17.4); an unsigned one is refused.
+    func start(signedDescriptor: [String: Any]) {
+        send(["type": "SESSION_START", "descriptor": signedDescriptor])
     }
 
-    func retractProbe() {
-        send(["type": "ACCESSORY_CONFIG", "name": "intranasal", "visible": false])
+    func stop() {
+        send(["type": "SESSION_STOP"])
     }
 
     private func send(_ dict: [String: Any]) {
@@ -922,16 +931,12 @@ async Task Send(object payload) {
 // Identify
 await Send(new { type = "CLIENT_HELLO", role = "controller", version = "1.0.0" });
 
-// Start session
-await Send(new { type = "SESSION_START", descriptor = new { protocolId = "02-alpha-calm" } });
+// Start session: `signedDescriptor` is the descriptor with its signature (§17.4); an unsigned one is refused.
+await Send(new { type = "SESSION_START", descriptor = signedDescriptor });
 
-// Insert probe
-await Task.Delay(2000);
-await Send(new { type = "ACCESSORY_CONFIG", name = "intranasal", visible = true });
-
-// Retract probe
-await Task.Delay(8000);
-await Send(new { type = "ACCESSORY_CONFIG", name = "intranasal", visible = false });
+// Stop after 10 seconds
+await Task.Delay(10000);
+await Send(new { type = "SESSION_STOP" });
 ```
 
 ### 17.8 FAULT message
@@ -952,24 +957,13 @@ Common fault codes:
 ### 17.10 SESSION_COMPLETE message
 
 ```json
-{
-  "type": "SESSION_COMPLETE",
-  "uhdr_summary": {
-    "protocol":            "01-gamma-focus",
-    "duration_s":          1200,
-    "pbm_dose_jcm2":       { "Vault (excl. Occipital)": "96.0" },
-    "eeg_nf_score_final":  7.23,
-    "hrv_rmssd_final_ms":  44.1,
-    "hrv_coherence_final": 6.82
-  },
-  "shdr_summary": {
-    "protocol_id":         "01-gamma-focus",
-    "session_count_delta": 1,
-    "modalities_active":   ["pbm", "eeg", "visual", "audio"],
-    "sim_version":         "0.1.0-sim"
-  }
-}
+{ "type": "SESSION_COMPLETE", "session_id": "sess_3f9a0c41d27be865", "uhdr_written": false }
 ```
+
+The session's end, and nothing about it. `uhdr_written` is `false` because the page writes no UHDR record. There is
+no summary, and nothing is labelled SHDR (System Health Data Record): a protocol, its modalities and its duration
+describe the person (`docs/reference/data-architecture-detail.md` §5.1). NP-API-001 §4.3 gives the same two fields:
+it retired `duration_s`, which §5.1 classes as UHDR (`OI-PRIV-81`).
 
 ### 17.11 File structure
 

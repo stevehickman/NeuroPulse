@@ -21,7 +21,8 @@ class MainActivity : ComponentActivity() {
         (app.services.platform.reminderNotifier as? AndroidReminderNotifier)?.askPermission =
             { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
         deliverRedirect(intent)
-        setContent { NeurOneApp(services = app.services) }
+        // The holder, not one run: an erase replaces the run, and the screens follow it (SWR-MG-17 (d)).
+        setContent { NeurOneApp(holder = app.restartable) }
     }
 
     // The system browser returning a cloud sign-in (SWR-MG-19). Delivered here before onResume, which is what lets the launcher tell

@@ -1,18 +1,31 @@
 # Auricular VNS / HRV Clip — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-VNSCLIP-001
-**Revision:** 4
-**Date:** 2026-11-09
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — **requirements-grade. The clip's electrode area is a PROVISIONAL firmware constant and its geometry is unspecified; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** CLAUDE.md §3 modality ⑥ (VNS + HRV + HRV biofeedback), §3 T2 additions (21-ch qEEG linked-ear reference), §3 hard-limits table (VNS auricular; the 40 µC/cm² per-phase ceiling), §4.2 (VNS contact confirmation), §2.3 (consumables), §5.1 (UHDR/SHDR); `docs/reference/modality-stack.md` (modality 6 detail); `docs/reference/commercial-model.md` §2.3 (VNS clip pads row); NP-FW-HRV-001 Rev 1 §3.5, §5.2 (taVNS constants and interlocks); NP-FW-HUB-001 Rev 1 §8.4 (`np_mod_vns.c`); NP-HW-EEGNET-001 Rev 7 (EEG reference architecture); NP-DT-001 §3.2.1 DI-SAFE-01a (per-phase charge ceiling derivation); NP-SW-001 Rev 8 §5.1 SW01-M03 (charge monitor); NP-ART-001 Rev 3 §2.4 A13, §3.2, §4, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3 §4, OI-RISK2-02; NP-CONV-001 Rev 6 §4, §5, §6; `firmware/hub_control/modules/np_mod_vns.c`; `firmware/hub_control/include/np_hub_config.h` (`NP_VNS_ELECTRODE_AREA_MCM2`)
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A13 hardware has no owning document); `OI-CHARGE-07` (the clip pad area is an unmeasured firmware constant)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — A13's entry in the G2 completeness check, not a release of it
+
 **IEC 62304 Class:** N/A (hardware specification). It supplies a value the Class C charge monitor divides by (§5.2) and constrains SW-02 Class B code (`np_mod_vns.c`, `firmware/hrv_biofeedback/`).
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"firmware specified, hardware not"*: `NP-FW-HRV-001` remains the firmware specification and stops being the only document A13 has.
+
 **Parent Document:** None
 
 ---
@@ -302,7 +315,7 @@ corrected in `NP-ART-001` Rev 3.
 | **OI-VNSCLIP-03** | Specify clip geometry, clamping force range and the ear-size range served. Worn on cartilage for whole sessions with no force of record | ME + HFE | Hazard analysis; A13 tooling |
 | **OI-VNSCLIP-04** | **Specify the auricular pulse-width range.** None exists; the wire field was widened to 16 bits (NP-NPPS-REF-001 Rev 19) and an assumed 50–500 µs authored range stands in (`UC-071`), where it was 255 µs by field width; the 200–1000 µs figure in the record belongs to cervical VNS, a different artifact. Confirm or change the bound deliberately | Clinical + FW | Protocol authoring; charge-per-phase computation |
 | **OI-VNSCLIP-05** | Select the PPG emitter and detector and state an optical output ceiling for an 808–830 nm source at the ear. The programme's optical ceilings cover scalp, deep PBM and retina, and this site falls under none of them | EE + Clinical | Hazard analysis |
-| **OI-VNSCLIP-06** | Select connector and strain relief for the 6-conductor clip cable. Worth deciding **once** across A11, A12, A13 and A14 | EE + ME | A13 tooling |
+| **OI-VNSCLIP-06** | Select connector and strain relief for the 6-conductor clip cable. Worth deciding **once** across A11, A12, A13 and A14. **The connector must also give the hub a presence signal a wearer cannot produce** (loop-back pins, a magnet and Hall element, a detect switch or an ID chip in the hub-side plug; Rev 5): the hub now detects the clip by its contact impedance, which reads only through a person, and that presence reaches SHDR (`OI-PRIV-84`) | EE + ME | A13 tooling |
 | **OI-VNSCLIP-07** | Specify the PDMS hydrogel pad — formulation, adhesion, shelf life, biocompatibility basis — and characterise its electrochemical life, which is what turns *20–40 sessions* from a stated range into a threshold with provenance (`CLAUDE.md` §2.3 Rev 48) | ME + Quality | Consumable threshold provenance; hazard analysis |
 
 ---
@@ -327,3 +340,5 @@ corrected in `NP-ART-001` Rev 3.
 | 2 | 2026-11-08 | NeurOne Firmware Engineering | **REQ-VNSC-07 clarified: a non-finite reading is not within [500, 5000] ohm and is refused (OI-SIMFW-17).** No figure changes. |
 | 3 | 2026-11-09 | NeurOne Firmware Engineering | **New REQ-VNSC-14: a refused start leaves nothing running, and a lost stop is reported and retried (OI-SIMFW-18).** No figure changes. |
 | 4 | 2026-11-09 | NeurOne Firmware Engineering | **`REQ-VNSC-14`: the register citation reads `UC-129`; no requirement text or figure changed.** |
+| 5 | 2026-11-29 | NeurOne Systems Engineering | **§9: `OI-VNSCLIP-06` widened: the connector must also give the hub a presence signal a wearer cannot produce, since the hub detects the clip by its contact impedance and that presence reaches SHDR in the per-module totals (`OI-PRIV-84`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

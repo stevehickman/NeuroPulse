@@ -232,6 +232,18 @@
 #define NP_NTC_CHANNEL_COUNT    6U    /* 5 cranial sense domains + 1 hub */
 #define NP_NTC_CRANIAL_CHANNELS 5U    /* channels [0, 5) are cranial; 5 is the hub */
 
+/* The sense circuit NTC_ADC[] in np_thermal_interlock.c is computed from
+ * (derivation beside the table).  Firmware does no floating-point arithmetic
+ * with these: they are the table's inputs, and the host test
+ * np_thermal_interlock_tests.c recomputes every entry from them.  All three
+ * come from the thermal interlock's own header; no schematic or datasheet
+ * states them yet (OI-SIMFW-24, bench brief
+ * docs/human-input/oi-simfw-24-thermal-divider-bench.md).                   */
+#define NP_NTC_R25_OHM          10000.0  /* PROVISIONAL (UC-217): NTC R25, no datasheet */
+#define NP_NTC_B_K              3950.0   /* PROVISIONAL (UC-217): NTC B constant, no datasheet */
+#define NP_NTC_RFIXED_OHM       10000.0  /* PROVISIONAL (UC-217): high-leg resistor, no schematic */
+#define NP_NTC_ADC_FULL_SCALE   4096.0   /* 12-bit ideal transfer: 1 LSB = Vref/4096 */
+
 /* NTC sense-node pins and ADC1 input channels, one per sense domain.
  * PROVISIONAL pending PCB layout (G1 gate) — same status as every other GPIO
  * assignment in this file; recorded as OI-SWCI-28.  Added at phase 7 because
@@ -371,6 +383,7 @@
 
 /* ── Fault latch (SW01-M08) ─────────────────────────────────────────────── */
 #define NP_FAULT_LATCH_MAGIC    0xDEADBEF0UL  /* sentinel for latch validity; changed from 0xDEADBEEF with the 32-bit count layout (OI-UINT16-01) */
+#define NP_FAULT_LATCH_BYTES    64U           /* the .fault_latch section: the latch struct is asserted to this size */
 
 /* ── Session signature (SW01-M07) ───────────────────────────────────────── */
 /* Manufacturing root public key (OTP): NP_ED25519_PUBKEY_SIZE bytes.         */

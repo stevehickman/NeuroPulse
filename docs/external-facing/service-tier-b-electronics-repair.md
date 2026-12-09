@@ -1,0 +1,53 @@
+# Service tier B: electronics repair
+
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+
+**For:** electronics repair shops and technicians. Read `service-network-overview.md` first for the rules every tier follows.
+
+## What you do
+
+| Task | Notes |
+|------|-------|
+| Zone module replacement (flexible-circuit connector swap) | The module connects through a lever-actuated connector rated for repeated swaps |
+| Recovery after a failed firmware update (USB recovery, "DFU") | The helmet has two firmware banks and a USB recovery path |
+| Storage (eMMC) recovery | **Without ever reading user data.** See below |
+| Impact inspection | After a drop or knock |
+| Magnetometer (fluxgate) calibration | Needed every three to five years; uses a test coil |
+
+## What you do **not** do
+
+- You do not read, decrypt, copy or ask for user data, a backup, a recovery code or a passphrase.
+- You do not change the helmet's tier or write its tier identity, and you do not convert a Home (T1) helmet to Pro. If anyone asks, say it is
+  not done at any service point.
+- You do not bypass a safety check, a placement check or a signature check. You do not load firmware that is not a signed image from NeurOne.
+- You do not make a design change. A helmet that does not meet its specification goes to the Depot.
+
+## Before you start
+
+- **Training:** 6 hours initially and a 2-hour practical every year.
+- **Equipment:** an anti-static (ESD) workstation, a storage-chip (eMMC) adapter, and the recovery software, which you download from NeurOne.
+  Work only on an ESD-safe surface; the electronics are static-sensitive.
+
+## Procedures
+
+| Task | Written procedure available? | Rules that already bind it |
+|------|------------------------------|----------------------------|
+| Zone module replacement | **Not yet** (for owners, the swap itself is in `zone-module-placement-guide.md`) | A replacement module must be the same type; after the swap the helmet must identify it and the placement check must pass. A module that will not seat is turned the wrong way: do not force it |
+| Failed-update recovery (USB) | **Not yet** | The recovery path accepts **only a signed firmware image**, checked for signature and for a version floor before anything is written. It carries nothing else. Never use an unsigned or modified image, and never try to go to an older firmware than the helmet allows |
+| Storage recovery | **Not yet** | The user's health data is encrypted under the user's own key, which nobody at NeurOne or any partner holds, so **it cannot be recovered by a partner**. A failed storage chip means a hardware swap; the user then restores from their own backup. Never ask for the key or the backup |
+| Impact inspection | **Not yet** | Record what you see on the helmet's outside and the module seating; do not open the shell beyond what the checklist allows when it is issued. Send any cracked shell or lens, or an unseated module you cannot re-seat, to the Depot |
+| Magnetometer calibration | **Not yet** | Needs the test coil. Without it, send the helmet to the Depot, which does precision calibration |
+
+Draft step-by-step procedures are in `service-procedure-repair.md` and `service-procedure-calibration.md`. They are not issued: until the service owner issues them, do not improvise one; route the helmet to the Depot. *(Interim routing guidance.)*
+
+## When to hand on
+
+- A Pro (T2) unit, or anything that is not on this page: **the Depot**.
+- A safety-relevant report on a Pro unit: **to NeurOne within two business days.**
+- An optical or prescription task: **tier A.**
+
+## Records
+
+For each visit, record the date, helmet serial number, the task, parts replaced and any deviation. Your repair findings (failure modes seen
+at service visits) are reported to NeurOne on a regular cycle so the design can be improved. Do **not** record anything about the person's
+health or sessions.

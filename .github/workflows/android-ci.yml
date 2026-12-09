@@ -22,6 +22,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege. This job only checks out the repo and builds/tests it; nothing
 # reads GITHUB_TOKEN, calls the API, or publishes. contents:read is what
@@ -36,7 +43,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -57,25 +65,68 @@ jobs:
       relevant: ${{ steps.scope.outputs.relevant }}
     env:
       NP_SCOPE_PATHS: |
+        # What this workflow's gradle runs read, and nothing else (NP-SW-CI-001 §6.22). A `!` entry excludes. The runs
+        # cover :core, :cloudstore and :cloudauth (jvmTest, and wasmJsNodeTest for :core), :shared:desktopTest,
+        # :desktop:test, :web (compile and browser distribution) and :app (unit tests and assembleDebug): every
+        # Kotlin target except iOS. setup-gradle installs the pinned Gradle, so the wrapper is not read.
         app/android/**
+        !app/android/README.md
+        !app/android/ISA.md
+        !app/android/gradlew
+        !app/android/gradlew.bat
+        !app/android/gradle/**
         app/NeurOneUI/**
+        !app/NeurOneUI/README.md
+        !app/NeurOneUI/BUILDING.md
+        !app/NeurOneUI/iosApp/**
+        !app/NeurOneUI/shared/src/iosMain/**
+        !app/NeurOneUI/shared/src/iosTest/**
         common/core/**
+        !common/core/src/iosMain/**
+        !common/core/src/iosTest/**
+        !common/core/src/nativeInterop/**
         # The cloud storage adapters and their tests (issue #566); :core depends on this module.
         common/cloudstore/**
         common/cloudauth/**
+        # Test data: :core's jvmTest resources and generated goldens (generateTestGoldens).
         app/NeurOneShared/TestData/**
-        # The shared NPPS core (OI-NPPS-CORE-01): :core's tests build common/npps-jni with cargo and
-        # push the shipped library and the fixtures through it.
+        common/testdata/**
+        npps/fixtures/**
+        # :core bundles the predefined protocols; ConditionLinkPolicyTests reads two of them.
+        protocols/predefined/**
+        # Read by the JVM tests (the wire-format agreement and HelmetReasonTest).
+        firmware/common/include/np_spi_wire_types.h
+        firmware/hub_control/include/np_hub_types.h
+        # The shared NPPS core (OI-NPPS-CORE-01): built by cargo as the host JNI library, by cargo-ndk for the APK and
+        # as WebAssembly (scripts/build-npps-wasm.sh, npps-ffi) for the wasm tests and the browser distribution. No
+        # cargo test runs here, so the crates' tests/ are not read; nor is npps-ffi's C header, which is iOS's.
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
         common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
         common/npps-jni/**
+        common/npps-ffi/**
+        !common/npps-ffi/tests/**
+        !common/npps-ffi/include/**
         common/btle-jni/**
-        protocols/predefined/**
-        npps/fixtures/**
+        !common/btle-jni/tests/**
+        hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
+        scripts/build-npps-wasm.sh
         locales/**
         scripts/sync-locales.ts
+        # The user documents every package ships: docs/external-facing and the controlled ones it links. The build reads them only
+        # to copy them unchanged into the package (scripts/stage-user-docs.ts, which stays listed), so no test or compile step here
+        # depends on their text and a change to one can break only the copy. tooling-ci's user-docs job checks that copy, and a
+        # document-only change does not start this workflow (NP-SW-CI-001 §6.22.10).
+        # copied: docs/external-facing/** (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_npps_ref_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_ifu_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        # copied: docs/np_priv_notice_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
+        scripts/stage-user-docs.ts
         .github/workflows/android-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -116,9 +167,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base android-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -127,7 +183,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -145,6 +201,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up the JDK
         uses: ./.github/actions/setup-toolchain
@@ -216,6 +275,41 @@ jobs:
               || { echo "::error::$apk has no lib/$abi/libneurone_npps_jni.so"; exit 1; }
             echo "ok: $abi"
           done
+          # Every user document ships in the APK (scripts/stage-user-docs.ts).
+          for f in assets/user-docs/MANIFEST.txt assets/user-docs/docs/external-facing/install-guide.md assets/user-docs/docs/np_npps_ref_001.md; do
+            unzip -l "$apk" | grep -q "$f" || { echo "::error::$apk has no $f"; exit 1; }
+            echo "ok: $f"
+          done
+
+      # The installable build for a device run (app/NeurOneUI/BUILDING.md, docs/external-facing/oi-ui-kmp-06-device-run-android.md).
+      # Debug-signed by the SDK's debug key only: no signing identity is used or stored here. A release bundle is not built:
+      # :app:bundleRelease refuses the placeholder fleet pins (checkReleaseFleetPins, REQ-SHDR-04) and must keep refusing.
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: neurone-android-debug-apk
+          path: app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # The browser build as a static bundle (OI-UI-KMP-06, docs/external-facing/oi-ui-kmp-06-device-run-web.md). Strict since
+      # 2026-12-08: it was soft-failing until a green run was seen, and every one of the 14 runs on main that reached it passed.
+      - name: Build the browser distribution
+        run: |
+          gradle :web:wasmJsBrowserDistribution --stacktrace
+          d=../NeurOneUI/web/build/dist/wasmJs/productionExecutable
+          ls "$d"
+          test -f "$d/index.html"
+          test -f "$d/neurone-web.js"
+          ls "$d" | grep -q '\.wasm$'
+          test -f "$d/user-docs/MANIFEST.txt"
+          test -f "$d/user-docs/docs/external-facing/install-guide.md"
+
+      - name: Upload the browser distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: neurone-web-wasm-dist
+          path: app/NeurOneUI/web/build/dist/wasmJs/productionExecutable/
+          if-no-files-found: error
 
       - name: Upload test reports
         if: ${{ always() }}
@@ -226,3 +320,26 @@ jobs:
             common/core/build/reports/tests/
             app/android/app/build/reports/tests/
           if-no-files-found: ignore
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, android-unit-tests]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/android-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

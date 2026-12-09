@@ -7,9 +7,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -18,12 +25,13 @@ import life.neurone.core.common.UUID
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreItem
+import life.neurone.core.npps.toNppsCoreJson
 
-// Port of iOS NPProtocolLibrary (app/ios/NeurOne/Protocol/NPProtocolLibrary.swift).
+// Ported from the NPProtocolLibrary of the retired SwiftUI app, OI-UI-KMP-05.
 // Pure-JVM: bundled + user protocol store, device-tier/EEG-consent availability, and
 // validation integration. On iOS this is an @MainActor ObservableObject; on Android the
 // UI layer observes it (a ViewModel wraps it). Persistence is via KeyValueStore using the
-// NPPS text format (round-tripped through the existing serializer/parser) instead of iOS's
+// NPPS text format (round-tripped through the existing serializer/parser) instead of the format of the retired SwiftUI app
 // JSON file — the on-device format is an implementation detail, behavior is identical.
 
 // MARK: - Modality tier helpers (port of NPModalityType.tier / t1Set / t2Set) -----------
@@ -66,6 +74,7 @@ val NPProtocolEntry.id: UUID
         is NPProtocolEntry.Zone -> UUID.nameUUIDFromBytes("zone:${zone.name}".encodeToByteArray())
         is NPProtocolEntry.Condition ->
             UUID.nameUUIDFromBytes("condition:${condition.name}".encodeToByteArray())
+        is NPProtocolEntry.PulseShape -> UUID.nameUUIDFromBytes("pulse_shape:${shape.name}".encodeToByteArray())
     }
 
 val NPProtocolEntry.name: String
@@ -75,6 +84,7 @@ val NPProtocolEntry.name: String
         is NPProtocolEntry.Limits -> limits.name
         is NPProtocolEntry.Zone -> zone.name
         is NPProtocolEntry.Condition -> condition.name
+        is NPProtocolEntry.PulseShape -> shape.name
     }
 
 val NPProtocolEntry.isReadOnly: Boolean
@@ -85,6 +95,7 @@ val NPProtocolEntry.isReadOnly: Boolean
         // A shipped definition carries an id; a user-authored one does not.
         is NPProtocolEntry.Zone -> zone.isPredefined
         is NPProtocolEntry.Condition -> condition.id != null
+        is NPProtocolEntry.PulseShape -> shape.id != null
     }
 
 val NPProtocolEntry.isComposite: Boolean get() = this is NPProtocolEntry.Composite
@@ -114,13 +125,68 @@ fun deviceTierFor(connected: Boolean, hub: life.neurone.core.ble.HubTier?): Devi
     else -> DeviceTier.T1
 }
 
-/** Port of iOS ProtocolAvailability, incl. the ISC-90 `.eegConsentRequired` case. */
+/** Port of ProtocolAvailability from the retired SwiftUI app, incl. the ISC-90 `.eegConsentRequired` case. */
 sealed class ProtocolAvailability {
     object Available : ProtocolAvailability()
-    data class Unavailable(val missingModalities: List<NPModalityType>) : ProtocolAvailability()
+    /**
+     * The helmet cannot run it: [missingModalities] its tier or modules lack, or (empty) no helmet is connected. [missingSockets]
+     * are 1-based sockets a named PBM zone needs that the helmet reports empty (`SWR-TC-05` (c)).
+     */
+    data class Unavailable(
+        val missingModalities: List<NPModalityType>,
+        val missingSockets: List<Int> = emptyList(),
+    ) : ProtocolAvailability()
     object EegConsentRequired : ProtocolAvailability()
 
     val isAvailable: Boolean get() = this is Available
+}
+
+/**
+ * The four states the protocol menu shows for a protocol (`NP-SW-001` `SWR-TC-05`; the principal, 2026-12-03). When more than one
+ * applies the worst is shown: red, then grey, then yellow, then green.
+ */
+enum class ProtocolStatusColour {
+    /** It breaks a legal or medical limit: the validator gives it an error, so it is never sent. */
+    RED,
+    /** It needs a modality, or a module in a socket, the connected helmet does not have, or no helmet is connected. */
+    GREY,
+    /** It uses a modality the person has not consented to (treatment consent, or the EEG biometric consent). */
+    YELLOW,
+    /** It can be run completely. */
+    GREEN,
+}
+
+/** Why a protocol shows the colour it does. Each part is reported, whichever colour wins, so a screen can say all of it. */
+data class ProtocolStatus(
+    val colour: ProtocolStatusColour,
+    val hardware: ProtocolAvailability,
+    val unconsented: List<NPModalityType>,
+    val eegConsentRequired: Boolean,
+    val errorCount: Int,
+    /** A draft whose pulse shape no longer fits (`REQ-NPPS-38` (o)); it is counted in [errorCount], so the colour is red. */
+    val shapeError: NPProtocolLibrary.ShapeDraftError? = null,
+) {
+    companion object {
+        fun of(
+            hardware: ProtocolAvailability,
+            unconsented: List<NPModalityType>,
+            eegConsentRequired: Boolean,
+            errorCount: Int,
+            shapeError: NPProtocolLibrary.ShapeDraftError? = null,
+        ): ProtocolStatus = ProtocolStatus(
+            colour = when {
+                errorCount > 0 -> ProtocolStatusColour.RED
+                hardware is ProtocolAvailability.Unavailable -> ProtocolStatusColour.GREY
+                eegConsentRequired || unconsented.isNotEmpty() -> ProtocolStatusColour.YELLOW
+                else -> ProtocolStatusColour.GREEN
+            },
+            hardware = hardware,
+            unconsented = unconsented,
+            eegConsentRequired = eegConsentRequired,
+            errorCount = errorCount,
+            shapeError = shapeError,
+        )
+    }
 }
 
 // MARK: - NPProtocolLibrary -------------------------------------------------------------
@@ -136,15 +202,42 @@ class NPProtocolLibrary(
      * sealed ones. Used from one thread.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked is
+     * written there by its family key, and kept in memory only when it cannot be. Each adds a key to a set or takes it out, so
+     * applying the same list twice changes nothing. The library is built lazily, so it may be built after an unlock: it takes its
+     * changes then, and they wait in the record until it does.
+     */
+    private val heldChanges: HeldChanges? = null,
+    /**
+     * The families the warranty owner does not offer on the connected helmet (`SWR-WO-01`), asked each time it is needed. They are
+     * the owner's, kept in `WarrantyOwnerStore` per helmet, and this library never stores them: the person's own archive
+     * ([ARCHIVED_FAMILIES_KEY]) travels with the person's protocols and the owner's choices never do (`REQ-SHDR-10`, `OI-PRIV-60`).
+     * None by default, and none with no helmet connected.
+     */
+    private val ownerWithdrawn: () -> Set<String> = { emptySet() },
+    /**
+     * The pulse shapes the warranty owner does not offer on the connected helmet, by name (`REQ-NPPS-40`): the owner's, kept in
+     * `WarrantyOwnerStore`, never stored here. A shape not offered acts as inactive for a new protocol. None by default.
+     */
+    private val ownerWithdrawnShapes: () -> Set<String> = { emptySet() },
 ) {
     companion object {
+        /** This library's name in the held-change record. */
+        const val HELD_STORE = "protocolLibrary"
         const val USER_PROTOCOLS_KEY = "np.user-protocols.npps"
+
+        /** The shapes the person has inactivated (`REQ-NPPS-38`): a JSON array of names, the person's own list, moved with the person's protocols. */
+        const val INACTIVE_SHAPES_KEY = "np.shapes.inactive"
         const val BIPA_ACCEPTED_KEY = "np.onboarding.bipa-accepted"
 
         /** The families that have been used (SWR-WO-02): a list of `{"familyId"}` records, the family id and nothing else. */
         const val USED_FAMILIES_KEY = "np.used-families"
 
-        /** The families the warranty owner has archived (SWR-WO-01): a list of family ids. A list state, never a deletion. */
+        /**
+         * The families the person has archived from their own list (SWR-FM-05): a list of family ids. A list state, never a deletion.
+         * The person's, carried with their protocols; the warranty owner's offered set is not kept here (`OI-PRIV-60`).
+         */
         const val ARCHIVED_FAMILIES_KEY = "np.archived-families"
 
         /** Clone entry id → the entry it was cloned from, for the unmodified-clone check at upload (SWR-PL-06). */
@@ -181,6 +274,8 @@ class NPProtocolLibrary(
     val allProtocols: List<NPProtocolEntry> get() = bundledProtocols + _userProtocols
 
     private val validationCache: MutableMap<UUID, NPValidationResult> = mutableMapOf()
+    /** The helmet hardware version [validationCache] was filled for: a result is a reading against one version's profile. */
+    private var validationCacheHardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION
 
     // The state the library rules decide over (declared before `init`, which loads it).
     private val usedFamilies: MutableSet<String> = linkedSetOf()
@@ -200,7 +295,10 @@ class NPProtocolLibrary(
         private set
 
     init {
-        if (lock == null || lock.isUnlocked) readSealed()
+        if (lock == null || lock.isUnlocked) {
+            readSealed()
+            applyHeld()
+        }
         // Unconditional: loadFromStore() returns early when nothing is stored,
         // and the registry must be pointed at a namespace either way.
         publishZoneNamespace()
@@ -215,9 +313,7 @@ class NPProtocolLibrary(
                 loaded = false
             } else {
                 readSealed()
-                val operations = held.toList()
-                held.clear()
-                operations.forEach { it() }
+                applyHeld()
             }
             publishZoneNamespace()
         }
@@ -235,6 +331,44 @@ class NPProtocolLibrary(
         publishZoneNamespace()
     }
 
+    /** Run what was held while locked, from the held-change record first, then from memory, and empty the record's slots for it. */
+    private fun applyHeld() {
+        heldChanges?.takeFor(HELD_STORE)?.forEach { change ->
+            val key = change.args["family"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            when (change.op) {
+                "archive" -> archiveKey(key)
+                "unarchive" -> unarchiveKey(key)
+                "used" -> usedKey(key)
+            }
+        }
+        val operations = held.toList()
+        held.clear()
+        operations.forEach { it() }
+        if (writable()) heldChanges?.done(HELD_STORE)
+    }
+
+    /** Hold the family change [op] of [key] for the next unlock if the family state cannot be read now. True if it was held. */
+    private fun deferred(op: String, key: String, run: () -> Unit): Boolean {
+        if (loaded) return false
+        if (heldChanges?.hold(HELD_STORE, op, buildJsonObject { put("family", key) }) != true) held += run
+        return true
+    }
+
+    private fun archiveKey(key: String) {
+        if (deferred("archive", key) { archiveKey(key) }) return
+        if (archivedFamilies.add(key)) saveFamilyState()
+    }
+
+    private fun unarchiveKey(key: String) {
+        if (deferred("unarchive", key) { unarchiveKey(key) }) return
+        if (archivedFamilies.remove(key)) saveFamilyState()
+    }
+
+    private fun usedKey(key: String) {
+        if (deferred("used", key) { usedKey(key) }) return
+        if (usedFamilies.add(key)) saveFamilyState()
+    }
+
     private fun readSealed() {
         eegConsentGranted = kv.getBoolean(BIPA_ACCEPTED_KEY)
         loadFromStore()
@@ -247,23 +381,84 @@ class NPProtocolLibrary(
     // MARK: Availability
 
     fun availability(entry: NPProtocolEntry): ProtocolAvailability {
-        // BIPA gate (ISC-90) runs before hardware/tier — parity with iOS.
-        if (!eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)) {
-            return ProtocolAvailability.EegConsentRequired
+        // BIPA gate (ISC-90) runs before hardware/tier — as in the retired SwiftUI app.
+        if (eegConsentRequired(entry)) return ProtocolAvailability.EegConsentRequired
+        return hardwareAvailability(entry)
+    }
+
+    private fun eegConsentRequired(entry: NPProtocolEntry): Boolean =
+        !eegConsentGranted && ProtocolConsentGate.isEEGDependent(entry, ::findSingle)
+
+    /**
+     * The colour and the reasons the protocol menu shows for [entry] (`SWR-TC-05`). [errorCount] is the validator's error count for
+     * it under the limits in force; [unconsented] gives the modalities the person has not consented to (`TreatmentConsentStore.missing`).
+     */
+    fun status(
+        entry: NPProtocolEntry,
+        errorCount: Int,
+        unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
+    ): ProtocolStatus {
+        val shapeError = (entry as? NPProtocolEntry.Single)?.let { e ->
+            shapeDraftErrors().firstOrNull { it.protocolId == e.protocol.id.toString() }
         }
+        return statusWith(entry, errorCount, unconsented, shapeError)
+    }
+
+    private fun statusWith(
+        entry: NPProtocolEntry,
+        errorCount: Int,
+        unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
+        shapeError: ShapeDraftError?,
+    ): ProtocolStatus = ProtocolStatus.of(
+        hardware = hardwareAvailability(entry),
+        unconsented = unconsented(modalitiesOf(entry)),
+        eegConsentRequired = eegConsentRequired(entry),
+        // A draft that names a shape now missing, inactive, not offered or edited is erroneous, never re-pointed (REQ-NPPS-38 (o)).
+        errorCount = errorCount + (if (shapeError != null) 1 else 0),
+        shapeError = shapeError,
+    )
+
+    /** Every modality [entry] runs, a composite's layers included, in the order they first appear. */
+    fun modalitiesOf(entry: NPProtocolEntry): List<NPModalityType> = when (entry) {
+        is NPProtocolEntry.Single -> entry.protocol.modalities.filter { it.enabled }.map { it.modalityType }.distinct()
+        is NPProtocolEntry.Composite -> entry.composite.layers
+            .mapNotNull { findSingle(it.protocolName) }
+            .flatMap { def -> def.modalities.filter { it.enabled }.map { it.modalityType } }
+            .distinct()
+        is NPProtocolEntry.Limits, is NPProtocolEntry.Zone, is NPProtocolEntry.Condition, is NPProtocolEntry.PulseShape -> emptyList()
+    }
+
+    /**
+     * The 1-based sockets the helmet reports holding a module, or null while it has reported nothing. Null is "not known", and
+     * marks no socket missing: the helmet refuses a protocol for a socket it lacks at load (`NP_HUB_ERR_BAD_ADDRESS`) whatever
+     * this says.
+     */
+    var presentSockets: Set<Int>? = null
+        private set
+
+    /** The helmet's module inventory changed (`NeurOneGattManager.zoneModules`); null when nothing has been reported. */
+    fun updateModuleInventory(present: Set<Int>?) {
+        presentSockets = present
+    }
+
+    private fun hardwareAvailability(entry: NPProtocolEntry): ProtocolAvailability {
         if (connectedDeviceTier == DeviceTier.NONE) {
             return ProtocolAvailability.Unavailable(emptyList())
         }
         return when (entry) {
             is NPProtocolEntry.Composite -> {
                 val missing = linkedSetOf<NPModalityType>()
+                val sockets = mutableSetOf<Int>()
                 for (layer in entry.composite.layers) {
                     val def = findSingle(layer.protocolName) ?: continue
-                    val sub = availability(NPProtocolEntry.Single(def))
-                    if (sub is ProtocolAvailability.Unavailable) missing.addAll(sub.missingModalities)
+                    val sub = hardwareAvailability(NPProtocolEntry.Single(def))
+                    if (sub is ProtocolAvailability.Unavailable) {
+                        missing.addAll(sub.missingModalities)
+                        sockets.addAll(sub.missingSockets)
+                    }
                 }
-                if (missing.isEmpty()) ProtocolAvailability.Available
-                else ProtocolAvailability.Unavailable(missing.toList())
+                if (missing.isEmpty() && sockets.isEmpty()) ProtocolAvailability.Available
+                else ProtocolAvailability.Unavailable(missing.toList(), sockets.sorted())
             }
             is NPProtocolEntry.Single -> {
                 val missing = mutableListOf<NPModalityType>()
@@ -274,15 +469,36 @@ class NPProtocolLibrary(
                 for (modality in def.requiredModalityTypes) {
                     if (!isModalityAvailable(modality) && !missing.contains(modality)) missing.add(modality)
                 }
+                val emptySockets = emptySocketsFor(def)
+                if (emptySockets.isNotEmpty() && !missing.contains(NPModalityType.PBM_TRANSCRANIAL)) {
+                    missing.add(NPModalityType.PBM_TRANSCRANIAL)
+                }
                 if (missing.isEmpty()) ProtocolAvailability.Available
-                else ProtocolAvailability.Unavailable(missing)
+                else ProtocolAvailability.Unavailable(missing, emptySockets)
             }
             // A definition needs no hardware — it is referenced by protocols,
             // never run.
             is NPProtocolEntry.Limits,
             is NPProtocolEntry.Zone,
-            is NPProtocolEntry.Condition -> ProtocolAvailability.Available
+            is NPProtocolEntry.Condition,
+            is NPProtocolEntry.PulseShape -> ProtocolAvailability.Available
         }
+    }
+
+    /**
+     * The sockets [def]'s named PBM zones need that the helmet reports empty (`SWR-TC-05` (c)). A clinician-selected target names
+     * its sockets at upload, and a zone that does not resolve is the validator's error, so neither is counted here.
+     */
+    private fun emptySocketsFor(def: NPProtocolDefinition): List<Int> {
+        val present = presentSockets ?: return emptyList()
+        val needed = mutableSetOf<Int>()
+        for (block in def.modalities) {
+            if (!block.enabled) continue
+            val p = block.params as? NPModalityParams.PbmTranscranial ?: continue
+            val target = p.params.target as? NPPBMTarget.Named ?: continue
+            needed.addAll(runCatching { target.resolveSockets() }.getOrNull() ?: continue)
+        }
+        return needed.sorted().filterNot { it in present }
     }
 
     private fun isModalityAvailable(modality: NPModalityType): Boolean = when (modality.tier) {
@@ -301,21 +517,34 @@ class NPProtocolLibrary(
         }
     }
 
-    /** Push the BIPA consent state from onboarding (ISC-90), parity with iOS updateEEGConsent. */
+    /** Push the BIPA consent state from onboarding (ISC-90), parity with updateEEGConsent of the retired SwiftUI app. */
     fun updateEEGConsent(granted: Boolean) {
         eegConsentGranted = granted
     }
 
     // MARK: Validation integration
 
+    /**
+     * [entry] checked against [limits] for a helmet of [hardwareVersion] (the connected helmet's, SWR-HV-08; its hardware
+     * profile gives the pad areas the charge checks divide by). A different version than the cached results were for clears
+     * them: the same protocol reads differently on another version's pads.
+     */
     fun validationResult(
         entry: NPProtocolEntry,
         limits: NPLimitsSet = NPLimitsSet(name = "unlimited"),
+        hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION,
     ): NPValidationResult {
+        forHardwareVersion(hardwareVersion)
         validationCache[entry.id]?.let { return it }
-        val result = NPProtocolValidator(limits).validate(entry, ::findSingle)
+        val result = NPProtocolValidator(limits, hardwareVersion = hardwareVersion).validate(entry, ::findSingle)
         validationCache[entry.id] = result
         return result
+    }
+
+    private fun forHardwareVersion(hardwareVersion: Int) {
+        if (hardwareVersion == validationCacheHardwareVersion) return
+        validationCache.clear()
+        validationCacheHardwareVersion = hardwareVersion
     }
 
     fun issueCount(entry: NPProtocolEntry): Pair<Int, Int> {
@@ -323,9 +552,13 @@ class NPProtocolLibrary(
         return result.errors.size to result.warnings.size
     }
 
-    fun revalidateAll(limits: NPLimitsSet = NPLimitsSet(name = "unlimited")) {
+    fun revalidateAll(
+        limits: NPLimitsSet = NPLimitsSet(name = "unlimited"),
+        hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION,
+    ) {
         validationCache.clear()
-        val validator = NPProtocolValidator(limits)
+        validationCacheHardwareVersion = hardwareVersion
+        val validator = NPProtocolValidator(limits, hardwareVersion = hardwareVersion)
         for (entry in allProtocols) validationCache[entry.id] = validator.validate(entry, ::findSingle)
     }
 
@@ -417,6 +650,211 @@ class NPProtocolLibrary(
         saveToStore()
         publishZoneNamespace()
         return ZoneSaveResult.Saved
+    }
+
+    /** The pulse shapes the person has made or imported, in the order they were added (they live with the person's own protocols, REQ-NPPS-38). */
+    val userPulseShapes: List<NPPulseShapeDefinition>
+        get() = _userProtocols.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape }
+
+    /** Every shape a protocol may name: the shipped ones, then the person's own. */
+    val pulseShapes: List<NPPulseShapeDefinition>
+        get() = NPBundledProtocols.namespace.entries.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape } + userPulseShapes
+
+    /** Why a shape was not saved or deleted. */
+    sealed interface ShapeResult {
+        data object Saved : ShapeResult
+        data object Deleted : ShapeResult
+        data object Locked : ShapeResult
+        data object NotFound : ShapeResult
+        /** An imported shape that is unsigned, badly signed or cannot be rendered. */
+        data object Refused : ShapeResult
+        /** A shipped shape, or one the person already has, carries the name. */
+        data object NameTaken : ShapeResult
+        /** A user protocol names the shape, so deleting it would leave that protocol without one. */
+        data class InUse(val protocols: List<String>) : ShapeResult
+    }
+
+    /** Save a shape under the person's own scripts. The core refuses a shape it cannot write (a bad figure) when the library is stored. */
+    fun addUserPulseShape(shape: NPPulseShapeDefinition): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        val name = shape.name.trim()
+        if (name.isEmpty() || NPBundledProtocols.namespace.entries.any { it is NPProtocolEntry.PulseShape && it.shape.name == name } ||
+            _userProtocols.any { it is NPProtocolEntry.PulseShape && it.shape.name == name }
+        ) return ShapeResult.NameTaken
+        _userProtocols.add(NPProtocolEntry.PulseShape(shape.copy(name = name)))
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeResult.Saved
+    }
+
+    /** What editing a shape did (`REQ-NPPS-38` (l)). */
+    sealed interface ShapeEditResult {
+        /** A new shape was made and saved; the original is as it was. It is unsigned: its creator signs it when it is shared. */
+        data class Cloned(val shape: NPPulseShapeDefinition) : ShapeEditResult
+        /** The edit changes no figure, or the figures cannot be rendered; [message] is the core's. */
+        data class Refused(val message: String) : ShapeEditResult
+        data object NotFound : ShapeEditResult
+        data object Locked : ShapeEditResult
+    }
+
+    /**
+     * Edit a shape by cloning it: [edited] carries the new figures and labels. The original stays as it was and the clone gets a
+     * name no other shape has ([newName], or the original's with " (edited)"), no creator key and no signature. An edit that changes
+     * no figure is refused. Protocols that pinned the original keep their shape, since the clone is a different one.
+     */
+    fun editPulseShape(name: String, edited: NPPulseShapeDefinition, newName: String? = null): ShapeEditResult {
+        if (!loaded) return ShapeEditResult.Locked
+        if (pulseShapes.none { it.name == name }) return ShapeEditResult.NotFound
+        val answer = try {
+            NppsCore.library(buildJsonObject {
+                put("op", "shapeEditClone"); put("name", name); put("shape", edited.toNppsCoreJson()); put("shapes", shapeRows())
+                newName?.let { put("newName", it) }
+            })
+        } catch (e: IllegalArgumentException) {
+            return ShapeEditResult.Refused(e.message.orEmpty())
+        }
+        val cloned = edited.copy(
+            name = answer["shape"]!!.jsonObject["name"]!!.jsonPrimitive.content,
+            id = null, creatorKey = null, signature = null,
+        )
+        _userProtocols.add(NPProtocolEntry.PulseShape(cloned))
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeEditResult.Cloned(cloned)
+    }
+
+    /** The person's creator key and the keys they trust (`REQ-NPPS-39`), kept in the person's own store with the person's shapes. */
+    val shapeTrust: NPShapeTrust by lazy { NPShapeTrust(kv) }
+
+    /**
+     * A shape as a file for someone else (`REQ-NPPS-41`): an `.npps` pulse shape block, signed. A shape this person made is signed
+     * now with their own key; one imported keeps its creator's signature, so a forwarded shape still says who made it. No id goes:
+     * the signature covers only the figures, so the copy cannot be matched to this library. Null when no such shape is the person's.
+     */
+    fun shareShapeScript(name: String): String? {
+        val shape = userPulseShapes.firstOrNull { it.name == name } ?: return null
+        val signed = if (shape.signature != null && shape.creatorKey != null) shape else shapeTrust.sign(shape)
+        return NppsCore.serialize(listOf(NPProtocolEntry.PulseShape(signed.copy(id = null)).toNppsCoreItem()))
+    }
+
+    /** One shape in a file being imported, with what the core says of it. Nothing is saved until [acceptShapeImport]. */
+    data class ShapeImportOffer(val shape: NPPulseShapeDefinition, val check: NPShapeTrust.ImportCheck, val nameTaken: Boolean)
+
+    /** What the pulse shapes in [text] would do if imported. Other blocks in the file are ignored; an unreadable file is an [NPPSError]. */
+    fun previewShapeImport(text: String): List<ShapeImportOffer> =
+        NPPSParser.parse(text).filterIsInstance<NPProtocolEntry.PulseShape>().map { e ->
+            val name = e.shape.name.trim()
+            ShapeImportOffer(
+                e.shape, shapeTrust.importCheck(e.shape),
+                nameTaken = pulseShapes.any { it.name == name },
+            )
+        }
+
+    /**
+     * Save an offered shape the person chose to accept. It is checked again here: an unsigned shape, one whose signature does not
+     * check, one that cannot be rendered and one whose name is taken are refused, and the shape keeps its creator's key and
+     * signature. Trust is shown, never a condition: an unverified shape is accepted when the person accepts it (`REQ-NPPS-37` (c)).
+     */
+    fun acceptShapeImport(shape: NPPulseShapeDefinition): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        if (!shapeTrust.importCheck(shape).accepted) return ShapeResult.Refused
+        return addUserPulseShape(shape.copy(id = null))
+    }
+
+    /** Names of the user protocols that name [shape]. */
+    fun protocolsUsingShape(shape: String): List<String> =
+        _userProtocols.filterIsInstance<NPProtocolEntry.Single>()
+            .filter { p -> p.protocol.modalities.any { (it.params as? NPModalityParams.AudioEntrainment)?.params?.shape == shape } }
+            .map { it.protocol.name }
+
+    private fun inactiveShapes(): Set<String> = runCatching {
+        Json.parseToJsonElement(kv.getString(INACTIVE_SHAPES_KEY) ?: return emptySet()).jsonArray.map { it.jsonPrimitive.content }.toSet()
+    }.getOrDefault(emptySet())
+
+    /** Whether the person has left [name] active: a shape is active until it is inactivated, and an inactive one can be re-enabled. */
+    fun isShapeActive(name: String): Boolean = name !in inactiveShapes()
+
+    /** Inactivate or re-enable a shape. Inactive, a shape cannot be named by a protocol newly defined; one that already names it keeps working. */
+    fun setShapeActive(name: String, active: Boolean): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        if (pulseShapes.none { it.name == name }) return ShapeResult.NotFound
+        val next = if (active) inactiveShapes() - name else inactiveShapes() + name
+        guarded { kv.putString(INACTIVE_SHAPES_KEY, buildJsonArray { next.sorted().forEach { add(JsonPrimitive(it)) } }.toString()) }
+        return ShapeResult.Saved
+    }
+
+    /** Whether the owner offers [name] on the connected helmet. */
+    fun isShapeOffered(name: String): Boolean = name !in ownerWithdrawnShapes()
+
+    private fun shapeRows(): JsonArray = buildJsonArray {
+        val inactive = inactiveShapes()
+        for (s in pulseShapes) {
+            val hash = runCatching { NPPulseShapes.hash(s) }.getOrNull() ?: continue
+            add(buildJsonObject { put("name", s.name); put("hash", hash); put("active", s.name !in inactive) })
+        }
+    }
+
+    private fun protocolRows(): JsonArray = buildJsonArray {
+        for (p in allProtocols.filterIsInstance<NPProtocolEntry.Single>()) {
+            val audio = p.protocol.modalities.firstNotNullOfOrNull { (it.params as? NPModalityParams.AudioEntrainment)?.params }
+            add(buildJsonObject {
+                put("id", p.protocol.id.toString())
+                put("draft", !isUsed(p))
+                put("used", isUsed(p))
+                audio?.shape?.let { put("shape", it) }
+                audio?.shapeHash?.let { put("shapeHash", it) }
+            })
+        }
+    }
+
+    private fun withdrawnArray(): JsonArray = buildJsonArray { ownerWithdrawnShapes().forEach { add(JsonPrimitive(it)) } }
+
+    /** Why a shape may not be named by a protocol being defined now (`missing`, `inactive`, `not_offered`), or null when it may (`REQ-NPPS-38` (n), (i)). */
+    fun shapePickRefusal(name: String): String? {
+        val a = NppsCore.library(buildJsonObject {
+            put("op", "shapePickCheck"); put("name", name); put("shapes", shapeRows()); put("ownerWithdrawn", withdrawnArray())
+        })
+        return if (a["allowed"]?.jsonPrimitive?.booleanOrNull == true) null else a["reason"]?.jsonPrimitive?.content ?: "missing"
+    }
+
+    /** The shapes a new protocol may name now: they exist, are active, and are offered on the connected helmet. */
+    val pickableShapes: List<NPPulseShapeDefinition>
+        get() = pulseShapes.filter { shapePickRefusal(it.name) == null }
+
+    /** A draft protocol and why its shape no longer fits: `shape_missing`, `shape_inactive`, `shape_not_offered` or `shape_edited` (`REQ-NPPS-38` (o)). */
+    data class ShapeDraftError(val protocolId: String, val shape: String, val error: String) {
+        enum class Kind { MISSING, INACTIVE, NOT_OFFERED, EDITED }
+
+        /** The reason as a value a screen can choose its message by. */
+        val kind: Kind
+            get() = when (error) {
+                "shape_missing" -> Kind.MISSING
+                "shape_inactive" -> Kind.INACTIVE
+                "shape_not_offered" -> Kind.NOT_OFFERED
+                else -> Kind.EDITED
+            }
+    }
+
+    fun shapeDraftErrors(): List<ShapeDraftError> =
+        (NppsCore.library(buildJsonObject {
+            put("op", "shapeDraftErrors"); put("shapes", shapeRows()); put("protocols", protocolRows()); put("ownerWithdrawn", withdrawnArray())
+        })["errors"] as JsonArray).map {
+            val o = it.jsonObject
+            ShapeDraftError(o["protocolId"]!!.jsonPrimitive.content, o["shape"]!!.jsonPrimitive.content, o["error"]!!.jsonPrimitive.content)
+        }
+
+    /** Delete a shape the person has, unless a used protocol names it: the core's rule, and the answer then is to inactivate it instead (`REQ-NPPS-38` (m)). */
+    fun deleteUserPulseShape(name: String): ShapeResult {
+        if (!loaded) return ShapeResult.Locked
+        val entry = _userProtocols.firstOrNull { it is NPProtocolEntry.PulseShape && it.shape.name == name } ?: return ShapeResult.NotFound
+        val check = NppsCore.library(buildJsonObject {
+            put("op", "shapeDeleteCheck"); put("name", name); put("shapes", shapeRows()); put("protocols", protocolRows())
+        })
+        if (check["allowed"]?.jsonPrimitive?.booleanOrNull != true) return ShapeResult.InUse(protocolsUsingShape(name))
+        _userProtocols.remove(entry)
+        saveToStore()
+        publishZoneNamespace()
+        return ShapeResult.Deleted
     }
 
     /** Names of the user protocols that target [zone] by name. */
@@ -569,23 +1007,28 @@ class NPProtocolLibrary(
 
     // MARK: Archive and the offered list (SWR-WO-01, SWR-FM-05)
 
-    /** Archive the family of [entry]: it drops out of the offered list and every variant is kept. */
+    /** Archive the family of [entry] from the person's own list: it drops out of the offered list and every variant is kept. */
     fun archiveFamily(entry: NPProtocolEntry) {
-        if (!loaded) { held += { archiveFamily(entry) }; return }
-        if (archivedFamilies.add(entry.familyKey())) saveFamilyState()
+        archiveKey(entry.familyKey())
     }
 
     fun unarchiveFamily(entry: NPProtocolEntry) {
-        if (!loaded) { held += { unarchiveFamily(entry) }; return }
-        if (archivedFamilies.remove(entry.familyKey())) saveFamilyState()
+        unarchiveKey(entry.familyKey())
     }
 
+    /** Whether the person has archived [entry]'s family from their own list. Says nothing about the owner's choice ([isOffered]). */
     fun isArchived(entry: NPProtocolEntry): Boolean = entry.familyKey() in archivedFamilies
 
-    /** The warranty owner's set: every protocol whose family is not archived. */
+    /**
+     * Whether the warranty owner offers [entry]'s family on the connected helmet (`SWR-WO-01`). The owner's choice, asked of the
+     * owner's store, and independent of the person's archive: neither side's choice changes the other's (`OI-PRIV-60`).
+     */
+    fun isOffered(entry: NPProtocolEntry): Boolean = entry.familyKey() !in ownerWithdrawn()
+
+    /** The protocols the person is offered: those whose family the owner offers on the connected helmet and the person has not archived. */
     val offeredProtocols: List<NPProtocolEntry>
         get() {
-            val offered = NPLibraryRules.offered(familySummaries(withVersions = false), archivedFamilies).toSet()
+            val offered = NPLibraryRules.offered(familySummaries(withVersions = false), archivedFamilies + ownerWithdrawn()).toSet()
             return allProtocols.filter { !it.isRunnable || it.id.toString() in offered }
         }
 
@@ -662,8 +1105,7 @@ class NPProtocolLibrary(
 
     /** The used flag is one bit per family and is never cleared (SWR-WO-02). */
     private fun markUsed(entry: NPProtocolEntry) {
-        if (!loaded) { held += { markUsed(entry) }; return }
-        if (usedFamilies.add(entry.familyKey())) saveFamilyState()
+        usedKey(entry.familyKey())
     }
 
     // MARK: Script export / import
@@ -749,7 +1191,7 @@ class NPProtocolLibrary(
                     ok
                 }
                 is NPProtocolEntry.Zone -> addUserZone(entry.zone.name, entry.zone.sockets) == ZoneSaveResult.Saved
-                is NPProtocolEntry.Limits, is NPProtocolEntry.Condition -> false
+                is NPProtocolEntry.Limits, is NPProtocolEntry.Condition, is NPProtocolEntry.PulseShape -> false
             }
             if (saved) opened++ else refused++
         }

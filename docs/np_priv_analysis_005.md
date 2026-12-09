@@ -1,18 +1,31 @@
 # Privacy Analysis — CI Privacy Gates and the Infrastructure They Check
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-005  
-**Revision:** 3
-**Date:** 2026-11-21  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Software Engineering  
-**Approved By:** — (new document)  
-**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003  
-**Related Issues:** GitHub #93, #443, #446, #725, #888, #903  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-005
+
+**Revision:** 9
+
+**Date:** 2026-12-06
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Software Engineering
+
+**Approved By:** — (new document)
+
+**References:** NP-FW-EMMC-002, NP-INFRA-001, NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-SW-CI-001, NP-PRIV-AUDIT-001, NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003
+
+**Related Issues:** GitHub #93, #443, #446, #725, #888, #903
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** All, as NP-PRIV-ANALYSIS-002 and -003 (US federal HIPAA, HBNR, FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA)
+
 **Change Summary:** First issue. Privacy review of `ci/` and of the reference configurations and schemas its gates check. Eight findings, raised as `OI-PRIV-51` to `OI-PRIV-58`.
 
 ---
@@ -56,7 +69,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 
 ### F2. MEDIUM: 13 of the 22 SHDR month anchors were month-granular by DEFAULT only (`OI-PRIV-52`)
 
-- **Where:** `ci/shdr/shdr_fleet_schema.sql`: `devices.last_seen_month`, and `ingest_month` in `firmware_history`, `ota_events`, `power_telemetry`, `accessory_auth_log`, `calibration_history`, `eeg_impedance_trend`, `shdr_accel_records`, `shdr_accel_characterisation`, `mode_f_telemetry`, `fault_log` and `storage_health`. Checked by `ci/test_shdr_schema.py` (`PROHIBITED_TIME_TYPE_PATTERNS`).
+- **Where:** `ci/shdr/shdr_fleet_schema.sql`: `devices.last_seen_month`, and `ingest_month` in `firmware_history`, `ota_events`, `power_telemetry`, `accessory_auth_log`, `calibration_history`, `eeg_impedance_trend`, `shdr_accel_records`, `shdr_accel_characterisation`, `irlt_telemetry`, `fault_log` and `storage_health`. Checked by `ci/test_shdr_schema.py` (`PROHIBITED_TIME_TYPE_PATTERNS`).
 - **Category:** Privacy failure.
 - **Issue:** A DEFAULT applies only when an insert leaves the column out. An ingest service that writes `CURRENT_DATE` stores the day of each docking, keyed to `warranty_token`: the docking-time side channel that TIME-01 and schema Rev B exist to remove. Shown live (§1): `devices` and `fault_log` accept `2026-08-11`; `module_inventory`, which has the CHECK, refuses it. The other nine anchors carry a `DATE_TRUNC` CHECK; the constraint tests probe one of them. The static gate rejects only the `TIMESTAMP`, `TIMESTAMPTZ` and `TIME` types, so a `BIGINT uploaded_epoch` or an `INTERVAL` column passes it.
 - **Reference:** GDPR Art. 25; LINDDUN Detectability; `CLAUDE.md` §5.1 ("no timestamps in SHDR", as the schema header cites it); `NP-FW-EMMC-002` §G.
@@ -72,6 +85,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** Weak / Predictable IDs anti-pattern; LINDDUN Linkability and Detectability.
 - **Remediation:** Key rows by `gen_random_uuid()`, or by `(warranty_token, per-device counter)`. Keep `track_commit_timestamp` off on the fleet database. Have the ingest service batch rows and insert them in shuffled order. Add a static rule that no SHDR table has a `SERIAL` or `BIGSERIAL` column. Same freeze argument as F2.
 - **Existing coverage:** New.
+- **Status, 2026-11-22: fixed (`OI-PRIV-53` closed; SHDR schema Rev G; `REQ-SHDR-11` (c)).** Every row key is `UUID PRIMARY KEY DEFAULT gen_random_uuid()`. SEQ-01 forbids `SERIAL` types, identity columns, sequences, `nextval()` and time-based UUIDs, and the live harness checks the catalog holds none. `NP-INFRA-001` §3.4 records `track_commit_timestamp = off` and no longer tells the builder to key the store by `(device_token, session_timestamp)`, which it did. **What remains** is one level down: every row's `xmin` and `ctid` still record insert order, raised as `OI-PRIV-76` with the batched, shuffled ingest that removes it.
 
 ### F4. MEDIUM: the warranty registry schema has no minimisation, no retention and no gate on its content (`OI-PRIV-54`)
 
@@ -86,6 +100,8 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** Opt-out Default; Permanent Storage; GDPR Art. 5(1)(c) and (e), Art. 9, Art. 17; CCPA §1798.105.
 - **Remediation:** Default `support_contact_ok` to `FALSE`. Replace free text with an enumerated `claim_type` and, if notes are needed, a separate notes table with its own access role and a retention column. Use `DATE` for the two timestamps. Add a retention rule per table and a delete-by-token path, decided by the principal. Extend the no-join gate, or add a warranty gate, that holds these.
 - **Existing coverage:** New. GitHub #565 and #888 cover warranty consent, not the registry's columns.
+- **Status, 2026-11-25: the parts that need no decision are fixed; `OI-PRIV-54` stays open on retention.** `support_contact_ok` defaults to `FALSE` (`UC-199` retired); `claim_description` is removed, `claim_type` is a fixed list the database enforces (`UC-229`, a placeholder list), and free-text notes are in `warranty_claim_notes`, which holds no identity field or token and is reached only through its own role; `created_at` and `updated_at` are removed from registrations (`registration_date` suffices) and a claim's is `opened_on DATE`; every table carries `retain_until DATE`, with no default. `ci/test_warranty_schema.py` checks each (`REQ-WARR-01` to `REQ-WARR-04`, `docs/reference/data-architecture-detail.md` §5.7) and runs in the warranty no-join workflow. **What remains** is the principal's: the retention periods, what erasure removes and the rule on transfer (`docs/human-input/oi-priv-54-warranty-retention-and-erasure.md`).
+- **Status, 2026-11-30: fixed (`OI-PRIV-54` closed).** The principal accepted every recommendation of the brief: a registration is kept until its warranty expires plus its market's period and longer while a claim is open or held; a note until its claim's resolution plus a period, a claim as long as its registration; erasure removes the registration, its claims and notes except a claim under legal hold; on transfer the previous owner's identity is removed and the rest kept until its date; notes are kept. The schema computes every date and carries the erasure function, the deletion job and the transfer trigger (`REQ-WARR-05` to `REQ-WARR-07`), and `ci/test_warranty_lifecycle.py` tests them on a live PostgreSQL. **What remains** is the periods themselves, counsel's per market (`OI-PRIV-85`): the policy table ships empty, so no registration is accepted until they are set.
 
 ### F5. MEDIUM: the raw warranty token is in both databases, so the no-join rule is enforced by IAM and policy alone (`OI-PRIV-55`)
 
@@ -113,6 +129,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** Permanent Storage anti-pattern; GDPR Art. 5(1)(e).
 - **Remediation:** Add `logging: {driver: local, options: {max-size: ..., max-file: ...}}` to the `caddy` service (and to `erase-relay`), with figures entered in the unjustified-choices register like `UC-095`, and a P10 check.
 - **Existing coverage:** New. The fleet figure is `UC-095`, under `OI-FLEET-01` (f).
+- **Status, 2026-11-25: closed (`OI-PRIV-57`).** Every service in the compose file, not only `caddy` and `erase-relay`, has a bounded `local` log driver (three 10 MB files per container, `UC-211`), and P10 in `ci/test_posthog_infra.py` holds every service to it. **What is not bounded is age:** Docker's log drivers have no age option, so a quiet service can keep a line past 30 days. That stays with `OI-PRIV-46` (from the `infra/` review), with ClickHouse's own server log.
 
 ### F8. LOW: the no-join gate cannot see a join on combinations of ordinary fields (`OI-PRIV-58`)
 
@@ -122,6 +139,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Reference:** Aggregation Creep and Re-identification via Join anti-patterns; LINDDUN Identifiability.
 - **Remediation:** Define the serial format so that it carries no manufacture data, or record the limit beside the module-UID one in `OI-EMMC2-08` and coarsen `manufacture_date` in SHDR to a month.
 - **Existing coverage:** Partial. The same class as `OI-EMMC2-08` (GitHub #443), which says neither gate can see a self-join on module UID. The serial number is new.
+- **Status, 2026-11-22: closed by the second condition (`OI-PRIV-58`; SHDR schema Rev G).** The join is recorded beside `OI-EMMC2-08` in `NP-FW-EMMC-002`, and both `devices.manufacture_date` and `module_life.module_manufacture_date` are month-granular by CHECK (device age and module calendar age are counted in months, so nothing needed the day). TIME-02 now covers every `DATE` column with no exemption. The serial format is still undefined: a serial that encodes factory and month can still pick out the devices of one model, revision and factory made in one month, and the warranty schema says so beside `serial_number`.
 
 ## 4. Comparison with issues already identified
 
@@ -172,7 +190,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 
 1. **F1** (done 2026-11-21), about an hour: delete the header map in both edges' logs, strip the full client-address set upstream, extend F2, F3, P6 and P8.
 2. **F2** (done 2026-11-21), about two hours: the CHECKs, the static rule, the integer and `INTERVAL` patterns, one live reject case per table.
-3. **F3**, about an hour, while the schema is still free to re-lay out: random keys or per-device keys, and the static rule.
+3. **F3** (done 2026-11-22; the residual is `OI-PRIV-76`), about an hour, while the schema is still free to re-lay out: random keys or per-device keys, and the static rule.
 4. **F4**: the contact default, enumerated claim types, `DATE` instead of `TIMESTAMPTZ` and a gate, about half a day; the retention periods are the principal's decision.
 5. **F6**, with `OI-ANALYTICS-01` (2): list every place the analytics ID lives and widen the erasure and TTL to it.
 
@@ -188,12 +206,12 @@ The owning entries are in `docs/status/pending-decisions.md`, under "Privacy rev
 |---|---|---|
 | `OI-PRIV-51` | F1 | Both edges delete all request headers from every log and strip the full client-address set upstream, and the gates require it. **Closed 2026-11-21.** |
 | `OI-PRIV-52` | F2 | Every SHDR month anchor has its CHECK, the static gate requires it and rejects integer and interval clocks, and each is probed live. **Closed 2026-11-21.** |
-| `OI-PRIV-53` | F3 | No SHDR table has a fleet-wide sequence, and the gate forbids one |
+| `OI-PRIV-53` | F3 | No SHDR table has a fleet-wide sequence, and the gate forbids one. **Closed 2026-11-22.** |
 | `OI-PRIV-54` | F4 | The warranty schema defaults contact off, holds no free-text claim beside identity, has decided retention and erasure, and a gate checks it |
 | `OI-PRIV-55` | F5 | The principal decides whether SHDR holds a keyed hash of the token, and the decision is recorded in `NP-FW-EMMC-002` §A |
 | `OI-PRIV-56` | F6 | The places the analytics ID lives are listed from a real stack, and erasure and TTL cover them |
-| `OI-PRIV-57` | F7 | The PostHog proxy's logs have a size and age bound and a check |
-| `OI-PRIV-58` | F8 | The serial format is shown to carry no manufacture data, or the join is recorded and `manufacture_date` coarsened |
+| `OI-PRIV-57` | F7 | The PostHog proxy's logs have a size and age bound and a check. **Closed 2026-11-25** on the size bound and P10; the age bound is carried by `OI-PRIV-46`. |
+| `OI-PRIV-58` | F8 | The serial format is shown to carry no manufacture data, or the join is recorded and `manufacture_date` coarsened. **Closed 2026-11-22.** |
 
 ## Revision history
 
@@ -203,3 +221,9 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 2 | 2026-11-21 | NeurOne Quality | **§3, §4 and §8: open items renumbered OI-PRIV-21…28 → OI-PRIV-51…58 in the same order (F1 = OI-PRIV-51 … F8 = OI-PRIV-58), with a note in §8. NP-PRIV-ANALYSIS-004 merged first with those numbers and GitHub issues #949–#956. No finding, severity or closure condition changed.** |
 | 3 | 2026-11-21 | NeurOne Software Engineering | **F1 and F2 marked fixed with what remains; F2's count corrected from 12 of 21 to 13 of 22 (`emf_shielding_telemetry`, found by the new TIME-02 check); `OI-PRIV-51` and `-52` closed in §8.** |
+| 4 | 2026-11-22 | NeurOne Software Engineering | **F3 and F8 marked closed with what remains (`OI-PRIV-76`; the undefined serial format); `OI-PRIV-53` and `-58` closed in §8.** |
+| 5 | 2026-11-25 | NeurOne Software Engineering | **F7 marked closed on the size bound and P10; the age bound is carried by `OI-PRIV-46`; `OI-PRIV-57` closed in §8.** |
+| 6 | 2026-11-29 | NeurOne Software Engineering | **F4: status added. The parts that need no decision are fixed in the warranty schema and gated by ci/test_warranty_schema.py (REQ-WARR-01 to -04); the retention periods, erasure and transfer remain the principal's (docs/human-input/oi-priv-54-warranty-retention-and-erasure.md).** |
+| 7 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`) (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 8 | 2026-12-01 | NeurOne Software Engineering | **F4: status 2026-11-30, fixed. OI-PRIV-54 closed on the principal's ruling; retention, erasure and transfer built and tested live (REQ-WARR-05 to -07); the periods remain counsel's (OI-PRIV-85).** |
+| 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

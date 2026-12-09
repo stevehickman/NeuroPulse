@@ -1,10 +1,15 @@
 # NP-COND-LINK-001 — Condition external-link UI
 
 **Document:** NP-COND-LINK-001
-**Revision:** 1
-**Date:** 2026-07-18
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Applies to:** iOS, macOS, Android, Windows, Web
+
 **Related:** NP-NPPS-REF-001 (grammar), `protocols/predefined/00-conditions.npps` (registry)
 
 ---
@@ -57,7 +62,7 @@ Evaluation order, after trimming leading/trailing whitespace:
 | 5 | Authority is non-empty | `missing_host` |
 | 6 | Authority has no userinfo component (`user:pass@host`) | `embedded_credentials` |
 | 7 | Host survives port/bracket stripping as non-empty | `missing_host` |
-| 8 | Host is not loopback, link-local, `.local`, RFC1918, or single-label | `local_or_private_host` |
+| 8 | Host is not loopback, link-local, `.local`, RFC1918, CGNAT (100.64/10), multicast or reserved, or single-label; a numeric host is a canonical dotted quad; an IPv6 literal parses, carries no zone identifier, and any IPv4 address it embeds passes this rule | `local_or_private_host` |
 
 Rules 3–8 matter because the link string arrives from a parsed `.npps` file,
 and `.npps` files are user-authorable. Handing an arbitrary string to a platform
@@ -68,6 +73,17 @@ those. Rule 8 additionally prevents a crafted registry from poking at
 `127.0.0.1`-bound local services, and rejects single-label hosts such as
 `https://intranet/...`, which resolve through the machine's DNS search suffix
 onto the LAN rather than the public internet.
+
+Rule 8 classifies the address a browser would reach, not the string. Browsers
+read `127.1`, `0x7f.0.0.1`, `0177.0.0.1` and `2130706433` as 127.0.0.1 (the
+WHATWG IPv4 parser accepts shorthand, hex and octal), so a host whose last label
+is a number and which is not a canonical dotted quad is refused rather than
+re-parsed. An IPv6 literal is parsed to its eight groups, so the IPv4 address
+inside an IPv4-mapped (`::ffff:127.0.0.1`), IPv4-compatible, NAT64 or 6to4
+literal is held to the IPv4 rule; a literal that does not parse, or has a zone
+identifier, is refused. One trailing dot (the DNS root) names the same host and
+is ignored for classification; an empty label anywhere else is refused
+(NP-PRIV-ANALYSIS-007 L14, `OI-PRIV-66`).
 
 ### 3.1 Why the scheme and authority are scanned by hand
 
@@ -98,13 +114,19 @@ Identical on all platforms:
 1. Conditions appear as tappable chips on the protocol card / detail view.
 2. Selecting a chip opens the confirmation surface (sheet on mobile, dialog on
    desktop/web) showing: condition name, ICD-11 code when present, the
-   destination **host**, and a line stating the app is about to leave.
+   destination **host**, below it the **whole address** that Open hands to the
+   browser, and a line stating the app is about to leave.
 3. **Open** hands the URL to the OS browser. **Cancel** dismisses.
 4. Blocked links render the reason instead of an Open action.
 
-The destination shown is the host, not the full URL — the host is the security-
-relevant part and a full Wikipedia URL is long enough to push the buttons off a
-watch-sized sheet.
+The host is shown first and most prominently: it is the security-relevant part.
+The whole address follows it, smaller and wrapping, because a query string or a
+fragment can carry an identifier of the person or of the file to the destination,
+and a person shown only the host would not see it before leaving
+(`REQ-SW03-38`, NP-PRIV-ANALYSIS-006 F-16). The policy of §3 is unchanged: the
+address is not rewritten, so what is shown is exactly what is opened. (An earlier
+revision showed the host alone so that a long address would not push the buttons
+off a watch-sized sheet; the watch app is retired.)
 
 ## 5. Code sharing
 
@@ -113,7 +135,7 @@ Four languages, so "common" means one behavioral contract, not one binary:
 | Layer | Shared how |
 |-------|-----------|
 | Condition data | One file: `protocols/predefined/00-conditions.npps` |
-| Parse result | **No shared fixture.** `npps/fixtures/conditions.npps` + `.expected.json` do not exist and never have — the `.npps`/`.expected.json` pairs in `npps/fixtures/` cover protocol parsing only, and none of them contains a `condition` block. Condition parsing is exercised per platform (e.g. `app/web/src/lib/npps-zones-conditions.test.ts`), not against a shared vector. |
+| Parse result | **No shared fixture.** `npps/fixtures/conditions.npps` + `.expected.json` do not exist and never have — the `.npps`/`.expected.json` pairs in `npps/fixtures/` cover protocol parsing only, and none of them contains a `condition` block. Condition parsing is exercised per platform (e.g. `common/lib/npps-zones-conditions.test.ts`), not against a shared vector. |
 | Link policy | Shared vectors `npps/fixtures/condition_links.json`, consumed by all four test suites |
 | Interaction spec | This document |
 | View code | Shared within the Apple family only — one SwiftUI view serves iOS and macOS |
@@ -129,3 +151,14 @@ Per-platform code is limited to the view and the one-line OS open call:
 
 `noopener,noreferrer` on web is required: it drops the `Referer` header, so the
 destination does not learn which page the user came from.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-11-22 | NeurOne Software Engineering | **§3 rule 8: a numeric host must be a canonical dotted quad; CGNAT (100.64/10), multicast and reserved IPv4 are refused; an IPv6 literal must parse, carry no zone identifier, and any IPv4 address it embeds passes the rule; one trailing dot is ignored (`OI-PRIV-66` (1), NP-PRIV-ANALYSIS-007 L14).** |
+| 3 | 2026-11-26 | NeurOne Software Engineering | **§4: the confirmation shows the whole address below the host, so a query string or fragment is seen before leaving (`REQ-SW03-38`, NP-PRIV-ANALYSIS-006 F-16); the link policy of §3 is unchanged.** |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-06 | NeurOne Software Engineering | **The per-platform condition-parsing test cited as an example is now `common/lib/npps-zones-conditions.test.ts` (moved from `app/web/src/lib/`).** |

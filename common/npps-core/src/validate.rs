@@ -14,12 +14,21 @@
 //! The limits a protocol is checked against are the hardware ceilings (`common/npps/constants.json`, as
 //! `constants::hardware_limits`) and the caller's resolved `NPLimitsSet`.
 
-use crate::js::num_string;
+use crate::js::{js_round, num_string};
 use crate::wavelength::{parse_pbm_wavelength, Parsed};
 use serde_json::{json, Map, Value};
 
 use crate::constants::hardware_limits as hw;
+use crate::constants::hardware_profile::HardwareProfile;
 use crate::constants::validation as threshold;
+
+/// Whether the hub permits photic driving in the zone on any helmet. It does not: the hub ships evidence level NONE for its
+/// Oz photoparoxysmal detector (`NP_PPX_EVIDENCE_IN_FORCE`, `firmware/hub_control/include/np_ppx_policy.h`), so
+/// `np_ppx_zone_permitted()` is false whatever a helmet's detector settings say, and the zone is refused outright
+/// (`REQ-FWHUB-65`, `-66`, `-70`). Fixed because that evidence level is fixed in the firmware. When a firmware raises it,
+/// whether the zone is permitted becomes a fact about each helmet (its evidence and its clinician override, `REQ-FWHUB-71`),
+/// and the validator must learn it from the helmet, not from this constant.
+const HUB_PPX_EVIDENCE_IS_NONE: bool = true;
 
 // ─── Messages ──────────────────────────────────────────────────────────────────
 
@@ -206,7 +215,7 @@ fn required_parameters(kind: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, out: &mut Issues) {
+fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
     use Sev::{Error, Warning};
     let k = Some(kind);
     for (key, name) in required_parameters(kind) {
@@ -328,7 +337,6 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             let ma = f(p, "intensityMilliamps");
             let pairs = p["electrodePairs"].as_array().map_or(0, Vec::len) as f64;
             let ramp = f(p, "rampSeconds");
-            let area = f(p, "electrodeAreaCm2");
             if ma < hw::TDCS_MIN_MILLIAMPS || ma > hw::TDCS_MAX_MILLIAMPS {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{}–{} mA", num_string(hw::TDCS_MIN_MILLIAMPS), num_string(hw::TDCS_MAX_MILLIAMPS))), "hardware",
@@ -344,13 +352,12 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}s", num_string(hw::TDCS_RAMP_SECONDS))), "hardware",
                     msg("VALIDATE_MSG_TDCS_RAMPSECONDS", vec![n(ramp), n(hw::TDCS_RAMP_SECONDS)]));
             }
-            // OI-CHARGE-04: the declared pad geometry the charge-density ceiling divides by. An undeclared or
-            // unencodable area is an error, not a fallback: the hub refuses a 0 area and the safety MCU's
-            // geometry gate holds tDCS off.
-            if !(area > 0.0) || area > hw::TDCS_MAX_ELECTRODE_AREA_CM2 {
-                out.push(Error, k, "electrodeAreaCm2", "VALIDATE_PARAM_ELECTRODE_AREA", s(format!("{} cm²", num_string(area))),
-                    s(format!("0 < A ≤ {} cm²", num_string(hw::TDCS_MAX_ELECTRODE_AREA_CM2))), "hardware",
-                    msg("VALIDATE_MSG_TDCS_ELECTRODEAREA", vec![n(area), n(hw::TDCS_MAX_ELECTRODE_AREA_CM2)]));
+            // The pad area is a hardware design constant (the hardware profile's TES_PAD_AREA_CM2), not a protocol field.
+            // A definition that still carries one is an error, as the compiler refuses it: it says something about the
+            // hardware that the descriptor would not.
+            if !p["electrodeAreaCm2"].is_null() {
+                out.push(Error, k, "electrodeAreaCm2", "VALIDATE_PARAM_ELECTRODE_AREA", s(p["electrodeAreaCm2"].to_string()),
+                    s("—"), "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEAREA", vec![]));
             }
             if let Some(m) = lim(l, "maxIntensityMilliamps").filter(|m| ma > *m) {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
@@ -419,6 +426,18 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                         s(format!("{} Hz", num_string(m))), "@maxBinauralBeatsHz", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_BINAURALBEATSHZ", vec![n(b), n(m)]));
                 }
             }
+            // An isochronic tone names a pulse shape, or it is refused (the principal, 2026-12-01, `OI-AUDIOHW-19` (d)): no figure
+            // of how the carrier is gated has a default, so a protocol that names none does not say what to play.
+            if p["isochronicTonesHz"].as_f64().is_some() && p["binauralBeatsHz"].as_f64().is_none() && p["shape"].as_str().map_or(true, str::is_empty) {
+                out.push(Error, k, "shape", "VALIDATE_PARAM_PULSE_SHAPE", s("none".to_string()), s("a named pulse shape".to_string()), "hardware",
+                    msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_REQUIRED", vec![]));
+            }
+            // An isochronic pulse rate of zero is no pulse at all, so it is refused (the principal, 2026-11-24,
+            // OI-NPPS-AUDIO-01; np_npps_ref_001 `isochronic_hz`: "Above 0"). A binaural beat of 0 Hz is allowed.
+            if let Some(b) = p["isochronicTonesHz"].as_f64().filter(|b| *b <= 0.0) {
+                out.push(Error, k, "isochronicTonesHz", "VALIDATE_PARAM_ISOCHRONIC_TONE", s(format!("{} Hz", num_string(b))),
+                    s("> 0 Hz".to_string()), "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_ISOCHRONICTONESHZ_2", vec![n(b), n(0.0)]));
+            }
             if let (Some(m), Some(b)) = (lim(l, "maxIsochronicTonesHz"), p["isochronicTonesHz"].as_f64()) {
                 if b > m {
                     out.push(Error, k, "isochronicTonesHz", "VALIDATE_PARAM_ISOCHRONIC_TONE", s(format!("{} Hz", num_string(b))),
@@ -434,17 +453,54 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(), s(format!("{} Hz", num_string(hw::VISUAL_MAX_HZ))), "hardware",
                     msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ", vec![n(freq), n(hw::VISUAL_MAX_HZ)]));
             }
-            // Photoparoxysmal risk zone (3–30 Hz).
-            if freq >= hw::VISUAL_HIGH_RISK_MIN_HZ && freq <= hw::VISUAL_HIGH_RISK_MAX_HZ {
+            // Photoparoxysmal zone (REQ-NPPS-14 (g); OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and
+            // OI-FWHUB-38). The helmet refuses a protocol that drives the goggles photically inside the zone, at upload
+            // (REQ-FWHUB-66) and again at the drive (REQ-FWHUB-65), so the validator gives the same rule as a hardware
+            // error, never a warning: photic modes only (`binocular`, the hub's photic driving, and `irlt`, which the compiler refuses but
+            // which is counted here so this check does not rest on that refusal; EMDR and retinal PBM do not drive at this
+            // frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
+            // hertz as the compiler encodes it (`encode_visual`).
+            let photic = matches!(p["mode"].as_str(), Some("binocular") | Some("irlt"));
+            let whole = js_round(freq);
+            if photic && whole >= hw::VISUAL_HIGH_RISK_MIN_HZ && whole <= hw::VISUAL_HIGH_RISK_MAX_HZ {
                 let (lo, hi) = (n(hw::VISUAL_HIGH_RISK_MIN_HZ), n(hw::VISUAL_HIGH_RISK_MAX_HZ));
-                if l["blockHighRiskRange"].as_bool() == Some(true) {
+                if HUB_PPX_EVIDENCE_IS_NONE {
+                    out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
+                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3_ARG1", vec![lo.clone(), hi.clone()]), "hardware",
+                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3", vec![n(freq), lo, hi]));
+                } else if l["blockHighRiskRange"].as_bool() == Some(true) {
+                    // Once validated evidence lets a helmet permit the zone, the clinician limit is the per-person refusal
+                    // of it (the principal, 2026-11-30). Unreachable while the hub ships evidence NONE.
                     out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2_ARG1", vec![lo.clone(), hi.clone()]), "@blockHighRiskRange",
                         msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2", vec![n(freq), lo, hi]));
-                } else {
-                    out.push(Warning, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", fs.clone(),
-                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3_ARG1", vec![lo.clone(), hi.clone()]), "hardware",
-                        msg("VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3", vec![n(freq), lo, hi]));
+                }
+            }
+            // EMDR alternation in the zone (REQ-NPPS-14 (h); NP-FW-HUB-001 REQ-FWHUB-65 (b), the principal, 2026-12-07,
+            // OI-FWHUB-41). The cadence is one full left-right cycle per period, so each lens flashes once a cycle and the
+            // field sees two flashes a cycle; each eye's flash reaches both hemispheres, so the rate counted is the field's.
+            // Computed from the cadence byte as the compiler encodes it (`encode_visual`: tenths of a hertz, rounded), and
+            // refused as the helmet refuses it: a field rate from the zone's lower edge to its upper, inclusive.
+            if p["mode"].as_str() == Some("emdr") {
+                if let Some(cad) = p["emdrCadenceHz"].as_f64().filter(|c| c.is_finite() && *c > 0.0) {
+                    let field_dhz = 2.0 * js_round(cad * 10.0);
+                    if field_dhz >= 10.0 * hw::VISUAL_HIGH_RISK_MIN_HZ && field_dhz <= 10.0 * hw::VISUAL_HIGH_RISK_MAX_HZ {
+                        let (lo, hi) = (n(hw::VISUAL_HIGH_RISK_MIN_HZ), n(hw::VISUAL_HIGH_RISK_MAX_HZ));
+                        let under = n(hw::VISUAL_HIGH_RISK_MIN_HZ / 2.0);
+                        let args = vec![n(cad), n(field_dhz / 10.0), lo, hi, under.clone()];
+                        let cs = s(format!("{} Hz", num_string(cad)));
+                        if HUB_PPX_EVIDENCE_IS_NONE {
+                            out.push(Error, k, "emdrCadenceHz", "VALIDATE_PARAM_EMDR_CADENCE", cs,
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE_ARG1", vec![under]), "hardware",
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE", args));
+                        } else if l["blockHighRiskRange"].as_bool() == Some(true) {
+                            // As for photic driving: once validated evidence lets a helmet permit the zone, the clinician
+                            // limit is the per-person refusal of it. Unreachable while the hub ships evidence NONE.
+                            out.push(Error, k, "emdrCadenceHz", "VALIDATE_PARAM_EMDR_CADENCE", cs,
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE_ARG1", vec![under]), "@blockHighRiskRange",
+                                msg("VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE", args));
+                        }
+                    }
                 }
             }
             if let Some(m) = lim(l, "maxFrequencyHz").filter(|m| freq > *m) {
@@ -459,6 +515,13 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             if l["allowedModes"].is_array() && !includes(&l["allowedModes"], mode) {
                 out.push(Error, k, "mode", "VALIDATE_PARAM_MODE", s(mode), s(join(&l["allowedModes"], "/")), "@allowedModes",
                     msg("VALIDATE_MSG_VISUAL_STIMULATION_MODE", vec![s(mode), s(join(&l["allowedModes"], ", "))]));
+            }
+            // Invisible Retinal Light Therapy is refused by the compiler until RISK-03 Q-13 clears it (REQ-NPPS-35 (a)). The validator
+            // gives the same rule as a hardware error (REQ-NPPS-35 (c)), so the protocol menu shows the protocol red before any
+            // upload (NP-SW-001 SWR-TC-05 (a)), not green until the compiler refuses it.
+            if mode == "irlt" || p["enableIrlt"].as_bool() == Some(true) {
+                out.push(Error, k, "mode", "VALIDATE_PARAM_MODE", s(mode), s("RISK-03 Q-13"), "hardware",
+                    msg("VALIDATE_MSG_VISUAL_STIMULATION_IRLT", vec![]));
             }
         }
         // No dedicated hardware limits for qEEG beyond electrode safety, and no dosage limits are defined.
@@ -521,11 +584,12 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     msg("VALIDATE_MSG_CLINICAL_TACS_INTENSITYMILLIAMPS", vec![n(ma), n(hw::CLINICAL_TACS_MAX_MILLIAMPS)]));
             }
             // OI-TACS-01: an out-of-range count is an error, not a quiet reduction: a clinician who authored 24
-            // gets told, not obeyed in part.
-            if ch > hw::CLINICAL_TACS_MAX_CHANNELS || ch < 1.0 {
+            // gets told, not obeyed in part. The driver's channel count is the target helmet's profile's (OI-HWPROF-01 (3)).
+            let max_ch = profile.CLINICAL_TACS_MAX_CHANNELS;
+            if ch > max_ch || ch < 1.0 {
                 out.push(Error, k, "channelCount", "VALIDATE_PARAM_CHANNEL_COUNT", s(num_string(ch)),
-                    s(format!("1–{}", num_string(hw::CLINICAL_TACS_MAX_CHANNELS))), "hardware",
-                    msg("VALIDATE_MSG_CLINICAL_TACS_CHANNELCOUNT", vec![n(ch), n(hw::CLINICAL_TACS_MAX_CHANNELS)]));
+                    s(format!("1–{}", num_string(max_ch))), "hardware",
+                    msg("VALIDATE_MSG_CLINICAL_TACS_CHANNELCOUNT", vec![n(ch), n(max_ch)]));
             }
             if let Some(m) = lim(l, "maxIntensityMilliamps").filter(|m| ma > *m) {
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
@@ -603,19 +667,53 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
 // ─── Protocol ──────────────────────────────────────────────────────────────────
 
 /// The locale key of a modality's display name, as `MODALITY_<ID>_NAME` (CLAUDE.md §17).
+/// A named pulse shape is a defined one, with the figures the protocol pinned, and its edges fit at this rate (`REQ-NPPS-36`).
+/// Refused, never reshaped: a ramp is not shortened to fit. Not checked when the caller supplied no shapes.
+fn pulse_shape_reference(out: &mut Issues, kind: &str, p: &Value, shapes: Option<&Value>) {
+    use Sev::Error;
+    let Some(name) = p["shape"].as_str().filter(|n| !n.is_empty()) else { return };
+    // A shape the caller supplies, else one the library ships: the same resolution the compiler makes.
+    match crate::pulse_shape::resolve(name, shapes) {
+        None => out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(name.to_string()), s("a defined pulse shape".to_string()),
+            "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_UNDEFINED", vec![s(name.to_string())])),
+        Some(shape) => {
+            if let (Some(want), Ok(have)) = (p["shapeHash"].as_str(), crate::pulse_shape::content_hash(&shape)) {
+                if want != have {
+                    out.push(Error, Some(kind), "shapeHash", "VALIDATE_PARAM_PULSE_SHAPE", s(want.to_string()), s(have),
+                        "hardware", msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_EDITED", vec![s(name.to_string())]));
+                }
+            }
+            if let (Some(ramp), Some(rate)) = (shape["rampMs"].as_f64(), p["isochronicTonesHz"].as_f64().filter(|r| *r > 0.0)) {
+                if !crate::pulse_shape::ramp_fits(&shape, rate) {
+                    out.push(Error, Some(kind), "shape", "VALIDATE_PARAM_PULSE_SHAPE", s(format!("{} ms", num_string(ramp))),
+                        s("at most half the on-time".to_string()), "hardware",
+                        msg("VALIDATE_MSG_AUDIO_ENTRAINMENT_SHAPE_RAMP", vec![s(name.to_string()), n(ramp), n(rate)]));
+                }
+            }
+        }
+    }
+}
+
 fn modality_name_key(kind: &str) -> String {
     format!("MODALITY_{}_NAME", kind.to_ascii_uppercase())
 }
 
-/// What a validation may be told beyond the protocol and the resolved limits.
-#[derive(Default)]
+/// What a validation may be told beyond the protocol and the resolved limits. No `Default`: a validation always names the
+/// hardware profile it checks against, so there is no silent fallback to some version.
 pub struct Context<'a> {
     /// Zone name → its socket ids (the namespace, as the compiler takes it). When present, a PBM block that
     /// names a zone the namespace lacks, or names only empty zones, is an error; when absent that is not checked.
     pub zones: Option<&'a Value>,
     /// Where each configured limit came from, as `{"<modalityProperty>": {"<limitField>": "global"|"helmet"|"individual"}}`
-    /// (iOS's `NPLimitSourceMap`). A limit with no entry takes the resolved set's own `level`.
+    /// (`NPLimitSourceMap` of the retired SwiftUI app). A limit with no entry takes the resolved set's own `level`.
     pub limit_sources: Option<&'a Value>,
+    /// The pulse shapes of the namespace, as the parser gives them (`OI-AUDIOHW-19`). When present, an audio block that names a
+    /// shape the list lacks, names it by a hash the shape no longer has, or whose edge ramp does not fit at its pulse rate, is an
+    /// error; when absent a named shape is not looked up.
+    pub pulse_shapes: Option<&'a Value>,
+    /// The hardware profile of the target helmet (`hardware/profiles/hw-v<N>.json`): the pad areas the charge checks divide
+    /// by. A protocol states none of them.
+    pub profile: &'static HardwareProfile,
 }
 
 /// The tier a configured limit is attributed to: its entry in the source map, else the resolved set's level.
@@ -693,10 +791,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
             if kind_of(m) != "tdcs" {
                 continue;
             }
-            let area = f(&m["params"], "electrodeAreaCm2");
-            if !(area > 0.0) {
-                continue; // already reported by the per-modality check
-            }
+            let area = ctx.profile.TES_PAD_AREA_CM2;
             let density = (f(&m["params"], "intensityMilliamps") * dur) / area;
             if density >= hw::TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 {
                 out.push(Error, Some("tdcs"), "chargeDensityMCcm2", "VALIDATE_PARAM_CHARGE_DENSITY",
@@ -719,15 +814,15 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
             let p = &m["params"];
             let half_period = |hz: f64| if hz > 0.0 { 1.0 / (2.0 * hz) } else { 0.0 };
             let (amplitude, phase, area, waveform) = match kind.as_str() {
-                "bes_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), hw::BES_ELECTRODE_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
-                "clinical_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), hw::BES_ELECTRODE_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
+                "bes_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), ctx.profile.TES_PAD_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
+                "clinical_tacs" => (f(p, "intensityMilliamps"), half_period(f(p, "frequencyHz")), ctx.profile.TES_PAD_AREA_CM2, p["waveform"].as_str().unwrap_or("")),
                 // The phase is the authored pulse width when there is one (it travels in the descriptor and the safety MCU declares
                 // it), and the firmware's own default when there is none.
                 "vns_hrv" => {
                     let width = p["pulseWidthUs"].as_f64().filter(|w| w.is_finite() && *w > 0.0).map_or(hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, |us| us * 1e-6);
-                    (f(p, "intensityMilliamps"), width, hw::VNS_ELECTRODE_AREA_CM2, "square")
+                    (f(p, "intensityMilliamps"), width, ctx.profile.VNS_ELECTRODE_AREA_CM2, "square")
                 }
-                "cervical_vns" => (f(p, "intensityMilliamps"), hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, hw::CERVICAL_VNS_ELECTRODE_AREA_CM2, "square"),
+                "cervical_vns" => (f(p, "intensityMilliamps"), hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, ctx.profile.CERVICAL_VNS_ELECTRODE_AREA_CM2, "square"),
                 _ => continue,
             };
             if !(amplitude > 0.0) || !(phase > 0.0) || !(area > 0.0) {
@@ -749,7 +844,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
     // The zone model (docs/reference/safety-zones.md): an axis in its caution band is a warning the author must
     // acknowledge before the compiler will sign it, and an axis past a danger boundary is an error. The danger on charge
     // per phase and on session charge is reported above as the hardware ceiling it is, so it is not repeated.
-    for b in crate::zones::evaluate(def) {
+    for b in crate::zones::evaluate(def, ctx.profile) {
         for a in &b.axes {
             let shown = |x: f64| s(format!("{}{}{}", fixed2(x), if a.unit.is_empty() { "" } else { " " }, a.unit));
             match a.zone() {
@@ -785,7 +880,10 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         if let (Some(zones), "pbm_transcranial") = (ctx.zones, kind.as_str()) {
             zone_target(&mut out, &m["params"], zones);
         }
-        modality(&kind, &m["params"], &m["interval"], duration, limits, &mut out);
+        if kind == "audio_entrainment" {
+            pulse_shape_reference(&mut out, &kind, &m["params"], ctx.pulse_shapes);
+        }
+        modality(&kind, &m["params"], &m["interval"], duration, limits, ctx.profile, &mut out);
     }
     // A configured limit is attributed to a tier now that the modality it belongs to is known.
     for i in &mut out.0 {
@@ -799,6 +897,16 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
 
 /// Validate one entry against the resolved limits. `all_protocols` is the library a composite's layers
 /// resolve against; `None` skips layer-reference checks, as the web does when it has no library to offer.
+/// The one issue a validation for a helmet of hardware version `version` returns when no hardware profile defines that
+/// version (`hardware/profiles/hw-v<N>.json`): the pad areas and full-scale figures every check divides by are unknown, so
+/// the protocol is refused rather than checked against another version's figures (`REQ-NPPS-05`).
+pub fn no_profile_issues(version: u8) -> Vec<Value> {
+    let mut out = Issues(Vec::new());
+    out.push(Sev::Error, None, "hardwareVersion", "VALIDATE_PARAM_HARDWARE_VERSION", s(version.to_string()), s("—"), "hardware",
+        msg("VALIDATE_MSG_NO_HARDWARE_PROFILE", vec![n(f64::from(version))]));
+    out.0
+}
+
 pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Value]>, ctx: &Context) -> Vec<Value> {
     use Sev::Error;
     if entry["kind"] == "single" {

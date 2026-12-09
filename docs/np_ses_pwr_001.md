@@ -1,18 +1,31 @@
 # PBM Session Power Audit — Predefined Protocol Library Against the Concurrency Ceiling
 
 **Project:** NeurOne
+
 **Document:** NP-SES-PWR-001
-**Revision:** 3
-**Date:** 2026-11-11
+
+**Revision:** 8
+
+**Date:** 2026-12-07
+
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HW-HEXTILE-001 Rev 7 (§4.2 emitter allocation, §4.3 irradiance, §8.1 VLED rail, §9 concurrency ceiling, `OI-HEXTILE-09`/`-20`/`-21`); NP-PWR-BUDGET-001 Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output, D-4); NP-NPPS-REF-001 (§4.1 `pbm_transcranial`, §5 intervals, §6 composite); NP-HEX-ZM-001 (§3 lattice, §4b wire format); NP-OPT-PSF-001 Rev 1 (§3.2 cortical PSF); `protocols/predefined/00-zones.npps` (ZONE-1); `docs/pbm_neuro_protocols.md` (evidence band); CLAUDE.md §3 (modality stack), §4.5 (power)
+
 **Related Issues:** PR #284
+
 **Gate:** — (no gate; routes findings to `OI-HEXTILE-09` and to the items in §8)
+
 **IEC 62304 Class:** — (analysis document; the audit script is a build-time report, not device software)
+
 **Supersedes:** — (new document)
+
 **Parent Document:** NP-PWR-BUDGET-001
 
 ---
@@ -187,7 +200,7 @@ The mechanism those protocols claim is **network-wide coherent rhythmic drive** 
 **Two further classes degrade:**
 
 - **Closed-loop EEG-adaptive protocols** adapt to a global brain state. If 1/10 of the head is lit at any instant, the loop regulates against a signal it is largely not driving.
-- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio, tACS and visual **all at 40 Hz**. Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
+- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and tACS **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 1–65 Hz until the Oz detector exists, `OI-NPPS-LIMITS-01`; the lower edge moved from 3 Hz on 2026-11-29, `OI-FWHUB-38`, and the upper from 60 Hz on 2026-12-07, `OI-FWHUB-40`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
 
 **Consequence: cascading needs a per-protocol declaration of whether time-multiplexing is admissible**, and it must default to *no*. A cascade primitive without that field is a mechanism for silently invalidating the strongest protocols in the library. **`OI-SESPWR-04`.**
 
@@ -217,7 +230,7 @@ So cascading is *expressible* but not *authorable at scale*, and nothing in the 
 
 ## 6. Cross-references
 
-`NP-HW-HEXTILE-001` §9 (the ceiling this document tests), §9.3 (`OI-HEXTILE-09`, and consequence 4 added at Rev 7), §4.2/§4.3 (the per-tile model), `OI-HEXTILE-20` (whether 25.0 W is reachable), `OI-HEXTILE-21` (the 1064 nm irradiance wall, which bounds `clinical-03`) · `NP-PWR-BUDGET-001` §3.4 (efficacy floor), §3.6 (whole-vault mode — §4.2 here shows it is the same mechanism as fast cascading), §3.7 (why cascading creates no energy), D-4 (governor in watts, which §2.1 confirms against data) · `NP-NPPS-REF-001` §4.1, §5, §6 · `NP-OPT-PSF-001` §3.2 (40 mm FWHM — the targeting floor for §3) · `docs/pbm_neuro_protocols.md` (site and dose specifications) · `protocols/predefined/00-zones.npps` (ZONE-1) · `app/web/src/lib/hubCompiler.ts` (`freqCode`, `dutyReg`, and the absent budget check) · `scripts/check-pbm-power.ts` (the audit)
+`NP-HW-HEXTILE-001` §9 (the ceiling this document tests), §9.3 (`OI-HEXTILE-09`, and consequence 4 added at Rev 7), §4.2/§4.3 (the per-tile model), `OI-HEXTILE-20` (whether 25.0 W is reachable), `OI-HEXTILE-21` (the 1064 nm irradiance wall, which bounds `clinical-03`) · `NP-PWR-BUDGET-001` §3.4 (efficacy floor), §3.6 (whole-vault mode — §4.2 here shows it is the same mechanism as fast cascading), §3.7 (why cascading creates no energy), D-4 (governor in watts, which §2.1 confirms against data) · `NP-NPPS-REF-001` §4.1, §5, §6 · `NP-OPT-PSF-001` §3.2 (40 mm FWHM — the targeting floor for §3) · `docs/pbm_neuro_protocols.md` (site and dose specifications) · `protocols/predefined/00-zones.npps` (ZONE-1) · `common/lib/hubCompiler.ts` (`freqCode`, `dutyReg`, and the absent budget check) · `scripts/check-pbm-power.ts` (the audit)
 
 ## 7. Decisions
 
@@ -248,3 +261,8 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-11-11 | NeurOne Software Engineering | **§2.3: a dated note that the compiler refuses a duty above 25 % and no longer caps it, so the CW preset the paragraph discusses does not compile until OI-HEXTILE-31. No table or figure changes.** |
+| 4 | 2026-11-29 | NeurOne Software Engineering | **§4.3: 15-full-t1-immersive runs PBM, audio and tACS at 40 Hz; its visual block was removed on 2026-11-26 (OI-NPPS-LIMITS-01). No power figure changes: the visual block draws nothing from the PBM rail.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-06 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–60 Hz, not 3–60 Hz (the lower edge moved from 3 Hz on 2026-11-29, OI-FWHUB-38). No power figure changes.** |
+| 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
+| 8 | 2026-12-07 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No power figure changes.** |

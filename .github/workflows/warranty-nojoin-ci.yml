@@ -6,7 +6,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The merge queue (NP-SW-CI-001 §6.19). This workflow holds a required context, and a required context that does
+  # not report on the queue's merge-group commit holds every queued pull request forever. scripts/check-ci-scope.ts
+  # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
+  merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege. This gate only checks out the repo and runs the no-join test;
 # nothing reads GITHUB_TOKEN, calls the API, or publishes. contents:read is what
@@ -19,7 +30,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,6 +55,8 @@ jobs:
         ci/warranty/warranty_registration_schema.sql
         ci/shdr/shdr_fleet_schema.sql
         ci/test_warranty_nojoin.py
+        ci/test_warranty_schema.py
+        ci/test_warranty_lifecycle.py
         scripts/ci-changed-scope.sh
         .github/workflows/warranty-nojoin-ci.yml
         .github/toolchain.json
@@ -63,7 +77,7 @@ jobs:
         id: diff
         env:
           NP_EVENT: ${{ github.event_name }}
-          NP_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          NP_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
           NP_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           NP_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           NP_REF: ${{ github.ref }}
@@ -83,9 +97,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base warranty-nojoin-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -94,7 +113,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -102,11 +121,37 @@ jobs:
 
   warranty-nojoin-gate:
     name: Warranty No-Join Privacy Gate
+    # ⚠ This string is a required-status-check CONTEXT (NP-SW-CI-001 §6.7.8).
+    # Renaming it, or adding a `strategy: matrix:` to this job (which renames
+    # the check to "name (value)"), un-gates the branch SILENTLY: the required
+    # context stops matching and nothing reports the mismatch. Change it only
+    # together with the ruleset.
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    # A real PostgreSQL for the OI-PRIV-54 lifecycle tests (retention, erasure,
+    # transfer are triggers and functions, which only a live server can judge). A
+    # service container, as the SHDR schema job uses, because initdb is not on PATH
+    # on ubuntu-latest. The role may CREATE DATABASE: each test gets a fresh one.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: np
+          POSTGRES_PASSWORD: np
+          POSTGRES_DB: warranty_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U np -d warranty_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
       - name: Set up Python
         uses: ./.github/actions/setup-toolchain
         with:
@@ -121,6 +166,25 @@ jobs:
         run: python3 ci/test_warranty_nojoin.py --self-test
       - name: Run OI-EMMC2-06 no-join CI test
         run: python3 ci/test_warranty_nojoin.py --verbose
+      # OI-PRIV-54 (NP-PRIV-ANALYSIS-005 F4): the registry's own columns. The no-join
+      # gate above checks only that the two schemas do not name each other's tables;
+      # this one checks what the warranty schema holds beside the owner's identity
+      # (REQ-WARR-01 to REQ-WARR-04). Same job, so it reports under the required
+      # context above and needs no ruleset change. Self-test first, for the same reason.
+      - name: Warranty schema gate self-test (prove the checks can fail)
+        run: python3 ci/test_warranty_schema.py --self-test
+      - name: Run OI-PRIV-54 warranty schema gate
+        run: python3 ci/test_warranty_schema.py --verbose
+      # The ruling's rules as behaviour (REQ-WARR-05 to REQ-WARR-07). Self-test first:
+      # each test must fail on the schema with its own rule broken.
+      - name: Warranty lifecycle self-test (prove each test fails on a broken schema)
+        env:
+          DATABASE_URL: postgres://np:np@127.0.0.1:5432/warranty_test
+        run: python3 ci/test_warranty_lifecycle.py --self-test
+      - name: Run OI-PRIV-54 warranty lifecycle tests (live PostgreSQL)
+        env:
+          DATABASE_URL: postgres://np:np@127.0.0.1:5432/warranty_test
+        run: python3 ci/test_warranty_lifecycle.py
       - name: Upload test output on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -128,3 +192,26 @@ jobs:
           name: warranty-nojoin-violations
           path: ci/
           retention-days: 30
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, warranty-nojoin-gate]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/warranty-nojoin-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

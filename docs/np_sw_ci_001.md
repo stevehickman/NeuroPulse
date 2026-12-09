@@ -1,18 +1,31 @@
 # Firmware Cross-Compile Continuous Integration Plan
 
-**Project:** NeurOne  
-**Document:** NP-SW-CI-001  
-**Revision:** 44
-**Date:** 2026-11-22  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** — (DRAFT, not approved)  
-**References:** NP-SW-001 Rev 3 (Software Development Plan, incl. §9.4 MCUX SDK SOUP entry), NP-SOUP-CMSIS-001 Rev 1 (Class C CMSIS anomaly evaluation, §7.1.2), NP-FW-EMMC-001 Rev 1 (bootloader boot sequence), NP-FW-CVNS-001 Rev 1 (safety MCU interlock), `.github/workflows/firmware-host-tests.yml` (retired 2026-08-08, Phase 0 — see §6.1)  
-**Related Issues:** PR #250 (workflow least-privilege pass — where this gap was found), PR #592 (last-green diff base, §6.15)  
-**Gate:** —  
-**IEC 62304 Class:** SW-01 Class C (safety MCU), SW-02 Class B (main processor)  
-**Supersedes:** None  
+**Project:** NeurOne
+
+**Document:** NP-SW-CI-001
+
+**Revision:** 61
+
+**Date:** 2026-12-08
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** — (DRAFT, not approved)
+
+**References:** NP-SW-001 Rev 3 (Software Development Plan, incl. §9.4 MCUX SDK SOUP entry), NP-SOUP-CMSIS-001 Rev 1 (Class C CMSIS anomaly evaluation, §7.1.2), NP-FW-EMMC-001 Rev 1 (bootloader boot sequence), NP-FW-CVNS-001 Rev 1 (safety MCU interlock), `.github/workflows/firmware-host-tests.yml` (retired 2026-08-08, Phase 0 — see §6.1)
+
+**Related Issues:** PR #250 (workflow least-privilege pass — where this gap was found), PR #592 (last-green diff base, §6.15)
+
+**Gate:** —
+
+**IEC 62304 Class:** SW-01 Class C (safety MCU), SW-02 Class B (main processor)
+
+**Supersedes:** None
+
 **Change Summary:** Rev 37 (2026-10-30) — **One file names every CI toolchain version and the macOS image (§6.16).** `.github/toolchain.json` holds them, `.github/actions/setup-toolchain` installs them, the four workflows that run on macOS read the image through their Relevance job, and `scripts/check-toolchain-pins.ts` fails a workflow that writes one itself. Bun and Rust are pinned to exact versions where they floated on `latest` and `stable`. All macOS jobs move to `macos-26`. Rev 36 (2026-10-28) — **Nine more workflows take the last-green rule (§6.15.3 item 5, `OI-SWCI-51` narrowed), pushes run on `main` only, and superseded pull-request runs are cancelled.** `android-ci.yml`, `ios-ci.yml`, `kotlin-ios-ci.yml`, `windows-ci.yml`, `desktop-package.yml`, `fleet-infra-ci.yml`, `posthog-infra-ci.yml`, `shdr-schema-ci.yml` and `warranty-nojoin-ci.yml` lose their workflow-level `paths:` filter, which GitHub evaluates against the whole pull request, and gain the §6.7 `changes` job with `--resolve-base`. Same lists, plus `scripts/ci-changed-scope.sh`. Every workflow except `build-all.yml` and `crate-release-watch.yml` now triggers on `push` to `main` only, so a pull-request branch no longer runs each commit twice, and all but those two carry a `concurrency` group that cancels a superseded `pull_request` run and never a run on `main`. **Still not covered:** `codeql.yml` (concurrency only, per §6.15.3 item 4), `dependency-scan.yml` (its list uses `**` shapes the matcher does not support) and `crate-release-watch.yml`. **Cost:** a branch with no open pull request gets no CI. **Not yet observed:** none of this has run on GitHub. — Rev 35 (2026-10-21) — **`watchos-ci.yml` is deleted with the Apple Watch app** (`NP-APP-ROADMAP-001` Rev 9, `NP-SW-001` Rev 103). The workflow lists in §6.7.1 and §6.8 name it as it was; it no longer exists, and nothing else in this plan changes. Rev 34 (2026-10-14) — **A push that touches nothing in scope no longer rebuilds what an earlier green push already built (new §6.15, PR #592).** The `changes` jobs diffed the head against the merge base, so a file touched in the first commit of a pull request kept every job it affects in scope on every later push. `firmware-cross-build.yml`, `safety-mcu-ci.yml`, `web-ci.yml` and `tooling-ci.yml` now diff from the nearest earlier head of the same branch whose run of the same workflow concluded `success`, and fall back to the merge base on any doubt. The rule is one function, `np_last_green_base`, behind `ci-changed-scope.sh --resolve-base`; nine self-test cases cover which candidates it refuses. Job names, the always-report property and the `!= 'false'` fail-safe are unchanged, so no required context moves. **Not covered:** `codeql.yml` and the six path-filtered app workflows (`OI-SWCI-51`). **Not tested by the self-test:** the API half of the resolver (`OI-SWCI-52`). **A property the merge-base diff had and this does not:** a green run tested the pull request merged with `main` as it was then, and is not repeated when only `main` moves (`OI-SWCI-53`). — Rev 33 (2026-09-28) — **The PBM HAL host-test double is out of the SW-02 image (new §4.8.7); census 101 → 119.** `firmware/pbm/src/np_pbm_hal.c` was in the target `np_pbm` library, so `np_application` resolved 18 `np_pbm_hal_*` symbols to plausible answers (an I2C ACK on socket 0, a RAM register file, `NP_PBM_OK` from the safety-MCU enable). They are now `NP_PLATFORM_TRAP()` traps in `np_platform_stub.c`, and the double builds only into the two host tests that use it. Falsified both ways: re-adding the file fails the link on 18 duplicate definitions, and a constant of 118 fails the census. **Census defect fixed:** the constant is read at configure time, but the header was not a configure dependency, so an incremental build asserted a stale value. — Rev 32 (2026-09-27) — **`OI-SWCI-14` CLOSED (new §6.14).** Its second half is built as an **executed-line floor**, not a case count, because the 55 suites share no reporting form. `scripts/check-host-test-floors.ts` runs each host-test target alone on a `--coverage` build and counts the distinct in-repo lines it executed. `ci/host-test-floors.txt` holds a measured floor for every target. The check runs **on every relevant PR**, as extra steps inside the two required host-test jobs (Class C in `safety-mcu-ci.yml`, Class B in `firmware-cross-build.yml`), so no ruleset change is needed. It also runs for all 55 targets weekly in `build-all.yml`. Correspondence E now also requires a floor for every partition entry. Falsified on `np_thermal_interlock_tests`: removing one of its six cases took it from 138 to 126 lines and failed the check. **Glob note resolved:** `firmware/cmake/np_platform_census.cmake`, a third file there that no relevance list named, is added by name to the Class B list. — Rev 31 (2026-09-27) — **`OI-SWCI-22` and `OI-SWCI-36` CLOSED (§6.13.5).** Steve applied §6.13.3 through the ruleset UI, before this PR merged, as the runbook orders. The rules in force on `main` are now `deletion`, `non_fast_forward`, `pull_request` (0 approvals) and `required_status_checks`. The manifest comparison is empty, and the admin bypass reads `bypass_mode: "pull_request"`. The UI also set a parameter the runbook did not name, `require_extra_approval_for_unattributed_changes: true`. It is recorded as observed, and its effect is not yet known. No code or workflow changes. — Rev 30 (2026-09-27) — **OI-SWCI-22 and OI-SWCI-36 decided; one ruleset session applies both (new §6.13).** **OI-SWCI-22:** the `Safety` ruleset gains a `pull_request` rule with zero required approvals, and its one bypass actor moves from `bypass_mode: always` to `pull_request`. **§6.10's recommendation was incomplete.** It kept the bypass as it was, and under `always` a direct push by an admin, the one actor that pushes to `main`, bypasses a `pull_request` rule too. The rule would have closed the direct-push path for everyone except the person who uses it. The last 300 commits on `main` all arrived through PRs, so the rule changes no one's working practice. **OI-SWCI-36:** the Class C cross-build job is renamed `Cross-build and link (STM32G071, Cortex-M0+, Class C)` in `safety-mcu-ci.yml` and in `ci/required-checks.txt`. Correspondence C was falsified on a manifest-only revert. The runbook orders the ruleset edit **before** the merge, so a mismatched window blocks PRs and never un-gates one. Both items stay open until Steve applies §6.13.3 and the checks in §6.13.4 pass. — Rev 29 (2026-09-27) — **§6.12.4 step 4 observed on PR #482.** On #482, a docs-only PR, all eight required contexts reached a terminal state by 18:31:41 UTC. `CMake host tests (Class B, ASan + UBSan)` was `skipped` and the two scope jobs were `success`. The PR merged at 18:33:00 with nothing required still pending or red. Rev 28 had recorded the step as not yet observed. No code or workflow changes. — Rev 28 (2026-09-27) — **`OI-SWCI-50` CLOSED (§6.12.4).** Steve added `CMake host tests (Class B, ASan + UBSan)` to the `Safety` ruleset after #480 merged. The ruleset now requires eight contexts. The manifest comparison was run twice, by Steve and independently here against the public `GET /repos/{owner}/{repo}/rules/branches/main` endpoint. Both came back empty, and all eight contexts are bound to GitHub Actions (`integration_id: 15368`). No code or workflow changes. — Rev 27 (2026-09-27) — **`CMake host tests (Class B, ASan + UBSan)` becomes a required context (new §6.12, `OI-SWCI-50` decided).** The precondition §7 recommended is met: the leg's first Linux gcc runs were green, on PR #478's head (run [36338935894](https://github.com/stevehickman/NeuroPulse/actions/runs/36338935894)) and on `main` at `9a55773` (run [36339258047](https://github.com/stevehickman/NeuroPulse/actions/runs/36339258047)), 44/44 under both sanitizers with UB fatal, canaries tripped and every binary instrumented. The in-repo half is done in one change: the context is added to `ci/required-checks.txt` and the job carries the in-file warning, and correspondence C was falsified in both directions. **The ruleset half is Steve's admin action (§6.12.3) and has not been taken, so `OI-SWCI-50` stays open until it is and the read-only diff is empty.** No firmware changes. — Rev 26 (2026-09-27) — **A sanitized Class B host-test leg (new §6.11, `NP-SOUP-LFS-001` `OI-LFS-13`).** `CMake host tests (Class B, ASan + UBSan)` runs the Class B selection with UB made fatal, behind two canaries that must abort and a check that all 44 selected binaries are instrumented, each falsified locally. It is not yet required: **`OI-SWCI-50` raised** for that ruleset decision. Rev 25 (2026-09-26) — **The bootloader verifies the bytes it executes, and its Ed25519 could never have verified anything** (new §4.15, GitHub #447). **OI-SWCI-15 CLOSED:** `load_and_jump()` now hashes the staged OCRAM copy and re-authenticates the header it re-read (`np_app_image_verify_staged()`), then invalidates the I-cache (`ICIALLU`) before the jump. Writing the first positive test found that **the bootloader's self-contained Ed25519 rejected every valid signature**: `ge_scalarmult_base()` overwrote its base point and `ge_p3_tobytes()` multiplied by Z^((p−5)/8) instead of inverting Z. A device built from it would have refused every signed image and fallen to DFU. It is replaced by the vendored Monocypher 4.0.2 the safety MCU already uses, behind a small-order-key guard. **OI-SWCI-16 CLOSED by audit:** the bootloader holds no secret, and its `memset` calls are padding, not scrubs. **OI-SWCI-05 CLOSED:** `firmware/hrv_biofeedback` gets its first host target, `np_hrv_session_tests` (Class B 38 → 39, total 49 → 50), because a host test was the only way to see two HRV defects (`NP-FW-HRV-001` Rev 2, OI-HRV-05). — Rev 24 (2026-09-26) — **CI pipeline hardening (GitHub #446), new §6.10. Eight open items closed: OI-SWCI-11, -13, -23, -24, -25, -26, -37 and -44.** The shared defect was one fact written in several places, with nothing comparing the copies. The fix adds three correspondences to `scripts/check-ci-scope.ts`, which already parses every workflow. **C** checks the seven required status-check contexts in the new `ci/required-checks.txt` against job names, so a rename or an added matrix fails the PR instead of silently deadlocking or un-gating `main`. **D** fails a relevance list that does not cover its own workflow; `web-ci.yml` now lists itself. **E** checks the new `ci/host-test-partition.txt` (11 C + 38 B, by name) against `add_test()`, against all three copies of `NP_SAFETY_TESTS`, and against every count copy. `build-all.yml` also diffs it by name against `ctest -N`. Each was mutation-tested on the real tree, and self-test coverage goes from 21 to 45 cases. OI-SWCI-11 was closed on a measurement: the whole host suite takes about 10 s. `NP_SCRATCH_SRAM_*` is deleted. **OI-SWCI-10, -14 (second half), -22, -36 and -43 stay open, with updated rows.** No ruleset was changed. — Rev 23 (2026-09-25) — **OI-SWCI-49 raised:** the new safety-MCU IWDG's 1,000 ms timeout is provisional until the main loop's WCET is measured on silicon. — **OI-SWCI-27 widened from pull-up *value* to pull-up value *and supply domain* (GitHub #437).** `NP-RISK-004` §2.2, adopted, found that a buffer inverts the active-low enable pins downstream. If the pull-up rail is lost while that buffer stays powered, the line reaches *enabled*. `NP-HW-HUB-001` HUB-REQ-C06 (b) now requires the pull-up and the buffer on one rail, and this item's PCB review checks it. No software changed. — Rev 22 (2026-09-23) — **A push to a feature branch is scoped against the default branch, not `before` (§6.7.3 addendum).** A "merge main into branch" push was diffed from the branch's previous tip to the merge, which is everything `main` gained meanwhile: docs-only [#408](https://github.com/stevehickman/NeuroPulse/pull/408)'s merge push ran the full web build because `main` had touched `scripts/sync-locales.ts`, while its `pull_request` run skipped. Base selection moves out of four inline copies (`web-ci`, `firmware-cross-build`, `safety-mcu-ci`, `tooling-ci`) into `scripts/ci-changed-scope.sh --diff-base`, whose `--self-test` now builds a real merge-from-main history. `codeql.yml` is unaffected: it scopes `pull_request` only. Prior: Rev 21 (2026-09-22) — **`codeql.yml` is scoped per language on pull requests (new §5.6).** It was the one PR-triggered workflow with no relevance list, so a docs-only PR ran all seven `Analyze (…)` legs, the Swift leg ~10 minutes on macOS. A `CodeQL scope` job now resolves one list per CodeQL language with `scripts/ci-changed-scope.sh` and emits the analysis matrix; a language whose list the change does not touch gets no job at all. **`push` to `main` and the weekly `schedule` are never scoped** — they are the baseline PR alerts are compared against. None of the `Analyze (…)` contexts is required (OI-SWCI-04 left them out), and the dynamic-matrix shape keeps that decision open rather than foreclosing it. `scripts/check-ci-scope.ts` and `check-gate-coverage.ts` pass unchanged. Prior: Rev 20 (2026-09-14) — **`ios-ci.yml` generates the Xcode project instead of building a committed one (GitHub Issue #189), and the generator ordering that makes that safe is now stated in three places.** The iOS workflow gains `brew install xcodegen` and a `xcodegen generate` step, matching `watchos-ci.yml`; `app/ios/NeurOne.xcodeproj` is untracked and git-ignored, so the `paths:`-filtered iOS job now builds from `app/ios/project.yml` alone and a spec edit can no longer produce a green run against a stale project. **The ordering is load-bearing and is the opposite of what Issue #189's implementation note assumed.** XcodeGen builds the project from what is on disk when it runs, so `xcodegen generate` must come AFTER the existing `bun scripts/sync-locales.ts` step, not before it: generated against a checkout without `Localizable.xcstrings`, it emits a project with no Resources entry for the catalogue — Rev 17's raw-key failure, reached by a second route — and with `knownRegions` collapsed from eleven locales to `en` + `Base`, because XcodeGen reads the project's known regions out of the catalogue file itself (`SourceGenerator.knownRegions`). Neither absence fails a build. `optional: true` does not rescue it, since XcodeGen creates no file reference for a missing optional path. The order is therefore enforced by the workflow step order, restated in `sync-locales.ts`, and made independent of the caller by `options.preGenCommand` in the spec, which runs the same generator before generation and aborts it if `bun` is absent. **One pre-existing drift was found and closed in the same change** — the bundled `protocols/predefined` folder reference lived only in the hand-edited `.pbxproj` (PR #285), so regenerating would have dropped the app's whole protocol library — which is the §5.0.2 shape again: a tracked generated file that had quietly become the only home of a fact. **Not verified here:** no macOS runner is available to this change, so the first `ios-ci` run on the PR is the check that the generated project builds and tests green. Prior: Rev 19 (2026-09-09) — **phase 11; OI-SWCI-45 CLOSED: the L1 D-cache stays OFF, and the cache state is now stated once, checked at boot, and asserted against the image.** New **§4.14**. (1) **The wrong claim was inherited, and there were five of it.** `system_MIMXRT1062.c` line 125 reads *"Enable instruction and data caches"* above code that enables one, with no `__DCACHE_PRESENT` branch in the file — the likely origin of §4.8.5, §4.10.6, OI-SWCI-42 and `app_imxrt1062.ld`'s `.bss` rationale, which was still uncorrected when the item was raised and is corrected here. Verified on the artifact: `SystemInit` touches `SCB->CCR` (`orr #0x20000`, the **IC** bit) and `ICIALLU`, and **no D-cache maintenance register in `+0x25C..+0x274` is written anywhere in the image**. The divergence lives in byte-exact SOUP, so the fix is a comparator, not another correction. (2) **The decision is OFF, with its four preconditions named.** MPU region attributes (nothing configures the MPU, so the ARMv7-M default map makes all of OCRAM2 **write-back write-allocate**); cache maintenance around every DMA buffer (there is none, because there is no DMA — 94 traps, and the bootloader's eMMC driver is PIO); the staging handover, which is **already OI-SWCI-15**, open since 2026-08-09 asking for exactly this clean/invalidate and never once named alongside OI-SWCI-45 — 24 rows apart in the same table; and a board. (3) **The value shrank the day before the item was raised.** TCM does not go through L1, so §4.12's move put `ucHeap` — every task stack — outside this decision entirely. What is left is 105,820 B of OCRAM2 data (`.bss` 88,404 + `.rodata` 17,416), **58.6 % of the `.bss` half being one unprofiled buffer**, against 20,480 B of already-identifiable DMA-facing buffers that would inherit write-back write-allocate. (4) **The state is now checkable.** `np_app_cache.h` states it once; `np_app_cache_assert_state()` reads `SCB->CCR` as the first statement of `main()` and halts into the safety-MCU cutoff on either mismatch — a check, not a configuration step, because the ROM, the bootloader's staging copy and `Reset_Handler` all ran before it. 28 bytes of code. (5) **A second record defect.** §4.12.4's "the startup cannot be taught about a second bss-class region" is wrong: `__STARTUP_INITIALIZE_NONCACHEDATA` is a switch the same file already tests for. It is still not `.dtcm_bss`'s mechanism — it initialises the `NonCacheable` section and copies an init image `.dtcm_bss` has none of — and it names the migration path the D-cache decision would take. (6) **One regression only CI catches.** Adding `SCB_EnableDCache()` to the image passes the host suite **34/34**; the new image census fails it, having measured 1 `DCISW` write. The census carries two positive controls so a codegen change blinds it loudly rather than reporting a clean image it can no longer read. New Class B host test `np_app_cache_agreement_tests` (Class B 26 → 27, total 33 → 34, re-derived by enumerating `ctest`). New open item: **OI-SWCI-47** (CLAUDE.md §4.1's "~1.1% CPU at full load", which no measurement supports and `NP-FEAS-FNIRS-001` already leans on).
 
 > **This revision was authored as Rev 17 / §4.13 and renumbered to Rev 19 / §4.14 across two
@@ -766,6 +779,56 @@ prints `Re-running CMake...` and the census tracks the edit in both directions.
 - `np_mod_pbm.c` still calls the retired zone-ID seam.
 
 Both are now visible as traps, which is the purpose of the census. Neither is fixed by this change.
+
+#### 4.8.8 The first driven seams (2026-12-01, census 133 → 130, `OI-RESET-01`)
+
+Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
+`np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
+`np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
+compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the RPMB binding, and the key, HMAC and
+entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
+`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
+(`REQ-SW02-13`, `-17`, `-18`, `-19`), and none of it has run on silicon (`FAI-RESET-01`).
+
+**The census still counts traps only.** It counts the global text symbols of `np_platform_stub.c`, so
+a driven seam leaves the count by construction, and `NP_SW02_PLATFORM_SYMBOL_COUNT` goes from 133 to
+130. The census message and the CI step no longer print "0 driven", which stopped being true; they
+say that driven seams are outside the count. **Measured after:** `SW-02 platform census: 130 seams
+trapped`; `np_application.elf` links with 0 unresolved symbols, text 108,857 → 111,789 B; the three
+seams resolve to `np_platform_emmc.c`; `np_bootloader.elf` text 21,720 → 22,376 B.
+
+**Falsified both ways.** With the constant at 131 the census fails with `trap count is 130`. With
+`np_factory_reset_hal_purge_unmapped()` put back into `np_platform_stub.c` as a trap, the census fails
+with `trap count is 131` before the link is reached.
+
+**What it does not cover.** The driver keeps its state in file-scope statics and takes no lock, so it
+is safe only while the factory reset is its one caller in the application. The session-log backing
+and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
+first (`OI-RESET-01`).
+
+#### 4.8.9 The TRNG seams driven (2026-12-03, census 130 → 126, `OI-RESET-04`)
+
+`np_factory_reset_hal_trng_generate()`, `np_warranty_hal_trng_generate()`, `np_uhdr_hal_trng_generate()` and
+`np_anon_hal_trng_generate()` are drivers, in `firmware/platform/src/np_platform_trng.c`, on the bootloader's TRNG
+driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from its one source as it does `np_emmc.c`
+(§4.8.8). The bootloader's `np_entropy_get()` uses the same driver (`np_entropy_trng.c`, which replaces
+`np_entropy_unbuilt.c`). Configuration, read and health tests are in `np_trng.h` and host-tested
+(`np_bootloader_trng_tests`, `REQ-SW02-20`).
+
+**Measured after:** `SW-02 platform census: 126 seams trapped`; `np_application.elf` links with 0 warnings, text
+111,789 → 113,217 B; `np_bootloader.elf` text 22,376 → 23,328 B. With the constant at 127 the census fails with
+`trap count is 126`. The UHDR and anonymisation seams are not in the image because nothing in it calls them yet;
+`--gc-sections` drops them, as it would a trap.
+
+#### 4.8.10 R-6 and R-7 driven (2026-12-03, census 126 → 124, `OI-RESET-02`, `OI-RESET-03`)
+
+`np_factory_reset_hal_zero_shdr()` and `np_factory_reset_hal_zero_config()` are drivers in
+`firmware/platform/src/np_platform_emmc.c`, on the shared driver's new `np_emmc_zero()` (`REQ-SW02-21`).
+
+**Measured after:** `SW-02 platform census: 124 seams trapped`, falsified at 125 (`trap count is 124`);
+`np_application.elf` links with 0 warnings, text 113,217 → 118,117 B, of which 4,096 B is the block of zeros the
+writes are made from.
 
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
@@ -2390,6 +2453,8 @@ jobs:
 
 **CodeQL does not check anything across languages.** Recorded here because it bears on what these lists can promise: each language is a separate database, so no CodeQL leg — scoped or not — checks that the firmware's C wire formats agree with the Swift, Kotlin or TypeScript code that parses them. That remains the job of the repository's own gates.
 
+**One thing is never analysed: vendored third-party code (`.github/codeql/codeql-config.yml`, 2026-11-27, `OI-PRIV-44`).** The config's `paths-ignore` excludes `simulator/vendor/**`, and nothing else. Those files are committed byte for byte from upstream (Three.js 0.164.1 and two fonts), and each one's SHA-256 is pinned (`simulator/vendor/VENDOR.md`, `NP-SIM-FW-001` `REQ-SIMFW-30` (d)). So a finding in them cannot be fixed in place, and every upstream update would raise the same findings again. The first such finding was `js/insecure-randomness` on Three.js's `MathUtils.generateUUID`, whose value names a scene object and is no secret (PR #1103). Vendored code is reviewed through its SOUP record, `NP-SOUP-SIM-001`, instead. The config is in every leg's relevance list, so an edit to it runs every leg. **An exclusion added to it later needs its reasoning written in the config and here.**
+
 ## 6. Phased rollout
 
 A permanently red required check trains reviewers to ignore it, which is worse than no check. So both workflows land reporting-only and are promoted independently as each defect closes. The two workflows are on separate tracks — the Class C safety MCU is not gated behind Class B bootloader work.
@@ -2996,7 +3061,7 @@ The second was not in the phase-6 brief; it was found by reading the contexts of
 
 **`build-all.yml` can never be a required check.** It is `schedule` + `workflow_dispatch` only, by design (§5.5), with no `pull_request` trigger — so it never reports on any PR and requiring it would block every PR unconditionally and permanently. It is recorded here, next to the required-checks list, because "add build-all for completeness" is exactly the kind of well-meant later edit that would wedge the repository. Its job names also carry counts (`CMake host tests (27 targets, unfiltered)`); that is harmless precisely because it is not requirable, and it should stay that way.
 
-Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, `ios-ci.yml`, `windows-ci.yml` (added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks.
+Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted with the SwiftUI app, 2026-11-21, `OI-UI-KMP-05`), ~~`windows-ci.yml`~~ (deleted with the Windows project, 2026-11-24, `OI-UI-KMP-05`; it was added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks. **Renamed 2026-12-06 (`OI-UI-KMP-05`, the React app retired):** `web-ci.yml`'s job, `TypeScript type-check + Vitest + Vite build` in every table below, is now `TypeScript type-check + Vitest`, run from the repository root over the shared TypeScript (`common/lib`, the simulator runtime); its `Vite build` step, its `app/web` working directory and its `app/web/**` relevance entry are deleted. The tables below keep the old name as the record of what was measured.
 
 #### 6.7.8 Applying it — the runbook Steve runs, not CI
 
@@ -3755,6 +3820,9 @@ scope.
 | not an ancestor of the head | a force-push replaced it, so what it verified is no longer in the tree |
 | a descendant of the head | the head would be diffed backwards, and a force-push to an older commit would verify nothing |
 
+> **Replaced 2026-12-02 (§6.22.3).** The two ancestry refusals above are gone: a candidate is compared with the head
+> by content, so a rebased or force-pushed head diffs against its nearest green tree instead of the merge base.
+
 `np_resolve_base` also falls back, without asking the API, for `workflow_dispatch` (a person asked for
 a build and gets one), for a head on the default branch (a push to `main` is never scoped this way), and
 for an empty branch name. If the API call fails it prints a warning and uses the merge base. Runs are
@@ -3777,17 +3845,19 @@ oldest candidates, which are the furthest from the head, so the limit errs towar
    a moved base. The push to `main` and `build-all.yml` (§5.5) are the backstop.
 3. **Merging `main` into the branch rebuilds what `main` changed in scope.** The diff from the last
    green head to a merge commit includes `main`'s files. This is wanted, because the combined tree is
-   new, and it is what 6.15.4 observed.
+   new, and it is what 6.15.4 observed. **Narrowed 2026-12-02 (§6.22):** only on a pull request whose
+   own diff from the merge base touches the scope. When it touches nothing in scope the in-scope tree
+   is `main`'s, not new, and the job is skipped.
 4. **`codeql.yml` does not use it, on purpose.** Its `analyze` jobs are per language, and a skipped
    language gets no fresh analysis on the new head. What GitHub's code-scanning check does with a
    category that was not re-analysed is not established here, and a security scanner is the wrong place
-   to guess. `OI-SWCI-51`.
-5. **The path-filtered workflows were converted at Rev 36.** `android-ci.yml`, `ios-ci.yml`, `kotlin-ios-ci.yml`,
-   `windows-ci.yml`, `desktop-package.yml`, `fleet-infra-ci.yml`, `posthog-infra-ci.yml`, `shdr-schema-ci.yml` and
+   to guess. Decided 2026-11-21 (the principal): it stays as it is. `OI-SWCI-51`, closed.
+5. **The path-filtered workflows were converted at Rev 36.** `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted 2026-11-21), `kotlin-ios-ci.yml`,
+   ~~`windows-ci.yml`~~ (deleted 2026-11-24), `desktop-package.yml`, `fleet-infra-ci.yml`, `posthog-infra-ci.yml`, `shdr-schema-ci.yml` and
    `warranty-nojoin-ci.yml` had a workflow-level `paths:` filter (~~`watchos-ci.yml`~~ deleted, Rev 35), which §6.7.1
    shows cannot be a required check and which GitHub applies to the whole pull request. They now have the §6.7
    `changes` shape. `dependency-scan.yml` keeps its filter, because its list uses `**/` and `*` shapes the matcher
-   rejects. `OI-SWCI-51`.
+   rejects. Decided 2026-11-21 (the principal): it keeps it. `OI-SWCI-51`, closed.
 6. **A workflow that edits itself still runs in full.** Each relevance list names its own workflow file
    and `scripts/ci-changed-scope.sh`, so a change to the resolver rebuilds everything it gates. This is
    the §6.7.2 rule and is why the first push of this change was a full run.
@@ -3840,7 +3910,7 @@ JDK 17, Gradle 8.11.1 and Python 3.11 were each repeated six times, so a bump me
 
 | Piece | What it does |
 |---|---|
-| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python`, `dotnet` and `armGcc`, each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
+| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python` and `armGcc` (the `dotnet` pin went with the Windows project, `OI-UI-KMP-05`), each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
 | `.github/actions/setup-toolchain` | A composite action. A job asks for a toolchain by flag (`bun: 'true'`, `rust: 'true'`, `rust-targets: '…'`), and the action installs the version in the file. It reads the file from the checked-out workspace, so a checkout step comes first |
 | The Relevance job's `macos` output | `runs-on` cannot read a file, so `desktop-package`, `ios-ci`, `kotlin-ios-ci` and `codeql` read `macos` in their existing Relevance job and pass it on as `needs.changes.outputs.macos`. No extra job |
 | `scripts/check-toolchain-pins.ts` | A gate in `tooling-ci.yml` (`toolchain-pins`). Seven rules: no macOS image in `runs-on` or `os`, no direct setup action, no version key or `rustup` in a workflow, exact pins in the file, no literal version in the action, the `macos` output exists where it is read, and checkout before the action. Its self-test proves each rule can fail |
@@ -3928,7 +3998,7 @@ token that could see the bypass list.
 **Not established.** (1) The `main-ruleset-live` job has not run on GitHub. Whether the job token can read
 the ruleset, and whether it sees the bypass list, is settled by its first run; if it cannot see the list the
 script says so and compares the rest. (2) That `Integration 5585393` is the App `RevNumberFixer`: the session
-could not read the Apps endpoint. (3) Classic branch protection: `GET /branches/main/protection` returned 403
+could not read the Apps endpoint. **Confirmed by the principal on 2026-11-25 (§6.21.5).** (3) Classic branch protection: `GET /branches/main/protection` returned 403
 to the session; it was 404 on 2026-08-10. (4) The job is only as loud as a red `build-all`, which is
 `OI-SWCI-10`.
 
@@ -4013,7 +4083,7 @@ and the warning from the job.
 | 2. The check reports | On #1001 itself the context reported `success` |
 | 3. Ruleset | The principal added the context through the ruleset UI and, in the same edit, ticked *Require branches to be up to date before merging* |
 | 4. `--live` | The principal ran `check-main-ruleset.ts --live` from a workstation: one violation, `L5: strict_required_status_checks_policy is true, expected false`, and **no `L2`**, so GitHub requires every context in `ci/required-checks.txt`, this one included. Asked whether `strict: true` was intended, the principal answered **keep it on**. This revision sets `status_checks.strict` to `true` in `ci/main-ruleset.json`, so the next run is expected to print `OK`; it has not been run since |
-| 5. Out-of-scope PR | Not yet observed |
+| 5. Out-of-scope PR | **Observed on #1002** (`ci/`, `docs/` only), while `strict: true` was in force. The context reported `skipped` (job 137027391132), every other check was `success`, `neutral` or `skipped`, and GitHub reported the PR `mergeable_state: clean` before it merged at 23:53:43 UTC on 2026-11-21. That the context was required rests on the principal's `--live` run in step 4 (no `L2`); the PR's own `isRequired` flag was not read, because the session had no GraphQL access. ~~Not yet observed~~ |
 
 **`OI-SWCI-54` Q5 is answered: option B, `true`** (the principal, 2026-11-21), against the brief's recommendation of
 A. The reason is the case §6.18.1 describes: #983 and #995 were each green against an older `main` and red
@@ -4023,7 +4093,7 @@ together, and only a branch that must be up to date re-runs its checks on the `m
 GitHub now refuses to merge a pull request whose branch is behind `main`, so its required checks run on a head
 that contains `main`. The last-green diff base (§6.15) is unchanged. Updating by a merge diffs from the last green
 head to the merge commit, so what `main` gained since is in scope (§6.15.3 item 3). Updating by a rebase leaves the
-old head off the branch's ancestry, so the resolver falls back to the merge base.
+old head off the branch's ancestry, so the resolver falls back to the merge base. *(No longer: since 2026-12-02 a green head is compared by content, §6.22.3.)*
 
 **Cost, accepted.** Each merge to `main` puts every other open pull request behind it. It must take `main` (the
 *Update branch* button, or a merge) and run its checks again before it can merge. With several sessions merging
@@ -4032,7 +4102,7 @@ a day, that is several rounds per pull request. The admin can still merge over a
 request (bypass `always`, Q1), so the flag does not touch it, and each of its commits puts open pull requests
 behind as any merge does.
 
-`OI-SWCI-54` stays open for step 5, Q1, Q3, Q4, the rest of set P and the App id.
+`OI-SWCI-54` stays open for ~~step 5,~~ Q1, Q3, Q4, the rest of set P and the App id. Step 5 was observed on #1002.
 
 > **Replaced 2026-11-22 (§6.20).** `strict` is to be `false` again, with a required status that holds merging while
 > `main` is red. The #983/#995 case is caught after it lands, by a red `main` that alerts and holds, not before.
@@ -4199,7 +4269,9 @@ repository is public.
 on pull requests from forks too. With `pull_request`, both would come from the pull request, which could then post its
 own `success`. The workflow never checks out or runs the pull request's code. It reads the number and head sha
 through the API, which is what makes `pull_request_target` safe here. The cost: a change to the script is first used
-after it merges, so its self-test runs on the pull request that changes it (`tooling-ci.yml`).
+after it merges, so its self-test runs on the pull request that changes it (`tooling-ci.yml`). **Since 2026-12-02** GitHub
+blocks `pull_request_target` on a public repository unless an Actions event policy allows it; the policy that allows
+it for this workflow alone, and the condition that keeps it safe, are §6.23.
 
 #### 6.20.3 Applying it: the runbook the principal runs, not CI
 
@@ -4248,7 +4320,439 @@ after it merges, so its self-test runs on the pull request that changes it (`too
 | 1. Merge | #1008 merged |
 | 4. Ruleset | The principal added `main is green, or this PR is up to date with main` to the required status checks and unticked *Require branches to be up to date before merging* |
 | 5. `--live` | One violation, `L5: strict_required_status_checks_policy is false, expected true`. **No `L2`**, so GitHub requires the new status, and **no `L3`**, so GitHub binds it to the App the other contexts are bound to: the status posted with `GITHUB_TOKEN` is attributed to GitHub Actions, which closes §6.20.4 item 5. This revision sets `status_checks.strict` to `false` in `ci/main-ruleset.json`, so the next run is expected to print `OK` |
-| 2, 3, 6 | The sending account's secrets and the mail rule are the principal's, outside the repository; the first red run on `main` is not yet observed |
+| 2. The sending account | **Done (the principal, reported 2026-11-25):** the mail secrets are set on the repository. ~~The sending account's secrets and the mail rule are the principal's, outside the repository~~ |
+| 3. A mail rule | **Done (the principal, reported 2026-11-25):** a rule in Apple Mail and the iPhone set-up (the sending address as a VIP, or the equivalent). ~~The mail rule is the principal's, outside the repository, and is not reported~~ |
+| 6. Observe | The first red run on `main` (one email, the status turning `failure` on pull requests behind `main`) is not yet observed |
+
+### 6.21 The five ruleset questions are answered (2026-11-24, `OI-SWCI-54`)
+
+**The principal answered all five questions of `docs/human-input/oi-swci-54-main-ruleset.md` on 2026-11-24.**
+He gave an option for each and no separate reason, so the reason recorded here is the one the brief gives in its §3.
+
+| # | Answer | Reason (the brief's §3) | Reopens if |
+|---|--------|-------------------------|------------|
+| Q1 | **B**: keep the revision App's bypass in mode `always`, and audit what it pushed | Keeps the 2026-11-02 decision (`docs/human-input/np-qms-dc-001-revision-assignment.md`, option A) and makes its one side effect visible. Detection after the fact, not prevention | the audit finds a push outside `docs/`, or the App is given any other duty |
+| Q2 | **As recommended: B, set P**: add `SHDR Schema Privacy Gate`, `Warranty No-Join Privacy Gate` and `reporting paths cannot leak a sensitive predicate (§5.1)` | Each is a locked-rule gate for CLAUDE.md §5 and already reports on every pull request. The third was required on 2026-11-21 (§6.18); this completes the set | one of the three becomes unreliable, or a job name has to change (§6.13.3) |
+| Q3 | **A**: keep `require_extra_approval_for_unattributed_changes: true` | Pull requests merge under it with no approval (#833 on 2026-11-11 is one), so it does not block the owner's own pull requests | a pull request from a fork or with unattributed commits is blocked or let through unexpectedly (not yet observed) |
+| Q4 | **A**: keep the `copilot_code_review` rule | It asks for a review and requires nothing | the review becomes noise or a cost |
+| Q5 | **A**: leave `strict_required_status_checks_policy` `false` | The same answer as 2026-11-22 (§6.20). **The merge hold of §6.20 stays**: it is the status `main is green, or this PR is up to date with main`, not the strict flag, and this answer does not remove it | `main` goes red again and the hold is not enough |
+
+#### 6.21.1 What this revision changes
+
+| Where | Change |
+|---|---|
+| `ci/required-checks.txt` | Adds `SHDR Schema Privacy Gate` and `Warranty No-Join Privacy Gate` (Q2) |
+| `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml` | The in-file required-context warning on each job. A `merge_group:` trigger, and `merge_group.base_sha` as the base in the `changes` job, as `simulator-ci.yml` has: a required context in a workflow with no `merge_group:` trigger never reports on the queue's commit (§6.19). Correspondence C of `check-ci-scope.ts` fails a tree that has one half of any of these |
+| `main-health.yml` | The two workflows join `NP_GATE_WORKFLOWS`, so a red run of either on `main` holds merging (§6.20). Their names were already in the `workflow_run` list. Correspondence F fails a tree where a workflow that holds a required context is not in the list |
+| `scripts/check-main-pushes.ts` (new) | The audit for Q1: §6.21.3 |
+| `build-all.yml` | Job `main-pushes-audit`, weekly with the rest of the file, read-only, never a required context (`OI-SWCI-23`) |
+| `tooling-ci.yml` | Two steps in the job that runs `check-main-ruleset.ts`: the audit's self-test, and its offline mode |
+| `ci/main-ruleset.json` | `_observed`: the App bypass mode, the unattributed-changes parameter and the Copilot rule are now decided by a record |
+
+Q3, Q4 and Q5 change no setting. Q1 changes no setting. Only Q2 has a settings half.
+
+#### 6.21.2 Why requiring the two gates is safe
+
+- **They report on every pull request.** Both workflows run on `pull_request` with no `paths:`, and both have the §6.7 `changes` shape: a pull request out of scope reports the job as `skipped`, which does not block (§6.7.5), and an unknown scope runs it. `check-ci-scope.ts` correspondence C passes on this tree, which covers the trigger, the absent `paths:`, the absent `strategy:`, the `merge_group:` trigger and the marker comment.
+- **The names carry no count, revision or matrix** (`--contexts` listed both as eligible on 2026-11-11, §6.17).
+- **What is not measured here:** the time either job takes. The SHDR gate starts a PostgreSQL service container.
+- **What a red run now does:** blocks the pull request that causes it, and when it is red on `main` it holds merging through the §6.20 status.
+
+#### 6.21.3 The audit of the App's pushes (Q1, option B)
+
+The App bypasses in mode `always` and a bypass cannot be limited to a path. The audit is the detection of the limit it was granted for: it commits what `assign-revisions.yml` stages. **That was `docs/` only when the audit was built, and was out of date:** the workflow stages `git add -A docs CLAUDE.md`, because a fragment's `## CLAUDE.md` section sets CLAUDE.md's revision line. The principal decided on 2026-11-26 to allow `CLAUDE.md` beside `docs/` (§6.21.6).
+
+`bun scripts/check-main-pushes.ts --live` reads the commits on `main` from the last 14 days, two periods of the weekly schedule, so one missed run leaves nothing unaudited. A commit passes if GitHub names a merged pull request for it (`GET /commits/SHA/pulls`). A commit with none passes only if every path it touches, a rename's old path included, is `docs`, `CLAUDE.md` or under `docs/` (the `allowed_paths` of the App's entry in `ci/main-ruleset.json`, §6.21.6). Committer names are not used: whoever pushes sets them. A failed API call exits 2 and audits nothing, and a commit with no merged pull request whose file list was not read is a violation.
+
+Its offline mode, run on every pull request that touches `ci/` or a workflow, fails if `ci/main-ruleset.json` lets an App bypass in mode `always` and `build-all.yml` no longer runs `--live` or has no `schedule:`, or the bypass declares no `allowed_paths`, or they differ from the paths the App's workflow stages with `git add -A` (§6.21.6). Without that, deleting the job would leave the bypass with no detection and nothing red.
+
+**Falsified.** The self-test has 20 cases. Five single mutations of the script each fail at least one: the `docs/` boundary written as a string prefix, a rename's old path ignored, any associated pull request counted as a merge, a missing file list let through, and the window arithmetic. Deleting the `--live` step from `build-all.yml` fails the offline mode.
+
+**What it does not do.** It does not prevent a push; that is option C of the brief, not chosen. It reads 14 days, not all history. A rebase-merged pull request's earlier commits are reported as pushes if GitHub does not list the pull request for them. The report is wrong in the safe direction. Its first run on GitHub crashed on a defect in the script (§6.21.5); its first result is in §6.21.5 too.
+
+#### 6.21.4 Applying it: the runbook the principal runs, not CI
+
+Tree first, as `docs/human-input/oi-swci-54-main-ruleset.md` §5 orders for an added context.
+
+1. Merge the pull request carrying this revision.
+2. Confirm on an open pull request that `SHDR Schema Privacy Gate` and `Warranty No-Join Privacy Gate` report (`success`, or `skipped` when out of scope).
+3. https://github.com/stevehickman/NeuroPulse/settings/rules → **Safety** → *Require status checks to pass* → **Add checks**: each of the two names exactly as written, source **GitHub Actions** → **Save changes**. Leave the other contexts and the strict flag as they are.
+4. From a checkout of `main`: `bun scripts/check-main-ruleset.ts --live --require-bypass` prints `OK`.
+5. Run *Build All / Test All* by hand and read `main-pushes-audit`.
+
+**Rollback.** Remove the two contexts from the ruleset. Then, in one pull request, remove their lines from `ci/required-checks.txt`, their warnings, and their names from `NP_GATE_WORKFLOWS`.
+
+~~**Still open under `OI-SWCI-54`:** steps 3 to 5 above, whether `Integration 5585393` is the App `RevNumberFixer` (the brief's §4 asked; no answer was given), and the first run of the `main-ruleset-live` job on GitHub.~~ **Superseded by §6.21.5.**
+
+#### 6.21.5 Applied, and the App id confirmed (2026-11-25)
+
+| Step | Result |
+|---|---|
+| 1. Merge | #1050 merged on 2026-11-25 |
+| 2. The contexts report | On #1050 both reported `success` |
+| 3. Ruleset | In force when read. `check-main-ruleset.ts --live` found no `L1` (nothing GitHub requires that the manifest lacks) and no `L2` (nothing in the manifest that GitHub does not require), so GitHub requires both contexts. Who applied it, and when, is not recorded: only that it was in force on 2026-11-25 |
+| 4. `--live` | `bun scripts/check-main-ruleset.ts --live --require-bypass` printed `OK` on 2026-11-25, run from `main` at `fb9137f`: "GitHub requires the 14 manifest contexts on main, and the ruleset matches `ci/main-ruleset.json`". The token could see the bypass list, so the bypass entries were compared too |
+| 5. The audit | **First run failed, on a defect in the script (2026-11-25).** The principal ran *Build All / Test All* by hand: `main-pushes-audit` stopped with `TypeError: null is not an object (evaluating 'p.startsWith')` in `outsideDocs`. `live()` asks `gh` for `{filename, previous_filename}`, and `jq` writes `previous_filename: null` for every file that was not renamed; `outsideDocs` skipped only an absent key. No commit was judged: the crash came before any verdict. Fixed by treating `null` as absent, with two self-test cases in the shape `gh` returns (both fail on the old code, with the same `TypeError`). The audit's result was then read from a session against the real API, with the fixed script, on 2026-11-25 (it takes about 3.75 minutes): **3 violations**, `eebd299`, `3dcb09e` and `f732cd3`, each `Assign revisions for: …`, committer `RevNumberFixer[bot]`, each touching `CLAUDE.md`. They are the App's own commits (its revision line), so the allowance of `docs/` only no longer matches what `assign-revisions.yml` stages (below). **Not yet read as the job on GitHub.** ~~Not yet read: `main-pushes-audit` has not run on GitHub as far as this record knows~~ |
+
+**The App id.** The principal confirmed on 2026-11-25 that `Integration 5585393` is the App `RevNumberFixer`. `ci/main-ruleset.json` and the brief (`docs/human-input/oi-swci-54-main-ruleset.md`) say so now, which settles the second item §6.17 listed as not established.
+
+**What the audit found.** `assign-revisions.yml` stages `docs` and `CLAUDE.md`. CLAUDE.md is the always-loaded file of locked decisions; the App writes only its `**Revision:**` line, its history entry and its DHF row there, but no setting limits it to that. Q1 B (§6.21) was answered on the premise that the App touches `docs/` only. **Decided 2026-11-26: allow `CLAUDE.md` beside `docs/` (§6.21.6).**
+
+**First runs as jobs on GitHub (2026-11-26).** The principal ran *Build All / Test All* by hand after #1077 merged: all 6 jobs passed, `main-pushes-audit` and `main-ruleset-live` among them. `main-pushes-audit` printed `check-main-pushes: OK — every commit on main in the last 14 days arrived by a merged pull request or touches only CLAUDE.md, docs`, so the 3 commits §6.21.5 found are allowed now (§6.21.6) and the job's own token can read the commits and their files. **`main-ruleset-live` cannot see the bypass list.** Its log says the bypass list is not visible to the job's token (the principal read it, 2026-11-26), so the weekly job compares the contexts and rule types and not the bypass entries. A bypass actor added in GitHub's settings would not turn it red. `--require-bypass` is not added to the job: it would fail every run until the job has a token that can read the bypass list, and which token that is is a security decision, not made. The bypass entries were last compared by hand on 2026-11-25 (step 4 above); running `bun scripts/check-main-ruleset.ts --live --require-bypass` as a person who can see them repeats that.
+
+**Still open under `OI-SWCI-54`:** a token for `main-ruleset-live` that can read the bypass list, so the weekly job can compare it. Not decided; until then the comparison is the manual one above.
+
+#### 6.21.6 `CLAUDE.md` is allowed beside `docs/` (2026-11-26)
+
+**Decided (the principal, 2026-11-26):** the audit allows `CLAUDE.md` beside `docs/`. The three commits §6.21.5 found are the App doing what `assign-revisions.yml` is for, and are not findings. The other option, `docs/` only with every CLAUDE.md revision commit a finding, would have made the weekly run red after every revision that touches CLAUDE.md.
+
+**How.** The allowance is `allowed_paths` on the App's bypass entry in `ci/main-ruleset.json`: `["docs", "CLAUDE.md"]`. A path is allowed when it equals an entry or lies under it, so `CLAUDE.mdx`, `app/CLAUDE.md` and `docs-extra/x.md` are not. The audit (`--live`, `--from`) reads the allowance from that entry and exits 2 if there is none.
+
+**Agreement with the workflow.** The offline mode, run on every pull request that touches `ci/` or a workflow, parses the `git add -A` lines of `assign-revisions.yml` and fails if their paths differ from `allowed_paths`, in either direction. Widening what the App commits is then a visible edit to this recorded decision, and a change to one file alone is red. A comment above the `git add` line says so.
+
+**Falsified.** The self-test has 40 cases. Mutations made: a `.github/workflows/assign-revisions.yml` that stages `ci` as well fails the offline mode with both sets named; the path boundary written as a string prefix is caught by `CLAUDE.mdx` and `docs-extra`.
+
+**Not changed:** the ruleset, the App's bypass mode, and the window. This is still detection, not prevention.
+
+### 6.22 A workflow runs only when a file it reads has changed (2026-12-02, PR #1185)
+
+**The rule (requested 2026-12-02, after PR #1185):** a workflow runs only if a file it uses changed, and that holds
+for every file. It cuts both ways. A file the workflow does not read must not start it, and a file it does read
+must. This section applies the rule to the diff base (§6.22.2, §6.22.3), to the shape of a relevance list (§6.22.4)
+and to the lists themselves (§6.22.5), and keeps the lists current by comparing them each week with what the jobs
+read (§6.22.9). §6.22.7 lists what still breaks the rule.
+
+#### 6.22.1 Why: PR #1185
+
+PR #1185 changed three files, all under `docs/human-input/` and `docs/revisions/pending/`. Its run on head
+`f14e8a2` built the desktop installers (`Desktop package (macOS, Windows)`, macOS arm64 and Windows x64), the
+Android and Kotlin iOS apps, both firmware images, the simulator and the web app. None of those workflows'
+relevance lists names a file the pull request changed.
+
+The cause was §6.15.3 item 3. Each `changes` job diffed from the branch's last green head, `94909ad`, and the
+branch had merged `main` since. The Relevance log of `desktop-package.yml` reads *"diffing from last green head
+94909ad… (merge base d9a7e8f…)"* and lists 54 in-scope files, every one of them `main`'s: `app/NeurOneUI/`,
+`common/core/`, `common/npps-core/`, `common/npps/`, `locales/` and four user documents. Item 3 calls that rebuild
+wanted "because the combined tree is new". For #1185 it was not: the pull request touched nothing in any of those
+scopes, so its in-scope tree was byte-identical to `main` at `d9a7e8f`.
+
+Reading the lists against what the builds read then found the second half of the rule broken too: the
+desktop list named iOS sources and test files that packaging never reads, and left out `protocols/predefined/**`,
+which `:core` bundles into every app, and `scripts/sync-locales.ts`, which `:shared` runs (§6.22.5).
+
+#### 6.22.2 The branch's own files
+
+On a `pull_request` run, a job is in scope only when **both** lists have a file in its relevance list:
+
+1. the changed list, from the base `np_resolve_base` gives (a green head, else the merge base), as before;
+2. the branch's own files, from the merge base to the head (`ci-changed-scope.sh --branch-files`).
+
+Every other event passes the changed list as the second list too, so the answer is the one it was. That is
+deliberate for a push to `main`: §6.20's rule is that a red run's files stay in scope until a run passes, and
+filtering by the push's own diff would let the revision App's docs-only commit report green over a red `main`
+again. A merge group's base is its merge base, so its two lists are the same list.
+
+**Why it is sound.** A pull request whose own diff touches nothing in a list cannot change any of those files on
+`main`: a merge takes `main`'s side of every file the branch left alone. Its in-scope tree is the merge base's, a
+`main` commit that `main`'s push run tests, and a red `main` holds merging (§6.20). If the branch does touch the
+scope, the combined tree is new and item 3 holds as it was: everything changed since the green head is in scope,
+`main`'s files included, even when the branch's own files have not changed since its green run.
+
+**A first run is unchanged.** With no green head the base is the merge base and the two lists are the same.
+
+#### 6.22.3 The green base is compared by content, not ancestry
+
+`np_last_green_base` required a candidate to be an ancestor of the head (§6.15.2). After a rebase or a force-push
+none is, so the run fell back to the merge base and rebuilt everything the pull request touches, though no file a
+job reads had changed. §6.18.4 recorded that consequence for an update by rebase.
+
+Now any commit a successful run of the workflow verified on the branch is a candidate, and the nearest is the one
+whose tree differs from the head's in the fewest files. **Why it is sound:** `git diff <green> <head>` lists every
+file whose content differs between the two trees, whatever history joins them, so a file it does not list is byte
+for byte one a passing run had. The ancestry rule was the induction's way of knowing which files a run had seen;
+a content diff states it directly. A force-push back to an older commit is the same case, and §6.15.2's refusal of
+a descendant goes with it. Two refusals stay: a commit not in the clone (nothing to diff), and the head itself (a
+re-run asks for a build). Runs are still matched on the head repository, and a merge group never takes a green base.
+
+#### 6.22.4 Exclusions in a relevance list
+
+A list entry may start with `!` to exclude. A file is in scope when a plain entry matches it and no `!` entry does,
+whatever the order; what follows the `!` is one of the two shapes of §6.7. `app/NeurOneUI/**` with
+`!app/NeurOneUI/iosApp/**` is every file under `app/NeurOneUI` except the Xcode project. A new directory is then
+in scope by default, which is the safe direction; listing subdirectories instead would let one added later fall
+out of scope. A list of exclusions only, a bare `!`, and an exclusion of an unsupported shape are errors (exit 2),
+as an empty list is. `check-ci-scope.ts` treats an exclusion that removes any part of a build-graph module or a
+gate's `CI-Scan-Paths` as not covering it (correspondences A, B and D).
+
+#### 6.22.5 The lists are what the workflows read
+
+| Workflow | Read but not listed (added) | Listed but not read (excluded) | How it was established |
+|---|---|---|---|
+| `desktop-package.yml` | `protocols/predefined/**` (`:core` bundles it), `scripts/sync-locales.ts` (`:shared`'s `syncLocales`), `hardware/np_socket_map_v1.json` (npps-core's `build.rs`), `common/npps-ffi/Cargo.toml` (a workspace member's manifest, which cargo reads), the build scripts of every project `settings.gradle.kts` includes | iOS and wasm source sets, every test source set, the crates' `tests/`, `app/NeurOneUI/web/src`, `common/npps/bounds.json`, the two module READMEs | read from the Gradle and cargo build files |
+| `android-ci.yml` | `common/testdata/**` (`:core`'s jvmTest resources and goldens), `firmware/common/include/np_spi_wire_types.h` and `firmware/hub_control/include/np_hub_types.h` (opened by JVM tests), `hardware/np_socket_map_v1.json`, `scripts/build-npps-wasm.sh` | iOS source sets, `iosApp`, the Gradle wrapper (setup-gradle installs the pinned Gradle), the crates' `tests/`, npps-ffi's C header, the READMEs | read from the build files and the paths the tests open |
+| `kotlin-ios-ci.yml` | `common/testdata/**`, `npps/fixtures/**` (`:core`'s commonTest goldens), `hardware/np_socket_map_v1.json`, the Gradle wrapper (iosApp's pre-build script runs `./gradlew`) | JVM and wasm source sets, `:desktop` and `:web` sources, `:shared`'s desktopTest, the `:app` module but its build script, `btle-jni` and `npps-jni` but their manifests | read from the build files and `iosApp/project.yml` |
+| `fleet-infra-ci.yml` | `hardware/np_socket_map_v1.json` | `common/npps-core/tests/**`, its README, `common/npps/bounds.json` | `infra/fleet/gateway/Cargo.toml` (a path dependency) |
+| `web-ci.yml` | `hardware/np_socket_map_v1.json` and `hardware/np_helmet_surface.json` and the generated firmware layouts (`sync-socket-map.ts`), four firmware headers (opened by `cargo test --workspace`), the four Compose editors and `npps-resolve-golden.json` (`appBounds.test.ts` and a golden test), the two golden generators, the vendored simulator runtime bundle (`build-simulator-runtime.ts --check`), the root `package.json` | `common/**` narrowed to the parts read: `common/core`, `cloudauth` and `cloudstore` (Kotlin, never read but for the generated files listed by name), `osv-scanner.toml`; `ConsentModels.kt` (named in the list, only mentioned in two scripts' comments); `app/web/package-lock.json` (bun reads `bun.lock`); `locales/_metadata.json`; two READMEs | traced, as `simulator-ci.yml` (343 files); `tsc` walks the whole `common/` tree for `.ts` files, so a TypeScript file added to a new `common/` directory would be read and is not in scope. Two probe assertions added |
+| `simulator-ci.yml` | `common/npps/**` and `hardware/np_socket_map_v1.json` (npps-core's `build.rs` and `include_str!`), `common/npps-jni/Cargo.toml` and `common/btle-jni/Cargo.toml` (workspace manifests), `common/testdata/**` (the bridge tests read the three goldens), the root `package.json` (node reads it for module semantics) | `simulator/HOWTO.md`, `simulator/src/**` and the vendored `npps-runtime.js` (built and checked by `web-ci.yml`, not read here), two files under `simulator/server`, the crates' `tests/`, npps-ffi's C header, `common/npps/bounds.json`. `firmware/**` stays whole: `check-sim-host-only.ts` lists the whole tree | traced: the job's steps run under `strace -f`, every tracked file opened recorded (602 files); the build-script inputs cargo did not re-read on a cached build come from the script |
+
+**The socket map was missing from every list.** `common/npps-core/build.rs` reads `hardware/np_socket_map_v1.json`
+into the core every app and the fleet gateway build, and no relevance list named it.
+
+#### 6.22.6 What this revision changes
+
+| Where | Change |
+|---|---|
+| `scripts/ci-changed-scope.sh` | `--branch-files`; `--relevant` takes an optional third file (§6.22.2). `np_last_green_base` picks by content (§6.22.3). `!` exclusions in `np_match` and `--check-tree` (§6.22.4). The `CI-*` header fields move to the top of the file, because `check-ci-scope.ts` reads only the first 80 lines |
+| The 12 workflows that call `--resolve-base` | The `Changed files` step writes `branch.txt` and prints it; the Relevance step passes it to `--relevant` |
+| `desktop-package.yml`, `android-ci.yml`, `kotlin-ios-ci.yml`, `fleet-infra-ci.yml`, `web-ci.yml`, `simulator-ci.yml` | Relevance lists rewritten as §6.22.5 |
+| `scripts/check-ci-scope.ts` | Accepts `!` entries and the three-file `--relevant` binding; an exclusion that removes part of a target fails coverage |
+
+No job name or required context changes, and the `!= 'false'` fail-safe is unchanged: an unknown base still runs
+every job. `codeql.yml` diffs from the merge base only and is not changed (§6.22.7).
+
+#### 6.22.7 What still breaks the rule
+
+1. **The Relevance job itself runs on every pull request**, about 15 s on `ubuntu-latest`. It has to: a workflow
+   that does not run reports no check, and a required check that never reports blocks the pull request (§6.7.1).
+2. **Lists are written by hand and checked weekly, not on every change.** §6.22.9 compares each list with what its
+   jobs read on a traced run each week, so a list that starts to miss an input or keeps one the build dropped is
+   caught within a week, not on the pull request that caused it. The jobs that run on macOS or Windows
+   (`desktop-package.yml`, `kotlin-ios-ci.yml`) are not traced, so their lists are still checked by hand only.
+   `OI-SWCI-56`.
+3. **The other lists were not re-derived.** `firmware-cross-build.yml` and `safety-mcu-ci.yml` are held to the
+   CMake build graph by correspondence A, and the tooling, PostHog, SHDR and warranty lists to each gate's
+   `CI-Scan-Paths` by correspondence B. Both are lower bounds: they catch a missing input, not an extra one.
+4. **Four workflows run on a timer or without scoping, by earlier decisions.** `codeql.yml` is not scoped on a push
+   to `main` or on its weekly schedule, and on a pull request it diffs from the merge base, not a green head
+   (§5.6, §6.15.3 item 4, decided 2026-11-21). `dependency-scan.yml` keeps its `paths:` filter, which GitHub applies
+   to the whole pull request (§6.15.3 item 5, decided 2026-11-21). `build-all.yml` builds everything weekly, and
+   `crate-release-watch.yml` checks crates.io weekly. Each of the scheduled runs reads an input from outside the
+   repository (CodeQL's queries, the OSV database, the runner image, a crate registry). **The principal decided on
+   2026-12-02 that all four stay as they are, as exceptions to this rule.** `codeql.yml` is therefore not traced by
+   §6.22.9 either, and gains no `workflow_dispatch`.
+
+#### 6.22.8 Tests
+
+`ci-changed-scope.sh --self-test` gains, on the existing merge-from-`main` fixture (#1185's shape: the branch edits
+a doc, was green, then merged a `main` that had edited a script): four `--branch-files` cases, one per event; four
+`--relevant` cases (`main`'s file alone with the branch list is `false`, the regression; the same without it is
+`true`; a list covering both is `true`, the combined tree; the branch's own file already built green is `false`);
+content-based green bases (a commit with the head's tree and no shared history is chosen; a rebased commit beats an
+older ancestor; a force-push back is diffed against the newer green head); and six exclusion cases (exclusion in
+either order, a sibling with the same prefix not excluded, and the three malformed lists). `check-ci-scope.ts
+--self-test` gains three (an exclusion outside every built module passes, one inside a built module is caught, a
+malformed one is a hard error). **Falsified:** dropping the branch-list condition, diffing the branch files from
+the base, ignoring exclusions in the matcher, and ignoring them in `listCovers` each fail at least one case.
+
+**Replayed on #1185.** With head `f14e8a2`, green head `94909ad` and merge base `d9a7e8f` fetched, the changed
+list and the branch list were computed as the jobs compute them. For `desktop-package`, `android-ci`,
+`kotlin-ios-ci`, `firmware-cross-build`, `safety-mcu-ci`, `simulator-ci` and `web-ci`, `--relevant` was `true`
+with two files and is `false` with three.
+
+**Not yet observed on GitHub.** This revision's own pull request edits `scripts/ci-changed-scope.sh` and every
+workflow above, which are in their own relevance lists (§6.15.3 item 6), so its runs are full runs and show
+nothing about the new rule. The first pull request that merges `main` after a green run and touches no scope is
+the observation; the first update by rebase is the observation for §6.22.3. **The Kotlin lists were not traced:**
+no Android SDK or macOS runner is available to the session that wrote this, so a file a Gradle task reads that the
+build files do not name would be missed. The first run after a change outside the list that should have built is
+how that shows.
+
+#### 6.22.9 The lists are checked against what the jobs read (2026-12-02)
+
+**Decided by the principal on 2026-12-02:** a CI check keeps the relevance lists current (`OI-SWCI-56` part 1). A
+hand derivation is right on the day it is made, and §6.22.5's became wrong the first time a build read a new file.
+The check compares each list with the files its jobs actually open, both ways.
+
+**How the reads are observed.** Every workflow with a relevance list, except the three below, takes a boolean
+`trace_reads` input on `workflow_dispatch`. With it set, every job that checks the repository out runs
+`.github/actions/trace-reads` as the step right after the checkout. The action starts a watcher
+(`watch.py`, Python standard library) that puts an inotify watch on every directory holding a tracked file and
+records each file closed without having been written (`IN_CLOSE_NOWRITE`). The kernel raises that event whichever
+process opened the file: a compiler, Gradle hashing its inputs, a container through a bind mount, a read through
+io_uring, or the runner loading a local action. A file opened for writing is not a read. The action's post step
+stops the watcher and prints the tracked files read into the job's log. The workflow's last job,
+`relevance-reads`, runs only under the same input, needs every other job, reads the logs back through the API
+(`actions: read`) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
+used: `strace` misses a read made through io_uring and a read inside a container, and stopping on every system
+call slows a Gradle build several times over.
+
+**The two findings:**
+
+| Finding | Means | Judged |
+|---|---|---|
+| Read, not listed | A traced job read a tracked file that a list gating it does not match. A change to that file would not start the job, so it goes untested | For every traced job, whatever its result |
+| Listed, not read | A list matches a tracked file that no job gated on it read. A change to that file starts jobs it cannot affect | Only for a list whose every gated job succeeded with a complete trace. A job that failed, was skipped, ran on macOS or Windows, overflowed the event queue or lost a watched directory may have read more |
+
+Exempt: the workflow file and `scripts/ci-changed-scope.sh`, which GitHub and the untraced Relevance job read
+(every list must still name them, §6.7 and correspondence D); and `.github/actions/trace-reads/**`, which runs
+only on a traced run. A list entry with the comment `# not-read: <reason>` is exempt from *listed, not read* for
+the files it matches, for a file that matters to a job without being opened. A comment line in a list,
+`# copied: <pattern> (checked by <workflow>/<job>): <reason>`, exempts the files it matches from *read, not listed*,
+for a file a job reads only to copy it unchanged into what it builds (§6.22.10). Each reason is printed on every run.
+
+**When it runs.** `build-all.yml`, already weekly (§6.22.7 item 4), has a job `relevance-traces` that dispatches
+each traced workflow on `main` with `trace_reads` set (its `NP_TRACE_WORKFLOWS` list). A red traced run sends
+`main-health.yml`'s email (§6.20) and holds no merge, because the hold reads push runs only. A traced dispatch
+has its own concurrency group (`…-trace`), so it never cancels a pending push run on `main` and is never cancelled
+by one. On every other run the tracer step and the `relevance-reads` job are skipped by their `if:`.
+
+**What a pull request checks.** The wiring, offline, in tooling-ci's `ci-scope` job: `bun
+scripts/check-relevance-reads.ts` with no arguments fails if any workflow file is not valid YAML (Bun's parser
+decides; every other check reads workflows line by line, and on PR #1210 a tracer step inserted inside a checkout's
+`with:` passed them all while GitHub could not load `tooling-ci.yml`, ran none of its jobs and reported a failed push
+run named by its path), or if a workflow with a relevance list lacks the input,
+leaves a job that checks out untraced, traces in the wrong place or on every run, has no `relevance-reads` job
+needing every other job, shares the concurrency group of untraced runs, or is missing from `NP_TRACE_WORKFLOWS`
+(or that list names one that is not traced).
+
+**Not traced, and why** (named in the script, each with its reason):
+
+| Workflow | Why |
+|---|---|
+| `codeql.yml` | A decided exception (§6.22.7 item 4): it stays as it is, with no `workflow_dispatch` |
+| `desktop-package.yml` | Its package job runs only on macOS and Windows, which inotify cannot watch |
+| `kotlin-ios-ci.yml` | Its compile job runs only on macOS |
+
+The second and third exemptions lapse on their own: the wiring check fails the day either workflow gains a job on
+an Ubuntu runner. Tracing them would need `fs_usage` on macOS and an equivalent on Windows (`OI-SWCI-56`).
+
+**Limits.** A file that a step reads only from git's object store (`git show HEAD:path`) is not seen. A tool that
+skips a fresh input by its timestamp without opening it would hide it; no traced job restores a build-output
+cache, and Gradle's build cache still hashes every input. The traced run is on `main` at one commit, so a step
+that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
+carries `# not-read:`.
+
+**Tests.** `check-relevance-reads.ts --self-test` had 26 cases when this section was written (34 since §6.22.10): fourteen on the comparison (a clean run passes with
+every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
+entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
+list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
+complete trace fails; log lines parse with timestamps, carriage returns and spaces), eleven on the wiring (correct
+wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
+and asserts that a file read by the script and one read by a child are recorded, and a written file and an
+untracked one are not. **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
+exemption, the job-result condition or the position check each fail at least one case. **Dry run:** the web-ci
+reads traced under `strace` for §6.22.5, converted to the log format and judged against the current list, gave
+one real finding, `common/npps-ffi/include/module.modulemap`, which only the Apple build reads; `web-ci.yml` now
+excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` run, or a manual dispatch of a traced
+workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
+MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
+findings on that run.
+
+#### 6.22.10 A file the build only copies does not start the build (2026-12-07, PR #1264)
+
+**Why.** PR #1264 reordered the revision notes of `NP-NPPS-REF-001` and changed nothing else. It started
+`android-ci.yml`'s Gradle job (about 20 minutes: the JVM, desktop and wasm tests, the debug APK and the browser
+bundle), `desktop-package.yml` on macOS and Windows and `kotlin-ios-ci.yml` on macOS, because each lists the user
+documents: `docs/external-facing/**` and the three controlled documents its README links. The lists were right
+under §6.22: every package carries the documents (`scripts/stage-user-docs.ts`), and even `:app:testDebugUnitTest`
+merges the debug assets, which depend on `stageUserDocs`. The rule as written could not tell a file a job compiles
+or tests from one it only copies.
+
+**What a copied file can break.** The build reads a user document to copy it byte for byte into the package.
+No test, compile or packaging step depends on its text. A change to one can break only the copy: a document the
+README links that does not exist, or one that no longer stages under its name. That is checked in seconds on
+Linux without building any package.
+
+**The rule.** A file a job reads only to copy it unchanged into what it builds is not in that job's list. The list
+carries instead a comment line, `# copied: <pattern> (checked by <workflow>/<job>): <reason>`, naming the job that
+checks the copy. The traced comparison (§6.22.9) does not report a read of such a file as *read, not listed*, and
+prints the reason on every run. The offline wiring check, on every pull request, fails an entry that is malformed,
+whose pattern matches no tracked file, whose files also start another job in the same workflow (listed or copied,
+not both), or whose named job does not exist or is not started by a change to every file the pattern matches. A
+change to the script that does the copying, or to a build file, still starts every job that packages.
+
+**What changes.**
+
+| Where | Change |
+|---|---|
+| `android-ci.yml`, `kotlin-ios-ci.yml`, `desktop-package.yml` | The four user-document entries become `# copied:` lines naming `tooling-ci.yml/user-docs`. `scripts/stage-user-docs.ts` stays listed, and the steps that check the documents are inside the APK, the iOS app, the installers and the browser bundle are unchanged |
+| `tooling-ci.yml` | New list `NP_SCOPE_USERDOCS` and job `user-docs`: `stage-user-docs.ts --check`, a staging run into a scratch folder, and a check that the manifest, the install guide and every controlled document the README links were staged. Five scope assertions |
+| `scripts/check-relevance-reads.ts` | The `# copied:` exemption in the comparison and its five wiring rules; eight self-test cases (two on the comparison, six on the wiring), 26 → 34 |
+| `app/android/build.gradle.kts` | `stageUserDocs` declared every `docs/np_*.md` as an input; it now declares the controlled documents the README links, read as the script reads them. The comment that a draft is withheld is corrected: every listed document ships, a draft included |
+
+No job name or required context changes. `user-docs` is not a required check.
+
+**What it costs.** A document-only change no longer proves the APK, the iOS app and the installers build with it;
+it proves the documents stage. The three heavy workflows check the staged documents again on the next change that
+starts them, and `build-all.yml` builds everything weekly. **The `# copied:` lines are kept by hand:** a controlled
+document newly linked from the README starts nothing until it is added, to the three workflows' `# copied:` lines
+and to `NP_SCOPE_USERDOCS`. The weekly traced run of `android-ci.yml` reports it as *read, not listed* within a
+week. The macOS and Windows workflows are not traced (§6.22.9), so their `# copied:` lines are checked by the
+wiring rules only.
+
+**Tests.** `check-relevance-reads.ts --self-test`: a copied file read by a job outside its list is not a finding
+and the exemption is printed; without the line the same read is *read, not listed*; each of the five wiring rules
+is broken once. The wiring check passes on the tree. The `user-docs` job's steps were run locally on this branch
+(18 user documents and 3 controlled documents staged, 22 files). **Not yet observed on GitHub:** the first
+document-only pull request after this merges is the check that only `tooling-ci.yml` runs.
+
+### 6.23 `pull_request_target` is allowed for `main-health.yml` alone (2026-12-03, `OI-SWCI-57`)
+
+#### 6.23.1 What happened
+
+GitHub began enforcing a new default on 2026-12-02: a public repository with no Actions event policy of its own gets
+one that blocks `pull_request_target`. Until then the default only reported what it would have blocked, and runs went
+ahead. `main-health.yml` (§6.20) is the repository's only workflow on `pull_request_target`, and its runs on that
+trigger stopped starting. The last one that succeeded started 2026-12-02 20:48 UTC; every one from 2026-12-03 00:02
+UTC ended `startup_failure` with no job created. GitHub's annotation on the run reads: *"GitHub restricts
+`pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."*
+The workflow file had not changed since 2026-11-25, and its runs on `workflow_run` from `main` kept succeeding.
+
+So a push to a pull request no longer posted the required status `main is green, or this PR is up to date with main`.
+The other path still did: whenever a workflow finishes on `main`, the status is posted on every open pull request
+(§6.20.2). Two pull requests whose runs failed to start at 00:02 and 00:08 UTC got their status that way and merged.
+#1212, opened at 03:31 UTC, came after the last such run (03:18 UTC); nothing landed on `main` after it, so the ruleset
+waited on a context that nothing would post, and #1212 sat with it *pending* overnight. The principal started *Main
+health* by hand at 19:37 UTC (run 47187122616), which posted `success` (`main is green`) on #1212 and cleared it.
+**The failure is quiet while `main` is busy:** each run on `main` covers for the blocked trigger, and a pull request is
+held only when it is pushed after the last one.
+
+#### 6.23.2 What was decided (the principal, 2026-12-03)
+
+Four options were set out:
+
+| Option | Kept | Cost | Chosen |
+|---|---|---|---|
+| 1. An Actions event policy that allows `pull_request_target` for `main-health.yml` | §6.20 unchanged; a status within seconds of every push | A standing exception to a safety default, safe only while the workflow keeps not checking out pull-request code | **Yes** |
+| 2. Run *Main health* by hand when pull requests are held | Nothing changes | Clears only the heads that exist; every later push is held again | Once, as the stopgap (§6.23.1) |
+| 3a. Move to `pull_request` | No policy needed | The pull request supplies the workflow and the script and could post its own `success`; a fork's read-only token posts nothing, so a fork could never merge. It undoes §6.20.2's reason | No |
+| 3b. Post on `workflow_run` of a pull-request workflow, from the default branch | As safe as today, with no exception | Minutes, not seconds; since §6.22 no workflow is certain to run on every pull request, so one would have to be added | No |
+| 3c. Post on a schedule | As safe as today | A push waits up to the interval; scheduled runs are delayed under load | No |
+
+**Applied (the principal, 2026-12-03):** a repository Actions event policy named **Main Health Check Allowed**,
+targeting `.github/workflows/main-health.yml` only. The public account of the same failure that this was written
+from (`evcc-io/evcc#36855`) found the policy to be an allowlist of every event of the files it targets, so it was set
+to allow all three of the workflow's triggers: `pull_request_target`, `workflow_run` and `workflow_dispatch`. Nothing
+else in the repository runs on `pull_request_target`, and no other workflow is named by the policy.
+
+#### 6.23.3 Why the exception is safe, and the condition that keeps it so
+
+GitHub blocks `pull_request_target` by default because a workflow on it runs with a write token and the repository's
+secrets on a pull request from any fork. Such a workflow is dangerous when it checks out or runs the pull request's
+code. `main-health.yml` does neither (§6.20.2, *Why `pull_request_target`*). It checks out the default branch with
+`persist-credentials: false`, runs `scripts/main-health.ts` from it, and reads the pull request only through the API,
+by its number and head sha. Its token holds `statuses: write` and nothing else that writes. The `alert` job, the only
+one that reads secrets, is skipped by its `if:` on every `pull_request_target` run.
+
+**The condition.** The exception stays only while that is true. A change to `main-health.yml` that checks out, runs or
+reads a file from the pull request, adds a write permission, or gives a secret to a job that runs on
+`pull_request_target` must remove the workflow from the policy first, or answer for it in its own record. **Only review
+enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
+
+#### 6.23.4 What is shown, and what is not
+
+1. **The policy's contents are as the principal set them, not read back.** The session that wrote this revision could
+   not read Actions policies (the API path is closed to it), and `ci/main-ruleset.json` and `check-main-ruleset.ts`
+   cover the ruleset, not Actions policies.
+2. **Each trigger is shown working by its first run after the policy was saved.** Whether the manual run of §6.23.1
+   came before or after the save was not recorded, so it shows nothing. **Observed 2026-12-03:** after #1212 merged,
+   `workflow_run` started *Main health* on `main` (runs 47188792277 and 47188856989, both jobs `success`), and the push
+   of the pull request carrying this revision started it on `pull_request_target` (run 47189000011, `success`), which
+   posted `success` (`main is green`) on its head. Both automatic triggers start under the policy. A run by hand under
+   it is not yet observed.
+3. **If the policy is removed or narrowed,** pull requests opened or pushed afterwards are held with the context
+   pending, and the failure shows only as a `startup_failure` run of *Main health*. A run by hand clears the heads
+   that exist (option 2).
 
 ## 7. Open items
 
@@ -4306,11 +4810,13 @@ after it merges, so its self-test runs on the pull request that changes it (`too
 | OI-SWCI-48 | **Raised 2026-09-08 during phase 11 (§4.14.8); authored as OI-SWCI-47 and renumbered on rebase, as this revision itself was (see the header note).** PR #322 took 47 for the 32 MB LPSDR4 claim in the same CLAUDE.md §4.1 line. **The two are siblings and neither subsumes the other:** 47 asks whether a part named there exists, this one asks whether a load figure stated beside it was ever measured. **CLAUDE.md §4.1's "~1.1% CPU at full load (98.9% headroom for future ML)" is supported by no measurement in this repository, in either direction.** OI-SWCI-45 named it as an interaction, correctly: an uncached OCRAM2 data path for 105,820 B of `.bss` and `.rodata` is exactly the kind of thing such a figure would have to account for, and §4.13 declined to move it because that would replace one unmeasured number with another. It is already load-bearing beyond §4.1 — `docs/np_feas_fnirs_001.md` §3 cites "~98.9% idle" to argue an fNIRS modality fits the processor budget. Not answerable today for the same reason as the cache benefit: the image traps a few hundred instructions into `main()` and no board exists. What would answer it is one profiling run on a board, against a session doing real work, with the cache state stated alongside the number so the two cannot drift apart again | Firmware / Systems | Device bring-up |
 | OI-SWCI-49 | **Raised 2026-09-25 with the safety-MCU IWDG (`NP-RISK-002` OI-RISK2-05, GitHub #437).** `np_hal_iwdg.c` starts the IWDG immediately before the main loop at **1,000 ms nominal** (`NP_SAFETY_IWDG_TIMEOUT_MS`; ~941–1,085 ms across the LSI's 29.5–34 kHz spread). The value is **provisional**. It must exceed the main loop's worst-case iteration, and no WCET for that loop has ever been measured: it contains an Ed25519 verify (`np_session_sig_verify()`) and a flash page erase (40 ms max). On silicon: (i) measure the worst-case iteration, including a signature verify and an NV rotation; (ii) show the IWDG running, i.e. that a deliberately stalled loop resets and every enable reads disabled after reset, and record that latency for `NP-FMEA-001` OI-FMEA-01; (iii) set the timeout to about 2× the measured WCET, and consider the window option (WINR) once a minimum iteration time is known. The host test covers the timeout arithmetic and the refresh key only, because the fake register file cannot observe the start key | Firmware / Safety HW | G1 |
 | ~~OI-SWCI-50~~ | **CLOSED 2026-09-27 (Rev 28, §6.12.4): the context is required.** The `Safety` ruleset requires it, and the manifest comparison is empty. — Rev 27: **DECIDED 2026-09-27 (§6.12): require it. In-repo half done; open until Steve applies the ruleset (§6.12.3) and the read-only diff is empty.** The precondition below was met: 44/44 green under gcc ASan + UBSan on PR #478 and on `main` `9a55773`. `ci/required-checks.txt` lists the context and the job carries the warning. — As raised: **Raised 2026-09-27 with §6.11 (`NP-SOUP-LFS-001` `OI-LFS-13`).** `CMake host tests (Class B, ASan + UBSan)` runs on every in-scope PR but is **not a required context**, so a sanitizer finding shows red and blocks nothing. Decide whether to require it. Requiring it means, in one operation (§6.7.8): add the line to `ci/required-checks.txt`, add the in-file "required-status-check CONTEXT" warning to the job (`check-ci-scope.ts` correspondence C demands both), and add the context to the `Safety` ruleset. **Recommended once the first Linux gcc run is green**, since it is the only Class B check that fails on UB by design and not by luck | Steve | — |
-| OI-SWCI-51 | **Raised 2026-10-14 with §6.15; narrowed 2026-10-28 (Rev 36).** The last-green diff base now covers thirteen of the repository's workflows. It does not cover `codeql.yml` (per-language `analyze` jobs: whether GitHub's code-scanning check accepts a category that was not re-analysed on the new head has to be established before a security scanner skips one) or `dependency-scan.yml` (its `paths:` list uses `**/` and `*` shapes `ci-changed-scope.sh` rejects). Both only gained a `concurrency` group. The nine converted workflows are untested on GitHub until their first pull-request run | Quality / Firmware | — |
+| ~~OI-SWCI-51~~ | **CLOSED 2026-11-21 (the principal): `codeql.yml` and `dependency-scan.yml` keep what they have; twelve workflows have the last-green base (counted 2026-11-25 from the `--resolve-base` call sites, after `ios-ci.yml` and `windows-ci.yml` were deleted).** ~~**Raised 2026-10-14 with §6.15; narrowed 2026-10-28 (Rev 36).** The last-green diff base now covers thirteen of the repository's workflows. It does not cover `codeql.yml` (per-language `analyze` jobs: whether GitHub's code-scanning check accepts a category that was not re-analysed on the new head has to be established before a security scanner skips one) or `dependency-scan.yml` (its `paths:` list uses `**/` and `*` shapes `ci-changed-scope.sh` rejects). Both only gained a `concurrency` group. **Read 2026-11-21:** the ten converted workflows (the nine and `simulator-ci.yml`) were each read over their 30 most recent pull-request runs. Four runs failed, `android-ci.yml` three times in `Gradle unit tests` and `kotlin-ios-ci.yml` once in `Compile Kotlin iOS targets and build iosApp`. None failed in a scope job, so the clause that they were untested on GitHub is retired. **`dependency-scan.yml`: decided 2026-11-21 (the principal): it keeps its `paths:` filter.** Converting it would need a third pattern shape (`prefix/**/name` and `**/name`) taught to both `ci-changed-scope.sh` and `check-ci-scope.ts`, each with self-tests, and the saving is only for pull requests that already touch a dependency declaration. It reopens if a dependency-scan run on a pull request that already touches a dependency declaration becomes a cost worth cutting, and the third shape is then taught to both parsers first. **`codeql.yml`: decided 2026-11-21 (the principal): it stays as it is, on the merge base.** The question was not settled, and is not needed to keep it as it is: the session's token could not read it, because `GET /code-scanning/analyses` returned 403 (`Resource not accessible by integration`). The `Safety` ruleset had no `code_scanning` rule when read on 2026-11-11 (§6.17), so the scanner does not gate a merge. That lowers the cost of a wrong guess and does not answer the question. Reopens if the Swift or Kotlin analysis cost becomes a problem, and then someone with security-events read access settles the question first by listing the analyses of the merge ref of a pull request whose later push skipped a language.~~ | Quality / Firmware | — |
 | ~~OI-SWCI-52~~ | **CLOSED 2026-11-11 (§6.17).** `ci-changed-scope.sh --self-test` runs `np_resolve_base` against a stub `gh`: thirteen cases, the four named here among them, and nine single mutations of the function each fail one. ~~**Raised 2026-10-14 with §6.15.5.** The `gh api` lookup in `np_resolve_base` has no self-test. Only the candidate selection does. Add a stub `gh` to `--self-test` covering a found head, no head, a failing call and a head from another repository~~ | Quality | — |
 | ~~OI-SWCI-53~~ | **CLOSED 2026-11-21 (§6.18.4): not acceptable; the `Safety` ruleset requires a branch to be up to date before it merges (`strict: true`, the principal).** ~~**Raised 2026-10-14 with §6.15.3 item 2.** A green run tested the pull request merged with `main` as it was then, and a later push that changes nothing in scope does not re-test it against a `main` that has since moved. Decide whether that is acceptable given the push to `main` and `build-all.yml`, or whether a candidate older than the last move of the base should be refused~~ | Quality | 2026-11-21 |
-| OI-SWCI-54 | **Raised 2026-11-11 with §6.17 (GitHub #446).** Five settings on the `main` ruleset are in force and decided by no record, or were decided before something changed: the revision App's bypass in mode `always` (it can push to `main` with no pull request); which contexts beyond the ten are required (no privacy gate is); `require_extra_approval_for_unattributed_changes: true`; the `copilot_code_review` rule; and `strict_required_status_checks_policy: false` (`OI-SWCI-53`). `ci/main-ruleset.json` states what GitHub holds today and `check-main-ruleset.ts --live` reports any change to it. The questions, the options and the runbook are `docs/human-input/oi-swci-54-main-ruleset.md`. Also open under this item: the first run of the `main-ruleset-live` job on GitHub, and confirming that `Integration 5585393` is the App `RevNumberFixer`. **2026-11-21 (§6.18):** Q2 answered for one context, `reporting paths cannot leak a sensitive predicate (§5.1)`; the tree half is done, and the ruleset half (§6.18.3 steps 2 to 5), the rest of set P and Q1, Q3, Q4 and Q5 are open. **2026-11-21 (§6.18.4):** the context is in force; Q5 answered B (`strict: true`) and `OI-SWCI-53` closed. Open: §6.18.3 step 5, the rest of set P, Q1, Q3, Q4 and the App id **2026-11-22 (§6.20): Q5 answered again: `strict: false`, with the merge hold (`main is green, or this PR is up to date with main`) in force while `main` is red; replaces option B. The settings half is §6.20.3 steps 4 and 5.** | Steve | — |
+| OI-SWCI-54 | **Raised 2026-11-11 with §6.17 (GitHub #446).** Five settings on the `main` ruleset are in force and decided by no record, or were decided before something changed: the revision App's bypass in mode `always` (it can push to `main` with no pull request); which contexts beyond the ten are required (no privacy gate is); `require_extra_approval_for_unattributed_changes: true`; the `copilot_code_review` rule; and `strict_required_status_checks_policy: false` (`OI-SWCI-53`). `ci/main-ruleset.json` states what GitHub holds today and `check-main-ruleset.ts --live` reports any change to it. The questions, the options and the runbook are `docs/human-input/oi-swci-54-main-ruleset.md`. Also open under this item: the first run of the `main-ruleset-live` job on GitHub, and confirming that `Integration 5585393` is the App `RevNumberFixer`. **2026-11-21 (§6.18):** Q2 answered for one context, `reporting paths cannot leak a sensitive predicate (§5.1)`; the tree half is done, and the ruleset half (§6.18.3 steps 2 to 5), the rest of set P and Q1, Q3, Q4 and Q5 are open. **2026-11-21 (§6.18.4):** the context is in force; Q5 answered B (`strict: true`) and `OI-SWCI-53` closed. Open: ~~§6.18.3 step 5,~~ the rest of set P, Q1, Q3, Q4 and the App id (step 5 observed on #1002, recorded 2026-11-24) **2026-11-22 (§6.20): Q5 answered again: `strict: false`, with the merge hold (`main is green, or this PR is up to date with main`) in force while `main` is red; replaces option B. The settings half is §6.20.3 steps 4 and 5.** **2026-11-24 (§6.21): Q1 B, Q2 B (set P), Q3 A, Q4 A and Q5 A answered (the principal). The tree half is done, the audit for Q1 is built, and Q3, Q4 and Q5 change no setting. Open: the ruleset half of Q2 (§6.21.4 steps 3 to 5), the App id, and the first run of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the App id is confirmed (the principal) and the ruleset half of Q2 is in force (read live: `--live --require-bypass` printed `OK`). Open: the first run of `main-pushes-audit` and of the `main-ruleset-live` job.** **2026-11-25 (§6.21.5): the audit read from a session with the fixed script reports 3 commits by the revision App that touch `CLAUDE.md`.** **2026-11-26 (§6.21.6): decided (the principal): `CLAUDE.md` is allowed beside `docs/`, declared as `allowed_paths` and checked against `assign-revisions.yml`. **2026-11-26 (§6.21.5): the first manual Build All run passed all 6 jobs, `main-pushes-audit` and `main-ruleset-live` included; `main-ruleset-live` cannot see the bypass list with the job's token, so the weekly job does not compare it (the principal read the log); open and undecided: a token that can, and until then the manual `--live --require-bypass` run is the check.** | Steve | — |
 | OI-SWCI-55 | **Raised 2026-11-22 with §6.19.** The tree half of a merge queue is in (the `merge_group` trigger on the four workflows that hold required contexts, the merge-group diff base, the two guards in the queue, and correspondence C and rule R7 to keep it so). **2026-11-22 (§6.19.4): deferred.** GitHub offers the queue only on organization-owned repositories, and this one is owned by a personal account; the principal chose to keep `strict: true` and not to move it for now. Open until the repository is organization-owned: §6.19.3 steps 2 to 5 (switch the queue on with merge method `MERGE`; Q6, whether `strict` stays on; record the queue's parameters in `ci/main-ruleset.json`; observe one pull request through the queue) | Steve | — |
+| OI-SWCI-56 | **Raised 2026-12-02 with §6.22; both parts decided by the principal 2026-12-02.** (1) The relevance lists are written by hand. **Decided: a CI check keeps them current**, built as §6.22.9: a weekly traced dispatch from `build-all.yml` compares each list with the files its jobs open, both ways, and the wiring is checked on every pull request. Open until the first traced runs are observed on GitHub and their findings resolved, and while the macOS and Windows jobs of `desktop-package.yml` and `kotlin-ios-ci.yml` are not traced (`fs_usage` on macOS is one shape). (2) `codeql.yml`, `dependency-scan.yml`, `build-all.yml` and `crate-release-watch.yml` run without a changed file by earlier decisions. **Decided: all four stay as they are, as exceptions to the rule** (§6.22.7 item 4) | Quality (the principal) | — |
+| OI-SWCI-57 | **Raised 2026-12-03 with §6.23.** Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories by default, and `main-health.yml`'s runs on it ended `startup_failure`, holding #1212 with the required status pending overnight. **Decided and applied (the principal, 2026-12-03):** a repository Actions event policy, *Main Health Check Allowed*, allows `pull_request_target`, `workflow_run` and `workflow_dispatch` for `main-health.yml` alone. **Observed 2026-12-03:** a `pull_request_target` run and a `workflow_run` run of *Main health* succeed under the policy (§6.23.4 item 2). **Open:** the condition of §6.23.3 (no pull-request code, no added write permission, no secret on a `pull_request_target` job) is enforced only by review; a check on the workflow is the proposed answer, not decided. | Steve | — |
 
 ## 8. Traceability
 
@@ -4462,3 +4968,20 @@ Revisions before the first row below were not recorded in a table in this docume
 | 42 | 2026-11-22 | NeurOne Tooling | **New §6.19: the four workflows holding required contexts trigger on `merge_group`; `ci-changed-scope.sh` diffs a merge group against its `base_sha` and never a last-green base; the revision-fragment and wavelength-register guards run in the queue (merge method `MERGE`); correspondence C requires the trigger; `check-main-ruleset.ts` R7 and L5 cover a `merge_queue` rule; the settings runbook (§6.19.3) and Q6 on `strict`. OI-SWCI-55 raised; no setting changed.** |
 | 43 | 2026-11-22 | NeurOne Tooling | **§6.19.3 notes the merge queue is offered only on organization-owned repositories; new §6.19.4 records the options and the principal's choice to keep `strict: true` for now (OI-SWCI-55 deferred). New §6.20: `main-health.yml` and `scripts/main-health.ts` email the owner on each change of colour on `main` and post the required status `main is green, or this PR is up to date with main` (the up-to-date requirement while `main` is red); `ci/required-statuses.txt`; `check-ci-scope.ts` correspondence F and posted statuses in C; `check-main-ruleset.ts` reads both manifests; `ci-changed-scope.sh` diffs a push to `main` from its last green head; runbook §6.20.3. §6.18.4 marked replaced. OI-SWCI-10 closed; OI-SWCI-54 Q5 answered again (`strict: false` with the hold).** |
 | 44 | 2026-11-22 | NeurOne Tooling | **New §6.20.5: the principal added the required status and unticked *Require branches to be up to date*; `--live` reported only the strict flag, which confirms the posted status is bound to GitHub Actions (§6.20.4 item 5 closed). `ci/main-ruleset.json` now says `strict: false`.** |
+| 45 | 2026-11-25 | NeurOne Tooling | **§6.18.4 step 5 observed on #1002 (context `skipped`, PR `clean`, required per the principal's `--live` run); `OI-SWCI-54` row no longer lists step 5.** |
+| 46 | 2026-11-24 | NeurOne Software Engineering | **§6.7 and §6.7.8: `windows-ci.yml` is deleted with the Windows project, and `ios-ci.yml` is struck as deleted with the SwiftUI app, in the lists of path-filtered workflows (`OI-UI-KMP-05`).** |
+| 47 | 2026-11-24 | NeurOne Software Engineering | **New §6.21: Q1 B (audit of the App's pushes, `check-main-pushes.ts`), Q2 set P (`SHDR Schema Privacy Gate`, `Warranty No-Join Privacy Gate`), Q3 A, Q4 A, Q5 A; the OI-SWCI-54 row updated. The ruleset half of Q2 is the principal's. §7 and §6.15.3: OI-SWCI-51 closed (codeql.yml and dependency-scan.yml keep what they have).** |
+| 48 | 2026-11-25 | NeurOne Software Engineering | **New §6.21.5: the ruleset half of Q2 is in force (read live on 2026-11-25), the App id `5585393` is `RevNumberFixer` (confirmed by the principal), and what is still open. §6.17 and the OI-SWCI-54 row updated. No workflow, script or setting changed.** |
+| 49 | 2026-11-25 | NeurOne Tooling | **§6.20.5: step 2 (the sending account's secrets) and step 3 (a mail rule in Apple Mail and on the iPhone) are done, reported by the principal on 2026-11-25; step 6 stays open. §6.21.5 step 5: the first `main-pushes-audit` run stopped on a `TypeError` in `check-main-pushes.ts` (`jq` writes `previous_filename: null`); the script treats null as absent, with two new self-test cases; the audit's result is the next run after this merges.** |
+| 50 | 2026-11-26 | NeurOne Software Engineering | **§6.21.3, §6.21.5, new §6.21.6 and the OI-SWCI-54 row: the audit's first real read found 3 commits by the revision App that touch CLAUDE.md; the principal decided to allow CLAUDE.md beside docs/. The allowance is `allowed_paths` on the App's bypass in ci/main-ruleset.json, and the offline mode fails a pull request where it differs from the paths assign-revisions.yml stages.** |
+| 51 | 2026-11-26 | NeurOne Software Engineering | **§6.21.5 and the OI-SWCI-54 row: the first manual Build All run after #1077 passed all 6 jobs, main-pushes-audit and main-ruleset-live included. A duplicated copy of §6.21.5 is removed. No workflow, script or setting changed.** |
+| 52 | 2026-11-26 | NeurOne Software Engineering | **§6.21.4, §6.21.5 and the OI-SWCI-54 row: the log of main-ruleset-live says the bypass list is not visible to the job's token, so the weekly job does not compare the bypass entries; --require-bypass is not added; a token that can read them is open and undecided. A line in §6.21.4 that the previous revision overwrote is restored. No workflow, script or setting changed.** |
+| 53 | 2026-11-27 | NeurOne Software Engineering | **§5.6: CodeQL excludes vendored third-party code, `simulator/vendor/**`, and nothing else (`.github/codeql/codeql-config.yml`, `OI-PRIV-44`). The files are pinned by hash, so a finding cannot be fixed in place; they are reviewed through `NP-SOUP-SIM-001`. The first finding was `js/insecure-randomness` on Three.js `generateUUID`, a false positive.** |
+| 54 | 2026-12-02 | NeurOne Software Engineering | **New §6.22 (§6.15.2, §6.15.3 item 3 and §6.18.4 noted; OI-SWCI-56 raised, both parts decided by the principal 2026-12-02): the rule that a workflow runs only when a file it reads changed, both ways. PR #1185 (three files under docs/) built the installers, both apps, both firmware images, the simulator and the web app, because the diff from its last green head held 54 files that were all `main`'s. On a pull request a job now also needs the branch's own diff to touch its list (`--branch-files`); pushes to `main` and merge groups are unchanged. The green base is compared by content, so a rebase no longer falls back to the merge base. Lists may exclude with `!` (matcher, `--check-tree`, `check-ci-scope.ts`). desktop-package, android-ci, kotlin-ios-ci, fleet-infra-ci, web-ci and simulator-ci (the last two traced under strace) lists re-derived: missed inputs added (the socket map everywhere, protocols/predefined and sync-locales.ts for packaging, firmware headers the JVM tests open), unread files excluded (other platforms' and test source sets). New §6.22.9: the lists are kept current by a check. `build-all.yml` dispatches ten workflows weekly with `trace_reads`; each job that checks out runs `.github/actions/trace-reads` (inotify on every tracked directory), and a last job compares the files read with each list both ways (`scripts/check-relevance-reads.ts`); the wiring is checked offline on every pull request. Not traced: `codeql.yml` (a decided exception), and the macOS and Windows jobs of `desktop-package.yml` and `kotlin-ios-ci.yml`. §6.22.7 item 4: `codeql.yml`, `dependency-scan.yml`, `build-all.yml` and `crate-release-watch.yml` stay as they are. Not yet observed on GitHub.** |
+| 55 | 2026-12-01 | NeurOne Firmware Engineering | **§4.8.8 added: the first driven SW-02 seams. The factory reset's R-5 and R-7a seams run on the bootloader's eMMC driver, which `np_platform` compiles from its one source without its RPMB binding. The census, which counts traps only, goes from 133 to 130, falsified both ways, and no longer prints "0 driven" (`OI-RESET-01`).** |
+| 56 | 2026-12-03 | NeurOne Software Engineering | **New §6.23 (§6.20.2 noted; OI-SWCI-57 raised, decided and applied by the principal 2026-12-03): since 2026-12-02 GitHub blocks `pull_request_target` on public repositories by default, so `main-health.yml`'s runs on it ended `startup_failure` and the required status `main is green, or this PR is up to date with main` sat pending on #1212 overnight; the options (policy, run by hand, `pull_request`, `workflow_run`, schedule) and the choice, a repository Actions event policy *Main Health Check Allowed* allowing `pull_request_target`, `workflow_run` and `workflow_dispatch` for `main-health.yml` alone; why it is safe and the condition that keeps it so (no pull-request code, no added write permission, no secret on a `pull_request_target` job), enforced only by review; both automatic triggers observed starting under the policy.** |
+| 57 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.9 added: the four TRNG seams are driven on the bootloader's `np_trng.c`, which `np_platform` compiles from its one source; the census goes from 130 to 126, falsified at 127 (`OI-RESET-04`).** |
+| 58 | 2026-12-03 | NeurOne Firmware Engineering | **§4.8.10 added: R-6's and R-7's seams are driven on `np_emmc_zero()`; the census goes from 126 to 124, falsified at 125 (`OI-RESET-02`, `OI-RESET-03`).** |
+| 59 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |
+| 61 | 2026-12-08 | NeurOne Software Engineering | **New §6.22.10 (§6.22.9 noted): a file a job reads only to copy it unchanged into what it builds is not in that job's relevance list. PR #1264 changed one user document and started the Android Gradle job, the desktop installers and the iOS build. The user documents leave the android-ci, kotlin-ios-ci and desktop-package lists as `# copied:` lines naming tooling-ci's new `user-docs` job, which stages them and checks the copy in seconds. `scripts/check-relevance-reads.ts` exempts a copied file from read-not-listed and checks each entry offline (its files exist, start no other job there, and start the named job); self-test 26 → 34. `stageUserDocs` now declares only the linked controlled documents as inputs. Not yet observed on GitHub.** |

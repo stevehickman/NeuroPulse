@@ -11,6 +11,7 @@
  */
 
 #include "np_factory_reset.h"
+#include "np_emmc_erase_range.h"   /* bootloader/include: the erase-group check */
 
 #include <string.h>
 
@@ -71,6 +72,23 @@ static np_reset_status_t np_fr_retry(np_reset_status_t (*op)(void))
     return st;
 }
 
+/* ── R-5: erase UHDR, whole erase groups only (OI-PRIV-27 (g)) ─────────────── */
+/* The platform reports the group and erases; the decision is here, so it is
+ * host-tested and no transport can skip it (np_factory_reset.h, REQ-SW02-17
+ * (d)).  An unknown group or a range that is not whole groups is refused
+ * before the platform is asked to erase anything. */
+static np_reset_status_t np_fr_erase_uhdr(void)
+{
+    uint32_t group = 0U;
+    if (np_factory_reset_hal_erase_group_sectors(&group) != NP_RESET_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    if (np_emmc_erase_range_check(NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA, group) != NP_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    return np_factory_reset_hal_erase_range(NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA);
+}
+
 /* ── R-5..R-10: idempotent data-wipe + re-derivation core ─────────────────── */
 /* Shared by np_factory_reset_execute() (forward path) and
  * np_factory_reset_resume_after_powerloss() (recovery path).  Every step here
@@ -83,8 +101,9 @@ static np_reset_status_t np_fr_wipe_and_rederive(void)
 {
     np_reset_status_t st;
 
-    /* R-5: erase UHDR, which unmaps it.  The purge is R-7a. */
-    st = np_fr_retry(np_factory_reset_hal_sanitize_uhdr);
+    /* R-5: erase UHDR, which unmaps it, in whole erase groups only.  The
+     * purge is R-7a. */
+    st = np_fr_retry(np_fr_erase_uhdr);
     if (st != NP_RESET_OK) {
         return NP_RESET_ERR_SANITIZE;
     }
@@ -338,8 +357,26 @@ np_fr_marker_state_t np_factory_reset_hal_marker_state(void)
     return np_fr_host_hal.marker_state;
 }
 
-np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void)   /* OI-RESET-01 */
+np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors) /* OI-RESET-01 */
 {
+    np_fr_host_hal.calls_erase_group++;
+    if (group_sectors == NULL) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    if (np_fr_host_hal.fail_erase_group) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    /* Default: a 1 MiB group (HC_ERASE_GRP_SIZE 2); a test sets another. */
+    *group_sectors = np_fr_host_hal.erase_group_unknown ? 0U
+                   : (np_fr_host_hal.erase_group_sectors != 0U ? np_fr_host_hal.erase_group_sectors
+                                                               : 2048U);
+    return NP_RESET_OK;
+}
+
+np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count) /* OI-RESET-01 */
+{
+    np_fr_host_hal.erase_lba   = lba;
+    np_fr_host_hal.erase_count = count;
     np_reset_status_t st = np_fr_host_step(&np_fr_host_hal.fail_sanitize_uhdr,
                                            &np_fr_host_hal.calls_sanitize_uhdr,
                                            NP_RESET_ERR_SANITIZE);

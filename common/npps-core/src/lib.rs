@@ -7,6 +7,8 @@
 //! Covers every block of an `.npps` file (`protocol`, `composite`, `limits`, `zone`, `condition`,
 //! `wavelength_rules`) and the descriptor compiler.
 
+#[cfg(test)]
+extern crate self as neurone_npps_core;
 pub mod active_user_tag;
 pub mod analytics;
 pub mod archive;
@@ -19,12 +21,15 @@ pub mod composite;
 pub mod constants {
     include!(concat!(env!("OUT_DIR"), "/constants.rs"));
 }
+pub mod current_device;
 pub mod error;
 pub mod identity;
+pub mod held;
 pub mod js;
 pub mod lexer;
 pub mod library;
 pub mod link;
+pub mod mailbox;
 pub mod migration;
 pub mod migration_flow;
 pub mod migration_text;
@@ -32,10 +37,16 @@ pub mod object_route;
 pub mod ohttp;
 pub mod parser;
 pub mod primitives;
+pub mod pulse_shape;
+pub mod reset_blob;
 pub mod resolve;
+pub mod qr;
+pub mod rpmb_provision;
 pub mod secret_io;
 pub mod sigv4;
 pub mod serialize;
+pub mod shape_library;
+pub mod shape_trust;
 pub mod table;
 pub mod tier_record;
 pub mod validate;

@@ -15,19 +15,6 @@ object NPHardwareLimits {
     // Aggregate PBM irradiance ceiling (OI-PBM-05, three-channel combined). Pending RISK-03 regulatory
     // opinion scope expansion (Q4–Q6).
     const val PBM_AGGREGATE_MAX_MW_CM2: Double = 600.0
-    // Peak scalp irradiance one 660 nm channel delivers at full drive (register 255): NP-HW-HEXTILE-001
-    // §4.3.1, T1-A, 45 emitters × 95 mW over 10.61 cm² at 150 mA. A DESIGN TARGET: OI-HEXTILE-02 has
-    // selected no emitter (UC-064). The one copy of the table that turns an absolute irradiance into a
-    // register (OI-NPPS-ABS-02).
-    const val PBM_FULL_SCALE_660_MW_CM2: Double = 403.0
-    // As PBM_FULL_SCALE_660_MW_CM2, for an 808 nm channel (UC-064).
-    const val PBM_FULL_SCALE_808_MW_CM2: Double = 403.0
-    // As PBM_FULL_SCALE_660_MW_CM2, for the 1064 nm smart-module channel: NP-HW-HEXTILE-001 §4.3.2, T1-C
-    // CH_C = 28 mW/cm², the emitter-efficiency wall of OI-HEXTILE-21 (UC-064).
-    const val PBM_FULL_SCALE_1064_MW_CM2: Double = 28.0
-    // PROVISIONAL PLACEHOLDER (UC-065): the intranasal probe has no owning specification (OI-ART-04), so
-    // 100 stands in for a measurement. It is not a capability claim.
-    const val INTRANASAL_FULL_SCALE_MW_CM2: Double = 100.0
     // Acoustic output ceiling, dB SPL at the ear, absolute (NP-HW-AUDIO-001 REQ-AUDIO-19). The hub's
     // NP_AUDIO_MAX_LEVEL_HALF_DB is twice it; scripts/check-hub-wire-format.ts holds the two together.
     const val AUDIO_MAX_DB_SPL: Double = 85.0
@@ -43,21 +30,21 @@ object NPHardwareLimits {
     // tDCS (consumer: Cortical Priming Stimulation)
     const val TDCS_MIN_MILLIAMPS: Double = 0.1
     const val TDCS_MAX_MILLIAMPS: Double = 2.0
-    // OI-CHARGE-04 (closed 2026-09-09): this IS checked here now. There is no web electrode-area constant
-    // to add, because there is no longer a global electrode area on any client — the area is authored per
-    // protocol (TDCSParams.electrodeAreaCm2), travels in the signed session descriptor, and the safety MCU
-    // derives its charge limit from that same declared number. What used to be a 35-vs-25 disagreement
-    // between the app's assumption and the enforcer's is now one transmitted value. OI-CHARGE-05 (a)(d)
-    // 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a misnomer
-    // that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40
-    // mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND the period, because
-    // both were ambiguous and each hid a different defect: the unit hid the 1000×, and the missing period
-    // hid that a per-phase pulsed figure was being applied to a DC session dose. 150 mC/cm² per session
-    // per electrode, derived rather than asserted (the old 40 had no source anywhere in the tree — the
-    // citation chain was circular). Bounds the conventional large-pad human tDCS envelope: the
-    // most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017 at 2
-    // mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat epicranial
-    // DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+    // Per electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
+    // hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor
+    // and the safety MCU derives its charge limit from it, so the app and the enforcer divide by one
+    // transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the
+    // hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
+    // OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2:
+    // 40.0`, a misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the
+    // clients enforced 40 mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND
+    // the period, because both were ambiguous and each hid a different defect: the unit hid the 1000×, and
+    // the missing period hid that a per-phase pulsed figure was being applied to a DC session dose. 150
+    // mC/cm² per session per electrode, derived rather than asserted (the old 40 had no source anywhere in
+    // the tree — the citation chain was circular). Bounds the conventional large-pad human tDCS envelope:
+    // the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017
+    // at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat
+    // epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
     const val TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2: Double = 150.0
     // Per-PHASE ceiling for the charge-balanced biphasic modalities — BES/tACS, VNS, cervical VNS,
     // clinical tACS (OI-CHARGE-05 (b)). 40 µC/cm² is a real and correct figure in this form (Shannon 1992
@@ -65,27 +52,10 @@ object NPHardwareLimits {
     // applied to the waveform class it is actually about. Net charge on these modalities is ~zero by
     // construction, so a session-cumulative dose is not a physical quantity for them and is not checked.
     const val PULSED_MAX_PHASE_CHARGE_DENSITY_UC_CM2: Double = 40.0
-    // Electrode areas for the modalities whose electrodes are FIXED PARTS OF THE PRODUCT rather than a
-    // user-chosen consumable. The tDCS pad is authored per protocol precisely because the user picks it
-    // (OI-CHARGE-04); the BES pads, auricular clip and cervical collar are not swappable, so their area is
-    // a device property both the app and firmware may hold. ⚠ PROVISIONAL — NOT MEASURED (OI-CHARGE-07).
-    // Mirrors firmware/hub_control/include/np_hub_config.h. A SMALLER area is a SMALLER charge budget, so
-    // these may be revised down freely and may only be revised up against a measurement.
-    const val BES_ELECTRODE_AREA_CM2: Double = 25.0
-    const val VNS_ELECTRODE_AREA_CM2: Double = 0.5
-    const val CERVICAL_VNS_ELECTRODE_AREA_CM2: Double = 2.0
     // Pulse width (seconds) the firmware substitutes when a descriptor declares none: np_mod_cvns.c and
     // np_session_runner.c both default to 250 µs. The pre-flight must use the same number or it validates
     // a different waveform than the one that runs.
     const val VNS_DEFAULT_PULSE_WIDTH_SECONDS: Double = 0.00025
-    // Largest declarable per-electrode area: the wire field (np_mod_tdcs_params_t.electrode_area_mcm2) is
-    // a uint16 of milli-cm², so 65535 mcm². Not a clinical limit — an encoding ceiling, well above any
-    // real pad (a large sponge is 35 cm²).
-    const val TDCS_MAX_ELECTRODE_AREA_CM2: Double = 65.535
-    // What a NEW tDCS block is seeded with in an editor (a large sponge pad). It is not a limit: the area
-    // is authored per protocol, travels in the signed descriptor, and the safety MCU derives its charge
-    // limit from that declared number (OI-CHARGE-04).
-    const val TDCS_DEFAULT_ELECTRODE_AREA_CM2: Double = 35.0
     // hardware-enforced minimum ramp
     const val TDCS_RAMP_SECONDS: Int = 30
     const val TDCS_MAX_ELECTRODE_PAIRS: Int = 3
@@ -135,15 +105,39 @@ object NPHardwareLimits {
     const val BREATHING_MAX_BPM: Double = 7.0
     // Visual stimulation
     const val VISUAL_MAX_HZ: Double = 100.0
-    // photoparoxysmal risk zone — clinician unlock required
-    const val VISUAL_HIGH_RISK_MIN_HZ: Double = 3.0
-    // firmware halts goggles, <200ms, if EEG shows photoparoxysmal response
-    const val VISUAL_HIGH_RISK_MAX_HZ: Double = 30.0
+    // photoparoxysmal risk zone, lower edge (inclusive), 1 Hz since 2026-11-29 (was 3; the principal,
+    // OI-FWHUB-38 part 2): photic driving from here to VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz
+    // detector is built and validated (REQ-FWHUB-65, -66). The broadcast rule of 3 flashes per second is
+    // not a break in the data: about 2 % of photosensitive patients respond at 1 Hz, 2 % at 2 Hz and 3 %
+    // at 3 Hz (Harding and Jeavons, Photosensitive Epilepsy, 1994, as replotted by Jordan and
+    // Vanderheiden, ACM TACCESS 2024;17(3), PMC11872230); 4 of 48 untreated patients responded at 2 Hz,
+    // the lowest frequency tested (Kasteleijn-Nolst Trenite et al., Drugs Real World Outcomes
+    // 2025;12:503-20, PMC12381318); the reported range is 1-65 Hz (Fisher et al., Epilepsia
+    // 2005;46:1426-41, abstract). The wire carries whole hertz, so 1 Hz refuses every photic drive below
+    // 66 Hz but continuous light
+    const val VISUAL_HIGH_RISK_MIN_HZ: Double = 1.0
+    // photoparoxysmal risk zone, upper edge (inclusive), 65 Hz since 2026-12-07 (was 60; the principal,
+    // OI-FWHUB-40): photic driving from VISUAL_HIGH_RISK_MIN_HZ to here is refused until the Oz detector
+    // is built and validated (REQ-FWHUB-65, -66). Of 170 photosensitive patients, 49 % responded at 50 Hz,
+    // 15 % at 60 Hz and 4 % at 65 Hz, the highest rate tested (Harding and Jeavons, Photosensitive
+    // Epilepsy, 1994, as replotted in Fig. 3 of Jordan and Vanderheiden, ACM TACCESS 2024;17(3),
+    // PMC11872230, read in full 2026-12-07; the book is not read), the same data that sets the 1 Hz lower
+    // edge at 2 %; ISO 9241-391 allows flashing only above 65 per second (as Jordan and Vanderheiden
+    // report it; the standard is not read); the 2005 review's abstract gives 1-65 Hz (Fisher et al.,
+    // Epilepsia 2005;46:1426-41; its full text is not read). 60 Hz was where the European laboratory
+    // method stops testing (Kasteleijn-Nolst Trenite et al., Epilepsia 2012;53:16-24), a limit of the
+    // test, not of the response; it replaced 30 Hz, unsourced (UC-121), on 2026-11-25 (OI-FWHUB-37). The
+    // data stops at 65 Hz with 4 % still responding, so the edge is the end of the evidence, not a
+    // measured safe rate
+    const val VISUAL_HIGH_RISK_MAX_HZ: Double = 65.0
     // Clinical tACS (T2 only)
     const val CLINICAL_TACS_MAX_MILLIAMPS: Double = 4.0
-    // One driver channel per T2 cap electrode (NP-FW-HD-001 §6.4, NP_HD_DRIVER_CHANNELS). OI-TACS-01: the
-    // hub wire mask carried only 16 bits until 2026-09-07, so every encoder clamped here;
-    // np_mod_clin_tacs_params_t now has a third mask byte and 21 is deliverable, not just authorable.
+    // A hardware design constant (OI-HWPROF-01 (3)): its value is the hardware profiles'
+    // (hardware/profiles/hw-v<N>.json), which sync-constants.ts and build.rs fill in while every profile
+    // agrees on it, and refuse when two disagree. The bounds, the apps and the firmware read it as one
+    // value; the compiler and the validator read it per version, from the profile of the helmet they
+    // compile or check for. The hub's NP_CLIN_TACS_CHANNELS and the HD module's NP_HD_DRIVER_CHANNELS are
+    // this macro.
     const val CLINICAL_TACS_MAX_CHANNELS: Int = 21
     // HD-tDCS (T2 only, sLORETA-guided 4×1 ring montage)
     const val HD_TDCS_MAX_MILLIAMPS_PER_ELECTRODE: Double = 2.0
@@ -153,9 +147,6 @@ object NPHardwareLimits {
     // quantity as pulsedMaxPhaseChargeDensityUCcm2, kept separate because the T2 software abort is a
     // distinct control from the Class C interlock.
     const val HD_TDCS_MAX_CHARGE_DENSITY_UC_CM2: Double = 40.0
-    // HD-tDCS 3.5mm Ag/AgCl sintered electrode: π × (0.175 cm)². Mirrors NP_HD_ELECTRODE_AREA_CM2.
-    // Measured geometry, unlike the three above.
-    const val HD_TDCS_ELECTRODE_AREA_CM2: Double = 0.0962
     // Cervical VNS (T2 accessory, cardiac interlock always active)
     const val CERVICAL_VNS_MAX_MILLIAMPS: Double = 2.0
     // 40Hz Vibrotactile (provisional accessory)
@@ -232,10 +223,21 @@ object GattIds {
     // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in
     // seconds, before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
     const val PAUSE_LIMIT_ID: Int = 0x001B
+    // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+    // OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+    // one; the app reads it on the link right before it compiles and signs each upload, and the signed
+    // descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+    // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+    // challenge.
+    const val UPLOAD_CHALLENGE_ID: Int = 0x0024
+    // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
+    // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
+    // in hub RAM only; every boot starts with it off (OI-PRIV-37).
+    const val STEALTH_ID: Int = 0x0022
     // READ 2 B / WRITE 1 B, encrypted link only: the photoparoxysmal detector's clinician settings
     // (REQ-FWHUB-71). Read: flags, then the evidence level the detector has (0 none, 1 bench, 2 clinical;
     // REQ-FWHUB-70). Write: flags only. Flags: bit 0 stop on an occipital-only discharge (on by default),
-    // bit 1 manual override of the 3 to 30 Hz refusal (off by default; it lifts the refusal only where the
+    // bit 1 manual override of the 1 to 65 Hz refusal (off by default; it lifts the refusal only where the
     // evidence level is 1). Any other bit set is refused. Set by the hardware owner.
     const val PPX_CONFIG_ID: Int = 0x001E
     // READ/NOTIFY 1 B: why a session is held paused (SWR-SS-09, REQ-FWHUB-72): 0 not held, 1 the person
@@ -264,6 +266,15 @@ object GattIds {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: Int = 0x001D
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: Int = 0x0023
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: Int = 0x0019
@@ -330,10 +341,21 @@ object GattUuidStrings {
     // READ/WRITE 4 B little-endian uint32, encrypted link only: the longest a session may stay paused, in
     // seconds, before the hub ends it. 0 (the default) is no limit. Set by the hardware owner (SWR-SS-05).
     const val PAUSE_LIMIT_ID: String = "4E455550-001B-1000-8000-00805F9B34FB"
+    // READ 16 B, encrypted link only: the one-time upload challenge (NP-FW-HUB-001 §4.2, REQ-FWHUB-97,
+    // OI-PRIV-31). Each read draws a fresh random challenge from the hub's TRNG and replaces any earlier
+    // one; the app reads it on the link right before it compiles and signs each upload, and the signed
+    // descriptor header carries it. Taking any blob from the upload mailbox uses it up, and a disconnect
+    // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
+    // challenge.
+    const val UPLOAD_CHALLENGE_ID: String = "4E455550-0024-1000-8000-00805F9B34FB"
+    // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
+    // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
+    // in hub RAM only; every boot starts with it off (OI-PRIV-37).
+    const val STEALTH_ID: String = "4E455550-0022-1000-8000-00805F9B34FB"
     // READ 2 B / WRITE 1 B, encrypted link only: the photoparoxysmal detector's clinician settings
     // (REQ-FWHUB-71). Read: flags, then the evidence level the detector has (0 none, 1 bench, 2 clinical;
     // REQ-FWHUB-70). Write: flags only. Flags: bit 0 stop on an occipital-only discharge (on by default),
-    // bit 1 manual override of the 3 to 30 Hz refusal (off by default; it lifts the refusal only where the
+    // bit 1 manual override of the 1 to 65 Hz refusal (off by default; it lifts the refusal only where the
     // evidence level is 1). Any other bit set is refused. Set by the hardware owner.
     const val PPX_CONFIG_ID: String = "4E455550-001E-1000-8000-00805F9B34FB"
     // READ/NOTIFY 1 B: why a session is held paused (SWR-SS-09, REQ-FWHUB-72): 0 not held, 1 the person
@@ -362,6 +384,15 @@ object GattUuidStrings {
     // field writes it. The app uses it to say what the helmet can run and decides nothing: the hub and the
     // safety MCU gate a T2 protocol whatever the app believes.
     const val DEVICE_TIER_ID: String = "4E455550-001D-1000-8000-00805F9B34FB"
+    // READ 3 B, encrypted link only: whether this helmet's characterisation window has ended
+    // (NP-FW-EMMC-002 section H.3.4, NP-MOD-ID-001 section 7.3; REQ-FWHUB-99, OI-NVRAM-26). A
+    // little-endian uint16 programme id (the hub's current programme), then CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED. Ended only for a helmet whose intact enrolment record was granted in that
+    // programme and whose record budget is spent or whose programme is built out; never enrolled, open,
+    // withdrawn, unreadable and every other case read as not ended. It says nothing of a user. The app
+    // ends the warranty owner's enrolment for this helmet once on it, which makes prompt 1 due
+    // (REQ-SHDR-12 (a)). Nothing in the field writes it.
+    const val CHAR_WINDOW_ID: String = "4E455550-0023-1000-8000-00805F9B34FB"
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: String = "4E455550-0019-1000-8000-00805F9B34FB"
@@ -388,12 +419,19 @@ object GattSizes {
     // The hub's replay-guard serial (DEVICE_SERIAL characteristic, NP-FW-HUB-001 §4.2): exactly this many
     // bytes, never padded or truncated.
     const val DEVICE_SERIAL_LEN: Int = 32
+    // The one-time upload challenge (UPLOAD_CHALLENGE characteristic, and the descriptor header field that
+    // carries it, NP-FW-HUB-001 §4.2): exactly this many bytes. 128 bits: an uploader that has not read
+    // the challenge must guess it, at 2^-128 per upload, the strength NIST SP 800-57 Part 1 assigns to
+    // AES-128 (NP-FW-HUB-001 §4.7.1; the check of that citation is OI-EMMC2-02).
+    const val UPLOAD_CHALLENGE_LEN: Int = 16
     // UPLOAD_CHECK: 1 B status, 1 B reason, 32 B SHA-256 of the received bytes.
     const val UPLOAD_CHECK_LEN: Int = 34
     // PAUSE_LIMIT: a little-endian uint32 count of seconds; 0 is no limit.
     const val PAUSE_LIMIT_LEN: Int = 4
     // PPX_CONFIG read: one byte of flags, one byte of evidence level.
     const val PPX_CONFIG_LEN: Int = 2
+    // STEALTH: one byte of flags, read and write; bit 0 is stealth on.
+    const val STEALTH_LEN: Int = 1
     // PPX_CONFIG write: one byte of flags.
     const val PPX_CONFIG_WRITE_LEN: Int = 1
     // SESSION_HOLD: one byte, the hold cause.
@@ -416,6 +454,15 @@ object GattSizes {
     const val DEVICE_TIER_T1: Int = 1
     // DEVICE_TIER: NeurOne Pro. Equals the firmware's NP_TIER_T2.
     const val DEVICE_TIER_T2: Int = 2
+    // CHAR_WINDOW: a little-endian uint16 programme id, then one byte, CHAR_WINDOW_NOT_ENDED or
+    // CHAR_WINDOW_ENDED.
+    const val CHAR_WINDOW_LEN: Int = 3
+    // CHAR_WINDOW: the window has not ended, or was never open on this helmet, or the hub cannot tell. The
+    // app changes nothing.
+    const val CHAR_WINDOW_NOT_ENDED: Int = 0
+    // CHAR_WINDOW: this helmet's window in the programme named has ended (its budget is spent or the
+    // programme is built out).
+    const val CHAR_WINDOW_ENDED: Int = 1
     // SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B
     // remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
     // B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian).
@@ -441,14 +488,21 @@ object ConsentLimits {
 // The CVNS_FAULT_STATUS frame (NP-SW-FAULTMSG-001): a 4-byte header then up to MAX_WIRE_RECORDS records of RECORD_LEN
 // bytes. The hub writes it and the apps parse it.
 object CvfsWire {
-    // Byte 0 of the frame.
-    const val WIRE_VERSION: Int = 1
+    // Byte 0 of the frame. Version 2 adds FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004);
+    // version 1, where a flags byte of 0 could mean either 'nothing outstanding' or 'no valid report', was
+    // never deployed and is refused.
+    const val WIRE_VERSION: Int = 2
     // Header bytes before the first record.
     const val HEADER_LEN: Int = 4
     // Bytes in one fault record.
     const val RECORD_LEN: Int = 8
     // Most records one frame carries.
     const val MAX_WIRE_RECORDS: Int = 4
+    // Byte 3, bit 7: the flags below it come from a safety-MCU report the hub validated (magic and
+    // checksum). Clear when the hub has no valid report or has published nothing, so a 0 in bits 0-1 then
+    // means 'unknown', never 'nothing outstanding'. An app moves a person to a new active-user tag only on
+    // a frame with this bit set and bit 1 clear (REQ-FAULTMSG-01 (c)).
+    const val FLAG_REPORT_VALID: Int = 128
 }
 
 // The ZONE_MODULE_STATUS notification frame (np_zone_notify.h): a 4-byte header then fixed-size records, either status
@@ -508,8 +562,8 @@ object HubDescriptorWire {
     const val FLAG_T2_TIER: Int = 1
 }
 
-// Sizes of the BLE writes the apps make: the Mode 2 protocol upload and the OTA image. Both apps chunk to these. (The
-// START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
+// Sizes of the BLE writes the apps make: the Programming protocol upload and the OTA image. Both apps chunk to these.
+// (The START, CONT, END and SINGLE frame sizes were retired with the framing, OI-SIMFW-49.)
 object BleTransfer {
     // The BLE 5 ATT MTU write ceiling, in bytes.
     const val MAX_WRITE_SIZE: Int = 512
@@ -532,12 +586,16 @@ object BleTransfer {
 
 // The cervical VNS gel-pad assembly.
 object CvnsPad {
-    // Pads checked every session: the bilateral gel-pad assembly, left and right.
+    // Pads checked every session: the bilateral gel-pad assembly, left and right. A hardware design
+    // constant (OI-HWPROF-01 (3)): its value is the hardware profiles', filled in while every profile
+    // agrees on it. It sizes firmware arrays and the safety MCU's impedance frame, so it is one value for
+    // every version; a version with another count is refused by the generator until those are made per
+    // version.
     const val CVNS_ELECTRODE_COUNT: Int = 2
 }
 
-// Storage keys and tags both apps use, written once so iOS (UserDefaults) and Android (the key-value store) cannot drift
-// apart.
+// Storage keys and tags both apps use, written once so the platforms' stores cannot drift apart (the retired SwiftUI app
+// read them from UserDefaults).
 object PersistedKeys {
     // Characterisation enrolment flag. Distinct from WARRANTY_CONSENT_KEY by design: a shared key would
     // make the two consents one consent.
@@ -584,6 +642,9 @@ object PersistedKeys {
     const val SESSION_HISTORY_KEY: String = "np.session.history"
     // How long the person chose to keep the session history (OI-PRIV-10 (2), REQ-SW03-33).
     const val SESSION_HISTORY_RETENTION_KEY: String = "np.session.history-retention"
+    // A stored session history that could not be read, kept as found so the next write does not destroy it
+    // (OI-PRIV-66, REQ-SW03-35).
+    const val SESSION_HISTORY_QUARANTINE_KEY: String = "np.session.history-quarantine"
     // The first hardware setup has completed.
     const val FIRST_SETUP_KEY: String = "np.setup.first-complete"
     // Persists age-gate completion (ISC-87).

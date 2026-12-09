@@ -1,14 +1,25 @@
 package life.neurone.shared.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.foundation.layout.padding
@@ -30,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +55,8 @@ import life.neurone.core.setup.SetupFlow
 import life.neurone.core.common.StorageProtection
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
+import life.neurone.shared.LocalScreenCaptureGuard
+import life.neurone.shared.PlatformServices
 import life.neurone.shared.resources.*
 import life.neurone.shared.text.installValidationText
 import org.jetbrains.compose.resources.StringResource
@@ -83,12 +97,37 @@ fun NeurOneApp(services: AppServices) {
     // The validator's messages are locale keys until their text is read (asynchronously, once).
     LaunchedEffect(Unit) { installValidationText() }
     MaterialTheme {
-        Column {
-            SimulatedHubNotice(services)
-            StorageNotice(services)
-            PresenceGate(services) { Root(services) }
+        CompositionLocalProvider(LocalScreenCaptureGuard provides services.screenCaptureGuard) {
+            // The hosts draw this edge to edge (the iOS host ignores the safe area, an Android window is edge to edge from targetSdk 35),
+            // so the background reaches every edge and the content is kept out of the safe area here, once: the top (status bar,
+            // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes
+            // (iPhone Duo puts its bar on a side and changes size at every fold). The bottom is left to each screen, so the main bottom bar
+            // can reach under the home indicator and stay under the keyboard while the screen above it keeps clear of both.
+            Column(
+                Modifier.fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
+                SimulatedHubNotice(services)
+                StorageNotice(services)
+                UnreadableHealthDataNotice(services)
+                PresenceGate(services) { Root(services) }
+            }
         }
     }
+}
+
+/**
+ * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)): the screens of the run [holder] holds,
+ * composed again from scratch when it is replaced, so no screen keeps a reference to, or state from, the run the erase dropped. The fresh
+ * run then says what the erase reported, until the person dismisses it ([ErasedNotice]).
+ */
+@Composable
+fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
+    val services by holder.current.collectAsState()
+    val erased by holder.lastErase.collectAsState()
+    androidx.compose.runtime.key(services) { NeurOneApp(services) }
+    erased?.let { done -> MaterialTheme { ErasedNotice(done) { holder.acknowledgeErase() } } }
 }
 
 /**
@@ -112,21 +151,40 @@ const val SIMULATED_HUB_NOTICE_TAG = "simulated_hub_notice"
 /**
  * Says so when the protected data is not sealed on this run (desktop audit item 1, SWR-MG-13). Locked: the saved data cannot be
  * opened and is untouched, and what is done now is not saved. Unsealed: the host has no usable credential store, so the data is
- * on disk as plain text. Shown above every screen, and nothing when the data is sealed.
+ * on disk as plain text; said on every host that keeps state on disk, phones included (`SWR-MG-13` (c), `OI-PRIV-61`), and a host
+ * that keeps it in memory only says that instead. Shown above every screen, and nothing when the data is sealed.
  */
 @Composable
 private fun StorageNotice(services: AppServices) {
     val text = when {
         services.platform.holdsStateInMemoryOnly -> Res.string.storage_memory_only_notice
         services.storageProtection == StorageProtection.LOCKED -> Res.string.storage_locked_notice
-        services.storageProtection == StorageProtection.UNSEALED && services.platform.reportsUnsealedStorage ->
-            Res.string.storage_unsealed_notice
+        services.storageProtection == StorageProtection.UNSEALED -> Res.string.storage_unsealed_notice
         else -> return
     }
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
         Text(stringResource(text), modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/**
+ * Says so when some of the person's saved health data could not be opened because the key that protected it is gone (`REQ-PRES-09` (d),
+ * #936): the system deletes the gate's key when the screen lock or passcode is removed, and the app then opens with that data absent. The
+ * person can restore it from a backup; they dismiss the notice, and it comes back only if more data turns out unreadable.
+ */
+@Composable
+private fun UnreadableHealthDataNotice(services: AppServices) {
+    val show by services.unreadableHealthData.collectAsState()
+    if (!show) return
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+        Column(Modifier.padding(12.dp).testTag(UNREADABLE_HEALTH_DATA_NOTICE_TAG)) {
+            Text(stringResource(Res.string.presence_unreadable_notice), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { services.acknowledgeUnreadableHealthData() }) { Text(stringResource(Res.string.common_ok)) }
+        }
+    }
+}
+
+const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 @Composable
 private fun Root(services: AppServices) {
@@ -137,15 +195,19 @@ private fun Root(services: AppServices) {
         mutableStateOf(kv.getBoolean(OnboardingKeys.BIPA_SHOWN) || kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
     var consentShown by remember { mutableStateOf(kv.getBoolean(OnboardingKeys.CONSENT_SHOWN)) }
+    // The onboarding screens have no bottom bar, so they keep clear of the bottom of the safe area, and of the keyboard, themselves.
+    val noBottomBar = Modifier.windowInsetsPadding(bottomInsets(services.platform))
 
     when {
-        !ageConfirmed -> AgeGateScreen(
-            onConfirmed = {
-                kv.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
-                ageConfirmed = true
-            },
-        )
-        !bipaAnswered -> BipaConsentScreen(
+        !ageConfirmed -> Box(noBottomBar) {
+            AgeGateScreen(
+                onConfirmed = {
+                    kv.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
+                    ageConfirmed = true
+                },
+            )
+        }
+        !bipaAnswered -> Box(noBottomBar) { BipaConsentScreen(
             onAccepted = {
                 kv.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
                 kv.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
@@ -157,23 +219,25 @@ private fun Root(services: AppServices) {
                 kv.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
                 bipaAnswered = true
             },
-        )
+        ) }
         // Research-consent onboarding (L1–L4) follows biometric consent, before the app proper.
         // All layers are optional.
-        !consentShown -> ConsentOnboardingScreen(
-            store = services.consentStore,
-            onComplete = {
-                kv.putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-                consentShown = true
-            },
-        )
+        !consentShown -> Box(noBottomBar) {
+            ConsentOnboardingScreen(
+                store = services.consentStore,
+                onComplete = {
+                    kv.putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
+                    consentShown = true
+                },
+            )
+        }
         else -> MainScaffold(services)
     }
 }
 
 @Composable
 private fun MainScaffold(services: AppServices) {
-    // Parity with iOS MainTabView: until hardware setup has finished once, the Session tab cannot be
+    // Parity with MainTabView of the retired SwiftUI app: until hardware setup has finished once, the Session tab cannot be
     // reached and the app opens on Settings, where the setup wizard is shown.
     val flow = remember { SetupFlow(services.keyValueStore) }
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }
@@ -201,8 +265,9 @@ private fun MainScaffold(services: AppServices) {
                 }
             },
         ) { padding ->
-            // The panic control is laid over the content (not beside it), so it takes no width from the screens.
-            Box(Modifier.padding(padding).fillMaxSize()) {
+            // The panic control is laid over the content (not beside it), so it takes no width from the screens. The padding is
+            // consumed, so the rail and the screens inside do not keep out of the same insets a second time.
+            Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             Row(Modifier.fillMaxSize()) {
                 if (wide) {
                     NavigationRail {
@@ -216,7 +281,13 @@ private fun MainScaffold(services: AppServices) {
                         }
                     }
                 }
-                Column(Modifier.fillMaxHeight().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                // The screens keep clear of the keyboard where it reaches above the bottom bar, or above the bottom of the safe area in
+                // the wide layout (the Scaffold's padding is consumed above, so only the rest is added). The bar and the panic control
+                // stay where they are, under the keyboard while it is up: the control's place is fixed (SWR-SS-09).
+                Column(
+                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
                         when (selected) {
@@ -242,6 +313,32 @@ private fun MainScaffold(services: AppServices) {
         }
     }
 }
+
+/**
+ * The part of the window that no system bar, camera cutout or vertical system bar covers (on iOS, the safe area). Not the keyboard, which
+ * is [keyboardInsets]: whether the screens keep clear of it depends on the host.
+ */
+@Composable
+internal fun safeAreaInsets(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * The on-screen keyboard, where the screens keep clear of it themselves. An edge-to-edge Android window (Android 15 and later) is not
+ * resized for the keyboard and, with `adjustResize` in the manifest, does not pan either: it reports the keyboard as an inset, and the
+ * screens make room for it, so a field low on a screen, the error text under it and what follows can be scrolled into view above the
+ * keyboard. An older Android window, which the host does not make edge to edge, is resized by the system instead and reports no keyboard
+ * inset, so nothing is added twice. Nothing on iOS, where Compose already moves the focused field above the keyboard and making room as
+ * well would move the screens twice ([PlatformServices.movesFocusedFieldAboveKeyboard]). A computer and a browser report no keyboard.
+ */
+@Composable
+internal fun keyboardInsets(platform: PlatformServices): WindowInsets =
+    if (platform.movesFocusedFieldAboveKeyboard) NO_INSETS else WindowInsets.ime
+
+/** What a screen with no bottom bar keeps clear of at the bottom: the safe area and [keyboardInsets], whichever reaches higher. */
+@Composable
+internal fun bottomInsets(platform: PlatformServices): WindowInsets =
+    safeAreaInsets().union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
+
+private val NO_INSETS = WindowInsets(0, 0, 0, 0)
 
 /** From this width the destinations move to a side rail (the Material guidance for a medium window). */
 private val WIDE_LAYOUT_MIN_WIDTH = 600.dp

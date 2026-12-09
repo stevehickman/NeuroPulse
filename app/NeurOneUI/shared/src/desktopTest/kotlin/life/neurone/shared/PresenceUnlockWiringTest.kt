@@ -1,0 +1,168 @@
+package life.neurone.shared
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import life.neurone.core.analytics.AnalyticsBackend
+import life.neurone.core.common.GatedSecretKeyStore
+import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.InMemorySecretKeyStore
+import life.neurone.core.common.SecretKeyUnavailableException
+import life.neurone.core.data.BundleKeyDerivation
+import life.neurone.core.data.BundleKeyMethod
+import life.neurone.core.data.SystemRandomSource
+import life.neurone.shared.migration.MemoryObjectStore
+import life.neurone.core.migration.ObjectStoreRoute
+import life.neurone.core.protocol.PersistedKeys
+import life.neurone.core.session.Ed25519ProtocolSigner
+import life.neurone.shared.ble.UnavailableBleCentral
+import life.neurone.shared.migration.BackgroundBackupScheduler
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * What `AppServices` does when the presence gate opens (`REQ-PRES-01` (d), `OI-PRIV-19` (1)). With the gate on every launch starts
+ * locked, and the sealed answers (is the automatic backup on, may research analytics start) read as absent until the person unlocks.
+ * A launch must not take "absent" for "off", and the unlock must act on the real answer.
+ */
+class PresenceUnlockWiringTest {
+    private class Gated : GatedSecretKeyStore {
+        private val real = InMemorySecretKeyStore()
+        override var isEnabled = true
+        override var isUnlocked = false
+            private set
+        override suspend fun unlock(reason: String): Boolean { isUnlocked = true; return true }
+        override fun lock() { isUnlocked = false }
+        override suspend fun enable(reason: String): Boolean = true
+        override fun load(): ByteArray? { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); return real.load() }
+        override fun store(key: ByteArray) { if (!isUnlocked) throw SecretKeyUnavailableException("locked"); real.store(key) }
+        override fun destroy() = real.destroy()
+
+        /** The system deletes the key, as when the screen lock or passcode is removed (#936). The gate stays on. */
+        fun lose() = real.destroy()
+    }
+
+    private class Item(var on: Boolean = false) : LoginItem {
+        override val isOn: Boolean get() = on
+        override fun set(on: Boolean): Boolean { this.on = on; return true }
+    }
+
+    private class Recorder : BackgroundBackupScheduler {
+        val calls = mutableListOf<String>()
+        override fun request(afterSeconds: Long) { calls += "request" }
+        override fun cancel() { calls += "cancel" }
+    }
+
+    private class Backend : AnalyticsBackend {
+        var configured = 0
+        override fun configure() { configured++ }
+        override fun reset() {}
+        override fun track(event: String, properties: Map<String, String>) {}
+    }
+
+    /** One install: the host's store, the device key and the gated key outlive each launch. */
+    private val host = InMemoryKeyValueStore()
+    private val device = InMemorySecretKeyStore()
+    private val gated = Gated()
+    private val place = MigrationPlace("test", MemoryObjectStore(), ObjectStoreRoute("test", atomicClaim = true))
+
+    private fun launch(item: Item, recorder: Recorder, backend: Backend = Backend()): AppServices {
+        gated.lock()
+        return AppServices(
+            platform = object : PlatformServices {
+                override val keyValueStore = host
+                override val secretKeyStore = device
+                override val gatedKeyStore: GatedSecretKeyStore = gated
+                override val bleCentral = UnavailableBleCentral()
+                override val protocolSigner = Ed25519ProtocolSigner()
+                override val analyticsBackend: AnalyticsBackend = backend
+                override val loginItem: LoginItem = item
+                override val backgroundBackup: BackgroundBackupScheduler = recorder
+                override val migrationPlace = place
+                override val appInForeground: StateFlow<Boolean> = MutableStateFlow(true)
+                @androidx.compose.runtime.Composable
+                override fun rememberBleConnectAction(): () -> Unit = {}
+            },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        )
+    }
+
+    private fun AppServices.unlock() = runBlocking { check(presenceLock!!.unlock("Unlock your health data")) }
+
+    /** An install whose sealed state has the automatic backup on, research analytics allowed, and start-at-sign-in chosen. */
+    private fun installed(item: Item) {
+        val first = launch(item, Recorder())
+        first.unlock()
+        first.scheduledBackup.turnOn(BundleKeyMethod.RECOVERY_CODE, BundleKeyDerivation.newRecoveryCode(SystemRandomSource).secret)
+        first.keyValueStore.putBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY, true)
+        item.on = true
+        first.presenceLock!!.lock()
+    }
+
+    // The defect: a gated launch read the backup as off and turned the schedule and the start-at-sign-in item off every time.
+    // @verifies REQ-PRES-01#d
+    @Test fun a_locked_launch_leaves_the_schedule_and_the_login_item_alone_and_the_unlock_sets_them_from_the_sealed_answer() {
+        val item = Item()
+        installed(item)
+        val recorder = Recorder()
+        val app = launch(item, recorder)
+
+        assertFalse("cancel" in recorder.calls, "locked, the backup is not known to be off, so the request is not withdrawn")
+        assertTrue(item.isOn, "nor is the start-at-sign-in item turned off")
+
+        app.unlock()
+
+        assertEquals("request", recorder.calls.last(), "the unlock reads the backup as on and asks the system")
+        assertTrue(item.isOn)
+    }
+
+    // Research analytics started locked never, and the sealed consent was not read again for the run.
+    // @verifies REQ-PRES-01#d
+    @Test fun research_analytics_start_at_the_unlock_and_not_before() {
+        val item = Item()
+        installed(item)
+        val backend = Backend()
+        val app = launch(item, Recorder(), backend)
+
+        assertEquals(0, backend.configured, "locked, the consent reads as absent and nothing starts")
+
+        app.unlock()
+
+        assertEquals(1, backend.configured, "the unlock reads the sealed consent and starts it")
+    }
+
+    // #936: the key the system deleted leaves the person's data unreadable, and the app opened as if it had none, saying nothing.
+    // @verifies REQ-PRES-09#d
+    @Test fun data_left_unreadable_by_a_deleted_key_is_reported_after_the_unlock_until_the_person_dismisses_it() {
+        val item = Item()
+        installed(item)
+        gated.lose()
+
+        val app = launch(item, Recorder())
+        assertFalse(app.unreadableHealthData.value, "locked: nothing is known, and nothing is said")
+        app.unlock()
+        assertTrue(app.unreadableHealthData.value, "the saved data opens under no key, and the person is told")
+
+        app.acknowledgeUnreadableHealthData()
+        assertFalse(app.unreadableHealthData.value)
+
+        app.presenceLock!!.lock()
+        val next = launch(item, Recorder())
+        next.unlock()
+        assertFalse(next.unreadableHealthData.value, "told once: the dismissal is kept, sealed under the new key")
+    }
+
+    // @verifies REQ-PRES-09#d
+    @Test fun an_install_that_kept_its_key_shows_no_notice() {
+        val item = Item()
+        installed(item)
+        val app = launch(item, Recorder())
+        app.unlock()
+        assertFalse(app.unreadableHealthData.value)
+    }
+}

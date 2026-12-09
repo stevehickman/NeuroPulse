@@ -16,9 +16,11 @@
 
 /* ── The file table ────────────────────────────────────────────────────────────
  * The ONLY place a Config file is named.  scripts/check-lfs-caller-rules.ts
- * parses it: the set of TAIL_ADDITIVE rows is pinned there (REQ-LFS-01), so a
- * second journal — or a rebuild-cache file quietly moved to tail-additive — is
- * a decision that fails CI until it is made on the record.
+ * parses it: every row must be REBUILD or REPLICATED (REQ-LFS-01), so a
+ * tail-additive file — or a rebuild-cache file quietly moved to another policy
+ * — is a decision that fails CI until it is made on the record.  The store had
+ * one tail-additive file, the per-session Map 3 journal map3.jrn; it was never
+ * written and is removed with its append and read API (OI-NVRAM-21).
  *
  * Paths.  The replicated record's two copies live in two DIRECTORIES, not two
  * names in one directory: each littlefs directory is its own chain of metadata
@@ -37,7 +39,6 @@ typedef struct {
 
 static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_NPMP] = { NP_CFG_POLICY_REBUILD,       { "npmp.bin", NULL } },
-    [NP_CFG_FILE_MAP3] = { NP_CFG_POLICY_TAIL_ADDITIVE, { "map3.jrn", NULL } },
     [NP_CFG_FILE_UKMD] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/ukmd.rec",
                              NP_CFG_REPLICA_DIR_B "/ukmd.rec" } },
@@ -87,9 +88,37 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     /* REQ-FWHUB-74: the cervical VNS cardiac cutoff's sensitivity level.  One 2-byte record, rewritten only when the owner
      * changes it, so REPLICATED costs nothing and one lost entry does not silently turn a setting back to its default.  It
      * bounds no emission (REQ-LFS-01): the cutoff is the safety MCU's. */
+    /* REQ-FWHUB-93, NP-FW-NVRAM-001 §8.5: Map 3, the per-module running totals (sessions present and the time present,
+     * sessions used and the time used, faults per code, mate cycles, throttles, on-time and sessions per emitter channel,
+     * fault flags, detail_lost).  Nothing re-answers them, and a total that went backwards
+     * after a torn write would understate a module's wear, so REPLICATED.  One fixed-size record per key kind (the tiles
+     * here; the accessory ports below, OI-NVRAM-23), each rewritten once per session end: upserted, never appended (an
+     * appended row per session would be a per-session history).  Neither bounds an emission (REQ-LFS-01).  No dose:
+     * delivered dose is UHDR and may not be written to Config (NP-FW-NVRAM-001 D-3). */
+    [NP_CFG_FILE_MODULE_USAGE] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modusage.rec",
+                             NP_CFG_REPLICA_DIR_B "/modusage.rec" } },
+    [NP_CFG_FILE_MODULE_PORTS] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modports.rec",
+                             NP_CFG_REPLICA_DIR_B "/modports.rec" } },
     [NP_CFG_FILE_CARDIAC_SENS] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/cardsens.rec",
                              NP_CFG_REPLICA_DIR_B "/cardsens.rec" } },
+    /* REQ-FWHUB-94 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the paired apps' public keys and roles.  Nothing re-answers it (a
+     * lost entry is an app that must pair again, a lost admin a helmet whose owner cannot sign a reset), and a change must
+     * land whole, so REPLICATED; one lost entry does not lose it.  Rewritten only when a pairing changes.  It bounds no
+     * emission (REQ-LFS-01).  It lives in Config, so R-7 of a factory reset zeroes it (NP-FW-EMMC-002 §B.3). */
+    [NP_CFG_FILE_PAIRING] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/pairing.rec",
+                             NP_CFG_REPLICA_DIR_B "/pairing.rec" } },
+    /* REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24): the helmet's time in each working-temperature band, 132 B.  Running
+     * totals nothing re-answers, and a total that went backwards after a torn write would understate the exposure, so
+     * REPLICATED: rewritten whole hourly and after a session end, never appended (D-18).  It bounds no emission (REQ-LFS-01).
+     * Written only once the worn and not-worn demonstration has passed (OI-NVRAM-24 (c), (f)): until then a reading is UHDR,
+     * which Config may not hold (D-3), and np_work_env.c writes nothing here. */
+    [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/workenv.rec",
+                             NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */
@@ -130,7 +159,7 @@ static np_cfg_store_stats_t     s_stats;
  */
 #define NP_CFG_REPLICA_HDR     12U
 #define NP_CFG_REPLICA_CRC     4U
-#define NP_CFG_REPLICA_MAX     (NP_CFG_REPLICA_HDR + NP_CFG_REPLICA_MAX_PAYLOAD \
+#define NP_CFG_REPLICA_MAX     (NP_CFG_REPLICA_HDR + NP_CFG_REPLICA_TABLE_MAX_PAYLOAD \
                                 + NP_CFG_REPLICA_CRC)
 
 static const uint8_t REPLICA_MAGIC[4] = { 'N', 'P', 'R', 'R' };
@@ -502,140 +531,32 @@ np_hub_status_t np_cfg_store_replace(np_cfg_file_t file, const uint8_t *buf,
     WITH_STORE(write_whole(file, 0U, buf, len));
 }
 
-/* ── TAIL_ADDITIVE ─────────────────────────────────────────────────────────── */
-
-static np_hub_status_t append_locked(np_cfg_file_t file, const uint8_t *rec,
-                                     size_t rec_len)
-{
-    lfs_file_t handle;
-    np_hub_status_t st = cfg_open(file, 0U, &handle, LFS_O_RDONLY);
-    bool existed = (st == NP_HUB_OK);
-    if (existed) {
-        (void)cfg_close(file, 0U, &handle);
-    } else if (st != NP_HUB_ERR_NOT_PRESENT) {
-        return st;
-    }
-
-    /* O_APPEND and never O_TRUNC: D-5, and REQ-LFS-01's premise. */
-    st = cfg_open(file, 0U, &handle, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND);
-    if (st != NP_HUB_OK) {
-        return (st == NP_HUB_ERR_NOT_PRESENT) ? NP_HUB_ERR_STORE_IO : st;
-    }
-    lfs_ssize_t put = lfs_file_write(s_lfs, &handle, rec, (lfs_size_t)rec_len);
-    int cerr = cfg_close(file, 0U, &handle);
-    if (put != (lfs_ssize_t)rec_len || cerr != 0) {
-        note_read_error();
-        return NP_HUB_ERR_STORE_IO;
-    }
-    if (!existed) {
-        s_stats.creates++;
-    }
-    return NP_HUB_OK;
-}
-
-np_hub_status_t np_cfg_store_journal_append(np_cfg_file_t file,
-                                            const uint8_t *rec, size_t rec_len)
-{
-    if (!file_ok(file) || CFG_FILES[file].policy != NP_CFG_POLICY_TAIL_ADDITIVE ||
-        rec == NULL || rec_len == 0U || s_lfs == NULL) {
-        return NP_HUB_ERR_INVALID_ARG;
-    }
-    WITH_STORE(append_locked(file, rec, rec_len));
-}
-
-static np_hub_status_t journal_read_locked(np_cfg_file_t file, uint8_t *buf,
-                                           size_t cap, size_t rec_len,
-                                           uint32_t *out_count,
-                                           np_cfg_record_verify_fn verify,
-                                           void *ctx)
-{
-    size_t len = 0U;
-    np_hub_status_t st = read_whole(file, 0U, buf, cap, &len);
-    if (st != NP_HUB_OK) {
-        return st;
-    }
-    uint32_t n = 0U;
-    for (size_t off = 0U; off + rec_len <= len; off += rec_len) {
-        if (!verify(buf + off, rec_len, n, ctx)) {
-            /* The valid prefix ends here.  A torn tail is L-4's expected
-             * outcome, not a fault — but it is counted, so a journal that is
-             * torn more often than power is lost becomes visible. */
-            s_stats.integrity_fails++;
-            break;
-        }
-        n++;
-    }
-    *out_count = n;
-    return NP_HUB_OK;
-}
-
-np_hub_status_t np_cfg_store_journal_read(np_cfg_file_t file, uint8_t *buf,
-                                          size_t cap, size_t rec_len,
-                                          uint32_t *out_count,
-                                          np_cfg_record_verify_fn verify,
-                                          void *ctx)
-{
-    if (!file_ok(file) || CFG_FILES[file].policy != NP_CFG_POLICY_TAIL_ADDITIVE ||
-        buf == NULL || out_count == NULL || verify == NULL || rec_len == 0U ||
-        s_lfs == NULL) {
-        return NP_HUB_ERR_INVALID_ARG;
-    }
-    *out_count = 0U;
-    WITH_STORE(journal_read_locked(file, buf, cap, rec_len, out_count, verify,
-                                   ctx));
-}
-
-static np_hub_status_t journal_rows_locked(np_cfg_file_t file, uint8_t *buf,
-                                           size_t cap, uint32_t *out_count,
-                                           size_t *out_bytes,
-                                           np_cfg_record_step_fn step,
-                                           void *ctx)
-{
-    size_t len = 0U;
-    np_hub_status_t st = read_whole(file, 0U, buf, cap, &len);
-    if (st != NP_HUB_OK) {
-        return st;
-    }
-    uint32_t n = 0U;
-    size_t off = 0U;
-    while (off < len) {
-        size_t left = len - off;
-        size_t rl = step(buf + off, left, n, ctx);
-        if (rl == 0U || rl > left) {
-            /* The valid prefix ends here, as in the fixed-length reader.  A
-             * step that claims more bytes than remain is treated the same
-             * way: the store never reads past what it read. */
-            s_stats.integrity_fails++;
-            break;
-        }
-        off += rl;
-        n++;
-    }
-    *out_count = n;
-    *out_bytes = off;
-    return NP_HUB_OK;
-}
-
-np_hub_status_t np_cfg_store_journal_read_rows(np_cfg_file_t file, uint8_t *buf,
-                                               size_t cap, uint32_t *out_count,
-                                               size_t *out_bytes,
-                                               np_cfg_record_step_fn step,
-                                               void *ctx)
-{
-    if (!file_ok(file) || CFG_FILES[file].policy != NP_CFG_POLICY_TAIL_ADDITIVE ||
-        buf == NULL || out_count == NULL || out_bytes == NULL || step == NULL ||
-        s_lfs == NULL) {
-        return NP_HUB_ERR_INVALID_ARG;
-    }
-    *out_count = 0U;
-    *out_bytes = 0U;
-    WITH_STORE(journal_rows_locked(file, buf, cap, out_count, out_bytes, step,
-                                   ctx));
-}
-
 /* ── REPLICATED ────────────────────────────────────────────────────────────── */
 
-static uint8_t s_env[2][NP_CFG_REPLICA_MAX];
+/* The one envelope buffer: each copy is read into it in turn, and the write
+ * envelope is built in it.  Sized for the largest record (the module usage
+ * table) and static, never on a task's stack; every use is under the store
+ * lock (WITH_STORE).
+ *
+ * One, not three.  Until 2026-11-30 the store kept a read buffer per copy and
+ * a separate write envelope, 36,912 B of the STAGING region (the CI
+ * tripwire "Assert the SW-02 image fits its budgets").  None of
+ * the three is needed at once: a read keeps the good copy's PAYLOAD (in the
+ * caller's buffer) and its generation, never its envelope, because an envelope
+ * is a pure function of (generation, payload) and envelope_build() remakes the
+ * same bytes for the repair; a write needs only the generations from the read
+ * before it builds the new envelope. */
+static uint8_t s_env[NP_CFG_REPLICA_MAX];
+
+/* The largest payload `file` may hold: 256 bytes, except the two module usage
+ * tables and the pairing table (np_cfg_store.h). */
+static size_t replica_max_payload(np_cfg_file_t file)
+{
+    return (file == NP_CFG_FILE_MODULE_USAGE || file == NP_CFG_FILE_MODULE_PORTS
+            || file == NP_CFG_FILE_PAIRING)
+               ? (size_t)NP_CFG_REPLICA_TABLE_MAX_PAYLOAD
+               : (size_t)NP_CFG_REPLICA_MAX_PAYLOAD;
+}
 
 /* Returns true and the generation if copy `env` is a valid envelope carrying
  * exactly `len` payload bytes. */
@@ -671,15 +592,22 @@ static size_t envelope_build(uint8_t *env, uint32_t gen, const uint8_t *payload,
     return body + NP_CFG_REPLICA_CRC;
 }
 
-/* Read both copies.  valid[c] says whether copy c verified. */
 /*
- * Read both copies.  `why[c]` says what became of copy c when it is not valid:
- * NP_HUB_ERR_NOT_PRESENT (the entry does not exist), NP_HUB_ERR_STORE_IO (a
- * read failed, or the remount it forced did) or NP_HUB_ERR_STORE_INTEGRITY
- * (the bytes were read and refused).  NP_HUB_OK when valid.
+ * Read both copies, in turn, through s_env.  `why[c]` says what became of copy
+ * c when it is not valid: NP_HUB_ERR_NOT_PRESENT (the entry does not exist),
+ * NP_HUB_ERR_STORE_IO (a read failed, or the remount it forced did) or
+ * NP_HUB_ERR_STORE_INTEGRITY (the bytes were read and refused).  NP_HUB_OK
+ * when valid.
+ *
+ * `payload` (may be NULL) receives the payload of the copy a read would choose,
+ * the newer valid one with copy 0 winning a tie, and is written only when a
+ * copy is valid, so a caller's buffer is untouched on every failure.  On
+ * return s_env holds the last copy read, which is copy 1's envelope whenever
+ * copy 1 is valid.
  */
 static void read_replicas(np_cfg_file_t file, size_t len, bool valid[2],
-                          uint32_t gen[2], np_hub_status_t why[2])
+                          uint32_t gen[2], np_hub_status_t why[2],
+                          uint8_t *payload)
 {
     for (unsigned c = 0U; c < 2U; c++) {
         valid[c] = false;
@@ -696,14 +624,20 @@ static void read_replicas(np_cfg_file_t file, size_t len, bool valid[2],
                 return;
             }
         }
-        np_hub_status_t st = read_whole(file, c, s_env[c], sizeof(s_env[c]), &got);
+        np_hub_status_t st = read_whole(file, c, s_env, sizeof(s_env), &got);
         if (st != NP_HUB_OK) {
             why[c] = st;
             continue;
         }
-        if (envelope_valid(s_env[c], got, len, &gen[c])) {
+        if (envelope_valid(s_env, got, len, &gen[c])) {
             valid[c] = true;
             why[c]   = NP_HUB_OK;
+            /* Copy 0 when valid; copy 1 when it is strictly newer or copy 0
+             * is not valid: the same choice replicated_read_locked makes. */
+            if (payload != NULL &&
+                (c == 0U || !valid[0] || gen[1] > gen[0])) {
+                memcpy(payload, s_env + NP_CFG_REPLICA_HDR, len);
+            }
         } else {
             s_stats.integrity_fails++;
             why[c] = NP_HUB_ERR_STORE_INTEGRITY;
@@ -717,7 +651,7 @@ static np_hub_status_t replicated_read_locked(np_cfg_file_t file,
     bool            valid[2];
     uint32_t        gen[2];
     np_hub_status_t why[2];
-    read_replicas(file, len, valid, gen, why);
+    read_replicas(file, len, valid, gen, why, payload);
 
     if (!valid[0] && !valid[1]) {
         /* Absent only if BOTH entries are absent.  A copy that could not be
@@ -732,14 +666,20 @@ static np_hub_status_t replicated_read_locked(np_cfg_file_t file,
     }
     unsigned good = (valid[0] && (!valid[1] || gen[0] >= gen[1])) ? 0U : 1U;
     unsigned other = 1U - good;
-    memcpy(payload, s_env[good] + NP_CFG_REPLICA_HDR, len);
+    /* read_replicas has already put the good copy's payload in `payload`. */
 
     /* Repair the twin the first time the record is used.  Rewritten with the
-     * SAME generation: it is a copy of the good record, not a new one. */
+     * SAME generation: it is a copy of the good record, not a new one.  When
+     * copy 1 is the good one s_env still holds its envelope; when copy 0 is,
+     * s_env holds copy 1 (or nothing usable), so the envelope is rebuilt from
+     * the payload and generation, which gives copy 0's bytes exactly. */
     if (!valid[other] || gen[other] != gen[good]) {
+        size_t env_len = NP_CFG_REPLICA_HDR + len + NP_CFG_REPLICA_CRC;
+        if (good == 0U) {
+            env_len = envelope_build(s_env, gen[0], payload, len);
+        }
         if (ensure_usable() == NP_HUB_OK &&
-            write_whole(file, other, s_env[good],
-                        NP_CFG_REPLICA_HDR + len + NP_CFG_REPLICA_CRC) == NP_HUB_OK) {
+            write_whole(file, other, s_env, env_len) == NP_HUB_OK) {
             s_stats.repairs++;
         }
     }
@@ -750,7 +690,7 @@ np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file,
                                              uint8_t *payload, size_t len)
 {
     if (!file_ok(file) || CFG_FILES[file].policy != NP_CFG_POLICY_REPLICATED ||
-        payload == NULL || len == 0U || len > NP_CFG_REPLICA_MAX_PAYLOAD ||
+        payload == NULL || len == 0U || len > replica_max_payload(file) ||
         s_lfs == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
@@ -764,7 +704,7 @@ static np_hub_status_t replicated_write_locked(np_cfg_file_t file,
     bool            valid[2];
     uint32_t        gen[2];
     np_hub_status_t why[2];
-    read_replicas(file, len, valid, gen, why);
+    read_replicas(file, len, valid, gen, why, NULL);
 
     uint32_t newest = 0U;
     for (unsigned c = 0U; c < 2U; c++) {
@@ -773,7 +713,9 @@ static np_hub_status_t replicated_write_locked(np_cfg_file_t file,
         }
     }
 
-    uint8_t env[NP_CFG_REPLICA_MAX];
+    /* Only the generations were needed from the read: the copies' bytes in
+     * s_env are dead, and the new envelope is built over them. */
+    uint8_t *env    = s_env;
     size_t  env_len = envelope_build(env, newest + 1U, payload, len);
 
     /* A first, then B.  Each is an atomic in-place replacement, so at every
@@ -796,7 +738,7 @@ np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file,
                                               size_t len)
 {
     if (!file_ok(file) || CFG_FILES[file].policy != NP_CFG_POLICY_REPLICATED ||
-        payload == NULL || len == 0U || len > NP_CFG_REPLICA_MAX_PAYLOAD ||
+        payload == NULL || len == 0U || len > replica_max_payload(file) ||
         s_lfs == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }

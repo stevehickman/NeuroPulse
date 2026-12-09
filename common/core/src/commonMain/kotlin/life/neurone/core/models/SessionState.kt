@@ -1,7 +1,7 @@
 package life.neurone.core.models
 
 // Shared session state model — port of NeurOneShared/SessionState.swift.
-// Raw values must remain byte-identical to the hub firmware and the iOS app.
+// Raw values must remain byte-identical to the hub firmware (and were to the retired SwiftUI app).
 
 enum class SessionStatus(val rawValue: Int) {
     IDLE(0),
@@ -27,7 +27,9 @@ data class HRVData(
     // Derived from GATT HRV_COHERENCE characteristic (uint16 / 100). 0.0–10.0
     val coherenceScore: Float,
     val rmssdMilliseconds: Int,
-)
+) {
+    override fun toString(): String = "HRVData(<redacted>)"
+}
 
 data class SessionState(
     // Hub session clock (truncated uint32, used for offset sync only).
@@ -44,6 +46,8 @@ data class SessionState(
     val impedancePassFlags: Int,
     val consumableSessionCounts: List<Int>, // 4 values: intranasal/hydrogel/VNS/audio
 ) {
+    override fun toString(): String = "SessionState(<redacted>)"
+
     companion object {
         val EMPTY = SessionState(
             epoch = 0L,

@@ -13,6 +13,10 @@ updated: 2026-07-02
 
 # ISA — NeurOne Android App
 
+> **Historical record.** The iOS app this document compares against is the SwiftUI app (`app/ios`), which was retired and
+> deleted on 2026-11-21 (OI-UI-KMP-05). Its "iOS" references describe that app as it was; the current iOS host is
+> `app/NeurOneUI/iosApp`, on the shared Kotlin UI in `app/NeurOneUI/shared`.
+
 ## Problem
 
 NeurOne has a launch-track iOS app (94 Swift files, ~25k lines, ISA at `docs/superseded/np_app_isa_001.md`, 146/164 ISCs verified) but no Android app. Android is required for market coverage at T1 launch; the June 2026 code review explicitly noted "Android app code is not present in this repo," and the i18n architecture (canonical JSON → platform adapters) was designed with an Android XML extension point that has no consumer. Every privacy invariant locked in CLAUDE.md (UHDR/SHDR separation, two consent subjects, engagement_tier coarsening, sessionDay timestamp coarsening, prohibited analytics keys, opaque warranty token) must exist on Android with byte-for-byte parity or the platform becomes a privacy regression vector.
@@ -69,7 +73,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 
 - [x] ISC-15: `SessionState`, `SessionStatus`, `PacerPhase`, `HRVData` exist in core with the same fields/raw values as `NeurOneShared/SessionState.swift` — unit test on raw values.
 - [x] ISC-16: `FirmwareVersion` parses GATT uint32 LE (bits [23:16]=major, [15:8]=minor, [7:0]=patch) and is Comparable — unit test.
-- [x] ISC-17: `OtaPhase` includes `verified` = 0x04 and `failed` = 0xFF with isBusy/isTerminal semantics matching iOS — unit test.
+- [x] ISC-17: `OtaPhase` includes `verified` = 0x04 and `failed` = 0xFF with isBusy/isTerminal semantics matching iOS (the SwiftUI app, since retired, OI-UI-KMP-05) — unit test.
 - [x] ISC-18: Consent models (`ClinicianUseCaseTier`, `UHDRElement`, `ResearchConsentState`, `ResearchCategory`, `StudyParticipationRecord`, `StudyInvitation`) port with identical tier→element mappings — unit test asserting Monitor/Assess/FullClinical element sets.
 
 ### Privacy invariants
@@ -93,7 +97,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 - [x] ISC-64: `ProtocolChunker` (core, pure-JVM) ports the iOS BLE framing exactly — SINGLE (≤509B), START (2-byte LE length)/CONT/END; no chunk exceeds the 512B ATT ceiling. Unit-tested at the 509/510 boundary and large-payload reassembly (`ProtocolChunkerTests`, 5/5).
 - [x] ISC-65: `NPSessionProtocol.fromDefinition(...)` compiles an authoring `NPProtocolDefinition` to the T1 hub wire form (8 T1 modality configs; zone/channel resolution; HRV protocol wire mapping; T2/accessory modalities dropped) — parity with iOS `NPSessionProtocol(from:)`.
 - [x] ISC-66: `SessionProtocolCompiler` builds the canonical JSON payload, SHA-256-digests it, and assembles `SignedProtocolBlob` (wire: 4-byte "NPPR" magic + 4-byte LE length + payload + 64-byte Ed25519 sig) — parity with iOS. Ed25519 delegated to a `ProtocolSigner` interface (core stays pure-JVM). Unit-tested with a fake signer (`SessionProtocolCompilerTests`, 5/5): mapping, wire format, JSON `type` discriminator, chunk round-trip.
-- [x] ISC-67: `ProtocolUploader` (app) + `AndroidProtocolSigner` (Ed25519 via `java.security`) wire the menu's select action to compile→sign→chunk→`gattManager.writeProtocolChunk` (Mode 2). Selecting an available single protocol uploads; result shown via Toast. Compile-verified.
+- [x] ISC-67: `ProtocolUploader` (app) + `AndroidProtocolSigner` (Ed25519 via `java.security`) wire the menu's select action to compile→sign→chunk→`gattManager.writeProtocolChunk` (Programming). Selecting an available single protocol uploads; result shown via Toast. Compile-verified.
 - [x] ISC-68: Superseded by OI-AND-WIRE-01 (2026-10-05): the hub parses the binary descriptor of NP-FW-HUB-001 §4, not JSON, so Android now writes that (`HubDescriptorCompiler`, golden-tested against the web compiler). Open: iOS/Windows parity, the device serial (OI-AND-WIRE-02). Also OI-AND-SIGN-01: Ed25519 needs Android 13+ (BouncyCastle fallback) and a Keystore-persisted key (currently ephemeral); composite-protocol upload not yet supported.
 
 ### Deep modality editor (parity)
@@ -127,7 +131,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 
 ### Compose screens (parity — replacing skeletons)
 
-- [x] ISC-56: `SessionScreen` (Mode 1 display) is a full renderer of `(ConnectionState, SessionState)`: connection banner, status card, live metrics (coherence with color threshold, RMSSD, impedance N/8 from `impedancePassFlags`), breathing pacer progress, protocol-picker entry, and a Stop control with confirmation dialog. Replaces the placeholder. `:app:assembleDebug` green.
+- [x] ISC-56: `SessionScreen` (Connected display) is a full renderer of `(ConnectionState, SessionState)`: connection banner, status card, live metrics (coherence with color threshold, RMSSD, impedance N/8 from `impedancePassFlags`), breathing pacer progress, protocol-picker entry, and a Stop control with confirmation dialog. Replaces the placeholder. `:app:assembleDebug` green.
 - [x] ISC-57: `ProtocolMenuScreen` lists bundled + user protocols from `NPProtocolLibrary`, each with an availability dot + reason, validation error/warning badges, and a Composite tag; reachable from the Session tab ("Browse Protocols"). Closes ISC-45.
 - [x] ISC-58: `NeurOneApplication` constructs `NPProtocolLibrary(keyValueStore)` and exposes it; `MainActivity.SessionTab` toggles Session ↔ Protocol menu and passes live BIPA consent + the localized EEG-unavailable string.
 - [x] ISC-59: `AndroidBleCentral` implements `BleCentral` over `BluetoothLeScanner` + `BluetoothGatt` (scan by service UUID, connect, discover, CCCD-enable notifications, read, write) with API-33 vs pre-33 branches for the changed callback/write signatures. Permission-aware: `adapterState` returns `UNAUTHORIZED` until BLUETOOTH_SCAN/CONNECT are granted, so `NeurOneGattManager`'s auto-scan-on-ON path stays inert at startup. Wired app-scoped in `NeurOneApplication`; `SessionTab` collects `gattManager.connectionState`/`session` as Compose state, requests runtime permissions, and calls `bleCentral.refresh()` on grant to start scanning; Stop → `requestSessionStop()`. Compile-verified (`:app:assembleDebug`).
@@ -159,7 +163,7 @@ A Gradle multi-module Android project exists at `app/android/` whose pure-JVM `c
 - [x] ISC-41: `NPProtocolDefinition.isEEGDependent` (core) is true for enabled EEG/qEEG modalities, EEG-adaptive audio, or HRV+EEG biofeedback; false for non-EEG and disabled modalities — mirrors iOS `NPProtocolDefinition.isEEGDependent`. Unit-tested.
 - [x] ISC-42: `ProtocolConsentGate.isBlockedByBipa(entry, consentGranted, resolveSingle)` (core, pure-JVM) returns true iff the entry is EEG-dependent and BIPA consent is not granted; composites resolve members via `resolveSingle`. Unit-tested (`ProtocolConsentGateTests`, 9/9).
 - [x] ISC-43: Consent signal parity — the gate is driven by the boolean key `np.onboarding.bipa-accepted` (`OnboardingKeys.BIPA_ACCEPTED`), the same key iOS reads via `@AppStorage` and the Android onboarding writes on BIPA acceptance.
-- [x] ISC-44: Block message parity — `ProtocolConsentGate.EEG_UNAVAILABLE_MESSAGE_RES == "session_eeg_unavailable_body"`, added to `strings.xml` with the iOS `SESSION_EEG_UNAVAILABLE_BODY` first sentence verbatim. Unit-tested.
+- [x] ISC-44: Block message parity — `ProtocolConsentGate.EEG_UNAVAILABLE_MESSAGE_RES == "session_eeg_unavailable_body"`, added to `strings.xml` with the iOS `SESSION_EEG_UNAVAILABLE_BODY` (the SwiftUI app, since retired, OI-UI-KMP-05) first sentence verbatim. Unit-tested.
 - [x] ISC-45: `ProtocolMenuScreen` renders every protocol's `library.availability(entry)`; an EEG-dependent protocol with consent declined resolves to `EegConsentRequired`, which the row displays as the localized `session_eeg_unavailable_body` and makes non-selectable (tap only fires `onSelect` when `availability.isAvailable`). The menu pushes the current BIPA consent into the library on entry (`updateEEGConsent`). Consent-gate decision is unit-tested in `core` (ISC-53); the UI mapping is compile-verified (`:app:assembleDebug`).
 
 ### NPPS protocol engine
@@ -228,7 +232,7 @@ Verifiable-now `core` logic still to port (unit-testable via `gradle :core:test`
 - ~~`NPProtocolLibrary`~~ DONE (ISC-51–55) — availability + consent gate + validation + persistence.
 - ~~`NPBundledProtocols`~~ DONE (ISC-51) — 19 templates embedded + parsed.
 - `NPLimitsStore` — global/helmet/individual resolution (`resolve()`), profiles, NPPS import/export, persistence via `KeyValueStore`.
-- Session descriptor + `ProtocolChunker` — binary `SessionProtocol` compile-from-definition and ≤512-byte Mode-2 chunking.
+- Session descriptor + `ProtocolChunker` — binary `SessionProtocol` compile-from-definition and ≤512-byte Programming chunking.
 - `ResearchSuggestionStore`, `ConsentEngine` extensions, OTA state machine (core `OtaModels` exists).
 
 Cannot be verified here (need Android SDK / instrumented build — do on CI or an SDK machine):

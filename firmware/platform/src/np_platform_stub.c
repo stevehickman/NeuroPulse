@@ -57,16 +57,18 @@
  * checks them.  No split is stated here: NP_SW02_PLATFORM_SYMBOL_COUNT is the
  * one count, and the census asserts it (this line read "65" and "34" while the
  * constant was 101). */
-#include "np_anon_scratch.h"     /* np_anon_hal_*          (5) */
+#include "np_anon_scratch.h"     /* np_anon_hal_*          (4) */
 #include "np_cvns_reenable.h"    /* np_cvns_hal_impedance_ (2) */
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
-#include "np_warranty_token.h"   /* np_warranty_hal_*      (1) */
-#include "np_factory_reset.h"    /* np_factory_reset_hal_* (6) */
+#include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
 #include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
-#include "np_uhdr_key.h"         /* np_uhdr_hal_*          (8) */
+#include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
+#include "np_uhdr_profile.h"     /* np_uhdr_hal_profile_*, _recovery_kdf (4) */
+#include "np_uhdr_seal.h"        /* np_uhdr_hal_file_kdf    (1) */
+#include "np_uhdr_export.h"      /* np_uhdr_hal_pfile_*     (4) */
 #include "np_zone_announce.h"    /* np_za_platform_*       (4) */
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -551,9 +553,12 @@ void np_mod_audio_hal_set_binaural(uint16_t carrier_hz,
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_audio_hal_set_isochronic(uint16_t freq_hz, uint8_t level_half_db)
+void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, const np_audio_pulse_shape_t *shape,
+                                     uint8_t level_half_db)
 {
-    (void)freq_hz;
+    (void)carrier_hz;
+    (void)rate_mhz;
+    (void)shape;
     (void)level_half_db;
     NP_PLATFORM_TRAP();
 }
@@ -616,14 +621,18 @@ bool np_mod_visual_hal_goggle_seated(void)
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t rate_mhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
 {
-    (void)rate_mhz;
+    (void)cadence_dhz;
+    (void)zone_mask;
+    (void)wl_sel;
+    (void)duty_pct;
     NP_PLATFORM_TRAP();
 }
 
-bool np_mod_visual_hal_mpe_check(void)
+bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
 {
+    (void)drive;
     NP_PLATFORM_TRAP();
 }
 
@@ -715,12 +724,6 @@ np_accel_status_t np_config_write_accel_state(const np_accel_shdr_state_t *state
  * Research anonymisation Scratch (OI-ANON-AES-01..05) — np_anon_scratch.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_anon_status_t np_anon_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_anon_status_t np_anon_hal_aes_ctr_crypt(const uint8_t *key,
                                            const uint8_t *nonce,
@@ -824,52 +827,18 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
     NP_PLATFORM_TRAP();
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Warranty-token TRNG (NP-FW-EMMC-002 §A.3) — np_warranty_token.h.  The RNGB
- * driver with SP 800-90B health tests; the same silicon OI-UHDRK-01 and
- * OI-ANON-AES-01 wait on.  A trap, never a counter or a constant: a plausible
- * value here would give every device the same token.
- * ──────────────────────────────────────────────────────────────────────────*/
-
-np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
+/* The four TRNG seams (warranty token, factory reset, UHDR key, anonymisation
+ * scratch key) are drivers since 2026-12-03 (OI-RESET-04):
+ * src/np_platform_trng.c, on the bootloader's TRNG driver. */
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Factory reset (R-07..R-10) — np_factory_reset.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void)
-{
-    NP_PLATFORM_TRAP();
-}
+/* R-5's two seams and R-7a's are drivers since 2026-12-01 (OI-RESET-01), and
+ * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
+ * on the bootloader's eMMC driver. */
 
-np_reset_status_t np_factory_reset_hal_zero_shdr(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_zero_config(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-/* R-7a eMMC SANITIZE (OI-PRIV-27, NP-PRIV-ANALYSIS-004).  A trap, never NP_RESET_OK: a
- * plausible return here would report a purge that did not happen. */
-np_reset_status_t np_factory_reset_hal_purge_unmapped(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)
@@ -929,12 +898,6 @@ np_hub_status_t np_safety_hal_spi_transfer(const uint8_t *tx,
  * Two-layer UHDR key scheme (OI-UHDRK-01..09) — np_uhdr_key.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_uhdr_status_t np_uhdr_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_uhdr_status_t np_uhdr_hal_argon2id(const uint8_t *credential,
                                       size_t cred_len,
@@ -1018,6 +981,113 @@ np_uhdr_status_t np_uhdr_hal_config_write_ukmd(const np_ukmd_record_t *rec)
 np_uhdr_status_t np_uhdr_hal_mount_uhdr(const uint8_t *ukmd)
 {
     (void)ukmd;
+    NP_PLATFORM_TRAP();
+}
+
+/* Unlock attempt limit (OI-PRIV-35, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.7). */
+np_uhdr_status_t np_uhdr_hal_attempts_read(uint32_t *failed)
+{
+    (void)failed;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_attempts_write(uint32_t failed)
+{
+    (void)failed;
+    NP_PLATFORM_TRAP();
+}
+
+uint64_t np_uhdr_hal_uptime_ms(void)
+{
+    NP_PLATFORM_TRAP();
+}
+
+/* Per-person key store (OI-PRIV-34, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.8). */
+np_uhdr_status_t np_uhdr_hal_profile_read(uint8_t profile, np_uhdr_profile_record_t *out)
+{
+    (void)profile;
+    (void)out;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_profile_write(uint8_t profile, const np_uhdr_profile_record_t *rec)
+{
+    (void)profile;
+    (void)rec;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_profile_erase(uint8_t profile)
+{
+    (void)profile;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_recovery_kdf(const uint8_t code[NP_UHDR_RECOVERY_CODE_LEN],
+                                          const uint8_t salt[NP_UHDR_RECOVERY_SALT_LEN],
+                                          uint8_t rk_out[NP_UHDR_RECOVERY_KEY_LEN])
+{
+    (void)code;
+    (void)salt;
+    (void)rk_out;
+    NP_PLATFORM_TRAP();
+}
+
+/* Per-file sealing (OI-PRIV-34, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.8.7). */
+np_uhdr_status_t np_uhdr_hal_file_kdf(const uint8_t pk[NP_UHDR_PROFILE_KEY_LEN],
+                                      const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],
+                                      const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                      uint8_t fk_out[NP_UHDR_FILE_KEY_LEN])
+{
+    (void)pk;
+    (void)profile_id;
+    (void)file_id;
+    (void)fk_out;
+    NP_PLATFORM_TRAP();
+}
+
+/* A profile's sealed files on the UHDR partition (OI-PRIV-34, NP-PRIV-ANALYSIS-004;
+ * NP-FW-EMMC-002 §C.8.8; OI-UHDRK-15..18).  Trap until the UHDR file glue exists. */
+np_uhdr_status_t np_uhdr_hal_pfile_list(uint8_t profile, uint32_t index,
+                                        uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t *size_out)
+{
+    (void)profile;
+    (void)index;
+    (void)file_id;
+    (void)size_out;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_read(uint8_t profile,
+                                        const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t offset, uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_write(uint8_t profile,
+                                         const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                         uint64_t offset, const uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_remove(uint8_t profile,
+                                          const uint8_t file_id[NP_UHDR_FILE_ID_LEN])
+{
+    (void)profile;
+    (void)file_id;
     NP_PLATFORM_TRAP();
 }
 

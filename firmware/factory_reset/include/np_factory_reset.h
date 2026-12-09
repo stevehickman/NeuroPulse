@@ -139,12 +139,32 @@ void np_factory_reset_resume_after_powerloss(void);
 /* ── Platform HAL (implemented by the platform/board layer) ──────────────── */
 /* In NPTEST_HOST builds these are provided as no-op stubs in the .c file.    */
 
+/* R-5 is two platform seams and a decision this module makes (OI-PRIV-27 (g),
+ * NP-PRIV-ANALYSIS-004; REQ-SW02-17 (d)).  An eMMC ERASE acts on whole erase
+ * groups and rounds its addresses down to a group boundary (JEDEC JESD84-B51
+ * §6.6.9), so an unaligned range would also erase the partition before it.
+ * The platform only reports the group size and erases what it is told; this
+ * module checks the UHDR range against the group (np_emmc_erase_range.h, the
+ * same check the bootloader applies) and asks for the erase only when the
+ * range is whole groups.  Otherwise R-5 fails and the reset stays in progress.
+ * The decision is in portable, host-tested code, so no transport can skip it.
+ *
+ * OI-RESET-01 — platform HAL stub.
+ * Report the device's erase group in 512-byte sectors in *group_sectors: read
+ * EXT_CSD and give np_emmc_erase_group_sectors() of it (HC_ERASE_GRP_SIZE
+ * x 512 KiB with ERASE_GROUP_DEF [175] bit 0 set, else 0 for "unknown",
+ * JESD84-B51 §7.4.44 and §7.4.72).  Returns NP_RESET_OK when EXT_CSD was
+ * read, whatever the group; NP_RESET_ERR_SANITIZE when it could not be. */
+extern np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors);
+
 /* OI-RESET-01 — platform HAL stub.
- * R-5: ERASE the UHDR partition's LBA range (CMD35/CMD36/CMD38), which unmaps
- * it.  eMMC SANITIZE cannot be scoped to an LBA range; the purge is R-7a.
- * (The name predates OI-PRIV-27 and is kept: it is a contract symbol.)
- * Returns NP_RESET_OK on success, NP_RESET_ERR_SANITIZE on failure. */
-extern np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void);
+ * ERASE exactly [lba, lba + count) (CMD35, CMD36, CMD38 argument 0), which
+ * unmaps it; eMMC SANITIZE cannot be scoped to an LBA range, so the purge is
+ * R-7a.  Called only with a range this module has checked is whole erase
+ * groups.  Never TRIM's or DISCARD's argument (JESD84-B51 §6.6.12).  Returns
+ * NP_RESET_OK once the card is back in TRAN with no error bit,
+ * NP_RESET_ERR_SANITIZE otherwise. */
+extern np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count);
 
 /* OI-RESET-02 — platform HAL stub.
  * R-6: Zero the SHDR partition.  Returns NP_RESET_OK / NP_RESET_ERR_SANITIZE. */

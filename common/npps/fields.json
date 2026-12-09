@@ -29,6 +29,10 @@
     "660_808nm": ["660nm", "808nm"],
     "660_808_1064nm": ["660nm", "808nm", "1064nm"]
   },
+  "hardware_constants": {
+    "$comment": "Keys that used to be authored and are hardware design constants instead: a figure that changes only when the hardware does, held in hardware/profiles/hw-v<N>.json and looked up by the target helmet's hardware version at compile time. A protocol that writes one is refused, with the profile constant named, never parsed and ignored.",
+    "electrode_area_cm2": { "modalities": ["tdcs"], "profile": "TES_PAD_AREA_CM2" }
+  },
   "block_keys": ["interval_on", "interval_off", "start", "repeat", "enabled"],
   "modalities": {
     "pbm_transcranial": {
@@ -72,8 +76,7 @@
       "fields": [
         { "key": "intensity_milliamps", "json": "intensityMilliamps", "kind": "number", "default": 1.0 },
         { "key": "electrode_pairs", "json": "electrodePairs", "kind": "pairs", "default": [["Fp1", "Fp2"]] },
-        { "key": "ramp_seconds", "json": "rampSeconds", "kind": "number", "default": 30 },
-        { "key": "electrode_area_cm2", "json": "electrodeAreaCm2", "kind": "number", "default": 35, "required": true }
+        { "key": "ramp_seconds", "json": "rampSeconds", "kind": "number", "default": 30 }
       ]
     },
     "vns_hrv": {
@@ -98,7 +101,9 @@
         { "key": "bone_conduction_pacer", "json": "boneConductionPacer", "kind": "bool", "default": false },
         { "key": "binaural_beats_hz", "json": "binauralBeatsHz", "kind": "optional_number" },
         { "key": "isochronic_tones_hz", "json": "isochronicTonesHz", "kind": "optional_number" },
-        { "key": "noise_type", "json": "noiseType", "kind": "optional_string" }
+        { "key": "noise_type", "json": "noiseType", "kind": "optional_string" },
+        { "key": "shape", "json": "shape", "kind": "optional_string" },
+        { "key": "shape_hash", "json": "shapeHash", "kind": "optional_string" }
       ]
     },
     "visual_stimulation": {
@@ -107,7 +112,7 @@
         { "key": "frequency_hz", "json": "frequencyHz", "kind": "number", "default": 40 },
         { "key": "mode", "json": "mode", "kind": "string", "default": "binocular" },
         { "key": "emdr_cadence_hz", "json": "emdrCadenceHz", "kind": "number", "default": 1 },
-        { "key": "enable_mode_f", "json": "enableModeF", "kind": "bool", "default": false }
+        { "key": "enable_irlt", "json": "enableIrlt", "kind": "bool", "default": false }
       ]
     },
     "qeeg_21ch": {

@@ -49,8 +49,10 @@ def project_url(host: str, project_id: str) -> str:
     parsed = urllib.parse.urlparse(host)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise SettingsError("--host must be a URL such as https://analytics.example.org")
-    if parsed.scheme == "http" and parsed.hostname not in LOCAL_HOSTS:
-        raise SettingsError("--host must be https:// unless it is localhost: the API key would cross the network in the clear")
+    # Plain HTTP only to this machine or to a compose service name (one label, no dot: the internal network, which has no route
+    # out; the drift check reaches PostHog's web service this way, drift_check.py). Anything else carries the key in the clear.
+    if parsed.scheme == "http" and parsed.hostname not in LOCAL_HOSTS and "." in parsed.hostname:
+        raise SettingsError("--host must be https:// unless it is localhost or a compose service name: the API key would cross the network in the clear")
     if not project_id.isdigit():
         raise SettingsError("--project-id must be the project's number")
     return f"{parsed.scheme}://{parsed.netloc}/api/projects/{project_id}/"

@@ -117,9 +117,26 @@ env:
   # 74 → 75: np_bootloader_dfu_block_tests (OI-UINT16-01).
   # 75 → 76: np_bootloader_rollback_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15).
   # 76 → 77: np_bootloader_sanitize_tests (OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-SW02-13).
-  NP_TOTAL_TEST_COUNT: '77'
+  # 77 → 78: np_status_led_tests (NP-FW-HUB-001 §5.5a, OI-PRIV-37 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-85, REQ-FWHUB-86).
+  # 78 → 79: np_uhdr_profile_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8, REQ-EMMC2-02..05).
+  # 79 → 80: np_bootloader_rpmb_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16).
+  # 80 → 81: np_uhdr_seal_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.7, REQ-EMMC2-07).
+  # 81 → 82: np_module_usage_tests (REQ-FWHUB-93, per-module running totals; OI-CVNS-04).
+  # 82 → 81: np_map3_record_tests removed with the retired journal codec (OI-NVRAM-20; the version check is in np_module_usage_tests).
+  # 81 → 82: np_audio_synth_tests (REQ-AUDIO-29, OI-AUDIOHW-18).
+  # 82 → 83: np_bootloader_erase_range_tests (OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17).
+  # 83 → 84: np_uhdr_export_tests (OI-PRIV-34 (NP-PRIV-ANALYSIS-004), NP-FW-EMMC-002 §C.8.8, REQ-EMMC2-09, REQ-EMMC2-10).
+  # 84 → 85: np_pairing_table_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-94..96).
+  # 85 → 86: np_work_env_tests (REQ-FWHUB-100, NP-FW-NVRAM-001 §8.5.1, OI-NVRAM-24).
+  # 86 → 87: np_shdr_content_tests (REQ-FWHUB-98, the general-SHDR content gate; OI-NVRAM-28).
+  # 87 → 88: np_reset_cmd_tests (NP-FW-HUB-001 §4.7, OI-PRIV-27 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-102, REQ-FWHUB-101).
+  # 88 → 89: np_bootloader_emmc_proto_tests (OI-RESET-01, REQ-SW02-18).
+  # 89 → 90: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
+  # 90 → 91: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
+  # 91 → 92: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
+  NP_TOTAL_TEST_COUNT: '92'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '66'
+  NP_CLASS_B_TEST_COUNT: '81'
 
 jobs:
   host-tests-all:
@@ -250,6 +267,70 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/check-main-ruleset.ts --live
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Keeps the relevance lists current: dispatches each workflow below on
+  # the default branch with trace_reads set, so every job records the tracked files it opens and that run's
+  # last job fails if a list misses a file a job read, or matches one no job read. A red traced run emails
+  # through main-health.yml (§6.20) and holds no merge: the hold reads push runs only. The list must equal
+  # the workflows check-relevance-reads.ts finds traced (its default mode, run on every pull request by
+  # tooling-ci). codeql.yml, desktop-package.yml and kotlin-ios-ci.yml are not traced, for the reasons
+  # that script names.
+  # ⚠ This job must never be a required context: this workflow does not run on a pull request (OI-SWCI-23).
+  relevance-traces:
+    name: Dispatch the traced runs that check the relevance lists
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      NP_TRACE_WORKFLOWS: |
+        android-ci.yml
+        firmware-cross-build.yml
+        fleet-infra-ci.yml
+        posthog-infra-ci.yml
+        safety-mcu-ci.yml
+        shdr-schema-ci.yml
+        simulator-ci.yml
+        tooling-ci.yml
+        warranty-nojoin-ci.yml
+        web-ci.yml
+    steps:
+      - name: Dispatch each traced workflow on the default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_REF: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          for wf in $NP_TRACE_WORKFLOWS; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" \
+              -f ref="$NP_REF" -f 'inputs[trace_reads]=true'
+            echo "dispatched $wf on $NP_REF with trace_reads"
+          done
+
+  # OI-SWCI-54 Q1 option B (NP-SW-CI-001 §6.21). The revision App bypasses the ruleset in mode `always` and
+  # can push anything to `main`; it is meant to touch `docs/` only. This is the detection: any commit in the
+  # last 14 days (two periods of this schedule) that arrived with no merged pull request and touches a file
+  # outside `docs/` fails the run, and main-health.yml sends the red-run email (§6.20).
+  # ⚠ This job must never be a required context: this workflow does not run on a pull request (OI-SWCI-23).
+  main-pushes-audit:
+    name: Nothing reached main without a pull request except under docs/ (read-only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Commits on main with no merged pull request touch only docs/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-main-pushes.ts --live
 
   safety-mcu-cross:
     name: Safety MCU cross-compile (STM32G071, Class C)

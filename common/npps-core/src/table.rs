@@ -34,6 +34,13 @@ impl Table {
             .map(|(k, _)| k.as_str())
     }
 
+    /// The hardware profile constant a retired key now is (`hardware_constants`), when `key` is one for this modality.
+    pub fn hardware_constant(&self, key: &str, modality: &str) -> Option<&str> {
+        let entry = self.0["hardware_constants"].get(key)?;
+        let applies = entry["modalities"].as_array().map_or(false, |a| a.iter().any(|m| m.as_str() == Some(modality)));
+        if applies { entry["profile"].as_str() } else { None }
+    }
+
     pub fn percent_refused(&self, key: &str, modality: &str) -> bool {
         self.list_has("percent_refused", key, modality)
     }

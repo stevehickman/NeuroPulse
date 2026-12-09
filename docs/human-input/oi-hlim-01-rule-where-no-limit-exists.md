@@ -3,9 +3,13 @@
 **Status:** ANSWERED 2026-11-13 by the principal: **Q1 B, Q2 A, Q3 A**. Recorded in `NP-SW-001` §6.3.6 `SWR-SS-02`, `docs/status/completed-decisions.md` and `docs/reference/health-limits.md` §8.1. Not a controlled document; see `docs/human-input/README.md`.
 
 > **Answer, 2026-11-13 (the principal):** Q1: B. Q2: A. Q3: A. The principal also directed that which limits are which comes from the documents, and that whether a limit exists for a modality, per day or per session, and whether doses combine across sites, comes from the research: a limit is added where the research states one, and where it states none or the matter is unknown there is none, with the rationale that no research-established limit was found.
+
 **GitHub issue:** [#563](https://github.com/stevehickman/NeuroPulse/issues/563)
+
 **From:** NeurOne Software Engineering (`OI-HLIM-01` in `docs/status/pending-decisions.md`; GitHub #563; `NP-SW-001` §6.3.6 `SWR-SS-02`)
+
 **To:** the principal
+
 **Response needed:** an option for each of Q1 to Q3, a short rationale, anything that would reopen it, and the date.
 
 ## 1. The question
@@ -19,7 +23,7 @@ Plain form: when a modality has no health limit, what should the app do with a v
 - **A per-session figure exists** for PBM transcranial (60, 60 and 36 J/cm² by wavelength), 1170 nm (60 J/cm²), tDCS and HD-tDCS (150 mC/cm², provisional, `OI-CHARGE-06`) and cervical VNS (60–120 s). None of the PBM or 1170 nm figures has a recorded source. Only the electrical ones reach the acknowledgement path that is built (the zone model, `docs/reference/safety-zones.md`).
 - **No figure exists** for PBM intranasal, EEG and qEEG, BES/tACS and clinical tACS duration, auricular VNS duration, visual stimulation duration, TMS, or the vibrotactile pad.
 - **Audio has none by your decision** of 2026-11-09 (`OI-AUDIOHW-01`): an 85 dB SPL level ceiling, with no exposure-duration or daily-dose model, because the device cannot know what the wearer hears outside a session.
-- **Per day:** nothing counts sessions, pulses or dose across sessions. The safety MCU's charge accumulator is zeroed at each session start. The headset has no RTC backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed across a power cycle. What a person received today is session history, which is UHDR and is held by the app (`CLAUDE.md` §5.1). In Mode 3 (autonomous) there is no app.
+- **Per day:** nothing counts sessions, pulses or dose across sessions. The safety MCU's charge accumulator is zeroed at each session start. The headset has no RTC backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed across a power cycle. What a person received today is session history, which is UHDR and is held by the app (`CLAUDE.md` §5.1). In Autonomous there is no app.
 - **A general advisory already exists:** the validator warns on a session over 120 minutes, for every modality, with no acknowledgement. The figure has no derivation (`UC-067`).
 
 **Assumed, not established:** that the clinical questions in `docs/human-input/oi-hlim-02-health-or-hardware-limit.md` will leave at least some modalities with no duration limit, so that Q1 needs an answer whatever that review returns.
@@ -36,7 +40,7 @@ Plain form: when a modality has no health limit, what should the app do with a v
 - **B. Audio falls under whatever Q1 decides** for modalities with no limit.
 
 **Q3. If a per-day limit is adopted for any modality, where is the day's total kept?**
-- **A. In the app, from session history.** Cost: the total is UHDR and stays on the user's device, which is where it belongs; it does not hold in Mode 3 or on a second phone, and the acknowledgement is app-side only.
+- **A. In the app, from session history.** Cost: the total is UHDR and stays on the user's device, which is where it belongs; it does not hold in Autonomous operation or on a second phone, and the acknowledgement is app-side only.
 - **B. On the headset, as a count since power-on or within a monotonic window.** Cost: with no RTC backup it is not a calendar day and a power cycle resets it unless it is stored; a stored per-person total on the device needs a ruling on its record (`CLAUDE.md` §5: when in doubt, UHDR).
 - **C. No per-day limits for now.** Per-session limits only; daily totals are advice in the instructions for use. Cost: consecutive sessions are unbounded by the device, which is the present state.
 

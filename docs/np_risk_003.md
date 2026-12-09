@@ -1,18 +1,31 @@
 # Hex-Tile Module — Risk Register and Problem Analysis
 
 **Project:** NeurOne
+
 **Document:** NP-RISK-003
-**Revision:** 3
-**Date:** 2026-09-29
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-11
+
 **Author:** NeurOne Quality (interim: Steve Hickman, CEO)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-HEX-ZM-001 Rev 2 §3, §4a, §6, §7; NP-HW-HEXTILE-001 Rev 16 §3–§7, D-3, OI-HEXTILE-01…17 (Rev 26 R-4, D-9, D-10, OI-HEXTILE-30/-31 for RISK-03); NP-BIB-PBMIRR-001 Rev 1 §3.1; NP-REG-PBM1064-001 Rev 2 §6A; NP-TOOL-HEXTILE-001 Rev 2; NP-FAI-001 Rev 1 §4–§5; NP-ART-001 Rev 1 §2.1; NP-OPT-PSF-001 Rev 1; NP-THERM-BEZEL-001 Rev 1 §4.5; ISO 14971:2019
+
 **Related Issues:** GitHub #330
+
 **Gate:** NP-COORD-001 G2 (pre-tooling)
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** Partially supersedes `NP-RISK-001` Rev 3 — the tile-facing subset, per `NP-RISK-002` §3
+
 **Parent Document:** NP-RISK-002 Rev 1
 
 ---
@@ -147,3 +160,4 @@ Scales per `NP-RM-001` §4. Status: **MITIGATED** (controls in place, residual a
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Holds the tile-facing subset of the retired `NP-RISK-001` risk file per `NP-RISK-002` §3: RISK-02, -03, -04, -05, -06, -08, -14, -16, -19, -23 carried with their original IDs and meanings, plus three new hazards under prefixed IDs (RISK-HEX-01…03). **Problem analysis (§1) states the governing trade — one part repeated ~30 times instead of five unique parts — and identifies the two rows where it costs**: perimeter seals rise 5 → ~30 for a series IPX4 claim with no seam-length budget, and the emitting face shrinks ~3× while carrying the same optical furniture. **RISK-16 is carried at raised severity** (LOW → HIGH) on that basis. Records that the unpropagated bezel decision (OI-HEXTILE-01, 1.0 vs 2.5 mm, a 14.5 % swing in active area) is the highest-leverage open item on this artifact and is an unpropagated answer rather than an open question. Raises OI-RISK3-01…04. |
 | 2 | 2026-09-26 | NeurOne Quality | **§1.2 and `OI-RISK3-01` corrected (GitHub #330). The bezel "conflict" was a height and a width read as one number.** Rev 1 called the 1.0 mm (`NP-THERM-BEZEL-001`) and 2.5 mm (`NP-HW-HEXTILE-001` §3) figures conflicting values of one bezel. It asked for the directed 1.0 mm to be propagated into §3, as *"an unpropagated answer"*. The 1.0 mm is the bezel **height**, the face-to-scalp standoff, and it is settled. §3's 2.5 mm is the in-plane **width** that sets the active field, and **nothing derives it**. The open item is therefore re-scoped from a propagation to a derivation, and the ambiguity it carries is corrected from 14.5 % to **17.9 %** (10.61 vs 12.51 cm²). RISK-HEX-02 is still OPEN with the same blocker, now named correctly. No hazard, severity, control or status changes. |
 | 3 | 2026-09-29 | NeurOne Quality | **RISK-03 brought up to CLAUDE.md Rev 59–60 (`NP-HW-HEXTILE-001` Rev 26 D-10; follow-up to GitHub #503).** Its control cell cited "180 mA / 25 % duty", but the duty cap is retired, and its consequence called a lower ceiling "a business risk, not a hardware one". That held only while the cap held the average to 100 mW/cm². The row now names both ceilings, both directions of the consequence, and which controls are in code, specified or held by design. Its Rev 1 wording is kept inline. The verification map names what would verify it. **Raised:** `OI-RISK3-05` (the thermal analyses used the retired cap as input) and `OI-RISK3-06` (re-score). **Not re-scored:** severity and status are unchanged |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

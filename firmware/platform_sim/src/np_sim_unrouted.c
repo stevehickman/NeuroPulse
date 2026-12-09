@@ -50,3 +50,8 @@ void np_pbm_hal_zone_announce(uint8_t slot) { (void)slot; unrouted(__func__); }
 uint32_t np_pbm_hal_now_ms(void) { return np_sim_now_ms(); }
 
 /* SPI to the safety MCU: np_sim_safety_link.c (OI-SIMFW-09).  With none attached it reports itself unrouted, as it did here. */
+
+/* The §H enrolment record on the Config partition (CHAR_WINDOW reads it, REQ-FWHUB-99).  The twin keeps no record, and a
+ * failed read reports the window not ended, which is the answer that changes nothing in the app. */
+np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
+{ (void)enr; unrouted(__func__); return NP_ACCEL_ERR_WRITE; }

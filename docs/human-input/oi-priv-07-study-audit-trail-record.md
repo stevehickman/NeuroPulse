@@ -1,9 +1,13 @@
 # Question for the principal: OI-PRIV-07, which record holds the study participation audit trail
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-20: Q1 A, Q2 A, Q3 A (the principal; recommendation accepted). Originally DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#887](https://github.com/stevehickman/NeuroPulse/issues/887)
+
 **From:** NeurOne Software Engineering (`OI-PRIV-07` in `docs/status/pending-decisions.md`; privacy review of `common/`, Finding 9, GitHub #885)
+
 **To:** the principal
+
 **Response needed:** an option for Q1, and for Q2 and Q3 if they apply; a short rationale; anything that would reopen it; your name, role and the date.
 
 ## 1. The question

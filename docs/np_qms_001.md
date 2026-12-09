@@ -1,18 +1,31 @@
 # NeurOne Quality Management System Manual
 
-**Project:** NeurOne  
-**Document:** NP-QMS-001  
-**Revision:** 1
-**Date:** 2026-05-13  
-**Status:** ACTIVE  
-**Effective Date:** 2026-05-13  
-**Author:** Quality Lead (position open — interim authority: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** GitHub Issue #33  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Applicable Standard:** 21 CFR Part 820, ISO 13485:2016  
+**Project:** NeurOne
+
+**Document:** NP-QMS-001
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-05-13
+
+**Author:** Quality Lead (position open — interim authority: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** GitHub Issue #33
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Applicable Standard:** 21 CFR Part 820, ISO 13485:2016
+
 **Next Review:** 2027-05-13 (annual)
 
 ---
@@ -308,3 +321,4 @@ This QMS Manual is the apex document. The Design History File (NP-DHF-001) index
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 1 | 2026-05-13 | Interim Quality (CEO) | Initial release. QMS established at company formation. All NP-QMS, NP-DHF, NP-RM, NP-SW, and NP-QMS-CAPA procedures released simultaneously. |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

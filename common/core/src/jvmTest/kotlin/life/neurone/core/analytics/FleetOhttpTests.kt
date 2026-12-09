@@ -19,9 +19,8 @@ class FleetOhttpTests {
     private fun core(op: String, build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): JsonObject =
         NppsCore.migration(buildJsonObject { put("op", op); build() })
 
-    private val key = core("ohttpGenerateKey") { put("seed", ByteArray(32) { 5 }.toHex()); put("keyId", 1) }
-    private val keyConfig = key["keyConfig"]!!.jsonPrimitive.content
-    private val privateKey = key["privateKey"]!!.jsonPrimitive.content
+    private val gateway = TestOhttpGateway()
+    private val keyConfig = gateway.keyConfig
 
     private fun seal(payload: ByteArray) = FleetOhttp.seal(
         keyConfig, "fleet.example", "/v1/shdr", "X-NP-Device-Token", "tok", payload, entropy = ByteArray(32) { 9 },
@@ -30,16 +29,13 @@ class FleetOhttpTests {
     // @verifies REQ-SHDR-07#a
     @Test fun theGatewayReadsTheRecordAndTheTokenAndTheAnswerComesBack() {
         val sealed = seal("record".encodeToByteArray())
-        val g = core("ohttpGatewayOpen") { put("keyConfig", keyConfig); put("privateKey", privateKey); put("request", sealed.request.toHex()) }
+        val g = gateway.open(sealed.request)
         assertEquals("/v1/shdr", g["path"]!!.jsonPrimitive.content)
         assertEquals("record".encodeToByteArray().toHex(), g["body"]!!.jsonPrimitive.content)
         val headers = g["headers"] as JsonArray
         assertEquals("x-np-device-token", (headers[0] as JsonArray)[0].jsonPrimitive.content)
         assertEquals("tok", (headers[0] as JsonArray)[1].jsonPrimitive.content)
-        val reply = core("ohttpGatewaySeal") {
-            put("enc", g["enc"]!!.jsonPrimitive.content); put("secret", g["secret"]!!.jsonPrimitive.content)
-            put("status", 204); put("headers", JsonArray(emptyList())); put("body", ""); put("entropy", ByteArray(16) { 1 }.toHex())
-        }["response"]!!.jsonPrimitive.content.hexToBytes()
+        val reply = gateway.reply(g, 204)
         val answer = FleetOhttp.open(sealed, reply)
         assertEquals(204, answer.status)
         assertTrue(answer.accepted)
@@ -66,11 +62,7 @@ class FleetOhttpTests {
     }
 
     private fun gatewayReply(sealed: FleetOhttp.Sealed, status: Int): ByteArray {
-        val g = core("ohttpGatewayOpen") { put("keyConfig", keyConfig); put("privateKey", privateKey); put("request", sealed.request.toHex()) }
-        return core("ohttpGatewaySeal") {
-            put("enc", g["enc"]!!.jsonPrimitive.content); put("secret", g["secret"]!!.jsonPrimitive.content)
-            put("status", status); put("headers", JsonArray(emptyList())); put("body", ""); put("entropy", ByteArray(16) { 1 }.toHex())
-        }["response"]!!.jsonPrimitive.content.hexToBytes()
+        return gateway.reply(gateway.open(sealed.request), status)
     }
 
     // @verifies REQ-SHDR-07#c

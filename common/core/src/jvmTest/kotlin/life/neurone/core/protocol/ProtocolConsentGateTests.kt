@@ -7,10 +7,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * ISC-90 parity (Android) — the EEG-consent gate that iOS applies in
+ * ISC-90 parity (Android) — the EEG-consent gate that the retired SwiftUI app applied in
  * NPProtocolLibrary.availability(for:). Verifies the pure-JVM decision:
  * EEG-dependent protocols are blocked until BIPA consent is granted; non-EEG
- * protocols are unaffected; composites resolve their members. Mirrors the iOS
+ * protocols are unaffected; composites resolve their members. Mirrors the retired SwiftUI app's
  * EEGConsentGateTests one-for-one.
  */
 class ProtocolConsentGateTests {
@@ -141,12 +141,12 @@ class ProtocolConsentGateTests {
         assertFalse(ProtocolConsentGate.isBlockedByBipa(composite, consentGranted = true, resolveSingle = resolve))
     }
 
-    // MARK: - Consent key + message resource parity with iOS
+    // MARK: - Consent key + message resource parity with the retired SwiftUI app
 
     // @verifies REQ-ONBOARD-05
     @Test
     fun messageResourceName_matchesIOSLocalizationKey() {
-        // iOS uses SESSION_EEG_UNAVAILABLE_BODY; Android resolves this res name.
+        // The retired SwiftUI app used SESSION_EEG_UNAVAILABLE_BODY; Android resolves this res name.
         assertEquals("session_eeg_unavailable_body", ProtocolConsentGate.EEG_UNAVAILABLE_MESSAGE_RES)
     }
 

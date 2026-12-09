@@ -11,17 +11,20 @@
   F3  every reverse_proxy hands the upstream none of the headers that can carry the client's address (CLIENT_ADDRESS_HEADERS,
       each as `header_up -NAME`), and sets none of them to a value;
   F4  every log file is rolled by age (`roll_keep_for`), at most MAX_KEEP_HOURS;
-  F5  the site address is a parse-time {$VAR} (a runtime {env.VAR} is refused by Caddy as a site address).
+  F5  the site address is a parse-time {$VAR} (a runtime {env.VAR} is refused by Caddy as a site address);
+  F6  the site is mutual TLS 1.3: a `tls` block naming the edge's certificate and key, `protocols tls1.3` and nothing older,
+      and `client_auth` with `mode require_and_verify` and a `trust_pool file` (the gateway CA), so the record and its token do
+      not cross the internal network in the clear and only a gateway may post (OI-PRIV-49, REQ-SHDR-07 (j)).
 
 `--self-test` proves each check goes red on a copy broken in exactly that way. Run: python3 ci/test_fleet_ingest_config.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_ingest_config.py --self-test
 CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and breaks the copy in one way, so the real file is the base the mutants are made from
-CI-Scans: the fleet ingest reference Caddyfile, for the log filters, the upstream headers, the log retention and the site address (F1-F5)
+CI-Scans: the fleet ingest reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address and mutual TLS (F1-F6)
 CI-Scan-Paths: infra/fleet/Caddyfile
 """
-# @verifies-file REQ-SHDR-06
+# @verifies-file REQ-SHDR-06 REQ-SHDR-07#j
 import pathlib
 import re
 import sys
@@ -85,6 +88,20 @@ def check(text):
         problems.append("F5 a site address uses the runtime {env.VAR} placeholder")
     if not re.search(r"^\{\$FLEET_HOST\}\s*\{", text, re.M):
         problems.append("F5 the site address is not the parse-time {$FLEET_HOST}")
+    tls = blocks(code, r"^\s*tls\s+\S+\s+\S+\s*\{")
+    if len(tls) != 1:
+        problems.append(f"F6 expected one `tls <cert> <key> {{ ... }}` block, found {len(tls)}")
+    for body in tls:
+        if not re.search(r"^\s*protocols\s+tls1\.3\s*$", body, re.M):
+            problems.append("F6 the tls block does not limit the protocols to `protocols tls1.3`")
+        auth = blocks(body, r"client_auth\s*\{")
+        if not auth:
+            problems.append("F6 the tls block has no client_auth: any client may post")
+        for a in auth:
+            if not re.search(r"^\s*mode\s+require_and_verify\s*$", a, re.M):
+                problems.append("F6 client_auth does not use `mode require_and_verify`")
+            if not re.search(r"^\s*trust_pool\s+file\s+\S", a, re.M):
+                problems.append("F6 client_auth names no `trust_pool file` (the gateway CA)")
     return problems
 
 
@@ -102,6 +119,11 @@ def self_test():
         "F4 none": lambda t: t.replace("roll_keep_for 72h", "roll_size 10MiB"),
         "F4 long": lambda t: t.replace("roll_keep_for 72h", "roll_keep_for 9999h"),
         "F5": lambda t: t.replace("{$FLEET_HOST} {", "{env.FLEET_HOST} {"),
+        "F6 no tls": lambda t: re.sub(r"\ttls \{\$FLEET_TLS_CERT\}.*?\n\t\}\n", "", t, count=1, flags=re.S),
+        "F6 tls1.2": lambda t: t.replace("protocols tls1.3", "protocols tls1.2 tls1.3"),
+        "F6 no client_auth": lambda t: re.sub(r"\t\tclient_auth \{.*?\n\t\t\}\n", "", t, count=1, flags=re.S),
+        "F6 optional client": lambda t: t.replace("mode require_and_verify", "mode verify_if_given"),
+        "F6 no trust pool": lambda t: t.replace("trust_pool file {$FLEET_CLIENT_CA}", "# trust_pool file {$FLEET_CLIENT_CA}"),
     }
     failures = []
     if check(good):
@@ -126,7 +148,7 @@ def main(argv):
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
     print("scanned: 1 file (infra/fleet/Caddyfile)")
-    print("fleet ingest: " + (f"{len(problems)} problem(s)" if problems else "F1-F5 hold"))
+    print("fleet ingest: " + (f"{len(problems)} problem(s)" if problems else "F1-F6 hold"))
     return 1 if problems else 0
 
 

@@ -3,19 +3,38 @@
   NP-ANALYTICS-001 §7.6 (OI-ANALYTICS-01)
   Path: /etc/clickhouse-server/users.d/np-erase-user.xml
 
-  The relay (erase_relay.py) deletes one pseudonymous ID's events and nothing else, so its user may ALTER ... DELETE on the
-  events table and do nothing more: it cannot read, insert or drop. The password comes from the container's environment
-  (ERASE_CLICKHOUSE_PASSWORD, set in .env). The table name must match ERASE_TABLES and POSTHOG_VERSION's schema.
+  The relay (erase_relay.py) deletes withdrawn people's events and nothing else. Its user may ALTER ... DELETE on the events
+  table, and SELECT from the table's narrow view, np_erase_present_<table>, so the relay can tell an ID whose events are gone
+  (answer 200) from one still held (queue it, answer 202) without keeping a list of erased IDs (OI-PRIV-48). The view
+  (apply_erase_view.py; OI-ANALYTICS-03 (5), since 2026-12-01) takes a list of IDs and returns those that still have events, with
+  its definer's right to read distinct_id (SQL SECURITY DEFINER, on parameterized views from ClickHouse 24.10); this user holds no
+  right on any column of the table, cannot insert or drop, and cannot list the pseudonymous IDs the store holds: an ID is found
+  only by naming it. Until 2026-12-01 it read the distinct_id column itself, and whoever held this password could list them.
+  ClickHouse checks only ALTER DELETE for `ALTER TABLE ... DELETE WHERE ...` (InterpreterAlterQuery.cpp at v26.9.5.2-stable), so
+  the delete needs no column right. A grant on the view is valid before the view exists; until apply_erase_view.py has applied the view
+  the relay's check fails and the app keeps the ID (REQ-SW03-22 (b)). The password comes from the container's environment
+  (ERASE_CLICKHOUSE_PASSWORD, set in .env). The table and view names must match ERASE_TABLES and the schema of the PostHog
+  commit pinned in posthog-pin.json.
+
+  WHO MAY CONNECT (OI-PRIV-50): the relay's container only, by its compose service name, never an address range. ClickHouse
+  resolves a <host> name when a client connects and admits the client only if its address is one the name resolves to; in a
+  compose network the name `erase-relay` is answered by Docker's DNS with the relay's own address and nothing else, so another
+  container on analytics-internal that has this password is refused. A name that does not resolve admits nobody (fail closed).
+  A name, not a fixed address, so the rule needs no subnet and carries into any compose file whose relay service keeps this
+  name and shares a network with ClickHouse (OI-ANALYTICS-03): renaming the service means changing this line in the same
+  change. ci/test_posthog_infra.py P11 holds the two together. `docker compose run` does not give its container the service
+  name unless it is given the use-aliases option, so the relay self-check is run with that option (np_analytics_001 §7.6).
 -->
 <clickhouse>
   <users>
     <np_erase>
       <password from_env="ERASE_CLICKHOUSE_PASSWORD"/>
-      <networks><ip>::/0</ip></networks>
+      <networks><host>erase-relay</host></networks>
       <profile>default</profile>
       <quota>default</quota>
       <grants>
         <query>GRANT ALTER DELETE ON posthog.sharded_events</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events</query>
       </grants>
     </np_erase>
   </users>

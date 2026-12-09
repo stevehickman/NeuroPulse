@@ -5,13 +5,14 @@
  * Falls back silently to standalone mode when the server is not running —
  * all existing UI controls continue to work unchanged.
  *
- * Role: 'display' — receives SESSION_START / SESSION_PAUSE / SESSION_STOP /
- * ZONE_CONFIG / ACCESSORY_CONFIG from the server, runs the session engine, and
+ * Role: 'display' — receives SESSION_START / SESSION_PAUSE / SESSION_STOP from the
+ * server, runs the session engine, and
  * sends TELEMETRY, FAULT, and SESSION_COMPLETE back to connected controller
  * clients (apps).
  */
 
 import { SIM_VERSION } from './version.js';
+import { telemetryMessage, sessionCompleteMessage } from './device-messages.js';
 
 const WS_URL              = 'ws://localhost:9000';
 const RECONNECT_DELAY_MS  = 5_000;
@@ -23,8 +24,6 @@ export class DeviceAPI {
    *   onSessionStart:    (descriptor: object) => void,
    *   onSessionPause:    () => void,
    *   onSessionStop:     () => void,
-   *   onZoneConfig:      (zoneId: string, config: object) => void,
-   *   onAccessoryChange: (name: string, visible: boolean) => void,
    * }} callbacks
    */
   constructor(callbacks) {
@@ -42,18 +41,21 @@ export class DeviceAPI {
   // ─── public ───────────────────────────────────────────────────────────────
 
   /**
-   * Called from the app's RAF loop. Sends a TELEMETRY snapshot if the server
+   * Called from the app's RAF loop. Sends a TELEMETRY message if the server
    * is connected and at least TELEMETRY_PERIOD_MS has elapsed since the last send.
+   * The message carries the session's id and phase only, never the snapshot
+   * (device-messages.js, REQ-SIMFW-31, OI-PRIV-42).
    *
    * @param {object} snap  - SessionEngine.snapshot() result
    * @param {number} wallTime  - seconds since page load (from RAF)
+   * @param {string|null} sessionId - the current session's random id (device-messages.js newSessionId)
    */
-  maybeSendTelemetry(snap, wallTime) {
+  maybeSendTelemetry(snap, wallTime, sessionId) {
     if (!this._open()) return;
     const nowMs = wallTime * 1000;
     if (nowMs - this._lastTelemetry < TELEMETRY_PERIOD_MS) return;
     this._lastTelemetry = nowMs;
-    this._send({ type: 'TELEMETRY', timestamp: Date.now(), snap });
+    this._send(telemetryMessage(sessionId, snap));
   }
 
   /**
@@ -68,11 +70,12 @@ export class DeviceAPI {
   }
 
   /**
-   * Send SESSION_COMPLETE with UHDR and SHDR summary objects.
+   * Send SESSION_COMPLETE: the session's id and whether a UHDR record was written,
+   * and no UHDR or SHDR value (device-messages.js, REQ-SIMFW-31, OI-PRIV-42).
    */
-  sendSessionComplete(uhdr_summary, shdr_summary) {
+  sendSessionComplete(sessionId) {
     if (!this._open()) return;
-    this._send({ type: 'SESSION_COMPLETE', uhdr_summary, shdr_summary });
+    this._send(sessionCompleteMessage(sessionId));
   }
 
   get connected() { return this._open(); }
@@ -143,17 +146,8 @@ export class DeviceAPI {
         this._cb.onSessionStop?.();
         break;
 
-      case 'ZONE_CONFIG':
-        if (msg.zoneId && msg.config) {
-          this._cb.onZoneConfig?.(msg.zoneId, msg.config);
-        }
-        break;
-
-      case 'ACCESSORY_CONFIG':
-        if (typeof msg.name === 'string' && typeof msg.visible === 'boolean') {
-          this._cb.onAccessoryChange?.(msg.name, msg.visible);
-        }
-        break;
+      // No ZONE_CONFIG or ACCESSORY_CONFIG: the hub has no such commands (OI-PRIV-87, NP-SIM-FW-001 REQ-SIMFW-29 (e)).
+      // Zones come inside a signed SESSION_START; zones and accessories also from the page's own controls.
 
       // NP-SIM-FW-001: firmware-in-the-loop events relayed by the bridge (opt-in server mode)
       case 'MODULE_LIST':

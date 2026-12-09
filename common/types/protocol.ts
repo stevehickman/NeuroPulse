@@ -215,14 +215,10 @@ export interface TDCSParams {
   intensityMilliamps: number;
   electrodePairs: [string, string][];
   rampSeconds: number;
-  // OI-CHARGE-04: area of ONE electrode, cm². Authored per protocol because
-  // electrodePairs names 10-20 SITES and implies nothing about pad size, and
-  // the 40 µC/cm² ceiling is a per-electrode density. Travels in the signed
-  // descriptor (np_mod_tdcs_params_t.electrode_area_mcm2) so this validator
-  // and the safety MCU divide by the same number. 35 cm² is a standard sponge
-  // pad, which is what the DHF Rev 11 record assumed; it is now declared and
-  // enforced rather than assumed on one side only.
-  electrodeAreaCm2: number;
+  // No electrode area: the pad is a part of the product, so its area is a
+  // hardware design constant (TES_PAD_AREA_CM2 in hardware/profiles/hw-v<N>.json),
+  // taken by the compiler from the target helmet's profile and written into the
+  // signed descriptor. A protocol that states one is refused (NP-NPPS-REF-001 §4.5).
 }
 
 export interface VNSHRVParams {
@@ -244,6 +240,10 @@ export interface VNSHRVParams {
 export interface AudioEntrainmentParams {
   binauralBeatsHz?: number;
   isochronicTonesHz?: number;
+  // The name of the pulse shape that gates an isochronic tone's carrier, and the hash of the shape the protocol was written
+  // against (NP-NPPS-REF-001 §7b). An isochronic tone with no shape is refused (OI-AUDIOHW-19).
+  shape?: string;
+  shapeHash?: string;
   noiseType?: 'pink' | 'brown';
   carrierHz: number;
   // Sound pressure level at the ear in dB SPL. Absolute: a 0–100 volume scale
@@ -255,9 +255,9 @@ export interface AudioEntrainmentParams {
 
 export interface VisualStimParams {
   frequencyHz: number;
-  mode: 'binocular' | 'emdr' | 'retinal_pbm' | 'mode_f';
+  mode: 'binocular' | 'emdr' | 'retinal_pbm' | 'irlt';
   emdrCadenceHz: number;
-  enableModeF: boolean;
+  enableIrlt: boolean;
 }
 
 export interface QEEG21chParams {
@@ -368,7 +368,6 @@ export function defaultParams<T extends NPModalityTypeId>(type: T): ModalityPara
       intensityMilliamps: 1.0,
       electrodePairs: [['Fp1', 'Fp2']],
       rampSeconds: 30,
-      electrodeAreaCm2: 35,
     },
     vns_hrv: {
       frequencyHz: 25,
@@ -387,7 +386,7 @@ export function defaultParams<T extends NPModalityTypeId>(type: T): ModalityPara
       frequencyHz: 40,
       mode: 'binocular',
       emdrCadenceHz: 1,
-      enableModeF: false,
+      enableIrlt: false,
     },
     qeeg_21ch: {
       montage: 'standard_1020',
@@ -586,10 +585,28 @@ export type NPProtocolEntry =
 // `zoneRefs` and `conditions` are validated against this namespace after all
 // files are loaded (see NP-NPPS-REF-001 §1.6).
 
+/** A pulse shape, as the core parses it (NP-NPPS-REF-001 §7b): how an isochronic tone's carrier is gated. */
+export interface NPPulseShape {
+  name: string;
+  dutyPercent: number;
+  /** Exactly one of `rampMs` and `rampPercent` is set. */
+  rampMs?: number;
+  rampPercent?: number;
+  curve: 'raised_cosine' | 'linear';
+  id?: string;
+  description?: string;
+  author?: string;
+  source?: string;
+  /** The creator's Ed25519 public key (64 hex digits) and the signature over the shape's content hash (128), NP-NPPS-REF-001 §7b, `REQ-NPPS-37`. */
+  creatorKey?: string;
+  signature?: string;
+}
+
 export interface NPNamespace {
   entries: NPProtocolEntry[];
   zones: Map<string, NPZoneDefinition>;
   conditions: Map<string, NPConditionDefinition>;
+  pulseShapes: Map<string, NPPulseShape>;
 }
 
 export function entryId(e: NPProtocolEntry): string {

@@ -60,8 +60,8 @@ fn the_study_parameters_survive_a_round_trip() {
 #[test]
 fn pulse_width_and_side_reach_the_wire() {
     let ok = |extra: &str| compile(&parse(&format!("        frequency: 25Hz\n        intensity: 0.8mA\n{extra}"), "")).unwrap();
-    // 107-byte header (68 + the 39-byte rules stamp) + 14-byte command header, then: side, freq mHz (LE32), amp µA (LE32, OI-UINT16-01), pulse width µs (LE16), ppg, eeg, hrv.
-    let params = |b: &[u8]| b[121..135].to_vec();
+    // 123-byte header (68 + the 39-byte rules stamp + the 16-byte upload challenge) + 14-byte command header, then: side, freq mHz (LE32), amp µA (LE32, OI-UINT16-01), pulse width µs (LE16), ppg, eeg, hrv.
+    let params = |b: &[u8]| b[137..151].to_vec();
     assert_eq!(params(&ok("")), [0, 0xA8, 0x61, 0, 0, 0x20, 0x03, 0, 0, 0, 0, 1, 1, 0], "no authored width is 0, the firmware's 250 µs");
     assert_eq!(params(&ok("        pulse_width_us: 300\n        side: right")), [1, 0xA8, 0x61, 0, 0, 0x20, 0x03, 0, 0, 0x2C, 0x01, 1, 1, 0], "300 µs does not fit a byte");
     assert_eq!(params(&ok("        pulse_width: 500\n        side: bilateral"))[9..11], [0xF4, 0x01], "the `pulse_width` spelling reads the same field");
@@ -146,7 +146,7 @@ fn a_field_the_block_does_not_have_is_an_error_naming_it() {
 #[test]
 fn a_field_that_belongs_to_another_modality_is_also_refused() {
     // `trigger` is a vns_hrv field; a tdcs block does not have it.
-    let text = "protocol \"x\" {\n    duration: 10m\n    tdcs {\n        intensity: 1mA\n        electrode_area_cm2: 35\n        trigger: movement_cue\n    }\n}\n";
+    let text = "protocol \"x\" {\n    duration: 10m\n    tdcs {\n        intensity: 1mA\n        trigger: movement_cue\n    }\n}\n";
     let e = parse_json(text).expect_err("refused");
     assert!(e.contains("tdcs: 'trigger' is not a field of this modality"), "{e}");
 }

@@ -163,6 +163,13 @@
    "wavelengthRules": [],
    "limits": null
   },
+  "protocols/predefined/00-pulse-shapes.npps": {
+   "entries": [],
+   "zones": [],
+   "conditions": [],
+   "wavelengthRules": [],
+   "limits": null
+  },
   "protocols/predefined/00-wavelength-rules.npps": {
    "entries": [],
    "zones": [],
@@ -1088,7 +1095,7 @@
      "protocol": {
       "id": "10000001-0000-0000-0000-000000000000",
       "name": "Gamma Focus",
-      "description": "Simultaneous 40Hz entrainment across audio, visual, and PBM channels for cognitive enhancement and attention. Evidence-backed GENUS-inspired multi-sensory 40Hz protocol.",
+      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -1153,20 +1160,6 @@
         "interval": {
          "intervalOffSeconds": 0,
          "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
-        },
-        "interval": {
-         "intervalOffSeconds": 30,
-         "intervalOnSeconds": 60
         }
        },
        {
@@ -1806,6 +1799,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 72.5
         },
         "interval": {
@@ -1962,7 +1957,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -2022,6 +2016,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 20,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 67.5
         },
         "interval": {
@@ -2056,14 +2052,14 @@
      "protocol": {
       "id": "10000009-0000-0000-0000-000000000000",
       "name": "Retinal Health",
-      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
+      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
        "retinal",
        "pbm",
        "nir",
-       "mode_f",
+       "irlt",
        "ocular",
        "maintenance"
       ],
@@ -2078,9 +2074,9 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": true,
+         "enableIrlt": true,
          "frequencyHz": 0,
-         "mode": "mode_f"
+         "mode": "irlt"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -2127,7 +2123,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 1,
          "mode": "emdr"
         },
@@ -2350,7 +2346,7 @@
      "protocol": {
       "id": "1000000D-0000-0000-0000-000000000000",
       "name": "Focus Prime",
-      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES, binaural audio, and visual entrainment. BES runs in 30-on/30-off intervals for habituation prevention.",
+      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2442,20 +2438,6 @@
          "intervalOffSeconds": 0,
          "intervalOnSeconds": 0
         }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 20,
-         "mode": "binocular"
-        },
-        "interval": {
-         "intervalOffSeconds": 120,
-         "intervalOnSeconds": 300
-        }
        }
       ],
       "isReadOnly": true,
@@ -2475,7 +2457,7 @@
      "protocol": {
       "id": "1000000E-0000-0000-0000-000000000000",
       "name": "Gamma + Theta Coupled",
-      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, 40Hz visual entrainment, and BES.",
+      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2586,21 +2568,9 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
-        },
-        "interval": {
-         "intervalOffSeconds": 0,
-         "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -2638,7 +2608,7 @@
      "protocol": {
       "id": "1000000F-0000-0000-0000-000000000000",
       "name": "Full T1 Immersive",
-      "description": "All 8 T1 modalities running simultaneously with balanced settings. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
+      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 65 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -2768,21 +2738,9 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 40,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
-        },
-        "interval": {
-         "intervalOffSeconds": 0,
-         "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -2793,7 +2751,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp1",
@@ -4822,6 +4779,8 @@
          "carrierHz": 440,
          "eegAdaptive": false,
          "isochronicTonesHz": 8,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 65
         },
         "interval": {
@@ -4878,7 +4837,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -4942,7 +4900,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -5007,7 +4964,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -5072,7 +5028,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -5137,7 +5092,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F7",
@@ -5202,7 +5156,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -5266,7 +5219,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F4",
@@ -5331,7 +5283,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp2",
@@ -5395,7 +5346,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -5460,7 +5410,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -5520,7 +5469,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "T3",
@@ -5584,7 +5532,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Cz",
@@ -6585,7 +6532,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp1",
@@ -6635,7 +6581,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -6873,7 +6819,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -7153,7 +7099,51 @@
  "cases": {
   "tdcs_without_area": {
    "source": "protocol \"T\" {\n  duration: 5m\n  tdcs {\n    intensity: 1mA\n  }\n}\n",
-   "error": "Line 5: tdcs: electrode_area_cm2 is required and is never defaulted: it is compiled into the signed descriptor and the safety MCU's charge limit divides by it (e.g. electrode_area_cm2: 35)"
+   "entries": [
+    {
+     "kind": "single",
+     "protocol": {
+      "name": "T",
+      "description": "",
+      "author": "NeurOne",
+      "version": "1.0",
+      "tags": [],
+      "isPredefined": false,
+      "timingMode": {
+       "seconds": 300,
+       "type": "duration"
+      },
+      "modalities": [
+       {
+        "type": "tdcs",
+        "enabled": true,
+        "params": {
+         "electrodePairs": [
+          [
+           "Fp1",
+           "Fp2"
+          ]
+         ],
+         "intensityMilliamps": 1,
+         "rampSeconds": 30
+        },
+        "interval": {
+         "intervalOffSeconds": 0,
+         "intervalOnSeconds": 0
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "zones": [],
+   "conditions": [],
+   "wavelengthRules": [],
+   "limits": null
+  },
+  "tdcs_area_is_a_hardware_constant": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  tdcs {\n    intensity: 1mA\n    electrode_area_cm2: 25\n  }\n}\n",
+   "error": "Line 5: tdcs: 'electrode_area_cm2' is not a protocol field. It is a hardware design constant (TES_PAD_AREA_CM2), held in the hardware profile of each helmet hardware version (hardware/profiles/hw-v<N>.json) and taken from the profile of the helmet the protocol is compiled for. Remove it (NP-NPPS-REF-001 §4.5)."
   },
   "cw_with_duty": {
    "source": "protocol \"T\" {\n  duration: 5m\n  pbm_transcranial {\n    wavelength: \"808nm\"\n    irradiance: 100mW_cm2\n    frequency: 0Hz\n    duty_cycle: 25%\n  }\n}\n",
@@ -7233,7 +7223,7 @@
   },
   "bad_top_level": {
    "source": "banana \"T\" {}\n",
-   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', or 'wavelength_rules', got 'banana'"
+   "error": "Line 1: Expected 'protocol', 'composite', 'limits', 'zone', 'condition', 'pulse_shape', or 'wavelength_rules', got 'banana'"
   },
   "zone_bad_sockets": {
    "source": "zone \"Z\" {\n  sockets: [0, 99, \"x\", 2.5, true, 3]\n}\n",
@@ -8361,7 +8351,7 @@
    "limits": null
   },
   "tdcs_pairs_and_defaults": {
-   "source": "protocol \"T\" {\n  duration: 5m\n  tdcs {\n    electrode_pairs: [[\"F3\",\"F4\"],[\"Fp1\"],[\"P3\",\"P4\"]]\n    electrode_area_cm2: 25\n  }\n}\n",
+   "source": "protocol \"T\" {\n  duration: 5m\n  tdcs {\n    electrode_pairs: [[\"F3\",\"F4\"],[\"Fp1\"],[\"P3\",\"P4\"]]\n  }\n}\n",
    "entries": [
     {
      "kind": "single",
@@ -8381,7 +8371,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 25,
          "electrodePairs": [
           [
            "F3",
@@ -8537,7 +8526,7 @@
    "limits": null
   },
   "every_modality_defaults": {
-   "source": "protocol \"T\" {\n  duration: 5m\n  pbm_intranasal {\n    wavelength: \"660nm\"\n    irradiance: 30mW_cm2\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  eeg_neurofeedback {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  bes_tacs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  tdcs {\n    electrode_area_cm2: 35\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  vns_hrv {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  visual_stimulation {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  qeeg_21ch {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  tms {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  clinical_tacs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  hd_tdcs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  cervical_vns {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  vibrotactile_40hz {\n\n  }\n}\n",
+   "source": "protocol \"T\" {\n  duration: 5m\n  pbm_intranasal {\n    wavelength: \"660nm\"\n    irradiance: 30mW_cm2\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  eeg_neurofeedback {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  bes_tacs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  tdcs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  vns_hrv {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  visual_stimulation {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  qeeg_21ch {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  tms {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  clinical_tacs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  hd_tdcs {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  cervical_vns {\n\n  }\n}\n\nprotocol \"T\" {\n  duration: 5m\n  vibrotactile_40hz {\n\n  }\n}\n",
    "entries": [
     {
      "kind": "single",
@@ -8648,7 +8637,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp1",
@@ -8716,7 +8704,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -9548,6 +9536,7 @@
   "library": {
    "paths": [
     "protocols/predefined/00-conditions.npps",
+    "protocols/predefined/00-pulse-shapes.npps",
     "protocols/predefined/00-wavelength-rules.npps",
     "protocols/predefined/00-zones.npps",
     "protocols/predefined/01-gamma-focus.npps",
@@ -9629,7 +9618,7 @@
      "protocol": {
       "id": "10000001-0000-0000-0000-000000000000",
       "name": "Gamma Focus",
-      "description": "Simultaneous 40Hz entrainment across audio, visual, and PBM channels for cognitive enhancement and attention. Evidence-backed GENUS-inspired multi-sensory 40Hz protocol.",
+      "description": "Simultaneous 40Hz entrainment across audio and PBM channels, with gamma-band closed-loop EEG neurofeedback, for focus and attention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -9694,20 +9683,6 @@
         "interval": {
          "intervalOffSeconds": 0,
          "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
-        },
-        "interval": {
-         "intervalOffSeconds": 30,
-         "intervalOnSeconds": 60
         }
        },
        {
@@ -10307,6 +10282,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 72.5
         },
         "interval": {
@@ -10447,7 +10424,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -10507,6 +10483,8 @@
          "carrierHz": 440,
          "eegAdaptive": true,
          "isochronicTonesHz": 20,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 67.5
         },
         "interval": {
@@ -10533,14 +10511,14 @@
      "protocol": {
       "id": "10000009-0000-0000-0000-000000000000",
       "name": "Retinal Health",
-      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
+      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
        "retinal",
        "pbm",
        "nir",
-       "mode_f",
+       "irlt",
        "ocular",
        "maintenance"
       ],
@@ -10555,9 +10533,9 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": true,
+         "enableIrlt": true,
          "frequencyHz": 0,
-         "mode": "mode_f"
+         "mode": "irlt"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -10596,7 +10574,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 1,
          "mode": "emdr"
         },
@@ -10795,7 +10773,7 @@
      "protocol": {
       "id": "1000000D-0000-0000-0000-000000000000",
       "name": "Focus Prime",
-      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES, binaural audio, and visual entrainment. BES runs in 30-on/30-off intervals for habituation prevention.",
+      "description": "20Hz beta/focus protocol combining PBM, closed-loop EEG, BES and binaural audio. BES runs in 30-on/30-off intervals for habituation prevention. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -10887,20 +10865,6 @@
          "intervalOffSeconds": 0,
          "intervalOnSeconds": 0
         }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 20,
-         "mode": "binocular"
-        },
-        "interval": {
-         "intervalOffSeconds": 120,
-         "intervalOnSeconds": 300
-        }
        }
       ],
       "isReadOnly": true,
@@ -10912,7 +10876,7 @@
      "protocol": {
       "id": "1000000E-0000-0000-0000-000000000000",
       "name": "Gamma + Theta Coupled",
-      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, 40Hz visual entrainment, and BES.",
+      "description": "Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, and BES. No visual flicker: the helmet does not drive the goggles between 1 and 65 Hz until it can watch for a seizure response.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -11023,21 +10987,9 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 6,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
-        },
-        "interval": {
-         "intervalOffSeconds": 0,
-         "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -11067,7 +11019,7 @@
      "protocol": {
       "id": "1000000F-0000-0000-0000-000000000000",
       "name": "Full T1 Immersive",
-      "description": "All 8 T1 modalities running simultaneously with balanced settings. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
+      "description": "Seven of the eight T1 modalities running simultaneously with balanced settings. The visual goggles are left out: the helmet does not drive them between 1 and 65 Hz until it can watch for a seizure response. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
@@ -11197,21 +11149,9 @@
          "eegAdaptive": true,
          "isochronicTonesHz": 40,
          "noiseType": "pink",
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 70
-        },
-        "interval": {
-         "intervalOffSeconds": 0,
-         "intervalOnSeconds": 0
-        }
-       },
-       {
-        "type": "visual_stimulation",
-        "enabled": true,
-        "params": {
-         "emdrCadenceHz": 1,
-         "enableModeF": false,
-         "frequencyHz": 40,
-         "mode": "binocular"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -11222,7 +11162,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp1",
@@ -13003,6 +12942,8 @@
          "carrierHz": 440,
          "eegAdaptive": false,
          "isochronicTonesHz": 8,
+         "shape": "Sine wave",
+         "shapeHash": "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217",
          "volumeDb": 65
         },
         "interval": {
@@ -13051,7 +12992,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -13107,7 +13047,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -13164,7 +13103,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -13221,7 +13159,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -13278,7 +13215,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F7",
@@ -13335,7 +13271,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -13391,7 +13326,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F4",
@@ -13448,7 +13382,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Fp2",
@@ -13504,7 +13437,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "F3",
@@ -13561,7 +13493,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "C3",
@@ -13613,7 +13544,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "T3",
@@ -13669,7 +13599,6 @@
         "type": "tdcs",
         "enabled": true,
         "params": {
-         "electrodeAreaCm2": 35,
          "electrodePairs": [
           [
            "Cz",

@@ -1,18 +1,31 @@
 # Shell Interconnect Design Review Record
 
 **Project:** NeurOne
+
 **Document:** NP-REV-SHELL-001
-**Revision:** 2
-**Date:** 2026-09-25
+
+**Revision:** 3
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — open review; no item signed
+
 **Effective Date:** — (opens when `NP-DRV-SHELL-002` reaches BASELINED)
+
 **Author:** NeurOne Mechanical + Hardware Engineering
+
 **Approved By:** —
+
 **References:** **NP-DRV-SHELL-002 Rev 2 (the criteria of record — §5.1 REQ-SKT-01, §8.3 REQ-BR2-01…05, §9 REQ-EMI-03…11, §11 SH2-DRC-01…28)**; NP-DRV-SHELL-001 Rev 2 (superseded predecessor — the review instrument this replaces); NP-HW-HEXTILE-001 Rev 3 §7.1–7.2; NP-HW-HUB-001 Rev 3 §7; NP-RISK-004 Rev 1 §3; NP-ART-001 Rev 1; NP-QMS-DC-001 Rev 1 (record types); NP-COORD-001 G2; IPC-2223D; IEC 60068-2-21
+
 **Related Issues:** —
+
 **Gate:** **NP-COORD-001 G2 — shell tooling first cut. This record must be complete and signed before steel is cut.**
+
 **IEC 62304 Class:** N/A
+
 **Supersedes:** The design-review-record function of `NP-DRV-SHELL-001` Rev 2 §5 and §8 (23-item DRC checklist and eight-signatory sign-off block)
+
 **Parent Document:** NP-DRV-SHELL-002 Rev 2
 
 ---
@@ -182,3 +195,4 @@ or a dispositioned non-conformance.
 |---|---|---|---|
 | 2 | 2026-09-25 | NeurOne Systems Engineering | **SH2-DRC-13 moved from BLOCKED to open (GitHub #437).** Its missing input, `OI-CONV-01`, closed when `NP-RISK-004` §2.2 was adopted. `NP-DRV-SHELL-002` Rev 5 restated the criterion. The reviewer column follows the restated owner (EE/Safety + FW). No item is signed or passed. SH2-DRC-17 and SH2-DRC-20 remain BLOCKED as recorded. |
 | 1 | 2026-08-11 | NeurOne Mechanical + Hardware Engineering | Initial release. Restores the design-review **record** instrument lost when `NP-DRV-SHELL-001` Rev 2 was retired: that document's §5 checklist was replaced by `NP-DRV-SHELL-002` §11, but its §8 eight-signatory sign-off block — the artifact that actually gated shell tooling first cut — had no successor. §0 answers the question that prompted this document: the routing **requirements** exist and were restated rather than lost (REQ-BR2-01…05, REQ-SKT-01, REQ-EMI-03…11), and the review **checklist** exists (33 items); only the record was missing. **This document deliberately holds no criteria** — it records reviewer, date, verdict and evidence per item and points at `NP-DRV-SHELL-002` §11 for what is being judged, so the two cannot drift apart. Three items open as **BLOCKED** rather than unreviewed, each naming its missing input: SH2-DRC-13 (`OI-CONV-01` — reviewing it would record a pass for a state that is unsafe under the competing convention), SH2-DRC-17 (`OI-SHELL2-07`), SH2-DRC-20 (`OI-HUB-C07`). §3 marks the three items that must be verified by mechanical diff and requires the diff be falsified before it is trusted. Raises OI-REVSH-01…04. |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

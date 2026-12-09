@@ -24,8 +24,9 @@ import kotlinx.serialization.json.putJsonObject
  *
  * The native library must be reachable through [NppsBackend]. On the JVM (Android and the
  * desktop apps) that is `neurone_npps_jni`, loadable through `java.library.path` on a test host
- * or from the APK's jniLibs on a device. Targets with no backend wired yet (iOS, web) throw
- * [UnsupportedOperationException] on first use rather than answer from a second implementation
+ * or from the APK's jniLibs on a device. On iOS it is the C ABI through cinterop
+ * (`NppsBackendIos`), and in the browser WebAssembly (`NppsBackendWasm`); a target with no backend
+ * throws [UnsupportedOperationException] on first use rather than answer from a second implementation
  * (OI-UI-KMP-01).
  */
 object NppsCore {
@@ -124,7 +125,7 @@ object NppsCore {
     /**
      * A protocol's identity (`SWR-HV-01`): 64 lowercase hex digits. `request` is
      * `{"def":…, "hardwareVersion":n, "zonesByVersion":{…}, "clinicianSockets":[…]|null}` (or `"zones"` for one layout), the
-     * same zone and socket inputs as [compile]; the serial, rules, Mode 3 flag and cautions are not inputs.
+     * same zone and socket inputs as [compile]; the serial, rules, Autonomous flag and cautions are not inputs.
      */
     fun contentHash(request: JsonObject): String = nativeContentHash(request.toString())
 
@@ -235,10 +236,16 @@ object NppsCore {
          */
         val hardwareVersion: Int? = null,
         /**
-         * Mode 3: the descriptor's header carries the autonomous flag (`NP_PROTO_FLAG_AUTONOMOUS`, NP-FW-HUB-001 §4.1) so
+         * Autonomous: the descriptor's header carries the autonomous flag (`NP_PROTO_FLAG_AUTONOMOUS`, NP-FW-HUB-001 §4.1) so
          * the hub is meant to run it without a phone (`CLAUDE.md` §4.6). No firmware reader exists for it yet.
          */
         val autonomous: Boolean = false,
+        /**
+         * The one-time upload challenge (16 bytes) read from the hub's `UPLOAD_CHALLENGE` characteristic on this link right
+         * before this compile (`REQ-FWHUB-97`, NP-FW-HUB-001 §4.2). Written into the signed header; the hub refuses a
+         * descriptor without the challenge it issued for this upload. Null writes zeros, which no hub accepts.
+         */
+        val uploadChallenge: ByteArray? = null,
     )
 
     /**
@@ -272,6 +279,7 @@ object NppsCore {
             putJsonArray("acknowledgedCautions") { options.acknowledgedCautions.forEach { add(JsonPrimitive(it)) } }
             options.hardwareVersion?.let { put("hardwareVersion", it) }
             if (options.autonomous) put("autonomous", true)
+            options.uploadChallenge?.let { put("uploadChallengeHex", hex(it)) }
         }
         return nativeCompile(request.toString())
     }

@@ -12,6 +12,14 @@ targets:
     platform: iOS
     sources:
       - NeurOneUI
+      # Every user document ships in the app (user-docs/, a folder reference), staged by the first pre-build script below
+      # (scripts/stage-user-docs.ts). Optional because the folder does not exist until the first build stages it.
+      - path: build/user-docs-stage/user-docs
+        type: folder
+        buildPhase: resources
+        optional: true
+    # Stated rather than left to Xcode, which stops making a scheme for a target once any shared scheme exists (NeurOneUITests has one).
+    scheme: {}
     info:
       path: Info.plist
       # `xcodegen generate` rewrites Info.plist from these properties (plus its own CFBundle* defaults), so a key that is only in the
@@ -20,6 +28,8 @@ targets:
         CFBundleName: NeurOne
         CFBundleShortVersionString: "0.1.0"
         NSBluetoothAlwaysUsageDescription: NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.
+        # The camera is opened only when the person taps Scan on a colleague's key code (REQ-NPPS-44).
+        NSCameraUsageDescription: NeurOne uses the camera only to read a colleague's key code when you choose Scan. No picture is kept.
         # Without a launch screen iOS runs the app in a 320x480 compatibility window.
         UILaunchScreen: {}
         # Compose Multiplatform's plist check throws at start-up without this key (it lets the app draw at a high-refresh
@@ -58,8 +68,30 @@ targets:
         OTHER_LDFLAGS: "$(inherited) -framework NeurOneShared"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     preBuildScripts:
+      - name: Stage the user documents
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/../../.."
+          bun scripts/stage-user-docs.ts --out "$SRCROOT/build/user-docs-stage"
       - name: Build the shared Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/../../android"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+  # REQ-SW03-36 (d): the app-switcher cover's decision, tested on the simulator by `xcodebuild test -scheme NeurOneUITests`
+  # (kotlin-ios-ci.yml). Unhosted: it compiles AppSwitcherCover.swift into the bundle itself, so it needs neither the app nor the Kotlin
+  # framework, and a file it tests must not import NeurOneShared.
+  NeurOneUITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - NeurOneUITests
+      - path: NeurOneUI/AppSwitcherCover.swift
+    scheme:
+      testTargets:
+        - NeurOneUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: life.neurone.app.tests
+        SWIFT_VERSION: "5.10"
+        GENERATE_INFOPLIST_FILE: "YES"

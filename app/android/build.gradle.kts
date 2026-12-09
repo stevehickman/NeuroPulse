@@ -38,3 +38,26 @@ allprojects {
         }
     }
 }
+
+// The user documents (docs/external-facing and the controlled documents it lists), staged once for every package that ships them:
+// the APK's assets, the desktop installers' resources, the browser bundle and (by its own script phase) the iOS app.
+// scripts/stage-user-docs.ts decides what is included: every document the README lists ships, a draft included.
+val userDocsRepoRoot: java.io.File = rootProject.projectDir.parentFile.parentFile
+// The controlled documents the README links as `../np_<name>.md`, read as scripts/stage-user-docs.ts reads them. Only these are
+// inputs: another controlled document is not packaged, so a change to it must not re-stage (NP-SW-CI-001 §6.22.10).
+val userDocsLinked: List<java.io.File> = Regex("""\]\(\.\./(np_[a-z0-9_]+\.md)\)""")
+    .findAll(java.io.File(userDocsRepoRoot, "docs/external-facing/README.md").readText())
+    .map { java.io.File(userDocsRepoRoot, "docs/${it.groupValues[1]}") }
+    .distinct()
+    .toList()
+val userDocsStageDir: Provider<Directory> = layout.buildDirectory.dir("generated/user-docs")
+val stageUserDocs by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Stages the user documents (docs/external-facing and the controlled user documents) into build/generated/user-docs/user-docs."
+    inputs.dir(java.io.File(userDocsRepoRoot, "docs/external-facing")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(userDocsLinked).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(java.io.File(userDocsRepoRoot, "scripts/stage-user-docs.ts")).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(userDocsStageDir)
+    workingDir = userDocsRepoRoot
+    commandLine("bun", "scripts/stage-user-docs.ts", "--out", userDocsStageDir.get().asFile.absolutePath)
+}

@@ -1,19 +1,33 @@
 # Design and Development Plan
 
 **Project:** NeurOne
+
 **Document:** NP-DP-001
-**Revision:** 1
-**Date:** 2026-05-17
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-05-17
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** —
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Applicable Standard:** 21 CFR §820.30(b), ISO 13485:2016 §7.3.1
+
 **Next Review:** At each gate review (G1, G2, G3)
+
 **Supersedes:** None (first issue). CLAUDE.md and NP-COORD-001 Rev 1.8 served as interim design plan prior to this document.
 
 ---
@@ -656,3 +670,4 @@ Responsibility for maintaining this document: Quality Lead (from Month 6) or CEO
 | Rev | Date | Author | Description |
 |-----|------|--------|-------------|
 | 1 | 2026-05-17 | Steve Hickman | Initial release. Formalises design and development plan per 21 CFR §820.30(b) and ISO 13485:2016 §7.3.1. Incorporates all design decisions made during pre-formation concept phase (pre-2026-05-13). |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

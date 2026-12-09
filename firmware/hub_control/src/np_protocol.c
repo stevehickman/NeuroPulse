@@ -21,6 +21,7 @@
  * `extern` of np_ed25519_verify here had the message first and the library defines the key first, so no signed
  * protocol verified, and the library refuses a message over 256 bytes (OI-SIMFW-42). */
 #include "np_proto_verify.h"
+#include "np_crypto.h"      /* np_sha256: the signature covers the SHA-256 of the signed portion (OI-FWHUB-48) */
 
 /* ── Internal helpers ─────────────────────────────────────────────────────────── */
 
@@ -123,9 +124,36 @@ static np_hub_status_t measure_cmd_body(const uint8_t *body, size_t body_len,
 
 /* ── Public API ───────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_protocol_verify_and_parse(const uint8_t    *buf,
-                                              size_t            len,
-                                              np_session_desc_t *desc_out)
+/* The device-serial replay guard's rule, one definition for both blob kinds (REQ-FWHUB-90; the factory-reset blob's
+ * step 6, NP-FW-HUB-001 4.7.4, REQ-FWHUB-102 (f)). */
+np_hub_status_t np_protocol_check_serial(const uint8_t carried[NP_GATT_DEVICE_SERIAL_LEN])
+{
+    if (carried == NULL) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    uint8_t stored_serial[NP_GATT_DEVICE_SERIAL_LEN];
+    if (np_proto_hal_get_device_serial(stored_serial,
+                                        NP_GATT_DEVICE_SERIAL_LEN) != NP_HUB_OK) {
+        memset(stored_serial, 0, sizeof stored_serial);
+        return NP_HUB_ERR_SERIAL_UNKNOWN;
+    }
+    uint8_t any_set = 0U;
+    for (size_t k = 0U; k < NP_GATT_DEVICE_SERIAL_LEN; k++) {
+        any_set |= stored_serial[k];
+    }
+    if (any_set == 0U) {
+        return NP_HUB_ERR_SERIAL_UNKNOWN;
+    }
+    if (memcmp(carried, stored_serial, NP_GATT_DEVICE_SERIAL_LEN) != 0) {
+        return NP_HUB_ERR_WRONG_DEVICE;
+    }
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
+                                              size_t                       len,
+                                              const np_upload_challenge_t *challenge,
+                                              np_session_desc_t           *desc_out)
 {
     if (buf == NULL || desc_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -187,17 +215,33 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t    *buf,
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
-    if (np_proto_verify_signature(pub_key, buf, (uint32_t)msg_len, sig) != 0) {
+    /* The app signs the SHA-256 of the signed portion, not the portion itself, so that the safety MCU, which is handed
+     * only that digest and the signature (REQ-FWHUB-18, NP-FW-HUB-001 §7.3), checks the same message the hub does
+     * (OI-FWHUB-48). The digest and the signature are kept for the runner to send at session start. */
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(buf, (uint32_t)msg_len, digest);
+    if (np_proto_verify_signature(pub_key, digest, (uint32_t)sizeof digest, sig) != 0) {
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
-    /* Device serial replay guard */
-    uint8_t stored_serial[NP_GATT_DEVICE_SERIAL_LEN];
-    if (np_proto_hal_get_device_serial(stored_serial,
-                                        NP_GATT_DEVICE_SERIAL_LEN) == NP_HUB_OK) {
-        if (memcmp(hdr->device_serial, stored_serial, NP_GATT_DEVICE_SERIAL_LEN) != 0) {
-            return NP_HUB_ERR_WRONG_DEVICE;
-        }
+    /* Device serial replay guard (REQ-FWHUB-90, NP-FW-HUB-001 §4.2).  Fails closed: a helmet that cannot read its own
+     * serial, or reads back all zero (unprovisioned, or a blank Config value), cannot show the descriptor was signed
+     * for it, so it refuses.  Until OI-PRIV-31 (NP-PRIV-ANALYSIS-004) both were skipped, so such a helmet accepted a
+     * descriptor signed for any other.  All zero is also what a compiler writes when it has no serial, so accepting a
+     * zero stored serial would accept every serial-less descriptor.  Those two refuse with SERIAL_UNKNOWN (this helmet
+     * does not know which helmet it is; the principal, 2026-11-24), and a serial that differs with WRONG_DEVICE. */
+    np_hub_status_t serial_rc = np_protocol_check_serial(hdr->device_serial);
+    if (serial_rc != NP_HUB_OK) {
+        return serial_rc;
+    }
+
+    /* One-time upload challenge (REQ-FWHUB-97 (d), OI-PRIV-31 (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23, option A).
+     * The descriptor must carry the challenge the control task consumed when it took this blob from the mailbox; with
+     * none outstanding then, every descriptor is refused.  A copy of a descriptor this helmet already took, or one signed
+     * before the last upload, carries a challenge that is no longer outstanding.  After the signature and the serial, so
+     * a forged blob or one for another helmet is refused for that first. */
+    if (!np_upload_challenge_matches(challenge, hdr->upload_challenge)) {
+        return NP_HUB_ERR_CHALLENGE;
     }
 
     /* Validate command body length */
@@ -219,6 +263,8 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t    *buf,
     desc_out->cmd_count        = hdr->cmd_count;
     desc_out->hardware_version = hdr->hardware_version;
     memcpy(desc_out->rules_stamp, hdr->rules_stamp, NP_HUB_PROTO_RULES_STAMP_LEN);
+    memcpy(desc_out->sig_hash, digest, sizeof digest);
+    memcpy(desc_out->signature, sig, NP_HUB_PROTO_SIG_LEN);
 
     size_t offset = 0U;
     for (uint8_t i = 0U; i < hdr->cmd_count; i++) {
@@ -315,8 +361,27 @@ np_hub_status_t np_protocol_photic_admit(const np_session_desc_t *desc, bool zon
         }
         np_mod_visual_params_t p;
         memcpy(&p, c->params, sizeof p);          /* the block is packed and the buffer is byte-aligned */
-        if (NP_VISUAL_PPX_ZONE(p.mode, p.freq_hz)) {
+        if (NP_VISUAL_PPX_ZONE(p.mode, p.freq_hz, p.emdr_cadence_dhz)) {
             return NP_HUB_ERR_PHOTIC_ZONE;
+        }
+    }
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_protocol_irlt_admit(const np_session_desc_t *desc)
+{
+    if (desc == NULL) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    for (uint8_t i = 0U; i < desc->cmd_count && i < NP_HUB_PROTO_CMD_MAX; i++) {
+        const np_session_cmd_t *c = &desc->cmds[i];
+        if (c->mod_type != NP_MOD_VISUAL || c->params_len < sizeof(np_mod_visual_params_t)) {
+            continue;
+        }
+        np_mod_visual_params_t p;
+        memcpy(&p, c->params, sizeof p);          /* the block is packed and the buffer is byte-aligned */
+        if (NP_VISUAL_IRLT_REFUSED(p.irlt_enable)) {
+            return NP_HUB_ERR_IRLT_NOT_CLEARED;
         }
     }
     return NP_HUB_OK;

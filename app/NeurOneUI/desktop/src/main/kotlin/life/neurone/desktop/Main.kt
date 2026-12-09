@@ -17,7 +17,13 @@ import life.neurone.shared.createAppScope
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.trayText
 
-fun main(args: Array<String>) = application {
+fun main(args: Array<String>) {
+    // CI's install check (OI-UI-KMP-02): load the native libraries, report, exit; no window opens.
+    NativeSelfCheck.requested(args)?.let { kotlin.system.exitProcess(NativeSelfCheck.run(it)) }
+    app(args)
+}
+
+private fun app(args: Array<String>) = application {
     val platform = remember { DesktopPlatformServices() }
     val services = remember { AppServices(platform, createAppScope()) }
     // Started at sign-in (LoginItemFiles.BACKGROUND_ARGUMENT), the app stays out of sight in the tray; without a tray there would be no

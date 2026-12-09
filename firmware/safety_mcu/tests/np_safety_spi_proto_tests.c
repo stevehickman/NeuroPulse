@@ -410,10 +410,14 @@ static void test_enable_word_structure(void)
      * silently fall back to the permissive 25 cm² default; anything above it
      * would be a larger charge budget than the default, which needs a
      * measurement behind it rather than a guess. */
-    check(NP_HUB_BES_AREA_MCM2  > 0U && NP_HUB_BES_AREA_MCM2  <= 25000U &&
-          NP_HUB_VNS_AREA_MCM2  > 0U && NP_HUB_VNS_AREA_MCM2  <= 25000U &&
-          NP_HUB_CVNS_AREA_MCM2 > 0U && NP_HUB_CVNS_AREA_MCM2 <= 25000U,
-          "provisional electrode areas are declared and no larger than the default");
+    {
+        uint16_t lo = 0U;
+        uint16_t hi = 0U;
+        np_hub_fixed_area_range(&lo, &hi);
+        check(lo <= hi, "the hub carries at least one hardware profile");
+        check(lo > 0U && hi <= 25000U,
+              "every profile's fixed electrode areas are declared and no larger than the default");
+    }
 
     /* Audio carries no safety gate on either side. */
     check(NP_HUB_EN_AUDIO == 0U, "hub NP_SAFETY_EN_AUDIO is 0 (not gated)");

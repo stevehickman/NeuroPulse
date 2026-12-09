@@ -22,7 +22,7 @@
  * NP-MOD-ID-001 §7.3 bounds its own characterisation window at "24 months from
  * first fleet upload".  That is not implementable here.  The headset has no
  * battery, no coin cell and no VBAT rail (CLAUDE.md §4.5 — it is USB-C powered,
- * and Mode 3 runs off a power bank), so the i.MX RT1062 SNVS RTC has no backup
+ * and Autonomous runs off a power bank), so the i.MX RT1062 SNVS RTC has no backup
  * domain: wall time is LOST on every disconnect and is re-supplied by the phone
  * as a parameter (see np_edf_write_header()'s time_t argument, §E.3).  A
  * calendar expiry on this device is therefore both losable and settable
@@ -254,6 +254,16 @@ uint32_t np_accel_char_enrolment_crc(const np_accel_char_enrolment_t *enr);
  * holds.  A NULL, corrupt, wrong-programme, zero-epoch or budget-exhausted
  * record all return false — this is the fail-closed decision point. */
 bool np_accel_char_window_open(const np_accel_char_enrolment_t *enr);
+
+/* True only when this helmet's window in the current programme has ENDED: the
+ * record is intact, was granted (enrolled, current programme, epoch ≥ 1), and
+ * either its budget is spent or the programme is built out (the build gate is
+ * 0).  Every doubt (NULL, corrupt, never enrolled, withdrawn, another
+ * programme, epoch 0) is false, because an end the app is told of cannot be
+ * taken back while one it is not told of closes nothing that window_open has
+ * not already closed.  The hub reports it over GATT (np_char_window.h,
+ * REQ-FWHUB-99; OI-NVRAM-26).  In np_accel_char_window.c, with the CRC. */
+bool np_accel_char_window_ended(const np_accel_char_enrolment_t *enr);
 
 /* Pure evaluator.  Scores one gap's worth of resultant-g samples.
  *

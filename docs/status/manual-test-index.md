@@ -2,6 +2,7 @@
 
 **Status:** DRAFT. Not a controlled document: no `**Document:**` serial, not in `NP-DHF-001`. It indexes
 procedures that live elsewhere and decides nothing. The owning file's procedure wins over anything here.
+
 **Compiled:** 2026-10-29 from a search of `docs/`, `app/*/ISA.md` and `simulator/`. It is **not proven
 complete**; see "Coverage and gaps".
 

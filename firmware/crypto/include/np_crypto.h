@@ -57,6 +57,26 @@
 void np_sha256(const uint8_t *data, uint32_t len,
                uint8_t out[NP_SHA256_SIZE]);
 
+/*
+ * Incremental SHA-256, for a message too large to hold in RAM at once (the
+ * per-person UHDR export, NP-FW-EMMC-002 §C.8.8, whose digest the factory-reset
+ * command compares, NP-FW-HUB-001 §4.7.4 step 10).  Same FIPS 180-4 function as
+ * np_sha256(); np_sha256() itself is unchanged and does not call these.
+ *   np_sha256_init(&c); np_sha256_update(&c, p, n) ...; np_sha256_final(&c, out);
+ * A 64-bit byte count, so messages over 4 GiB hash correctly.  `final` zeroes
+ * the context.
+ */
+typedef struct {
+    uint32_t h[8];
+    uint8_t  buf[64];
+    uint32_t fill;          /* bytes in buf, 0..63 */
+    uint64_t total;         /* bytes hashed so far */
+} np_sha256_ctx_t;
+
+void np_sha256_init(np_sha256_ctx_t *ctx);
+void np_sha256_update(np_sha256_ctx_t *ctx, const uint8_t *data, uint32_t len);
+void np_sha256_final(np_sha256_ctx_t *ctx, uint8_t out[NP_SHA256_SIZE]);
+
 /* ── SHA-512 ──────────────────────────────────────────────────────────────── */
 
 /*

@@ -163,7 +163,6 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             vec![
                 format!("intensity: {}mA", p.n("intensityMilliamps")?),
                 format!("electrode_pairs: [{pairs}]"),
-                format!("electrode_area_cm2: {}", p.n("electrodeAreaCm2")?),
                 format!("ramp: {}s", p.n("rampSeconds")?),
             ]
         }
@@ -195,6 +194,12 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             if let Some(h) = p.opt_num("isochronicTonesHz") {
                 lines.push(format!("isochronic_hz: {}", format_hz(h)));
             }
+            if let Some(s) = params["shape"].as_str() {
+                lines.push(format!("shape: {}", q(s)));
+            }
+            if let Some(h) = params["shapeHash"].as_str() {
+                lines.push(format!("shape_hash: {}", q(h)));
+            }
             lines.push(match params["noiseType"].as_str() {
                 Some(n) => format!("noise: {n}"),
                 None => "noise: none".into(),
@@ -209,7 +214,7 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             format!("frequency: {}", p.hz("frequencyHz")?),
             format!("mode: {}", p.s("mode")?),
             format!("emdr_cadence: {}", p.hz("emdrCadenceHz")?),
-            format!("enable_mode_f: {}", p.b("enableModeF")?),
+            format!("enable_irlt: {}", p.b("enableIrlt")?),
         ],
         "qeeg_21ch" => vec![
             format!("montage: {}", p.s("montage")?),
@@ -465,6 +470,36 @@ fn condition(c: &Value) -> R<String> {
     Ok(lines.join("\n"))
 }
 
+fn pulse_shape(s: &Value) -> R<String> {
+    let problems = crate::pulse_shape::problems(s);
+    if !problems.is_empty() {
+        return Err(format!("a pulse shape that cannot be rendered is not written: {}", problems.join("; ")));
+    }
+    let mut lines = vec![format!("pulse_shape {} {{", q(text(s, "name")))];
+    if !text(s, "id").is_empty() {
+        lines.push(format!("{INDENT}id: {}", q(text(s, "id"))));
+    }
+    lines.push(format!("{INDENT}duty: {}%", num_string(s["dutyPercent"].as_f64().unwrap_or(0.0))));
+    match s["rampPercent"].as_f64() {
+        Some(pct) => lines.push(format!("{INDENT}ramp: {}%", num_string(pct))),
+        None => lines.push(format!("{INDENT}ramp: {}ms", num_string(s["rampMs"].as_f64().unwrap_or(0.0)))),
+    }
+    lines.push(format!("{INDENT}curve: {}", text(s, "curve")));
+    for k in ["description", "author", "source"] {
+        if !text(s, k).is_empty() {
+            lines.push(format!("{INDENT}{k}: {}", q(text(s, k))));
+        }
+    }
+    // The creator's signature travels with the shape (REQ-NPPS-37); a shape not signed writes neither.
+    for (k, j) in [("creator_key", "creatorKey"), ("signature", "signature")] {
+        if !text(s, j).is_empty() {
+            lines.push(format!("{INDENT}{k}: {}", q(text(s, j))));
+        }
+    }
+    lines.push("}".into());
+    Ok(lines.join("\n"))
+}
+
 fn wavelength_rules(w: &Value) -> R<String> {
     let mut lines = vec![format!("wavelength_rules {} {{", q(text(w, "name")))];
     lines.push(format!("{INDENT}level: {}", text(w, "level")));
@@ -539,6 +574,7 @@ pub fn serialize_item(item: &Value) -> R<String> {
         "composite" => composite(body("composite")?),
         "zone" => zone(body("zone")?),
         "condition" => condition(body("condition")?),
+        "pulseShape" => pulse_shape(body("pulseShape")?),
         "wavelengthRules" => wavelength_rules(body("wavelengthRules")?),
         "limits" => limits(body("limits")?),
         other => Err(format!("unknown serialize item kind '{other}'")),

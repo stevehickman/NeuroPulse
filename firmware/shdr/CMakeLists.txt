@@ -22,6 +22,7 @@ project(np_accel_shdr C)
 
 set(SHDR_SOURCES
     src/np_accel_shdr.c
+    src/np_accel_char_window.c    # the record CRC and when the window has ended (OI-NVRAM-26)
 )
 
 # ── Cross-compiled static library (target firmware) ───────────────────────────
@@ -60,6 +61,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_accel_shdr_tests
         tests/np_accel_shdr_tests.c
         src/np_accel_shdr.c
+        src/np_accel_char_window.c
     )
     target_include_directories(np_accel_shdr_tests PRIVATE include)
     target_compile_options(np_accel_shdr_tests PRIVATE

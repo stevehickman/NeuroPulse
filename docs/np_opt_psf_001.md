@@ -1,17 +1,27 @@
 # NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor
 
 **Project:** NeurOne
+
 **Document:** NP-OPT-PSF-001
-**Revision:** 2
-**Date:** 2026-09-29 (Rev 1: 2026-07-20)
+
+**Revision:** 3
+
+**Date:** 2026-12-06 (Rev 1: 2026-07-20)
+
 **Revision note:** Rev 2 (2026-09-29): zone figures re-run on the current socket lattice with
 signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures (16.3% / 3.6%,
 78%) were computed on a retired socket numbering and are marked superseded in place (§2.2, §4, §4.1)
+
 **Status:** ACTIVE — modelling result, not a measurement
+
 **Author:** NeurOne Systems
+
 **References:** NP-HEX-ZM-001 Rev 1 §3 (module geometry); `docs/pbm_neuro_protocols.md` §3; `docs/np_bib_1064_001.md`; `protocols/predefined/00-zones.npps`; PR #210 (zone membership ruling)
+
 **Model source:** `scripts/pbm-optical-psf.ts` (re-runnable)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (analysis tool, not device software)
 
 ---
@@ -338,3 +348,11 @@ full result set as JSON with `--json`.
 - `docs/status/completed-decisions.md` — the clinical-03 zone decision this informed
 - `protocols/predefined/00-zones.npps` — zone definitions
 - `scripts/sync-socket-map.ts` — socket row structure and the lateralized-protocol audit
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

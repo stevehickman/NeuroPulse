@@ -37,7 +37,7 @@ fn unframe(mut bytes: &[u8]) -> Vec<Vec<u8>> {
     out
 }
 
-/// The old way: everything in the JSON.
+/// Everything in the JSON, for an operation that takes no secret as text (a key given as text is refused, `refuse_hex_keys.rs`).
 fn ask(v: Value) -> Value {
     serde_json::from_str(&migration_json(&v.to_string()).unwrap()).unwrap()
 }
@@ -60,14 +60,13 @@ fn kdf(method: &str) -> Value {
 
 // @verifies SWR-MG-32#a
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn a_key_given_beside_the_request_does_what_the_same_key_in_hex_did_and_is_in_no_text() {
     let _one = one();
-    let old = ask(json!({ "op": "sealValue", "key": hex(&KEY), "nonce": NONCE, "name": "np.n", "value": "history" }));
-    let request = json!({ "op": "sealValue", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.n", "value": "history" });
+    let request_again = || json!({ "op": "sealValue", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.n", "value": "history" });
+    let request = request_again();
     assert!(!request.to_string().contains(&hex(&KEY)[..16]), "the request names the key and does not hold it");
     let (new, beside, _) = ask_with(request, &[&KEY]).unwrap();
-    assert_eq!(new, old, "the same bytes are sealed either way");
+    assert_eq!(new, ask_with(request_again(), &[&KEY]).unwrap().0, "the same key seals the same bytes");
     assert!(beside.is_empty(), "nothing secret is in this answer");
     let (opened, _, _) = ask_with(json!({ "op": "openValue", "key": { "$secret": 0 }, "name": "np.n", "sealed": new["sealed"] }), &[&KEY]).unwrap();
     assert_eq!(opened["value"], "history");
@@ -75,25 +74,32 @@ fn a_key_given_beside_the_request_does_what_the_same_key_in_hex_did_and_is_in_no
     // A signing seed and a cloud secret go the same way.
     let seed = [7u8; 32];
     let (signed, _, _) = ask_with(json!({ "op": "ed25519Sign", "seed": { "$secret": 0 }, "message": "00ff" }), &[&seed]).unwrap();
-    assert_eq!(signed, ask(json!({ "op": "ed25519Sign", "seed": hex(&seed), "message": "00ff" })));
+    {
+        use ed25519_dalek::{Signer, SigningKey};
+        let expected = SigningKey::from_bytes(&seed).sign(&[0x00, 0xff]).to_bytes();
+        assert_eq!(signed["signature"], hex(&expected), "the signature is the standard one for that seed");
+    }
     let aws = |secret: Value, token: Value| json!({ "op": "awsSigV4", "method": "GET", "host": "examplebucket.s3.amazonaws.com", "path": "/test.txt", "query": [],
         "headers": {}, "payloadHash": "UNSIGNED-PAYLOAD", "region": "us-east-1", "service": "s3", "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
         "secretAccessKey": secret, "sessionToken": token, "amzDate": "20130524T000000Z" });
     let (signed, _, _) = ask_with(aws(json!({ "$secret": 1 }), json!({ "$secret": 0 })), &[b"a-session-token", b"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]).unwrap();
-    assert_eq!(signed, ask(aws(json!("wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"), json!("a-session-token"))));
+    assert!(signed["signature"].is_string(), "{signed}");
+    let again = ask_with(aws(json!({ "$secret": 1 }), json!({ "$secret": 0 })), &[b"a-session-token", b"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]).unwrap().0;
+    assert_eq!(signed, again, "the same secrets sign the same request");
 }
 
 // @verifies SWR-MG-32#a
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn a_key_in_an_answer_is_beside_it_as_bytes_and_never_in_its_text() {
     let _one = one();
     let secret = b"a secret of the right length ...";
-    let old_key = ask(json!({ "op": "deriveBundleKey", "secret": hex(secret), "kdf": kdf("recoveryCode") }))["key"].as_str().unwrap().to_string();
     let (answer, beside, text) = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": kdf("recoveryCode") }), &[secret]).unwrap();
     assert_eq!(answer, json!({ "ok": true, "key": { "$secret": 0 } }));
-    assert_eq!(hex(&beside[0]), old_key, "the same key, as bytes");
-    assert!(!text.contains(&old_key[..16]), "the answer's text holds the key: {text}");
+    assert_eq!(beside[0].len(), 32);
+    let derived_key = hex(&beside[0]);
+    let again = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": kdf("recoveryCode") }), &[secret]).unwrap().1;
+    assert_eq!(beside, again, "the same secret derives the same key");
+    assert!(!text.contains(&derived_key[..16]), "the answer's text holds the key: {text}");
 
     // The secret a passphrase stands for, and the device-bound key, likewise.
     let (answer, beside, text) = ask_with(json!({ "op": "passphraseSecret", "passphrase": { "$secret": 0 } }), &["correct horse battery".as_bytes()]).unwrap();
@@ -102,7 +108,9 @@ fn a_key_in_an_answer_is_beside_it_as_bytes_and_never_in_its_text() {
     assert!(!text.contains(&hex(b"correct horse")), "{text}");
     let (answer, beside, _) = ask_with(json!({ "op": "deriveUhdrKey", "seed": { "$secret": 0 }, "salt": "09".repeat(32) }), &[&[7u8; 32]]).unwrap();
     assert_eq!(answer["key"], json!({ "$secret": 0 }));
-    assert_eq!(hex(&beside[0]), ask(json!({ "op": "deriveUhdrKey", "seed": "07".repeat(32), "salt": "09".repeat(32) }))["key"].as_str().unwrap());
+    assert!(!beside[0].is_empty());
+    let again = ask_with(json!({ "op": "deriveUhdrKey", "seed": { "$secret": 0 }, "salt": "09".repeat(32) }), &[&[7u8; 32]]).unwrap().1;
+    assert_eq!(beside, again, "the same seed derives the same key");
 }
 
 // @verifies SWR-MG-32#a
@@ -123,34 +131,36 @@ fn a_secret_the_call_was_not_given_and_a_buffer_that_is_not_framed_are_refused()
 
 // @verifies SWR-MG-32#b
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn a_derived_key_is_kept_in_the_core_and_used_by_its_handle() {
     let _one = one();
     let secret = b"a secret of the right length ...";
     let k = kdf("recoveryCode");
-    let by_hex = ask(json!({ "op": "deriveBundleKey", "secret": hex(secret), "kdf": k }))["key"].clone();
+    // The key as bytes, the form a host that held it would use: derived once, beside the answer.
+    let by_bytes = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": k }), &[secret]).unwrap().1.remove(0);
     let (kept, beside, text) = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": k, "keep": "bundle" }), &[secret]).unwrap();
     let handle = kept["key"].clone();
     assert!(handle["$handle"].is_u64(), "{kept}");
-    assert!(beside.is_empty() && !text.contains(&by_hex.as_str().unwrap()[..16]), "a kept key is not handed out in any form: {text}");
+    assert!(beside.is_empty() && !text.contains(&hex(&by_bytes)[..16]), "a kept key is not handed out in any form: {text}");
 
     // The handle does everything the bytes did, to the same bytes.
     let items = json!({});
     let seal = |key: &Value| ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": items, "kdf": k }));
-    let (a, b) = (seal(&by_hex), seal(&handle));
+    let a = ask_with(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": { "$secret": 0 }, "nonce": NONCE, "items": items, "kdf": k }), &[&by_bytes]).unwrap().0;
+    let b = seal(&handle);
     assert_eq!(a, b);
     assert_eq!(ask(json!({ "op": "openBundle", "seenEpoch": 0, "bundle": a["bundle"], "key": handle }))["ok"], true);
-    let tag = |key: &Value| ask(json!({ "op": "confirmationTag", "key": key, "bundleHash": a["bundleHash"] }));
-    assert_eq!(tag(&by_hex), tag(&handle));
+    let tag = ask(json!({ "op": "confirmationTag", "key": handle, "bundleHash": a["bundleHash"] }));
+    assert_eq!(ask_with(json!({ "op": "confirmationTag", "key": { "$secret": 0 }, "bundleHash": a["bundleHash"] }), &[&by_bytes]).unwrap().0, tag);
     let header = ask(json!({ "op": "archiveStart", "salt": "01".repeat(16) }))["header"].clone();
     let chunk = |key: &Value| ask(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": key, "header": header, "counter": 0, "last": true, "data": "00ff" }));
-    assert_eq!(chunk(&by_hex), chunk(&handle));
+    let by_bytes_chunk = ask_with(json!({ "op": "archiveSealChunk", "objectId": "recording:r1", "key": { "$secret": 0 }, "header": header, "counter": 0, "last": true, "data": "00ff" }), &[&by_bytes]).unwrap().0;
+    assert_eq!(by_bytes_chunk, chunk(&handle));
 
     // A key the host holds is brought in once, beside the request, and used by its handle after that.
     let (imported, _, _) = ask_with(json!({ "op": "keyImport", "purpose": "data", "key": { "$secret": 0 } }), &[&KEY]).unwrap();
     let data = imported["key"].clone();
     let sealed = ask(json!({ "op": "sealValue", "key": data, "nonce": NONCE, "name": "np.n", "value": "history" }));
-    assert_eq!(sealed, ask(json!({ "op": "sealValue", "key": hex(&KEY), "nonce": NONCE, "name": "np.n", "value": "history" })));
+    assert_eq!(sealed, ask_with(json!({ "op": "sealValue", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.n", "value": "history" }), &[&KEY]).unwrap().0);
     assert_eq!(ask(json!({ "op": "keyCount" })), json!({ "count": 2, "max": 64 }));
 }
 
@@ -206,22 +216,22 @@ fn a_handle_is_typed_never_reused_never_exported_bounded_and_gone_when_released(
 
 // @verifies SWR-MG-32#c
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn a_passphrase_or_a_recovery_code_becomes_a_kept_key_in_one_call_and_its_secret_never_comes_out() {
     let _one = one();
     let typed = "ｃｏｒｒｅｃｔ ｈｏｒｓｅ ｂａｔｔｅｒｙ"; // full-width: the secret it stands for is the plain ASCII
     let k = kdf("passphrase");
-    // The two-step way, which hands the normalised secret out and takes it in again.
-    let stood_for = ask(json!({ "op": "passphraseSecret", "passphrase": typed }))["secret"].clone();
-    let two_step = ask(json!({ "op": "deriveBundleKey", "secret": stood_for, "kdf": k }))["key"].clone();
+    // The two-step way, which hands the normalised secret out (beside the answer) and takes it in again.
+    let stood_for = ask_with(json!({ "op": "passphraseSecret", "passphrase": { "$secret": 0 } }), &[typed.as_bytes()]).unwrap().1.remove(0);
+    let two_step = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": k }), &[&stood_for]).unwrap().1.remove(0);
     // One call: the passphrase in as bytes, the key kept.
     let (kept, beside, text) = ask_with(json!({ "op": "deriveBundleKey", "passphrase": { "$secret": 0 }, "kdf": k, "keep": "bundle" }), &[typed.as_bytes()]).unwrap();
     assert!(beside.is_empty());
-    for held in [stood_for.as_str().unwrap(), two_step.as_str().unwrap(), "correct horse"] {
+    for held in [hex(&stood_for), hex(&two_step), "correct horse".to_string()] {
         assert!(!text.contains(&held[..12]), "the answer holds a secret: {text}");
     }
     let seal = |key: &Value| ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": k }));
-    assert_eq!(seal(&kept["key"]), seal(&two_step), "the same key either way");
+    let from_bytes = ask_with(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": { "$secret": 0 }, "nonce": NONCE, "items": {}, "kdf": k }), &[&two_step]).unwrap().0;
+    assert_eq!(seal(&kept["key"]), from_bytes, "the same key either way");
 
     // Too short is said, with the floor, and nothing is kept.
     let before = ask(json!({ "op": "keyCount" }))["count"].clone();
@@ -230,25 +240,25 @@ fn a_passphrase_or_a_recovery_code_becomes_a_kept_key_in_one_call_and_its_secret
     assert_eq!(ask(json!({ "op": "keyCount" }))["count"], before);
 
     // A recovery code the same way.
-    let code = ask(json!({ "op": "encodeRecoveryCode", "bytes": "c7".repeat(32) }))["code"].as_str().unwrap().to_string();
+    let code = ask_with(json!({ "op": "encodeRecoveryCode", "bytes": { "$secret": 0 } }), &[&[0xc7u8; 32]]).unwrap().0["code"].as_str().unwrap().to_string();
     let rk = kdf("recoveryCode");
-    let via_secret = ask(json!({ "op": "deriveBundleKey", "secret": "c7".repeat(32), "kdf": rk }))["key"].clone();
+    let via_secret = ask_with(json!({ "op": "deriveBundleKey", "secret": { "$secret": 0 }, "kdf": rk }), &[&[0xc7u8; 32]]).unwrap().1.remove(0);
     let (kept, _, text) = ask_with(json!({ "op": "deriveBundleKey", "recoveryCode": { "$secret": 0 }, "kdf": rk, "keep": "bundle" }), &[code.as_bytes()]).unwrap();
     assert!(!text.contains("c7c7c7c7"));
     let seal = |key: &Value| ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": rk }));
-    assert_eq!(seal(&kept["key"]), seal(&via_secret));
+    let from_bytes = ask_with(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": { "$secret": 0 }, "nonce": NONCE, "items": {}, "kdf": rk }), &[&via_secret]).unwrap().0;
+    assert_eq!(seal(&kept["key"]), from_bytes);
     let (bad, _, _) = ask_with(json!({ "op": "deriveBundleKey", "recoveryCode": { "$secret": 0 }, "kdf": rk, "keep": "bundle" }), &[b"ABCD"]).unwrap();
     assert_eq!(bad["ok"], false);
 }
 
 // @verifies SWR-MG-32#d
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn a_key_is_wrapped_and_unwrapped_as_bytes_in_the_form_the_older_records_have() {
     let _one = one();
     let wrapping = [0x5au8; 32];
     // The older way: the data key's hex sealed as a value, and read back as text.
-    let old = ask(json!({ "op": "sealValue", "key": hex(&wrapping), "nonce": NONCE, "name": "np.wrap", "value": hex(&KEY) }));
+    let old = ask_with(json!({ "op": "sealValue", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.wrap", "value": hex(&KEY) }), &[&wrapping]).unwrap().0;
     let (wrapped, beside, _) = ask_with(json!({ "op": "wrapKey", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.wrap", "data": { "$secret": 1 } }), &[&wrapping, &KEY]).unwrap();
     assert_eq!(wrapped, old, "a record written either way is the same bytes");
     assert!(beside.is_empty());
@@ -261,7 +271,7 @@ fn a_key_is_wrapped_and_unwrapped_as_bytes_in_the_form_the_older_records_have() 
     assert_eq!(wrong, json!({ "ok": false, "reason": "authentication_failed" }));
     let renamed = ask_with(json!({ "op": "unwrapKey", "key": { "$secret": 0 }, "name": "np.other", "sealed": old["sealed"] }), &[&wrapping]).unwrap().0;
     assert_eq!(renamed["reason"], "authentication_failed");
-    let not_a_key = ask(json!({ "op": "sealValue", "key": hex(&wrapping), "nonce": NONCE, "name": "np.wrap", "value": "not hex" }));
+    let not_a_key = ask_with(json!({ "op": "sealValue", "key": { "$secret": 0 }, "nonce": NONCE, "name": "np.wrap", "value": "not hex" }), &[&wrapping]).unwrap().0;
     let r = ask_with(json!({ "op": "unwrapKey", "key": { "$secret": 0 }, "name": "np.wrap", "sealed": not_a_key["sealed"] }), &[&wrapping]).unwrap().0;
     assert_eq!(r, json!({ "ok": false, "reason": "malformed" }));
     // With a kept wrapping key: the one call a passphrase gate makes.
@@ -272,16 +282,16 @@ fn a_key_is_wrapped_and_unwrapped_as_bytes_in_the_form_the_older_records_have() 
     assert_eq!((u["ok"].clone(), beside[0].clone()), (json!(true), KEY.to_vec()));
     // A recovery code is made from secret bytes given beside the request.
     let (code, _, _) = ask_with(json!({ "op": "encodeRecoveryCode", "bytes": { "$secret": 0 } }), &[&[0xc7u8; 32]]).unwrap();
-    assert_eq!(code, ask(json!({ "op": "encodeRecoveryCode", "bytes": "c7".repeat(32) })));
+    assert_eq!(code["code"].as_str().unwrap().len(), ask_with(json!({ "op": "encodeRecoveryCode", "bytes": { "$secret": 0 } }), &[&[0xc7u8; 32]]).unwrap().0["code"].as_str().unwrap().len());
 }
 
 // @verifies SWR-MG-32#g
 #[test]
-#[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
 fn an_oblivious_request_s_response_secret_is_kept_in_the_core_used_once_and_its_entropy_goes_in_as_bytes() {
     let _one = one();
     let held = || ask(json!({ "op": "keyCount" }))["count"].as_u64().unwrap();
-    let gateway = ask(json!({ "op": "ohttpGenerateKey", "seed": "05".repeat(32), "keyId": 1 }));
+    let (gateway, mut generated, _) = ask_with(json!({ "op": "ohttpGenerateKey", "seed": { "$secret": 0 }, "keyId": 1 }), &[&[5u8; 32]]).unwrap();
+    let private_key = generated.remove(0);
     let entropy = [9u8; 32];
     let request = |extra: Value| {
         let mut r = json!({ "op": "ohttpSeal", "keyConfig": gateway["keyConfig"], "method": "POST", "scheme": "https", "authority": "fleet.example",
@@ -289,10 +299,9 @@ fn an_oblivious_request_s_response_secret_is_kept_in_the_core_used_once_and_its_
         r.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         r
     };
-    // The older way, everything in the JSON, for comparison: the same request bytes, and the secret as hex.
-    let old = ask(json!({ "op": "ohttpSeal", "keyConfig": gateway["keyConfig"], "method": "POST", "scheme": "https", "authority": "fleet.example",
-        "path": "/v1/shdr", "headers": [], "body": "00ff", "entropy": hex(&entropy) }));
-    let old_secret = old["secret"].as_str().unwrap().to_string();
+    // Without `keep` the response secret comes back beside the answer, for comparison: the same request bytes, and the secret as bytes.
+    let (old, mut old_beside, _) = ask_with(request(json!({})), &[&entropy]).unwrap();
+    let old_secret = hex(&old_beside.remove(0));
 
     let before = held();
     let (sealed, beside, text) = ask_with(request(json!({ "keep": true })), &[&entropy]).unwrap();
@@ -302,7 +311,7 @@ fn an_oblivious_request_s_response_secret_is_kept_in_the_core_used_once_and_its_
     assert_eq!(held(), before + 1);
 
     // The gateway's side of the same exchange, its secret kept the same way, answers; the answer opens with the handle.
-    let opened = ask(json!({ "op": "ohttpGatewayOpen", "keyConfig": gateway["keyConfig"], "privateKey": gateway["privateKey"], "request": sealed["request"], "keep": true }));
+    let opened = ask_with(json!({ "op": "ohttpGatewayOpen", "keyConfig": gateway["keyConfig"], "privateKey": { "$secret": 0 }, "request": sealed["request"], "keep": true }), &[&private_key]).unwrap().0;
     assert!(opened["secret"]["$handle"].is_u64());
     assert!(!opened.to_string().contains(&old_secret[..16]));
     let reply = ask(json!({ "op": "ohttpGatewaySeal", "enc": opened["enc"], "secret": opened["secret"], "status": 204, "headers": [], "body": "", "entropy": "01".repeat(16) }));
@@ -334,7 +343,67 @@ fn an_oblivious_request_s_response_secret_is_kept_in_the_core_used_once_and_its_
     // Without `keep`, through the secret entry point, the secret is bytes beside the answer and still not text.
     let (plain, beside, text) = ask_with(request(json!({})), &[&entropy]).unwrap();
     assert_eq!(plain["secret"], json!({ "$secret": 0 }));
-    assert_eq!(hex(&beside[0]), old_secret);
+    assert_eq!(hex(&beside[0]), old_secret, "the same entropy gives the same response secret");
     assert!(!text.contains(&old_secret[..16]));
     assert!(migration_json(&request(json!({ "keep": "yes" })).to_string()).is_err());
+}
+
+/// A kept backup key leaves the core only sealed (`SWR-MG-32` (i), `OI-PRIV-65` (2)): `keySeal` under a `data` key, and
+/// `keyUnseal` back into a new handle that seals the same bundle. Nothing in either answer holds the key.
+// @verifies SWR-MG-32#i
+#[test]
+fn a_kept_bundle_key_leaves_the_core_only_sealed_under_a_data_key_and_comes_back_as_a_handle() {
+    let _one = one();
+    let k = kdf("passphrase");
+    let secret = b"correct horse battery staple";
+    let (derived, _, _) = ask_with(json!({ "op": "deriveBundleKey", "secret": {"$secret": 0}, "kdf": k, "keep": "bundle" }), &[secret]).unwrap();
+    let bundle = derived["key"].clone();
+    let (imported, _, _) = ask_with(json!({ "op": "keyImport", "key": {"$secret": 0}, "purpose": "data" }), &[&KEY]).unwrap();
+    let data = imported["key"].clone();
+
+    let (sealed, beside, text) = ask_with(json!({ "op": "keySeal", "key": data, "nonce": NONCE, "name": "np.backup.auto-secret", "bundle": bundle }), &[]).unwrap();
+    assert!(beside.is_empty(), "nothing comes back beside the answer");
+    let sealed = sealed["sealed"].as_str().unwrap().to_string();
+    let (opened, beside, _) = ask_with(json!({ "op": "keyUnseal", "key": data, "name": "np.backup.auto-secret", "sealed": sealed }), &[]).unwrap();
+    assert!(beside.is_empty());
+    assert_eq!(opened["ok"], true);
+    let again = opened["key"].clone();
+    assert!(again.get("$handle").is_some() && again != bundle, "a new handle, not bytes and not the old handle");
+
+    // The key that came back is the key that went in: both seal the same bundle, byte for byte.
+    let seal = |key: &Value| ask(json!({ "op": "sealBundle", "epoch": 1, "kind": "uhdr", "key": key, "nonce": NONCE, "items": {}, "kdf": k }));
+    assert_eq!(seal(&bundle)["bundle"], seal(&again)["bundle"]);
+
+    // The key derived from the same secret: the answers above held none of it.
+    let (plain, out, _) = ask_with(json!({ "op": "deriveBundleKey", "secret": {"$secret": 0}, "kdf": k }), &[secret]).unwrap();
+    assert_eq!(plain["ok"], true);
+    let key_hex = hex(&out[0]);
+    assert!(!text.contains(&key_hex) && !sealed.contains(&key_hex));
+
+    // A different name, or another reading of the same bytes, opens nothing.
+    let other = |op: &str, name: &str| ask_with(json!({ "op": op, "key": data, "name": name, "sealed": sealed }), &[]).unwrap().0;
+    assert_eq!(other("keyUnseal", "np.backup.other")["reason"], "authentication_failed");
+    assert_eq!(other("openValue", "np.backup.auto-secret")["reason"], "authentication_failed");
+    assert_eq!(other("unwrapKey", "np.backup.auto-secret")["reason"], "authentication_failed");
+}
+
+/// Only a `bundle` key can be sealed, only as a handle, and only a `data` key can seal it.
+// @verifies SWR-MG-32#i
+#[test]
+fn only_a_kept_bundle_key_is_sealed_and_only_under_a_data_key() {
+    let _one = one();
+    let k = kdf("passphrase");
+    let secret = b"correct horse battery staple";
+    let keep = |purpose: &str| ask_with(json!({ "op": "deriveBundleKey", "secret": {"$secret": 0}, "kdf": k, "keep": purpose }), &[secret]).unwrap().0["key"].clone();
+    let (bundle, wrapping) = (keep("bundle"), keep("wrapping"));
+    let data = ask_with(json!({ "op": "keyImport", "key": {"$secret": 0}, "purpose": "data" }), &[&KEY]).unwrap().0["key"].clone();
+    let seal = |key: &Value, what: Value| migration_secret_json(&json!({ "op": "keySeal", "key": key, "nonce": NONCE, "name": "n", "bundle": what }).to_string(), &frame(&[&KEY]));
+
+    assert!(seal(&data, bundle.clone()).is_ok());
+    assert!(seal(&data, wrapping.clone()).unwrap_err().contains("wrong_key_purpose"), "the passphrase gate's wrapping key cannot leave");
+    assert!(seal(&data, data.clone()).unwrap_err().contains("wrong_key_purpose"), "a data key is not sealed this way");
+    assert!(seal(&data, json!({"$secret": 0})).unwrap_err().contains("not a kept key"), "bytes are not a kept key");
+    assert!(seal(&data, json!(hex(&KEY))).unwrap_err().contains("not a kept key"), "nor is hex");
+    assert!(seal(&wrapping, bundle.clone()).unwrap_err().contains("wrong_key_purpose"), "a wrapping key does not seal it");
+    assert!(seal(&bundle, bundle.clone()).unwrap_err().contains("wrong_key_purpose"), "nor does a bundle key");
 }

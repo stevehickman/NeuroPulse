@@ -14,7 +14,9 @@
 #include "np_cvns_fault_summary.h"
 #include "np_hub_config.h"
 #include "np_cardiac_sens.h"
+#include "np_char_window.h"
 #include "np_pause_limit.h"
+#include "np_status_led.h"
 #include "np_session_hold.h"
 #include "np_ppx_config.h"
 #include "np_safety_spi.h"
@@ -22,6 +24,8 @@
 #include "np_session_stop.h"
 #include "np_transport.h"
 #include "np_upload_check.h"
+#include "np_upload_challenge.h"
+#include "np_uhdr_export.h"       /* REQ-FWHUB-102 (k): the export receipts end with the link */
 #include "np_sw02_platform_hal.h"
 #include "np_warranty_token.h"
 
@@ -105,7 +109,12 @@ static np_hub_status_t read_device_tier(uint8_t *buf, size_t cap, size_t *len_ou
  * the last blob still waiting to be taken (REQ-FWHUB-80). */
 static np_hub_status_t write_protocol_upload(const uint8_t *data, size_t len)
 {
-    return np_transport_feed(data, len);
+    /* REQ-FWHUB-102 (c): the bytes are recorded as delivered over an encrypted BLE link only when they are.  The row is
+     * NP_GATT_PROP_ENC, so np_gatt_on_write reaches here only on such a link; the flag is read again so that a call by
+     * any other route is not recorded as encrypted. */
+    const np_transport_src_t src = (s_link_encrypted && s_links == 1U) ? NP_TRANSPORT_SRC_BLE_ENCRYPTED
+                                                                      : NP_TRANSPORT_SRC_NONE;
+    return np_transport_feed(src, data, len);
 }
 
 /* ── The table ───────────────────────────────────────────────────────────────
@@ -143,9 +152,9 @@ static const np_gatt_char_t TABLE[] = {
       0u, 1u, NULL, np_session_stop_on_write },
 
     /* SWR-SS-05: pause (0x01) or resume (0x02) the session; SWR-SS-09: panic (0x03).  The row is NOT encrypted, for the
-     * reason of the stop write above: a pause or a panic must never wait on a key.  A resume restarts stimulation, so it is
-     * not covered by that reason and np_gatt_on_write refuses it on a link that is not encrypted (REQ-FWHUB-81 (e),
-     * OI-PRIV-24 (NP-PRIV-ANALYSIS-004)). */
+     * reason of the stop write above: a panic must never wait on a key.  Pause and resume are a pair and both need an
+     * encrypted link: np_gatt_on_write refuses either on a link that is not (REQ-FWHUB-81 (e), OI-PRIV-24
+     * (NP-PRIV-ANALYSIS-004); the principal, 2026-11-23). */
     { NP_GATT_SESSION_PAUSE_ID, NP_GATT_PROP_WRITE,
       0u, 1u, NULL, np_session_pause_on_write },
 
@@ -174,6 +183,11 @@ static const np_gatt_char_t TABLE[] = {
     { NP_GATT_DEVICE_TIER_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_DEVICE_TIER_LEN, 0u, read_device_tier, NULL },
 
+    /* REQ-FWHUB-99, OI-NVRAM-26: whether this helmet's characterisation window has ended (programme id, then 0 or 1).
+     * Encrypted: it says whether the warranty owner's enrolment ran out (CLAUDE.md section 23). */
+    { NP_GATT_CHAR_WINDOW_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
+      (uint8_t)NP_GATT_CHAR_WINDOW_LEN, 0u, np_char_window_read, NULL },
+
     /* SWR-SS-05: the owner's pause time limit, seconds; 0 is no limit (the default). */
     { NP_GATT_PAUSE_LIMIT_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_PAUSE_LIMIT_LEN, 4u, np_pause_limit_read, np_pause_limit_write },
@@ -182,6 +196,19 @@ static const np_gatt_char_t TABLE[] = {
      * hub loads a session from it, so the link must be encrypted. */
     { NP_GATT_PROTOCOL_UPLOAD_ID, NP_GATT_PROP_WRITE | NP_GATT_PROP_STREAM | NP_GATT_PROP_ENC,
       0u, 0u, NULL, write_protocol_upload },
+
+    /* REQ-FWHUB-86, OI-PRIV-37 (NP-PRIV-ANALYSIS-004): stealth mode, bit 0.  Encrypted: whether the wearer hides the
+     * indicators is a fact about the person (CLAUDE.md section 5.1, section 23).  A fault shows regardless. */
+    { NP_GATT_STEALTH_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
+      (uint8_t)NP_GATT_STEALTH_LEN, (uint8_t)NP_GATT_STEALTH_LEN, np_status_led_read, np_status_led_write },
+
+    /* REQ-FWHUB-97, OI-PRIV-31 (NP-PRIV-ANALYSIS-004): the one-time upload challenge.  Each read issues a fresh one from
+     * the TRNG and replaces any earlier one; the app reads it right before it signs each upload.  Encrypted: it is a
+     * credential for one upload, and an upload needs an encrypted link anyway (REQ-FWHUB-80).  16 bytes fit in one read
+     * response at the default ATT_MTU (22 bytes), so no read with an offset is needed; one would issue a fresh
+     * challenge and its halves would not match, so that upload is refused (fail closed). */
+    { NP_GATT_UPLOAD_CHALLENGE_ID, NP_GATT_PROP_READ | NP_GATT_PROP_ENC,
+      (uint8_t)NP_GATT_UPLOAD_CHALLENGE_LEN, 0u, np_upload_challenge_read, NULL },
 
     /* REQ-FWHUB-71: the detector's two clinician switches (read: flags and evidence level; write: flags). */
     { NP_GATT_PPX_CONFIG_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
@@ -196,6 +223,8 @@ _Static_assert(NP_WARRANTY_TOKEN_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the warranty token");
 _Static_assert(NP_GATT_DEVICE_SERIAL_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the device serial");
+_Static_assert(NP_GATT_UPLOAD_CHALLENGE_LEN <= NP_GATT_VALUE_MAX,
+               "NP_GATT_VALUE_MAX must hold the upload challenge");
 _Static_assert(NP_UPLOAD_CHECK_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the upload check");
 _Static_assert(NP_PROGRESS_LEN <= NP_GATT_VALUE_MAX,
@@ -292,13 +321,29 @@ np_att_status_t np_gatt_on_write(uint16_t id, const uint8_t *data, size_t len)
     if (data == NULL || (stream ? (len == 0U || len > NP_GATT_STREAM_WRITE_MAX) : (len != c->write_len))) {
         return NP_ATT_INVALID_VALUE_LENGTH;
     }
-    /* REQ-FWHUB-81 (e), OI-PRIV-24 (NP-PRIV-ANALYSIS-004): the pause row is open so that a pause and a panic never wait on a
-     * key, but its resume code restarts stimulation and that reason does not cover it.  On a link that is not encrypted a
-     * resume is refused here, before it reaches a handler, and whatever the session is held for: a refusal that depended on
-     * the hold cause would tell a stranger in range whether the photoparoxysmal detector had halted the session
-     * (CLAUDE.md §5.1 rule 2). */
-    if (id == NP_GATT_SESSION_PAUSE_ID && data[0] == NP_SESSION_RESUME_VALUE && !s_link_encrypted) {
+    /* REQ-FWHUB-81 (e), OI-PRIV-24 (NP-PRIV-ANALYSIS-004): the pause row is open so that a panic never waits on a key.  A
+     * resume restarts stimulation, which that reason does not cover; and a pause is the first half of a pause and resume, so
+     * it needs the same pairing as its resume (the principal, 2026-11-23: a person who pauses means to resume, or they would
+     * stop).  On a link that is not encrypted either is refused here, before it reaches a handler, and whatever the session
+     * is in or held for: a refusal that depended on it would tell a stranger in range about the wearer's session, a
+     * detector halt included (CLAUDE.md §5.1 rule 2). */
+    if (id == NP_GATT_SESSION_PAUSE_ID && !s_link_encrypted &&
+        (data[0] == NP_SESSION_RESUME_VALUE || data[0] == NP_SESSION_PAUSE_VALUE)) {
         return NP_ATT_INSUFFICIENT_ENCRYPTION;
+    }
+    /* REQ-FWHUB-81 (f), OI-PRIV-72: on a link that is not encrypted, a well-formed stop or panic is acted on as always but
+     * answered OK whatever came of it.  Its refusal codes say whether a session is running (0x80): a fact about the wearer,
+     * given to anyone in range who never paired (CLAUDE.md §5.1 rule 2).  A malformed one is refused as before; that answer depends
+     * only on the bytes sent.  On an encrypted link the app gets the exact answer. */
+    if (!s_link_encrypted && (id == NP_GATT_SESSION_STOP_ID || id == NP_GATT_SESSION_PAUSE_ID)) {
+        const bool well_formed = (id == NP_GATT_SESSION_STOP_ID)
+            ? (data[0] == NP_SESSION_STOP_VALUE)
+            : (data[0] == NP_SESSION_PANIC_VALUE);
+        if (!well_formed) {
+            return NP_ATT_APP_REFUSED;
+        }
+        (void)c->write(data, len);
+        return NP_ATT_OK;
     }
     const np_hub_status_t rc = c->write(data, len);
     if (rc == NP_HUB_OK) {
@@ -338,6 +383,11 @@ void np_gatt_on_disconnect(void)
     }
     s_link_encrypted = false;
     np_transport_reset();
+    /* REQ-FWHUB-97 (e): a challenge belongs to the link it was read on; the next link reads its own. */
+    np_upload_challenge_clear();
+    /* REQ-FWHUB-102 (k), NP-FW-HUB-001 4.7.4 "What the hub keeps": an export counts for a reset only on the link that
+     * carried it, so the receipts end with the link. */
+    np_uhdr_export_receipts_clear();
 }
 
 np_hub_status_t np_gatt_notify(uint16_t id, const uint8_t *data, size_t len)

@@ -1,5 +1,10 @@
 package life.neurone.core.consumable
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -7,12 +12,12 @@ import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.protocol.PersistedKeys
 
 /**
- * Source of consumable session counts. Port of iOS ConsumableCountsProviding.
+ * Source of consumable session counts. Port of ConsumableCountsProviding from the retired SwiftUI app.
  * The production implementation adapts the GATT manager's CONSUMABLE_STATUS
  * notifications; tests provide a synchronous fake.
  *
  * Contract: [observe] delivers the CURRENT value synchronously on
- * subscription (matching iOS CurrentValueSubject semantics), then every
+ * subscription (the CurrentValueSubject semantics of the retired SwiftUI app, OI-UI-KMP-05), then every
  * subsequent distinct update.
  */
 fun interface ConsumableCountsProviding {
@@ -20,7 +25,7 @@ fun interface ConsumableCountsProviding {
 }
 
 /**
- * Measurement-triggered consumable reminder engine. Port of iOS
+ * Measurement-triggered consumable reminder engine. Port of the retired SwiftUI app's
  * ConsumableTracker.swift. Per CLAUDE.md §5.2: all reminders are
  * measurement-triggered, not calendar-triggered. Reminder levels:
  * safety-blocking (cannot dismiss), performance-critical (snooze ≤3×),
@@ -57,8 +62,17 @@ class ConsumableTracker(
      * Used from one thread.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A snooze or a replacement made while locked is written
+     * there, and kept in memory only when it cannot be. A snooze adds one, so applying it twice would count it twice: the ids of the
+     * changes applied at the last unlock are written with the snooze counts, in the same value, and a change already among them is
+     * not applied again.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "consumables"
     }
 
     var states: List<ConsumableState> =
@@ -80,11 +94,14 @@ class ConsumableTracker(
     /** Snoozes and replacements made while locked, oldest first, replayed on the snooze counts read at the unlock. */
     private val held = mutableListOf<() -> Unit>()
 
+    /** The ids of the held changes applied at the last unlock, stored with the snooze counts so a replay applies none of them twice. */
+    private var appliedIds: List<String> = emptyList()
+
     init {
         // Snooze state MUST load before count observation begins — the provider
         // delivers its current value synchronously on subscription, which
         // persists snooze; loading first ensures snooze counts survive restart.
-        // (iOS init-order bug fix preserved — NP-PRIV-ANALYSIS-003 session.)
+        // (the init-order bug fix in the retired SwiftUI app preserved — NP-PRIV-ANALYSIS-003 session.)
         if (lock == null || lock.isUnlocked) {
             loadPersistedSnooze()
             snoozeLoaded = true
@@ -96,6 +113,7 @@ class ConsumableTracker(
     /** The lock closed: no snooze count stays decrypted in this tracker. The hub's session counts are live and stay. */
     private fun forgetSnooze() {
         states = states.map { it.copy(snoozeCount = 0) }
+        appliedIds = emptyList()
         snoozeLoaded = false
         recomputeReminders()
     }
@@ -104,10 +122,19 @@ class ConsumableTracker(
     private fun readSnooze() {
         loadPersistedSnooze()
         snoozeLoaded = true
+        val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty()
+        recorded.filter { it.id !in appliedIds }.forEach { c ->
+            val index = c.args["index"]?.jsonPrimitive?.int ?: return@forEach
+            when (c.op) {
+                "snooze" -> addSnooze(index)
+                "replaced" -> resetSnooze(index)
+            }
+        }
+        appliedIds = recorded.map { it.id }
         val operations = held.toList()
         held.clear()
         operations.forEach { it() }
-        persistSnooze()
+        if (persistSnooze()) heldChanges?.done(HELD_STORE)
         recomputeReminders()
     }
 
@@ -146,23 +173,31 @@ class ConsumableTracker(
 
     fun snooze(consumableIndex: Int) {
         if (!snoozeLoaded) {
-            held += { snooze(consumableIndex) }
+            if (heldChanges?.hold(HELD_STORE, "snooze", index(consumableIndex)) != true) held += { snooze(consumableIndex) }
             return
         }
-        val state = states.getOrNull(consumableIndex) ?: return
-        if (!state.canSnooze) return
-        states = states.mapIndexed { i, s ->
-            if (i == consumableIndex) s.copy(snoozeCount = s.snoozeCount + 1) else s
-        }
+        if (!addSnooze(consumableIndex)) return
         persistSnooze()
         recomputeReminders()
     }
+
+    /** One more snooze of [consumableIndex], where its kind may be snoozed. False if nothing changed. */
+    private fun addSnooze(consumableIndex: Int): Boolean {
+        val state = states.getOrNull(consumableIndex) ?: return false
+        if (!state.canSnooze) return false
+        states = states.mapIndexed { i, s ->
+            if (i == consumableIndex) s.copy(snoozeCount = s.snoozeCount + 1) else s
+        }
+        return true
+    }
+
+    private fun index(i: Int) = buildJsonObject { put("index", i) }
 
     fun markReplaced(consumableIndex: Int) {
         if (consumableIndex >= states.size) return
         if (!snoozeLoaded) {
             // The hub owns the count and is told now. The stored snooze count is zeroed at the unlock, on what is read then.
-            held += { resetSnooze(consumableIndex) }
+            if (heldChanges?.hold(HELD_STORE, "replaced", index(consumableIndex)) != true) held += { resetSnooze(consumableIndex) }
             states = states.mapIndexed { i, s -> if (i == consumableIndex) s.copy(sessionCount = 0, snoozeCount = 0) else s }
             recomputeReminders()
             onReplaced(consumableIndex)
@@ -186,17 +221,23 @@ class ConsumableTracker(
         states = states.mapIndexed { i, s -> if (i == consumableIndex) s.copy(snoozeCount = 0) else s }
     }
 
-    private fun persistSnooze() {
-        if (!snoozeLoaded || (lock != null && !lock.isUnlocked)) return
+    /** Write the snooze counts, and after them the ids of the held changes they include ("1,0,2|id,id"). False if nothing was written. */
+    private fun persistSnooze(): Boolean {
+        if (!snoozeLoaded || (lock != null && !lock.isUnlocked)) return false
+        val counts = states.joinToString(",") { it.snoozeCount.toString() }
         try {
-            store.putString(PersistedKeys.SNOOZE_KEY, states.joinToString(",") { it.snoozeCount.toString() })
+            store.putString(PersistedKeys.SNOOZE_KEY, if (appliedIds.isEmpty()) counts else counts + "|" + appliedIds.joinToString(","))
+            return true
         } catch (e: SecretKeyUnavailableException) {
             if (lock == null) throw e
+            return false
         }
     }
 
     private fun loadPersistedSnooze() {
-        val counts = store.getString(PersistedKeys.SNOOZE_KEY)
+        val stored = store.getString(PersistedKeys.SNOOZE_KEY)
+        appliedIds = stored?.substringAfter("|", "")?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+        val counts = stored?.substringBefore("|")
             ?.split(",")
             ?.mapNotNull { it.toIntOrNull() }
             ?: return

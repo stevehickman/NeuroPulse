@@ -986,7 +986,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -1026,7 +1026,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Gamma Focus\" {\n    id: \"10000001-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Simultaneous 40Hz entrainment across audio, visual, and PBM channels for cognitive enhancement and attention. Evidence-backed GENUS-inspired multi-sensory 40Hz protocol.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\", \"40Hz\", \"cognitive\", \"multimodal\"]\n    conditions: [\"Alzheimer's Disease\"]\n    references: [[\"PBM Alzheimer's 40Hz (Grade A)\", \"docs/pbm_neuro_protocols.md#1-alzheimers-disease--dementia--grade-a\"], [\"tACS 40Hz gamma convergence\", \"docs/neuromod_neuro_protocols.md\"]]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Vault (excl. Occipital)\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Vault (excl. Occipital)\"]\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: none\n        carrier_hz: 440Hz\n        volume: 75dB\n        eeg_adaptive: false\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n        interval_on: 1m\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n}"
+    "text": "protocol \"Gamma Focus\" {\n    id: \"10000001-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Simultaneous 40Hz entrainment across audio, visual, and PBM channels for cognitive enhancement and attention. Evidence-backed GENUS-inspired multi-sensory 40Hz protocol.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\", \"40Hz\", \"cognitive\", \"multimodal\"]\n    conditions: [\"Alzheimer's Disease\"]\n    references: [[\"PBM Alzheimer's 40Hz (Grade A)\", \"docs/pbm_neuro_protocols.md#1-alzheimers-disease--dementia--grade-a\"], [\"tACS 40Hz gamma convergence\", \"docs/neuromod_neuro_protocols.md\"]]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Vault (excl. Occipital)\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Vault (excl. Occipital)\"]\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: none\n        carrier_hz: 440Hz\n        volume: 75dB\n        eeg_adaptive: false\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n        interval_on: 1m\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n}"
    }
   ],
   "protocols/predefined/02-alpha-calm.npps": [
@@ -1858,14 +1858,14 @@
      "protocol": {
       "id": "10000009-0000-0000-0000-000000000000",
       "name": "Retinal Health",
-      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
+      "description": "Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.",
       "author": "NeurOne",
       "version": "1.0",
       "tags": [
        "retinal",
        "pbm",
        "nir",
-       "mode_f",
+       "irlt",
        "ocular",
        "maintenance"
       ],
@@ -1880,9 +1880,9 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": true,
+         "enableIrlt": true,
          "frequencyHz": 0,
-         "mode": "mode_f"
+         "mode": "irlt"
         },
         "interval": {
          "intervalOffSeconds": 0,
@@ -1894,7 +1894,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Retinal Health\" {\n    id: \"10000009-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Mode F). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"retinal\", \"pbm\", \"nir\", \"mode_f\", \"ocular\", \"maintenance\"]\n    duration: 3m\n\n    visual_stimulation {\n        frequency: 0Hz\n        mode: mode_f\n        emdr_cadence: 1Hz\n        enable_mode_f: true\n    }\n}"
+    "text": "protocol \"Retinal Health\" {\n    id: \"10000009-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Invisible 808-830nm near-infrared retinal PBM during normal-looking wear (Invisible Retinal Light Therapy). Supports mitochondrial function in retinal photoreceptors. 3-minute daily maintenance.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"retinal\", \"pbm\", \"nir\", \"irlt\", \"ocular\", \"maintenance\"]\n    duration: 3m\n\n    visual_stimulation {\n        frequency: 0Hz\n        mode: irlt\n        emdr_cadence: 1Hz\n        enable_irlt: true\n    }\n}"
    }
   ],
   "protocols/predefined/10-ptsd-emdr-support.npps": [
@@ -1926,7 +1926,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 1,
          "mode": "emdr"
         },
@@ -1995,7 +1995,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"PTSD EMDR Support\" {\n    id: \"1000000A-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"EMDR bilateral visual stimulation with VNS vagal support and calming brown noise. Intended for use alongside therapeutic EMDR sessions. WHO-recommended protocol basis.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"ptsd\", \"emdr\", \"bilateral\", \"trauma\", \"vns\", \"clinical\"]\n    conditions: [\"Post-Traumatic Stress Disorder\"]\n    references: [[\"TMS PTSD (Grade B)\", \"docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation\"], [\"taVNS PTSD extinction (Grade B)\", \"docs/neuromod_neuro_protocols.md\"]]\n    duration: 60m\n\n    visual_stimulation {\n        frequency: 1Hz\n        mode: emdr\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 0.4mA\n        hrv_protocol: standalone\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        noise: brown\n        carrier_hz: 440Hz\n        volume: 62.5dB\n        eeg_adaptive: false\n        bone_conduction_pacer: true\n    }\n\n    eeg_neurofeedback {\n        band: alpha\n        channels: all\n        closed_loop: false\n    }\n}"
+    "text": "protocol \"PTSD EMDR Support\" {\n    id: \"1000000A-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"EMDR bilateral visual stimulation with VNS vagal support and calming brown noise. Intended for use alongside therapeutic EMDR sessions. WHO-recommended protocol basis.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"ptsd\", \"emdr\", \"bilateral\", \"trauma\", \"vns\", \"clinical\"]\n    conditions: [\"Post-Traumatic Stress Disorder\"]\n    references: [[\"TMS PTSD (Grade B)\", \"docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation\"], [\"taVNS PTSD extinction (Grade B)\", \"docs/neuromod_neuro_protocols.md\"]]\n    duration: 60m\n\n    visual_stimulation {\n        frequency: 1Hz\n        mode: emdr\n        emdr_cadence: 1Hz\n        enable_irlt: false\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 0.4mA\n        hrv_protocol: standalone\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        noise: brown\n        carrier_hz: 440Hz\n        volume: 62.5dB\n        eeg_adaptive: false\n        bone_conduction_pacer: true\n    }\n\n    eeg_neurofeedback {\n        band: alpha\n        channels: all\n        closed_loop: false\n    }\n}"
    }
   ],
   "protocols/predefined/11-hrv-coherence-training.npps": [
@@ -2238,7 +2238,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 20,
          "mode": "binocular"
         },
@@ -2252,7 +2252,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Focus Prime\" {\n    id: \"1000000D-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"20Hz beta/focus protocol combining PBM, closed-loop EEG, BES, binaural audio, and visual entrainment. BES runs in 30-on/30-off intervals for habituation prevention.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"beta\", \"cognitive\", \"productivity\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    eeg_neurofeedback {\n        band: beta\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 20Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n        interval_on: 30s\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    audio_entrainment {\n        binaural_hz: 20Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 20Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n        interval_on: 5m\n        interval_off: 2m\n        repeat: until_end\n    }\n}"
+    "text": "protocol \"Focus Prime\" {\n    id: \"1000000D-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"20Hz beta/focus protocol combining PBM, closed-loop EEG, BES, binaural audio, and visual entrainment. BES runs in 30-on/30-off intervals for habituation prevention.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"beta\", \"cognitive\", \"productivity\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322.4mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    eeg_neurofeedback {\n        band: beta\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 20Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n        interval_on: 30s\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    audio_entrainment {\n        binaural_hz: 20Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 20Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n        interval_on: 5m\n        interval_off: 2m\n        repeat: until_end\n    }\n}"
    }
   ],
   "protocols/predefined/14-gamma-theta-coupled.npps": [
@@ -2385,7 +2385,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -2412,7 +2412,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Gamma + Theta Coupled\" {\n    id: \"1000000E-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, 40Hz visual entrainment, and BES.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\", \"theta\", \"coupled\", \"advanced\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Frontal\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Frontal\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 282.1mW_cm2\n        frequency: 6Hz\n        duty_cycle: 25%\n        zones: [\"Posterior\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 282.1mW_cm2\n        frequency: 6Hz\n        duty_cycle: 25%\n        zones: [\"Posterior\"]\n    }\n\n    eeg_neurofeedback {\n        band: gamma_theta\n        channels: all\n        closed_loop: true\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        isochronic_hz: 6Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n    }\n\n    bes_tacs {\n        frequency: 40Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n}"
+    "text": "protocol \"Gamma + Theta Coupled\" {\n    id: \"1000000E-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"Simultaneous 40Hz front-zone PBM and 6Hz rear-zone PBM with gamma-theta EEG coupling, binaural + isochronic audio, 40Hz visual entrainment, and BES.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\", \"theta\", \"coupled\", \"advanced\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Frontal\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"Frontal\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 282.1mW_cm2\n        frequency: 6Hz\n        duty_cycle: 25%\n        zones: [\"Posterior\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 282.1mW_cm2\n        frequency: 6Hz\n        duty_cycle: 25%\n        zones: [\"Posterior\"]\n    }\n\n    eeg_neurofeedback {\n        band: gamma_theta\n        channels: all\n        closed_loop: true\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        isochronic_hz: 6Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n    }\n\n    bes_tacs {\n        frequency: 40Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n}"
    }
   ],
   "protocols/predefined/15-full-t1-immersive.npps": [
@@ -2564,7 +2564,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -2598,7 +2598,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Full T1 Immersive\" {\n    id: \"1000000F-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"All 8 T1 modalities running simultaneously with balanced settings. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"comprehensive\", \"all-modalities\", \"advanced\", \"T1\"]\n    duration: 30m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_intranasal {\n        wavelength: \"660nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        interval_on: 15m\n        interval_off: 15m\n        repeat: 1\n    }\n\n    pbm_intranasal {\n        wavelength: \"808nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        interval_on: 15m\n        interval_off: 15m\n        repeat: 1\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 40Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 1.5mA\n        hrv_protocol: tavns_sync\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        isochronic_hz: 40Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: true\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n    }\n\n    tdcs {\n        intensity: 1mA\n        electrode_pairs: [[\"Fp1\", \"P3\"]]\n        electrode_area_cm2: 35\n        ramp: 30s\n        interval_on: 20m\n        interval_off: 10m\n        repeat: 1\n    }\n}"
+    "text": "protocol \"Full T1 Immersive\" {\n    id: \"1000000F-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"All 8 T1 modalities running simultaneously with balanced settings. For experienced users. Intranasal PBM and tDCS run in time-limited intervals within the 30-minute session.\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"comprehensive\", \"all-modalities\", \"advanced\", \"T1\"]\n    duration: 30m\n\n    pbm_transcranial {\n        wavelength: \"660nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302.2mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_intranasal {\n        wavelength: \"660nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        interval_on: 15m\n        interval_off: 15m\n        repeat: 1\n    }\n\n    pbm_intranasal {\n        wavelength: \"808nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        interval_on: 15m\n        interval_off: 15m\n        repeat: 1\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 40Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 1.5mA\n        hrv_protocol: tavns_sync\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        isochronic_hz: 40Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: true\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n    }\n\n    tdcs {\n        intensity: 1mA\n        electrode_pairs: [[\"Fp1\", \"P3\"]]\n        electrode_area_cm2: 35\n        ramp: 30s\n        interval_on: 20m\n        interval_off: 10m\n        repeat: 1\n    }\n}"
    }
   ],
   "protocols/predefined/clinical-01-pbm-alzheimers-chun.npps": [
@@ -6243,7 +6243,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -6256,7 +6256,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"All T1 Modalities\" {\n    id: \"00000000-0000-0000-0000-000000000001\"\n    hardware_version: 1\n    description: \"All eight T1 modalities\"\n    author: \"test\"\n    version: \"1.0\"\n    tags: []\n    duration: 30m\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_intranasal {\n        wavelength: \"660nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n    }\n\n    eeg_neurofeedback {\n        band: alpha\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 10Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n\n    tdcs {\n        intensity: 1.5mA\n        electrode_pairs: [[\"Fp1\", \"P3\"]]\n        electrode_area_cm2: 35\n        ramp: 30s\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 1.5mA\n        hrv_protocol: standalone\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: true\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n    }\n}"
+    "text": "protocol \"All T1 Modalities\" {\n    id: \"00000000-0000-0000-0000-000000000001\"\n    hardware_version: 1\n    description: \"All eight T1 modalities\"\n    author: \"test\"\n    version: \"1.0\"\n    tags: []\n    duration: 30m\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 302mW_cm2\n        frequency: 20Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    pbm_intranasal {\n        wavelength: \"660nm\"\n        irradiance: 60mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n    }\n\n    eeg_neurofeedback {\n        band: alpha\n        channels: all\n        closed_loop: true\n    }\n\n    bes_tacs {\n        frequency: 10Hz\n        intensity: 0.8mA\n        waveform: sinusoidal\n    }\n\n    tdcs {\n        intensity: 1.5mA\n        electrode_pairs: [[\"Fp1\", \"P3\"]]\n        electrode_area_cm2: 35\n        ramp: 30s\n    }\n\n    vns_hrv {\n        frequency: 25Hz\n        intensity: 1.5mA\n        hrv_protocol: standalone\n        breathing_rate: 6\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: pink\n        carrier_hz: 440Hz\n        volume: 70dB\n        eeg_adaptive: true\n        bone_conduction_pacer: true\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n    }\n}"
    }
   ],
   "npps/fixtures/comments.npps": [
@@ -6419,7 +6419,7 @@
         "enabled": true,
         "params": {
          "emdrCadenceHz": 1,
-         "enableModeF": false,
+         "enableIrlt": false,
          "frequencyHz": 40,
          "mode": "binocular"
         },
@@ -6446,7 +6446,7 @@
       "hardwareVersion": 1
      }
     },
-    "text": "protocol \"Gamma Focus\" {\n    id: \"10000001-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"40Hz multi-sensory protocol\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: none\n        carrier_hz: 440Hz\n        volume: 75dB\n        eeg_adaptive: false\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_mode_f: false\n        interval_on: 1m\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n}"
+    "text": "protocol \"Gamma Focus\" {\n    id: \"10000001-0000-0000-0000-000000000000\"\n    hardware_version: 1\n    description: \"40Hz multi-sensory protocol\"\n    author: \"NeurOne\"\n    version: \"1.0\"\n    readonly: true\n    tags: [\"focus\", \"gamma\"]\n    duration: 20m\n\n    pbm_transcranial {\n        wavelength: \"808nm\"\n        irradiance: 322mW_cm2\n        frequency: 40Hz\n        duty_cycle: 25%\n        zones: [\"All\"]\n    }\n\n    audio_entrainment {\n        binaural_hz: 40Hz\n        noise: none\n        carrier_hz: 440Hz\n        volume: 75dB\n        eeg_adaptive: false\n        bone_conduction_pacer: false\n    }\n\n    visual_stimulation {\n        frequency: 40Hz\n        mode: binocular\n        emdr_cadence: 1Hz\n        enable_irlt: false\n        interval_on: 1m\n        interval_off: 30s\n        repeat: until_end\n    }\n\n    eeg_neurofeedback {\n        band: gamma\n        channels: all\n        closed_loop: true\n    }\n}"
    }
   ],
   "npps/fixtures/hyphenated_tags.npps": [

@@ -16,7 +16,13 @@ enum class EngagementTier(val label: String) {
     companion object {
         const val LAUNCH_COUNT_KEY = "np.analytics.launch-count"
 
-        fun current(store: KeyValueStore): EngagementTier {
+        /**
+         * The tier the launch count gives, or null while the presence gate is locked ([lock]; null on a host with no gate). The count
+         * is sealed, so a locked read answers 0, which is not "new": a caller that sent it would report every gated person as new on
+         * every locked launch (`OI-PRIV-19` (4)). Null means "not known now", and nothing is sent for it.
+         */
+        fun current(store: KeyValueStore, lock: PresenceLock? = null): EngagementTier? {
+            if (lock != null && !lock.isUnlocked) return null
             val count = store.getInt(LAUNCH_COUNT_KEY)
             return when {
                 count < 6 -> NEW           // covers 0 (key absent) and 1–5

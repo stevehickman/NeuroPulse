@@ -111,11 +111,6 @@ export const PARAM_BOUNDS = {
       step: 1,
       unbounded: "No maximum: the former 120 s was a form figure with no hardware, practical or safety source.",
     },
-    electrodeArea: {
-      min: { value: 0.001, basis: 'hardware', source: "The descriptor writes an area under 0.001 cm² as 0, which the compiler refuses (REQ-NPPS-33(c))." },
-      max: { value: 65.535 /* TDCS_MAX_ELECTRODE_AREA_CM2 */, basis: 'hardware', source: "Width of the descriptor field (np_mod_tdcs_params_t.electrode_area_mcm2, uint16)." },
-      step: 0.1,
-    },
   },
   vns: {
     frequency: {
@@ -289,7 +284,7 @@ export const LIMIT_BOUNDS = {
     },
     maxSessionDoseJCm2: {
       min: { value: 0, basis: 'natural', source: "A limit cannot be below 0." },
-      max: { value: 500, basis: 'unestablished', source: "Form figure carried by the Compose and iOS limits editors, no source on record." },
+      max: { value: 500, basis: 'unestablished', source: "Form figure carried by the Compose limits editor (and the editor of the retired SwiftUI app), no source on record." },
       step: 5,
     },
   },

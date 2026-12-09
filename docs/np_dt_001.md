@@ -1,18 +1,31 @@
 # Design Input/Output Traceability Matrix
 
 **Project:** NeurOne
+
 **Document:** NP-DT-001
-**Revision:** 9
-**Date:** 2026-11-11
+
+**Revision:** 13
+
+**Date:** 2026-12-08
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-06-07
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-QMS-DC-001 Rev 1, NP-DP-001 Rev 1, NP-DHF-001 Rev 6, NP-RM-001 Rev 1, NP-SW-001 Rev 8, 21 CFR §820.30, ISO 13485:2016 §7.3
+
 **Related Issues:** GitHub Issue #122
+
 **Gate:** NP-DP-001 §6.4 G2 exit criterion
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** NP-QMS-DC-001
 
 ---
@@ -139,9 +152,9 @@ Verification evidence is a test record, FAI result, software analysis pass, or r
 | DI-PERF-13 | Performance | 1170 nm deep PBM T2: laser diodes, 35–40 mm subcortical depth, TEC stabilisation, ≤1,000 mW/cm² | CLAUDE.md §3 T2 | High | T2 |
 | DI-PERF-14 | Performance | sLORETA-guided HD-tDCS T2: scalar sLORETA 2447 voxels × 21 channels; 4×1 ring montage; 7 clinical targets (DLPFC_L/R, VLPFC_L, ACC, MPFC, M1_L/R); ≤2 mA/electrode | CLAUDE.md §3 T2; NP-FW-HD-001 Rev 1 | High | T2 |
 | DI-PERF-15 | Performance | Neural audio entrainment: over-ear planar magnetic 40 mm + bone conduction at mastoid; binaural beats + isochronic tones + pink/brown noise; EEG-adaptive frequency | CLAUDE.md §3 modality 7 | Medium | T1+T2 |
-| DI-PERF-16 | Performance | Visual stimulation: 108 micro-LEDs/lens (660 nm + 808–830 nm), 6 zones/eye; photic driving 0.5–100 Hz; EMDR L/R alternation; Mode F invisible NIR retinal PBM | CLAUDE.md §3 modality 8 | High | T1+T2 |
-| DI-PERF-17 | Performance | Closed-loop EEG-adaptive stimulation: autonomous without phone or app in Mode 3; full modality orchestration from signed session descriptor on eMMC | CLAUDE.md §4.6 | High | T1+T2 |
-| DI-PERF-18 | Performance | Operating modes: Mode 1 connected real-time <1 ms; Mode 2 protocol upload <5 s; Mode 3 autonomous from any USB-C PD power bank; Mode 4 download EDF+ on reconnect | CLAUDE.md §4.6 | High | T1+T2 |
+| DI-PERF-16 | Performance | Visual stimulation: 108 micro-LEDs/lens (660 nm + 808–830 nm), 6 zones/eye; photic driving 0.5–100 Hz; EMDR L/R alternation; Invisible Retinal Light Therapy (IRLT) invisible NIR retinal PBM | CLAUDE.md §3 modality 8 | High | T1+T2 |
+| DI-PERF-17 | Performance | Closed-loop EEG-adaptive stimulation: autonomous without phone or app in Autonomous operation; full modality orchestration from signed session descriptor on eMMC | CLAUDE.md §4.6 | High | T1+T2 |
+| DI-PERF-18 | Performance | Operating modes: Connected real-time <1 ms; Programming protocol upload <5 s; Autonomous from any USB-C PD power bank; Download EDF+ on reconnect | CLAUDE.md §4.6 | High | T1+T2 |
 | DI-PERF-19 | Performance | UHDR/SHDR separation: AES-256-XTS Argon2id-derived key; biometric/PIN input; NeurOne never holds decryption key; two-layer UKMD/WKMD wrapper | CLAUDE.md §5; NP-FW-EMMC-002 §C | High | T1+T2 |
 | DI-PERF-20 | Performance | Storage: 8 GB industrial eMMC (SLC, 30,000+ P/E cycles), 9-partition GPT layout; LittleFS; UHDR 6,903 MiB; SHDR 512 MiB; Scratch 500 MiB zeroed on boot | CLAUDE.md §4.1; NP-FW-EMMC-001 Rev 1 §4 | Medium | T1+T2 |
 | DI-PERF-21 | Performance | Dual-bank OTA firmware: Ed25519 signature verification on all images; SNVS_LPGPR0 bank flag; 9-step OTA sequence with readback; USB-C DFU recovery always available | CLAUDE.md §4.1; NP-FW-EMMC-001 Rev 1 §8 | High | T1+T2 |
@@ -165,7 +178,7 @@ Verification evidence is a test record, FAI result, software analysis pass, or r
 | DI-SAFE-08 | Safety | Thermal management: NTC thermistor per zone; hardware throttle at 62 °C junction temperature; hardware cutoff at 65 °C; IEC 60601-1 scalp surface ≤42 °C compliance required | CLAUDE.md §4.2; NP-SW-001 SW01-M04 | Safety-Critical | T1+T2 |
 | DI-SAFE-09 | Safety | Fault latch: any safety cutoff latches the fault state; explicit app confirmation + repeat impedance check required to re-enable; safety faults cannot be suppressed by stealth mode | CLAUDE.md §4.2; NP-SW-001 SW01-M08 | Safety-Critical | T1+T2 |
 | DI-SAFE-10 | Safety | TMS pulse protection: EMF Helmholtz cancellation gated off 5 ms before pulse trigger; 50 ms hold-off after pulse; non-conductive CFRP window at coil site prevents eddy current field loss | CLAUDE.md §4.2 | Safety-Critical | T2 |
-| DI-SAFE-11 | Safety | Mode F retinal PBM: default-off; requires separate explicit user consent distinct from session consent; right temple amber LED triple-pulse pattern (3×150 ms) when active and not suppressible; firmware build flag `NP_MODE_F_REGULATORY_CLEARED = 0` until RISK-03 Q-13 opinion received | NP-FW-EMMC-002 Rev 1 §F | Safety-Critical | T1+T2 |
+| DI-SAFE-11 | Safety | IRLT retinal PBM: default-off; ~~requires separate explicit user consent distinct from session consent~~ (retired 2026-12-03, the principal: covered by the one consent to treatment until counsel directs otherwise, `NP-SW-001` `SWR-TC-01` (e)); right temple amber LED triple-pulse pattern (3×150 ms) when active and not suppressible; firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` until RISK-03 Q-13 opinion received | NP-FW-EMMC-002 Rev 1 §F | Safety-Critical | T1+T2 |
 | DI-SAFE-12 | Safety | Impedance check: 1 kHz AC synchronous impedance measurement required before any stimulation pulse; no timeout condition shall produce a false PASS; contact not confirmed → GPIO enable held low | CLAUDE.md §4.2; NP-SW-001 SW01-M06 | Safety-Critical | T1+T2 |
 | DI-SAFE-13 | Safety | Scalp-facing surface (applied part) ≤42 °C maintained under normal operation **and single-fault loss of forced convection** (fan / heatsink airflow loss): direct scalp-facing NTC co-located with PD2 (SR-FAN-01/02, Path B1) + natural-convection-safe PBM duty derate (SR-FAN-03: halt/trickle on fan loss, ≈4.5 mW/cm² ceiling at 43.3 °C ambient) + firmware ambient/duty envelope gate (NP-ENV-OPRANGE-001 / NP-FW-POE-001). **Base thermal design rejects module heat via BN-boss conductive export to an external heatsink with the shielded interior left un-ventilated** (preserves the EMF-shield / IP-seal). The DI-SAFE-08 junction throttle (62/65 °C) is proven insufficient to bound the face and does not substitute for this requirement (NP-THERM-CFD-R1-001). | NP-REQ-FANHEALTH-001 (SR-FAN-01…06); NP-THERM-CFD-R1-001; NP-SW-001 SW01-M04; IEC 60601-1 | Safety-Critical | T1+T2 |
 
@@ -319,7 +332,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-ID | Type | Document / Artefact | Rev | Status | Scope |
 |-------|------|---------------------|-----|--------|-------|
 | DO-FW-01 | FW Spec | NP-FW-EMMC-001 — eMMC Partition Architecture + OTA Bootloader (9-partition GPT, AES-256-XTS, Argon2id, dual-bank OTA, Ed25519, DFU) | Rev 1 | Active | T1+T2 |
-| DO-FW-02 | FW Spec | NP-FW-EMMC-002 — Privacy Remediation Firmware Delta (warranty TRNG token, factory reset, two-layer key, Scratch encryption, EDF+ header, Mode F spec, SHDR accel reclassification) | Rev 1 | Active | T1+T2 |
+| DO-FW-02 | FW Spec | NP-FW-EMMC-002 — Privacy Remediation Firmware Delta (warranty TRNG token, factory reset, two-layer key, Scratch encryption, EDF+ header, IRLT spec, SHDR accel reclassification) | Rev 1 | Active | T1+T2 |
 | DO-FW-03 | FW Spec | NP-FW-HRV-001 — HRV Biofeedback Protocol Firmware (np_hrv_ppg, np_hrv_coherence 256-pt Welch, np_hrv_pacer, np_hrv_tavns_sync RSA slope, np_hrv_eeg_biofeedback, np_hrv_session) | Rev 1 | Active | T1+T2 |
 | DO-FW-04 | FW Spec | NP-FW-ZA-001 — Zone Module Bone Conduction Announcement Firmware (RISK-15 Layer 5; LPADC1 ZONE_ID detection; DDS 8 kHz SAI3; 5 parallel slot state machines; SHDR auth log) | Rev 1 | **Superseded 2026-07-28** — detection retired, audio engine reusable, see in-doc note | T1+T2 |
 | DO-FW-05 | FW Spec | NP-FW-HD-001 — sLORETA-Guided HD-tDCS Firmware (2447×21 weight matrix, 64-epoch covariance, 4×1 ring selection, ramp state machine, safety MCU SPI, 7 clinical targets) | Rev 1 | Active | T2 |
@@ -341,7 +354,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-SW-06 | Source | firmware/pbm/ — 1064 nm PBM session orchestrator (smart module detect, LPI2C3 driver, duty-cycle ceiling, dose accumulator, T2 combined np_pbm_t2_combined) | — | Active | T1+T2 |
 | DO-SW-07 | Source | firmware/hub_control/ — FreeRTOS hub application (SW02-M09..M12: np_hub_module_registry, np_hub_session_runner, np_hub_session_log, np_hub_safety_spi) | — | Active | T1+T2 |
 | DO-SW-08 | Source | firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE) | — | Active | T1+T2 |
-| DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display Modes 1/2/4, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
+| DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display in Connected, Programming and Download, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
 
 ### §4.4 Integration, risk, and regulatory outputs
 
@@ -382,7 +395,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-PERF-14 | sLORETA HD-tDCS 7 targets (T2) | DO-FW-05, DO-SW-04 | HD-tDCS fw spec; sLORETA source | VE-06 | Partial |
 | DI-PERF-15 | Audio planar + bone conduction | DO-FW-08, DO-SW-07, DO-SW-09 | Hub control; iOS app | VE-05 | Partial |
 | DI-PERF-16 | Visual 108 LEDs 0.5–100 Hz EMDR | DO-HW-07, DO-FW-08, DO-SW-07 | Lens tooling; hub control | VE-08 | Partial |
-| DI-PERF-17 | Autonomous Mode 3 closed-loop | DO-FW-08, DO-SW-07 | Hub control session runner NPPS Ed25519 | VE-05 | Partial |
+| DI-PERF-17 | Autonomous closed-loop | DO-FW-08, DO-SW-07 | Hub control session runner NPPS Ed25519 | VE-05 | Partial |
 | DI-PERF-18 | 4 operating modes <1 ms / <5 s | DO-FW-01, DO-FW-08, DO-SW-01, DO-SW-07 | eMMC spec; hub control; bootloader | VE-02, VE-05 | Partial |
 | DI-PERF-19 | UHDR/SHDR AES-256 biometric key | DO-FW-01, DO-FW-02, DO-SW-01, DO-SW-08, DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; bootloader; anon; iOS | VE-09 | Partial |
 | DI-PERF-20 | 8 GB eMMC 9-partition LittleFS | DO-FW-01, DO-SW-01 | eMMC spec Rev 1 §4; bootloader source | VE-02 | Traced |
@@ -402,7 +415,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-SAFE-08 | Thermal 62 °C throttle / 65 °C cutoff | DO-FW-08, DO-FW-10, DO-SW-07, DO-RISK-01 | Hub control NTC; FMEA SW01-M04; risk register RISK-07 | VE-05, VE-10 | Partial |
 | DI-SAFE-09 | Fault latch + explicit clear required | DO-FW-10, DO-SW-07, DO-SW-09 | FMEA SW01-M08; hub control; iOS confirmation flow | VE-10 | Partial |
 | DI-SAFE-10 | TMS EMF gating 5 ms / 50 ms + CFRP | DO-HW-07, DO-FW-08, DO-RISK-01 | Lens tooling CFRP window; hub control; risk register RISK-12 | VE-06 | Open |
-| DI-SAFE-11 | Mode F default-off + triple-pulse LED | DO-FW-02, DO-SW-09 | FW priv delta §F regulatory gate flag; iOS consent screen | VE-09 | Partial |
+| DI-SAFE-11 | IRLT default-off + triple-pulse LED | DO-FW-02, DO-SW-09 | FW priv delta §F regulatory gate flag; the one treatment consent screen (`NP-SW-001` `SWR-TC-01`; the separate IRLT consent screen of the retired iOS app is not carried) | VE-09 | Partial |
 | DI-SAFE-12 | 1 kHz AC impedance synchronous | DO-FW-08, DO-FW-10, DO-SW-07 | Hub control; FMEA SW01-M06; source | VE-05, VE-10 | Partial |
 | DI-SAFE-13 | Face ≤42 °C under fan/heatsink loss; Path B1 NTC + SR-FAN derate; BN-boss export | DO-FW-08, DO-FW-10 (SW01-M04 ext.), DO-RISK (FMEA-G07-01) | NP-REQ-FANHEALTH-001 §4a Path B1; NP-THERM-CFD-R1-001 (Path A rejected, SR-FAN constants); FMEA-G07-01; THERM-1b bench + verification-grade CFD pending | VE-05, VE-10 | Open |
 | DI-USE-01 | 52–62 cm 1 adult SKU 5-pos bridge | DO-HW-06, DO-HW-04 | Shell tooling; ZM tooling | VE-08 | Partial |
@@ -570,3 +583,7 @@ All changes must update the §10 revision history entry.
 | 1 | 2026-06-07 | SmartyPants / PAI | Initial issue — G1 gate deliverable; 57 DIs across PERF/SAFE/USE/REG/INT; 35 DOs covering HW/FW/SW/Risk/Reg/Test; 13 VEs; full DI→DO→VE traceability matrix; §7 gap analysis; §8 statistics; §9 DHF completeness impact upgraded from Partial to Good |
 | 2 | 2026-07-22 | Steve Hickman (CEO, interim Quality authority) | **DI-SAFE-13 added** — scalp-facing surface ≤42 °C under single-fault loss of forced convection (fan/heatsink loss): Path B1 scalp-facing NTC at PD2 (SR-FAN-01/02) + natural-convection-safe duty derate (SR-FAN-03) + ambient/duty envelope gate; **base thermal design = BN-boss conductive export to an external heatsink, shielded interior un-ventilated.** Records the THERM-1a first-pass outcome (NP-THERM-CFD-R1-001: DI-SAFE-08 junction throttle proven insufficient to bound the face → Path A rejected). Added to §3.2 registry + §5 DI→DO→VE matrix (status Open — SW01-M04 face-NTC implementation + THERM-1b verification pending); DI total 57 → 58. Traces to NP-REQ-FANHEALTH-001, NP-FMEA-GEOM-001 (FMEA-G07-01), NP-DHF-001 Rev 22. Rev 1 → B. |
 | 9 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2 DI-SAFE-01a: a parenthesis that the phase width is the one declared, never clamped (the former 2 s clamp is removed, NP-SW-001 SW01-M03). The limit and its sources are unchanged.** |
+| 10 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 11 | 2026-12-03 | NeurOne Systems Engineering | **DI-SAFE-11: the separate IRLT consent is retired (covered by the one consent to treatment, NP-SW-001 SWR-TC-01); its verification names the one consent screen.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 13 | 2026-12-08 | NeurOne Systems Engineering | **DO-SW-09: the iOS session display is described by operating mode name (Connected, Programming and Download), where it said Modes 1/2/4 (NP-CONV-001 §6.1).** |

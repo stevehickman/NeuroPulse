@@ -231,10 +231,27 @@ uint16_t np_safety_spi_get_granted_mask(void);
 uint16_t np_safety_spi_get_requested_mask(void);
 
 /*
+ * np_safety_spi_take_grant_withdrawn — true if, since the last call, a heartbeat
+ * reply took away a grant the hub was still requesting (or a corrupt reply
+ * zeroed one), and clears the latch.  The cause is not kept: the session runner
+ * folds this into the SHDR session-end record's cause-free stopped_early flag
+ * (REQ-FWHUB-89 (c)).
+ */
+bool np_safety_spi_take_grant_withdrawn(void);
+
+/*
  * np_safety_spi_get_status — return the safety MCU status byte from the
  * most recent heartbeat reply.
  */
 uint8_t np_safety_spi_get_status(void);
+
+/*
+ * np_safety_spi_get_reply_count — the number of well-formed heartbeat replies received since boot (it wraps; compare
+ * differences).  The safety MCU stages each reply for the NEXT heartbeat transfer (np_safety_hal.h,
+ * np_hal_spi_send_reply), so a reply reflects the frames the MCU had processed one beat earlier.  The session runner
+ * counts replies to know when a status it reads was staged after an event it caused (REQ-FWHUB-18, OI-FWHUB-48).
+ */
+uint32_t np_safety_spi_get_reply_count(void);
 
 /*
  * np_safety_spi_send_session_sig — deliver the session descriptor hash and
@@ -246,14 +263,16 @@ uint8_t np_safety_spi_get_status(void);
  * calling np_safety_spi_request_enable() with any non-zero channel mask.
  *
  * hash: 32-byte SHA-256 of the serialized session descriptor (signed portion).
- * sig:  64-byte Ed25519 signature from the app-signed protocol blob.
+ * sig:  64-byte Ed25519 signature from the app-signed protocol blob.  The app signs that digest, not the portion
+ *       itself, so this one signature verifies at the hub and here (OI-FWHUB-48).
  *
  * Returns NP_HUB_OK if the SPI transfer completed successfully.
  * Returns NP_HUB_ERR_TIMEOUT on SPI transfer failure.
  *
- * The MCU's SIG_PENDING bit in the next heartbeat reply confirms acceptance.
- * If SIG_PENDING is still set after this call, the signature was rejected
- * (hub should abort the session and not request enables).
+ * The MCU's SIG_PENDING bit confirms acceptance in the SECOND heartbeat reply after this call: the first was staged
+ * before the MCU processed the signature frame (np_hal_spi_send_reply stages for the next transfer).  If SIG_PENDING
+ * is still set then, the signature was rejected (hub should abort the session and not request enables).  The session
+ * runner does this (np_session_runner.c, session_sig_handshake).
  */
 np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash,
                                                 const uint8_t *sig);

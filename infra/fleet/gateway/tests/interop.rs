@@ -7,8 +7,8 @@ use ohttp::{ClientRequest, KeyConfig, Server, SymmetricSuite};
 use serde_json::{json, Value};
 
 /// A client's request, with every secret field moved beside the request as bytes, and every `{"$secret": n}` in the answer put
-/// back as hex for the assertions. The core is then asked the way a host asks (`SWR-MG-32` (a)), so these tests also run in a
-/// core built to refuse a key given as hex (`--features refuse-hex-keys`, `SWR-MG-32` (h)).
+/// back as hex for the assertions. The core is then asked the way a host asks (`SWR-MG-32` (a)), because the core refuses a key given
+/// as hex (`SWR-MG-32` (h)).
 fn ask(mut v: Value) -> Result<Value, String> {
     let mut secrets: Vec<Vec<u8>> = vec![];
     for field in ["seed", "entropy", "privateKey", "secret"] {

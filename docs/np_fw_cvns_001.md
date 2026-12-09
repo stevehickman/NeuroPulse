@@ -1,18 +1,31 @@
 # Cervical VNS Safety Interlock Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-CVNS-001
-**Revision:** 21
-**Date:** 2026-11-21
+
+**Revision:** 28
+
+**Date:** 2026-12-09
+
 **Status:** BASELINED
+
 **Effective Date:** 2026-08-05
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** CLAUDE.md §3 T2 additions (cervical VNS accessory); NP-HW-CVNS-001 Rev 1 (the A14 hardware specification, from 2026-09-20)
+
 **Related Issues:** GitHub Issue #24; GitHub Issue #343 (§9 FAI serial disposition); GitHub Issue #332 (A14 hardware specification — issued 2026-09-20 as NP-HW-CVNS-001)
+
 **Gate:** NP-COORD-001 G3-08
+
 **IEC 62304 Class:** SW-01 Class C (safety MCU) / SW-02 Class B (main processor)
+
 **Supersedes:** NP-FW-CVNS-001 Rev 13
+
 **Parent Document:** NP-SW-001
 
 ---
@@ -85,7 +98,7 @@
 No requirement, threshold or implementation changed. Ratings approved by the Quality Lead (interim: Steve Hickman, CEO) 2026-09-23.
 
 **Rev 6 (2026-09-23): the cardiac cutoff survives power loss, is held per user, and withholds cervical VNS only; the UHDR record says which fault stopped the session (`NP-SW-FAULTMSG-001` Rev 2, principal decisions 2026-09-22).** Three changes.
-- **§5.4 step 2c now holds across a power-on reset.** It used to hold only while the device stayed powered, and the headset has no battery. In Mode 3, unplugging the power bank cleared the lockout, and `REQ-CVNS-09`'s app confirmation was skipped (`OI-FAULTMSG-01`). The safety MCU now records the cutoff in its own flash (new §5.4.1).
+- **§5.4 step 2c now holds across a power-on reset.** It used to hold only while the device stayed powered, and the headset has no battery. In Autonomous, unplugging the power bank cleared the lockout, and `REQ-CVNS-09`'s app confirmation was skipped (`OI-FAULTMSG-01`). The safety MCU now records the cutoff in its own flash (new §5.4.1).
 - **The cutoff is scoped.**
   - It withholds `NP_SAFETY_EN_CVNS` only (`NP_CARDIAC_BLOCK_MASK`). Before this revision, CARDIAC was in the all-channel cutoff mask, which stopped every modality.
   - It is held for the user who triggered it, and nobody else.
@@ -128,7 +141,7 @@ Modules covered:
 |--------|----------|-------------|
 | `np_cvns_interlock` | `firmware/cervical_vns/` | Cardiac interlock state machine (main processor side) |
 | `np_cvns_stim` | `firmware/cervical_vns/` | Stimulation delivery, ramp control, charge balance |
-| `np_cvns_session` | `firmware/cervical_vns/` | Session orchestration, prechecks, UHDR/SHDR record |
+| `np_cvns_session` | `firmware/cervical_vns/` | Session orchestration, prechecks, UHDR record (no SHDR record, `REQ-CVNS-15`) |
 
 **Safety MCU bare-metal behavior** is specified in §5 below; the C implementation of the safety MCU firmware is separate (IEC 62304 Class C, ~500 lines bare-metal on STM32G071, certified independently).
 
@@ -292,7 +305,7 @@ typedef struct {
     uint16_t stim_freq_hz;           /* programmed frequency                    */
     uint16_t stim_current_ua;        /* programmed current at end of ramp       */
     uint16_t stim_pulse_width_us;    /* pulse width                             */
-    uint8_t  electrode_config;       /* 0=bilateral, 1=unilateral left, 2=right */
+    uint8_t  electrode_config;       /* NP_CVNS_ELECTRODES_*: bilateral, left or right */
     uint8_t  cutoff_occurred;        /* 1 if cardiac interlock fired            */
     uint16_t cutoff_hr_baseline_bpm; /* baseline HR at session start (× 10)    */
     uint16_t cutoff_hr_at_event_bpm; /* HR at cutoff moment (× 10)             */
@@ -313,23 +326,13 @@ typedef struct {
 
 Before Rev 6, every interlock fault set `cutoff_occurred`, and the event HR was never written, so the user's own record could not say which fault happened (`NP-SW-FAULTMSG-001` F2).
 
-### 4.6 SHDR session summary
+### 4.6 SHDR session summary — retired
 
-> **Rev 21 (2026-11-21), `OI-PRIV-23` (NP-PRIV-ANALYSIS-004 H3, GitHub #951):** the summary is three flags. Through the previous revision it also listed electrode configuration, frequency, current, duration and each electrode's impedance in kΩ, under the heading "device metrics only". Every one of those is UHDR (§8.2 of this document; `data-architecture-detail.md` §5.1). Joined by session count to the SHDR cutoff events, it would have made a per-session table of neck-stimulation dose against cardiac response, keyed to the warranty token. The values stay in the UHDR record (§4.5). The struct also carried `abort_reason` here, and `fault_reason` in the code; the code's field is the one kept.
+> **Rev 24 (the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)): there is no SHDR session summary.** A safety interlock that trips on a reading of the wearer is UHDR (`data-architecture-detail.md` §5.1). The three flags of Rev 21 (impedance check passed, cutoff occurred, fault reason) were each such a trip, or could carry one (`HR_CHANGE`, `IMPEDANCE`), so the struct `np_cvns_shdr_summary_t`, its write hook and its `_Static_assert` are removed. All three facts stay in the UHDR session record (§4.5). SHDR learns only that a session or channel stopped early, for any cause, from the hub's session-end record (`NP-FW-HUB-001` §6.1, `REQ-FWHUB-89` (c)). Rev 21 had removed the kΩ values, parameters and duration the summary carried before that (`OI-PRIV-23`).
 
-Written to the SHDR partition. Device condition only:
+> **`REQ-CVNS-15`** — **Nothing of a cervical VNS session is written to SHDR.** (a) The library defines no SHDR record and calls no SHDR sink. (b) The impedance values and the pass or fail of the check, the stimulation parameters, the duration, whether a cutoff occurred and the fault reason are in the UHDR session record (§4.5). *Fails without it:* the fleet database, keyed to the warranty token, which on a personally owned unit is the wearer, records that this person had a cardiac event or a failed skin-contact check, or their stimulation dose. NeurOne may never hold UHDR. *Traced to:* `CLAUDE.md` §5.1 (the defining test); `data-architecture-detail.md` §5.1 (the safety-interlock line and the cervical VNS summary row); §8.2 of this document. *Verified by:* (a) `scripts/check-redaction-shape.ts`, which names no writer in this library; (b) `firmware/cervical_vns/tests/np_cvns_fai_tests.c`.
 
-```c
-typedef struct {
-    uint8_t  impedance_check_pass;   /* 1 if both electrodes passed; no kΩ      */
-    uint8_t  cutoff_occurred;        /* flag only — no HR values, no timing      */
-    uint8_t  fault_reason;           /* np_cvns_fault_reason_t                   */
-} np_cvns_shdr_summary_t;            /* _Static_assert: sizeof == 3              */
-```
-
-> **`REQ-CVNS-15`** — **The cervical VNS SHDR session summary holds three one-byte flags and nothing else.** (a) It is the impedance pass flag (both electrodes passed, as one boolean), the cutoff flag and the fault reason code. (b) No impedance value, stimulation parameter (frequency, current, pulse width), duration, electrode configuration, heart-rate value or time is copied into it. Those stay in the UHDR session record (§4.5). *Fails without it:* raw tissue impedance and the stimulation dose reach NeurOne's fleet database keyed to the warranty token, which on a personally owned unit is the wearer. NeurOne may never hold UHDR. *Traced to:* `CLAUDE.md` §5.1 (the defining test; "protocol parameters used" and "session timestamps and duration" are UHDR contents); `data-architecture-detail.md` §5.1 (cervical VNS per-electrode impedance is "NEVER written to SHDR"); §8.2 of this document. *Verified by:* host tests in `firmware/cervical_vns/tests/np_cvns_fai_tests.c`, and a `_Static_assert` on the struct's size.
-
-**UHDR/SHDR boundary:** HR time series, baseline HR, cutoff HR, and all cardiovascular signal data are UHDR (user biology). The bare fact that a cutoff occurred (without the HR values) is SHDR (device safety event log). Per CLAUDE.md §5.1 boundary resolution rule: when in doubt → UHDR.
+**UHDR/SHDR boundary:** HR time series, baseline HR, cutoff HR, all cardiovascular signal data, **and the bare fact that a cutoff occurred** are UHDR. Until Rev 24 the bare fact was SHDR, as a "device safety event"; the principal's ruling moved it, because the event is the wearer's heart rate tripping the interlock. The impedance pass flag was ruled UHDR the same day under `OI-PRIV-40` (NP-PRIV-ANALYSIS-004): the in-session check measures through the wearer.
 
 ---
 
@@ -426,7 +429,7 @@ While cervical VNS is requested, the safety MCU runs this check on **every main-
 
 #### 5.4.1 Persistence and per-user scope (Rev 6)
 
-The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in Mode 3 an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
+The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in Autonomous operation an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
 
 - **Active user.** The app names the person using the device with an opaque tag, derived from the profile's random UUID. The hub forwards it (`NP_SAFETY_CMD_ACTIVE_USER`, 10-byte frame) only while no session is running. The safety MCU accepts it only when nothing is granted. The same person is assumed until the app names someone else.
 - **Record.** A cutoff is recorded against the active user.
@@ -459,7 +462,9 @@ The step 2c lockout used to be RAM state, and the fault latch is cleared by a po
 | `ENABLE_GRANTED` | 0x83 | MCU → Main | Enable request accepted |
 | `ENABLE_REJECTED` | 0x84 | MCU → Main | Enable request denied (with reason byte) |
 
-### 5.6 Safety MCU fault log (SHDR)
+### 5.6 Safety MCU fault log (SHDR) — retired
+
+> **Rev 24 (the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)):** retired. The entry's `reason` names `HR_CHANGE`, an interlock tripped by the wearer's heart rate, so it may not be in SHDR. `np_cvns_fault_log_entry_t` was defined and never written, and is removed. The text below is kept as the record of Rev 3.
 
 Each cutoff event generates an **8-byte** fault log entry written to a dedicated SHDR sub-partition:
 
@@ -648,9 +653,10 @@ STAGE_FAULT                       STAGE_RAMP_DOWN → STAGE_COMPLETE
 | Session start timestamp | UHDR | User biology per CLAUDE.md §5.1 |
 | Session duration (s) | UHDR | User biology |
 | Stimulation parameters (freq, current, pulse width) | UHDR | Linked to a specific user session |
-| Cutoff occurred flag (0/1 only, no HR values) | SHDR | Device safety event — no user biology |
-| Electrode impedance pass/fail (boolean) | SHDR | Device contact quality metric |
-| Safety MCU fault log (session ordinal + reason; **no offset**, no HR) | SHDR | Device event log. **Rev 3:** the `cutoff_offset_ms` field was removed — it duplicated the *Time-of-cutoff offset* row above, which this same table already classifies UHDR, at finer resolution. Fault event timing is UHDR (§5.6). |
+| Cutoff occurred flag (0/1 only, no HR values) | **UHDR** (Rev 24) | The wearer's heart rate tripped the interlock: a fact about the person (the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)). SHDR sees only the hub's cause-free `stopped_early` bit |
+| The accessory's wear: sessions present and used, their time, faults per code | SHDR **as per-module running totals** (`NP-FW-HUB-001` §6.11, `REQ-FWHUB-93`; the principal, 2026-11-24) | Totals of exposure and use, never a per-session record and never why a session stopped |
+| Electrode impedance pass/fail (boolean) | **UHDR** (Rev 24) | A skin-contact check is an interlock that reads the wearer, and the in-session check measures through the wearer (the principal, 2026-11-23, `OI-PRIV-22` and `OI-PRIV-40` (NP-PRIV-ANALYSIS-004)). Device condition comes from a device-only test (`NP-FW-HUB-001` `OI-FWHUB-36`) |
+| Safety MCU fault log (session ordinal + reason; **no offset**, no HR) | **Retired** (Rev 24; its reason names `HR_CHANGE`) | Was: SHDR, device event log. **Rev 3:** the `cutoff_offset_ms` field was removed — it duplicated the *Time-of-cutoff offset* row above, which this same table already classifies UHDR, at finer resolution. Fault event timing is UHDR (§5.6). |
 | Session count increment | SHDR | Unsigned integer |
 
 ### 8.3 Session configuration structure
@@ -661,7 +667,7 @@ typedef struct {
     uint16_t current_ua;           /* 0–2000 µA                                 */
     uint16_t pulse_width_us;       /* 200–1000 µs                               */
     uint16_t duration_s;           /* the protocol's authored length (Rev 19; was 60–120 s) */
-    uint8_t  electrode_config;     /* 0=bilateral, 1=unilateral_L, 2=unilateral_R */
+    uint8_t  electrode_config;     /* NP_CVNS_ELECTRODES_*: bilateral, unilateral left or unilateral right */
 } np_cvns_session_config_t;
 ```
 
@@ -798,7 +804,7 @@ np_cvns_stage_t np_cvns_session_stage(const np_cvns_session_ctx_t *ctx);
 | `include/np_cvns_session.h` | Session management API |
 | `src/np_cvns_interlock.c` | R-peak detection, baseline, SPI exchange, state machine |
 | `src/np_cvns_stim.c` | Biphasic waveform, ramp state machine |
-| `src/np_cvns_session.c` | Session orchestration, UHDR/SHDR record |
+| `src/np_cvns_session.c` | Session orchestration, UHDR record (no SHDR record) |
 | `tests/np_cvns_fai_tests.c` | FAI-CV01 procedure, FAI-CV02 constants + state machine, FAI-CV03 procedure |
 | `CMakeLists.txt` | Static library build |
 
@@ -825,10 +831,10 @@ Consistent with NP-FW-EMMC-001 Rev 2 §12 (33-element classification table; was 
 | HR at cutoff event | UHDR | User cardiac response data |
 | Session timestamps | UHDR | Per CLAUDE.md §5.2 resolution: session timestamps → UHDR |
 | Electrode impedance (raw) | UHDR | Raw measurement linked to a user session |
-| Cutoff flag (boolean only) | SHDR | Device safety event; no user biology in the flag itself |
+| Cutoff flag (boolean only) | **UHDR** (Rev 24) | An interlock tripped by the wearer's heart rate (the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)) |
 | Time-of-cutoff offset (s after stim onset) | UHDR | Latency from stim onset to the wearer's HR deviating past the cutoff threshold — an autonomic response latency, i.e. user biology. Carried in the UHDR session record as `cutoff_time_offset_s` (§4.5) and **nowhere in SHDR** (§5.6, Rev 3) |
-| Electrode impedance pass/fail | SHDR | Device contact quality (aggregate) |
-| Safety MCU fault log | SHDR | Device event log; no HR values **and no event timing** (§5.6) |
+| Electrode impedance pass/fail | **UHDR** (Rev 24) | A skin-contact check reads the wearer (the principal, 2026-11-23, `OI-PRIV-22` and `OI-PRIV-40` (NP-PRIV-ANALYSIS-004)) |
+| Safety MCU fault log | **Retired** (Rev 24) | Its reason names `HR_CHANGE` (§5.6) |
 | Session count increment | SHDR | Unsigned integer; no timestamps |
 
 ---
@@ -877,7 +883,7 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | OI-CVNS-01 | Platform HAL stubs (`np_platform_cvns_rpeak_gpio_pulse`, `np_platform_cvns_spi_transfer`) must be implemented before integration testing | FW team | Integration test |
 | OI-CVNS-02 | Safety MCU bare-metal firmware (STM32G071, IEC 62304 Class C) must be authored and certified separately | Embedded safety team | T2 clinical release |
 | OI-CVNS-03 | UHDR session record commit to eMMC must call AES-256-XTS write with biometric-derived key | FW/Storage team | UHDR compliance |
-| OI-CVNS-04 | SHDR session summary write must call SHDR storage API after each session. **The summary it writes is the three-flag struct of §4.6 (`REQ-CVNS-15`): impedance pass flag, cutoff flag, fault reason.** It was reshaped first (`OI-PRIV-23` (NP-PRIV-ANALYSIS-004), GitHub #951, H3), because the earlier struct carried raw per-electrode impedance and stimulation parameters, which are UHDR. Wiring the write must not add a field to the struct; a new field needs a `data-architecture-detail.md` §5.1 row that puts it in SHDR | FW team | SHDR compliance |
+| OI-CVNS-04 | ~~SHDR session summary write must call SHDR storage API after each session.~~ **Closed, nothing to write (Rev 24; the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)):** the cervical VNS session writes nothing to SHDR (§4.6, `REQ-CVNS-15`). Was: wire the three-flag summary of Rev 21 | FW team | — |
 | OI-CVNS-05 | IRB approval required before FAI-CV03 tolerability study can be executed | Regulatory/Clinical team | T2 clinical release |
 | OI-CVNS-06 | FAI-CV02 hardware bench (R-peak signal generator, oscilloscope) must be completed on T2 prototype | HW team | Full G3-08 closure |
 | OI-CVNS-07 | FAI-CV01 anatomical phantom bench must be completed with T2 accessory prototype | HW team | Full G3-08 closure |
@@ -889,6 +895,7 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | **OI-CVNS-13** | **The lagged comparison false-trips more than the refresh did.** In simulation, at 100 BPM with 50 ms R-R SD and 1 % artefacts, 75 % of 120 s sessions trip (Rev 9 rule: 36 %). The simulation's jitter is white noise, which is pessimistic for real HRV. The real rate is unmeasured, and so is its clinical cost (30 s lockout + app confirmation per trip) (§14.6). **(Rev 11, principal 2026-10-01)** Analysed through the hub stage. The largest cause below 60 BPM was the hub's pulse gate, not the rule, and that is fixed (§6.2 step 7). Median, longer-window and persistence levers are rejected. **Open for the residual:** missed and split detections, which need measured A13 detection rates and a clinical acceptable nuisance rate | Embedded safety team + Clinical | T2 clinical release; FAI-CV03 |
 | ~~OI-CVNS-14~~ | ~~(Rev 13) A plausible false rhythm on `RPEAK_IN` blinds the interlock.~~ **CLOSED 2026-10-04 (Rev 14), principal decision: build the ±5 BPM cross-check (candidate D), source the hub's PPG-derived heart rate, action cut and latch (§14.7).** Built and host-tested only. It closes a fault in the GPIO or timer path, not one in the hub's detector, and it adds nuisance trips that are not yet counted (OI-CVNS-15) | — | Closed |
 | **OI-CVNS-15** | **(Rev 14) The cross-check's constants are chosen, not derived, and its cost is unmeasured.** (a) ±5 BPM and the 3 s report staleness have no §18 derivation. (b) The false-trip rate on a moving, noisy heart rate is unmeasured, and `run_oi_cvns_13_sim.sh` was not extended. It adds trips on top of OI-CVNS-13's. (c) The hub's estimate comes from its own detector, so a detector that re-fires is seen identically by both sides; a separate PPG estimator would close it (§14.7). (d) FAI-CV02/-03 bench injection of `RPEAK_IN` now also needs a hub report source. (e) `NP-FMEA-001` FMEA-M05-10 is the Quality Lead's to re-score | Embedded safety team + Quality Lead + principal | Class C design freeze; FAI-CV03 |
+| **OI-CVNS-16** | **(Rev 28) No protocol chooses the side, so every cervical block runs on the right alone.** `.npps` `cervical_vns` has no side field (`NP-NPPS-REF-001` §4.14), and the compiler never wrote the descriptor's `side` byte, so it was 0, which is `NP_CVNS_SIDE_RIGHT` on this field; `np_mod_cvns_build_config()` maps it to `NP_CVNS_ELECTRODES_RIGHT` (unilateral right). The compiler now writes `CVNS_SIDE_RIGHT` explicitly, so the behaviour is stated and unchanged (`OI-CONV-10`). Nothing chose it: `REQ-CVNS-02` allows bilateral or unilateral operation, §2.1's placement row allows either side, and the FAI-CV01 bench procedure applies both electrodes. **To decide:** which sides a block may run on, whether the grammar gains a `side` field (and its default, if any), and whether the right side alone may run at all. The side of the neck stimulated is a clinical and regulatory choice (`NP-REG-CVNS-001`) that no document has made. `UC-269` | Clinical + Regulatory + FW | T2 clinical release |
 
 ### 14.1 OI-CVNS-08 — STM32G071 pin map
 
@@ -1253,3 +1260,10 @@ Revisions before the first row below were not recorded in a table in this docume
 | 19 | 2026-11-11 | NeurOne Firmware Engineering | **§3, §8: NP_CVNS_SESSION_MIN_S and NP_CVNS_SESSION_MAX_S are retired and removed from the firmware (the principal, 2026-11-11). np_cvns_stim_init refuses a configuration with no length and one no longer than the two ramps, which is geometry and not a health limit; any other length is the protocol's.** |
 | 20 | 2026-11-21 | NeurOne Quality | **§14 OI-CVNS-04: note added that it must not be closed by wiring `np_cvns_shdr_summary_t` as it stands, because the struct carries raw per-electrode impedance and stimulation parameters, which §5.1 classes as UHDR (OI-PRIV-23, GitHub #951, NP-PRIV-ANALYSIS-004 H3). No requirement or design changed.** |
 | 21 | 2026-11-21 | NeurOne Firmware Engineering | **§4.6: np_cvns_shdr_summary_t is three one-byte flags (impedance check passed, cutoff occurred, fault reason) and no longer lists electrode configuration, frequency, current, duration or per-electrode kΩ, which are UHDR (§8.2; data-architecture-detail.md §5.1). REQ-CVNS-15 added, verified by host tests and a _Static_assert. §14 OI-CVNS-04 re-worded to name the three-flag struct (OI-PRIV-23 (NP-PRIV-ANALYSIS-004), GitHub #951, H3). The write is still a stub; nothing had reached SHDR. IEC 62304 SW-02 Class B: np_cvns_types.h and np_cvns_session.c change; no Class C code, constant, limit or interlock behaviour changes.** |
+| 22 | 2026-11-23 | NeurOne Firmware Engineering | **§8.2: the electrode impedance pass/fail rows are UHDR (the principal, 2026-11-23). REQ-CVNS-15: note that (a) becomes two flags when the firmware change lands.** |
+| 23 | 2026-11-24 | NeurOne Firmware Engineering | **§4.6, §8.2, §14: the SHDR session summary is two flags, the impedance pass flag removed; REQ-CVNS-15 (a) to two flags and new (c), the fault reason never names the impedance check (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)).** |
+| 24 | 2026-11-25 | NeurOne Firmware Engineering | **§4.6: the SHDR session summary is retired and REQ-CVNS-15 now requires that nothing of the session is written to SHDR; §5.6 safety MCU fault-log entry retired; §8.2 and §11: cutoff flag and impedance pass/fail move to UHDR; §14 OI-CVNS-04 closed, nothing to write (OI-PRIV-22 (NP-PRIV-ANALYSIS-004), the principal 2026-11-23). No threshold, timing, lockout or interlock behaviour changes.** |
+| 25 | 2026-11-25 | NeurOne Firmware Engineering | **§8.2: the accessory's wear (sessions present and used, their time, faults per code) reaches SHDR as the hub's per-module running totals, never a per-session record (the principal, 2026-11-24, REQ-FWHUB-93).** |
+| 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |

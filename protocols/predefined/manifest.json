@@ -6,6 +6,9 @@
   "conditions": [
     "00-conditions.npps"
   ],
+  "pulse_shapes": [
+    "00-pulse-shapes.npps"
+  ],
   "wavelength_rules": [
     "00-wavelength-rules.npps"
   ],

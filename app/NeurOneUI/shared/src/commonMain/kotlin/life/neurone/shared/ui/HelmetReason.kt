@@ -27,8 +27,11 @@ enum class HubStatusReason(val code: Int, override val key: String) : SocketReas
      */
     DRIVER_INTERLOCK(-10, "HELMET_REASON_HUB_DRIVER_INTERLOCK"),
 
-    /** `NP_HUB_ERR_PHOTIC_ZONE`: photic driving at 3 to 30 Hz is refused until the Oz detector exists (`REQ-FWHUB-66`; at the drive, `np_mod_visual.c`). */
+    /** `NP_HUB_ERR_PHOTIC_ZONE`: photic driving at 1 to 65 Hz is refused until the Oz detector exists (`REQ-FWHUB-66`; at the drive, `np_mod_visual.c`). */
     PHOTIC_ZONE(-30, "HELMET_REASON_HUB_PHOTIC_ZONE"),
+
+    /** `NP_HUB_ERR_IRLT_NOT_CLEARED`: the goggles were asked for IRLT while it is compiled out (`REQ-FWHUB-22`; at the drive, `np_mod_visual.c`). */
+    IRLT_NOT_CLEARED(-50, "HELMET_REASON_HUB_IRLT_NOT_CLEARED"),
 
     /** `NP_HUB_ERR_PPX_HALT`: the photoparoxysmal detector halted photic driving, and the goggles refuse every later drive in the session. */
     PPX_HALT(-32, "HELMET_REASON_HUB_PPX_HALT"),

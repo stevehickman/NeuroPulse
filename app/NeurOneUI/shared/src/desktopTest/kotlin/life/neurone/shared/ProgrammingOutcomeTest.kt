@@ -12,7 +12,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the person is told after a Mode 3 programming, and the message for every reason the helmet can answer with (ported from the iOS `ProtocolUploadFlowTests`). */
+/**
+ * What the person is told after an Autonomous programming, and the message for every reason the helmet can answer with (ported from
+ * the `ProtocolUploadFlowTests` of the retired SwiftUI app, OI-UI-KMP-05).
+ */
 @OptIn(ExperimentalTestApi::class)
 class ProgrammingOutcomeTest {
 
@@ -33,7 +36,7 @@ class ProgrammingOutcomeTest {
         // One reason from every group, including the ones that are not about the tier or the hardware version.
         for (reason in listOf(19, 20, 27, 28, 6, 7, 5, 4, 2, 13, 25, 99)) {
             val outcome = ProgrammingOutcome.of(verdict("refused", reason, sent).causeFor(sent))
-            assertTrue(outcome is ProgrammingOutcome.Refused, "reason $reason: Mode 3 must not report the protocol stored")
+            assertTrue(outcome is ProgrammingOutcome.Refused, "reason $reason: Autonomous must not report the protocol stored")
         }
         // A final answer for other bytes says nothing about this upload, accepted or refused.
         assertEquals(ProgrammingOutcome.Refused(HelmetRefusalCause.UNMATCHED), ProgrammingOutcome.of(verdict("accepted", null, other).causeFor(sent)))

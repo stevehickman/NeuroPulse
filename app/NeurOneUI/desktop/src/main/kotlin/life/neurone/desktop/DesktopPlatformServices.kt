@@ -35,25 +35,32 @@ class DesktopPlatformServices(
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.DESKTOP,
 ) : PlatformServices {
 
-    /** The JDK client with the relay's SPKI pins (REQ-SHDR-04). */
+    /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
-        JdkHttpTransport(pinnedHttpClient(pins))
+        pinnedFleetTransport(pins)
 
-    /** Where the hub leaves the SHDR record, beside the app's data (REQ-SHDR-01). */
+    /** Where the hub's SHDR record waits, one file per helmet, beside the app's data (REQ-SHDR-01, REQ-SHDR-08 (f)). */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging =
-        life.neurone.core.analytics.FileShdrStaging(desktopDataDirectory.resolve(life.neurone.core.analytics.FileShdrStaging.FILE_NAME))
+        life.neurone.core.analytics.FileShdrStaging(desktopDataDirectory)
 
     /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06). */
     override val secretKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create() }
 
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another credential-store entry, which a user's clear leaves. */
+    override val ownerKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
+
     /**
      * The presence gate by a passphrase, on every desktop system until the native presence call exists (`NP-APP-PRESENCE-001` §6,
-     * increment 6, `OI-PRES-03`): macOS and Windows keep it until a native presence call is wanted, Linux has none to bind to. It is kept in the
-     * app's plain store because it is read before anyone is present. Dark: null until installs that already hold sealed UHDR can be
-     * moved to it (`REQ-PRES-07`). The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
+     * increment 6, `OI-PRES-03`): macOS and Windows keep it until a native presence call is wanted, Linux has none to bind to. Its record is
+     * kept outside the sealed tiers because it is read before anyone is present, and sealed under the system credential store's key, so a
+     * copied data folder alone cannot be guessed at offline (`REQ-PRES-10`). Dark: null until [OFFER_PRESENCE_GATE] is set, after the
+     * installed app's device runs. The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
      */
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? =
-        if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore) else null
+        if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
+
+    /** The computer's camera, for reading a colleague's key code (`REQ-NPPS-44`); opened only while the scan view is on screen. */
+    override val qrScanner: life.neurone.shared.QrScanner? = DesktopQrScanner()
 
     private val foreground = kotlinx.coroutines.flow.MutableStateFlow(true)
 
@@ -68,9 +75,6 @@ class DesktopPlatformServices(
         foreground.value = focused
     }
 
-    /** The credential store can be missing on a run (a tool blocked, a keychain locked), and the data is then on disk unsealed. */
-    override val reportsUnsealedStorage: Boolean get() = true
-
     /**
      * Where a backup goes: the folder the person chose, or `backups` beside the app's data, from which they copy it to a USB drive or
      * the new computer. The operating system arbitrates the claim (a hard link), so a folder promises an exclusive create (SWR-MG-07).
@@ -84,7 +88,7 @@ class DesktopPlatformServices(
     /** Starting at sign-in, for an installed copy; null in a development run, which has no launcher to start. */
     override val loginItem: life.neurone.shared.LoginItem? by lazy { DesktopLoginItem.forThisSystem() }
 
-    /** Mode 4: the hub's EDF+ recordings, in the data folder so the clear overwrites them with the rest. */
+    /** Download: the hub's EDF+ recordings, in the data folder so the clear overwrites them with the rest. */
     override val uhdrFolder: life.neurone.shared.session.UhdrFolder by lazy { DesktopUhdrFolder(desktopDataDirectory.resolve("UHDR")) }
 
     /**
@@ -209,5 +213,10 @@ class FileKeyValueStore(
 /** The folder `backups` inside the data folder, which is where a backup goes until another is chosen. */
 internal const val BACKUP_FOLDER = "backups"
 
-/** Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`); false until `REQ-PRES-07` is built. */
+/**
+ * Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`). False until the passphrase gate has run in the installed app
+ * on each desktop system and passed (the presence-gate boxes of the device runs, `OI-UI-KMP-06`,
+ * `docs/external-facing/oi-ui-kmp-06-device-run-macos.md` and `-windows.md`): what the gate needs from the shared code is built
+ * (`REQ-PRES-07`; `OI-PRIV-19` and `OI-PRIV-62` closed). Set true in its own change once those boxes pass.
+ */
 private const val OFFER_PRESENCE_GATE = false

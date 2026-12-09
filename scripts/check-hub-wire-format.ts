@@ -3,7 +3,7 @@
  * check-hub-wire-format.ts — the hub session descriptor is diffed, not read.
  *
  * NP-FW-HUB-001 §4 specifies the wire format that the shared NPPS core
- * (`common/npps-core/src/compiler.rs`, run by the web app through `app/web/src/lib/hubCompiler.ts`)
+ * (`common/npps-core/src/compiler.rs`, run through the WebAssembly wrapper `common/lib/hubCompiler.ts`)
  * writes and `firmware/hub_control/src/np_protocol.c` parses. Until this gate the
  * two implementations agreed only by inspection (OI-FWHUB-03) — the state that
  * made OI-DOC-01 expensive, and one NP-CONV-001 §8 forbids for a cross-artifact
@@ -33,8 +33,9 @@
  *     lengths, command and params maxima, the socket mask width, the slot
  *     range and NP_HUB_SLOT_NONE.
  *  B. LAYOUT: header and command-header sizes; each compiled blob's header
- *     fields and command headers decoded at the firmware's offsets; the body
- *     consumed exactly (§4.4's last row).
+ *     fields and command headers decoded at the firmware's offsets, the one-time
+ *     upload challenge given to the compiler found at the firmware's offset
+ *     (REQ-FWHUB-97); the body consumed exactly (§4.4's last row).
  *  C. PER MODALITY: §4.6's code, struct and byte count against the enum and
  *     the packed struct; the compiler's params_len and target against both.
  *  D. COVERAGE: every firmware mod type but NONE is a §4.6 row and is emitted
@@ -43,6 +44,13 @@
  *     that restate a value of common/npps/constants.json are that value, in
  *     the wire's unit. The hub does not take the JSON at build time, so
  *     without this a change to either side is silent.
+ *  F. ENUMERATED VALUES (NP-CONV-001 §6.1, OI-CONV-10): every value the
+ *     compiler writes into an enumerated parameter field is a named constant
+ *     (`const VNS_SIDE_LEFT: u8 = 0;`), and it equals the firmware constant of
+ *     the same name with NP_ in front (np_hub_config.h, or np_hrv_types.h's
+ *     np_hrv_protocol_t for HRV_PROTO_*). A compiler constant with no firmware
+ *     name is a violation too. The HRV protocol byte was written as one set of
+ *     numbers and read as another until 2026-12-09, unseen by A to E.
  *
  * ── Direction of authority ───────────────────────────────────────────────────
  *
@@ -53,7 +61,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-hub-wire-format.ts --self-test
  * CI-Scans: NP-FW-HUB-001 §4's wire format against np_hub_config.h, np_hub_types.h and the Rust NPPS core's compiled output
- * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json app/web/src/lib/** scripts/check-hub-wire-format.ts
+ * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
  * CI-Self-Test-Reads-Tree: its fixtures are the real §4, headers and compiler source with one perturbation each, and the real compiler's output with one byte tampered — the compiler is RUN, and a hand-written fixture compiler would only test itself
  */
 
@@ -61,11 +69,20 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, copyFileSync } fro
 import { join, resolve, dirname } from "path";
 import { tmpdir } from "os";
 
-const rootFlag = process.argv.indexOf("--root");
-const ROOT =
-  rootFlag >= 0 && process.argv[rootFlag + 1]
-    ? resolve(process.argv[rootFlag + 1]!)
-    : join(import.meta.dir, "..");
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = resolve(flagValue(process.argv, "--root") ?? join(import.meta.dir, ".."));
 
 const DOC = "docs/np_fw_hub_001.md";
 const CONFIG = "firmware/hub_control/include/np_hub_config.h";
@@ -77,6 +94,13 @@ const COMPILER = "common/npps-core/src/compiler.rs";
 const LIMITS = "firmware/hub_control/include/np_cmd_limits.h";
 const SHARED = "firmware/common/include/np_shared_constants.h";
 const CONSTANTS = "common/npps/constants.json";
+const HRV_TYPES = "firmware/hrv_biofeedback/include/np_hrv_types.h";
+/** F: the compiler constants that are values of an enumerated parameter field, by name prefix. */
+const ENUM_PREFIXES = [
+  "PBM_CH_", "INS_SIDE_", "EEG_NOTCH_", "EEG_REF_", "EEG_ADAPT_", "QEEG_REF_", "TES_PAIR_", "BES_WAVE_", "TDCS_ANODE_",
+  "TDCS_CATHODE_", "VNS_SIDE_", "HRV_PROTO_", "AUDIO_MODE_", "VISUAL_MODE_", "VISUAL_WL_", "VISUAL_SHADE_", "CVNS_SIDE_",
+  "TMS_PROTO_", "STIM_TARGET_", "CLIN_TACS_WAVE_", "HD_MONTAGE_", "VIBRO_SYNC_",
+];
 /** A hub limit that restates a shared constant: the firmware macro, the JSON constant, and the factor from the JSON's unit to the wire's. */
 const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_BES_FREQ_MHZ_MIN", "BES_TACS_MIN_HZ", 1000],
@@ -90,12 +114,13 @@ const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_TDCS_MIN_RAMP_S", "TDCS_RAMP_SECONDS", 1, SHARED],
 ];
 /** What runs it: the web wrapper over the WebAssembly build. Always the real tree's, since the self-test cannot rebuild Rust. */
-const RUNNER = "app/web/src/lib/hubCompiler.ts";
+const RUNNER = "common/lib/hubCompiler.ts";
 /** The names the gate speaks in, and the Rust constants that carry them. Null: not a constant in the core. */
 const RUST_NAME: Record<string, string | null> = {
   PROTO_MAGIC: "MAGIC", PROTO_VERSION: "VERSION", PROTO_UUID_LEN: null, PROTO_SERIAL_LEN: null,
   PROTO_SIG_LEN: "SIG_LEN", PROTO_CMD_MAX: "CMD_MAX", SOCKET_MASK_BYTES: "SOCKET_MASK_BYTES",
   SLOT_NONE: "SLOT_NONE", SLOT_FIRST_VALID: "SLOT_FIRST_VALID", HEADER_LEN: "HEADER_LEN", CMD_HDR_LEN: "CMD_HDR_LEN",
+  UPLOAD_CHALLENGE_OFFSET: "UPLOAD_CHALLENGE_OFFSET",
 };
 
 const read = (root: string, rel: string): string => readFileSync(join(root, rel), "utf8");
@@ -116,8 +141,10 @@ function parseDefines(src: string): Map<string, number> {
     const v = raw.get(name);
     if (v === undefined || depth > 8) return undefined;
     const lit = /^\(?\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)?$/.exec(v);
+    const shift = /^\(\s*(\d+)[uU]?\s*<<\s*(\d+)[uU]?\s*\)$/.exec(v);
     let n: number | undefined;
     if (lit) n = Number(lit[1]);
+    else if (shift) n = Number(shift[1]) << Number(shift[2]);
     else if (/^\w+$/.test(v)) n = resolveOne(v, depth + 1);
     if (n !== undefined) out.set(name, n);
     return n;
@@ -187,7 +214,7 @@ function parseStruct(src: string, name: string, defs: Map<string, number>): Stru
 
 type DocRow = { code: number; modType: string; struct: string; bytes: number; slot: string | null };
 type DocSpec = {
-  magic?: number; version?: number; uuidLen?: number; serialLen?: number; sigLen?: number;
+  magic?: number; version?: number; uuidLen?: number; serialLen?: number; sigLen?: number; challengeLen?: number;
   cmdMax?: number; paramsMax?: number; targetMax?: number; maskBytes?: number;
   slotNone?: number; slotLo?: number; slotHi?: number; latestVersion?: number;
   rows: DocRow[];
@@ -206,6 +233,7 @@ function parseDoc(text: string): DocSpec {
     version: num(/`NP_HUB_PROTO_VERSION`\s*=\s*(\d+)/),
     uuidLen: num(/UUID\s+(\d+)\s*B/),
     serialLen: num(/serial\s+(\d+)\s*B/),
+    challengeLen: num(/upload challenge\s+(\d+)\s*B/),
     sigLen: num(/signature\s+(\d+)\s*B/),
     cmdMax: num(/`NP_HUB_PROTO_CMD_MAX`\s*=\s*(\d+)/),
     paramsMax: num(/`NP_HUB_PROTO_PARAMS_MAX`\s*=\s*(\d+)/),
@@ -262,10 +290,10 @@ const FIXTURES: { label: string; type: string; params: object }[] = [
   { label: "pbm_intranasal", type: "pbm_intranasal", params: { wavelength: "660nm", irradianceMWcm2: 60, frequencyHz: 10, dutyCyclePercent: 25 } },
   { label: "eeg_neurofeedback", type: "eeg_neurofeedback", params: { channels: "all", band: "alpha", closedLoopEnabled: false } },
   { label: "bes_tacs", type: "bes_tacs", params: { frequencyHz: 10, intensityMilliamps: 0.8, waveform: "sinusoidal" } },
-  { label: "tdcs", type: "tdcs", params: { intensityMilliamps: 1.5, electrodePairs: [["F3", "F4"]], rampSeconds: 30, electrodeAreaCm2: 35 } },
+  { label: "tdcs", type: "tdcs", params: { intensityMilliamps: 1.5, electrodePairs: [["F3", "F4"]], rampSeconds: 30 } },
   { label: "vns_hrv", type: "vns_hrv", params: { frequencyHz: 20, intensityMilliamps: 1, hrvProtocol: "standalone" } },
   { label: "audio_entrainment", type: "audio_entrainment", params: { carrierHz: 200, binauralBeatsHz: 10, volumeDb: 65, boneConductionPacer: false, eegAdaptive: false } },
-  { label: "visual_stimulation", type: "visual_stimulation", params: { mode: "binocular", frequencyHz: 10, emdrCadenceHz: 1, enableModeF: false } },
+  { label: "visual_stimulation", type: "visual_stimulation", params: { mode: "binocular", frequencyHz: 10, emdrCadenceHz: 1, enableIrlt: false } },
   { label: "qeeg_21ch", type: "qeeg_21ch", params: { montage: "standard_1020", reference: "linked_ear", sloretaEnabled: true } },
   { label: "tms", type: "tms", params: { tmsProtocol: "rTMS", target: "DLPFC_L", frequencyHz: 10, intensityPercentMT: 110, pulseCount: 3000 } },
   { label: "pbm_deep_1170nm", type: "pbm_deep_1170nm", params: { intensityMWcm2: 500, frequencyHz: 40, dutyCyclePercent: 25 } },
@@ -295,6 +323,9 @@ type Compiled = { label: string; blob: Uint8Array } | { label: string; error: st
 /** The self-test's hook: a compiled blob with one thing wrong, as a miscompiling core would write it. */
 type Tamper = (label: string, blob: Uint8Array) => Uint8Array;
 
+/** The one-time upload challenge every fixture is compiled with (REQ-FWHUB-97): 0xC3 + i, so a misplaced or zeroed field is seen. */
+const UPLOAD_CHALLENGE = Uint8Array.from({ length: 16 }, (_, i) => 0xc3 + i);
+
 async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
   let mod: { compileProtocol: (p: object, o: object) => { blob: Uint8Array } };
   try {
@@ -306,7 +337,7 @@ async function runCompiler(tamper?: Tamper): Promise<Compiled[] | string> {
   const zones = new Map([["All", { name: "All", sockets: [1, 2, 3] }]]);
   return FIXTURES.map((f) => {
     try {
-      const blob = mod.compileProtocol(protocolFor(f.type, f.params), { zones }).blob;
+      const blob = mod.compileProtocol(protocolFor(f.type, f.params), { zones, uploadChallenge: UPLOAD_CHALLENGE }).blob;
       return { label: f.label, blob: tamper ? tamper(f.label, blob.slice()) : blob };
     } catch (e) {
       return { label: f.label, error: (e as Error).message };
@@ -357,7 +388,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
   const C = cmd as Struct;
   const hf = (n: string) => H.fields.find((f) => f.name === n);
   const cf = (n: string) => C.fields.find((f) => f.name === n);
-  for (const n of ["magic", "version", "cmd_count", "session_duration_ms", "hardware_version", "rules_stamp"]) {
+  for (const n of ["magic", "version", "cmd_count", "session_duration_ms", "hardware_version", "rules_stamp", "upload_challenge"]) {
     if (!hf(n)) v.push(`${TYPES}: np_proto_header_t has no field ${n}`);
   }
   for (const n of ["mod_type", "slot_id", "start_ms", "duration_ms", "params_len", "target_kind", "target_len"]) {
@@ -375,6 +406,8 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     ["version (§4.5 current row)", spec.latestVersion, fw("NP_HUB_PROTO_VERSION"), null],
     ["UUID length", spec.uuidLen, fw("NP_HUB_PROTO_UUID_LEN"), "PROTO_UUID_LEN"],
     ["serial length", spec.serialLen, fw("NP_GATT_DEVICE_SERIAL_LEN"), "PROTO_SERIAL_LEN"],
+    ["upload challenge length", spec.challengeLen, fw("NP_GATT_UPLOAD_CHALLENGE_LEN"), null],
+    ["upload challenge offset", undefined, hf("upload_challenge")!.offset, "UPLOAD_CHALLENGE_OFFSET"],
     ["signature length", spec.sigLen, fw("NP_HUB_PROTO_SIG_LEN"), "PROTO_SIG_LEN"],
     ["command maximum", spec.cmdMax, fw("NP_HUB_PROTO_CMD_MAX"), "PROTO_CMD_MAX"],
     ["params maximum", spec.paramsMax, fw("NP_HUB_PROTO_PARAMS_MAX"), null],
@@ -401,6 +434,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
   }
   if (spec.magic === undefined) v.push(`${DOC} §4.1: magic did not parse`);
   if (spec.version === undefined) v.push(`${DOC} §4.1: version did not parse`);
+  if (spec.challengeLen === undefined) v.push(`${DOC} §4.1: the upload challenge length did not parse`);
   if (spec.latestVersion === undefined) v.push(`${DOC} §4.5: no bold current-version row`);
   if (spec.slotLo === undefined || spec.slotHi === undefined) v.push(`${DOC} §4.3: slot range did not parse`);
 
@@ -494,7 +528,14 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     // must be followed by zeros (np_protocol.c refuses anything else).
     const wireStamp = fw("NP_HUB_PROTO_RULES_STAMP_LEN");
     if (stampField.size !== wireStamp) v.push(`${TYPES}: rules_stamp is ${stampField.size} B, NP_HUB_PROTO_RULES_STAMP_LEN is ${wireStamp}`);
-    if (stampField.offset + stampField.size !== H.size) v.push(`${TYPES}: rules_stamp does not end the header`);
+    // v4: the 16-byte one-time upload challenge follows the stamp and ends the header (REQ-FWHUB-97). The fixtures are compiled
+    // with UPLOAD_CHALLENGE, which must be found whole at the firmware's offset: the hub compares exactly those bytes.
+    const challengeField = hf("upload_challenge")!;
+    if (stampField.offset + stampField.size !== challengeField.offset) v.push(`${TYPES}: the upload challenge does not follow the rules stamp`);
+    if (challengeField.size !== fw("NP_GATT_UPLOAD_CHALLENGE_LEN")) v.push(`${TYPES}: upload_challenge is ${challengeField.size} B, NP_GATT_UPLOAD_CHALLENGE_LEN is ${fw("NP_GATT_UPLOAD_CHALLENGE_LEN")}`);
+    if (challengeField.offset + challengeField.size !== H.size) v.push(`${TYPES}: upload_challenge does not end the header`);
+    const carried = blob.slice(challengeField.offset, challengeField.offset + challengeField.size);
+    if (carried.some((x, i) => x !== UPLOAD_CHALLENGE[i])) v.push(`${at} the upload challenge the compiler was given is not at the firmware's offset ${challengeField.offset} — the hub would refuse every upload (REQ-FWHUB-97)`);
     const origin = blob[stampField.offset]!;
     if (origin > 2) v.push(`${at} rules stamp origin is ${origin}, expected 0, 1 or 2`);
     else if (origin === 0 && blob.slice(stampField.offset + 1, stampField.offset + stampField.size).some((x) => x !== 0)) v.push(`${at} rules stamp states nothing (origin 0) but is not zero`);
@@ -555,6 +596,25 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     v.push(`cannot read the hub limits or the shared constants: ${(e as Error).message}`);
   }
 
+  // F. The enumerated values the compiler writes, against the firmware's names for them.
+  try {
+    const hrv = parseEnum(read(root, HRV_TYPES), "np_hrv_protocol_t");
+    if (!hrv) v.push(`${HRV_TYPES}: np_hrv_protocol_t did not parse`);
+    let seen = 0;
+    for (const [name, val] of cc) {
+      if (!ENUM_PREFIXES.some((p) => name.startsWith(p))) continue;
+      seen++;
+      const fwName = `NP_${name}`;
+      const f = name.startsWith("HRV_PROTO_") ? hrv?.get(fwName) : fw(fwName);
+      const where = name.startsWith("HRV_PROTO_") ? HRV_TYPES : CONFIG;
+      if (f === undefined) v.push(`${COMPILER}: ${name} has no firmware ${fwName} in ${where}: an enumerated value the firmware does not name (NP-CONV-001 §6.1)`);
+      else if (f !== val) v.push(`${COMPILER}: ${name} = ${val}, firmware ${fwName} = ${f}: the compiler writes one value and the hub reads another (REQ-FWHUB-08)`);
+    }
+    if (seen === 0) v.push(`${COMPILER}: no enumerated-value constant found (F would check nothing)`);
+  } catch (e) {
+    v.push(`cannot read the enumerated values: ${(e as Error).message}`);
+  }
+
   return { violations: v, scanned: spec.rows.length };
 }
 
@@ -564,7 +624,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
 // each, and must pass on the unperturbed copy.
 if (process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-wirefmt-"));
-  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS];
+  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS, HRV_TYPES];
   let n = 0;
   const build = (edit?: { file: string; from: string | RegExp; to: string }): string => {
     const root = join(box, `t${n++}`);
@@ -596,7 +656,8 @@ if (process.argv.includes("--self-test")) {
     // Vacuity first: an agreeing tree must pass, or every failure proves nothing.
     ["the real tree, copied, passes", undefined, null],
     // DOC corner.
-    ["doc: §4.1 version changed", { file: DOC, from: "`NP_HUB_PROTO_VERSION` = 3", to: "`NP_HUB_PROTO_VERSION` = 4" }, "version (§4.1)"],
+    ["doc: §4.1 version changed", { file: DOC, from: "`NP_HUB_PROTO_VERSION` = 4", to: "`NP_HUB_PROTO_VERSION` = 5" }, "version (§4.1)"],
+    ["doc: §4.1 challenge length changed", { file: DOC, from: "upload challenge 16 B", to: "upload challenge 20 B" }, "upload challenge length"],
     ["doc: §4.6 byte count changed", { file: DOC, from: "| `np_mod_tdcs_params_t` | 8 |", to: "| `np_mod_tdcs_params_t` | 6 |" }, "§4.6 says 6 bytes"],
     ["doc: §4.6 row dropped", { file: DOC, from: /\n\| `0x10` \| `NP_MOD_VIBROTACTILE`[^\n]*/, to: "" }, "NP_MOD_VIBROTACTILE (16) has no"],
     ["doc: §4.6 slot changed", { file: DOC, from: "`NP_HUB_SLOT_TMS` (12)", to: "`NP_HUB_SLOT_PBM_1170NM` (13)" }, "slot_id is 12"],
@@ -615,9 +676,16 @@ if (process.argv.includes("--self-test")) {
     ["limits: the shared tDCS ramp moved", { file: CONSTANTS, from: /("name": "TDCS_RAMP_SECONDS",\s*"value": )30/, to: "$1" + "45" }, "NP_TDCS_MIN_RAMP_S is 30"],
     ["limits: the hub's tDCS ceiling moved", { file: LIMITS, from: "#define STIM_MAX_AMP_TDCS_UA  2000U", to: "#define STIM_MAX_AMP_TDCS_UA  2500U" }, "STIM_MAX_AMP_TDCS_UA is 2500"],
     // COMPILER corner, the Rust source, read statically.
-    ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 3;", to: "const VERSION: u16 = 4;" }, "VERSION = 4"],
+    ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 4;", to: "const VERSION: u16 = 5;" }, "VERSION = 5"],
+    ["compiler: challenge offset constant wrong", { file: COMPILER, from: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;", to: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 106;" }, "UPLOAD_CHALLENGE_OFFSET = 106"],
     ["compiler: a slot constant wrong", { file: COMPILER, from: "const SLOT_TMS: u32 = 12;", to: "const SLOT_TMS: u32 = 13;" }, "SLOT_TMS = 13"],
     ["compiler: target kinds swapped", { file: COMPILER, from: "const TARGET_SOCKET_MASK: u8 = 0x01;", to: "const TARGET_SOCKET_MASK: u8 = 0x02;" }, "TARGET_SOCKET_MASK = 2"],
+    // F: the enumerated values, at each end.
+    ["compiler: an HRV protocol numbered as before 2026-12-09", { file: COMPILER, from: "const HRV_PROTO_PBM: u8 = 3;", to: "const HRV_PROTO_PBM: u8 = 1;" }, "HRV_PROTO_PBM = 1"],
+    ["compiler: a side with no firmware name", { file: COMPILER, from: "const VNS_SIDE_LEFT: u8 = 0;", to: "const VNS_SIDE_LEFT: u8 = 0;\nconst VNS_SIDE_BOTH: u8 = 2;" }, "VNS_SIDE_BOTH has no firmware"],
+    ["firmware: a side renumbered", { file: CONFIG, from: "#define NP_CVNS_SIDE_RIGHT          0U", to: "#define NP_CVNS_SIDE_RIGHT          2U" }, "CVNS_SIDE_RIGHT = 0, firmware NP_CVNS_SIDE_RIGHT = 2"],
+    ["firmware: a bit value moved", { file: CONFIG, from: "#define NP_VIBRO_SYNC_VISUAL        (1U << 1)", to: "#define NP_VIBRO_SYNC_VISUAL        (1U << 2)" }, "VIBRO_SYNC_VISUAL = 2, firmware NP_VIBRO_SYNC_VISUAL = 4"],
+    ["firmware: the HRV library renumbered", { file: HRV_TYPES, from: "NP_HRV_PROTO_TAVNS_SYNC    = 1", to: "NP_HRV_PROTO_TAVNS_SYNC    = 7" }, "HRV_PROTO_TAVNS_SYNC = 1"],
   ];
   for (const [label, edit, needle] of cases) await expect(label, build(edit), needle);
 
@@ -625,7 +693,7 @@ if (process.argv.includes("--self-test")) {
   // output is tampered the way a miscompiling core would write it, and the decode must catch it.
   const cmdHeaderAt = (blob: Uint8Array, modType: number): number => {
     const dv = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
-    let p = 107;   // the header: 68 bytes, then the 39-byte rules stamp
+    let p = 123;   // the header: 68 bytes, the 39-byte rules stamp, then the 16-byte upload challenge
     for (let i = 0; i < blob[7]!; i++) {
       if (blob[p] === modType && dv.getUint16(p + 10, true) > 0) return p;
       p += 14 + blob[p + 13]! + dv.getUint16(p + 10, true);
@@ -651,6 +719,9 @@ if (process.argv.includes("--self-test")) {
     ["compiler: a stamp that states nothing but is not zero",
       (_l, b) => { b[68] = 0; b[70] = 1; return b; },
       "states nothing"],
+    ["compiler: the upload challenge not written",
+      (_l, b) => { b.fill(0, 107, 123); return b; },
+      "upload challenge the compiler was given"],
   ];
   for (const [label, tamper, needle] of tampered) await expect(label, build(), needle, tamper);
 

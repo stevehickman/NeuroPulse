@@ -1,18 +1,31 @@
 # Enclosure Cavity Resonance — Source, Band, and the Layer 4 Requirement
 
 **Project:** NeurOne
+
 **Document:** NP-EMC-CAV-001
-**Revision:** 24
-**Date:** 2026-11-03
+
+**Revision:** 26
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE — EMC analysis discharging `OI-BIBEMF-08` step 1; asserts no measurement. **`REQ-CAV-04` TAKEN 2026-09-23 — Layer 4 deleted**
+
 **Effective Date:** 2026-09-20
+
 **Author:** NeurOne EMC / Systems Engineering
+
 **Approved By:** Principal — `REQ-CAV-04` taken 2026-09-23 (GitHub #391); the analysis itself remains unmeasured (§9)
+
 **References:** CLAUDE.md §1, §3, §4.1, §4.3, §4.4; `docs/reference/hardware-detail.md` §4.3; `NP-BIB-EMF-001` §7.3, §7.6, §7.8; `NP-HELMET-GEOM-001` §2, §3.2; `NP-DRV-SHELL-002` §3.2, §3.4, §3.5, §5.4, §9.1–§9.6; `NP-HEX-ZM-001` §5.2, §5.3a, §5.3.1; `NP-THERM-COOL-001` §2, §6.3, §6.9.1; `NP-THERM-SINK-001` `RISK-SINK-03`, `OI-SINK-01`, `OI-SINK-07`; `NP-DT-001` `DI-PERF-22`, `DI-REG-05`; `NP-HW-HUB-001` §7.4, §8.1, §11 (`OI-HUB-C19`); `NP-HW-TACSDRV-001` Q3; FCC Part 15 Subpart B §15.109; CISPR 11 Group 1 Class B; IEC 60601-1-2; Gabriel et al. 1996 (tissue dielectric properties); 47 CFR §15.407 and FCC 20-51 (ET Docket 18-295, 6 GHz U-NII-5–8); IEC 61000-4-21 (reverberation-chamber Q); Hill et al. 1994 (aperture excitation of electrically large lossy cavities, IEEE Trans. EMC 36(3))
+
 **Related Issues:** GitHub Issue #362; GitHub Issue #391 (the decision); GitHub Issue #402 (`OI-EMCCAV-06`, §6.5); GitHub Issue #398 (`OI-EMCCAV-01`); GitHub Issue #400 (`OI-EMCCAV-03`); GitHub Issue #401 (`OI-EMCCAV-04`, the test plan); GitHub Issue #403 (`OI-EMCCAV-07`, answered by `NP-THERM-BOWL-001`); `OI-BIBEMF-08`; `OI-THCOOL-04`; `OI-THCOOL-15`; `OI-SINK-01`; `OI-SINK-07`; `RISK-SINK-03`; `EMF-1`; `EMF-3`; `RISK-20`; `OI-HUB-C19`
+
 **Gate:** —
+
 **IEC 62304 Class:** — (analysis record, not device software)
+
 **Jurisdiction Scope:** N/A
+
 **Change Summary:** **Rev 23 moves the §11 revision table, unchanged, to `docs/reference/np-emc-cav-001-revision-history.md` (`NP-QMS-DC-001` §8.2, Rev 2); no analysis, figure or requirement changed.** Rev 21 adds §6.5 and works `OI-EMCCAV-06`, the external 6 GHz Wi-Fi ingress case through the parting-plane seam, against the post-deletion geometry. **The deletion verdict holds, and the case turns on the seam, not the layer.** At 5.925–7.125 GHz the cavity is overmoded, with composite Q 34–41 with the head in, and `REQ-CAV-01` holds or fails by 36 dB depending on the seam state, while Layer 4 would have moved it by 2 dB. Raises `OI-EMCCAV-16`–`-18`. Unmeasured. Revs 15–20 are in §11.
 
 ---
@@ -159,7 +172,7 @@ source has to be answered at the source — never by the enclosure.**
   switch node faster than 4 ns moves the knee up and the edge with it. (The lower edge is the
   wearer's, §4.1, and does not move.)
 - **§6.3's energised-⇒-worn argument.** It holds because every §3 source runs only during a session.
-  Whether the vault rail is up off-head (bench, charging, Mode 2 programming) is not stated anywhere;
+  Whether the vault rail is up off-head (bench, charging, Programming) is not stated anywhere;
   if it is, the boost sees the bare Q of 409 (§9 item 8).
 
 **What cannot be computed — how far above the controller edges the boost would actually sit.** That
@@ -406,7 +419,7 @@ over-damped: it is not a suppressed resonance, it is an **absent** one.
 
 And the timing is not a coincidence — **every state in which §3's sources are energised is a state in
 which the head is inside the cavity.** The cluster controllers and LED drivers run during a session;
-a session requires tiles against the scalp. Mode 3 autonomous operation (CLAUDE.md §4.6) is still
+a session requires tiles against the scalp. Autonomous operation (CLAUDE.md §4.6) is still
 worn. The only high-Q state is *bowls closed, powered, off the head* — a bench and FAI state, which
 §7 covers.
 

@@ -1,11 +1,15 @@
 # CLAUDE.md — NeurOne Design program
-**Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform  
-**Revision:** 86 (current)  
+**Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
+
+**Revision:** 105 (current)
+
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
 > **This file is the always-loaded core: invariants only.** Each section states the rule and names
 > the file that holds the figures, the rationale and the history. A section that names a file is a
 > pointer, not a summary you may quote figures from. Read that file when the task needs it.
+> The rules that bind only one kind of code (§17, §20, §21, §22) keep a one-line stub here; their full
+> text is in `.claude/rules/`, which Claude Code loads when a matching file is read.
 >
 > **Why an invariant reads the way it does** is `docs/reference/claude-md-revision-history.md`
 > (Rev 33 onward; earlier in git history and `docs/status/completed-decisions.md`). Read it before
@@ -32,7 +36,8 @@ Plain paths, not `@import`s: nothing below loads until it is `Read`.
 | §3 | `docs/reference/modality-stack.md` |
 | §4.1 · §4.2 (cVNS figures) · §4.3 · §4.4 · §4.5 · §4.7 | `docs/reference/hardware-detail.md` |
 | §5.1 – §5.3 (per-field UHDR/SHDR rulings) | `docs/reference/data-architecture-detail.md` |
-| §6.2 · §6.3 | `docs/reference/consent-engine.md` |
+| §6.0 (owner's data) · §6.2 · §6.3 | `docs/reference/consent-engine.md` |
+| §17 · §20 · §21 · §22 in full (path-scoped) | `.claude/rules/{17,20,21,22}-*.md` |
 | §17 | `docs/reference/localization.md` |
 | §18 | `docs/np_conv_001.md` §7.1 |
 | §20 detail · §22 detail | `docs/reference/engineering-rules.md` |
@@ -61,6 +66,7 @@ Plain paths, not `@import`s: nothing below loads until it is `Read`.
 | **Which requirement a test verifies**, the tag syntax, the report of untested requirements (§21) | `scripts/req-trace.ts` (header) · `docs/status/requirement-parts.json` |
 | Is this figure / file the current one? | `docs/superseded/README.md` |
 | Questions drafted for a human reviewer (clinical, regulatory, principal); not design inputs | `docs/human-input/README.md` |
+| **Any document for a party outside NeurOne** (users, warranty owners, testers, clinicians, researchers) lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
 
 The three `docs/status/` logs are large; each opens with grep recipes. Do not read them whole.
 
@@ -72,8 +78,8 @@ Two-tier platform sharing a single chassis, processor stack, app, and USB-C conn
 
 | Tier | Name | Regulatory | Modalities | Price range | Timeline |
 |------|------|-----------|------------|-------------|----------|
-| T1 | NeurOne Home | FDA-exempt wellness | 8 | $449–$1,199 | 12–18 months |
-| T2 | NeurOne Pro | FDA 510(k) target | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
+| T1 | NeurOne Home | FDA-exempt wellness (US); EU/EEA, UK and Canada targets, device status open (`OI-REGSTRAT-02`) | 8 | $449–$1,199 | 12–18 months |
+| T2 | NeurOne Pro | FDA 510(k) target; EU/EEA, UK and Canada targets, routes open (`OI-REGSTRAT-01`) | 11 | $4,999–$13,999 + $1,800/yr | 18–36 months post T1 |
 
 **Founding design principles:**
 - Shared platform (one production line, two markets)
@@ -142,7 +148,7 @@ metering, 1064 nm smart-module upgrade) · ② PBM intranasal (bilateral Y-probe
 · ③ EEG neurofeedback (8-ch semi-dry, 500 Hz, ADS1299) · ④ BES / tACS *(consumer name: Brainwave
 Entrainment Stimulation)* · ⑤ tDCS *(consumer name: Cortical Priming Stimulation)* · ⑥ VNS + HRV +
 HRV biofeedback (auricular clip, PPG, 4 protocols) · ⑦ neural audio entrainment (planar magnetic +
-bone conduction, EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Mode F NIR
+bone conduction, EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Invisible Retinal Light Therapy (IRLT) NIR
 retinal walk, snap-on shade system, EC lens option).
 
 **T2 adds:** 21-ch qEEG wet gel · focal figure-8 TMS (0.1–0.5 T) · 1170 nm deep PBM (35–40 mm) ·
@@ -205,7 +211,7 @@ Versions, clocks, memory sizes, CPU headroom, BOM delta and cycle counts: `docs/
 **Modality-specific interlocks:**
 | Modality | Interlock | Implementation |
 |----------|-----------|----------------|
-| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 3–30 Hz outright** (`REQ-FWHUB-65`); no clinician unlock exists yet |
+| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 1–65 Hz outright** (`REQ-FWHUB-65`; the 40 Hz gamma protocols included, `OI-FWHUB-37`; from 1 Hz, not 3, `OI-FWHUB-38`; to 65 Hz, not 60, `OI-FWHUB-40`), **and EMDR alternation whose flash rate across both eyes is in that range** (two flashes per left-right cycle, so a cadence of 0.5 Hz or more; `OI-FWHUB-41`); no clinician unlock exists yet |
 | BES / tDCS / VNS / cVNS | Waveform-aware commanded-charge ceiling: **150 mC/cm² per session** (DC) · **40 µC/cm² per phase** (charge-balanced) | Safety MCU hardware — app cannot override. Fail-closed: an electrical channel whose waveform class was not declared is never granted |
 | Visual / retinal | IEC 62471 MPE ceiling | IR proximity + Hall sensor + hardware current limit (3 independent layers) |
 | PBM scalp | IEC 60601 42°C limit | NTC per zone → hardware current throttle at 62°C junction |
@@ -245,14 +251,18 @@ across that range is `docs/np_hw_eegnet_001.md`, not this section.
 ### 4.5 Power → `docs/reference/hardware-detail.md`
 
 USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** — the two figures §2.2's
-charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; NTC aging
-estimate logged in SHDR. Full mode/draw/PD/runtime table: §4.5 of the detail file.
+charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
+specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
 ### 4.6 Operating modes
-- **Mode 1 Connected:** Real-time streaming <1ms
-- **Mode 2 Programming:** App uploads session protocol <5s
-- **Mode 3 Autonomous:** Pre-programmed, runs from any USB-C PD power bank, full closed-loop EEG-adaptive operation without phone or app
-- **Mode 4 Download:** USB-C reconnect → EDF+ + parameter logs to app
+- **Connected:** the helmet is connected to a device (phone, tablet or computer), over USB-C, Bluetooth or Wi-Fi alike; the device sees session progress (real-time streaming <1ms is the target, not built). Only the Bluetooth link is built
+- **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
+- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-42`): no run control, and no protocol is kept after a session
+- **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
+
+**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether a
+device is connected; the names overlap (a running session can be Connected or Autonomous). States, transitions by party, and what is
+built: `docs/np_fw_hub_001.md` §5.1a.
 
 ### 4.7 Status indicators → `docs/reference/hardware-detail.md`
 
@@ -277,7 +287,7 @@ file.
 - **Protection only goes up: UHDR data protection is never made weaker, not now and not ever; making it stronger is fine.** Once the presence gate is on it stays on: there is no way to turn it off, no moving sealed UHDR back to a key the device releases alone, no unsealed or ungated fallback for an install that has the gate, and no shorter or easier passphrase rule. **An erase is not a weakening:** it destroys the data the gate protected and returns the device to factory state, gate included. A change that would lower any protection UHDR has is the principal's decision and is not made as a detail (`REQ-PRES-09`).
 
 **SHDR — System Health Data Record**
-- Owner: NeurOne
+- Owner: NeurOne. **Registering a helmet's warranty is the owner's contract for predictive maintenance, and its price is the SHDR** (`OI-PRIV-101`). A registered helmet reports until the registration ends; what it sent is NeurOne's alone, with no expiry. **Ending the registration erases the record tying the serial to the owner, never the SHDR**, which follows the helmet. Recalls, past-owner notices, what is built and what counsel confirms: `docs/reference/data-architecture-detail.md` §5.2
 - Linked to: device ID + opaque TRNG warranty token **only** — never to user identity
 - **Consent subject: warranty owner**, who may be a clinic, institution or purchaser and is NOT assumed to be the wearer (§6.0)
 - Defining test: does this tell us about the **device's condition**, with nothing that reveals user biology? If yes → SHDR
@@ -307,16 +317,16 @@ are in `docs/reference/data-architecture-detail.md` §5.2.
 
 ### 5.3 Research data anonymization architecture (locked) → `docs/reference/data-architecture-detail.md`
 
-**All anonymization happens on-device, in the app, before anything leaves the device** — NeurOne
-cannot access raw UHDR even for research, because the biometric-derived AES-256 key is never held by
-NeurOne infrastructure. Studies arrive as cryptographically signed descriptors (k≥10, date rounding
-≥1 week, an expiry day the issuer signs). **Suppression is the device's own rule, the same for every
-study, never a descriptor field:** a record whose group is smaller than k is dropped, not sent (the
-principal, 2026-11-19). Only the anonymized extract is transmitted; no linkage table exists.
-**Withdrawal permanently blocks future extracts for every data period, including sessions predating
-withdrawal**; already-published extracts cannot be individually removed (irreversibility notice given
-at consent time). Study ID, descriptor hash, transmission timestamp and byte count are logged in SHDR
-and never shared with researchers. Full data flow: `docs/reference/data-architecture-detail.md` §5.3.
+**All anonymization happens on-device, in the app, before anything leaves the device**; NeurOne never
+holds the key. Studies arrive as signed descriptors (k≥10, date rounding ≥1 week, a signed expiry day).
+**Suppression is the device's own rule, never a descriptor field:** a record whose group is smaller than
+k is dropped, not sent. Only the anonymized extract leaves; no linkage table exists, and **no device
+identifier reaches the research store** (`OI-PRIV-67`). **Withdrawal permanently blocks future extracts
+for every data period, including sessions predating withdrawal**; published extracts cannot be removed
+(irreversibility notice at consent). The audit trail is **UHDR**, and SHDR names no study (`OI-PRIV-07`).
+**Tracking over time is declared up front in the signed descriptor, default none, and fixed for the
+study** (`OI-PRIV-70`); when declared, the identifier is unique to one person and one study. Data flow,
+tracking and delivery: `docs/reference/data-architecture-detail.md` §5.3.
 
 ---
 
@@ -339,14 +349,12 @@ and never shared with researchers. Full data flow: `docs/reference/data-architec
   helmet opens no upload for another, and with no helmet connected nothing is open
   (`REQ-SHDR-08`). Revoking it ends that helmet's characterisation enrolment, and a later grant
   does not bring the enrolment back (`REQ-SHDR-09`).
-- **The warranty owner's data has its own store and never travels with a user's** (the principal,
-  2026-11-20; `REQ-SHDR-10`). Helmet health data, the owner's consents and the study enrolment are
-  not related to users. Backup, restore and transfer of the owner's data are independent of any
-  user's: another place, another device, another schedule. The two may share a medium and are
-  never commingled. The app has one warranty-owner page for everything collected from the owner,
-  consents included, and it is the first page when a new helmet is registered. **Built:** the
-  store. **Not built:** the owner's backup, restore and transfer, and the page at registration
-  (`OI-PRIV-20`).
+- **The warranty owner's data has its own store, sealed under the owner's key, and never travels
+  with a user's** (`REQ-SHDR-10`): no user's move, clear or backup touches it. It opens only at the
+  owner's login, which is the presence gate; a past owner consent lets SHDR upload with the owner
+  absent. **Each person on an install has their own sealed state** that neither a clinic's operator
+  nor the warranty owner reads (`REQ-SW03-47`). Moves, the owner's page, the login and build status:
+  `consent-engine.md` §6.0.
 - **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
   by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
 
@@ -383,11 +391,24 @@ Binding invariants (rationale in `consent-engine.md` §6.2.2–§6.2.5):
 ### 6.3 Research suggestion portal (three functions) → `docs/reference/consent-engine.md`
 
 Research agenda voting · pre-identified subject pool · crowdfunding pledges (intent, not charges).
-NeurOne builds the invitation list from device ID and contact preferences only (**no UHDR**). **The
-device does not trust the server:** it verifies the signed study descriptor, and
+**NeurOne builds no invitation list and filters nothing: it publishes each research request to every
+subscribed device** (`OI-PRIV-68`). Only a device *current* for one of its users (the last device
+that person registered) subscribes, and the subscription names no user, study or consent; the device
+matches each user's consents to the request, on the device only. Subscription, current device and
+push: `docs/reference/data-architecture-detail.md` §5.3 step 1a. **The device does not trust the
+server:** it verifies the signed study descriptor, and
 `ConsentEngine.admit()` re-checks k≥10, the ≥1-week floor, L1 and the user's L2/L3 state before
 showing anything. What a study cannot see is **computed as the complement** of what it asked for.
 The only shipped `StudyDescriptorVerifier` refuses everything (`OI-CONSENT-07`).
+
+### 6.4 Treatment consent (locked, the principal, 2026-12-03) → `docs/np_sw_001.md` §6.3.10
+
+**One consent to treatment covers every modality until counsel specifically directs that a modality needs its own**, IRLT
+included: the separate IRLT consent of `NP-FW-EMMC-002` §F.1 is retired. One screen states what is known about each modality,
+grouped by modality, and the person consents in general or modality by modality. `.npps` protocols may use any modality. **A
+protocol that uses a modality without consent is refused, never run in part**, and the app offers the consent screen (the
+menu's four protocol states: `SWR-TC-05`). The EEG biometric-data consent stays separate. The wording is a draft pending
+Clinical review (`NP-IFU-001` §2.15, `OI-IFU-07`).
 
 ---
 
@@ -399,24 +420,18 @@ one of them: `UHDR` = User Health Data Record (user's property, never accessed b
 System Health Data Record (NeurOne property, device-linked only, never user-linked). Both appear in
 full on first use in each document, abbreviated thereafter. (`HDR` meaning a binary *header* —
 `blob(n) = HDR(8) + …` in the LittleFS and NVRAM documents — is a different word and is fine.)
-Signal names, document IDs, `§N` citation form and the other identifier families are
-`docs/np_conv_001.md` (NP-CONV-001).
+**A mode is named by what it does, never by its number** ("the combined photic and EMDR mode", not "mode 3";
+"Autonomous", not "Mode 3"): a number says nothing about what it names, and the same number means different things in
+different fields. Code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark
+(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. Signal names, document IDs, `§N`
+citation form and the other identifier families are `docs/np_conv_001.md` (NP-CONV-001).
 
 ## 17. LOCALIZED STRINGS — CODE GENERATION RULE (locked) → `docs/reference/localization.md`
 
-**Non-firmware code carries only a key. User-facing text goes in `locales/<bcp47>.json`**, the only
-committed copy. There are 11 locales, flat and sorted. The web, Apple and Android files are
-**git-ignored build outputs** of `bun scripts/sync-locales.ts`, so never edit or commit them.
-
-- **Add the key to all eleven locales, then reference it** (`t('KEY')` web · `String(localized:)`
-  Apple · `stringResource(R.string.key)` Android). **Read `localization.md` §17.1–§17.3 before
-  adding a key**, because a malformed placeholder or plural family fails the build.
-- **Module-level tables hold keys, not text**, and each modality has exactly one name and one
-  description (`MODALITY_<ID>_NAME`, `MODALITY_<ID>_DESC`; conventions in `localization.md` §17.3).
-- **Firmware renders no text and references no locale file.** If one appears under `firmware/`,
-  that is a design decision, not a detail.
-
-Gates: `bun scripts/check-locale-strings.ts` · `bun scripts/sync-locales.ts --verify-untracked`.
+**Non-firmware code carries only a key; user-facing text goes in all eleven `locales/<bcp47>.json`, and
+firmware renders no text.** The full rule (the tutorial exception, key tables, gates) is
+`.claude/rules/17-localized-strings.md`, loaded when app, common, simulator, locale or tutorial files are
+read. **Read it before adding user-facing text.**
 
 ## 18. REQUIREMENTS — A REQUIREMENT MUST BE REQUIRED (locked) → `docs/np_conv_001.md` §7.1
 
@@ -470,53 +485,22 @@ reasoning stays in the owning open item (OI), so a row points at it and never re
 
 ## 20. SHARED FILES — ONE HOME EACH: `app/NeurOneShared/` and `common/` (locked) → `scripts/check-shared-placement.ts`
 
-**A file whose content is common to more than one app (iOS, Android, Windows, web) lives in
-`app/NeurOneShared/` and is never stored in one app's directory for the others to reach into.** A file
-shared by an app and a build artifact that is not an app (the simulator bundle, firmware) lives in
-`common/` at the repository root, never in an app's tree and never in `app/NeurOneShared/`.
-
-- **Decide at creation, and move rather than copy.** Two copies of one file is a violation.
-- **`common/` is the lowest layer.** It imports nothing outside `common/` (packages aside), and nothing
-  under `simulator/` or `firmware/` names a path under `app/`.
-- **The UI is written once, in `app/NeurOneUI/` (Compose Multiplatform).** A screen written for one
-  platform only is a defect to be moved, not a feature.
-- **Enforced** by `bun scripts/check-shared-placement.ts` (CI job `shared-placement`).
-
-Layout, scope, generated files, test placement and the UI hosts: `docs/reference/engineering-rules.md`.
+**Content common to more than one app lives in `app/NeurOneShared/`; content shared by an app and a
+non-app build (simulator, firmware) lives in `common/`.** Move, never copy. The full rule is
+`.claude/rules/20-shared-files.md`, loaded when app, common, simulator or firmware files are read. **Read
+it before creating a file in any of those trees.**
 
 ## 21. TESTS NAME THE REQUIREMENT THEY VERIFY (locked) → `scripts/req-trace.ts`
 
-**Every test carries a tag naming the requirement it verifies**, a comment directly above the test
-(`@verifies REQ-X-NN#a`). `@verifies-none <reason>` is for a harness self-check or a helper that only looks
-like a test, never for a test that merely has no row yet. Tag syntax, test units and parts: the header of
-`scripts/req-trace.ts`.
-
-- **A test with no requirement to name means a requirement is missing.** Write the row first, to §18's standard:
-  what fails if it is not met, and where it traces. A row restates a rule already binding somewhere; never invent
-  a rule to give a test a home.
-- **Tests are written for behaviour that exists.** A requirement for a feature that is not built stays untested.
-  Its test is written with the code that meets it and tagged then.
-- **Name the part, not the whole.** A test of one part of a multi-part requirement tags that part, so the
-  report shows what is still untested.
-- **Enforced** by `bun scripts/req-trace.ts --check` (CI job `req-trace`); `bun scripts/req-trace.ts` prints
-  the requirements with no test.
+**Every test carries `@verifies REQ-X-NN#a` directly above it; a test with no requirement to name means a
+requirement is missing.** The full rule is `.claude/rules/21-tests-name-requirements.md`, loaded when a
+test file is read. **Read it before writing a test.**
 
 ## 22. RUST FIRST — REAL-TIME AND CRYPTOGRAPHIC CODE (locked) → `docs/np_soup_kotlin_001.md` §2a
 
-**Real-time and cryptographic work is written in Rust, once, in `common/npps-core`, and every
-platform reaches it** (JNI on Android, the C ABI on iOS and Windows, WebAssembly on the web). It is not
-written again in Kotlin, Swift, C# or TypeScript, and not taken from a platform or third-party library.
-
-- **No JVM code runs on the helmet.** The hub firmware is C (§4.1, §4.2), and the main processor's may also include
-  `no_std` Rust (the principal, 2026-11-11), never the safety MCU's; Kotlin, Java and any other
-  managed-runtime code is companion-app code and is never moved onto the headset.
-- **A library whose licence would oblige NeurOne's own code to be copyleft (GPL, AGPL) is not added**
-  (the principal, 2026-10-17).
-- **A Kotlin, Swift, C# or TypeScript implementation of a primitive** is a design decision, recorded as
-  an open item first (`OI-SOUPKT-01`). **Every new crate** joins `docs/np_soup_rust_001.md` in the change
-  that adds it.
-
-What "cryptographic" covers and the library-selection rules: `docs/reference/engineering-rules.md`.
+**Real-time and cryptographic code is written in Rust, once, in `common/npps-core`; no JVM code runs on the
+helmet; no copyleft (GPL, AGPL) library.** The full rule is `.claude/rules/22-rust-first.md`, loaded when
+app, common, firmware, simulator, infra or Rust files are read. **Read it before writing such code.**
 
 ---
 
@@ -525,6 +509,7 @@ What "cryptographic" covers and the library-selection rules: `docs/reference/eng
 **Every upload to, and every download from, the headset or the control hub is encrypted, on every transport, and no unencrypted path exists for protocols, session data, logs, configuration, calibration, firmware or user data.** The two reasons are the principal's: data privacy (§5) and hardening the system against malware injection. Encryption is separate from the session-protocol signature (§4.2) and never replaces it: a path is both signed and encrypted.
 
 - **A path is conformant only when it is shown to be encrypted.** Which paths are covered, at which layer (the BLE link, or the payload end to end), and which are not yet, is in the owning file and in the open item that raised the rule (`OI-SIMFW-62`). **USB-C CDC has no link-layer encryption, so "encrypted" is not assumed to cover it** until its payload is. Until a path is covered it is a known gap, listed, not a conformant path.
+- **One recorded exception: recovery USB DFU** (the principal, 2026-11-23, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)). It carries a signed firmware image into the bootloader in plaintext, on four conditions: it stays download only; every image passes the signature and the rollback floor before any bank write; it carries nothing but a signed firmware image; and it is revisited when the `OI-SIMFW-71` secure channel exists or firmware secrecy becomes a requirement. Detail: `docs/np_fw_hub_001.md` §2.5. No other path is excepted.
 - **Protection only goes up.** An encrypted path is never made weaker, replaced by a clear one, or given an unencrypted fallback, in a release, a test mode or a bench mode. A change that would lower any protection a transfer has is the principal's decision and is not made as a detail.
 - **The keys are held by the two ends and never by NeurOne.** Transport encryption must not give NeurOne access to UHDR (§5.1); the key rules of §5 are unchanged. Cryptographic code follows §22 (Rust, once, in `common/npps-core`).
 

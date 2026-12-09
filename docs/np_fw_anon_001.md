@@ -1,18 +1,31 @@
 # Research Anonymisation Engine Firmware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-FW-ANON-001
-**Revision:** 1
-**Date:** 2026-06-03
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-03
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-11; NP-FW-EMMC-002 §A §D §E; NP-FW-EMMC-001 Rev 1 §6 §15; 45 CFR §164.514(b)(1) (HIPAA Expert Determination); NP-PRIV-001 Rev 1 HIGH-02
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** SW-02 Class B (main processor — anonymisation does not control stimulation)
+
 **Supersedes:** —
+
 **Parent Document:** NP-FW-EMMC-001  
 
 ---
@@ -76,38 +89,81 @@ The study descriptor is a JSON-encoded document, cryptographically signed by Neu
   "delta":               0.00001,
   "date_rounding_days":  7,
   "elements": [
-    { "id": "eeg_alpha_ratio",    "type": "FLOAT", "sensitivity": 1.0  },
-    { "id": "eeg_theta_ratio",    "type": "FLOAT", "sensitivity": 1.0  },
-    { "id": "hrv_rmssd_ms",       "type": "FLOAT", "sensitivity": 200.0},
-    { "id": "session_count",      "type": "INT",   "sensitivity": 1.0  },
-    { "id": "protocol_category",  "type": "ENUM",  "sensitivity": null }
+    { "id": "Session Duration",           "type": "FLOAT", "sensitivity": null },
+    { "id": "PBM Dose (J/cm²) Per Zone",  "type": "FLOAT", "sensitivity": 60.0 },
+    { "id": "Protocol Parameters",        "type": "ENUM",  "sensitivity": null }
   ],
-  "quasi_identifiers":  ["age_decile", "session_count_tier"],
-  "sensitive_attributes": ["eeg_alpha_ratio", "hrv_rmssd_ms", "protocol_category"],
+  "quasi_identifiers":  ["session_count_tier"],
+  "sensitive_attributes": ["Protocol Parameters"],
   "study_public_key":    "[Base64-encoded Ed25519 public key for output encryption]",
   "neurone_signature": "[Base64-encoded Ed25519 signature over all fields above]"
 }
 ```
 
+> **Rev 4: an element is named as the signed descriptor names it.** `elements[].id` is the element's
+> `wireName` in `app/NeurOneShared/Resources/uhdr-elements.json`, the one vocabulary the app signs and admits a descriptor by
+> (`NP-SW-PORTAL-API-001` §4a, `NP-STUDY-DESCRIPTOR-V2`). This section used to name derived features instead
+> (`eeg_alpha_ratio`, `age_decile` and the rest, retired in §3.2), which no signed descriptor could express. The other fields
+> above (`l_min`, `epsilon_total`, `delta`, `quasi_identifiers`, `sensitive_attributes`, per-element `sensitivity`) are not in
+> `NP-STUDY-DESCRIPTOR-V2`, so a descriptor the app signs carries none of them today; bringing the two schemas together is
+> `OI-ANON-06`.
+
 ### 3.2 Element types and permitted IDs
+
+> **Rev 4: the elements are the shared ones, and the engine refuses what the app refuses.** The app and
+> this engine named different things: the app's signed descriptor names the eleven UHDR elements of
+> `uhdr-elements.json`, and this section named eleven derived features none of which a descriptor could carry. They also
+> disagreed on what is allowed: the app admitted the eye-state log and the closed-loop adaptation events, which this
+> section prohibits. The table below is the one list, keyed by `wireName`. The app's refusal set
+> (`ConsentEngine.ELEMENTS_NO_EXTRACT_MAY_CARRY`, `REQ-CONSENT-09` (h)) now holds exactly the five elements prohibited here,
+> so no person is asked about a study this engine would refuse. Nothing in the firmware parses a descriptor yet, so no code
+> changed here.
+
+| Element (`wireName`) | In a research extract | Form it takes in the extract | Why |
+|---|---|---|---|
+| `EEG Waveforms` | **Prohibited** | — | A recorded signal is one the person alone has, so no group of `k` shares it and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, EEG, PPG and HRV handled alike) |
+| `PPG Optical Signal` | **Prohibited** | — | As above |
+| `HRV Time Series` | **Prohibited** | — | As above |
+| `Eye Open/Closed State` | **Prohibited** | — | A per-session series derived from the person's EEG; the same argument holds, and this section prohibited it before the app did |
+| `Closed-Loop Adaptation Events` | **Prohibited** | — | A per-session series of when the loop changed the stimulus and why, derived from the person's EEG; as above |
+| `Session Timestamps` | Permitted | Rounded to the study's window, at least 7 days (§4); never finer | `CLAUDE.md` §5.3. Whether a study may receive the sequence of rounded periods, or only aggregates of it, is `OI-CONSENT-07` (a) (`NP-PRIV-ANALYSIS-007` M7) |
+| `Session Duration` | Permitted | A number per session, with the noise of §6 | Not tied to a person on its own; it is grouped with `k` others (§5) |
+| `Protocol Parameters` | Permitted | Coarsened to `protocol_category` (the 8 categories of §7.1); the parameters themselves never leave the device | A parameter set can be as distinctive as the person who tuned it; a category is shared by many |
+| `PBM Dose (J/cm²) Per Zone` | Permitted | A number per zone, bounded [0, 60], with the noise of §6 | Bounded and noised. Whether the per-zone pattern implies the indication (the montage) is `OI-CONSENT-07` (a) (M7) |
+| `Neurofeedback Performance Scores` | Permitted | A number per session, with the noise of §6; its bound and sensitivity are `OI-ANON-06` | As for session duration |
+| `User-Entered Outcome Logs` | Permitted | Not defined yet: outcome logs are not built and have no format; `OI-ANON-06` sets the form before any study can receive them | — |
+
+**Retired feature IDs (the table this section held until Rev 4, kept for the record):**
+
+| Retired ID | What it was | What replaces it |
+|---|---|---|
+| ~~`eeg_alpha_ratio`~~, ~~`eeg_theta_ratio`~~, ~~`eeg_delta_ratio`~~, ~~`eeg_gamma_ratio`~~ | Band power / total power, derived from the EEG | Nothing yet: they derive from `EEG Waveforms`, which is prohibited, and no shared element names a derived EEG feature. Whether one should is `OI-ANON-06` |
+| ~~`hrv_rmssd_ms`~~, ~~`hrv_coherence`~~ | Per-session HRV summaries | Nothing yet, for the same reason (`HRV Time Series`); `OI-ANON-06` |
+| ~~`session_count`~~, ~~`session_count_tier`~~ | Sessions to date, and its tier (§5.2) | Derived from `Session Timestamps`; the tier stays a quasi-identifier |
+| ~~`protocol_category`~~ | Protocol type, coarsened | The form `Protocol Parameters` takes (above) |
+| ~~`pbm_dose_j_cm2`~~ | Per-zone PBM dose | `PBM Dose (J/cm²) Per Zone` |
+| ~~`age_decile`~~ | A voluntary age bracket from onboarding | **Retired with no replacement.** The app collects no age: date of birth was removed from the profile because nothing read it (`data-architecture-detail.md` §5.1), and the bracket `OI-ANON-04` asked for was never built |
+
+The original table follows, struck through in place.
+
 
 | Element ID | Type | UHDR source field | Max sensitivity (Δ) |
 |---|---|---|---|
-| `eeg_alpha_ratio` | FLOAT [0,1] | Alpha band power / total power | 1.0 |
-| `eeg_theta_ratio` | FLOAT [0,1] | Theta band power / total power | 1.0 |
-| `eeg_delta_ratio` | FLOAT [0,1] | Delta band power / total power | 1.0 |
-| `eeg_gamma_ratio` | FLOAT [0,1] | Gamma band power / total power | 1.0 |
-| `hrv_rmssd_ms` | FLOAT [0,300] | HRV RMSSD per session | 200.0 |
-| `hrv_coherence` | FLOAT [0,10] | HRV coherence score | 10.0 |
-| `session_count` | INT | Total sessions to date | 1.0 |
-| `session_count_tier` | ENUM | See §5.2 | — (quasi-identifier) |
-| `protocol_category` | ENUM | Protocol type coarsened | — (sensitive attribute) |
-| `pbm_dose_j_cm2` | FLOAT [0,60] | Per-zone PBM dose | 60.0 |
-| `age_decile` | ENUM | User-entered age bucket | — (quasi-identifier) |
+| ~~`eeg_alpha_ratio`~~ | FLOAT [0,1] | Alpha band power / total power | 1.0 |
+| ~~`eeg_theta_ratio`~~ | FLOAT [0,1] | Theta band power / total power | 1.0 |
+| ~~`eeg_delta_ratio`~~ | FLOAT [0,1] | Delta band power / total power | 1.0 |
+| ~~`eeg_gamma_ratio`~~ | FLOAT [0,1] | Gamma band power / total power | 1.0 |
+| ~~`hrv_rmssd_ms`~~ | FLOAT [0,300] | HRV RMSSD per session | 200.0 |
+| ~~`hrv_coherence`~~ | FLOAT [0,10] | HRV coherence score | 10.0 |
+| ~~`session_count`~~ | INT | Total sessions to date | 1.0 |
+| ~~`session_count_tier`~~ | ENUM | See §5.2 | — (quasi-identifier) |
+| ~~`protocol_category`~~ | ENUM | Protocol type coarsened | — (sensitive attribute) |
+| ~~`pbm_dose_j_cm2`~~ | FLOAT [0,60] | Per-zone PBM dose | 60.0 |
+| ~~`age_decile`~~ | ENUM | User-entered age bucket | — (quasi-identifier) |
 
 **Hard limit:** A study descriptor may include at most 12 elements. The firmware rejects descriptors exceeding this limit.
 
-**Prohibited elements:** The following UHDR fields must never appear in any study descriptor. The firmware rejects any descriptor containing them:
+**Prohibited elements:** The following UHDR fields must never appear in any study descriptor. The firmware rejects any descriptor containing them (since Rev 4 these are the five **Prohibited** rows of the table above, named by `wireName`; session timestamps are permitted only at the study's rounding, §4; raw impedance values have no shared element, so no descriptor can name them):
 - Raw EEG waveforms (any channel)
 - Session timestamps (resolved finer than 1-week intervals)
 - PPG optical signal
@@ -168,10 +224,10 @@ Before grouping, continuous QI values are coarsened to reduce the number of uniq
 
 | Element | Coarsening rule |
 |---|---|
-| `age_decile` | User-entered age bracket: 18–29, 30–39, 40–49, 50–59, 60–69, 70+ |
+| ~~`age_decile`~~ | ~~User-entered age bracket: 18–29, 30–39, 40–49, 50–59, 60–69, 70+~~ **Retired (Rev 4): the app collects no age (§3.2)** |
 | `session_count_tier` | 1–10 sessions, 11–50 sessions, 51–200 sessions, 201+ sessions |
 
-Age decile is collected from the user during onboarding as a voluntary bracket (not DOB). It is stored in UHDR as a categorical value and never as a precise date of birth.
+~~Age decile is collected from the user during onboarding as a voluntary bracket (not DOB). It is stored in UHDR as a categorical value and never as a precise date of birth.~~ *Retired (Rev 4): no bracket is collected, and the profile keeps no date of birth (§3.2).*
 
 ### 5.3 l-Diversity check
 
@@ -272,12 +328,13 @@ Suppressed records are included in the transmission as zeroed dummy records to p
 
 ### 7.2 Extract envelope
 
-The extract is wrapped in a signed envelope:
+> **Rev 3 (2026-11-23, `OI-PRIV-74`, GitHub #1025): the envelope carries nothing that identifies the device.** (1) `device_warranty_token` is removed. The token keys the device's SHDR record and, through the warranty database, leads to its registrant, and it was the same in every study, so it joined every extract a device sent; the principal ruled on `OI-PRIV-67` (2026-11-20) that no device identifier, token or serial travels with an extract, which is stored by study ID only (`CLAUDE.md` §5.3; `docs/reference/data-architecture-detail.md` §5.3 step 4). (2) `device_signature`, made with a per-device key, linked a device's extracts across studies in the same way and is replaced by `extract_token`, an anonymous token (§7.3). **The principal ruled on `OI-PRIV-74` (2026-11-23): the research store must refuse an extract that did not come from a genuine NeurOne device (Q1 yes), and the proof is an anonymous token (Q2 A)** (`docs/human-input/oi-priv-74-extract-authenticity.md`).
+
+The extract is wrapped in an envelope that carries one anonymous token (§7.3):
 
 ```json
 {
   "study_id": "NP-STUDY-001",
-  "device_warranty_token": "[opaque 256-bit token — not linked to user identity]",
   "extract_timestamp_week": "2027-W11",
   "n_records_total": 150,
   "n_records_suppressed": 8,
@@ -287,11 +344,25 @@ The extract is wrapped in a signed envelope:
   "records_b64": "[Base64-encoded AES-256-GCM ciphertext of records array]",
   "records_nonce": "[Base64-encoded 12-byte GCM nonce]",
   "records_tag": "[Base64-encoded 16-byte GCM tag]",
-  "device_signature": "[Ed25519 signature over all above fields, device key]"
+  "extract_token": "[one unspent anonymous token (§7.3); it names no device and no study]"
 }
 ```
 
 The `records_b64` field is encrypted with the study public key from the descriptor (NaCl box or AES-256-GCM with ECDH-derived key). Only the researcher with the corresponding private key can decrypt the records. NeurOne cannot read the extract content even in transit.
+
+### 7.3 Extract token: proof of origin that names no device (added Rev 3, 2026-11-23, `OI-PRIV-74`)
+
+**Ruled by the principal (2026-11-23, `OI-PRIV-74` Q1 yes, Q2 A):** the research store refuses an extract that did not come from a genuine NeurOne device, and the proof is an anonymous token, not a signature by a device key. The study's encryption key cannot serve: it is in the descriptor every subscribed device receives (`OI-PRIV-68`), so it keeps outsiders from reading an extract and not from writing one.
+
+- **The token.** A Privacy Pass token (IETF RFC 9576 architecture, RFC 9578 issuance) blind-signed by NeurOne's token issuer with RSA blind signatures (RFC 9474). Blinding means the issuer cannot match a token it later sees spent to the device it issued it to, even though NeurOne runs both the issuer and the research store.
+- **Redemption.** Each extract carries exactly one unspent token in `extract_token`. The store accepts the extract only if the token verifies under a current issuer key and is not on its spent list, then adds it to the list. An extract with no token, a bad token or a spent one is refused. The store learns nothing else from the token.
+- **Issuance.** A device proves it is genuine to the issuer only when it collects tokens, never with an extract. **Every subscribed device collects the same number of tokens on the same schedule, whether or not it takes part in any study, and the request names no study**, so issuance does not reveal who is active in research or in which study. A device holds its batch and spends tokens later, so the time a token is spent does not point back to its issuance.
+- **Transport.** Issuance and redemption both go through the Oblivious HTTP relay (`NP-INFRA-001` §3.3b; `OI-PRIV-69`: every device-to-NeurOne research call takes it).
+- **What it limits.** A party without a genuine device gets no tokens, and the batch size caps how many extracts one device can send per period. Duplicate prevention for an honest device stays on the device (`OI-PRIV-68`, `OI-PRIV-70`); the token adds none and needs none.
+- **What it links.** Nothing: no two extracts can be joined through their tokens, within a study or across studies. A study that declared tracking (`OI-PRIV-70`) links a person's releases through its own per-study identifier, never through the token.
+- **Code.** Blind-signature code is cryptographic: it is written once in `common/npps-core` (`CLAUDE.md` §22), and any crate it uses is checked for its licence and joins `NP-SOUP-RUST-001`.
+
+**Not yet decided or built (`OI-PRIV-74`):** the batch size and period, the issuer's key rotation and how a device learns the current key, whether a token is bound to the extract it travels with, what the device presents to the issuer to show it is genuine (the hub's own key, or the phone platform's app attestation, which depends on whether the extract is made in the hub, as §2 says, or in the app, as `CLAUDE.md` §5.3 says), the issuer and spent-list service in `NP-INFRA-001`, and the requirement rows and tests. Nothing in this section is built.
 
 ---
 
@@ -299,7 +370,7 @@ The `records_b64` field is encrypted with the study public key from the descript
 
 ### 8.1 Per-device budget tracking
 
-The engine tracks cumulative privacy budget spent per study across all sessions:
+The engine tracks cumulative privacy budget spent per study across all sessions. **Class (`OI-PRIV-07`, the principal, 2026-11-20): the budget record names a study and is therefore UHDR. It is never copied to SHDR.**
 
 ```c
 /* Config partition — per-study budget record */
@@ -317,7 +388,7 @@ If `epsilon_spent` would exceed 1.0 for a given study after a new extract, the e
 When the user withdraws research consent, the engine:
 1. Immediately stops processing any pending study descriptors
 2. Zeroes all study budget records in the Config partition for that study
-3. Issues `NP_ANON_CONSENT_WITHDRAWN` SHDR event (no study content — flag only)
+3. ~~Issues `NP_ANON_CONSENT_WITHDRAWN` SHDR event (no study content — flag only)~~ **Retired 2026-11-20 (`OI-PRIV-07`, the principal):** under the device-linked token the flag still says the wearer had consented to research and then withdrew, so no SHDR event is issued. The withdrawal is recorded in the UHDR audit trail only (`REQ-CONSENT-24`).
 
 Per the research architecture, this makes future data flows impossible. Already-transmitted extracts cannot be recalled (disclosed at L3 consent and per-project invitation).
 
@@ -348,5 +419,17 @@ FAI-ANON-09 uses synthetic test data with known ground truth. The adversarial at
 | OI-ANON-01 | External DP reviewer sign-off on ε=1.0 and Δ values (per element) | FAI-ANON-04, FAI-ANON-09; STEP-11 completion |
 | OI-ANON-02 | TRNG health test integration with SNVS entropy source on i.MX RT1062 | FAI-ANON-03; first firmware build |
 | OI-ANON-03 | study_public_key scheme selection — NaCl box vs AES-256-GCM+ECDH | Output format finalisation |
-| OI-ANON-04 | age_decile collection in app onboarding — voluntary bracket, no DOB | App spec (NP-APP-ROADMAP-001 Rev 2) |
+| ~~OI-ANON-04~~ | ~~age_decile collection in app onboarding — voluntary bracket, no DOB~~ **Retired (Rev 4):** `age_decile` is retired (§3.2); the app collects no age, and none is asked for | — |
 | OI-ANON-05 | Expert Determination certification template (NP-ANON-CERT) finalised | STEP-32; IRB protocol approval |
+| OI-ANON-06 | **The extract's form per shared element, and the descriptor schema** (raised Rev 4, from aligning §3.2 with the app). (1) The extract record (§7.1) still holds the retired derived features; it is rewritten to the shared elements of §3.2, with the bound and sensitivity of each permitted numeric element (session duration and neurofeedback scores have none yet) and a defined form for outcome logs, which are not built. (2) No shared element names a derived EEG or HRV feature (the band-power ratios, per-session RMSSD and coherence), so no study can ask for one; whether to add research elements to `uhdr-elements.json` is a decision, because that table is also the clinician element table and the consent screens' list (`CLAUDE.md` §6.1, §17). (3) `NP-STUDY-DESCRIPTOR-V2` (`NP-SW-PORTAL-API-001` §4a) carries no `l_min`, `epsilon_total`, `delta`, quasi-identifiers, sensitive attributes or sensitivities, which §3.1, §5 and §6 rely on; the two schemas are brought together, or this engine takes its own fixed values (as suppression is the device's own rule, `CLAUDE.md` §5.3). (4) §5.2's quasi-identifiers lose `age_decile`; `session_count_tier` remains | First firmware build of the engine; any extract |
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-11-21 | NeurOne Firmware Engineering | **§8.1: the per-study budget record is UHDR and never copied to SHDR; §8.2: the `NP_ANON_CONSENT_WITHDRAWN` SHDR event is retired (`OI-PRIV-07`, the principal, 2026-11-20).** |
+| 3 | 2026-11-23 | NeurOne Firmware Engineering | **§7.2: `device_warranty_token` and `device_signature` removed from the extract envelope, which now carries one `extract_token`; §7.3 added: the anonymous-token rules for proof of origin (the principal, 2026-11-23, `OI-PRIV-74` Q1 yes, Q2 A; GitHub #1025).** |
+| 4 | 2026-12-01 | NeurOne Software Engineering | **§3.1, §3.2, §5.2, §10: an element is named by its `wireName` in `uhdr-elements.json`, the signed descriptor's vocabulary; §3.2 is one table of the eleven shared elements (five prohibited: EEG waveforms, PPG optical signal, HRV time series, eye-state log, closed-loop adaptation events), the derived feature IDs retired in place, `age_decile` retired (the app collects no age, `OI-ANON-04` retired); new `OI-ANON-06` for the extract's form per element, derived EEG and HRV features, and the descriptor schema.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -1,10 +1,15 @@
 # Safety and electrical question for review: OI-PWRSRC-11, what the outputs do when the last power source goes
 
 **Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#442](https://github.com/stevehickman/NeuroPulse/issues/442)
+
 **From:** NeurOne Systems Engineering (`OI-PWRSRC-11` and `RISK-PWRSRC-01` in `docs/np_pwrsrc_001.md`; `OI-IFU-02` in `docs/np_ifu_001.md`)
+
 **To:** Safety lead and EE lead (names to be assigned; the item's owner column reads "Safety + EE")
+
 **Response needed:** a ruling on each of the four questions in section 4, a measurement plan or its result, names, roles and a date.
+
 **Why now:** the principal accepted unplugging the USB-C cable as the way to stop a session when the app link is unavailable (`OI-UI-KMP-09`, 2026-10-28, `SWR-SS-08`). The user instruction that says so, `IFU-01`, is held until this item is answered.
 
 ## 1. The question
@@ -82,7 +87,7 @@ Options and what each costs:
 - Output current against time on each channel (tDCS, tACS, auricular VNS, cervical VNS) into a representative
   electrode load, and the DC level left on the charge-balanced channels after the stop.
 - The same for a source *sag* (bank current limit, thermal foldback), not only a clean removal.
-- The cable-pull case in Mode 3 from a power bank, where the cable to pull is the bank's.
+- The cable-pull case in Autonomous operation from a power bank, where the cable to pull is the bank's.
 
 **Q3 (Safety). What is the acceptance criterion?** `CLAUDE.md` §18 wants a derivation for any figure. The
 sender has no basis to supply one. Candidate bases, for the reviewer to choose from or replace:
@@ -111,7 +116,7 @@ re-examined under `CLAUDE.md` §18 on its own item, not decided here.
 
 ## 6. Out of scope here
 
-The other open points in `IFU-01` are separate: whether power-up restarts, resumes or waits in Mode 3 after
+The other open points in `IFU-01` are separate: whether power-up restarts, resumes or waits in Autonomous operation after
 the cable goes back in; which cable is reachable in use; and whether a physical stop or a timeout is
 needed (`OI-UI-KMP-09`, which the principal can reopen). `OI-FAULTMSG-01` covers whether the cervical
 lockout survives a power cycle.

@@ -89,8 +89,8 @@ typedef enum {
     NP_ATT_ATTRIBUTE_NOT_FOUND    = 0x0A,
     NP_ATT_INVALID_VALUE_LENGTH   = 0x0D,
     NP_ATT_UNLIKELY_ERROR         = 0x0E,
-    /* The characteristic has NP_GATT_PROP_ENC and the link is not encrypted, or the write is a resume on SESSION_PAUSE and the
-     * link is not encrypted (REQ-FWHUB-81 (e)) (Core v5.3 Vol 3 Part F §3.4.1.1). */
+    /* The characteristic has NP_GATT_PROP_ENC and the link is not encrypted, or the write is a pause or a resume on
+     * SESSION_PAUSE and the link is not encrypted (REQ-FWHUB-81 (e)) (Core v5.3 Vol 3 Part F §3.4.1.1). */
     NP_ATT_INSUFFICIENT_ENCRYPTION = 0x0F,
     /* Application error: the hub refused the value (a write outside the state
      * that accepts it, or a value its handler rejects).  The app's
@@ -184,6 +184,8 @@ void np_gatt_set_link_encrypted(bool encrypted);
  * reassembly (np_transport_reset), and keeps a blob that was completed and not yet taken (REQ-FWHUB-80).  It also
  * clears the link state: the next link is not encrypted until the stack says so, and it counts one link down
  * (np_gatt_on_connect).  Which link went down is not known here, so the link left up, if any, is unencrypted too.
+ * It discards the one-time upload challenge (np_upload_challenge_clear, REQ-FWHUB-97 (e)): a blob completed on the
+ * link that went down and taken after it is then refused (NP_HUB_ERR_CHALLENGE), and the next link reads its own.
  */
 void np_gatt_on_disconnect(void);
 

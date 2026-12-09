@@ -136,6 +136,7 @@ private fun reasonLabel(r: SocketReason): StringResource = when (r) {
         HubStatusReason.POWER_BUDGET -> Res.string.helmet_reason_hub_power_budget
         HubStatusReason.DRIVER_INTERLOCK -> Res.string.helmet_reason_hub_driver_interlock
         HubStatusReason.PHOTIC_ZONE -> Res.string.helmet_reason_hub_photic_zone
+        HubStatusReason.IRLT_NOT_CLEARED -> Res.string.helmet_reason_hub_irlt_not_cleared
         HubStatusReason.PPX_HALT -> Res.string.helmet_reason_hub_ppx_halt
         HubStatusReason.PPX_BLIND -> Res.string.helmet_reason_hub_ppx_blind
         HubStatusReason.GOGGLE_LIFT_UNARMED -> Res.string.helmet_reason_hub_goggle_lift_unarmed

@@ -49,6 +49,9 @@
 #include <limits.h>
 
 #include "np_sw02_platform_hal.h"
+#include "np_module_map.h"
+#include "np_module_usage.h"
+#include "np_work_env.h"      /* REQ-FWHUB-100: the working-environment record is written after a session end */
 
 /*
  * Cervical VNS scheduler wiring (OI-CVNS-HUB-07).  The module driver exposes no
@@ -303,6 +306,22 @@ static void process_stops(uint32_t now_ms)
         }
         s_ctx.stop_at_ms[slot] = 0U;
         np_slot_track_stopped(&s_ctx.slots, slot);   /* its command ran its course */
+        np_mu_slot_off(slot, now_ms);                /* REQ-FWHUB-93 */
+    }
+}
+
+/*
+ * REQ-FWHUB-93 (j): the emitter channels an accessory port is driving now, in np_module_usage.h's port numbering.
+ * The intranasal probe's driver says which of its four it lit.  The 1170 nm unit is counted as one channel (UC-220: no hardware document gives its count), driven whenever the
+ * slot is.  Every other accessory counts no channel: it is not an emitter, or (the goggles) what its zone bits drive
+ * is not yet known (NP-FW-HUB-001 OI-FWHUB-35; NP-FW-NVRAM-001 OI-NVRAM-31), and a channel map is not invented here.
+ */
+static uint8_t port_lit_channels(np_hub_mod_type_t type)
+{
+    switch (type) {
+    case NP_MOD_INTRANASAL: return np_mod_intranasal_lit_channels();
+    case NP_MOD_PBM_1170NM: return 0x01U;
+    default:                return 0U;
     }
 }
 
@@ -318,11 +337,74 @@ static bool dispatch_tracked(uint16_t idx, uint32_t now_ms, bool *accepted)
     if (*accepted && cmd->target_kind == NP_PROTO_TARGET_SLOT) {
         if (cmd->params_len > 0U) {
             np_slot_track_started(&s_ctx.slots, cmd->slot_id, idx);
+            np_mu_slot_on(cmd->slot_id, cmd->mod_type, port_lit_channels(cmd->mod_type), now_ms);   /* REQ-FWHUB-93 */
         } else {
             np_slot_track_stopped(&s_ctx.slots, cmd->slot_id);
+            np_mu_slot_off(cmd->slot_id, now_ms);
         }
     }
     return marks;
+}
+
+/*
+ * REQ-FWHUB-93: what is fitted for this session, for the per-module running
+ * totals.  A tile is keyed by the UID it reports; an accessory reports no
+ * identity, so its port is the key (np_module_usage.h).  The PBM types are
+ * left to the socket map: their legacy zone slots are retired.
+ */
+static void mark_fitted_modules(void)
+{
+    const uint16_t n = np_module_map_socket_count();
+    for (uint16_t i = 0U; i < n; i++) {
+        np_module_uid_t uid;
+        if (np_module_map_socket_uid(i, &uid) == NP_HUB_OK && !np_module_uid_is_zero(&uid)) {
+            const np_mu_key_t k = np_mu_key_uid(uid.b);
+            np_mu_mark_present(&k);
+        }
+    }
+    for (uint8_t slot = 0U; slot < NP_HUB_SLOT_MAX; slot++) {
+        const np_mod_entry_t *mod = np_mod_reg_get(slot);
+        if (mod != NULL && mod->present &&
+            mod->type != NP_MOD_PBM_BASE && mod->type != NP_MOD_PBM_SMART) {
+            const np_mu_key_t k = np_mu_key_port(slot, mod->type);
+            np_mu_mark_present(&k);
+        }
+    }
+}
+
+/*
+ * REQ-FWHUB-93: close the session's totals.  Each tile the dose meter tracked
+ * adds the time it was driven, the time each of its channels was lit (one
+ * session for each channel lit at all) and one throttle if its thermal
+ * throttle tripped, keyed by the UID in its socket now; then every open
+ * accessory interval closes at `total_ms` and the tables are written once.
+ * Nothing here reaches the SHDR log (np_module_usage.h).  No dose: delivered
+ * dose is UHDR and stays in the UHDR session file's socket records (F2); Config
+ * may not hold it (NP-FW-NVRAM-001 D-3, OI-NVRAM-23).
+ */
+static void commit_module_usage(uint32_t total_ms)
+{
+    for (uint32_t i = 0U; i < NP_PST_MAX_TRACKED; i++) {
+        uint16_t socket_id;
+        uint32_t on_ms;
+        np_module_uid_t uid;
+        if (!np_pst_usage(i, &socket_id, &on_ms) ||
+            np_module_map_socket_uid(socket_id, &uid) != NP_HUB_OK || np_module_uid_is_zero(&uid)) {
+            continue;
+        }
+        const np_mu_key_t k = np_mu_key_uid(uid.b);
+        if (on_ms > 0U) { np_mu_add_used(&k, on_ms); }
+        for (uint8_t w = 0U; w < NP_MU_TILE_CH; w++) {
+            uint32_t ch_ms;
+            if (np_pst_channel_usage(i, w, &ch_ms) && ch_ms > 0U) { np_mu_add_channel_used(&k, w, ch_ms); }
+        }
+        np_pst_socket_record_t rec;
+        if (np_pst_get_record(socket_id, &rec) && (rec.flags & NP_PST_FLAG_THROTTLED) != 0U) {
+            np_mu_note_throttle(&k);
+        }
+    }
+    (void)np_mu_session_end(total_ms);
+    np_wenv_request_commit();   /* REQ-FWHUB-100 (d): the heartbeat's next poll writes the band totals; nothing is read back */
 }
 
 
@@ -362,6 +444,16 @@ static void set_hold(np_hold_cause_t c)
 np_hold_cause_t np_runner_hold_cause(void)
 {
     return s_hold_cause;
+}
+
+/* A hold the photoparoxysmal detector made (a discharge, or it could not see): its only second step is a stop (REQ-FWHUB-67,
+ * REQ-FWHUB-69; the principal, 2026-11-23, OI-PRIV-24 (NP-PRIV-ANALYSIS-004) Q2).  Pairing is not authenticated (OI-SIMFW-72),
+ * so "whoever can pair" is not a person who may restart photic stimulation after a detected discharge.  Revisit when an
+ * authenticated link exists. */
+static bool held_by_detector(void)
+{
+    const np_hold_cause_t c = s_hold_cause;
+    return c == NP_HOLD_DETECTOR_DISCHARGE || c == NP_HOLD_DETECTOR_BLIND;
 }
 
 static bool s_panic_from_start;   /* a start gate was closed by a panic: its resume must mark the ramped modalities as used */
@@ -459,6 +551,67 @@ static void loop_wait(uint32_t ms, EventBits_t extra)
     (void)xEventGroupWaitBits(s_events, NP_RUNNER_STOP_BITS | extra, pdFALSE, pdFALSE, pdMS_TO_TICKS(ms));
 }
 
+/* ── The session signature handed to the safety MCU (REQ-FWHUB-18, NP-FW-HUB-001 §7.3, OI-FWHUB-48) ─────────────────
+ * The MCU grants no line until it has verified the descriptor's signature over the SHA-256 of the signed portion, which
+ * the app signs and np_protocol_verify_and_parse checked and kept (desc.sig_hash, desc.signature).  The order is
+ * required: the MCU marks a session start (SIG_PENDING) on the first heartbeat that carries RUNNING, and resets the
+ * channel declarations at the same moment, so the signature and the declarations go after it and every enable request
+ * after the verdict.
+ *
+ * The counts are derived, not chosen.  The MCU stages each reply for the NEXT heartbeat transfer (np_hal_spi_send_reply),
+ * and one heartbeat may be in flight when the runner reads the count, so:
+ *   - by the third reply after the state turned RUNNING the MCU has processed a RUNNING beat: the first may be the
+ *     in-flight one carrying the old state, the second was staged before the MCU saw RUNNING, the third after it;
+ *   - its verdict on the signature is in the second reply after the frame: the first was staged before the frame.
+ * Each wait is bounded by the MCU's own watchdog (NP_SAFETY_WATCHDOG_MS): replies that have not come in that time mean
+ * the link is down, and the MCU has cut every line itself. */
+#define NP_SIG_REPLIES_TO_SEE_START 3U
+#define NP_SIG_REPLIES_TO_VERDICT   2U
+
+/* Waits until `n` replies have come after `base`.  False if a stop was posted (the loop acts on it) or the MCU's
+ * watchdog time passed (*timed_out). */
+static bool await_replies(uint32_t base, uint32_t n, bool *timed_out)
+{
+    uint32_t waited_ms = 0U;
+    *timed_out = false;
+    while ((uint32_t)(np_safety_spi_get_reply_count() - base) < n) {
+        if ((xEventGroupGetBits(s_events) & NP_RUNNER_STOP_BITS) != 0U) { return false; }
+        if (waited_ms >= NP_SAFETY_WATCHDOG_MS) { *timed_out = true; return false; }
+        loop_wait(NP_SAFETY_HEARTBEAT_MS, 0U);
+        waited_ms += NP_SAFETY_HEARTBEAT_MS;
+    }
+    return true;
+}
+
+/* True when the MCU has verified the signature.  On any other outcome the session is aborted (or a stop is already
+ * posted) and nothing has been declared or requested. */
+static bool session_sig_handshake(void)
+{
+    bool timed_out = false;
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_SEE_START, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) == 0U) {
+        /* The MCU did not mark this session's start, so it would take no signature: fail closed. */
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (np_safety_spi_send_session_sig(s_ctx.desc.sig_hash, s_ctx.desc.signature) != NP_HUB_OK) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_VERDICT, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) != 0U) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);   /* refused: §7.3, "abort the session and request no enables" */
+        return false;
+    }
+    return true;
+}
+
 /* A gate loop wakes at the cervical VNS tick while that module is up, else at the runner tick. */
 static uint32_t gate_sleep_ms(void)
 {
@@ -517,6 +670,7 @@ static void do_pause(uint32_t now_ms)
     s_pause_wall_ms  = 0U;
     uint8_t slots[NP_HUB_SLOT_MAX];
     const uint8_t n = np_slot_track_pause(&s_ctx.slots, slots);
+    for (uint8_t i = 0U; i < n; i++) { np_mu_slot_off(slots[i], now_ms); }   /* REQ-FWHUB-93: a pause stops drive time */
 
     np_mod_stim_tick(clock_now_ms());
     for (uint8_t i = 0U; i < n; i++) {
@@ -596,6 +750,7 @@ static void do_panic(uint32_t now_ms)
 
     uint8_t slots[NP_HUB_SLOT_MAX];
     const uint8_t n = np_slot_track_pause(&s_ctx.slots, slots);
+    for (uint8_t i = 0U; i < n; i++) { np_mu_slot_off(slots[i], now_ms); }   /* REQ-FWHUB-93 */
     bool tdcs_cut = false;
     for (uint8_t i = 0U; i < n; i++) {
         const uint8_t slot = slots[i];
@@ -753,7 +908,8 @@ void np_runner_progress(uint8_t out[NP_PROGRESS_LEN])
     taskEXIT_CRITICAL();
 }
 
-np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
+np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
+                               const np_upload_challenge_t *challenge)
 {
     if (proto_buf == NULL || proto_len == 0U) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -784,7 +940,7 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
     s_ctx.state = NP_SESSION_LOADING;
 
     s_ctx.state = NP_SESSION_VERIFYING;
-    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len,
+    np_hub_status_t rc = np_protocol_verify_and_parse(proto_buf, proto_len, challenge,
                                                        &s_ctx.desc);
     if (rc != NP_HUB_OK) {
         /* REQ-FWHUB-84 (b): a refused blob may have been parsed part-way. */
@@ -832,6 +988,28 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
         return rc;
     }
 
+    /* OI-HWPROF-01 (1): the electrode areas the hub declares to the safety MCU for the fixed parts are the hardware
+     * profile's for this version (np_hw_profiles.h).  A helmet whose version has no profile refuses the session with the
+     * layout refusal's status (the firmware does not know this version), so no area is taken from another version's parts. */
+    rc = np_chan_decl_admit(np_safety_spi_get_hardware_version());
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
+    /* REQ-FWHUB-106 (the principal, 2026-12-09): the tDCS pad area a signed descriptor carries is the profile's, as the
+     * shared core compiles it (REQ-NPPS-05).  One that carries another was built against another copy of the profile, so
+     * it is refused whole rather than enforced at its own figure. */
+    rc = np_chan_decl_check_areas(&s_ctx.desc);
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* REQ-FWHUB-64: every socket address the protocol names must be one this helmet has.  Checked against the
      * bound layout, so after the admission above, and a protocol that names one that is not is refused whole
      * as an invalid address, not trimmed and not counted. */
@@ -847,6 +1025,18 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
      * with a status of its own, so the person learns it when they send the protocol and not when the session runs.  The
      * goggles refuse the same drive at dispatch (REQ-FWHUB-65); this is the earlier of the two. */
     rc = np_protocol_photic_admit(&s_ctx.desc, np_ppx_zone_permitted());
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
+    /* REQ-FWHUB-22 (b): a goggles command that asks for IRLT while it is compiled out refuses the protocol here, whole,
+     * with a status of its own.  The goggles used to ignore the flag and run the command's other mode.  The shared core
+     * refuses to compile such a block (REQ-NPPS-35); this is the layer for a descriptor that did not come from it.  The
+     * goggles refuse the same command at dispatch (REQ-FWHUB-22 (c)). */
+    rc = np_protocol_irlt_admit(&s_ctx.desc);
     if (rc != NP_HUB_OK) {
         memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
         s_ctx.state = NP_SESSION_IDLE;
@@ -880,6 +1070,19 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len)
     return NP_HUB_OK;
 }
 
+/* Set by np_runner_note_early_stop() when a channel stops before its scheduled end
+ * without the session ending (a cervical VNS fault, whatever its reason).  With the
+ * safety MCU's grant-withdrawal latch and an abort of the session, it becomes the
+ * SHDR session-end record's stopped_early flag: SHDR learns that a stop happened,
+ * which changes the hardware's usage, and never which stop or why (REQ-FWHUB-89 (c);
+ * the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004), 2026-11-23). */
+static volatile bool s_early_stop;
+
+void np_runner_note_early_stop(void)
+{
+    s_early_stop = true;
+}
+
 np_hub_status_t np_runner_run(void)
 {
     /* OI-CVNS-HUB-01: hard-reset the CVNS re-enable manager at session start —
@@ -888,6 +1091,9 @@ np_hub_status_t np_runner_run(void)
      * heartbeat where the session is not RUNNING, and
      * np_safety_spi_disable_all() clears the SPI-level bit on session end.) */
     np_cvns_reenable_session_reset();
+
+    s_early_stop = false;
+    (void)np_safety_spi_take_grant_withdrawn();   /* nothing from before this session counts */
 
     s_ctx.state      = NP_SESSION_RUNNING;
     np_session_clock_start(&s_ctx.clock, clock_now_ms());
@@ -916,9 +1122,20 @@ np_hub_status_t np_runner_run(void)
         np_log_session_fitting(fitting, n);
     }
 
+    /* REQ-FWHUB-93: the per-module running totals start this session with what is fitted. */
+    np_mu_session_begin();
+    mark_fitted_modules();
+
     /* OI-FMEA-09: no envelope, run or latch carries over from a previous
      * session.  Before any dispatch, so every commanded level is this one's. */
     np_stim_xcheck_reset();
+
+    /* REQ-FWHUB-18: the safety MCU verifies the signature before anything is declared or requested.  The handshake takes
+     * a few heartbeats, so the session clock starts again after it: no command is late by the time it took. */
+    const bool signature_verified = session_sig_handshake();
+    if (signature_verified) {
+        np_session_clock_start(&s_ctx.clock, clock_now_ms());
+    }
 
     /* ── OI-CHARGE-02 / -04 / OI-MMSOCK-02: deliver electrode geometry ──────── */
     /* The scan itself is np_chan_decl_build() (src/np_chan_decl.c), extracted so
@@ -932,11 +1149,12 @@ np_hub_status_t np_runner_run(void)
      *
      *   CLIN_STIM (OI-CHARGE-02) — HD-tDCS ring/bilateral 4×1 montages use the
      *     3.5mm electrodes, a fixed area the montage code implies (3.84µC).
-     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area is NOT implied by anything the
-     *     descriptor otherwise carries: electrode_pair names 10-20 sites, not
-     *     pad sizes.  It is authored per protocol and travels in the signed
-     *     descriptor as np_mod_tdcs_params_t.electrode_area_mcm2, so the app
-     *     pre-flight and this enforcer divide by the same declared number.
+     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area travels in the signed descriptor
+     *     as np_mod_tdcs_params_t.electrode_area_mcm2.  It is the hardware
+     *     profile's TES_PAD_AREA_CM2, compiled in by the shared core
+     *     (REQ-NPPS-05), and load has held it equal to this firmware's profile
+     *     (REQ-FWHUB-106), so the app pre-flight and this enforcer divide by
+     *     the same number.
      *
      * A tDCS command that declares NO area (0) deliberately leaves
      * area_mcm2[TDCS] at 0 — "keep default" to the MCU — while still arming
@@ -947,7 +1165,7 @@ np_hub_status_t np_runner_run(void)
      * With several tDCS commands the SMALLEST declared area wins: the limit is
      * per-channel and the accumulator is shared across the session, so the
      * tightest declared geometry is the only conservative choice.            */
-    {
+    if (signature_verified) {   /* after the MCU's session-start reset, which would wipe them (OI-SIMFW-74) */
         np_chan_decl_t decl;
         np_chan_decl_build(&s_ctx.desc, &decl);
 
@@ -1020,7 +1238,10 @@ np_hub_status_t np_runner_run(void)
                 loop_wait(gate_sleep_ms(), 0U);
             } else if (ev & NP_EV_SESSION_RESUME) {
                 xEventGroupClearBits(s_events, NP_EV_SESSION_RESUME | NP_EV_SESSION_PAUSE);
-                do_resume();
+                /* Checked again here: a resume posted before a detector halt that the loop takes after it is dropped. */
+                if (!held_by_detector()) {
+                    do_resume();
+                }
             } else {
                 static uint32_t paused_ms;
                 paused_ms += NP_RUNNER_TICK_MS;
@@ -1170,7 +1391,16 @@ np_hub_status_t np_runner_run(void)
     s_ctx.uhdr.duration_s   = total_ms / 1000U;
     s_ctx.uhdr.abort_reason = (uint8_t)s_ctx.abort_reason;
     /* The SHDR record gets none of these: duration, abort reason and the
-     * modalities that ran are UHDR only (REQ-FWHUB-89, OI-PRIV-21). */
+     * modalities that ran are UHDR only (REQ-FWHUB-89, OI-PRIV-21).  It gets one
+     * cause-free bit: did the session, or any channel in it, stop before its
+     * scheduled end?  An abort for any reason, a cervical VNS fault for any reason
+     * and a grant the safety MCU withdrew for any reason all set the same bit
+     * (REQ-FWHUB-89 (c), OI-PRIV-22). */
+    {
+        const bool withdrawn = np_safety_spi_take_grant_withdrawn();
+        s_ctx.shdr.stopped_early =
+            (s_early_stop || withdrawn || s_ctx.abort_reason != NP_ABORT_NONE) ? 1U : 0U;
+    }
 
     /* OI-FWHUB-10: each lattice socket's final dose into this session's file,
      * and this session's PBM counts to SHDR — every session, PBM or not, so the
@@ -1190,6 +1420,10 @@ np_hub_status_t np_runner_run(void)
      * not left to the heartbeat — so an unplug straight after the session
      * cannot lose the intranasal sleeve's one-session count. */
     np_cons_on_session_end(s_ctx.uhdr.mods_active_mask);
+
+    /* REQ-FWHUB-93: every fitted and every driven module's running totals,
+     * written once, here, before the session's records are wiped. */
+    commit_module_usage(total_ms);
 
     /* REQ-FWHUB-84 (b), (d), OI-PRIV-39: every output is stopped and the records
      * are closed (np_log_session_end zeroed its own buffers, REQ-FWHUB-84 (c)), so
@@ -1214,7 +1448,20 @@ np_hub_status_t np_runner_run(void)
      * probe again (OI-FWHUB-17). */
     np_lease_release();
 
-    return (s_ctx.abort_reason == NP_ABORT_NONE) ? NP_HUB_OK : NP_HUB_ERR_SAFETY_FAULT;
+    return np_runner_end_status(s_ctx.abort_reason);
+}
+
+/* REQ-FWHUB-85 (a)(b), OI-PRIV-37 (NP-PRIV-ANALYSIS-004).  A session the person stopped, or one a pause timed out, is
+ * not a fault and must not light the red indicator; it used to return SAFETY_FAULT, as every non-NONE reason did.  The
+ * list of non-faults is closed: a reason added to np_abort_reason_t is a fault until someone decides otherwise here. */
+np_hub_status_t np_runner_end_status(np_abort_reason_t reason)
+{
+    switch (reason) {
+    case NP_ABORT_NONE:          return NP_HUB_OK;
+    case NP_ABORT_USER:          return NP_HUB_ERR_STOPPED;
+    case NP_ABORT_PAUSE_TIMEOUT: return NP_HUB_ERR_STOPPED;
+    default:                     return NP_HUB_ERR_SAFETY_FAULT;
+    }
 }
 
 void np_runner_abort(np_abort_reason_t reason)
@@ -1258,6 +1505,9 @@ np_hub_status_t np_runner_resume(void)
 {
     if (np_runner_get_state() != NP_SESSION_PAUSED) {
         return NP_HUB_ERR_NO_SESSION;
+    }
+    if (held_by_detector()) {
+        return NP_HUB_ERR_PPX_HALT;   /* a detector hold is ended only by a stop */
     }
     if (s_gate.open) {
         return NP_HUB_ERR_RAMPING;   /* already resuming */

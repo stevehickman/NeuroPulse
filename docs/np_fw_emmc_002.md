@@ -1,18 +1,31 @@
 # Firmware Specification: Privacy Remediation Delta
 
 **Project:** NeurOne
+
 **Document:** NP-FW-EMMC-002
-**Revision:** 10
-**Date:** 2026-11-22
+
+**Revision:** 44
+
+**Date:** 2026-12-09
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-08-12
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-01 through STEP-06, STEP-10; NP-PRIV-001 Rev 1 findings CRITICAL-01, HIGH-03, HIGH-04, MEDIUM-04, MEDIUM-05; NP-PRIV-001 Rev 2 finding HIGH-01 (§G, §H); NP-MOD-ID-001 Rev 1 §7, §7.5.1, §A.2–§A.5 (the precedent §H follows); CLAUDE.md §5.1, §5.2, §6.0; **added at Rev 3:** NP-FW-NVRAM-001 Rev 2 §3.3(b), §3.3.1.4, D-22 (the §C.3 correction), NP-FW-EMMC-001 `EMMC-FS-01`; `firmware/shdr/`; `ci/shdr/shdr_fleet_schema.sql` Rev E
+
 **Related Issues:** #444 (`OI-NVRAM-05`, Rev 4); #100 (`OI-EMMC2-07`)
+
 **Gate:** —
+
 **IEC 62304 Class:** SW-02 Class B (main processor)
+
 **Supersedes:** N/A — this is a delta specification to NP-FW-EMMC-001 Rev 1
+
 **Parent Document:** NP-FW-EMMC-001 (all sections below amend or add to NP-FW-EMMC-001 Rev 1; where this document conflicts, this document takes precedence; NP-FW-EMMC-001 Rev 2 will incorporate all delta sections)  
 
 ---
@@ -44,6 +57,18 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 
 > **Implementation (2026-09-25, GitHub #381, `OI-WA-03`).** `firmware/hub_control/src/np_warranty_token.c`, not the `firmware/warranty/` path §A.2 names, because the record is an `np_cfg_store` file and that module lives in the hub. "First activation" is implemented as the first time the app READs the `warrantyToken` characteristic. The record is the §A.2 struct serialised little-endian (64 bytes) and is kept REPLICATED (`wtoken.rec`, two copies in two metadata pairs). **A token is generated only when neither copy exists**; a copy that cannot be read, or is refused, is reported and never overwritten, because a new token would orphan the device's registration and split its SHDR history. The TRNG seam, `np_warranty_hal_trng_generate()`, is a platform trap until the RNGB driver exists.
 
+> **Rev 39 (2026-12-03): the TRNG and its health tests, built (`OI-RESET-04`, `REQ-SW02-20`).**
+> `firmware/bootloader/src/np_trng.c` drives the i.MX RT1062 TRNG for the bootloader's RPMB nonce and, compiled into
+> the application's platform layer, for all four TRNG seams: this token, R-8 and R-9's salt and token, the UHDR key
+> scheme and the anonymisation scratch key. Two layers of health tests run on every bit read, and a failure of either
+> gives no output until reset. The first layer is the peripheral's own statistical checks with NXP's limits for this
+> part (MCUXpresso SDK 2.16.0 `fsl_trng.c`). Those are not the tests SP 800-90B names, so the second layer is the
+> standard's §4.4.1 Repetition Count Test and §4.4.2 Adaptive Proportion Test, in software, on the raw samples
+> (`np_trng.h`, host-tested). Their cutoffs follow from α = 2^-20 and an assumed min-entropy of 1/2 bit per bit
+> (`UC-250`). **Still open (`OI-RESET-06`):** no SP 800-90B entropy assessment of this source exists, which is what
+> the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
+> function, and whether that holds once H is known is part of the same item.
+
 ### A.4 Warranty registration flow
 
 1. App sends the warranty token (not the device serial number, not the user's email) to the warranty registration API.
@@ -58,10 +83,34 @@ Production application code must not JOIN the warranty registration database and
 2. A CI test attempts a cross-database join and confirms it fails with an authorisation error.
 3. Code review checklist item: "Does this query join warranty_db with shdr_db? If yes, requires Privacy Lead sign-off."
 
+> **Rev 24 (2026-11-29): ruled by the principal, `OI-PRIV-55` (`docs/np_priv_analysis_005.md` F5;
+> `docs/human-input/oi-priv-55-warranty-token-keyed-hash.md`, GitHub #1113). This note governs §A.1, §A.4 (3) and §A.5,
+> whose text is retained as written (`NP-CONV-001` §7).**
+> - **Linking SHDR to the warranty owner is allowed, and wanted.** NeurOne wants to know whom to contact when the fleet
+>   predicts a warranty issue. The protected link is UHDR to the person who wears the helmet, and that is unchanged
+>   (`CLAUDE.md` §5.1: UHDR stays on the device under a key the user holds). Option A of the brief: **the fleet database
+>   and the warranty registry both keep the raw warranty token,** and no keyed hash, lookup service or hub-derived value
+>   is added. §A.1's statement that a person link makes the UHDR/SHDR separation fail, and §A.4 (3)'s "joining them is
+>   prohibited in production", no longer describe the design.
+> - **The warranty owner is not assumed to be the wearer, nor the only one** (`CLAUDE.md` §6.0; this document's §C.8). A T1 owner is
+>   usually in the same household as the users, and a household often shares one helmet, so for any one helmet it is
+>   unknown whether a fleet record describes the owner, someone else, or several people. **SHDR therefore carries nothing
+>   about anyone's use,** which is §5.1's own test; the fields accepted while SHDR was meant to be linked to no one are
+>   checked again against a record linked to a named owner under `OI-PRIV-82`, with the owner notice's wording.
+> - **§A.5 is reworded (Q3).** It no longer promises a cross-database join that fails. The two databases stay in separate
+>   cloud projects with no shared IAM role, so a reader of one is not a reader of the other by default; **reads of both are
+>   audited,** each query logged with its reader; and a role that reads both, or a query that joins them, is used for a
+>   stated purpose (warranty contact, complaint investigation, a field safety corrective action) with Privacy Lead sign-off.
+>   `ci/test_warranty_nojoin.py` (`OI-EMMC2-06`) stays what it is, a static check that neither schema references the
+>   other's tables and that SHDR holds no personal-data column; the live test §A.5 (2) described was never built and is
+>   not required. Read auditing is not built: no project is deployed.
+
 ### A.6 Device factory reset — SHDR token clear
 
 On factory reset (see §B below), the warranty token is cleared from the Config partition and a new TRNG token is generated. The new token is not pre-registered — the new owner must register. The SHDR fleet database record for the old token is archived (not deleted — needed for warranty history) and flagged `device_transferred: true`. No new SHDR records are written under the old token after the factory reset.
 
+
+> **The warranty registry on transfer (the principal, 2026-11-30, `OI-PRIV-54` Q4; `REQ-WARR-07`).** When the new owner registers the new token for the same serial number, the previous owner's registration is marked transferred, its support contact is turned off and its name, email and address are removed; the rest of it (token, serial, dates, claims) is kept until its own retention date, as the SHDR record is archived rather than deleted. A claim of it under legal hold defers the removal until the hold ends. Built as a trigger in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`.
 ---
 
 ## §B — Device Factory Reset Procedure
@@ -74,6 +123,47 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 
 **Trigger:** User selects "Reset Device" → "Transfer or Sell Device" in the app's device management settings.  
 **Authentication gate:** Requires current biometric authentication + explicit two-step confirmation ("This will permanently erase all your health data from this device. This cannot be undone." → "Erase Device").
+
+> **Rev 16 (2026-11-23): ruled by the principal, superseding the trigger and the gate above (`OI-PRIV-27`
+> (NP-PRIV-ANALYSIS-004), GitHub #955; `docs/human-input/oi-priv-27-factory-reset-command.md` §8).** A factory reset
+> is per helmet: it erases the whole UHDR, SHDR and Config partitions, and SANITIZE purges the whole eMMC (§B.3). Helmets
+> are shared (§C.8), so it destroys every person's UHDR on the helmet. Therefore:
+> - **Only the warranty owner may start a factory reset.** No user can, present or not.
+> - **Every attempt first shows a list of every user who has any data on the helmet**, before any choice and before
+>   anything is erased.
+> - **The warranty owner then chooses which users' data to back up (export).** Each row shows something the owner can
+>   associate with a specific user, and never any of that user's data. **Users current on the helmet start selected;
+>   users who are not current start deselected** (ruled 2026-11-24). Deselecting every user means wipe everything;
+>   there is no other path.
+> - **The backup, if any, is followed by the wipe** (§B.3 R-1 to R-12). The export is §C.8.4's clinic backup of the
+>   selected profiles, so the warranty owner can read none of it.
+>
+> **Confirmed 2026-11-24:** the wipe starts only after every selected export has finished and the owner's app holds
+> it, and a failed export erases nothing; the confirmation names every deselected user; the list is shown even when
+> empty; a user with only a safety-MCU cardiac-cutoff record is listed and marked (`OI-PRIV-25`). The command is a
+> signed reset blob on the upload path with a hub nonce and the device serial, signed by a key bound to the warranty
+> owner's pairing (`OI-SIMFW-71` Q8), on BLE only until USB-C carries payload encryption (`CLAUDE.md` §23). **Not built,
+> and built with §C.8 or after it**, because the helmet cannot list its users before per-person profiles exist.
+>
+> **Rev 22 (2026-11-26): the brief's two design points, answered by the principal (brief §15).**
+> - **Who is current.** A profile records its person's current-device key id (`docs/reference/data-architecture-detail.md`
+>   §5.3 step 1a, `OI-PRIV-68`). The signed superseded notice, brought by the owner's or the person's app, marks the
+>   profile not current once the helmet has verified it against that key and found a higher move count. A helmet that
+>   never sees a notice keeps the profile current, so its data starts selected. The owner thereby learns that a person
+>   moved, and the key id links one person's profiles across helmets, though not to a name; the principal accepted both.
+>   The key id stays in the profile record: never in SHDR, never sent to NeurOne.
+> - **Labels.** The warranty owner's app records its own label for a profile identifier when the profile is created.
+>   The helmet stores no name (§C.8.2). An unlabelled or imported profile is listed by its identifier and export size
+>   bucket until the owner labels it.
+>
+> **Rev 44 (2026-12-09): unclaimed guest logs at a reset (the user, 2026-12-08, `OI-PRIV-83` (2), brief
+> `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q4 A).** The list shows one `guest` row after the
+> profiles: the number of unclaimed guest logs and nothing else, no times and no protocols, since the warranty owner may
+> not be a user. The row cannot be selected for export, and the confirmation names it with the deselected users ("N
+> unclaimed guest sessions will be erased"). The signed reset blob carries the guest count the list showed, and a blob
+> whose count is no longer the helmet's is refused, so a guest session run after the list was read is never erased
+> unseen (`NP-FW-HUB-001` §4.7.5). A user who wants a guest log kept claims it before the reset. Not built: no guest log
+> is written yet (§C.8.3).
 
 ### B.3 Reset sequence
 
@@ -89,17 +179,23 @@ R-3  Hub sets reset_in_progress flag in SNVS_LPGPR1 (survives warm reset ONLY �
      read back from a fresh mount, and the reset starts only if it reads PRESENT;
      otherwise it is refused the same way (Rev 5, NP-SOUP-LFS-001 §13.18)
 R-4  Hub suspends all active sessions and closes all open file handles
-R-5  Hub erases the UHDR partition (eMMC ERASE, CMD35/CMD36/CMD38 argument 0), which
-     unmaps it; the purge is R-7a (Rev 9)
+R-5  Hub erases the UHDR partition (eMMC ERASE, CMD35/CMD36/CMD38 argument 0), meant
+     to unmap it; the purge is R-7a (Rev 9). JESD84-B51 §6.6.9: the erase's impact
+     "should be simply moving the mapped host address range to the unmapped host
+     address range" (Rev 23). The range must be whole erase groups, or the erase is
+     refused before CMD35 (`REQ-SW02-17`, Rev 25)
 R-6  Hub zeroes SHDR partition
 R-7  Hub zeroes Config partition
 R-7a Hub runs eMMC SANITIZE: CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
      then CMD13 polling until the card is in TRAN, ready for data, with no error bit
-     → NIST SP 800-88 "Purge" of every unmapped block: the UHDR blocks R-5 unmapped
-     and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
-     not advertise SANITIZE (EXT_CSD[231] bit 6), the card reports an error, or it does
-     not finish within its bound, the reset fails here and stays in progress
-     (Rev 9)
+     → a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2 (the
+     principal, 2026-11-30, on four conditions; the part's statement and the
+     verification are still owed, Rev 28) of every unmapped block: the
+     UHDR blocks R-5 erased and the stale copies R-6 and R-7 left in wear-levelled blocks. If the part does
+     not advertise SANITIZE (EXT_CSD[231] bit 6), its configured SECURE_REMOVAL_TYPE
+     (EXT_CSD[16] bits 5:4) is vendor defined or not one it lists as supported, the card
+     reports an error, or it does not finish within its bound, the reset fails here and
+     stays in progress (Rev 9; the removal type, Rev 28)
 R-8  Hub generates new TRNG salt (256-bit) for future UHDR Argon2id derivation
 R-9  Hub generates new warranty token via TRNG (not pre-registered)
 R-10 Hub writes only: new TRNG salt, new warranty token, and factory firmware defaults to Config partition
@@ -136,6 +232,246 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > **R-1 and R-2 have no implementation yet.** No wire command or handler reaches
 > `np_factory_reset_execute()`. The authenticated command is a wire and design change, briefed in
 > `docs/human-input/oi-priv-27-factory-reset-command.md`.
+>
+> **Rev 20 (2026-11-25): R-1 and R-2 now have a wire format, not built.** The signed reset blob,
+> its fields, its verification order and its refusals are `NP-FW-HUB-001` §4.7. It reuses the one-time upload
+> challenge of `OI-PRIV-31` (NP-PRIV-ANALYSIS-004), carries one signed entry per profile marked exported or destroy, and
+> is refused unless every exported profile's digest matches an export the hub sent on the same link, so the hub itself
+> holds §B.2's rule that a failed export erases nothing. Built with §C.8 or after it.
+>
+> **Rev 30 (2026-11-29): R-1 and R-2 are built (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`, `REQ-FWHUB-101`; `OI-PRIV-27`
+> (NP-PRIV-ANALYSIS-004)), and no reset is accepted yet.** The hub's control task routes the reset blob to its own verifier, which runs
+> `NP-FW-HUB-001` §4.7.4 in order (structure, encrypted BLE only, the warranty owner's admin-pairing key, the signature, the serial, the one-time
+> challenge, the session lease, the profile set from §C.8.8's list, every exported profile's receipt) and on acceptance publishes the verdict and
+> calls `np_factory_reset_execute()`, which runs R-3 to R-12 as before. R-4 is now real by exclusion: the verifier claims the session lease and
+> never releases it after acceptance. **What still stops every reset on a device:** the `OI-SIMFW-71` secure channel that would fill the admin
+> pairing entry is not built, so the verifier refuses every blob at its signer check; the export's wire command and the owner's screens are not
+> built either. `np_factory_reset.c` is unchanged: its R-1 and R-2 comments describe the hub layer that now exists.
+>
+> **Rev 21 (2026-11-26): the sources read, `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) parts (c) to (e).**
+> **NIST SP 800-88 Rev 1 is withdrawn, and the citation is now Rev 2. Rev 2 names no eMMC technique.** The CSRC
+> page for Rev 1 (https://csrc.nist.gov/pubs/sp/800/88/r1/final) reads "Withdrawn on September 26, 2025" and
+> "Superseded by" SP 800-88r2. Rev 2 (https://doi.org/10.6028/NIST.SP.800-88r2, September 2025) reads "Supersedes NIST
+> SP 800-88r1 (Revision 1) (December 2014)". Rev 2 §3.1 says "Except for cryptographic erase (see Sec. 3.2),
+> technology-specific sanitization techniques are out of scope for this document". §3.1.2 says "IEEE 2883 [13] should
+> be consulted to determine acceptable purge sanitization techniques, which can include overwrite, block erase, and
+> cryptographic erase using dedicated, standardized device sanitize commands". Appendix D says the media-specific
+> appendices "were removed to improve the document's longevity". So the spec cites Rev 2 for what Purge means
+> (§3.1.2: recovery "infeasible using state-of-the-art laboratory techniques"). Whether eMMC SANITIZE is an
+> acceptable Purge technique is for IEEE 2883, which has not been read: it is not free to download. Rev 1's rows that
+> named eMMC (Table A-3, Android and Windows Phone) said a purge "should use the eMMC Secure Erase or Secure Trim
+> command". Its "Embedded Flash Memory" row (Table A-8) gave Purge as "N/A". Neither binds now.
+>
+> **Two public eMMC datasheets confirm the register bytes and what SANITIZE acts on.** They do not confirm the
+> CMD6 mechanism, the bit, the R1 error bits or what ERASE leaves behind. Transcend EMC210 (eMMC 4.51,
+> https://cdn.transcend-info.com/products/images/modelpic/698/No3109_Datasheet_TS8-32GEMC210_formal%20version%20V10.pdf):
+> "The use of sanitize operation requires EMC210 to physically remove data from the unmapped user address space. For
+> more details, refer to section 6.6.13 of the JEDEC Standard". Its EXT_CSD table lists `SEC_FEATURE_SUPPORT` R `55h`
+> `[231]` and `SANITIZE_START` W/E_P `0h` `[165]`. Alliance Memory 64–512 GB eMMC 5.1, Rev 1.1, July 2026
+> (https://www.alliancememory.com/wp-content/uploads/AllianceMemory_eMMC_64GB_128GB_256GB_512GB_RevA_Datasheet_rev1.1_July2026.pdf)
+> lists the same two bytes, the same `55h`, and "Trim, Sanitize, Discard, Secure Erase, Secure Trim" among its
+> features. `55h` has bit 6 set, which agrees with `SEC_SANITIZE BIT(6)` in Linux. Neither datasheet names the bits.
+> Both refer to JESD84 for the behaviour, and neither says whether a plain ERASE leaves its range unmapped. Transcend
+> says only that Trim and Discard let the device "erase the data if necessary during background erase events".
+>
+> **Still open.** JESD84-B51 is behind a JEDEC login, so it remains to read the command, the bit, the R1 error
+> bits and **(d), whether ERASE unmaps**. Until then R-5 stays an ERASE, and nothing here shows that TRIM or DISCARD
+> is needed. Neither datasheet states a SANITIZE time, so `UC-202` is unchanged.
+>
+> **Rev 23 (2026-11-26): JESD84-B51 read, which settles `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) parts (c) and (d).**
+> Source: JEDEC JESD84-B51, *Embedded Multi-Media Card (e•MMC) Electrical Standard (5.1)*, February 2015. The
+> principal supplied a copy on 2026-11-26. It is a licensed JEDEC document and is not committed. **The
+> sequence above is the one the standard recommends, and the code matches it. No change is needed.**
+>
+> - **(d) ERASE unmaps, and ERASE then SANITIZE is the standard's own sequence.** §6.6.9 says that once an erase completes, "the
+>   mapped device address range that was erased shall behave as if it was overwritten with all '0' or all '1'", and
+>   "The impact of the erase command should be simply moving the mapped host address range to the unmapped host
+>   address range". §6.6.13's NOTE says "New system level implementations (based on v4.51 devices and beyond) should
+>   use Erase combined with Sanitize instead of secure erase". TRIM (§6.6.10) uses the same "should" wording, so
+>   it buys nothing over ERASE here. **DISCARD (CMD38 argument 3) must not be used:** §6.6.12 says "a read to a
+>   region that was discarded may return some or all of the original data". It also says "The device cannot
+>   guarantee that discarded data is completely removed from the device when Sanitize is applied".
+> - **(c) The command, the bit and the error bits match.** §7.4.80: "Writing any value to this field shall manually
+>   start a sanitize operation. Device shall stay busy until sanitize is complete." Table 36 (§6.6.26) lists "CMD6
+>   SWITCH, byte SANITIZE_START". §6.6.1 Table 6 defines access bits `11` as "Write Byte", which matches the code's
+>   `(3 << 24) | (165 << 16) | (1 << 8)`. §7.4.38 Table 116 defines "Bit 6: SEC_SANITIZE … 0x1: Device supports the
+>   sanitize operation". In §6.13 Table 68, `NP_EMMC_R1_ERROR_MASK` (`0xFFF9A000`) covers every "E" (error) bit:
+>   31 to 19, 16, 15 (`WP_ERASE_SKIP`), 13 (`ERASE_RESET`) and 7 (`SWITCH_ERROR`). It also covers bit 25,
+>   `DEVICE_IS_LOCKED`, a status bit, so a locked card fails the purge, which is the safe reading. It leaves out
+>   the two obsolete bits, 18 and 17. §6.6.1 makes CMD6 R1b and says the host "should read the Device status,
+>   using SEND_STATUS command, after the busy signal is de-asserted, to check the result", which is the CMD13 poll.
+> - **What SANITIZE acts on.** §6.6.11: it "requires the device to physically remove data from the unmapped user
+>   address space"; "After the sanitize operation is completed, no data should exist in the unmapped host address
+>   space". §3 defines that space as the part a read cannot reach, which "may contain old host data or copies of
+>   host data". So it covers the stale copies R-6 and R-7 leave in wear-levelled blocks. §6.6.31: "The SANITIZE
+>   operation shall clean up the unmapped data in the cache."
+> - **An interrupted SANITIZE must be re-run, which the design already does.** §6.6.11: after an HPI, a power
+>   failure, CMD0 or a hardware reset, "the state of the unmapped host address space cannot be guaranteed. The host
+>   must re-initiate the sanitize operation". R-7a's failure keeps the reset in progress, and both resume paths run
+>   R-7a again (§B.4).
+> - **The standard sets no SANITIZE time, so `UC-202` stays per part.** §7.4.31 says `GENERIC_CMD6_TIME` "doesn't
+>   define the timeout when … starting a sanitize operation (writing to field SANITIZE_START[165])". No other field
+>   bounds it. The 240 s figure is still the Linux default, to be replaced by the selected part's figure or the
+>   `FAI-RESET-01` bench.
+> - **Two points for part selection (`OI-EMMC2-03`), new in `OI-PRIV-27` (g):**
+>   - **Erase group size.** §6.6.9: "The Device will ignore all LSB's below the Erase Group size, effectively
+>     rounding the address down to the Erase Group boundary." The map is aligned to 1 MiB, and Config starts at
+>     261 MiB. On a part whose erase group is larger than 1 MiB (`HC_ERASE_GRP_SIZE` > 2, in 512 KiB units),
+>     erasing Config would reach back into the end of the Safety MCU staging partition. The selected part's erase
+>     group must divide 1 MiB, or the map must be re-aligned.
+>   - **What SANITIZE does physically.** §6.6.11 removes data "according to Secure Removal Type". That is
+>     `SECURE_REMOVAL_TYPE` [16] (§7.4.120): a supported-type field, plus bits [5:4], which "can be set once during
+>     system integration by host". The code leaves it at the part's default. §6.6.11 also says applications "must
+>     work with individual device manufacturers to ensure this operation is performing properly". Whether the
+>     default counts as a Purge is the IEEE 2883 question of (f).
+>
+> **Rev 25 (2026-11-29): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built in the bootloader, and (f) is narrowed.**
+>
+> - **(g): an erase that is not whole erase groups is refused, not rounded** (`REQ-SW02-17`, NP-SW-001).
+>   `np_emmc_init()` sets `ERASE_GROUP_DEF` [175] bit 0. JESD84-B51 §7.4.72 says the power-on default is the
+>   CSD's group, and the bootloader never reads the CSD. `np_emmc_erase()` reads EXT_CSD before CMD35 and takes
+>   the group as `HC_ERASE_GRP_SIZE` [224] × 512 KiB (§7.4.44). It refuses the erase, with
+>   `NP_ERR_EMMC_ERASE_UNALIGNED`, when that enable bit reads back clear, when `HC_ERASE_GRP_SIZE` is 0 ("No support
+>   for high-capacity erase-unit size"), or when the range does not start and end on a group boundary. An empty or
+>   wrapping range is refused too. A build-time assertion holds every partition the bootloader erases to the
+>   1 MiB grid, so a part with a 512 KiB or 1 MiB group (`HC_ERASE_GRP_SIZE` 1 or 2) erases every partition, and
+>   a part with a larger group fails the Config erase. That part cannot complete a factory reset, which shows at
+>   qualification (`OI-EMMC2-03`): the reset stays in progress (§B.4), and Safety MCU staging is never touched.
+>   Code: `firmware/bootloader/include/np_emmc_erase_range.h`, host-tested by `np_bootloader_erase_range_tests`.
+>   **Not yet covered:** the application's R-5 to R-7 HALs still trap (`OI-RESET-01`), and the transport that
+>   replaces them must apply the same check.
+> - **(f): cryptographic erase does not remove the dependency on SANITIZE.** NIST SP 800-88r2 §3.2 is the one
+>   technique Rev 2 itself covers. §3.2.3 accepts sanitizing "at least one" key-derivation key, or "ciphertext
+>   (i.e., wrapped) versions of these keys". ISO/IEC 27040, as Rev 2 quotes it, requires that "all copies of the
+>   target cryptographic keys must be able to be sanitized". Here the UHDR key's inputs (§C.2 to §C.4) are three:
+>   - the person's credential, which the helmet does not hold;
+>   - the fused key of `hw_bind`, one-time-programmable and so never zeroizable;
+>   - `ukmd.rec` in Config: the salt and the wrapped UKMD.
+>   `ukmd.rec` is a littlefs file in eMMC, so every rewrite leaves its old copies in wear-levelled blocks, the
+>   unmapped space only SANITIZE reaches. The low-power SNVS domain, which could hold a zeroizable key, loses its
+>   contents at power-off on this headset (§B.4: no battery, coin cell or VBAT). So no key copy can be sanitized
+>   apart from the eMMC purge, and cryptographic erase cannot stand in for SANITIZE. Whether eMMC SANITIZE, at
+>   the part's default `SECURE_REMOVAL_TYPE`, is an acceptable Purge technique stays the IEEE 2883 question of (f).
+>   **IEEE 2883 is not public and has not been read.** Until it is, R-7a is "meant as a Purge".
+>
+> **Rev 27 (2026-11-30): IEEE 2883-2022 read for `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (f). It lists no Purge for eMMC; R-7a is a Purge only if NeurOne approves it.**
+> Source: IEEE Std 2883-2022, *IEEE Standard for Sanitizing Storage* (approved 16 June 2022), the copy the principal
+> supplied. It is a licensed document and is not committed. NIST SP 800-88r2 §4.4 defers to it: sanitization
+> "in a manner that complies with IEEE 2883 … or a standard that is identified as acceptable by organizational
+> policy".
+>
+> - **eMMC is not one of the standard's media types.** Table 3 lists them, and §8.4 covers only the ATA, SCSI and
+>   NVMe command sets. Table 6 puts UFS under SCSI; eMMC is under none.
+> - **As media, eMMC has no Purge.** §8.8, "Embedded flash on boards and storage devices", Purge: "Not
+>   applicable. See destruct (8.8.3)." §8.7, "Memory cards" (MMC among them), Purge: "Not applicable. See
+>   destruct (8.7.3). Optional protocol-specific commands can perform a purge sanitization method that can be
+>   organizationally approved."
+> - **As a device, the headset is Annex A.3, "Devices with built-in storage"** (normative). A.3.2 Purge: "Use an
+>   organizationally approved technique (e.g., factory reset) that deletes the user data." A manufacturer "can
+>   provide a vendor-specific purge capability that applies organizationally acceptable storage-media-dependent
+>   techniques (e.g., overwriting or block erasing) or cryptographic erase", which "should be organizationally
+>   reviewed for purge effectiveness".
+> - **R-7a fits the technique, not yet the approval.** §6.3 accepts block erase "when applied to all addressable
+>   and nonaddressable physical storage media". §6.5.2 names "sanitize commands, which can specify that all
+>   accessible and inaccessible erase blocks capable of containing user data are erased". JESD84-B51 §6.6.11 has
+>   SANITIZE "physically remove data from the unmapped user address space", "according to Secure Removal Type"
+>   (`SECURE_REMOVAL_TYPE` [16]). The code leaves that type at the part's default, which may be "vendor defined".
+> - **Verification.** §7.1: for a purge, "a full verification … of the addressable storage media should be
+>   performed". That is bench work for `FAI-RESET-01`.
+> - **T2.** Annex C (informative) lists "medical equipment" among technologies for which the standard "does not
+>   make any recommendations for security".
+>
+> **Decision needed.** Whether NeurOne approves ERASE then SANITIZE as its vendor-specific purge, on what
+> conditions, or calls the reset a Clear, or adds a cryptographic erase whose key lives outside the eMMC: briefed
+> in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`. Until it is answered, R-7a stays "meant as a
+> Purge" and no document calls the reset a Purge.
+>
+> **Rev 28 (2026-11-30): the principal chose option A.** ERASE then SANITIZE is NeurOne's
+> vendor-specific purge under IEEE 2883-2022 A.3.2. The approval holds on the brief's four conditions, as written:
+>
+> 1. **The part's manufacturer states in writing**, at qualification, that its SANITIZE physically removes data
+>    from all unmapped space, retired blocks and caches included, and which removal type it uses (`OI-EMMC2-03`).
+>    **Owed:** no part is selected.
+> 2. **The configured removal type is never vendor defined.** **Built** (`REQ-SW02-13` (d)):
+>    `np_emmc_sanitize_run()` reads `SECURE_REMOVAL_TYPE` [16]. It refuses before CMD6, with
+>    `NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE`, when the configured type (bits 5:4) is 0x3, "vendor defined", or is
+>    not among the types the part lists as supported (bits 3:0). The reset then stays in progress. The accepted
+>    types are erase (0x0, IEEE 2883 §6.5.2 block erase) and the two overwrites (0x1, 0x2, §6.5.1). The firmware
+>    only reads the register: bits 5:4 are set "once during system integration by host" (JESD84-B51 §7.4.120),
+>    and choosing that value is part of condition 1.
+> 3. **`FAI-RESET-01` does the full verification of §7.1**: after a reset, every erased partition reads back as
+>    erased through the host interface. **Owed:** bench work.
+> 4. **The wording.** Documents call R-7a "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022
+>    A.3.2", never a Purge the standard lists for eMMC. **Applied** at R-7a above.
+>
+> Until conditions 1 and 3 are met for the selected part, no helmet's factory reset is presented as a purge
+> outside this specification. Q2 of the brief, whether the approval extends to T2 (IEEE 2883 Annex C makes no
+> recommendations for medical equipment), is with regulatory review and unanswered.
+
+> **Rev 29 (2026-11-30): `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) (g) is built on the application side too.**
+> The application's R-5 no longer hands the whole decision to one platform hook. `np_factory_reset_hal_sanitize_uhdr()`
+> is replaced by two seams: `np_factory_reset_hal_erase_group_sectors()`, which reads EXT_CSD and reports the
+> group by the rule of `REQ-SW02-17` (a), and `np_factory_reset_hal_erase_range()`, which erases exactly the range it is
+> given. Between them, portable code in `np_factory_reset.c` checks the UHDR range with the bootloader's
+> `np_emmc_erase_range.h`. It asks for the erase only when the range is whole groups (`REQ-SW02-17` (d)); otherwise R-5
+> fails and the reset stays in progress (§B.4). The decision is host-tested, so whatever transport `OI-RESET-01`
+> eventually supplies cannot skip it; that transport has only to report the group honestly and erase what it is
+> told. Both seams still trap on the target until that transport exists. R-6 and R-7 zero by writing, so no
+> erase group applies to them.
+
+> **Rev 35 (2026-12-01): the eMMC commands under R-5 and R-7a, corrected (`OI-RESET-01`, `REQ-SW02-18`).**
+> Reading the bootloader's driver against JESD84-B51 found that it could not reach the card. `np_emmc_init()` sent
+> CMD0, CMD1 and then CMD6. It never sent CMD2, CMD3 or CMD7, so the device stayed in the ready state, where CMD6, CMD8
+> and the erase commands are illegal (Table 60), and every status read used an RCA of 0. It also raised the clock to
+> 50 MHz before switching `HS_TIMING`, though the default timing allows at most 26 MHz (§6.6.2). It never read a
+> CMD6 result, and it waited for an erase with a fixed loop. The command sequences now live in
+> `firmware/bootloader/include/np_emmc_proto.h`, host-tested against a model of the device's state machine. The
+> model makes a command that is illegal in the current state go unanswered, so the old sequence fails there as it
+> would on silicon. The sequences are identification, CMD6 with its status check, and an erase checked at every
+> command and bounded by `ERASE_TIMEOUT_MULT`. `np_emmc.c` binds them to USDHC2. **Still open (`OI-RESET-01`):** no
+> code configures USDHC2's clock gate, clock root or pin multiplexing, and the board's eMMC pads are not chosen, so
+> the driver has not run on silicon. The application does not share this driver yet, and R-5 and R-7a still trap
+> there.
+
+> **Rev 36 (2026-12-02): USDHC2's clock and pads, and the application's eMMC transport (`OI-RESET-01`, `REQ-SW02-19`).**
+> The clock was wrong as well as early. The identification divider, `SDCLKFS` 0xFF, is not an encoding the field
+> defines, and the "50 MHz" setting divided by 2, not 4: 100 MHz from a 200 MHz root that nothing set. Now the driver
+> turns on USDHC2's clock gate, routes its pads, reads the root back from the clock controller's registers and chooses
+> a divider that keeps the clock at or under 400 kHz until `HS_TIMING` is confirmed, then at or under 52 MHz, or
+> 26 MHz on a device whose `DEVICE_TYPE` does not declare 52 MHz (`REQ-SW02-19`, `np_usdhc_clock.h`). A root it cannot
+> determine fails initialisation. The pad table is a placeholder (`UC-248`), and so is the board crystal (`UC-247`).
+>
+> The application now runs R-5 and R-7a on this same driver (`firmware/platform/src/np_platform_emmc.c`), so those
+> three seams no longer trap; the decisions stay in `np_factory_reset.c` and the driver's host-tested headers.
+> **Still open (`OI-RESET-01`):** the board's eMMC pads, pad settings and crystal are not chosen; the driver takes
+> no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
+> on silicon (`FAI-RESET-01`).
+
+> **Rev 40 (2026-12-03): R-6 and R-7 on the target (`OI-RESET-02`, `OI-RESET-03`, `REQ-SW02-21`).**
+> The application zeroes SHDR and Config on the shared eMMC driver (`np_emmc_zero()`, in
+> `firmware/platform/src/np_platform_emmc.c`), by writing, as R-6 and R-7 say, not by erasing. Every sector is written
+> once, in 8-sector chunks, and after each chunk CMD13 must show the transfer state, ready, with no error bit
+> (`np_emmc_zero_run()` in `np_emmc_proto.h`, host-tested against the device model). The driver's single-block write
+> now also reads CMD24's response, which it never did: JESD84-B51 §6.6.8.1 has a device reject an out-of-range write
+> with the error bit set. Any failure fails the step and the reset stays in progress (§B.4). The wait after each chunk
+> is bounded with no derivation (`UC-252`), because the standard defines no maximum write time. **Not decided here:**
+> whether R-6 and R-7 should erase rather than write zeros. Erasing would be faster, and R-7a's SANITIZE follows
+> either way, but erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`), so "zeroes" would no longer be literally
+> true. The steps stay as written until §B.3 is changed. None of this has run on silicon (`FAI-RESET-01`).
+
+> **Rev 42 (2026-12-04): what of Config the reset keeps, decided (`OI-RESET-05`, the principal).**
+> R-7 zeroes all of Config. Config also holds the device serial, factory calibration and the SHDR key wrapped under
+> the SNVS OTPMK (`NP-FW-NVRAM-001` §2), none of which R-10 can rewrite. So, as written, every reset destroyed them.
+> None of the three is the owner's (`CLAUDE.md` §5.1). Losing them would leave the helmet uncalibrated, and the unit
+> could not write SHDR under its key until NeurOne re-provisioned it, which conflicts with offline operation
+> (`CLAUDE.md` §1). The principal decided (2026-12-04, `docs/human-input/oi-reset-05-config-survives-reset.md`):
+> **(1)** the serial, the factory calibration and the wrapped SHDR key move out of Config into a factory region,
+> written at manufacture and write-protected, that no reset step touches. Config holds only owner and runtime data,
+> and R-7 stays a full wipe (`OI-RESET-07`). **(2)** If `OI-PRIV-32` adopts the fused-key path for the RPMB key, the
+> SHDR key is instead derived on the device at every boot and never stored. NeurOne then can no longer re-derive it,
+> as `EMMC-SHDR-05` says it can, and that consequence is confirmed when the condition is met (`OI-RESET-08`).
+> R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
+> target (`OI-RESET-05`).
 
 ### B.4 Power-loss resilience
 
@@ -179,14 +515,15 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that the single-layer Argon2id-derived key 
 
 ```
 Layer 1 — UHDR Master Key (UKMD):
-  - 32-byte random value generated by TRNG at first device activation
-  - Used directly as the AES-256-XTS key for the UHDR partition
+  - 64-byte random value generated by TRNG at first device activation
+  - The AES-256-XTS key of the UHDR partition: K1 = bytes 0–31 (data), K2 = bytes 32–63 (tweak),
+    as NP-FW-EMMC-001 §6.2 EMMC-UHDR-04 requires; K1 is never equal to K2 (REQ-EMMC2-06)
   - Never transmitted off-device
   - Stored in Config partition encrypted under the Layer 2 wrapper key
 
 Layer 2 — Master Key Wrapper Key (WKMD):
-  - Derived from user's biometric/PIN using Argon2id (same parameters as NP-FW-EMMC-001 Rev 1 §6)
-  - Used only to encrypt/decrypt the 32-byte UKMD stored in Config
+  - Derived from user's biometric/PIN using Argon2id in two stages: the NP-FW-EMMC-001 Rev 1 §6 parameters on the phone, then a 256 KiB stage on the hub (§C.4, Rev 19)
+  - Used only to encrypt/decrypt the 64-byte UKMD stored in Config
   - Held in on-chip SRAM only during the unlock window (app foreground session)
   - Zeroed from SRAM using memset_explicit when app moves to background
 ```
@@ -199,23 +536,80 @@ Layer 2 — Master Key Wrapper Key (WKMD):
 > to add per-profile key slots and namespaces, or to record a single-person decision with a notice, is the principal's
 > (`docs/human-input/oi-priv-34-several-users-one-helmet.md`). Until it is decided, no document may describe the helmet's
 > UHDR as separated per user.
+> **Ruled 2026-11-23 (the principal): helmets are shared.** Each person's UHDR is to be sealed from every other's, by
+> a key per person over per-file sealing, so that one person's UHDR can move to their own helmet and a clinic can back up
+> and restore everyone's without reading any of it. This scheme is to be replaced accordingly. The credential and the
+> recovery code were decided the same day. The design is §C.8. Until it is built, §C.1 to §C.7 describe what is
+> built, not what is decided.
+
+> **Rev 12 note — the key above is not an AES-256-XTS key, and the KDF memory does not fit
+> the device (`OI-PRIV-35`, NP-PRIV-ANALYSIS-004 Findings M9 and M10).** XTS-AES-256 takes a 64-byte key,
+> Key1 ‖ Key2 (IEEE Std 1619; NIST SP 800-38E). A 32-byte UKMD used directly is XTS-AES-128, or the
+> degenerate Key1 = Key2 case. Separately, §C.4's `m = 65536` KiB (64 MiB) is 64 times the whole 1 MB of
+> on-chip SRAM, and the 32 MB external SDRAM CLAUDE.md §4.1 lists has no part, no BOM line and no linker
+> region (`NP-SW-CI-001` §4.13, `OI-SWCI-47`). **Neither is changed here.** Both are on-flash and
+> cryptographic design choices for the `OI-EMMC2-02` reviewer, and the Argon2id figure must be settled
+> before any device is provisioned, because once a record exists the §C.3 parameter floor forbids lowering
+> it (CLAUDE.md §5.1, protection only goes up). Brief: `docs/human-input/oi-priv-35-uhdr-xts-key-and-argon2id.md`.
+> No target code consumes either yet: the Argon2id and mount seams trap (`firmware/platform/src/np_platform_stub.c`).
+
+> **Rev 15 (2026-11-23): the UKMD is 64 bytes, K1 ‖ K2, and the key length question of the Rev 12 note is
+> closed (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004) Finding M9; widening approved 2026-11-23 in the `OI-PRIV-35` working session).** The 32 bytes this section printed
+> contradicted a mandatory clause of the parent specification, `NP-FW-EMMC-001` §6.2 EMMC-UHDR-04 ("AES-256-XTS key
+> material is 512 bits … two independent 256-bit keys"), and no decision to depart from it was recorded. The UKMD is
+> now 64 random bytes from the TRNG, the §C.3 record carries all 64 (the 32 bytes come out of `reserved`, so the
+> record stays 192 bytes), and a key whose halves are equal is refused at provisioning and never mounted. Nothing
+> on a device changes: no record has been minted, because the Config and mount seams trap on target. The phone's
+> own UHDR key (`derive_uhdr_key`, `common/npps-core/src/bundle_key.rs`) was already 64 bytes. **Still open from the
+> Rev 12 note:** the Argon2id memory figure. **Also for the `OI-EMMC2-02` reviewer:** `NP-FW-EMMC-001` EMMC-UHDR-06
+> builds "AES-256 with two-key 128-bit halves" on the AES-128 DCP, which is not AES-256; the mount must use real
+> AES-256 (the CAAM's, or the vetted software library EMMC-UHDR-06 allows). That document is a `.docx` and is not
+> edited here (`OI-CONV-04`).
+
+> **Rev 19 (2026-11-24): the Argon2id question of the Rev 12 note is settled; the credential is stretched
+> twice (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004) Finding M10; settled in the `OI-PRIV-35` working session that day).**
+> The memory-hard stage keeps the written figure, 64 MiB, `t = 4`, `p = 1`, and runs on the phone, which has the memory
+> and which §C.8 already makes the place the credential is derived (`REQ-EMMC2-08`). The hub then runs Argon2id at
+> `m = 256` KiB, `t = 4`, `p = 1` over the phone's output, and binds the result to the fused key as before. These hub
+> figures are what §C.3 stores and its floor enforces. 256 KiB is sized from the image: on `main` at 468484e
+> (2026-11-24) the established 512 KiB DTCM had about 450,000 B free and the OCRAM2 staging region 187,300 B, so the
+> work area fits DTCM and not staging. **What changes for an attacker.** Offline, an attacker who has the eMMC image
+> needs the fused key (F1); one who also has the fused key pays the 64 MiB stage and the hub stage for every guess, which
+> is more than the written design asked. Online, on the helmet, an attacker skips nothing: the phone stage costs them
+> the same 64 MiB per guess on their own hardware, and the helmet's share of each attempt is the 256 KiB stage instead
+> of a 64 MiB one that never ran. After five failures the §C.7 back-off (30 s, doubling) sets the online rate, not the
+> KDF. **Still provisional (UC-206):** the hub figures are sized from memory, not from a measured time per attempt;
+> that time is measured on the target and written here before any device is provisioned, and `t` may then rise, never
+> fall. The phone stage is not built, and its parameters reach the phone with the salt over the §23 channel
+> (`OI-SIMFW-71`).
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-06` | The UHDR partition key is a full XTS-AES-256 key: (a) the UKMD is 64 bytes, K1 ‖ K2, all 64 drawn from the TRNG, wrapped and authenticated whole in the §C.3 record, recovered whole at unlock and handed whole to the mount; (b) a UKMD whose two halves are equal is never minted (provisioning refuses it) and never mounted (unlock refuses it and scrubs it). *Fails without it:* the partition is encrypted with XTS-AES-128, below the AES-256 that CLAUDE.md §5.1 states, or with the degenerate K1 = K2 construction. | `NP-FW-EMMC-001` §6.2 EMMC-UHDR-04, EMMC-UHDR-07; IEEE Std 1619; NIST SP 800-38E; FIPS 140-3 Implementation Guidance (XTS-AES requires Key1 ≠ Key2); CLAUDE.md §5.1 |
+| `REQ-EMMC2-08` | The memory-hard stretch of the UHDR credential runs on the phone: every credential (C1 or C2, §C.8) is put through Argon2id at 64 MiB, `t = 4`, `p = 1` with the record's salt before it leaves the phone, and the hub applies its own §C.3 stage and the fused-key bind to what it receives. Not built. *Fails without it:* an attacker who has read the fused key and the eMMC image tests guesses at the 256 KiB hub cost instead of 64 MiB | `NP-FW-EMMC-001` Rev 1 §6 (the 64 MiB figure); RFC 9106 §4; CLAUDE.md §5.1 (protection only goes up); `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 
 ### C.3 Config partition UKMD record
 
 ```c
 /* Config partition, LittleFS file "ukmd.rec" — UKMD record (Rev 3; see note below) */
 typedef struct {
-    uint8_t  ukmd_ciphertext[32];   /* AES-256-GCM(UKMD, WKMD, nonce=ukmd_nonce) */
+    uint8_t  ukmd_ciphertext[64];   /* AES-256-GCM(UKMD = K1 || K2, WKMD, nonce=ukmd_nonce) */
     uint8_t  ukmd_nonce[12];        /* AES-GCM nonce — random, unique per wrap operation */
     uint8_t  ukmd_tag[16];          /* AES-GCM authentication tag */
     uint8_t  argon2id_salt[32];     /* Salt for WKMD derivation — device-unique, TRNG */
     uint32_t argon2id_version;      /* 0x13 = Argon2id version 1.3 */
-    uint32_t argon2id_m_cost;       /* Memory: 65536 KiB (64 MiB) */
+    uint32_t argon2id_m_cost;       /* Memory: 256 KiB, the hub stage (§C.4) */
     uint32_t argon2id_t_cost;       /* Iterations: 4 */
     uint32_t argon2id_parallelism;  /* p = 1 */
-    uint8_t  reserved[44];          /* Pad to 192 bytes — future use */
+    uint8_t  reserved[52];          /* Pad to 192 bytes — future use (Rev 15: was 44, see below) */
 } np_ukmd_record_t;
 ```
+
+> **Rev 15 — the record carries the 64-byte UKMD (`REQ-EMMC2-06`).** `ukmd_ciphertext` is 64 bytes and
+> `reserved` is 52, so the named fields are 140 bytes and the record keeps its stated 192 bytes:
+> 64 + 12 + 16 + 32 + 4 × 4 + 52 = 192 (`NP_UHDR_UKMD_RECORD_SIZE`, asserted at compile time). This section printed
+> `reserved[44]` before, which did not reach 192 either (108 + 44 = 152; `OI-UHDRK-08`); the code has always kept the
+> stated 192, and this block now prints the same layout as `firmware/uhdr_key/include/np_uhdr_key_types.h`.
 
 > **Rev 3 correction — the record has an address it cannot have, and the code never used it.**
 > This block read *"Config partition offset 0x1000 — UKMD record"* until 2026-09-13. A byte offset
@@ -241,11 +635,12 @@ typedef struct {
 ### C.4 UKMD unlock sequence (on app foreground)
 
 ```
+0. Attempt limit (§C.7): refuse with LOCKOUT if the back-off has not elapsed; else charge the attempt
 1. App prompts biometric / PIN
-2. App sends biometric-derived input to i.MX RT1062 via secure USB-C protocol
-3. i.MX RT1062 runs Argon2id(input, argon2id_salt, m=65536, t=4, p=1) → WKMD (32 bytes, in SRAM)
-4. AES-256-GCM decrypt(ukmd_ciphertext, WKMD, ukmd_nonce) → authenticate tag → extract UKMD (32 bytes, in SRAM)
-5. Mount UHDR partition using UKMD as AES-256-XTS key
+2. App stretches the credential: Argon2id(credential, argon2id_salt, m=65536, t=4, p=1) → 32 bytes, on the phone (REQ-EMMC2-08), and sends them to i.MX RT1062 via secure USB-C protocol
+3. i.MX RT1062 runs Argon2id(input, argon2id_salt, m=256, t=4, p=1), then hw_bind with the fused key → WKMD (32 bytes, in SRAM)
+4. AES-256-GCM decrypt(ukmd_ciphertext, WKMD, ukmd_nonce) → authenticate tag → extract UKMD (64 bytes, in SRAM)
+5. Refuse the key if K1 = K2 (REQ-EMMC2-06); else mount UHDR partition with K1 ‖ K2 as the AES-256-XTS key
 6. Zero WKMD from SRAM (it is not needed after UKMD is derived)
 7. UKMD is zeroed from SRAM when the app moves to background (not on session end — session end leaves UHDR mounted for the session log write)
 ```
@@ -257,12 +652,12 @@ When the user changes their biometric enrollment or PIN:
 ```
 1. User authenticates with the current biometric/PIN (UKMD is in SRAM after unlock, step C.4)
 2. User provides new biometric/PIN
-3. New WKMD = Argon2id(new_input, argon2id_salt, same cost parameters)
+3. New WKMD = the §C.4 steps 2 and 3 over new_input (the phone stage, then the hub stage and the bind, same cost parameters)
 4. New nonce generated via TRNG
 5. new_ukmd_ciphertext = AES-256-GCM encrypt(UKMD, new_WKMD, new_nonce)
 6. Config partition UKMD record atomically updated (LittleFS transaction)
 7. Zero new_WKMD from SRAM
-8. UHDR partition ciphertext unchanged — only the 32-byte wrapper is re-encrypted
+8. UHDR partition ciphertext unchanged — only the wrapped 64-byte UKMD is re-encrypted
 ```
 
 The UHDR partition (up to 6.9 GiB) is **never re-encrypted** during a biometric change. Only the 192-byte UKMD record in the Config partition changes. This operation completes in milliseconds.
@@ -270,6 +665,326 @@ The UHDR partition (up to 6.9 GiB) is **never re-encrypted** during a biometric 
 ### C.6 PIN fallback
 
 PIN-based WKMD derivation is always available as a fallback when biometric is unavailable (device restart, biometric hardware failure, biometric lockout). The same Argon2id derivation applies with the PIN as input. There is no separate "PIN key" — the architecture is PIN-or-biometric → WKMD → UKMD.
+
+### C.7 Unlock attempt limit (added Rev 12; `OI-PRIV-35`, NP-PRIV-ANALYSIS-004 Finding M10)
+
+**Why.** §C.6 makes the PIN a permanent fallback, and hardware binding (privacy review Finding 1) stops
+only the *offline* guess from an eMMC image. Without a limit the PIN can be guessed *online*, through the
+unlock path, as fast as the KDF runs: for a short PIN that is a matter of hours, and it reads UHDR without
+the person (CLAUDE.md §5.1). `NP-FW-NVRAM-001` §3 already allocates "auth lockout state" in the Config
+partition and lists it on the `EMMC-CFG-02` runtime-write whitelist; nothing implemented it.
+
+**What.** The count of failed attempts is persisted in Config. It holds a count only: no time stamp, no
+credential bytes, nothing about which credential was tried. It is device-local, read before the UHDR
+partition can be unlocked, and never written to SHDR or uploaded (`docs/reference/data-architecture-detail.md`
+§5.1). The device has no RTC backup (CLAUDE.md §4.5), so the wait is counted in monotonic uptime from the
+later of boot and the last charged attempt: a power cycle restarts the wait rather than ending it.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-01` | The UHDR unlock limits online credential guessing: (a) each attempt that reaches the KDF is charged to the persisted failed-attempt count before the credential is tested, and an attempt whose charge cannot be persisted is refused untested; (b) a successful authentication clears the count; (c) once the count reaches `NP_UHDR_UNLOCK_FREE_ATTEMPTS`, an attempt made before the back-off `min(BASE << (n − FREE), MAX)` has elapsed is refused without running the KDF and without being charged; (d) the back-off is counted in uptime from the later of boot and the last charged attempt, so neither a power cycle nor a new context ends it; (e) a missing or unreadable count refuses the attempt and is never read as zero. *Fails without it:* the PIN fallback (§C.6) can be guessed online without limit, and UHDR is read without the person (CLAUDE.md §5.1). | CLAUDE.md §5.1 (UHDR never read without the person; protection only goes up); `NP-FW-NVRAM-001` §3 (auth lockout state in Config); NIST SP 800-63B-3 §5.2.2 (rate-limit failed authentication attempts) |
+
+The figures (`NP_UHDR_UNLOCK_FREE_ATTEMPTS` = 5, `NP_UHDR_UNLOCK_BACKOFF_BASE_MS` = 30 s,
+`NP_UHDR_UNLOCK_BACKOFF_MAX_MS` = 24 h, in `firmware/uhdr_key/include/np_uhdr_key_config.h`) are
+**PROVISIONAL**: nothing derives them, and NIST SP 800-63B-3 §5.2.2 bounds consecutive failures at 100 but
+does not state them (register row UC-203). Lowering FREE or raising BASE or MAX only strengthens the limit.
+No attempt count wipes or permanently locks the partition: that would destroy the person's data on a
+guess by someone else, and it is a decision for the principal, not a detail (brief §4).
+
+**Built** (`firmware/uhdr_key/src/np_uhdr_key.c`, host-tested in `np_uhdr_key_tests`): the count, the
+charge-before-test, the clear on success, the back-off, `np_uhdr_key_unlock_wait_ms()` for the app's
+"try again in" message, and `NP_UHDR_ERR_LOCKOUT`. Three new platform seams carry it
+(`np_uhdr_hal_attempts_read`, `np_uhdr_hal_attempts_write`, `np_uhdr_hal_uptime_ms`); on target they trap
+until the Config store and the uptime clock are wired. **Known limit:** an attacker who can rewrite the
+Config partition on a removed eMMC can reset the count. A monotonic counter in OTP or the SNVS would close
+that; it is in the reviewer's scope (brief §3).
+
+### C.8 Per-person keys on a shared helmet (decided 2026-11-23, not built)
+
+> **Rev 13 (2026-11-23).** The principal's rulings on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) are recorded
+> in `docs/human-input/oi-priv-34-several-users-one-helmet.md` §8 and §10. This subsection is the design those rulings
+> fix. **Nothing in it is built.** §C.1 to §C.7 describe the code as it is, and remain true of it until this design
+> replaces them. No requirement row is written yet: each is written with the code that meets it (`CLAUDE.md` §21).
+> **Rev 14 (2026-11-23).** The first increment, the per-person key store, is built (§C.8.6).
+> §C.1 to §C.7 still describe the code that writes UHDR today.
+> **Rev 37 (2026-12-03).** The Autonomous write is no longer open: the principal's ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)), confirmed by the user on 2026-12-03, sends every app-less session to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). What stays open is the key that seals a guest log until a claim (`OI-PRIV-83` (3)). Nothing of it is built.
+> **Rev 44 (2026-12-09).** The `guest` holder is decided (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 to Q4 A). A guest log is sealed under a helmet-held guest key in the §C.8.7 format and re-sealed under the claimant's profile key at a claim; the guest list is served only to an app with a profile open on the helmet; `guest` is a holder outside the profile slots; and an unclaimed guest log is shown at a factory reset as one counted row, always erased, and never exported (§C.8.3, §C.8.4, §B.2). Nothing of it is built.
+
+> **Rev 26 (2026-11-29).** The export, the import and the profile list are built (§C.8.8), with the
+> receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
+> files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
+> and the Autonomous write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
+
+#### C.8.1 What the rulings require
+
+| Ruling (the principal, 2026-11-23) | Consequence for this section |
+|---|---|
+| Helmets are shared. Each person's UHDR is sealed from every other's | One key per person, never one per helmet |
+| The design is the one that makes backup and restore easiest. A person may move their UHDR to their own helmet | Each file is sealed on its own under its owner's key, so it is a self-contained object that can be copied and placed on any helmet (option A2). Not fixed partition slices (A1), which restore only whole, into a slice of the same size |
+| The warranty owner (a clinic) can back up and restore all the UHDR on a helmet without access to any of it | The helmet exports and imports sealed objects without anyone present. A person's key can be re-bound to another helmet only by that person |
+| The unlock credential is the person's phone (C1), with a passphrase as the fallback (C2) | The presence-gate pattern of `NP-APP-PRESENCE-001` (`REQ-PRES-06`) |
+| The recovery code is printed or saved by the person, and also kept in their phone's presence-gated store and its backup | The phone can re-bind its person automatically. Without the phone, the printed code does it |
+| A lost recovery code together with a lost helmet means that helmet copy is gone | No escrow of any kind. Neither NeurOne nor the clinic holds anything that opens a person's key |
+| The clinic's export may show roughly how much each person has recorded | Per-person exports are padded to coarse size buckets, not to one fixed size |
+
+#### C.8.2 Keys
+
+| Key | Generated | Stored as | Opens |
+|---|---|---|---|
+| **Profile key** `PK`, one per person, 32 bytes | By the TRNG, when the person's profile is created on a helmet | Never in the clear. Wrap 1 and wrap 2 below, in that person's profile record in Config | That person's files, each sealed with an AEAD under a key derived from `PK` and the file's own random identifier |
+| **Wrap 1** (unlock) | — | `PK` under `hw_bind(KDF(credential, salt), fused key)`, as today's WKMD (§C.2, privacy review F1) | Opening `PK` on **this** helmet. A copy is useless elsewhere, so an eMMC image cannot be attacked offline |
+| **Wrap 2** (recovery) | — | `PK` under a key derived from the person's recovery code | Re-binding `PK` to another helmet. It travels with every export |
+| **Recovery code** | By the helmet's TRNG when the profile is created; never chosen by the person | Shown once to the person to print or save, and handed to their phone's presence-gated store. Never written to the helmet in the clear and never to SHDR | Wrap 2 |
+| **Helmet store key** | By the TRNG at first provisioning | Bound to the fused key; opened by the helmet with no one present | The UHDR partition's outer layer only, so file names, sizes and the profile list are protected against an eMMC image. It opens no one's files |
+
+- **The recovery code has at least 128 bits of entropy.** Whoever holds an export can try codes against wrap 2 offline,
+  and a clinic holds every patient's export. 128 bits is the security strength `NIST SP 800-57 Part 1` assigns to
+  AES-128 and above, so the code is never the weakest key. Checking that citation against the source belongs to the
+  cryptography review (`OI-EMMC2-02`).
+- **The unlock credential (C1, C2) is derived on the phone or tablet, not on the hub.** The hub's RAM cannot hold the
+  64 MiB Argon2id, so the phone runs it and the hub runs a 256 KiB stage and the fused-key bind over the result, as
+  §C.4 does for the device-wide key (`REQ-EMMC2-08`; settled 2026-11-24, `OI-PRIV-35` (NP-PRIV-ANALYSIS-004)). Wrap 1
+  keeps the fused-key binding whatever the KDF.
+- **The profile record names its person by an opaque profile identifier, never a name.** The app's active-user tag
+  (`NP-SW-FAULTMSG-001` §9.2) may **select** a profile record, but it never **opens** one: only the credential does
+  (the tag is unauthenticated, `OI-PRIV-29` (NP-PRIV-ANALYSIS-004)).
+
+#### C.8.3 Files
+
+- **Each UHDR file belongs to one profile and is sealed on its own.** Its name is random, not the device session count,
+  so a listing does not interleave people's sessions (`OI-PRIV-41` (NP-PRIV-ANALYSIS-004) treats the shared counter).
+- **The hub mediates every access.** No app lists the partition. An app is served only the files of the profile its
+  credential opened.
+- **A UHDR write needs an open profile, and a session with no app goes to `guest`** (the principal, 2026-11-29,
+  `OI-PRIV-83` (a) to (f); confirmed by the user, 2026-12-03). A guest session, and **every session run with no app
+  connected** (an Autonomous session, whoever last unlocked), is logged to a generic log under the user `guest`: the
+  helmet cannot tell who wears it in an app-less session. Each guest log shows everyone who uses the helmet only its
+  start time, how long it ran and its protocol's name, so a user can pick it out; the log is UHDR, associated with no
+  one. **Any user may claim a guest log, and it moves into that user's UHDR**; a wrong claim is accepted, since nothing
+  the helmet can take at the time of use would prevent it. **An unclaimed guest log is erased 7 days after the helmet
+  is next connected** (that connection gives it its time, the helmet having no clock that survives power-off); the
+  warranty owner may raise the default to at most 1 year (`UC-226`). An unclaimed log reaches no clinician grant and no
+  research extract. A person who wants a session private signs into their own profile, with the app, before it starts.
+  **The guest key** (the user, 2026-12-08, `OI-PRIV-83` (3), brief `docs/human-input/oi-priv-83-guest-holder-key-and-statements.md` Q1 A): the TRNG generates a
+  32-byte guest key `GK` at first provisioning, wrapped under the fused key alone, with no credential, so the hub opens
+  it with no one present; it is regenerated after every factory reset, because Config is erased. Each guest log is
+  sealed in the §C.8.7 format with `GK` in the place of `PK` and a fixed guest id in the place of the profile id. **A
+  claim needs the claimant's profile open:** the hub opens the log under `GK`, re-seals it as a new file under the
+  claimant's `PK`, and only then deletes the guest file. `GK` protects a guest log against an eMMC image, as wrap 1 does;
+  it does not protect it against anyone who can command the hub, which under ruling (c) is any user, by claiming.
+  Sealing each log to every profile's public key (option B) was not chosen: it would bar a profile created or imported
+  after the session from claiming it. The fused-key wrap of `GK` is a construction for `OI-EMMC2-02`, as the helmet
+  store key's is. **Who sees the guest list** (Q2 A): the hub serves the guest logs' start time, run time and protocol
+  name only to an app that has opened a profile on this helmet in the current connection, so an app with no profile
+  open, and a warranty owner who is not a user of the helmet, sees none of it. How much that protects depends on
+  `OI-PRIV-59`: while an install holds one history for all its profiles, every profile in it sees the same list. **What a guest log
+  records about the person** (the user, 2026-12-03, `OI-PRIV-83` (1) Q5): the contraindication acknowledgement, the age
+  declaration and the biometric (EEG) release are each recorded as **unknown**, and become known only when a user claims
+  the session, from that user's own answers; whether the raw EEG of a guest may be kept before anyone has given a release
+  is counsel's open question (`OI-PRIV-83` (1b)). **Dose totals the helmet keeps** (Q3): an absolute dose limit is
+  checked against the last known user's totals plus every guest session since, so the helmet keeps those running totals
+  with no app present. They describe a person, so they are UHDR-class and written with no one present, the same key
+  question as the guest log (`OI-PRIV-83` (1d)). **Not built:** today a session with no profile open writes no UHDR at
+  all (`np_log_backend.h`: UHDR is first opened after an unlock).
+- **`guest` is a holder, not a profile** (the user, 2026-12-08, `OI-PRIV-83` (2), Q3 A). It takes none of the
+  `NP_UHDR_PROFILE_MAX` slots and has none of a profile's parts: no credential and no wrap 1, no recovery code and no
+  wrap 2, no failed-attempt count, no current-device key id, no entry in `np_uhdr_export_list()`, no export and no
+  receipt. Its files live in their own directory beside `/uhdr/p/<slot>/`, under `GK`. The safety MCU holds no tag for
+  it: a guest session is "no user" (`OI-PRIV-83` (1) Q1 A).
+
+#### C.8.4 Export and import
+
+- **Clinic backup.** On a request from the warranty owner's app over the encrypted transport (`CLAUDE.md` §23), with no
+  one present, the helmet exports every profile: its sealed files, wrap 2, and its record without wrap 1. Each profile's
+  export is padded up to a coarse size bucket. The clinic stores the export as one object, separate from the warranty
+  owner's own backup (`CLAUDE.md` §6.0, `REQ-SHDR-10`). It can read nothing in it.
+- **Clinic restore.** The clinic imports the export into a replacement helmet. Each profile stays sealed until its
+  person presents their recovery code, by their phone or from the printed copy. The helmet then opens `PK` with wrap 2,
+  writes a new wrap 1 under its own fused key and the person's credential, and the profile is live.
+- **A person moving to their own helmet.** The same export, of one profile, started by that person with their
+  credential. On their own helmet it becomes their profile. If they already have one there, the helmet re-seals the
+  imported files under it once both are open, and then deletes the imported key.
+- **Guest logs are never exported** (the user, 2026-12-08, `OI-PRIV-83` (2), Q4 A). The clinic backup leaves them
+  out, as ruling (e) sends an unclaimed guest log to no one, and `GK` is bound to this helmet and does not travel. A user
+  who wants a guest log kept claims it.
+- **Deleting a profile** destroys that profile's record. Its files are then unreadable by anyone and are deleted. That
+  is an erase, which `CLAUDE.md` §5.1 does not count as a weakening.
+
+#### C.8.5 What changes elsewhere, and what remains open
+
+| Item | Where it is handled |
+|---|---|
+| The single `ukmd.rec` record (§C.3) is replaced by one record per profile | This section, when built |
+| The XTS key length (32 bytes for AES-256-XTS) | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004), for the helmet store key |
+| The KDF and its cost | `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
+| The failed-unlock limit for profiles: **per profile**, decided by the principal on 2026-11-24 (an attacker gets the free attempts once per profile but does not know how many profiles hold data). Built in §C.8.7's change: the count is in each profile's record (`REQ-EMMC2-05`) | Decided |
+| The wrap and file-sealing constructions (§C.8.6, §C.8.7) | `OI-EMMC2-02`, the cryptography review, whose scope now includes this section |
+| How an Autonomous session's UHDR is kept when no profile is open | **Decided** (the principal, 2026-11-29, `OI-PRIV-83` (a) to (f)): every app-less session goes to the `guest` log, listed by start time, run time and protocol, claimable by any user, erased 7 days after the next connection unless claimed (§C.8.3). The key that seals a guest log until a claim: **decided** (the user, 2026-12-08, `OI-PRIV-83` (3), Q1 A), a helmet-held guest key `GK` under the fused key (§C.8.3); its wrap is a construction for `OI-EMMC2-02`. Raised 2026-11-24, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) |
+| The size buckets | Built with the export (§C.8.8): powers of two from 1 MiB, PROVISIONAL (`UC-230`) |
+| The maximum number of profiles per helmet: `NP_UHDR_PROFILE_MAX` = **24**, the principal, 2026-11-24. Profiles are loaded from the app as needed, so the most a helmet holds at once is a clinic day's patients, assumed at most 24 sessions a day (UC-204, `ASSUMED`). Each profile costs one 216-byte Config record and 8 bytes of RAM | Decided; the assumption is UC-204 |
+| Who may request an export (the warranty owner's pairing role) | `OI-SIMFW-71` Q8 |
+| The partition layout clauses of `NP-FW-EMMC-001` | An ECR, since that document is a `.docx` (`OI-CONV-04`) |
+
+#### C.8.6 Built: the per-person key store (increment 1)
+
+> **Rev 14 (2026-11-23).** The first increment of this design is built and host-tested:
+> `firmware/uhdr_key/src/np_uhdr_profile.c` (`np_uhdr_profile.h`), tests in `np_uhdr_profile_tests`. It is
+> the key store only. **Not built:** sealing files under a profile key, the file export and import and its
+> size buckets, the helmet store key and the change to the UHDR mount, and the Autonomous write (§C.8.3). Until
+> those land, UHDR files are still written under the §C.3 key, and nothing calls this module.
+
+**What it does.** One Config record per profile (`np_uhdr_profile_record_t`, 216 bytes since §C.8.7's change, at most
+`NP_UHDR_PROFILE_MAX` slots), holding the profile id, wrap 1 and wrap 2 of §C.8.2. `create` generates the
+profile key, the id and the recovery code from the TRNG, writes both wraps and hands the code out once.
+`unlock` opens wrap 1. `rebind` opens wrap 2 with the recovery code and writes a fresh wrap 1 under this
+helmet's fused key and a new credential, which serves an imported profile and a forgotten credential alike.
+`export` returns the record with every wrap-1 byte zeroed and the state DORMANT, and needs no credential.
+`import` writes such a record into an empty slot only. `delete` destroys the record. Wrap 1's AAD binds the
+profile id, the salt and the KDF parameters; wrap 2's binds the profile id, the recovery salt and the
+record format.
+
+**Seams.** Four, trap-defined on target until the Config store and the CAAM KDF are wired:
+`np_uhdr_hal_profile_read`, `_profile_write`, `_profile_erase` (`OI-UHDRK-10` to `-12`) and
+`np_uhdr_hal_recovery_kdf` (`OI-UHDRK-13`). The recovery KDF's construction is the reviewer's
+(`OI-EMMC2-02`); the code carries 128 bits from the TRNG, so it needs no stretching. The SW-02 seam count
+goes 123 → 127. The twin does not link this module, so the four seams are `absent` there.
+
+**Kept out of SHDR.** The SHDR schema gate (`ci/test_shdr_schema.py`, KEYMAT-01) now also refuses columns
+named for the profile id, the profile key, the recovery code or its salt, and the two wraps. The profile
+id travels in every export, so it names one person across helmets: UHDR-class (`CLAUDE.md` §5.1).
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-02` | Each person on a helmet has their own profile key: (a) a profile is created only in an empty slot, with its own random key, id and recovery code, and an occupied slot is never overwritten; (b) a profile's key opens only with that profile's credential, and changing the credential keeps the key and wrap 2; (c) the recovery code is handed out once and appears nowhere in the stored record, and a create that fails hands out no code; (d) deleting a profile destroys its record, after which neither its credential nor its recovery code opens anything. *Fails without it:* on a shared helmet one person reads another's UHDR, or a person's key is overwritten and their record lost. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q1, Q3b); `CLAUDE.md` §5.1 (UHDR is the person's; an erase is not a weakening) |
+| `REQ-EMMC2-03` | A profile's unlock wrap is bound to its helmet: (a) a record copied to another helmet does not open with the right credential; (b) an export carries no byte of wrap 1, its salt or its parameters, and exporting leaves the helmet's own record live; (c) wrap 1 authenticates the profile id, the salt and the KDF parameters, and parameters below the floor are refused before any KDF runs. *Fails without it:* an eMMC image or a clinic's export can be attacked offline with the credential's small key space, or a rolled-back record weakens the KDF. | `NP-FW-EMMC-002` §C.2 (privacy review Findings 1 and 2); `CLAUDE.md` §5.1 (protection only goes up) |
+| `REQ-EMMC2-04` | A profile can be backed up and moved without access to it: (a) an export needs no credential, and an imported profile does not open with any credential; (b) an export imports only into an empty slot, only as DORMANT, and an export carrying any wrap-1 byte, a LIVE state or a malformed header is refused; (c) the recovery code opens a profile's key and binds it to this helmet under a new credential, so the person's files stay readable; (d) a wrong recovery code, or a wrap 2 moved onto another profile's record, opens nothing and leaves the record dormant. *Fails without it:* a clinic cannot replace a helmet, a person cannot move to their own helmet, or whoever holds an export reads it. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q2, the added warranty-owner requirement, Q3b); `CLAUDE.md` §6.0 (`REQ-SHDR-10`) |
+| `REQ-EMMC2-05` | Profile unlock and rebind are rate-limited per profile (the principal, 2026-11-24): (a) each attempt that reaches a KDF is charged to that profile's own persisted count before the secret is tested, and to no other profile's and not to the helmet-wide count; a success clears it; once the count passes the free attempts, the §C.7 back-off, measured from that profile's last charged attempt in this boot, refuses both without running a KDF or charging; a power cycle restarts the wait and keeps the count; and an attempt whose charge cannot be persisted is refused untested; (b) an unlock of a dormant profile is refused without running the KDF and without being charged; (c) an export carries no count and an import stores a zero count, and neither helps a guesser, because a re-imported profile takes no credential until its recovery code re-binds it. *Fails without it:* the per-person path becomes a way round the guessing limit `REQ-EMMC2-01` sets, or one person's wrong guesses lock every other person on the helmet out of their own record. | `REQ-EMMC2-01`; the principal, 2026-11-24 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004): the limit is per user); `CLAUDE.md` §5.1 (protection only goes up) |
+
+#### C.8.7 Built: per-file sealing (increment 2)
+
+> **Rev 17 (2026-11-24).** Sealing a UHDR file under its owner's profile key is built and
+> host-tested as a buffer library: `firmware/uhdr_key/src/np_uhdr_seal.c` (`np_uhdr_seal.h`), tests in
+> `np_uhdr_seal_tests`. **It has no caller yet.** The log backend starts sealing in increment 3, with the
+> helmet store key and the change to the UHDR mount, because a sealed write needs an open profile and nothing
+> on the helmet opens one yet. **Not built:** that wiring, the file export and import with their size
+> buckets, and the Autonomous write (§C.8.3, still open).
+
+**Format.** A sealed file is a 32-byte clear header (magic, format, the file's random 16-byte id, the chunk
+size) followed by chunks. On the medium each chunk is `NP_UHDR_SEAL_BLOCK_BYTES` (512), one log staging block
+(`NP_LOG_STAGE_BYTES`, `np_log_backend.h`), so a staged write is exactly one sealed chunk. Its plaintext,
+`NP_UHDR_SEAL_CHUNK_PT_BYTES`, is derived: the block less the 16-byte tag (496). The two constants are tied by a
+compile-time check when the backend starts sealing (increment 3). Every chunk but the last is full; the last is
+shorter, possibly only a tag, and carries a final flag.
+
+**Keys and binding.** Each file has its own key, `FK = file_kdf(PK, profile id, file id)`, so the chunk
+index can serve as the nonce and never repeats under one key. Each chunk is AES-256-GCM with nonce = the chunk
+index and AAD = header ‖ chunk index ‖ final flag. A changed, reordered, dropped, duplicated or appended chunk
+fails. A file cut after any chunk is refused because no final chunk is read. A file opened under another
+profile, or given another file's header, derives another key and opens nothing. The construction (GCM chunks
+with a final flag, in the manner of the STREAM construction) and the file KDF are the reviewer's
+(`OI-EMMC2-02`).
+
+**Names.** A file's name is the hex of its random id. It carries no session count, no profile id and no time
+(§C.8.3; compare `OI-PRIV-41` (NP-PRIV-ANALYSIS-004), the shared counter). The clear header does not carry
+the owner's profile id either.
+
+**Seam.** One: `np_uhdr_hal_file_kdf` (`OI-UHDRK-14`), trap-defined on target until the CAAM KDF is wired. The
+SW-02 seam count goes 127 → 128; it is `absent` in the twin.
+
+**Changed with this increment (the principal, 2026-11-24).** The failed-attempt limit for profiles is now
+**per profile**: each record carries its own count (`failed_attempts`, not authenticated, zero in every export), the
+back-off is the §C.7 schedule measured from that profile's last charged attempt, and the record grows from 212 to
+216 bytes (`REQ-EMMC2-05`, rewritten). The profile cap is now **24** (UC-204). Nothing was deployed, so the record
+format number is unchanged.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-07` | Each UHDR file is sealed on its own under its owner's profile: (a) a file is sealed under a key derived from its owner's open profile key and its own random id, its owner reads it back exactly, and another profile, another file's header, or a closed profile opens nothing and writes nothing; (b) every chunk authenticates the header, its own position and whether it is the last, so a changed, reordered, dropped, duplicated or appended chunk, or a changed or malformed header, is refused; (c) a file without its final chunk is refused, and a shortened chunk cannot pose as the final one; (d) a file's name is derived from its random id only, and neither the name nor the clear header carries the owner's profile id, a session count or a time; (e) the file key is zeroed when a writer finishes, aborts or fails and when a reader finishes or fails, and a failed writer or reader accepts nothing more. *Fails without it:* on a shared helmet one person's files open under another's key, a stored file is altered or cut without detection, or a file's name or header tells whose it is or when it was made. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q1, Q2: a key per person over per-file sealing); `NP-FW-EMMC-002` §C.8.3; `CLAUDE.md` §5.1 (UHDR is the person's; protection only goes up) |
+
+#### C.8.8 Built: export, import and the profile list
+
+> **Rev 26 (2026-11-29).** §C.8.4's export and import of one profile, the list of profiles the
+> factory reset shows first (§B.2), and the export receipts its command checks (`NP-FW-HUB-001` §4.7.4 steps 9 and 10)
+> are built and host-tested: `firmware/uhdr_key/src/np_uhdr_export.c` (`np_uhdr_export.h`), tests in
+> `np_uhdr_export_tests`. **No caller yet:** no wire command starts an export or an import, and the reset command
+> that reads the list and the receipts is not built (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)). Who may request an export
+> is still `OI-SIMFW-71` Q8.
+
+**The object.** One profile's export is a 24-byte header (magic `"NPPX"`, format, the object's total length, the file
+count), the profile's 216-byte record as `np_uhdr_profile_export()` gives it (DORMANT, no wrap-1 byte, a zero attempt
+count), then each sealed file as its stored length and its stored bytes exactly (§C.8.7), then zero bytes up to the
+total. The importer checks the header, the record, every file's clear header and length shape and the padding, writes
+the files as they arrive and writes the record last, so a refused or broken import leaves no file and no record. It
+refuses a slot that holds a record or any file, and a profile id already on the helmet (the reset's list must name
+each profile once, `NP-FW-HUB-001` §4.7.4 step 9). An imported profile opens only with its recovery code
+(`np_uhdr_profile_rebind`, §C.8.6).
+
+**Size buckets (Q3c).** The total is the smallest power of two that holds the content and is at least 1 MiB
+(`NP_UHDR_EXPORT_BUCKET_FLOOR`). The floor is about 85 s of the EEG stream, so an empty profile and one with short
+records look alike, and the factor of two tells the holder the size to within a factor of two. **PROVISIONAL**
+(`UC-230`): neither figure comes from a disclosure analysis. The padding is generated as the object is sent and is
+never stored.
+
+**Streaming.** The exporter writes into the caller's buffer and holds nothing larger than its context (about 500
+bytes), so a profile of gigabytes needs no buffer (`OI-PRIV-35`'s SRAM budget). It hashes the bytes it produces with
+SHA-256 as it produces them, through an incremental entry added to `firmware/crypto` for this: the same FIPS 180-4
+function, and `np_sha256()` is unchanged. It fingerprints the profile's files at the start and again as it reaches
+each, and re-reads the record at the end. An export of a profile whose files or record changed while it ran fails, and
+a failed or incomplete export makes no receipt.
+
+**Receipts (`NP-FW-HUB-001` §4.7.4 step 10).** A complete export records `{profile id, SHA-256}` in a RAM table of at
+most 24 entries (48 bytes each), replacing an earlier receipt for the same profile. A 25th profile is refused rather
+than evicting one, so the reset fails closed. The table is cleared at reboot and by
+`np_uhdr_export_receipts_clear()`, which the link layer is to call at disconnect. **Not wired:** that call, because the
+link layer that owns disconnect (`np_gatt_server.c`) is not changed here.
+
+**List.** `np_uhdr_export_list()` returns every profile, LIVE or DORMANT, as its slot, its opaque id and its export's
+size bucket: no data, no state, no label (§B.2 Rev 22: the owner's app keeps its own labels). A record or file list
+that cannot be read fails the whole list, never part of it, because the reset must name every profile.
+
+**Deleting a profile.** `np_uhdr_profile_destroy()` destroys the record first, so the files are unreadable from then
+on, then removes every file. Re-run on an empty slot, it removes what an interrupted run left, and an import into a
+slot with files is refused until it has.
+
+**Seams.** Four, trap-defined on target until the UHDR file glue exists: `np_uhdr_hal_pfile_list`, `_pfile_read`,
+`_pfile_write` and `_pfile_remove` (`OI-UHDRK-15` to `-18`). The glue keeps each slot's files in their own directory,
+`/uhdr/p/<slot>/`, named by `np_uhdr_seal_file_name()`, so no path carries a profile id, a session count or a time
+(§C.8.3). The SW-02 seam count goes 128 → 132; all four are `absent` in the twin.
+
+**Two limits of the object, for the principal and `OI-EMMC2-02`.**
+
+1. **The file count and each file's length are in the clear.** Whoever holds an export learns how many sealed files a
+   person has and how large each is, which is finer than the bucket Q3c allows ("roughly how much"). Hiding them needs
+   a key the helmet holds with no one present and that only the person's helmet can later use, and no built
+   construction provides one, for example a public key per profile. The guest log does not provide it either: its key,
+   decided 2026-12-08, is the helmet-held `GK` (§C.8.3, `OI-PRIV-83` (3) Q1 A), and sealing to each profile's public key
+   was the option not chosen. Until it is decided, an export shows file sizes. No export leaves the helmet yet, since no
+   wire command exists.
+2. **The set of files is not authenticated under the person's key.** Each file authenticates itself (§C.8.7), but a
+   holder can drop a whole file and the import cannot tell. A manifest sealed under the profile key, kept as files are
+   written, would close it; it waits for the log backend to write sealed files.
+
+**Not built, and why.**
+
+- **The log backend sealing UHDR files under the open profile (§C.8.3).** Two things stop it, and neither is the Autonomous
+  question. (a) The §C.8.7 format ends a file only with a short final chunk, so the backend cannot make a partial chunk
+  durable at a flush without ending the file, and `REQ-FWHUB-40` needs the UHDR start record durable before the first
+  command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
+  file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) Nothing on the helmet opens a profile:
+  there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
+  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
+  **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
+  A session run with no app goes to the `guest` log (§C.8.3, `OI-PRIV-83`), which is not built either.
+- **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
+  (§C.8.5), and its binding to the fused key is a construction for `OI-EMMC2-02`. The change also retires the §C.3
+  record and the credential unlock that mounts UHDR today, on which the §C.7 limit and the reset's R-8 salt depend. And
+  a partition the helmet mounts with no one present changes what an Autonomous session could write: under the
+  `guest` ruling (§C.8.3, `OI-PRIV-83`), a guest log and nothing else.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-09` | A profile can be exported and imported whole without access to it (§C.8.4): (a) an export needs no credential and carries the profile's sealed files byte for byte, wrap 2 and its record with no wrap-1 byte and a zero count; imported on another helmet it holds the same files, takes no credential, and once its recovery code re-binds it its files read back exactly; (b) the export is padded with zero bytes to its size bucket, the smallest power of two at least `NP_UHDR_EXPORT_BUCKET_FLOOR` that holds it, so two profiles whose content falls in one bucket give objects of one length; (c) an import is refused, leaving no file and no record, into a slot that holds a record or any file, and for a malformed or cut-short object, a total that is not a bucket, a record that is not dormant or carries a wrap-1 byte, a malformed file header or length, a duplicated file, non-zero padding, bytes past the total, a profile id already on the helmet, or a write error; (d) an export whose profile's files or record change while it runs, or that fails or is abandoned, gives no receipt; (e) deleting a profile destroys its record and then every one of its files, and a slot left with files is refused to an import until the delete is run again. *Fails without it:* a clinic cannot back up or replace a helmet without reading its patients' UHDR, a person cannot move to their own helmet, an import half-places or duplicates a profile, or an export tells its holder more than roughly how much a person recorded. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q2, Q3c and the added warranty-owner requirement); §C.8.4; `CLAUDE.md` §5.1 (an erase is not a weakening), §6.0 (`REQ-SHDR-10`) |
+| `REQ-EMMC2-10` | The helmet holds what the factory reset checks (§B.2; `NP-FW-HUB-001` §4.7.4 steps 9 and 10): (a) the profile list names every profile on the helmet, live or dormant, once, by its opaque id and its export's size bucket and nothing more, and a slot that cannot be read fails the whole list; (b) only a complete export records a receipt, and its digest is the SHA-256 of exactly the bytes the export produced, however they were read out; a later complete export of the same profile replaces it; (c) a receipt matches only its own profile id with its own digest; the table holds at most `NP_UHDR_PROFILE_MAX` profiles in RAM and refuses a further one rather than evict, and clearing it forgets every receipt. *Fails without it:* the reset erases a person the owner was never shown, or erases after an export that failed, was never received or was altered (brief §11, consequence 1). | The principal, 2026-11-23 and 2026-11-24 (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004), §B.2: every user listed first; a failed export erases nothing); `NP-FW-HUB-001` §4.7.4, §4.7.5 |
 
 ---
 
@@ -454,6 +1169,12 @@ The function must:
 > `np_edf_validate_research_header(header, policy)` under the study's policy (§E.5). A local header fails it.
 > The exclude-not-abort rule and the SHDR event below are unchanged. Verified by `REQ-SW02-12`
 > (`firmware/edf/tests/np_edf_tests.c`).
+> **Rev 11 (`OI-PRIV-38` (NP-PRIV-ANALYSIS-004) part 2):** the SHDR event is retired, and with it the
+> gate's `fault_cb` and `user` parameters. The gate is now
+> `np_edf_anon_gate_filter(headers, count, policy, included, result)`; see the paragraph after the code below
+> (`REQ-SW02-14`).
+> **Rev 32 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed):** no EDF+ file enters a research extract at all
+> (§E.5, last paragraph), so the gate has no caller and none is planned. It is kept as a fail-closed control.
 
 Before any EDF+ file is included in a research extract, a header validator must run:
 
@@ -469,7 +1190,7 @@ np_status_t np_edf_validate_privacy_header(const np_edf_header_t *header) {
 }
 ```
 
-Any EDF+ file that fails this validation is excluded from the research extract and a `SHDR` fault event is logged: `EDF_PRIVACY_HEADER_VIOLATION`. The anonymisation task continues with remaining files (the pipeline is not aborted — only the offending file is excluded).
+Any EDF+ file that fails this validation is excluded from the research extract. The anonymisation task continues with remaining files (the pipeline is not aborted — only the offending file is excluded). **Nothing about the exclusion is written to `SHDR`** (Rev 11, `OI-PRIV-38` (NP-PRIV-ANALYSIS-004) part 2, `REQ-SW02-14`). Earlier revisions logged one `SHDR` fault, `EDF_PRIVACY_HEADER_VIOLATION`, per excluded file. Any such record says that this device ran a research extract, and the per-file count gives its size: study participation under the device-linked token, which `CLAUDE.md` §5.1's defining test puts in `UHDR` (compare the pipeline's `failed_step`, `data-architecture-detail.md` §5.1). The event and its code (`0xE1`) are retired, not reused. Whether *any* record of a research extract may enter `SHDR` is `OI-PRIV-07`.
 
 ### E.5 Research EDF+ header (added Rev 8, 2026-11-21, `OI-PRIV-26` (NP-PRIV-ANALYSIS-004))
 
@@ -506,59 +1227,68 @@ counts, duration     blank or EDF+C / EDF+D, numbers only
 - **The check.** `np_edf_validate_research_header(header, policy)` parses every byte of the 256-byte main header
   and accepts only the forms above.
 
-**Not yet covered (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) remainder).** (1) The per-signal header records and the EDF+ annotation channel
-that follow the main header are not checked, and both can hold free text. (2) No caller builds research headers
-yet: the anonymisation-pipeline site that draws and keeps the per-study bytes and calls the gate is not written.
-(3) `NP-FW-ANON-001` §3.2 prohibits raw EEG waveforms in any study descriptor, so whether an EDF+ file can enter
-a research extract at all is for that document to settle; this gate is the control if one does.
+**No EDF+ file enters a research extract (Rev 32, closing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004)).** An
+EDF+ file is a recording of the person's signals, and no study may receive one. The app refuses any study that asks
+for EEG waveforms, the PPG optical signal or the HRV time series, because a recorded signal is one the person alone
+has and no declared `k` makes it anonymous (`REQ-CONSENT-09` (h); the principal, 2026-11-18, the three signals handled
+alike). `NP-FW-ANON-001` §3.2 prohibits the same elements, and its extract record (§7.1) is a fixed set of
+per-element values with no place for a file. So the three gaps this section listed close without being built:
+(1) the per-signal header records and the EDF+ annotation channel, which can hold free text, would need a research
+form only for a file that may enter an extract, and none may; (2) no pipeline site builds research headers or calls
+the gate, because no extract carries a file; (3) whether an EDF+ file can enter an extract is settled: it cannot.
+**The research header (§E.5) and the gate (§E.4) stay, as a fail-closed control:** a research header still carries
+no identity, exact date or linking code, and the gate still excludes any header that is not one. **A study type that
+admitted EDF+ files would first need a decision reversing `REQ-CONSENT-09` (h)**, which lowers protection and is
+the principal's (`CLAUDE.md` §5.1), **and a research form for the per-signal records and the annotation channel
+specified here before any such file is built.**
 
 ---
 
-## §F — Mode F: Consent and Safety Specification
+## §F — Invisible Retinal Light Therapy (IRLT): Consent and Safety Specification
 
 ### F.1 Locked decisions (per NP-PRIV-REM-001 STEP-06)
 
-The following are locked design decisions for Mode F (808-830nm bilateral retinal PBM during normal-looking wear):
+The following are locked design decisions for IRLT (808-830nm bilateral retinal PBM during normal-looking wear):
 
-1. **Default state:** Mode F is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
-2. **Consent requirement:** Mode F is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.
-3. **App toggle:** A dedicated per-device Mode F toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.
-4. **Ambient indicator — hardware:** When Mode F is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
-5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for Mode F must be calculated as **cumulative daily dose across all Mode F wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for Mode F (`mode_f_daily_joules_per_cm2`) resets at midnight UTC and prevents Mode F operation beyond the daily IEC 62471 limit.
-6. **Regulatory gate:** Mode F must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_MODE_F_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
+1. **Default state:** IRLT is `DISABLED` in all shipping firmware. The user must take an explicit action to enable it.
+2. ~~**Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.~~ **Retired 38 (2026-12-03, the principal):** until counsel specifically directs that IRLT needs a consent of its own (RISK-03 Q-13 (c), `NP-PRIV-REM-001` STEP-18), IRLT is covered by the one consent to treatment, as part of visual stimulation (`NP-SW-001` §6.3.10, `SWR-TC-01` (e)). That screen names the feature and says what it does (`NP-IFU-001` `IFU-42`); the dose range and the IEC 62471 assessment are added to it when they exist (`OI-HLIM-12`).
+3. ~~**App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.~~ **Retired 38 (2026-12-03, the principal):** a protocol (`.npps`) may use any modality, IRLT included, and there is no per-device IRLT toggle. Until item 6's opinion arrives the compiler refuses an IRLT block (`NP-NPPS-REF-001` `REQ-NPPS-35`), so item 1 still holds: no shipping firmware runs it.
+4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
+5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
+6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
 
 ### F.2 Firmware constants
 
 ```c
-/* firmware/visual/np_mode_f.h */
+/* firmware/visual/np_irlt.h */
 
 /* Build-time gate — set to 1 only after RISK-03 opinion letter received */
-#define NP_MODE_F_REGULATORY_CLEARED    0
+#define NP_IRLT_REGULATORY_CLEARED    0
 
 /* Ambient indicator pattern (triple-pulse) */
-#define NP_MODE_F_LED_ON_MS             150
-#define NP_MODE_F_LED_OFF_MS            150
-#define NP_MODE_F_LED_PULSES            3
-#define NP_MODE_F_LED_PAUSE_MS          2000
+#define NP_IRLT_LED_ON_MS             150
+#define NP_IRLT_LED_OFF_MS            150
+#define NP_IRLT_LED_PULSES            3
+#define NP_IRLT_LED_PAUSE_MS          2000
 
 /* Daily cumulative dose limit (J/cm²) — to be set by RISK-03 opinion */
 /* PLACEHOLDER — must not be used in production firmware until cleared */
-#define NP_MODE_F_DAILY_DOSE_LIMIT_J_CM2    0.0f  /* 0 = always blocked until cleared */
+#define NP_IRLT_DAILY_DOSE_LIMIT_J_CM2    0.0f  /* 0 = always blocked until cleared */
 
 /* UHDR session classification */
-/* Mode F active status is logged to UHDR: eye_open_during_mode_f: bool per 1-min interval */
-/* Daily cumulative dose counter is logged to UHDR: mode_f_daily_dose_j_cm2 */
-/* No Mode F data goes to SHDR */
+/* IRLT active status is logged to UHDR: eye_open_during_irlt: bool per 1-min interval */
+/* Daily cumulative dose counter is logged to UHDR: irlt_daily_dose_j_cm2 */
+/* No IRLT data goes to SHDR */
 ```
 
-### F.3 UHDR/SHDR classification for Mode F data
+### F.3 UHDR/SHDR classification for IRLT data
 
 | Data element | Classification | Rationale |
 |---|---|---|
-| Eye-open/closed state during Mode F | UHDR | Reveals when user is wearing the device during daily activity |
-| Mode F daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
-| Mode F enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
-| Mode F session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
+| Eye-open/closed state during IRLT | UHDR | Reveals when user is wearing the device during daily activity |
+| IRLT daily cumulative dose (J/cm²) | UHDR | Dose received is a health record |
+| IRLT enabled/disabled state | SHDR (binary flag only) | Device configuration — no health content |
+| IRLT session count (unsigned integer) | SHDR | Device usage metric — no timestamps, no dose values |
 
 ---
 
@@ -624,7 +1354,7 @@ Default thresholds (factory firmware, configurable via signed OTA):
 record.** Rev 1 specified `NP_ACCEL_MAINT_THRESHOLD` as *"3 drops in any rolling
 **7-day** window"*. That is not implementable on this device, for the same reason
 §H.3's expiry cannot be a calendar: the headset has no battery, coin cell or
-`VBAT` rail (CLAUDE.md §4.5 — it is USB-C powered and Mode 3 runs off a power
+`VBAT` rail (CLAUDE.md §4.5 — it is USB-C powered and Autonomous runs off a power
 bank), so the i.MX RT1062 SNVS RTC has no backup domain and wall time is lost on
 every disconnect. `firmware/shdr/` therefore counts the window in **session
 gaps** (`NP_ACCEL_MAINT_WINDOW_GAPS = 7`). Seven gaps approximates seven days
@@ -819,7 +1549,7 @@ between this data and the schema.
 `NP-MOD-ID-001` §7.3 bounds its window at *"24 months from first fleet upload"*.
 **That is not implementable on this device.** No battery, no coin cell and no
 `VBAT` rail appears anywhere in the design set; the headset is USB-C powered and
-Mode 3 runs off a power bank (CLAUDE.md §4.5). The i.MX RT1062 SNVS RTC
+Autonomous runs off a power bank (CLAUDE.md §4.5). The i.MX RT1062 SNVS RTC
 therefore has no backup domain: wall time is **lost on every disconnect** and
 re-supplied by the phone — `np_edf_write_header(..., time_t session_ts)` takes it
 as a parameter (§E.3). A device-side calendar expiry would be both losable and
@@ -855,6 +1585,16 @@ Calendar duration then falls out in proportion to usage:
 All three sit inside `NP-MOD-ID-001`'s 24-month intent, and the device producing
 evidence fastest stops soonest — which is the correct direction, because it is
 also the device that reaches statistical sufficiency first.
+
+> **Rev 31 (2026-12-01) — this is the one window (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43).** One characterisation opt-in now covers all the extended SHDR content: this section's
+> histogram, `NP-MOD-ID-001` §7.2's per-socket fields, the Map 3 per-channel on-time and session totals
+> (`NP-FW-HUB-001` `REQ-FWHUB-93` (j), `REQ-SHDR-13`), the 5 °F temperature band totals (`NP-FW-NVRAM-001` §8.5.1,
+> `REQ-FWHUB-100`) and `throttle_count`. Every one of them is collected only while `np_accel_char_window_open()` is true
+> for the helmet and stops when it turns false; `NP-MOD-ID-001` §7.3's own window is replaced. The budget is still spent
+> only by this section's record, one per session gap, so the other fields add nothing to it and the window stays about
+> 512 sessions per helmet. Whether 512 is enough for the `NP-MOD-ID-001` §7.4 model as well as for §H.4 is not derived
+> (UC-242).
 
 #### H.3.3 Consent (CHAR-3)
 
@@ -896,6 +1636,17 @@ predictions *because of* what they contributed. Enrolment does not survive a
 factory reset: reset marks a change of custody and a decision by a previous
 registrant must not keep authorising collection for a new one
 (`NP-MOD-ID-001` §A.4).
+
+> **Rev 31 (2026-12-01) — one opt-in for everything (the principal, 2026-12-01, `OI-NVRAM-30`;
+> `NP-FW-NVRAM-001` D-43; `docs/human-input/oi-nvram-30-map3-char-window.md` §5).** The principal: *"There should be
+> aingle [a single] SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else
+> will be too complex for warranty owners (who likely aren't technically oriented)."* Read as one characterisation
+> opt-in: this enrolment also admits `NP-MOD-ID-001` §7.2's fields and the Map 3 extended content (§H.3.2 note), and
+> `NP-MOD-ID-001` §7 has no opt-in of its own. It stays separate from warranty registration and from general SHDR
+> consent (`REQ-SHDR-08`), affirmative and revocable. "Granular" above now means granular against those, not against
+> `NP-MOD-ID-001` §7's content (its §7.5 is superseded in part). No helmet has been enrolled (no screen offers it,
+> `OI-EMMC2-12`), so no consent given under narrower copy is widened by this. The one enrolment screen must name
+> everything the opt-in covers, in plain words (`OI-EMMC2-12`).
 
 #### H.3.4 Fail-closed expiry, enforced in three places (CHAR-2)
 
@@ -1077,6 +1828,40 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 8 | 2026-11-21 | **§E.2 marked as the local header only and its check widened to the whole patient-ID field; §E.4 gate now checks the research header under the study's policy; §E.5 added (research EDF+ header, per-study code, date rounding, what is not yet covered) (OI-PRIV-26 (NP-PRIV-ANALYSIS-004), GitHub #954).** |
 | 9 | 2026-11-21 | **§B.3: R-5 named "SANITIZE (CMD38, SANITIZE_START)", which is a plain erase; corrected to CMD6 SWITCH writing 1 to EXT_CSD[165] (support in EXT_CSD[231] bit 6), moved to a new step R-7a after the erases so it also purges SHDR and Config, with no fallback to a plain erase; the 240 s bound is `UC-202`; R-1/R-2 have no implementation (`OI-PRIV-27`, `NP-PRIV-ANALYSIS-004`).** |
 | 10 | 2026-11-22 | **§C.2: a callout records the scheme's scope (one UKMD, one credential, one partition key, session files named by the device-wide counter) and that no per-user separation exists on a shared helmet; the decision brief is in docs/human-input (OI-PRIV-34, NP-PRIV-ANALYSIS-004, #962). No requirement or code changed.** |
+| 11 | 2026-11-23 | **§E.4: an excluded EDF+ file leaves nothing in SHDR; EDF_PRIVACY_HEADER_VIOLATION (0xE1) retired (OI-PRIV-38 (NP-PRIV-ANALYSIS-004) part 2, REQ-SW02-14).** |
+| 12 | 2026-11-23 | **New §C.7 and `REQ-EMMC2-01`: every unlock attempt that reaches the KDF is charged to a failed-attempt count persisted in Config before the credential is tested, a success clears it, and after 5 failures an exponential back-off in uptime (30 s doubling to 24 h, PROVISIONAL, UC-203) refuses attempts without running the KDF; a reboot restarts the wait and a storage fault refuses the attempt. §C.4 gains step 0. §C.2 gains a note that a 32-byte UKMD is not an XTS-AES-256 key and that 64 MiB of Argon2id is 64 times the device's on-chip RAM with no SDRAM fitted; neither is changed here, both go to the `OI-EMMC2-02` reviewer (`docs/human-input/oi-priv-35-uhdr-xts-key-and-argon2id.md`) (`OI-PRIV-35`, NP-PRIV-ANALYSIS-004).** |
+| 13 | 2026-11-23 | **§C.2: the callout records the rulings of 2026-11-23. New §C.8: the design they fix (keys, wraps, the recovery code, per-file sealing, hub-mediated access, clinic export and import, a person moving to their own helmet) and what stays open in OI-PRIV-35, OI-EMMC2-02 and OI-SIMFW-71. §C.1 to §C.7 still describe what is built. No requirement or code changed (OI-PRIV-34, NP-PRIV-ANALYSIS-004, #962).** |
+| 14 | 2026-11-23 | **New §C.8.6 and REQ-EMMC2-02 to -05: the first increment of §C.8, the per-person key store (np_uhdr_profile.c), is built and host-tested: one Config record per profile, a device-bound unlock wrap and a portable recovery wrap, a helmet-generated 128-bit recovery code handed out once, credential-free export with no unlock wrap, import into an empty slot as dormant, re-binding by recovery code, deletion, and the §C.7 attempt limit shared. Four new seams (SW-02 count 123 to 127). §C.8.5 records the profile cap (8, PROVISIONAL, UC-204) and the per-profile attempt-limit question. File sealing, the file export and the mount change are not built (OI-PRIV-34, NP-PRIV-ANALYSIS-004, #962).** |
+| 15 | 2026-11-23 | **§C.2: the UKMD is 64 random bytes, K1 ‖ K2, following `NP-FW-EMMC-001` §6.2 EMMC-UHDR-04 (the 32 bytes printed here contradicted it with no recorded decision); new `REQ-EMMC2-06` (the whole key is wrapped, recovered and mounted; K1 = K2 is refused at provisioning and at unlock). §C.3: `ukmd_ciphertext[64]`, `reserved[52]`, record still 192 bytes, now printed as the code defines it (`OI-UHDRK-08`). §C.4 steps 4 and 5 and §C.5 step 8 follow. The Rev 12 note's Argon2id question stays open, and EMMC-UHDR-06's AES-256-from-AES-128 clause is flagged for the `OI-EMMC2-02` reviewer (`OI-PRIV-35`, NP-PRIV-ANALYSIS-004).** |
+| 16 | 2026-11-24 | **§B.2: a callout records the principal's ruling (2026-11-23, `OI-PRIV-27` (NP-PRIV-ANALYSIS-004)): only the warranty owner may start a factory reset, which wipes every person's UHDR on a shared helmet; every attempt first lists every user with data on the helmet; each row is associable with a user and shows none of their data; users current on the helmet start selected for export and the rest deselected (2026-11-24), none selected wiping everything; the export (§C.8.4) is followed by the wipe (§B.3), and a failed export erases nothing; the command is a signed reset blob on the upload path. It supersedes §B.2's user trigger and gate. Not built; built with §C.8.** |
+| 17 | 2026-11-24 | **New §C.8.7 and REQ-EMMC2-07: increment 2 of §C.8, per-file sealing (np_uhdr_seal.c), is built and host-tested as a buffer library with no caller yet: a 32-byte clear header with a random file id, 512-byte chunks (one log staging block, 496 bytes of plaintext), a per-file key derived from the profile key and the file id, AES-256-GCM per chunk with the index as nonce and a final flag in the AAD, refusal of any changed, reordered, dropped, duplicated, appended or truncated chunk, and names from the random id only. One new seam (file KDF, SW-02 count 127 to 128). §C.8.5 records the Mode 3 question as the principal's. With the principal's rulings of 2026-11-24, the profile attempt limit becomes per profile (REQ-EMMC2-05 rewritten; the record grows to 216 bytes) and the profile cap becomes 24 (UC-204, ASSUMED). The backend wiring, the mount change and the file export are increment 3 (OI-PRIV-34, NP-PRIV-ANALYSIS-004, #962).** |
+| 18 | 2026-11-22 | **`OI-EMMC2-08`: the serial-number join (`OI-PRIV-58`) is recorded beside the module-UID channel, with the month-granular manufacture dates of SHDR schema Rev G.** |
+| 19 | 2026-11-25 | **Settles the Rev 12 note's Argon2id question: new Rev note in §C.2 and new `REQ-EMMC2-08` (the memory-hard stage runs on the phone at the written 64 MiB, `t = 4`, `p = 1`); §C.3 `argon2id_m_cost` is 256 KiB, the hub stage, sized from the measured free DTCM; §C.4 steps 2 and 3, §C.5 step 3, the §C.2 WKMD bullet and the §C.8 credential bullet follow. The hub figures are provisional until the time per attempt is measured on the target (UC-206; `OI-PRIV-35`, NP-PRIV-ANALYSIS-004).** |
+| 20 | 2026-11-25 | **§B.3: R-1 and R-2 now point at the reset blob's wire format in NP-FW-HUB-001 §4.7, which reuses the `OI-PRIV-31` challenge and refuses a wipe unless every selected export was sent and confirmed. Not built (`OI-PRIV-27`, GitHub #955).** |
+| 21 | 2026-11-26 | **§B.3: a callout records the sources read for `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) (c) to (e), with quotes and URLs. NIST SP 800-88r1 is withdrawn (CSRC, 2025-09-26) and superseded by Rev 2, which names no eMMC or flash technique and defers Purge techniques to IEEE 2883 (unread), so R-7a is now "meant as a Purge" under Rev 2 §3.1.2. Transcend EMC210 and Alliance Memory eMMC 5.1 datasheets confirm SANITIZE_START at EXT_CSD[165], SEC_FEATURE_SUPPORT at [231] (55h, bit 6 set) and that SANITIZE removes data from the unmapped user address space. They do not settle CMD6, the bit names, the R1 error bits, a SANITIZE time (`UC-202` unchanged) or whether ERASE unmaps, so R-5 now says its unmapping is unconfirmed. Code unchanged.** |
+| 22 | 2026-11-26 | **§B.2: new Rev note recording the answers to brief §12 Q7 and Q8 (brief §15). A profile records its person's current-device key id and is marked not current by a verified superseded notice; a helmet that sees none keeps the profile current. The owner learns that a person moved, and the key id links one person's profiles across helmets, not to a name (both accepted; never in SHDR). The owner's app records each profile's label at creation; the helmet stores no name (§C.8.2). Not built (`OI-PRIV-27`, NP-PRIV-ANALYSIS-004, #955).** |
+| 23 | 2026-11-26 | **§B.3: R-5 cites JESD84-B51 §6.6.9 for ERASE moving its range to the unmapped space, and a callout quotes JESD84-B51 against the sequence. ERASE then SANITIZE is the standard's recommendation (§6.6.13). DISCARD is not to be used (§6.6.12). The CMD6 Write Byte to [165], bit 6 of [231] and `NP_EMMC_R1_ERROR_MASK` match Tables 6, 36, 116 and 68. An interrupted SANITIZE must be re-run, as both resume paths do (§6.6.11). No SANITIZE time is defined (§7.4.31), so `UC-202` is unchanged. New for part selection: an erase group larger than 1 MiB would carry Config's erase into the Safety MCU staging partition, and `SECURE_REMOVAL_TYPE` is left at the part's default (`OI-PRIV-27` (f), (g)). No code change.** |
+| 24 | 2026-11-29 | **§A (a ruling note before §A.6, governing §A.1, §A.4 (3) and §A.5, whose text is retained); the `OI-EMMC2-06` row: `OI-PRIV-55` ruled by the principal. Linking SHDR to the warranty owner is allowed and wanted, for warranty contact; both databases keep the raw token (brief option A); the owner is not assumed to be the user or the only user, so SHDR says nothing about anyone's use (re-check `OI-PRIV-82`); §A.5 no longer promises a failing cross-database join and describes separate projects, read auditing and purpose-bound joins with Privacy Lead sign-off.** |
+| 25 | 2026-11-29 | **§B.3: R-5 requires whole erase groups (`REQ-SW02-17`). A callout records (g) as built in the bootloader: ERASE_GROUP_DEF is set at init, `np_emmc_erase()` refuses a range that is not whole HC_ERASE_GRP_SIZE × 512 KiB groups or whose group is unknown, and a build-time assertion holds the 1 MiB grid. The application's HALs still trap (`OI-RESET-01`). For (f), the callout shows cryptographic erase cannot replace SANITIZE: every sanitizable copy of the UHDR key material is in wear-levelled eMMC, the hw_bind key is OTP, and SNVS is lost at power-off. IEEE 2883 is still unread.** |
+| 26 | 2026-11-30 | **§C.8, §C.8.5, new §C.8.8: the export, import and profile list are built (`firmware/uhdr_key/src/np_uhdr_export.c`, `np_uhdr_export_tests`), with size buckets of powers of two from 1 MiB (PROVISIONAL, `UC-230`), streamed export with its SHA-256 receipt, deleting a profile with its files, and four new seams (128 → 132). New `REQ-EMMC2-09` and `REQ-EMMC2-10`. Not built, with reasons: the log backend sealing (a sealing construction that can make a partial chunk durable, `REQ-FWHUB-40`, and a command that opens a profile) and the helmet store key and mount change (`OI-PRIV-35`, `OI-EMMC2-02`). Raised to the principal: an export shows each sealed file's length (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)).** |
+| 27 | 2026-11-30 | **§B.3: R-7a and a new callout record IEEE 2883-2022 for (f). eMMC is not among its media types. §8.8 (embedded flash) and §8.7 (memory cards, MMC) give Purge as not applicable. Annex A.3 (devices with built-in storage) makes a factory reset a Purge only as an organizationally approved, vendor-specific purge. R-7a matches the block-erase technique (§6.3, §6.5.2) but has no approval. §7.1 asks for full verification. Annex C makes no recommendations for medical equipment. The decision is briefed in `docs/human-input/oi-priv-27-sanitize-purge-approval.md`.** |
+| 28 | 2026-11-30 | **§B.3: R-7a is "a vendor-specific purge, approved by NeurOne under IEEE 2883-2022 A.3.2" (the principal, 2026-11-30, option A), and fails the reset on a vendor-defined or unsupported SECURE_REMOVAL_TYPE. A callout records the four conditions: the manufacturer's statement (owed, `OI-EMMC2-03`), the removal-type check (built, `REQ-SW02-13` (d)), full verification at `FAI-RESET-01` (owed), and the wording (applied). Q2 (T2) is with regulatory review.** |
+| 29 | 2026-11-30 | **§B.3: R-5 on the application side checks the UHDR range against the erase group in `np_factory_reset.c` (`REQ-SW02-17` (d)) before asking the platform to erase it. The hook `np_factory_reset_hal_sanitize_uhdr()` is replaced by `_erase_group_sectors()` and `_erase_range()`, which trap until `OI-RESET-01`'s transport exists. An unknown, unreadable or larger group fails R-5, and the reset stays in progress.** |
+| 30 | 2026-12-01 | **§B.3: R-1 and R-2 are built in the hub (`NP-FW-HUB-001` §4.7, `REQ-FWHUB-102`), and R-4 holds by exclusion (the verifier claims the session lease and keeps it to the reboot); no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004)).** |
+| 31 | 2026-12-01 | **§H.3.2 and §H.3.3: the §H opt-in and window now cover all the extended SHDR content, not only the impact histogram (the principal, 2026-12-01, NP-FW-NVRAM-001 D-43); OI-EMMC2-12: the one enrolment screen must name everything the opt-in covers, in plain words.** |
+| 32 | 2026-12-01 | **§E.4, §E.5: no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the per-signal records, the annotation channel and a pipeline caller need no research form; the research header and the gate stay as a fail-closed control (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
+| 33 | 2026-12-01 | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text; its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 34 | 2026-12-01 | **§A.6: the warranty registry on transfer (the principal, 2026-11-30, OI-PRIV-54 Q4; REQ-WARR-07): the previous owner's registration is marked transferred, contact off, identity removed (deferred by a legal hold), the rest kept until its retention date.** |
+| 35 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC initialisation could not reach the card (no CMD2, CMD3 or CMD7, RCA 0, clock raised before HS_TIMING, no CMD6 result read) and that the sequences now follow JESD84-B51 in `np_emmc_proto.h` (`REQ-SW02-18`). USDHC2's clocks and pins are still not configured, and the application does not share the driver yet (`OI-RESET-01`).** |
+| 36 | 2026-12-01 | **§B.3: a callout records that the bootloader's eMMC clock dividers were invalid (`SDCLKFS` 0xFF; a "50 MHz" setting that gave 100 MHz) and are now chosen from the root the clock controller reports (`REQ-SW02-19`), with USDHC2's clock gate and pads set (pads and crystal are placeholders, `UC-247`, `UC-248`), and that the application runs R-5 and R-7a on this driver. Still open: the board's pads and crystal, a lock for more than one caller, and silicon (`OI-RESET-01`).** |
+| 37 | 2026-12-03 | **§C.8.3, §C.8.5, §C.8.8: the Autonomous write is decided (`OI-PRIV-83` (a) to (f), the principal, 2026-11-29; confirmed by the user, 2026-12-03).** Every app-less session, an Autonomous one included whoever last unlocked, goes to a generic log under the user `guest`, shown to everyone who uses the helmet only by its start time, run time and protocol name; any user may claim it into their own UHDR; an unclaimed log is erased 7 days after the helmet is next connected, a default the warranty owner may raise to at most 1 year (`UC-226`); it reaches no clinician grant and no research extract. §C.8.3 had still called this open for the principal, and §C.8.5's table, §C.8.8's first limit and its "not built" list said the same; they now cite the ruling. Still open: the key that seals a guest log until it is claimed (`OI-PRIV-83` (3), a construction for `OI-EMMC2-02`) and the per-person safety controls (`OI-PRIV-83` (1)). Not built. |
+| 38 | 2026-12-03 | **§F.1 items 2 and 3 retired (the principal, 2026-12-03): IRLT is covered by the one consent to treatment until counsel directs otherwise (RISK-03 Q-13 (c)), and there is no per-device IRLT toggle; protocols may use IRLT, which the compiler refuses until item 6's opinion arrives.** |
+| 39 | 2026-12-03 | **§A.3: a callout records that the TRNG is built for the token and every other random byte the main processor draws: the peripheral's statistical checks with NXP's limits, plus SP 800-90B §4.4.1 and §4.4.2 in software on the raw samples, a failure of either giving no output until reset (`REQ-SW02-20`). Still open: the 90B entropy assessment that sets H (assumed 1/2, `UC-250`), the use of the bytes without conditioning, and silicon (`OI-RESET-06`).** |
+| 40 | 2026-12-03 | **§B.3: a callout records that R-6 and R-7 run on the target by writing zeros, every chunk confirmed by CMD13 and every CMD24 response read (`REQ-SW02-21`), with an unmeasured per-chunk bound (`UC-252`). It records the erase alternative as not decided, since erased content reads as 0 or 1 by part (`ERASED_MEM_CONT`).** |
+| 41 | 2026-12-04 | **§C.8.3: the per-person controls of a guest session are ruled (the user, 2026-12-03, `OI-PRIV-83` (1)).** A guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown until a user claims the session (Q5), and whether a guest's raw EEG may be kept before a release is counsel's open question. An absolute dose limit is checked against the last known user's totals plus every guest session (Q3), so the helmet keeps those running totals with no app present; they are UHDR-class and share the guest log's open key question. Not built. |
+| 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
+| 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
 
 Open items created by this document:
 
@@ -1085,14 +1870,14 @@ Open items created by this document:
 | OI-EMMC2-01 | Factory reset UI/UX design — two-step confirmation flow, copy reviewed by legal counsel | STEP-02 completion |
 | OI-EMMC2-02 | Argon2id implementation review by qualified cryptography reviewer | STEP-03 completion |
 | OI-EMMC2-03 | SANITIZE timing characterisation on target eMMC (time to complete SANITIZE on 6.9 GiB UHDR partition) | FAI-RESET-01 |
-| OI-EMMC2-04 | Mode F regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
+| OI-EMMC2-04 | IRLT regulatory opinion letter scope expansion (Q-13) added to NP-REG-PBM1064-001 Rev 2 | STEP-06, STEP-18 |
 | ~~OI-EMMC2-05~~ | ✅ **CLOSED 2026-07-14 (commit `81f5bf5`; status recorded here 2026-09-26).** `firmware/edf/tests/np_edf_tests.c` `test_write_100_headers()` generates 100 EDF+ headers from 100 distinct UHDR tokens with `np_edf_write_header()` and asserts each passes `np_edf_validate_privacy_header()`. It runs as ctest `np_edf_tests` (host-test partition B, `firmware-cross-build.yml`), and it passed 100/100 on 2026-09-26. ~~EDF+ writer unit test: generate 100 EDF+ files and confirm all pass header validator~~ | — (closed) |
-| OI-EMMC2-06 | No-join CI test: confirm warranty_db × shdr_db join fails with authorisation error | STEP-01 completion |
+| OI-EMMC2-06 | No-join CI test: confirm warranty_db × shdr_db join fails with authorisation error. **Rev 24 (2026-11-29, `OI-PRIV-55`):** the live join test is not required, because the join is allowed for a stated purpose (§A.5 note). What stands is the static gate `ci/test_warranty_nojoin.py` (no cross-schema reference, no personal-data column in SHDR) | STEP-01 completion |
 | ~~OI-EMMC2-07~~ | ✅ **CLOSED 2026-06-05 (GitHub #100; PRs #102, #103, #110, #111; status recorded here 2026-09-26).** `ci/test_shdr_schema.py` parses `ci/shdr/shdr_fleet_schema.sql` and is run by `shdr-schema-ci.yml`. It has grown well past §G.5's sketch: on 2026-09-26 it ran 15 checks over 227 columns in 23 tables with 0 violations. `ci/test_shdr_schema_selftest.py` (5/5) proves the no-raw-accelerometer assertion can fail (#201). **Closing this item does not clear the schema freeze.** `OI-EMMC2-08` and `OI-EMMC2-11` still block it, and neither is detectable by this gate, which matches names and types. ~~SHDR schema CI test: confirm no prohibited accelerometer column types or names in fleet DB schema~~ | — (closed; the freeze is still blocked by `OI-EMMC2-08`, `-11`) |
-| OI-EMMC2-08 | **Module UID re-linking channel — principal decision required.** Schema Rev 4 (2026-08-10) re-keys PBM and thermal fleet telemetry on `(socket_number, module_uid)`, storing the raw 8-byte module UID so a module's degradation history follows the part across sockets **and across devices** (clinic pools). Consequence: a persistent per-module hardware UID **defeats the factory-reset de-linking mechanism** that `devices.device_transferred` exists to provide — after a reset the device re-uploads the same ~80 module UIDs, and joining the old token's `module_inventory` to the new token's on `module_uid` re-links the two pseudonymous identities with ~80-way corroboration. It equally links a clinic's devices to each other and a resold device to its previous owner's token. **Neither CI gate can detect this**: both are name/type matchers, and OI-EMMC2-06 guards SHDR↔warranty joins while saying nothing about SHDR↔SHDR self-joins across tokens. Mitigations already applied in Rev 4: `module_life` is keyed `(warranty_token, module_uid)` so no row spans devices, and the linkage is device↔device never device↔person (warranty_token→person still requires the consented warranty_db). **Conservative alternative, costed and not taken:** store `module_ref = HMAC(device-local key, uid)` — stable within a device, incomparable across devices — which closes the channel entirely at the cost of the cross-device part history that motivated Rev 4. Drop-in column swap if the principal judges the channel unacceptable. Secondary, same class: `*_mate_cycles_observed` are cumulative physical-handling counters, structurally the same object as the `drop_count` this schema bans by name, and the placement-event rate distinguishes a clinic swapping modules between patients from a home user who never touches them. | **BLOCKING for SHDR fleet DB schema freeze** |
+| OI-EMMC2-08 | **Module UID re-linking channel — principal decision required.** Schema Rev 4 (2026-08-10) re-keys PBM and thermal fleet telemetry on `(socket_number, module_uid)`, storing the raw 8-byte module UID so a module's degradation history follows the part across sockets **and across devices** (clinic pools). Consequence: a persistent per-module hardware UID **defeats the factory-reset de-linking mechanism** that `devices.device_transferred` exists to provide — after a reset the device re-uploads the same ~80 module UIDs, and joining the old token's `module_inventory` to the new token's on `module_uid` re-links the two pseudonymous identities with ~80-way corroboration. It equally links a clinic's devices to each other and a resold device to its previous owner's token. **Neither CI gate can detect this**: both are name/type matchers, and OI-EMMC2-06 guards SHDR↔warranty joins while saying nothing about SHDR↔SHDR self-joins across tokens. Mitigations already applied in Rev 4: `module_life` is keyed `(warranty_token, module_uid)` so no row spans devices, and the linkage is device↔device never device↔person (warranty_token→person still requires the consented warranty_db). **Conservative alternative, costed and not taken:** store `module_ref = HMAC(device-local key, uid)` — stable within a device, incomparable across devices — which closes the channel entirely at the cost of the cross-device part history that motivated Rev 4. Drop-in column swap if the principal judges the channel unacceptable. Secondary, same class: `*_mate_cycles_observed` are cumulative physical-handling counters, structurally the same object as the `drop_count` this schema bans by name, and the placement-event rate distinguishes a clinic swapping modules between patients from a home user who never touches them. **Same class, recorded 2026-11-22 (`OI-PRIV-58`, `NP-PRIV-ANALYSIS-005` F8):** a join on ordinary fields neither gate can see. The warranty registry keeps `serial_number` and `device_model`; SHDR's `devices` row keeps `device_model`, `hw_revision`, `factory_id` and the date of manufacture. The serial format is not defined, and if it encodes the factory, line or date of manufacture the two narrow each other with no shared identifier. Since SHDR schema Rev G the manufacture dates (`devices.manufacture_date`, `module_life.module_manufacture_date`) are month-granular by CHECK, so the most such a serial can do is pick out the devices of one model, revision and factory made in one month; a serial that encodes nothing about manufacture removes even that. | **BLOCKING for SHDR fleet DB schema freeze** |
 | OI-EMMC2-09 | **§G.2's two thresholds are unvalidated placeholders.** `NP_ACCEL_DROP_THRESHOLD_G = 15.0f` and `NP_ACCEL_MAINT_THRESHOLD = 3` were chosen before any hardware existed and have never been compared against a device that failed. Labelled as placeholders in this document, `firmware/shdr/include/np_accel_shdr.h` and `ci/shdr/shdr_fleet_schema.sql`. Closed only by the §H.4 review gate | §H.4 review gate; production threshold values |
 | OI-EMMC2-10 | **The rolling maintenance window's unit changed from days to session gaps.** Rev 1 specified "3 drops in any rolling 7-day window"; that is not implementable, because the headset has no clock that survives a disconnect (§H.3.1). `firmware/shdr/` counts `NP_ACCEL_MAINT_WINDOW_GAPS = 7` gaps instead, which approximates 7 days only for a once-daily user and is about half a day for a clinic. **This changes what `maintenance_alert` means.** §H.4 must resolve the unit along with the values | §H.4 review gate |
 | OI-EMMC2-11 | **§G.3's prohibition is already defeated by aggregation, independently of §H.** `shdr_accel_records` is append-per-gap with a non-unique `warranty_token`, so `count(*) FILTER (WHERE drop_detected)` per token IS the prohibited "drop count as an integer", and the `gap_index` values where it is true ARE the prohibited inter-drop timing. A column-level control cannot express a row-set-level hazard. **Principal decision required**: the obvious remedy (collapse to one upserted row per device, as `consumable_counts` does) would destroy the per-gap sequencing §H is built on, so the two must be decided together. See §H.7 | SHDR fleet DB schema freeze; decide with §H.4 |
-| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) | **BLOCKING — before any enrolment is offered** |
+| OI-EMMC2-12 | **Enrolment, withdrawal and programme-close copy for §H — BLOCKING before any device is offered enrolment.** Must state: what is collected (a coarsened impact histogram, per gap); what is not (no orientation, no per-event values, no clock, no record of who was handling it); that a drop does not require the device to be worn, so the profile is frequently not the wearer's; that already-trained models cannot be un-trained; that safety is unaffected either way; and that collection ends by itself. Follows `NP-MOD-ID-001` Appendix A. Requires legal review. **Also requires the `NP-PRIV-NOTICE-001` §2 claim to be scoped first** — consent text that contradicts the standing privacy notice is not informed consent (the same ordering `NP-MOD-ID-001` OI-MODID-08 sets) **Rev 31 (the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43): one opt-in covers everything, so this is the one enrolment, withdrawal and close copy for all extended SHDR content, and it replaces a separate `NP-MOD-ID-001` Appendix A.3 screen.** Besides the above, it must name in plain words, for a warranty owner who is likely not technical: how long each emitter channel was driven and in how many sessions (which can show which areas of the head the helmet treats, and how much, `NP-MOD-ID-001` §A.3); time in temperature bands; how often the heat limiter engaged; and `NP-MOD-ID-001` §7.2's per-socket fields; and that all of it stops together when the window ends. The copy is not written | **BLOCKING — before any enrolment is offered** |
 | OI-EMMC2-13 | **RECOMMENDED, NOT ADOPTED — a general derivation-parameter provenance rule.** The §G bootstrapping defect is one instance of a class: roughly thirty derived boolean flags fleet-wide, each computed from a threshold frozen before any fleet existed, none recording its parameter's provenance or what would falsify it. CLAUDE.md §5.2's Phase 2 "fleet-trained LSTM on SHDR sensor trajectories" (the text itself is in `docs/reference/data-architecture-detail.md` §5.2) needs trajectories those flags do not carry. A standing rule — every derived SHDR field records provenance, falsifier, and the sanctioned evidence channel, or is marked explicitly unvalidatable and non-retunable — would address the class. Deliberately not adopted here: materially wider than the decision authorising §H | Principal decision |
 | OI-EMMC2-14 | **§G provenance discrepancy.** The Rev 1 front matter cited "NP-PRIV-001 Rev 2 finding MEDIUM-06" while §G.1 cited "Rev 2 HIGH-01 (originally Rev 1 HIGH-01)". Rev 2 aligns on HIGH-01, which is the finding the §H decision was taken against; whether MEDIUM-06 is a separate finding also touching §G is not established | Documentation consistency; not tooling-blocking |

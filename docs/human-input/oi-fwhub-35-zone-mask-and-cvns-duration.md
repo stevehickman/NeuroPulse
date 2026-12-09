@@ -1,8 +1,13 @@
 # OI-FWHUB-35: two commanded fields the hub reshapes, with no stated range to refuse at
 
-**Status:** ANSWERED 2026-11-11 by the principal for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), and the unused `ramp_s` and `baseline_req`. *Was:* DRAFT, not sent. **From:** a Claude Code session working for the principal. **To:** FW Hub + Software (Q1);
-**GitHub issue:** [#845](https://github.com/stevehickman/NeuroPulse/issues/845)
+**Status:** PARTLY ANSWERED 2026-11-11 by the principal for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), the unused `ramp_s` and `baseline_req`, and Q3, the goggles' drive channels (added 2026-11-29, DRAFT, not sent, for EE). *Was:* DRAFT, not sent.
+
+**From:** a Claude Code session working for the principal.
+
+**To:** FW Hub + Software (Q1);
 Clinical with FW Hub (Q2). No addressee is named.
+
+**GitHub issue:** [#845](https://github.com/stevehickman/NeuroPulse/issues/845)
 
 The principal's rule (2026-11-11): no silent clamping anywhere. A value outside a limit is refused, never reshaped
 (`CLAUDE.md` §3; `NP-FW-HUB-001` `REQ-FWHUB-78`). Two places in the hub still change what a signed command says.
@@ -140,6 +145,35 @@ Until then the reserved-bit refusal is safe under both readings: it only refuses
 nothing, and the same rule that now refuses the upper nibble would then refuse those too, which would refuse
 every protocol the core signs. That is a reason to settle the meaning before narrowing the mask further, and it
 is why this change stops at the twelve bits the definition names.
+
+## Q3. Goggles: how many drive channels, and what does each one switch? (added 2026-11-29, DRAFT, not sent)
+
+**To:** EE (the goggles' electrical design), then FW Hub + Software (the wire definition). No addressee is named.
+**Why it is asked:** `NP-FW-NVRAM-001` `OI-NVRAM-31`. The principal ruled that emitter wear is counted per drive
+channel (2026-11-26). The hub counts each tile's three channels and the intranasal probe's four, and counts the goggles'
+drive per port only, because nothing says what their drive channels are.
+
+**What the documents fix:** 108 micro-LEDs per lens, two wavelengths (660 nm and 808–830 nm), six zones per eye, two
+lenses (`CLAUDE.md` §3 item 8, `docs/reference/modality-stack.md`, `NP-DT-001` `DI-PERF-16`, `NP-HW-FITOVER-001` §4.2,
+`NP-TOOL-LENS-001`). **What none of them says:** which LED driver the goggles use, how its outputs are wired to zones,
+lenses and wavelengths, and which of those are switched independently. No goggles electrical specification exists.
+
+**Why settling the twelve bits is not enough.** Even with the six-zones-times-two-eyes reading of the mask, the lens
+carries two wavelengths and the command chooses between them with `wl_select` (660, 808 or both). That is what a
+protocol can ask for; it does not say whether a zone's 660 nm and 808 nm LEDs are on separate driver outputs.
+
+| Option | Drive channels | What it means for the count |
+|---|---|---|
+| A | 6: one per zone, both lenses together | Six slots a port row |
+| B | 12: one per zone per lens, wavelengths together | Twelve slots |
+| C | 24: one per zone per lens per wavelength | Twenty-four slots, which is every slot a port row has (4 + 20 spare) |
+| D | Something else (per-LED, or a different grouping) | Above 24 needs a new row version of the ports' record |
+
+**Leaning:** none. These are the readings that fit the documents, not a recommendation; the answer is a hardware fact.
+
+**What to send back:** the driver part or topology, a table of its outputs against zone, lens and wavelength, the
+bit-to-output map the firmware should use (or who fixes it), and the reviewer's name, role and date. Recorded in
+`NP-FW-HUB-001` `OI-FWHUB-35` (k) and `NP-FW-NVRAM-001` `OI-NVRAM-31` before any code changes.
 
 ## Background found 2026-11-11 (lead)
 

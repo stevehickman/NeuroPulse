@@ -8,6 +8,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege: checks out the repo and runs tests; nothing reads GITHUB_TOKEN or publishes.
 permissions:
@@ -16,7 +23,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -42,6 +50,12 @@ jobs:
         ci/test_posthog_project_settings.py
         ci/test_posthog_erase_relay.py
         ci/test_posthog_event_retention.py
+        ci/test_posthog_read_access.py
+        ci/test_posthog_read_log_pipeline.py
+        ci/test_posthog_pin.py
+        ci/test_posthog_erase_view.py
+        ci/test_posthog_query_archive.py
+        infra/read-log-aws/**
         .github/workflows/posthog-infra-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -82,9 +96,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base posthog-infra-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -93,7 +112,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -106,6 +125,9 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
       - name: Set up Python
         uses: ./.github/actions/setup-toolchain
         with:
@@ -123,19 +145,62 @@ jobs:
         run: python3 ci/test_posthog_event_retention.py --self-test
       - name: Event-retention script against a fake ClickHouse
         run: python3 ci/test_posthog_event_retention.py
+      - name: Pin and version-guard self-test (prove the suite goes red on a broken pin check or guard)
+        run: python3 ci/test_posthog_pin.py --self-test
+      - name: PostHog pin holds and the ClickHouse version guard refuses an old server
+        run: python3 ci/test_posthog_pin.py
+      - name: Erasure-view self-test (prove the suite goes red on a broken view script)
+        run: python3 ci/test_posthog_erase_view.py --self-test
+      - name: Erasure relay's narrow view against a fake ClickHouse
+        run: python3 ci/test_posthog_erase_view.py
+      - name: Query-archive self-test (prove the suite goes red on a broken stop script)
+        run: python3 ci/test_posthog_query_archive.py --self-test
+      - name: PostHog's query archive stopped, against a fake ClickHouse
+        run: python3 ci/test_posthog_query_archive.py
       - name: Erasure-relay self-test (prove the suite goes red on a broken relay)
         run: python3 ci/test_posthog_erase_relay.py --self-test
       - name: Erasure relay against a fake ClickHouse
         run: python3 ci/test_posthog_erase_relay.py
+      - name: Read-access self-test (prove the suite goes red on a broken user file or read-log module)
+        run: python3 ci/test_posthog_read_access.py --self-test
+      - name: ClickHouse users and the read-log format (OI-PRIV-47)
+        run: python3 ci/test_posthog_read_access.py
+      - name: Read-log pipeline self-test (prove the suite goes red on each broken copy)
+        run: python3 ci/test_posthog_read_log_pipeline.py --self-test
+      - name: Read-log pipeline against fakes, and its AWS configuration by text (OI-PRIV-47)
+        run: python3 ci/test_posthog_read_log_pipeline.py
       # The only check that asks Caddy itself whether the Caddyfile is valid (the header_up removals and the `not host` matcher
       # are Caddy syntax the Python checks cannot judge). The image is the one the stack runs.
       - name: Caddyfile is valid Caddy
         run: |
           image=$(python3 - <<'PY'
           import re
-          print(re.search(r'image:\s*(caddy:[^\s]+)', open('infra/posthog/docker-compose.yml').read()).group(1))
+          print(re.search(r'image:\s*(caddy:[^\s]+)', open('infra/posthog/docker-compose.neurone.yml').read()).group(1))
           PY
           )
           docker run --rm -e POSTHOG_HOST=localhost \
             -v "$PWD/infra/posthog/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, posthog-infra]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/posthog-infra-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

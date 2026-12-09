@@ -1,0 +1,77 @@
+{
+  "$comment": "The hardware design constants of helmet hardware version 1: figures that change only when the hardware design changes, held together and keyed by the version the helmet reports (SWR-HV-08). A protocol never states one of these. The compiler is given the target helmet's hardware version (CompileOptions.hardware_version, `hardwareVersion` in a compile or validate request), looks the profile up by it, and writes into the signed descriptor what the profile says; the version itself is stamped in the descriptor header, so the descriptor names the profile it was compiled against and the hub refuses it on a helmet of another version. One file per version, named hw-v<N>.json; every profile defines exactly the same constants, so a new version cannot leave one out. common/npps-core/build.rs and scripts/sync-constants.ts read this directory (the latter writes the firmware's firmware/common/include/np_hw_profiles.h from every *_AREA_CM2 constant); a target that cannot ask which version it serves (an array size, a wire frame, a control's maximum) reads a constant through a \"fromProfile\" entry in common/npps/constants.json, which the generators fill in only while every profile agrees on it. A version with a profile has a socket map, hardware/np_socket_map_v<N>.json, and the reverse. Edit the JSON, never an output. `part` is the manufactured artifact the figure belongs to (NP-ART-001); a figure two modalities share is one constant, because it is one part.",
+  "hardwareVersion": 1,
+  "status": "provisional",
+  "constants": [
+    {
+      "name": "TES_PAD_AREA_CM2",
+      "value": 25.0,
+      "part": "A18",
+      "modalities": ["tdcs", "bes_tacs", "clinical_tacs"],
+      "note": "Area of ONE T1 tES stimulation pad (NP-ART-001 A18, T1 tES stimulation pads and leads), cm². The tDCS and BES/tACS charge ceilings divide by it, per electrode. One part, so one number: NP-FW-MMSOCK-001 P-1 (2026-09-23) puts T1 tDCS and BES/tACS on these pads, and OI-CHARGE-07 makes a fixed product part's area a device property. Until this profile, BES enforced 25 cm² from a device constant while tDCS enforced whatever the protocol declared (35 in every shipped protocol), so the same pad had two areas and the tDCS ceiling was 1.4x the BES one. PROVISIONAL: A18 has no specification, tolerance or incoming inspection (OI-ART-11; UC-006). A pad made larger than this figure under-reports density, the unsafe direction: a SMALLER area is a SMALLER charge budget, so this may be revised down freely and only revised up against a measurement. The hub firmware reads it from firmware/common/include/np_hw_profiles.h, generated from this file (OI-HWPROF-01 (1)), and declares it to the safety MCU for BES/tACS; the tDCS area travels in the signed descriptor, compiled from this same figure. clinical_tacs is listed because the validator and the zone model have always used this pad area for it; the T2 cap electrode it actually drives through is OI-TCAP's, not settled here."
+    },
+    {
+      "name": "VNS_ELECTRODE_AREA_CM2",
+      "value": 0.5,
+      "part": "A13",
+      "modalities": ["vns_hrv"],
+      "note": "Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). The hub firmware reads it from np_hw_profiles.h, generated from this file."
+    },
+    {
+      "name": "CERVICAL_VNS_ELECTRODE_AREA_CM2",
+      "value": 2.0,
+      "part": "A14",
+      "modalities": ["cervical_vns"],
+      "note": "Cervical VNS collar pad area, cm². PROVISIONAL (UC-006). The hub firmware reads it from np_hw_profiles.h, generated from this file."
+    },
+    {
+      "name": "HD_TDCS_ELECTRODE_AREA_CM2",
+      "value": 0.0962,
+      "part": "A17",
+      "modalities": ["hd_tdcs"],
+      "note": "HD-tDCS 3.5 mm Ag/AgCl sintered electrode: pi x (0.175 cm)^2. Measured geometry. The hub (milli-cm², floored to 96) and the HD-tDCS module (NP_HD_ELECTRODE_AREA_CM2) read it from np_hw_profiles.h, generated from this file."
+    },
+    {
+      "name": "PBM_FULL_SCALE_660_MW_CM2",
+      "value": 403.0,
+      "part": "A2",
+      "modalities": ["pbm_transcranial"],
+      "note": "Peak scalp irradiance one 660 nm channel delivers at full drive (register 255): NP-HW-HEXTILE-001 §4.3.1, T1-A, 45 emitters x 95 mW over 10.61 cm² at 150 mA. A DESIGN TARGET: OI-HEXTILE-02 has selected no emitter (UC-064). The one table that turns an absolute irradiance into a register (OI-NPPS-ABS-02)."
+    },
+    {
+      "name": "PBM_FULL_SCALE_808_MW_CM2",
+      "value": 403.0,
+      "part": "A2",
+      "modalities": ["pbm_transcranial"],
+      "note": "As PBM_FULL_SCALE_660_MW_CM2, for an 808 nm channel (UC-064)."
+    },
+    {
+      "name": "PBM_FULL_SCALE_1064_MW_CM2",
+      "value": 28.0,
+      "part": "A2",
+      "modalities": ["pbm_transcranial"],
+      "note": "As PBM_FULL_SCALE_660_MW_CM2, for the 1064 nm smart-module channel: NP-HW-HEXTILE-001 §4.3.2, T1-C CH_C = 28 mW/cm², the emitter-efficiency wall of OI-HEXTILE-21 (UC-064)."
+    },
+    {
+      "name": "INTRANASAL_FULL_SCALE_MW_CM2",
+      "value": 100.0,
+      "part": "A12",
+      "modalities": ["pbm_intranasal"],
+      "note": "Irradiance the intranasal probe delivers at full drive, mW/cm². PLACEHOLDER (UC-065): the probe has no owning specification (OI-ART-04) and no measured output, so 100 stands in for a measurement. It is not a capability claim."
+    },
+    {
+      "name": "CLINICAL_TACS_MAX_CHANNELS",
+      "value": 21,
+      "part": "A16",
+      "modalities": ["clinical_tacs"],
+      "note": "Driver channels of the 21-channel clinical tACS driver stage (NP-ART-001 A16): one per electrode of the T2 cap (A17), no sharing (NP-HW-TCAP-001 §3, 21 rows; NP-FW-HD-001 §6.4). The compiler and the validator refuse a channelCount outside 1 to this, per version. The hub wire mask has 24 bits (np_mod_clin_tacs_params_t, three bytes since OI-TACS-01), so no version may exceed 24. The bounds, the apps and the firmware (NP_CLIN_TACS_CHANNELS, NP_HD_DRIVER_CHANNELS) take one value, constants.json's fromProfile entry, which is generated only while every profile agrees."
+    },
+    {
+      "name": "CVNS_ELECTRODE_COUNT",
+      "value": 2,
+      "part": "A14",
+      "modalities": ["cervical_vns"],
+      "note": "Cervical VNS collar electrode contacts, left and right (NP-HW-CVNS-001 A14.2). It sizes the hub's and the cervical VNS library's impedance arrays and must equal the safety MCU's NP_SAFETY_IMP_CVNS_ELECTRODES, so every profile must give the same count until those are per version: constants.json's fromProfile entry is generated only while they agree."
+    }
+  ]
+}

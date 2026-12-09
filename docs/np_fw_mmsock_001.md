@@ -1,18 +1,31 @@
 # Multi-Modality Drive at One Hex-Tile Socket — Design Study
 
 **Project:** NeurOne
+
 **Document:** NP-FW-MMSOCK-001
-**Revision:** 3
-**Date:** 2026-09-26
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware Engineering
+
 **Approved By:** Principal — P-1…P-6 (§7.2) accepted as recommended, 2026-09-23. Class C change C-1 implemented, **pending SW-01 review**
-**References:** CLAUDE.md §3 (modality roster and hard limits), §4.2 (safety architecture), §5 (UHDR/SHDR), §18 (a requirement must be required); `NP-FW-HUB-001` Rev 2 §3.4 (socket dispatch registry), §4.3 (target block), §4.5 (versioning), §5.4 (electrode geometry hand-off), §5.6 (power gate), §7.4 (geometry gates), §10; `NP-HW-HEXTILE-001` Rev 11 §3, §4.5 (T1-B), §7.2 (pinout — pin 17 `ELEC`), §8.4 (D-8), §9.3 (`OI-HEXTILE-09`); `NP-HW-HUB-001` Rev 6 §7.2 (one `NP_SAFETY_EN_PBM_CRANIAL` bit), §7.2.2 (`HUB-REQ-C05`), §7.3; `NP-DRV-SHELL-002` Rev 4 §3.5 (electrode network N4), §6 (tES path interlock), §9.1 (`SH2-DRC-16`), REQ-EMI-03/04/08; `NP-HW-EEGNET-001` Rev 8 §0, §1.9.1 (pod diameter), §5, §5.5 (`REQ-NET-10`); `NP-HEX-ZM-001` Rev 3 §4a (tile taxonomy); `NP-DT-001` Rev 3 §3.2.1 (DI-SAFE-01 / DI-SAFE-01a); `NP-SES-PWR-001` Rev 1; `NP-RISK-003` Rev 1; `NP-NPPS-REF-001` Rev 16; `NP-CONV-001` Rev 8 §4, §5, §7.1; `firmware/hub_control/src/np_socket_dispatch.c`, `include/np_module_map.h`, `include/np_hub_types.h`, `src/np_session_runner.c`; `firmware/safety_mcu/src/np_charge_monitor.c`; `firmware/common/include/np_spi_wire_types.h`; `app/web/src/lib/hubCompiler.ts`; `protocols/predefined/`
+
+**References:** CLAUDE.md §3 (modality roster and hard limits), §4.2 (safety architecture), §5 (UHDR/SHDR), §18 (a requirement must be required); `NP-FW-HUB-001` Rev 2 §3.4 (socket dispatch registry), §4.3 (target block), §4.5 (versioning), §5.4 (electrode geometry hand-off), §5.6 (power gate), §7.4 (geometry gates), §10; `NP-HW-HEXTILE-001` Rev 11 §3, §4.5 (T1-B), §7.2 (pinout — pin 17 `ELEC`), §8.4 (D-8), §9.3 (`OI-HEXTILE-09`); `NP-HW-HUB-001` Rev 6 §7.2 (one `NP_SAFETY_EN_PBM_CRANIAL` bit), §7.2.2 (`HUB-REQ-C05`), §7.3; `NP-DRV-SHELL-002` Rev 4 §3.5 (electrode network N4), §6 (tES path interlock), §9.1 (`SH2-DRC-16`), REQ-EMI-03/04/08; `NP-HW-EEGNET-001` Rev 8 §0, §1.9.1 (pod diameter), §5, §5.5 (`REQ-NET-10`); `NP-HEX-ZM-001` Rev 3 §4a (tile taxonomy); `NP-DT-001` Rev 3 §3.2.1 (DI-SAFE-01 / DI-SAFE-01a); `NP-SES-PWR-001` Rev 1; `NP-RISK-003` Rev 1; `NP-NPPS-REF-001` Rev 16; `NP-CONV-001` Rev 8 §4, §5, §7.1; `firmware/hub_control/src/np_socket_dispatch.c`, `include/np_module_map.h`, `include/np_hub_types.h`, `src/np_session_runner.c`; `firmware/safety_mcu/src/np_charge_monitor.c`; `firmware/common/include/np_spi_wire_types.h`; `common/lib/hubCompiler.ts`; `protocols/predefined/`
+
 **Related Issues:** PR #377 (the socket dispatch registry this study builds on; `OI-FWHUB-01`)
+
 **Gate:** N/A — design study; its outputs gate `OI-FWHUB-09`'s successor work and any tES-by-socket wire change
+
 **IEC 62304 Class:** SW-02 Class B for everything this document changes. **It changes no Class C code and no Class C wire format.** §5.3 states the SW-01 (Class C) review that any adoption of §5 would require.
+
 **Supersedes:** None
+
 **Parent Document:** `NP-FW-HUB-001`
 
 ---
@@ -706,3 +719,5 @@ P-3 as decided.
 | 3 | 2026-09-26 | NeurOne Firmware Engineering | §5.1 option A's cost list no longer plans `NP_HUB_PROTO_VERSION` 3 → 4. The hub protocol is at 1 until a descriptor ships (`NP-FW-HUB-001` Rev 13 §4.5), so the length change bumps the version only if one has shipped by then |
 | 2 | 2026-09-23 | NeurOne Firmware Engineering | **P-1…P-6 accepted by the principal as recommended; P-5 built.** Class C change C-1 — `NP_SESSION_STATUS_GEOM_REQ_BES` and a third geometry-gate arm — implemented and **pending SW-01 review**, taking the BES area from the fixed pad constant rather than an authored wire field, because `OI-CHARGE-07` makes a fixed part's area a device property and P-1 keeps T1 tES on pads. Building it found the runner sent electrode areas only in sessions with tDCS or HD-tDCS, so a VNS-only session was enforced 50× looser than designed — fixed (`NP-FW-HUB-001` Rev 3). §3.6.1's description of the BES default corrected in the banner, not rewritten. `OI-MMSOCK-01` closed; `-02` implemented; `-09` decided; new `-10` (build the tACS socket target), **`-11` (no T1 tES pad hardware exists)**, `-12` (propagate P-1/P-6 before socket tooling). §11.1 lists the code. |
 | 1 | 2026-09-23 | NeurOne Firmware Engineering | **Initial issue.** Answers which modality combinations may share one hex-tile socket by reducing the socket to two physical lanes — optical and one `ELEC` conductor (§2). **Verdicts:** multi-wavelength PBM supported; PBM + EEG and PBM + tES at a T1-B **recommended allow** (no traced hazard; tES adds ≤ 40 mW against ≥ 1.3 W of LED heat); EEG + tES on one electrode and two electrical channels on one electrode **must not**, each traced (ADS1299 full scale and REQ-EMI-08; per-channel ceilings cannot see a superposition). **Two findings larger than the question:** the BES/tACS channel has **no geometry gate** and would enforce a ≤ 1.02 cm² pod against the 25 cm² default, **24.5× fail-open** (`OI-MMSOCK-02`, Class C change C-1 recommended now); and **no T1-B pod can carry any of the 14 shipped tDCS protocols** under DI-SAFE-01 — 8.0–24.0 cm² needed, 9 of 14 more than a whole tile face (`OI-MMSOCK-01`, principal). Specifies, without building, a per-(socket, lane) record that makes both must-nots unrepresentable, lane-scoped enable ownership, a two-bitmap tES target (wire v4) and a Class B area cross-check; states the SW-01 review scope (C-1…C-4; no enable-word or frame-layout change). No SHDR field added. Code: two test additions and one comment — no behaviour change. Five questions put to the principal (P-1…P-5); eight open items; six risk rows. **Amended within the same unmerged change (2026-09-23):** new §3.8 — more electrodes per tile: it moves §3.4's must-not from the socket to the electrode and resolves §3.5 across electrodes, but fixes neither §3.6 finding (four pods total 4.08 cm² against the library's smallest 8.0 cm²); recommends two electrodes, one dual-rated, if co-sited record-and-stimulate is wanted; P-6 and `OI-MMSOCK-09`, linked to `OI-EEGNET-19`/`-20`. Rev 1 is issued once, describing what merges. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |

@@ -54,7 +54,7 @@ fn excluded_inputs_do_not_move_the_hash() {
     r["autonomous"] = json!(true);
     r["acknowledgedCautions"] = json!(["some-caution"]);
     r["wavelengthRules"] = json!({ "name": "v9", "channels": [] });
-    assert_eq!(hash(&r), base, "serial, time, session, Mode 3, cautions and rules are not content");
+    assert_eq!(hash(&r), base, "serial, time, session, Autonomous, cautions and rules are not content");
 }
 
 // @verifies SWR-WO-03
@@ -265,7 +265,7 @@ fn one_authored_protocol_compiled_with_different_serials_rules_versions_and_flag
         ("no serial", with(&|r| r["deviceSerialHex"] = Value::Null), true),
         ("wavelength rules version 1", with(&|r| r["wavelengthRules"] = rules_table("rules 1")), false),
         ("wavelength rules version 2", with(&|r| r["wavelengthRules"] = rules_table("rules 2")), false),
-        ("the Mode 3 flag", with(&|r| r["autonomous"] = json!(true)), true),
+        ("the Autonomous flag", with(&|r| r["autonomous"] = json!(true)), true),
         ("an acknowledged caution", with(&|r| r["acknowledgedCautions"] = json!(["a-caution"])), false),
         ("another session and time", with(&|r| {
             r["nowUnix"] = json!(2_000);

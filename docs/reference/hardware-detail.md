@@ -127,7 +127,11 @@
 | T2 peak | ~70–74W | 20V/5A (100W EPR) | ~24–27 min |
 
 - 22F supercapacitor in control hub (absorbs LED duty-cycle transients, allows 50% aging over 5 years)
-- Hub NTC thermistor for supercapacitor aging estimation (logged in SHDR)
+- Hub NTC thermistor for supercapacitor aging estimation (logged in SHDR): **specified, not built**
+  (`OI-HUB-C24`, `NP-HW-HUB-001` §11). The hub NTC is read only by the safety MCU, as its hub
+  thermal cutoff; no SPI frame carries a temperature to the main processor, which has no read of
+  its own, and no ageing model or SHDR record exists. Building it needs a Class C temperature
+  report from the safety MCU or a second, Class B read path.
 
 ### 4.7 Status indicators
 - Left temple: green power LED (breathes at idle)

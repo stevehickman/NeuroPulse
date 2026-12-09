@@ -31,11 +31,22 @@ class IosPlatformServices(
     override val protocolSigner: ProtocolSigner = Ed25519ProtocolSigner(),
     override val analyticsBackend: AnalyticsBackend = NoOpAnalyticsBackend(),
     override val secretKeyStore: SecretKeyStore? = IosSecretKeyStore(),
+    /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another Keychain item, which a user's clear leaves. */
+    override val ownerKeyStore: SecretKeyStore? = IosSecretKeyStore(service = "life.neurone.owner-key", account = "np-owner-key"),
     override val httpTransport: life.neurone.core.net.HttpTransport? = IosHttpTransport(),
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = iosAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.IOS,
+    /**
+     * Starts the app afresh in place after the person's erase, since an iOS app is not to quit itself (SWR-MG-17 (d)); [IosApp] passes its
+     * [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The erase also deletes the data key and, when the
+     * gate is offered, the gated key from the Keychain, which removing the app would leave behind (`OI-PRIV-78`).
+     */
+    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
 ) : PlatformServices {
+
+    /** The phone's camera, for reading a colleague's key code (`REQ-NPPS-44` (i)); opened only while the scan view is on screen. */
+    override val qrScanner: QrScanner? = IosQrScanner()
 
     private val foreground = IosAppForeground()
 
@@ -53,10 +64,10 @@ class IosPlatformServices(
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
         IosHttpTransport(pinnedHost = relayHost, pins = pins.toSet())
 
-    /** The record the hub leaves in Documents, as the Swift app reads it (REQ-SHDR-01). */
+    /** The hub's record, one file per helmet in Documents (REQ-SHDR-01, REQ-SHDR-08 (f)). */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging by lazy {
         val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
-        IosShdrStaging("$documents/shdr_staging.bin")
+        IosShdrStaging(documents)
     }
 
     /**
@@ -66,10 +77,16 @@ class IosPlatformServices(
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
 
+    /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
+    override val removalRunsNoCode: Boolean = true
+
+    /** Compose Multiplatform moves the focused field above the keyboard ([MainViewController] asks for it), so the screens do not. */
+    override val movesFocusedFieldAboveKeyboard: Boolean = true
+
     /** iOS wakes the app for the backup through `BGTaskScheduler` ([registerBackgroundBackup] is called by the host at launch). */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler = IosBackgroundBackupScheduler()
 
-    /** Mode 4: the hub's EDF+ recordings in `Documents/UHDR`, protected as the Swift app protects them. */
+    /** Download: the hub's EDF+ recordings in `Documents/UHDR`, protected as the Swift app protects them. */
     override val uhdrFolder: life.neurone.shared.session.UhdrFolder by lazy {
         val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
         IosUhdrFolder("$documents/UHDR")
@@ -126,5 +143,10 @@ class UserDefaultsKeyValueStore(
     override fun remove(key: String) = defaults.removeObjectForKey(key)
 }
 
-/** Whether the iOS app offers the presence gate (`NP-APP-PRESENCE-001`); false until `REQ-PRES-07` is built. */
+/**
+ * Whether the iOS app offers the presence gate (`NP-APP-PRESENCE-001`). False until the iOS binding has run on an iPhone and passed
+ * (`OI-PRES-07`, `docs/human-input/oi-pres-07-ios-device-run.md`): what the gate needs from the shared code is built (`REQ-PRES-07`;
+ * `OI-PRIV-19` and `OI-PRIV-62` closed), but the Keychain item and the prompt have never run on a device. Set true in its own change
+ * once every box passes.
+ */
 private const val OFFER_PRESENCE_GATE = false

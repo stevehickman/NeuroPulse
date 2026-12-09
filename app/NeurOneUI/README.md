@@ -43,6 +43,19 @@ gradle :app:assembleDebug                        # Android (SDK + NDK)
 xcodegen generate --spec app/NeurOneUI/iosApp/project.yml   # iOS (Xcode)
 ```
 
+## Install it and run it on a device
+
+`BUILDING.md` (for developers) says how to produce an installable build per platform: the CI artifact name or one Gradle or Xcode
+command, the hosting requirements of the browser build, and what iOS needs from an Apple account. **Installing** a build is a
+different job, for warranty owners and users: `docs/external-facing/install-guide.md` (the unsigned-installer steps for Gatekeeper and
+SmartScreen are there). The device-run runbooks (`OI-UI-KMP-06`, for testers) are in `docs/external-facing/`:
+[shared steps](../../docs/external-facing/oi-ui-kmp-06-device-run-common.md) ·
+[Android](../../docs/external-facing/oi-ui-kmp-06-device-run-android.md) ·
+[iOS](../../docs/external-facing/oi-ui-kmp-06-device-run-ios.md) ·
+[macOS](../../docs/external-facing/oi-ui-kmp-06-device-run-macos.md) ·
+[Windows](../../docs/external-facing/oi-ui-kmp-06-device-run-windows.md) ·
+[browser](../../docs/external-facing/oi-ui-kmp-06-device-run-web.md). None has been run on a device yet.
+
 ## What is shared today, and what is not
 
 **Every screen is shared, and identical on every platform:** the onboarding gates (age gate → biometric release →
@@ -75,9 +88,9 @@ What is left is not screens but wiring on some targets, below, and retiring the 
   no radio run). Desktop remembers the last hub and raises `pairingRequired` on a refused serial read; whether Windows pairs on its own is unverified, and the SOUP anomaly evaluation (`NP-SOUP-BTLE-001`) is open; see the open item.
 - `OI-UI-KMP-04` — Ed25519 study-descriptor verification exists on the JVM only; other targets answer
   "cannot check", so every study descriptor is refused there (the shipped default everywhere, `OI-CONSENT-07`).
-- `OI-UI-KMP-05` — the SwiftUI app (`app/ios`) is retired (deleted, OI-UI-KMP-05 PR B); the React app (`app/web`) and the Windows project are
-  untouched, and `:shared` now covers every screen they have; retiring each waits on its production path (BLE,
-  storage, signing) being wired in the shared build. macOS is the desktop app.
+- `OI-UI-KMP-05` — the platform UIs are retired: the SwiftUI app (`app/ios`), the Windows project (`app/windows`) and the React app's UI
+  (`app/web`) are deleted, and `:shared` is the only UI. The shared TypeScript the React app also held (the hub-descriptor wrapper
+  and its tests) lives in `common/lib`, run from the repository root. macOS and Windows are the desktop app; the browser is `:web`.
 - `OI-UI-KMP-06` — iOS and desktop packaging are unbuilt here (no Xcode, DMG/MSI
   tooling or browser); `android-ci.yml` and a macOS runner are the first real builds.
   `kotlin-ios-ci.yml` compiles the Kotlin iOS targets, links the framework, runs the iOS simulator tests of `:core` and

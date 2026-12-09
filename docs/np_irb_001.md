@@ -1,20 +1,35 @@
 # IRB Protocol for Research Consent Architecture Validation
 
 **Project:** NeurOne
+
 **Document:** NP-IRB-001
-**Revision:** 2
-**Date:** 2026-08-16
+
+**Revision:** 5
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** N/A (effective on IRB/REB approval or exemption determination)
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Pending — requires PI co-signature and IRB/REB approval before ACTIVE status
+
 **References:** NP-PRIV-REM-001 Rev 1 STEP-20; NP-FW-ANON-001 Rev 1; NP-FW-EMMC-001 Rev 1 §15; CLAUDE.md §6.2 (a priori research consent), §5.3 (research data anonymization architecture); NP-PRIV-NOTICE-001 Rev 4 §5; NP-HFE-001 Rev 1 §7.2 (eject-lever accessibility study — the first study anticipated to run under this protocol's exemption/expedited pathway)
+
 **Related Issues:** —
+
 **Gate:** Prerequisite for NP-HFE-001 §7.2 eject-lever study and for any research study descriptor sent to a device (NP-FW-ANON-001)
+
 **IEC 62304 Class:** N/A
+
 **Applicable Standard:** 45 CFR Part 46 (Common Rule); 21 CFR Part 50/56 (if FDA-regulated research); Tri-Council Policy Statement (Canada, if Unity Health REB path is used)
+
 **Next Review:** Annual re-approval per IRB/REB continuing-review requirement, or per protocol amendment
+
 **Supersedes:** None (first issue). Referenced as an open item (NP-PRIV-REM-001 STEP-20) prior to this document.
+
 **Revision history:** Rev 2 (2026-08-16) — §6 clarified that the four consent layers are presented on two screens (CLAUDE.md Rev 37 §6.2); no consent mechanism, scope or withdrawal right changed. Rev 1 (2026-07-27) — first issue.
 
 ---
@@ -32,7 +47,7 @@ This document is the IRB/REB protocol template and submission-readiness package 
 | Type | Example | Regulatory posture | Data source |
 |---|---|---|---|
 | **A — Usability/accessibility study of the device itself** | NP-HFE-001 §7.2 eject-lever study (n=5, Parkinson's/post-stroke) | May qualify for exempt or expedited IRB review as minimal-risk usability observation of a commercial product, but eligibility is determined per-study by IRB/REB counsel, not assumed here, because the subject population is selected by diagnosis (Parkinson's, post-stroke), which some IRBs treat as inherently non-exempt regardless of task risk | Observational (force, time, verbal feedback) — no NeurOne device UHDR/session data collected as research data |
-| **B — Clinical/observational research using NeurOne as a data platform** | e.g., a PBM/EEG/HRV combination-therapy study per `docs/np_clin_001.docx` | Full IRB/REB review; may also qualify for 45 CFR §46.104(d)(4) exemption if data is de-identified at the point of collection (see §5) | On-device anonymized UHDR extracts per NP-FW-ANON-001 |
+| **B — Clinical/observational research using NeurOne as a data platform** | e.g., a PBM/EEG/HRV combination-therapy study per `docs/np_clin_001.md` (`NP-CLIN-001`) | Full IRB/REB review; may also qualify for 45 CFR §46.104(d)(4) exemption if data is de-identified at the point of collection (see §5) | On-device anonymized UHDR extracts per NP-FW-ANON-001 |
 
 Both types share the recruitment, consent-withdrawal, and data-security sections below; Type A does not need §5 (anonymization architecture) if no device UHDR is collected as research data, but must still address consent and withdrawal for the observational data actually collected (video/audio recording of the task, if used).
 
@@ -51,7 +66,7 @@ Both types share the recruitment, consent-withdrawal, and data-security sections
 
 ### 3.2 Outreach sequence
 
-1. Initial email to Rashidi-Ranjbar: brief NeurOne description, reference to her 2025 MCI PBM RCT, proposed pilot using NeurOne as the study platform, offer of device loan + data access + co-authorship. Attach the 2-page executive summary of `docs/np_clin_001.docx`.
+1. Initial email to Rashidi-Ranjbar: brief NeurOne description, reference to her 2025 MCI PBM RCT, proposed pilot using NeurOne as the study platform, offer of device loan + data access + co-authorship. Attach the 2-page executive summary of `docs/np_clin_001.md`.
 2. If interested: confirm whether she can serve as PI or co-PI on a NeurOne-facilitated protocol, and discuss the Unity Health REB submission process.
 3. If she agrees to PI: proceed to §4 (protocol content) using the REB's submission format, with NP-FW-ANON-001 attached as the primary technical appendix describing the anonymization architecture.
 4. File for a US exemption determination under **45 CFR §46.104(d)(4)** (secondary research with de-identified data) in parallel with REB review, using the same protocol document — applicable to Type B studies where on-device anonymization means no identifiable data leaves the device (see §5).
@@ -75,7 +90,7 @@ Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section 
 
 - All anonymization occurs **on-device**, before any data leaves the device. NeurOne infrastructure never holds the biometric-derived UHDR decryption key and cannot access raw UHDR at any point, including for research.
 - Each study receives a signed study descriptor (approved element list, k≥10, l≥3 l-diversity, ε≤1.0 differential privacy per NP-FW-ANON-001) before any device processes it.
-- Extracts are transmitted keyed to study ID and device ID only — no persistent per-user identifier, no linkage table.
+- Extracts are transmitted keyed to study ID only — no device identifier, no linkage table (CLAUDE.md §5.3 step 4; `OI-PRIV-67`). **Exception, under review (`OI-PRIV-70`):** a study that declares tracking over time in its signed descriptor sends an identifier unique to the person and the study, so that study's extracts are coded and not de-identified. The exemption argument below does not yet cover such a study; the IRB adviser is asked (`docs/human-input/oi-priv-70-tracking-declaration.md`).
 - This architecture is the basis for the 45 CFR §46.104(d)(4) exemption application in Type B studies: the data is de-identified *before* the researcher (or NeurOne) ever receives it, not de-identified afterward by a party who once held identifiable data.
 
 ---
@@ -91,7 +106,7 @@ Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section 
 
 ## 7. Data Security
 
-- **Type B:** Per NP-FW-EMMC-001 §15 (research anonymization Scratch workspace) and NP-FW-EMMC-002 §D (Scratch partition encryption) — per-task AES-256-CTR key, SRAM-only, zeroed on completion, eMMC SANITIZE post-run. Extract transmission is TLS-encrypted; NeurOne research infrastructure stores extracts keyed to study ID + device ID only.
+- **Type B:** Per NP-FW-EMMC-001 §15 (research anonymization Scratch workspace) and NP-FW-EMMC-002 §D (Scratch partition encryption) — per-task AES-256-CTR key, SRAM-only, zeroed on completion, eMMC SANITIZE post-run. Extract transmission is TLS-encrypted; NeurOne research infrastructure stores extracts keyed to study ID only.
 - **Type A:** Any video/audio recording or force-gauge data from the eject-lever study is stored per the study site's own IRB-approved data security plan (not a NeurOne UHDR/SHDR data flow at all — it's traditional human-subjects research data, held by the study site or a CEO-as-PI sponsor-investigator record, per the standard investigator data-security obligations under 45 CFR Part 46).
 
 ---
@@ -123,3 +138,13 @@ Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section 
 ## 10. Change Control
 
 Each per-study protocol instance derived from this template is version-controlled separately (e.g., as an IRB/REB submission artifact, not necessarily in this repository). This template document is updated when the underlying consent mechanism, anonymization architecture, or pathway selection changes — each such change is a significant change under NP-QMS-DC-001.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-11-21 | NeurOne Software Engineering | **§5 and the Type B row: NeurOne research infrastructure stores extracts keyed to study ID only, with no device identifier (OI-PRIV-67); a study that declares tracking sends an identifier unique to the person and the study, so its extracts are coded and the exemption argument does not yet cover it, under review by the IRB adviser (OI-PRIV-70).** |
+| 4 | 2026-11-25 | Steve Hickman (CEO, interim Quality authority) | **§3 table and §5 step 1: NP-CLIN-001 cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

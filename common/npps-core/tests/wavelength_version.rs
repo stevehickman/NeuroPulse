@@ -283,6 +283,8 @@ fn compile_with(rules: Option<&WavelengthRules>, hw: u8) -> neurone_npps_core::c
         session_uuid: [0xAB; 16],
         hardware_version: hw,
         acknowledged_cautions: &[],
+        upload_challenge: None,
+        pulse_shapes: None,
     };
     compile_protocol(&def, &opts).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -334,7 +336,8 @@ fn a_rules_table_with_a_value_off_the_grid_is_never_stamped_and_the_compile_is_r
     let try_compile = |rules: &WavelengthRules| {
         let opts = CompileOptions {
             device_serial: None, zones: Some(&zones), clinician_sockets: None, wavelength_rules: Some(rules), autonomous: false,
-            now_unix: 1, session_uuid: [0; 16], hardware_version: 1, acknowledged_cautions: &[],
+            now_unix: 1, session_uuid: [0; 16], hardware_version: 1, acknowledged_cautions: &[], upload_challenge: None,
+        pulse_shapes: None,
         };
         compile_protocol(&pbm_def("810nm"), &opts)
     };

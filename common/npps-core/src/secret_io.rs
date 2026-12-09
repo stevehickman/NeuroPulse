@@ -26,7 +26,10 @@
 //!    value, and a data key cannot seal a bundle. The two channel keys of a direct link are kept under a purpose of their
 //!    own (`link`) that no request can ask for: the link's flow makes them, names them in its state by handle, and
 //!    releases them when it ends (`link.rs`).
-//! 3. **No export.** No operation gives a kept key back, as bytes or as hex.
+//! 3. **No export.** No operation gives a kept key back, as bytes or as hex. The one way a kept key leaves the core is sealed:
+//!    `keySeal` seals a `bundle` key under a `data` key, and `keyUnseal` brings it back as a new handle, for the automatic
+//!    backup, which keeps a derived key in place of the person's secret (`at_rest.rs`; `SWR-MG-32` (i), the principal,
+//!    2026-11-24, `OI-PRIV-65`).
 //! 4. **Bounded.** At most [`MAX_KEYS`] at once (`UC-197`); the next is refused, so a host that forgets to release cannot
 //!    grow the table without end.
 //! 5. **Wiped** when released (`keyRelease`), all at once (`keyReleaseAll`: on lock, and when the data key is destroyed),
@@ -44,17 +47,16 @@
 //! | `keyReleaseAll` | none | `{released: count}` |
 //! | `keyCount` | none | `{count, max}`: how many keys are held, for a host's own leak check |
 //!
-//! A key given as hex text is still read for now. Once every host uses this entry point the core refuses it (the
-//! principal, 2026-11-19); until then the hex form is the old path, not a second supported one.
-//!
-//! # The refusal, built and off (`SWR-MG-32` (h))
-//! The Cargo feature `refuse-hex-keys` (off by default; `npps-ffi` and `npps-jni` pass it through) makes [`secret`] and
-//! [`secret_text`] refuse a key, seed, passphrase or cloud secret that is text: `hex_key_refused`. It is a build-time
-//! switch with no run-time way back, so a build that has it cannot be told to read hex again (protection only goes up,
-//! `CLAUDE.md` §5.1, §23). **It is not turned on**: the Swift and Windows apps still send hex until `OI-UI-KMP-05`
-//! deletes them. Only inputs are refused; ids, nonces and other values that are not secrets stay hex.
+//! # The refusal, always on (`SWR-MG-32` (h))
+//! [`secret`] and [`secret_text`] refuse a key, seed, passphrase, recovery code or cloud secret that is text:
+//! `hex_key_refused`. There is no Cargo feature, no run-time switch and no fallback that reads hex: the former
+//! `refuse-hex-keys` feature was removed when it was turned on (the principal, 2026-11-19: on once every host uses the byte
+//! entry point; the last two that did not, the Swift and Windows apps, were deleted under `OI-UI-KMP-05`), so no build can
+//! be told to read hex again (protection only goes up, `CLAUDE.md` §5.1, §23). Only inputs are refused; ids, nonces and
+//! other values that are not secrets stay hex. The crate's own unit tests reach the same refusal: they ask through
+//! [`test_support::migration_json`], which moves a request's secrets beside it as bytes before the call, so the code
+//! under test is the byte path and no test reads hex.
 
-use crate::migration::{hex, unhex};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -64,10 +66,7 @@ use zeroize::Zeroizing;
 type R<T> = Result<T, String>;
 type Secret = Zeroizing<Vec<u8>>;
 
-/// Whether a secret given as text is refused (the module text; the Cargo feature `refuse-hex-keys`, off by default).
-pub const REFUSES_TEXT_SECRETS: bool = cfg!(feature = "refuse-hex-keys");
-
-/// The refusal for a secret that arrived as text, when [`REFUSES_TEXT_SECRETS`].
+/// The refusal for a secret that arrived as text (the module text).
 fn text_refused(field: &str) -> String {
     format!("hex_key_refused: {field} is a secret and must come beside the request ({{\"$secret\": n}}) or be a kept key ({{\"$handle\": n}}), not text")
 }
@@ -178,12 +177,11 @@ pub fn migration_secret_json(request: &str, secrets: &[u8]) -> Result<(String, Z
 }
 
 /// The secret a request names at `field`: bytes beside the request (`{"$secret": n}`), a key the core keeps
-/// (`{"$handle": n}`, if its purpose is one of `purposes`), or, for now, hex text. `purposes` empty means no kept key
-/// belongs here.
+/// (`{"$handle": n}`, if its purpose is one of `purposes`). Text is refused (`hex_key_refused`). `purposes` empty means no
+/// kept key belongs here.
 pub(crate) fn secret(req: &Value, field: &str, purposes: &[&str]) -> R<Secret> {
     match &req[field] {
-        Value::String(_) if REFUSES_TEXT_SECRETS => Err(text_refused(field)),
-        Value::String(text) => Ok(Zeroizing::new(unhex(text, field)?)),
+        Value::String(_) => Err(text_refused(field)),
         Value::Object(o) => {
             if let Some(n) = o.get("$secret").and_then(Value::as_u64) {
                 return CALL
@@ -233,16 +231,11 @@ pub(crate) fn release(handle: &Value) -> bool {
     handle.get("$handle").and_then(Value::as_u64).is_some_and(|h| with_table(|t| t.keys.remove(&h).is_some()))
 }
 
-/// As [`secret`], for a secret that is text (a passphrase, a cloud secret): plain text in the request for now, or UTF-8
-/// bytes beside it, or a kept key.
+/// As [`secret`], for a secret that is text (a passphrase, a cloud secret): UTF-8 bytes beside the request, or a kept key.
+/// Text in the request is refused.
 pub(crate) fn secret_text(req: &Value, field: &str, purposes: &[&str]) -> R<Zeroizing<String>> {
-    if let Value::String(text) = &req[field] {
-        if REFUSES_TEXT_SECRETS {
-            return Err(text_refused(field));
-        }
-        let mut copy = Zeroizing::new(String::with_capacity(text.len()));
-        copy.push_str(text);
-        return Ok(copy);
+    if req[field].is_string() {
+        return Err(text_refused(field));
     }
     let mut bytes = secret(req, field, purposes)?;
     let text = String::from_utf8(std::mem::take(&mut *bytes)).map_err(|e| {
@@ -252,16 +245,17 @@ pub(crate) fn secret_text(req: &Value, field: &str, purposes: &[&str]) -> R<Zero
     Ok(Zeroizing::new(text))
 }
 
-/// A secret for the answer: beside it as bytes when the call came through [`migration_secret_json`], hex otherwise.
-pub(crate) fn answer_secret(bytes: &[u8]) -> Value {
+/// A secret for the answer: beside it as bytes, when the call came through [`migration_secret_json`]. On the plain entry point
+/// there is no beside, and the secret is not made text instead: the call is refused (`hex_key_refused`, `SWR-MG-32` (h)).
+pub(crate) fn answer_secret(bytes: &[u8]) -> R<Value> {
     CALL.with(|c| match c.borrow_mut().as_mut() {
         Some(call) => {
             let mut copy = Zeroizing::new(Vec::with_capacity(bytes.len()));
             copy.extend_from_slice(bytes);
             call.answered.push(copy);
-            json!({ "$secret": call.answered.len() - 1 })
+            Ok(json!({ "$secret": call.answered.len() - 1 }))
         }
-        None => json!(hex(bytes)),
+        None => Err("hex_key_refused: this answer holds a secret, which comes back beside the answer (migration_secret_json), not as text".to_string()),
     })
 }
 
@@ -298,3 +292,11 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
         _ => return None,
     })
 }
+
+/// How the crate's own unit tests ask (`tests/support/hex_to_bytes.rs`): a test writes a request the readable way, with a key as
+/// hex and a passphrase as text, and the helper moves each secret beside the request as bytes before the call, so the code
+/// under test is the byte path (`SWR-MG-32` (h)). It reaches no shipped build and makes the core read nothing as text: the
+/// same request sent straight to `migration_json` is refused.
+#[cfg(test)]
+#[path = "../tests/support/hex_to_bytes.rs"]
+pub(crate) mod test_support;

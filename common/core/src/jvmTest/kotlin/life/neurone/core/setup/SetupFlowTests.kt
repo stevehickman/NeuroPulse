@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Port of the state-machine assertions from iOS HardwareSetupManagerTests. */
+/** Port of the state-machine assertions from the HardwareSetupManagerTests of the retired SwiftUI app. */
 class SetupFlowTests {
 
     private fun flow() = SetupFlow(InMemoryKeyValueStore())

@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ProtocolScriptEditorView. Full-power NPPS text editor: authors compile through
+// Port of ProtocolScriptEditorView from the retired SwiftUI app. Full-power NPPS text editor: authors compile through
 // the same parser/serializer the whole app uses. On Save the script is parsed to an
 // NPProtocolEntry and persisted via the library; parse errors show the offending line.
 

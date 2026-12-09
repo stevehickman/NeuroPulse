@@ -48,7 +48,7 @@ static void in_child(void (*scenario)(void))
     if (!WIFEXITED(st) || WEXITSTATUS(st) != 0) { g_failures++; printf("FAIL: scenario child did not finish cleanly\n"); }
 }
 
-#define NTC_HOT   600U           /* hotter than the 62 C row (650) of the firmware's table (np_thermal_interlock.c): a test input */
+#define NTC_HOT   600U           /* hotter than the 62 C row (771) of the firmware's table (np_thermal_interlock.c): a test input */
 
 static void boot(void)
 {
@@ -137,7 +137,7 @@ static void test_the_visual_line_follows_the_goggles(void)
     boot();
     run("vis_add 1 1 1");
     run("vis_init");
-    run("vis 0 40 50 0 63 0 0 0 0");              /* 40 Hz: outside the 3-30 Hz refusal (REQ-FWHUB-65) */
+    run_vis(NP_VISUAL_MODE_PHOTIC, "70 50 0 63 0 0 0 0");              /* 70 Hz: outside the 1-65 Hz refusal (REQ-FWHUB-65) */
     sign_in();
     run("safety_run 400 3");
     check(np_sim_safety_line_enabled(LINE_VIS), "a photic drive outside the refused band is granted and its line asserted");

@@ -1,10 +1,15 @@
 # NP-THERM-CFD-C2-001 — Case C2 Go/No-Go Run Card (Path-A admissibility)
 
 **Program:** NeurOne chassis / thermal
+
 **Status:** DRAFT run card — fully-pinned parameters for the single worst-fault case that decides
 whether NP-REQ-FANHEALTH-001 **Path A** (existing junction throttle suffices) is admissible. Runnable
 as a 1D hand-calc first, then a 2D-axisymmetric conjugate-heat confirm.
-**Parent:** NP-THERM-CFD-001 (case matrix, §6 row C2) · **Feeds:** OI-FAN-01a decision gate.
+
+**Parent:** NP-THERM-CFD-001 (case matrix, §6 row C2)
+
+**Feeds:** OI-FAN-01a decision gate.
+
 **Date:** 2026-07-21
 
 ---

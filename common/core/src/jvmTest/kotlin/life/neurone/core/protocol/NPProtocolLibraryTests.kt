@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Port of iOS NPProtocolLibraryTests (ISC-39) plus availability + EEG-consent integration.
+ * Port of NPProtocolLibraryTests from the retired SwiftUI app (ISC-39) plus availability + EEG-consent integration.
  * Verifies every bundled NPPS template parses, is read-only, and that availability honors
  * device tier and the BIPA consent gate.
  */
@@ -154,6 +154,31 @@ class NPProtocolLibraryTests {
         assertTrue(result.isValid, "The bundled Gamma Focus template must validate clean under unlimited limits.")
         val (errors, _) = lib.issueCount(gamma)
         assertEquals(0, errors)
+    }
+
+    /**
+     * The menu checks each protocol for the connected helmet's hardware version (REQ-NPPS-05): a result read for one version
+     * is not reused for another. A version this build has no hardware profile for refuses every protocol, so the cache
+     * holding version 1's clean reading must not answer for it, nor the other way round.
+     */
+    // @verifies REQ-NPPS-05
+    @Test
+    fun validationIsReadForTheHelmetsHardwareVersion() {
+        val lib = library()
+        val gamma = lib.bundledProtocols.first { it.name == "Gamma Focus" }
+        val noProfile = (2..15).firstOrNull { v ->
+            NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = v).validate(
+                NPProtocolDefinition(name = "x", timingMode = NPTimingMode.Duration(60), modalities = emptyList()),
+            ).errors.any { it.parameterKey == "hardwareVersion" }
+        } ?: return // every version has a profile: nothing here reads differently
+        assertTrue(lib.validationResult(gamma, hardwareVersion = 1).isValid)
+        val refused = lib.validationResult(gamma, hardwareVersion = noProfile)
+        assertFalse(refused.isValid, "a helmet whose version has no profile runs nothing")
+        assertEquals(listOf("hardwareVersion"), refused.issues.map { it.parameterKey })
+        assertEquals(1 to 0, lib.issueCount(gamma), "the count is the reading for the version last asked for")
+        assertTrue(lib.validationResult(gamma, hardwareVersion = 1).isValid, "back on version 1, its own reading")
+        lib.revalidateAll(hardwareVersion = noProfile)
+        assertEquals(1 to 0, lib.issueCount(gamma))
     }
 
     // @verifies REQ-NPPS-18

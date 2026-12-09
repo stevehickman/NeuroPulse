@@ -170,8 +170,11 @@ fn serialize_writes_the_library_as_the_web_serializer_did() {
             let req = serde_json::json!({ "items": [item["item"]] });
             let (code, out) = run(npps_serialize_json, req.to_string().as_bytes());
             assert_eq!(code, status::OK, "{rel}");
-            // The frozen web output stated `hardware_version: N` on every protocol and composite; only a zone does now.
-            let want: String = item["text"].as_str().unwrap().split_inclusive('\n').filter(|l| !l.starts_with("    hardware_version: ")).collect();
+            // The frozen web output stated `hardware_version: N` on every protocol and composite; only a zone does now. It also stated
+            // `electrode_area_cm2: N` in every tdcs block; the pad area is the hardware profile's now and is never written.
+            let want: String = item["text"].as_str().unwrap().split_inclusive('\n')
+                .filter(|l| !l.starts_with("    hardware_version: ") && !l.starts_with("        electrode_area_cm2: "))
+                .collect();
             assert_eq!(String::from_utf8(out).unwrap(), want, "{rel}");
         }
     }
@@ -252,8 +255,12 @@ fn a_key_crosses_the_c_abi_beside_the_request_and_comes_back_beside_the_answer()
     let (code, answer, beside) = call(seal, &secrets);
     assert_eq!(code, status::OK);
     assert!(beside.is_empty());
-    let (_, by_hex) = run(npps_migration_json, format!(r#"{{"op":"sealValue","key":"{}","nonce":"a0a1a2a3a4a5a6a7a8a9aaab","name":"np.n","value":"v"}}"#, hex(&key)).as_bytes());
-    assert_eq!(answer.as_bytes(), by_hex, "the same sealed bytes as the key in hex gave");
+    // The key as hex text is refused by name, through the plain entry point of the C ABI, in every build (`SWR-MG-32` (h)).
+    let (code, by_hex) = run(npps_migration_json, format!(r#"{{"op":"sealValue","key":"{}","nonce":"a0a1a2a3a4a5a6a7a8a9aaab","name":"np.n","value":"v"}}"#, hex(&key)).as_bytes());
+    assert_eq!(code, status::REFUSED);
+    assert!(String::from_utf8(by_hex).unwrap().starts_with("hex_key_refused"));
+    let (_, again, _) = call(seal, &secrets);
+    assert_eq!(answer, again, "the same key seals the same bytes");
 
     // A derived key: named in the answer, its bytes beside it, and not in the answer's text.
     let derive = format!(r#"{{"op":"deriveUhdrKey","seed":{{"$secret":0}},"salt":"{}"}}"#, "09".repeat(32));

@@ -13,7 +13,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The Session tab offers Mode 3 programming once the helmet is connected and idle (`CLAUDE.md` §4.6; the iOS setup card). */
+/** The Session tab offers Autonomous programming once the helmet is connected and idle (`CLAUDE.md` §4.6; the setup card of the retired SwiftUI app). */
 @OptIn(ExperimentalTestApi::class)
 class AutonomousModeCardTest {
     private var title = ""

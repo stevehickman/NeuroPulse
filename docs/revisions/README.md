@@ -28,10 +28,55 @@ text: **…**
 
 - One `## <serial>` section per controlled document the PR changes, and a `## DHF` section (the DHF is bumped once per
   PR). Each `text:` is one line and holds no `|`.
-- `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or `DHF`) become the numbers assigned. They work in a `text:`
-  and anywhere in a bumped document, for example a callout `> **Rev {NP-FW-HUB-001 to} (2026-11-02) — …**`.
+- `{X from}`, `{X to}` and `{X from → to}` (X is a serial, or `DHF`) become the numbers assigned. They work in every
+  `text:` of the fragment (a history row, a `## LOG` or `## CLAUDE.md` entry, an `## OPEN` hunk's lines) and anywhere in
+  a bumped document, for example a callout `> **Rev {NP-FW-HUB-001 to} (2026-11-02) — …**`. X must have a section in
+  the same fragment, or the fragment is refused.
+- **A token in a document's own text belongs to the PR that wrote it.** While another pending fragment also bumps the
+  document, the assigner fills in only the token lines (and `{date}`) that this fragment's own PR added: the lines its
+  squash or merge commit adds against that commit's first parent. The other PR's tokens look the same and are left for
+  its own fragment. With no other fragment pending for the document, every token in it is this fragment's. If the
+  commit that added the fragment cannot be found while another fragment is pending for the document, the run stops
+  with nothing changed rather than guess.
+  *Why:* on 2026-11-21, with some 50 fragments queued, #861's assignment (`aca664ff`) resolved every
+  `{NP-NPPS-REF-001 to}` in the document, so the callouts #876 and #925 had merged (`dd639516`, `33ca029b`) were
+  numbered Rev 38 instead of 39 and 42 (repaired by hand in #1109; the assigner fixed in #1165). The PR's own diff was
+  chosen over the alternatives because it asks nothing of the author: a token carrying the fragment's slug would make
+  every callout longer and depend on the slug being right, and refusing a PR whose document already holds another
+  pending fragment's token would block parallel work on a busy document, which is the case the scheme exists for.
+  The self-test case is "with a second fragment pending for the same document" in `assign-revisions.ts --self-test`;
+  `check-rev-callouts.ts` rule A catches two callouts with one number whatever produced them.
+- `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in the same places: every `text:` of
+  the fragment and anywhere in a bumped document, so a callout can be written `> **Rev {NP-FW-HUB-001 to} ({date}) — …**`
+  and take the date its revision gets.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
+- A new revision callout is written with a token, never a number (`check-revision-fragments` rule O): a number written by
+  hand guesses what the merge will assign. Four edits name a revision already assigned, so they are not guesses and pass:
+  - renumbering an existing callout in place (the removed line identical but for its number, the #1109 correction);
+  - correcting an existing callout's text (same number and date);
+  - **a note copying a history row:** number, date and text all repeat a row the base already has, in the document's
+    own table or in `docs/reference/<serial>-revision-history.md`, written
+    `> **Rev 35 (2026-11-09) — <the row's description, less its leading **>`. The text has to match, not only the
+    number and date, because a document often takes several revisions in one day (NP-NPPS-REF-001 took 57 to 62 on
+    2026-12-06): a hand-written next number dated today could otherwise match another change's row. To write a longer
+    note for an old revision, copy the row and add the rest as a following `>` paragraph;
+  - **a letter relabel:** a callout `**Rev B (` changed in place to its integer under NP-CONV-001 §4.1 (A=1 … Z=26,
+    AA=27), with nothing else on the line changed.
+
+  A revision older than a document's first history row is not exempt, even though git history may show it in the front
+  matter (NP-NPPS-REF-001's first issue, `Revision: A`, `Date: 2026-05-17`). The CI job checks out two commits, so the
+  gate cannot see that evidence and would have to take the callout on trust. A first issue changes nothing a note could
+  mark, so such a document's notes start at its second revision.
+- **A document listed in `docs/revisions/policy.json` `notePerRevision` carries one note per revision** (NP-NPPS-REF-001,
+  since 2026-12-08). A PR whose fragment bumps it adds the new revision's note, written with the token,
+  `> **Rev {NP-NPPS-REF-001 to} ({date}) — …**`, beside the change or at the end of the document's revision notes
+  (`check-revision-fragments` rule P). `check-rev-callouts` rule C holds every revision from 2 to the document's
+  `**Revision:**` to a note, so a gap fails wherever it came from; fill one with a copy of the row, as above.
+  *Why:* the notes of NP-NPPS-REF-001 were backfilled to one per revision in #1266, and within a day Rev 65, 67 and 68
+  merged without one (backfilled in #1295). The list is opt-in because most documents note only some revisions, and
+  holding all of them to a note per revision would fail nearly every one. Add a document to the list once its notes are
+  complete, in the same PR, so rule C passes.
 - A **new** document starts at its first revision by hand, with its DHF index row.
 
 ### The decision log entry: `## LOG`
@@ -112,6 +157,11 @@ text: - [ ] **`OI-PRIV-42`** …
   commit, after the fragments of the pull requests queued ahead, provided the queue merges by `MERGE`. With `strict`
   off (`NP-SW-CI-001` §6.20) N does not re-run when another PR lands first: two PRs that edit the same item can both
   merge, the second's hunk then fails in `assign-revisions` on `main`, which emails the owner, and it is fixed by hand.
+- A revision token in a hunk's `text:` lines (`Rev {NP-FW-EMMC-002 to}`) is resolved at merge, after the hunk's
+  `was:` / `after:` / `before:` lines are matched, so the page gets the number and the hash still matches. Before
+  2026-11-26 OPEN text was applied as written, and one token reached the page literally (`OI-PRIV-27`). `{date}` in a
+  hunk's `text:` lines becomes the date assigned, as in a LOG entry; before 2026-11-30 it was left as written and
+  reached the page literally (`OI-PRIV-43`).
 - A fragment may hold only `## OPEN` sections. The page is not a controlled document, so they bump nothing.
 
 ### The human-input index: `## INPUT` (`docs/human-input/README.md`)
@@ -192,5 +242,9 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
 - **An `## OPEN` or `## INPUT` hunk does not apply on `main`** (rule N passed, but something changed the page between the check and
   the merge): the run stops with nothing changed. Expand that edit by hand from the fragment on `main`, or revert the
   fragment, and run it again.
+- **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
+  added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
+  PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the
+  number by hand after the first is assigned.
 - **One fragment that cannot be assigned stops the ones behind it** (the numbers are a counter and the order matters): fix
   the cause and run it again.

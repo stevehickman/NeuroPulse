@@ -20,7 +20,9 @@ import life.neurone.core.common.PassphraseGatedSecretKeyStore
 import life.neurone.core.common.PassphraseResult
 import life.neurone.core.common.GatedSecretKeyStore as GatedKey
 import life.neurone.core.common.PresenceState
+import life.neurone.core.common.SecretKeyStore
 import life.neurone.core.common.SecretKeyUnavailableException
+import life.neurone.core.common.StorageProtection
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.ScheduledBackup
@@ -57,13 +59,13 @@ class PresenceGateTest {
     private var strings: Map<StringResource, String> = emptyMap()
     private fun text(r: StringResource) = strings.getValue(r)
 
-    private fun services(gated: GatedKey?, host: InMemoryKeyValueStore = InMemoryKeyValueStore()) = AppServices(
+    private fun services(gated: GatedKey?, host: InMemoryKeyValueStore = InMemoryKeyValueStore(), device: InMemorySecretKeyStore = InMemorySecretKeyStore()) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = host
             override val bleCentral = UnavailableBleCentral()
             override val protocolSigner = Ed25519ProtocolSigner()
             override val analyticsBackend = NoOpAnalyticsBackend()
-            override val secretKeyStore = InMemorySecretKeyStore()
+            override val secretKeyStore = device
             override val gatedKeyStore = gated
             override val appInForeground: StateFlow<Boolean> = foreground
             @androidx.compose.runtime.Composable
@@ -87,6 +89,32 @@ class PresenceGateTest {
         assertEquals(1, gated.prompts, "asked once, at show")
         assertEquals(PresenceState.UNLOCKED, app.presenceLock!!.state.value)
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
+    }
+
+    // @verifies REQ-PRES-12#c
+    @Test
+    fun theUnlockScreenAlwaysSaysThatWhatIsRecordedLockedIsLostIfTheAppCloses() = runComposeUiTest {
+        val app = services(Gated(allow = false))
+        setContent {
+            strings = (used + Res.string.presence_unlock_held_notice).associateWith { stringResource(it) }
+            NeurOneApp(app)
+        }
+        waitForIdle()
+        // Nothing is held on this run: the notice is shown anyway, so its presence says nothing about what happened while locked.
+        onNodeWithText(text(Res.string.presence_unlock_held_notice)).assertExists()
+        onNodeWithText(text(Res.string.setup_title_welcome)).assertDoesNotExist()
+    }
+
+    // @verifies REQ-PRES-12#c
+    @Test
+    fun aPassphraseHostShowsTheSameNotice() = runComposeUiTest {
+        val app = passphraseApp()
+        setContent {
+            strings = (used + Res.string.presence_unlock_held_notice).associateWith { stringResource(it) }
+            NeurOneApp(app)
+        }
+        waitForIdle()
+        onNodeWithText(text(Res.string.presence_unlock_held_notice)).assertExists()
     }
 
     // @verifies REQ-PRES-01#a
@@ -181,8 +209,9 @@ class PresenceGateTest {
     /** A passphrase host whose gate was set up on an earlier run, so this run starts locked. */
     private fun passphraseApp(): AppServices {
         val host = InMemoryKeyValueStore()
-        runBlocking { PassphraseGatedSecretKeyStore(host).setPassphrase(longPassphrase) }
-        return services(PassphraseGatedSecretKeyStore(host), host)
+        val device = InMemorySecretKeyStore()
+        runBlocking { PassphraseGatedSecretKeyStore(host, { device }).setPassphrase(longPassphrase) }
+        return services(PassphraseGatedSecretKeyStore(host, { device }), host, device)
     }
 
     // @verifies REQ-PRES-06
@@ -211,7 +240,8 @@ class PresenceGateTest {
     @Test
     fun aPassphraseIsNotAcceptedUntilABackupExistsAndAShortOneIsRefused() {
         val host = InMemoryKeyValueStore()
-        val app = services(PassphraseGatedSecretKeyStore(host), host)
+        val device = InMemorySecretKeyStore()
+        val app = services(PassphraseGatedSecretKeyStore(host, { device }), host, device)
         assertEquals(AppServices.PresenceChange.BACKUP_REQUIRED, runBlocking { app.turnOnPresenceGate(longPassphrase) })
         assertFalse(host.getString(PassphraseGatedSecretKeyStore.WRAP_KEY) != null)
 
@@ -220,5 +250,27 @@ class PresenceGateTest {
         assertEquals(AppServices.PresenceChange.CHANGED, runBlocking { app.turnOnPresenceGate(longPassphrase) })
         assertTrue(app.presenceEnabled)
         assertEquals(PassphraseResult.OK, runBlocking { app.presencePassphraseKey!!.changePassphrase(longPassphrase, "another long passphrase") })
+    }
+
+    // @verifies REQ-PRES-11#b
+    @Test
+    fun aLostGateFlagStillOpensStorageGatedOverValuesSealedUnderTheGatedKey() {
+        val host = InMemoryKeyValueStore()
+        val device = InMemorySecretKeyStore()
+        val gated = Gated()
+        val first = services(gated, host, device)
+        assertTrue(runBlocking { first.presenceLock!!.unlock("Unlock") })
+        first.keyValueStore.putString("np.session.history", "ten sessions")
+        val sealed = host.getString("np.session.history")
+
+        // The next run: the host's flag was lost or misread, the key behind it was not.
+        gated.lock()
+        gated.isEnabled = false
+        val second = services(gated, host, device)
+        val lock = kotlin.test.assertNotNull(second.presenceLock, "the sealed values say the gate is on")
+        assertEquals(StorageProtection.SEALED, second.storageProtection)
+        assertEquals(sealed, host.getString("np.session.history"), "nothing was sealed again under the device key")
+        assertTrue(runBlocking { lock.unlock("Unlock") })
+        assertEquals("ten sessions", second.keyValueStore.getString("np.session.history"))
     }
 }

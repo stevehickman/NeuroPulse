@@ -7,6 +7,8 @@
  * Build outputs (all are generated at build time and git-ignored):
  *   - Web:     common/generated/locales/*.json (copy; the web app and the simulator bundle both import it)
  *   - Android: <buildDir>/generated/res/locales/values-<qualifier>/strings.xml
+ *   - Tutorial: tutorial/generated/locales.js, from the tutorial's OWN locale files, with --tutorial only
+ *     (see TUTORIAL_LOCALES_DIR)
  *
  * Pass --verify-untracked to assert that no output is committed (CI).
  *
@@ -15,7 +17,7 @@
  * A generated file under version control is a second source of truth whether or
  * not anyone means it to be, and this tree has already paid for that: 26 keys
  * once existed only in the committed String Catalog, 18 of them referenced by
- * iOS source, and the NP-HFE-002 rewording of two setup strings was applied to
+ * the source of the retired SwiftUI app, and the NP-HFE-002 rewording of two setup strings was applied to
  * the catalogue alone — regenerating would have reverted live copy to
  * describing retired hardware. A `--check` job caught staleness after the fact;
  * it could not stop the edit from being made in the wrong file, because the
@@ -69,8 +71,37 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { execFileSync } from "child_process";
 import { join, basename, dirname, resolve } from "path";
 
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--tutorial", "--verify-untracked"], [], ["--android-res=", "--compose-res="]);
+
 const ROOT = join(import.meta.dir, "..");
 const LOCALES_DIR = join(ROOT, "locales");
+
+/**
+ * The codebase tutorial keeps its strings in tutorial/locales/<bcp47>.json, one file per app locale, and NOT in
+ * locales/*.json. It follows the same rule (code carries keys, text lives in a locale file), but its text is a
+ * learning aid that changes as the architecture does: it is not a controlled document, it needs no legal or
+ * regulatory review, and it never ships in an app, so it stays out of the apps' files, their translation ledger
+ * and their bundles. A browser cannot fetch() JSON from file://, so the page reads one generated classic script.
+ *
+ * It is written only by `bun scripts/sync-locales.ts --tutorial`, and that run writes nothing else. The app builds
+ * (Vite, Gradle) run this script without the flag, so they never read tutorial/ and a tutorial edit never touches
+ * an app build or its CI relevance list.
+ */
+const TUTORIAL_LOCALES_DIR = join(ROOT, "tutorial", "locales");
+const TUTORIAL_OUT = join(ROOT, "tutorial", "generated", "locales.js");
 
 /**
  * The web copies go to a directory that is entirely generated — not alongside
@@ -92,9 +123,18 @@ const ANDROID_RES_DEFAULT = join(
   ROOT, "app", "android", "app", "build", "generated", "res", "locales",
 );
 
+/** The directory of a `--name=<dir>` flag, or null when it is absent. An empty value is a usage error (exit 2): it would
+ *  resolve to the working directory and write the resources there. */
+function dirFlag(name: string): string | null {
+  const flag = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (flag === undefined) return null;
+  const dir = flag.slice(name.length + 1);
+  if (dir === "" || dir.startsWith("-")) { console.error(`${name}= needs a directory, got "${dir}"`); process.exit(2); }
+  return resolve(dir);
+}
+
 function androidResOut(): string {
-  const flag = process.argv.find((a) => a.startsWith("--android-res="));
-  return flag ? resolve(flag.slice("--android-res=".length)) : ANDROID_RES_DEFAULT;
+  return dirFlag("--android-res") ?? ANDROID_RES_DEFAULT;
 }
 
 /**
@@ -102,8 +142,7 @@ function androidResOut(): string {
  * Gradle build passes with --compose-res=<dir>. Omitted, nothing is written for them.
  */
 function composeResOut(): string | null {
-  const flag = process.argv.find((a) => a.startsWith("--compose-res="));
-  return flag ? resolve(flag.slice("--compose-res=".length)) : null;
+  return dirFlag("--compose-res");
 }
 
 const SOURCE_LANGUAGE = "en";
@@ -142,6 +181,32 @@ function loadLocales(): Map<string, LocaleData> {
     locales.set(locale, data);
   }
   return locales;
+}
+
+/**
+ * The tutorial's locales, if the tree has them: the same locale codes as the apps, each carrying exactly the keys of
+ * the tutorial's en.json (check-locale-strings.ts holds the same rule; failing here keeps a broken page from building).
+ */
+function tutorialOutputs(appLocales: Map<string, LocaleData>): Array<[string, string]> {
+  if (!existsSync(TUTORIAL_LOCALES_DIR)) return [];
+  const codes = readdirSync(TUTORIAL_LOCALES_DIR).filter((f) => f.endsWith(".json")).map((f) => basename(f, ".json")).sort();
+  const want = [...appLocales.keys()].sort();
+  if (codes.join() !== want.join()) {
+    console.error(`tutorial/locales must hold the app locales exactly (${want.join(", ")}); it holds ${codes.join(", ")}`);
+    process.exit(1);
+  }
+  const all: Record<string, LocaleData> = {};
+  for (const code of codes) all[code] = JSON.parse(readFileSync(join(TUTORIAL_LOCALES_DIR, `${code}.json`), "utf-8"));
+  const keys = Object.keys(all[SOURCE_LANGUAGE]!).sort().join("\n");
+  for (const code of codes) {
+    if (Object.keys(all[code]!).sort().join("\n") !== keys) {
+      console.error(`tutorial/locales/${code}.json does not carry exactly the keys of tutorial/locales/en.json`);
+      process.exit(1);
+    }
+  }
+  return [[TUTORIAL_OUT,
+    "/* Generated by scripts/sync-locales.ts from tutorial/locales/*.json. Do not edit; edit those files and rerun it. */\n" +
+    `window.TUTORIAL_LOCALES = ${JSON.stringify(all)};\n`]];
 }
 
 function validateLocales(locales: Map<string, LocaleData>): void {
@@ -418,6 +483,7 @@ function generateComposeXml(locales: Map<string, LocaleData>, composeOut: string
 const GENERATED_PATHSPECS = [
   "app/NeurOneShared/Resources/Localizable.xcstrings",
   "common/generated/",
+  "tutorial/generated/",
   "app/web/src/generated/", // pre-common/ location
   "app/android/app/build/",
   // Legacy output locations — retired 2026-09-08, still forbidden.
@@ -466,6 +532,17 @@ function verifyUntracked(): void {
 function main(): void {
   if (process.argv.includes("--verify-untracked")) {
     verifyUntracked();
+    return;
+  }
+
+  if (process.argv.includes("--tutorial")) {
+    const out = tutorialOutputs(loadLocales());
+    if (!out.length) { console.error("sync-locales --tutorial: tutorial/locales/ does not exist"); process.exit(1); }
+    mkdirSync(dirname(TUTORIAL_OUT), { recursive: true });
+    const [path, content] = out[0]!;
+    const same = existsSync(path) && readFileSync(path, "utf-8") === content;
+    if (!same) writeFileSync(path, content, "utf-8");
+    console.log(`sync-locales --tutorial: ${same ? "up to date" : "wrote"} ${path.slice(ROOT.length + 1)}`);
     return;
   }
 

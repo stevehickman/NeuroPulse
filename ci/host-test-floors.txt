@@ -48,12 +48,22 @@ np_app_link_agreement_tests 202
 np_bootloader_app_image_tests 968
 np_bootloader_dfu_block_tests 8
 np_bootloader_sanitize_tests 144
+np_bootloader_erase_range_tests 70
+np_bootloader_emmc_proto_tests 228
+np_bootloader_usdhc_clock_tests 162
+np_bootloader_trng_tests 260
 np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
 np_bootloader_rollback_tests 1140
+np_bootloader_rpmb_tests 470
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346
+np_module_usage_tests 408
+np_shdr_content_tests 124
+np_pairing_table_tests 444
+np_pairing_reset_tests 271
+np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_crypto_tests 700
 np_cvns_fai_tests 394
 np_cvns_fault_summary_tests 443
@@ -67,9 +77,8 @@ np_hexmap_inventory_tests 534
 np_hrv_session_tests 226
 np_lfs_config_tests 255
 np_lfs_log_instance_tests 2270
-np_lfs_powerloss_tests 1952
+np_lfs_powerloss_tests 1889  # lowered from 1952: the L-4 Map 3 journal scenario and its truncate-and-rebuild falsification were removed with the journal (OI-NVRAM-21; L-4 retired in NP-SOUP-LFS-001)
 np_log_backend_tests 1133
-np_map3_record_tests 263
 np_mod_cvns_tests 896
 np_mod_pbm_chlatch_tests 277
 np_mod_stim_tests 256
@@ -77,6 +86,7 @@ np_mod_intranasal_tests 107
 np_mod_visual_tests 174
 np_mod_eeg_tests 107
 np_mod_vns_tests 159
+np_audio_synth_tests 118
 np_mod_audio_tests 145
 np_ppx_config_tests 333
 np_cardiac_sens_tests 150
@@ -99,10 +109,15 @@ np_safety_spi_tests 234
 np_stim_xcheck_tests 199
 np_stim_xcheck_nonfinite_tests 130  # measured 133 on a local --coverage build; 3 below it for toolchain difference
 np_transport_tests 209
+np_uhdr_export_tests 1300  # measured 1320 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_uhdr_key_tests 431
-np_zone_announce_tests 444
+np_uhdr_profile_tests 698
+np_uhdr_seal_tests 566
+np_work_env_tests 353
+np_zone_announce_tests 442   # 444 -> 442 (OI-PRIV-38 (NP-PRIV-ANALYSIS-004), ruled 2026-11-23): the SHDR auth entry no longer carries the session count, so the two lines that stored it at np_za_init() and wrote it in log_shdr() no longer exist
 np_zone_notify_tests 372
 np_session_fitting_tests 146
 np_session_pause_tests 117
 np_pause_limit_tests 142
+np_status_led_tests 181
 np_ramp_plan_tests 150

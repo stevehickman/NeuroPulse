@@ -2,8 +2,12 @@
 //!
 //! * `GATEWAY_KEY_FILE`: two lines, the key configuration (hex) then the private key (hex); `--generate <file>` writes one.
 //! * `GATEWAY_LISTEN`: default `0.0.0.0:8080`. `INGEST_ADDR`: `host:port` of the ingest service.
+//! * The hop to the ingest is mutual TLS (`REQ-SHDR-07` (j), `NP-INFRA-001` §3.3b), and all four are required; there is no plain
+//!   mode. `INGEST_TLS_CA_FILE`: PEM, the CA that issued the ingest's certificate (the only root trusted).
+//!   `INGEST_TLS_CERT_FILE` and `INGEST_TLS_KEY_FILE`: PEM, the gateway's client certificate chain and its private key (a
+//!   secret, like the key file). `INGEST_TLS_NAME`: the name the ingest's certificate carries, also sent as `Host`.
 
-use neurone_fleet_gateway::{serve, Config};
+use neurone_fleet_gateway::{serve, Config, IngestTls};
 use std::io::Read;
 
 fn die(msg: &str) -> ! {
@@ -35,8 +39,15 @@ fn main() {
     let mut lines = text.lines();
     let (Some(key_config_hex), Some(private_key_hex)) = (lines.next(), lines.next()) else { die("the key file needs two lines") };
     let ingest = std::env::var("INGEST_ADDR").unwrap_or_else(|_| die("INGEST_ADDR is not set"));
+    let file = |var: &str| -> Vec<u8> {
+        let path = std::env::var(var).unwrap_or_else(|_| die(&format!("{var} is not set (the hop to the ingest is mutual TLS)")));
+        std::fs::read(&path).unwrap_or_else(|e| die(&format!("{path}: {e}")))
+    };
+    let name = std::env::var("INGEST_TLS_NAME").unwrap_or_else(|_| die("INGEST_TLS_NAME is not set (the hop to the ingest is mutual TLS)"));
+    let ingest_tls = IngestTls::from_pem(&file("INGEST_TLS_CA_FILE"), &file("INGEST_TLS_CERT_FILE"), &file("INGEST_TLS_KEY_FILE"), &name)
+        .unwrap_or_else(|e| die(&e));
     let listen = std::env::var("GATEWAY_LISTEN").unwrap_or_else(|_| "0.0.0.0:8080".into());
-    let cfg = Config { key_config_hex: key_config_hex.trim().into(), private_key_hex: private_key_hex.trim().into(), ingest };
+    let cfg = Config { key_config_hex: key_config_hex.trim().into(), private_key_hex: private_key_hex.trim().into(), ingest, ingest_tls };
     let (addr, counters) = serve(&listen, cfg).unwrap_or_else(|e| die(&format!("{listen}: {e}")));
     eprintln!("gateway listening on {addr}");
     loop {

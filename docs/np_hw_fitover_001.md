@@ -1,18 +1,31 @@
 # Fit-Over Goggle Assembly — Concept Specification (Deferred)
 
 **Project:** NeurOne
+
 **Document:** NP-HW-FITOVER-001
-**Revision:** 2
-**Date:** 2026-09-26
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — **DEFERRED CONCEPT. Not on the development plan, not funded, not scheduled.** Specifies an assembly the programme has deliberately chosen not to build. No tooling, firmware, BOM or schedule commitment follows from this document.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (concept record; no approval sought)
-**References:** CLAUDE.md §3 (modality ⑧ visual stimulation), §4.2 (the visual/retinal interlock — IR proximity + Hall sensor + hardware current limit, three independent layers), §4.3 (EMF shielding), §4.4 (fit system, 1 adult SKU 52–62 cm); `docs/reference/modality-stack.md` (lens stack, shade system, EC lens, Mode F); NP-TOOL-LENS-001 Rev 2 (sliding rail, N42 magnet positions, single tooling family, goggle-arm tether hook MR-19/MR-20); NP-HELMET-GEOM-001 (§2 radial stack); NP-HFE-001 CT-03 (safety is not shade-dependent); NP-FW-BENCH-001 (§ocular gate, `OI-VIS-03`/`-04`, `OI-BENCH-08`); `firmware/hub_control/modules/np_mod_visual.c` (IR proximity eye-open, Hall lifted); NP-ACC-PRIORITY-001 Rev 2 (§3 the ranking criterion, §5 rank 19, §8 `OI-ACC-01`); `docs/reference/service-network.md` (Tier A optician network); `docs/reference/commercial-model.md` §2.3 (S3 Rx insert); IEC 62471 (photobiological safety of lamps and lamp systems)
+
+**References:** CLAUDE.md §3 (modality ⑧ visual stimulation), §4.2 (the visual/retinal interlock — IR proximity + Hall sensor + hardware current limit, three independent layers), §4.3 (EMF shielding), §4.4 (fit system, 1 adult SKU 52–62 cm); `docs/reference/modality-stack.md` (lens stack, shade system, EC lens, Invisible Retinal Light Therapy (IRLT)); NP-TOOL-LENS-001 Rev 2 (sliding rail, N42 magnet positions, single tooling family, goggle-arm tether hook MR-19/MR-20); NP-HELMET-GEOM-001 (§2 radial stack); NP-HFE-001 CT-03 (safety is not shade-dependent); NP-FW-BENCH-001 (§ocular gate, `OI-VIS-03`/`-04`, `OI-BENCH-08`); `firmware/hub_control/modules/np_mod_visual.c` (IR proximity eye-open, Hall lifted); NP-ACC-PRIORITY-001 Rev 2 (§3 the ranking criterion, §5 rank 19, §8 `OI-ACC-01`); `docs/reference/service-network.md` (Tier A optician network); `docs/reference/commercial-model.md` §2.3 (S3 Rx insert); IEC 62471 (photobiological safety of lamps and lamp systems)
+
 **Related Issues:** GitHub Issue #344 (the priority set that placed it), #25 (S3 Rx programme — the committed path this defers to)
+
 **Gate:** **DEMAND GATE (EXTERNAL).** Nothing in this document starts without a specific, recorded user request signal — see §2.2. Not tooling-blocking; provisions nothing at first cut and forecloses nothing by waiting (§6.3).
+
 **IEC 62304 Class:** — (concept document; no code exists or is proposed). §5 records that a built assembly **would** carry Class C consequences, which is a finding, not a classification.
+
 **Supersedes:** None — new document.
+
 **Parent Document:** None. Sibling of NP-TOOL-LENS-001 Rev 2, which tools the committed assembly.
 
 ---
@@ -94,7 +107,7 @@ Stated as requirements so they can be argued with. None is satisfied by anything
 | **REQ-FITOVER-01** | Accommodate a spectacle frame within the goggle cavity without contact loading on the frame, across the frame-size range the programme chooses to serve | The range is itself undecided and is not a detail — it sets the cavity depth, which sets everything in §4 |
 | **REQ-FITOVER-02** | Preserve the visual modality's delivered irradiance at the cornea within the tolerance the IEC 62471 MPE argument is built on, at the new lens-to-eye distance | §4.1. Re-qualification, not re-use |
 | **REQ-FITOVER-03** | Preserve all three independent layers of the visual/retinal interlock (CLAUDE.md §4.2) with a user-supplied optic present in the cavity | §5.1. **The hardest requirement in this table** |
-| **REQ-FITOVER-04** | Preserve dual-path dose metering for Mode F retinal PBM, or withdraw Mode F on this assembly | §5.2. The document's recommendation is **withdraw** |
+| **REQ-FITOVER-04** | Preserve dual-path dose metering for IRLT retinal PBM, or withdraw IRLT on this assembly | §5.2. The document's recommendation is **withdraw** |
 | **REQ-FITOVER-05** | Preserve the EMF envelope (CLAUDE.md §4.3) across the enlarged enclosure | §4.4 |
 | **REQ-FITOVER-06** | Retain fit across the 1 adult SKU 52–62 cm range (CLAUDE.md §4.4) with the added mass and the moved centre of mass | §4.3 |
 | **REQ-FITOVER-07** | Either join `NP-TOOL-LENS-001`'s single tooling family, or state explicitly what forking it costs | §4.5 |
@@ -201,9 +214,9 @@ because *"seated"* acquires a second thing it could mean.
 a sensing path that cannot see the spectacle lens, or a fourth layer, and either is a new safety case
 with a new hazard analysis — not an inherited one.
 
-### 5.2 Mode F meters a dose through an optic it cannot characterise
+### 5.2 IRLT meters a dose through an optic it cannot characterise
 
-Mode F is *invisible NIR retinal walk* — 808–830 nm daily retinal PBM during normal-looking wear.
+IRLT is *invisible NIR retinal walk* — 808–830 nm daily retinal PBM during normal-looking wear.
 The platform's PBM discipline throughout is **metered dose**: dual-PD dose metering on the
 transcranial tiles, J/cm² per zone recorded in UHDR.
 
@@ -213,7 +226,7 @@ common and are **not** disclosed on a prescription. A metered dose that passes t
 uncharacterised, undisclosed attenuator is not a metered dose; it is a metered *emission* with an
 unknown delivered fraction.
 
-**Recommendation: on a fit-over assembly, Mode F is withdrawn rather than de-rated** — the honest
+**Recommendation: on a fit-over assembly, IRLT is withdrawn rather than de-rated** — the honest
 option under CLAUDE.md's own posture, and the same shape of answer as the §13.2c precedent
 (withhold the claim rather than redefine the parameter to fit the hardware). `REQ-FITOVER-04` is
 written to allow either outcome, but this document's recommendation is the withdrawal.
@@ -283,7 +296,7 @@ the order they would have to be settled:
    or an accepted fourth interlock layer, with its own hazard analysis. **This is the gating
    technical question, not the mechanical design.** `OI-BENCH-08` should be closed on the committed
    assembly first, on its own merits.
-4. **A decision on Mode F** (`REQ-FITOVER-04`), taken as a claims decision rather than an
+4. **A decision on IRLT** (`REQ-FITOVER-04`), taken as a claims decision rather than an
    engineering one, with §5.2's recommendation as the default.
 
 Only after (2) is there anything a cost estimate could be run against — and under CLAUDE.md §2.1's
@@ -307,3 +320,12 @@ One item **open elsewhere** at Rev 1 was cross-referenced rather than duplicated
 says why it would become load-bearing here, which strengthened an existing case rather than making a
 new one. **Rev 2:** it closed on 2026-09-26 (`NP-FW-BENCH-001` Rev 3). Its successor,
 `OI-BENCH-12` (where the Hall element and its magnet are), is the item this document now depends on.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

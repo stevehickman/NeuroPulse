@@ -32,7 +32,36 @@
  *      edited neighbouring items or index rows conflicted, because git refuses adjacent changed lines;
  *   N. every pending fragment's hunks apply to their page, the others' first in the order the workflow takes them and
  *      this PR's last, so an edit written against an older page fails here and not on `main`. With `main` requiring a
- *      branch to be up to date, this runs again whenever another PR's edit lands first.
+ *      branch to be up to date, this runs again whenever another PR's edit lands first;
+ *   O. a PR adds no revision callout with a hand-written number to an existing controlled document: a new callout is
+ *      written `> **Rev {SERIAL to} (date) …**` and the workflow writes the number at merge. A number written by hand
+ *      guesses what the merge will assign, and a guess that loses the race names another change's revision: two callouts
+ *      with one number, the defect check-rev-callouts.ts rule A finds (NP-NPPS-REF-001's Rev 38 pair, fixed in #1109,
+ *      had the same shape, though the assigner made that one, not a hand). check-rev-callouts.ts rule B
+ *      catches a guess above the document's revision; this catches the rest, a new callout at or below it. Two edits to
+ *      an existing callout stay open: renumbering one in place (a removed callout line identical but for its number,
+ *      the #1109 correction) and correcting its text (a removed callout line with the same number and date). A callout
+ *      is a line that starts `**Rev N (`, with or without `> `, outside fenced code. New documents start by hand, as
+ *      under H.
+ *      Two kinds of new callout record a revision already assigned, so they are not guesses and pass:
+ *        (a) a copy of a row. Its number, date and text repeat a row of the document's revision history table on the
+ *            base (or of docs/reference/<serial>-revision-history.md), the text being the row's description less a
+ *            leading `**`: `> **Rev 35 (2026-11-09) — <row text>`. The text is part of the match because the date is
+ *            not unique: a document often takes several revisions in one day (NP-NPPS-REF-001 took 57 to 62 on
+ *            2026-12-06), so a hand-written next number dated today could match another change's row on number and
+ *            date alone. Only a callout that also says what that row says is a record of it.
+ *        (b) a letter relabel. A removed callout line `**Rev B (` that is identical to the added line apart from the
+ *            letter, which becomes its integer under NP-CONV-001 §4.1 (positional and total: A=1 … Z=26, AA=27).
+ *      A revision older than the first table row (NP-NPPS-REF-001's first issue, Rev A of 2026-05-17) has no row, and
+ *      its only evidence is the document's front matter in git history. That is not exempt: the job that runs this gate
+ *      checks out two commits (tooling-ci.yml, fetch-depth: 2), so the gate could not see the evidence and would have to
+ *      take the callout on trust, which is the hole this rule closes. A first issue changes nothing that a callout could
+ *      mark, so its note is not missing; a row for it would be the record, added through a fragment's history text.
+ *   P. a PR that bumps a document listed in docs/revisions/policy.json `notePerRevision` adds that revision's note: a
+ *      callout `> **Rev {SERIAL to} ({date}) — …**` the base lacks, in that document. Those documents carry one note per
+ *      revision (NP-NPPS-REF-001 since #1266 and #1295), and without this every PR could leave its revision without one:
+ *      Rev 65, 67 and 68 landed so within a day of the backfill. The list is opt-in because most documents note only some
+ *      revisions; check-rev-callouts.ts rule C holds a listed document to a note for every revision it has reached.
  *
  * Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly what H forbids.
  *
@@ -50,7 +79,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, DECISIONS_FILE, DHF_FILE, IN_PLACE_PAGES, INPUT_FILE, OPEN_FILE,
   applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
-  controlledDocs, git, logEntries, parseFragment, readMode, revOf, show, type Fragment,
+  controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
 
 const INDEX_REV = new RegExp(String.raw`^\| (${SERIAL})(?: \([^)]*\))? \|.*\| (\d+) \| ${DATE} \| \[`);
@@ -69,6 +98,89 @@ const indexRevs = (t: string | null): Map<string, string> => {
   }
   return m;
 };
+const CALLOUT = /^(?:>\s*)?\*\*Rev\s+(\d+)\s*\(([^)]*)\)/;
+/** The literal-numbered revision callout lines of a document, outside fenced code. A `{SERIAL to}` token is not one. */
+export const calloutLines = (t: string): string[] => {
+  const out: string[] = [];
+  let fence = false;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && CALLOUT.test(l)) out.push(l);
+  }
+  return out;
+};
+const LETTER_CALLOUT = /^((?:>\s*)?\*\*Rev\s+)([A-Z]{1,2})(?=\s*\()/;
+/** NP-CONV-001 §4.1: a letter revision's integer, positional and total (A=1 … Z=26, AA=27). */
+export const letterRev = (x: string): number => [...x].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+/** The letter-revision callout lines of a document (`**Rev B (`), outside fenced code. */
+const letterCalloutLines = (t: string): string[] => {
+  const out: string[] = [];
+  let fence = false;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && LETTER_CALLOUT.test(l)) out.push(l);
+  }
+  return out;
+};
+/** The callout text that copies a history row: `<number>|<date>|<description less a leading **>`. */
+const rowKey = (n: string, date: string, text: string): string => `${n}|${date}|${text.trim().replace(/^\*\*/, "")}`;
+/** Exemption (a): the rows of the given texts (a document and its linked history file, on the base) as callout keys. */
+export const assignedRows = (...texts: (string | null)[]): Set<string> => {
+  const s = new Set<string>();
+  for (const t of texts) for (const l of (t ?? "").split("\n")) {
+    const m = HISTORY_ROW.exec(l);
+    if (m) s.add(rowKey(m[1], m[2], m[4]));
+  }
+  return s;
+};
+const calloutRowKey = (l: string): string | null => {
+  const m = /^(?:>\s*)?\*\*Rev\s+(\d+)\s*\((\d{4}-\d{2}-\d{2})\)\s*—\s*(.*)$/.exec(l);
+  return m ? rowKey(m[1], m[2], m[3]) : null;
+};
+
+/**
+ * Rule O: the callouts `h` adds to `b` with a hand-written number, less renumberings and text corrections of existing
+ * ones, letter relabels (b), and copies of a row in `rows` (a, from assignedRows on the base).
+ */
+export function handNumberedCallouts(b: string, h: string, rows: Set<string> = new Set()): string[] {
+  const removed = calloutLines(b), added: string[] = [];
+  for (const l of calloutLines(h)) {
+    const i = removed.indexOf(l);
+    if (i >= 0) removed.splice(i, 1); else added.push(l);
+  }
+  const lettersLeft = letterCalloutLines(h), lettersRemoved: string[] = [];
+  for (const l of letterCalloutLines(b)) {
+    const i = lettersLeft.indexOf(l);
+    if (i >= 0) lettersLeft.splice(i, 1); else lettersRemoved.push(l);
+  }
+  const relabel = (r: string): string => r.replace(LETTER_CALLOUT, (_, p: string, x: string) => `${p}${letterRev(x)}`);
+  const key = (l: string): { rev: string; date: string | null; rest: string } => {
+    const m = CALLOUT.exec(l) as RegExpExecArray;
+    return { rev: m[1], date: /\d{4}-\d{2}-\d{2}/.exec(m[2])?.[0] ?? null, rest: l.replace(/\*\*Rev\s+\d+/, "**Rev #") };
+  };
+  return added.filter((l) => {
+    const a = key(l);
+    const i = removed.findIndex((r) => { const k = key(r); return k.rest === a.rest || (k.rev === a.rev && k.date === a.date); });
+    if (i >= 0) { removed.splice(i, 1); return false; }
+    const j = lettersRemoved.findIndex((r) => relabel(r) === l);
+    if (j >= 0) { lettersRemoved.splice(j, 1); return false; }
+    const k = calloutRowKey(l);
+    return k === null || !rows.has(k);
+  });
+}
+
+/** Rule P: how many note lines of document `serial` carry its unassigned `{SERIAL to}` token, outside fenced code. */
+export const tokenNotes = (t: string, serial: string): number => {
+  const lit = serial.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");   // every regex metacharacter, backslash included
+  const re = new RegExp(String.raw`^(?:>\s*)?\*\*Rev\s+\{${lit} to\}\s*\(`);
+  let fence = false, n = 0;
+  for (const l of t.split("\n")) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (!fence && re.test(l)) n++;
+  }
+  return n;
+};
+
 const revCell = (l: string): string => /\| (\d+) \| \d{4}-\d{2}-\d{2} \| \[/.exec(l)?.[1] ?? "";
 
 export interface Verdict { violations: string[]; documents: number; fragments: number }
@@ -96,6 +208,8 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (f.claude.length > 0) claudeSection = true;
   }
 
+  const listed = notePerRevision(root);
+  const POLICY = "docs/revisions/policy.json notePerRevision";
   for (const [file, serial] of docs) {
     const b = show(root, base, file);
     if (b === null) continue;                                     // a new document: first revision by hand
@@ -105,6 +219,11 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (rb !== rh) v.push(`H: ${file} changes its **Revision:** from ${rb} to ${rh}; the workflow assigns it (docs/revisions/README.md)`);
     const newRows = [...historyNumbers(h)].filter((n) => !historyNumbers(b).has(n));
     if (newRows.length > 0) v.push(`H: ${file} adds history row(s) ${newRows.join(", ")}; the workflow writes them from the fragment`);
+    const rows = assignedRows(b, show(root, base, `docs/reference/${serial.toLowerCase()}-revision-history.md`));
+    for (const l of handNumberedCallouts(b, h, rows)) {
+      const n = (CALLOUT.exec(l) as RegExpExecArray)[1];
+      v.push(`O: ${file} adds a callout numbered Rev ${n} by hand ("${l.slice(0, 60)}…"); write it as "**Rev {${serial === DHF_SERIAL ? "DHF" : serial} to} (date)" and the workflow numbers it at merge (a note for a revision already assigned passes as a copy of its history row: same number, date and text, docs/revisions/README.md)`);
+    }
     const target = serial === DHF_SERIAL ? "DHF" : serial;
     if (file === DHF_FILE) {
       const bi = indexRevs(b), hi = indexRevs(h);
@@ -112,6 +231,9 @@ export function evaluate(root: string, base: string | null): Verdict {
         const old = bi.get(s);
         if (old !== undefined && revCell(old) !== revCell(line)) v.push(`H: ${DHF_FILE} changes the Rev cell of ${s} from ${revCell(old)} to ${revCell(line)}; the workflow assigns it`);
       }
+    }
+    if (named.has(target) && listed.has(serial) && tokenNotes(h, serial) <= tokenNotes(b, serial)) {
+      v.push(`P: ${file} takes a new revision but this PR adds no note for it; it carries one note per revision (${POLICY}), so add "> **Rev {${serial} to} ({date}) — …**" beside the change or at the end of its revision notes`);
     }
     if (!named.has(target)) v.push(`J: ${file} changed but no fragment of this PR has a "## ${target}" section: add docs/revisions/pending/<slug>.md`);
   }
@@ -214,7 +336,107 @@ function selfTest(): void {
   check(codes(scenario(A, (w) => { w("docs/np_sw_001.md", doc(2, "new body")); w(`${PENDING_DIR}/x.md`, "## DHF\nauthor: A\ntext: t\n"); })).includes("J"), "a changed document the fragment does not name fails (J)");
   check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2).replace("DHF |", "DHF index |")); })).includes("J"), "a hand edit to the DHF with no fragment fails (J)");
   check(codes(scenario(A, (w) => { w("docs/new.txt", "x"); })) === "", "a PR that touches no controlled document passes");
+  // Rule O. The base document carries one callout, Rev 1; a branch adds or edits callouts and has its fragment.
+  const cdoc = (body: string): string => doc(2, `> **Rev 1 (2026-10-01) — the first note.**\n\n${body}`);
+  const oScenario = (mode: string, edited: string): Verdict => scenario(mode, (w) => { w("docs/np_sw_001.md", edited); w(`${PENDING_DIR}/x.md`, frag); });
+  const withBase = (f: (w: (p: string, t: string) => void) => void) => (mode: string): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (p: string, t: string): void => { mkdirSync(dirname(join(r, p)), { recursive: true }); writeFileSync(join(r, p), t); };
+      const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_sw_001.md", cdoc("body"));
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/reference/np-dhf-001-revision-history.md", hist(2));
+      w("docs/revisions/policy.json", JSON.stringify({ mode }));
+      c("base");
+      git(r, "checkout", "-q", "-b", "topic");
+      f(w);
+      w(`${PENDING_DIR}/x.md`, frag);
+      c("topic");
+      return evaluate(r, "main");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  check(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — a note.**")).violations.some((x) => /^O: docs\/np_sw_001\.md adds a callout numbered Rev 2 by hand/.test(x)),
+    "a new callout with a hand-written number fails (O), even at the document's own revision");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev {NP-SW-001 to} (2026-10-02) — a note.**"))) === "", "the same callout written as a token passes");
+  check(codes(oScenario(A, doc(2, "body\n\n**Rev 1 (2026-10-02):** a note, no blockquote."))).includes("O"), "a hand-numbered callout without the blockquote fails too (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n```\n> **Rev 2 (2026-10-02)** quoted\n```"))) === "", "a callout inside fenced code is not one");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body").replace("**Rev 1 (", "**Rev 2 (")))(A)) === "",
+    "renumbering an existing callout in place passes (the #1109 correction)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body").replace("the first note", "the first note, corrected")))(A)) === "",
+    "correcting the text of an existing callout passes (same number and date)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body") + "\n> **Rev 1 (2026-10-01) — the first note.**\n"))(A)).includes("O"),
+    "a second copy of an existing callout is a new callout and fails (O)");
+  // Rule O exemption (a): a note that copies a history row on the base. The fixture's row 2 is "| 2 | 2026-10-02 | Eng | text 2 |".
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — text 2"))) === "", "a note copying an assigned row's number, date and text passes (O, a)");
+  check(codes(oScenario(A, doc(2, "body\n\n**Rev 2 (2026-10-02) — text 2"))) === "", "and so does the same copy without the blockquote");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-03) — text 2"))).includes("O"), "near miss: the row's number and text with another date fails (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 1 (2026-10-02) — text 2"))).includes("O"), "near miss: the row's date and text under another number fails (O)");
+  check(codes(oScenario(A, doc(2, "body\n\n> **Rev 2 (2026-10-02) — another change made that day."))).includes("O"),
+    "near miss: the row's number and date with other text fails (O): a same-day guess of the next number");
+  check(codes(scenario(A, (w) => { w("docs/np_sw_001.md", doc(3, "body\n\n> **Rev 3 (2026-10-03) — text 3")); w(`${PENDING_DIR}/x.md`, frag); })).includes("O"),
+    "near miss: a copy of a row the same PR adds fails (O), as the row does (H)");
+  check(codes(withBase((w) => w("docs/np_sw_001.md", cdoc("new body") + "\n> **Rev 2 (2026-10-02) — text 2\n"))(A)) === "",
+    "a note copying a row passes beside existing callouts too");
+  check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2) + "\n> **Rev 2 (2026-10-02) — text 2\n"); w(`${PENDING_DIR}/x.md`, frag); })) === "",
+    "a DHF note copying a row of its linked docs/reference history file passes (O, a)");
+  check(codes(scenario(A, (w) => { w("docs/np_dhf_001.md", dhf(2, 2) + "\n> **Rev 2 (2026-10-02) — text 9\n"); w(`${PENDING_DIR}/x.md`, frag); })).includes("O"),
+    "near miss: a DHF note whose text is no row of the linked history file fails (O)");
+  // Rule O exemption (b): a letter callout relabelled in place to its NP-CONV-001 §4.1 integer.
+  const ldoc = (callout: string): string => doc(2, `${callout}\n\nbody`);
+  const lScenario = (from: string, to: string): Verdict => scenario(A, (w, r) => {
+    w("docs/np_sw_001.md", ldoc(from)); git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "letter on main");
+    git(r, "branch", "-f", "main"); w("docs/np_sw_001.md", ldoc(to)); w(`${PENDING_DIR}/x.md`, frag);
+  });
+  check(letterRev("A") === 1 && letterRev("B") === 2 && letterRev("Z") === 26 && letterRev("AA") === 27, "the §4.1 mapping: A=1, B=2, Z=26, AA=27");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-17) — zones.** Text.")) === "", "relabelling Rev B to Rev 2 in place passes (O, b)");
+  check(codes(lScenario("**Rev AA (2026-07-17):** zones.", "**Rev 27 (2026-07-17):** zones.")) === "", "and Rev AA to Rev 27, without the blockquote");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 3 (2026-07-17) — zones.** Text.")).includes("O"), "near miss: Rev B relabelled to the wrong integer fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-18) — zones.** Text.")).includes("O"), "near miss: a relabel that also changes the date fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev 2 (2026-07-17) — zones.** Text, edited.")).includes("O"), "near miss: a relabel that also changes the text fails (O)");
+  check(codes(lScenario("> **Rev B (2026-07-17) — zones.** Text.", "> **Rev B (2026-07-17) — zones.** Text.\n\n> **Rev 2 (2026-07-17) — zones.** Text.")).includes("O"),
+    "near miss: a mapped copy that leaves the letter callout in place is a new callout and fails (O)");
+  check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n\n> **Rev 1 (2026-10-01) — first.**\n"); })) === "",
+    "a new document's callouts are numbered by hand, as its revision is");
+  check(codes(oScenario("hand", doc(2, "body\n\n> **Rev 3 (2026-10-02) — a note.**"))).includes("O") === false, "in mode hand a hand-numbered callout passes");
   check(codes(scenario(A, (w) => { w("docs/np_new_001.md", "**Document:** NP-NEW-001\n**Revision:** 1\n"); })) === "", "a new document starts at its first revision by hand");
+  // Rule P. The policy lists NP-SW-001 (or not); the branch bumps it through its fragment.
+  const pScenario = (listed: string[] | undefined, baseBody: string, headBody: string, withFrag = true): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (q: string, t: string): void => { mkdirSync(dirname(join(r, q)), { recursive: true }); writeFileSync(join(r, q), t); };
+      const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_sw_001.md", doc(2, baseBody));
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/revisions/policy.json", JSON.stringify(listed === undefined ? { mode: A } : { mode: A, notePerRevision: listed }));
+      c("base");
+      git(r, "checkout", "-q", "-b", "topic");
+      w("docs/np_sw_001.md", doc(2, headBody));
+      if (withFrag) w(`${PENDING_DIR}/x.md`, frag);
+      c("topic");
+      return evaluate(r, "main");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  const tok = "> **Rev {NP-SW-001 to} ({date}) — a note.**";
+  check(codes(pScenario(["NP-SW-001"], "body", `new body\n\n${tok}`)) === "", "a bump of a listed document with its token note passes (P)");
+  check(pScenario(["NP-SW-001"], "body", "new body").violations.some((x) => /^P: docs\/np_sw_001\.md takes a new revision but this PR adds no note/.test(x)),
+    "a bump of a listed document with no note fails (P)");
+  check(codes(pScenario(undefined, "body", "new body")) === "" && codes(pScenario(["NP-OTHER-001"], "body", "new body")) === "",
+    "a bump of a document the policy does not list needs no note");
+  check(codes(pScenario(["NP-SW-001"], `body\n\n${tok}`, `new body\n\n${tok}`)).includes("P"),
+    "near miss: another PR's token note already on the base does not count for this one (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", "new body\n\n> **Rev {NP-SW-0012 to} ({date}) — wrong serial.**")).includes("P"),
+    "near miss: a token for another serial is not this document's note (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", `new body\n\n\`\`\`\n${tok}\n\`\`\``)).includes("P"),
+    "near miss: a token note inside fenced code is not a note (P)");
+  check(codes(pScenario(["NP-SW-001"], "body", "new body\n\n> **Rev 2 (2026-10-02) — text 2")).includes("P"),
+    "near miss: a row-copy note for an old revision is not the new revision's note (P)");
+  check(!codes(pScenario(["NP-SW-001"], "body", "new body", false)).includes("P"), "a change with no fragment section is J's failure, not P's");
+  let threw = false;
+  try { pScenario(["np-sw-001"], "body", "new body"); } catch { threw = true; }
+  check(threw, "a notePerRevision entry that is not a serial is refused");
   const LOG = "docs/status/completed-decisions.md";
   const logBase = "# Log\n\n> header\n\n- **2026-11-01 — old.**\n";
   // The log must exist on main for an edit on the branch to be a diff against it.
@@ -322,13 +544,25 @@ function selfTest(): void {
   console.log("\nALL PASS");
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 if (import.meta.main) {
   const a = process.argv.slice(2);
   if (a.includes("--self-test")) selfTest();
   else {
     const root = process.cwd();
-    const bi = a.indexOf("--base");
-    let base: string | null = bi >= 0 ? a[bi + 1] : null;
+    let base: string | null = flagValue(a, "--base") ?? null;
     if (base === null) {
       try { git(root, "rev-parse", "-q", "--verify", "HEAD^2"); base = "HEAD^1"; } catch { base = null; }   // a pull_request merge checkout
     }

@@ -1,12 +1,12 @@
 package life.neurone.core.ble
 
 // The characteristic ids and UUID strings are `GattIds` / `GattUuidStrings` (NppsConstants.generated.kt), generated from
-// common/npps/constants.json, the one source iOS, the web, Windows and the hub firmware read too. A UUID is
+// common/npps/constants.json, the one source the web app and the hub firmware read too. A UUID is
 // `UUID.fromString(GattUuidStrings.SESSION_STATE_ID)`; the characteristics every hub must publish are `REQUIRED_IDS`.
 // UUIDs are placeholders — replace at firmware BLE implementation stage (OI-WA-03).
 
 // OTA command opcodes (app → hub via OTA_COMMAND write characteristic).
-// Wire values frozen — hub firmware contract; must match iOS OTAOpcode.
+// Wire values frozen — hub firmware contract (OTAOpcode in the retired SwiftUI app carried the same values).
 enum class OtaOpcode(val rawValue: Int) {
     INITIATE(0x01),          // Prepare Scratch partition for receive
     CHUNK(0x02),             // Firmware chunk (2B little-endian index + data)
@@ -18,7 +18,7 @@ enum class OtaOpcode(val rawValue: Int) {
     SAFETY_MCU_COMMIT(0x12),
 }
 
-// Calibration command opcodes — must match iOS CalibrationOpcode.
+// Calibration command opcodes (CalibrationOpcode in the retired SwiftUI app carried the same values).
 enum class CalibrationOpcode(val rawValue: Int) {
     IMPEDANCE_CHECK(0x01),    // Trigger ADS1299 electrode impedance check
     ADS1299_SELF_CAL(0x02),   // Trigger ADS1299 internal reference self-calibration

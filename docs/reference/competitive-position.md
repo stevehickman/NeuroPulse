@@ -19,7 +19,7 @@
 | TMS | No | Yes focal | No | No | No | No |
 | VNS + HRV | Auricular electrical + PPG | + cervical option | Optical VNS (separate) | No | HRV only | No |
 | Audio entrainment | Binaural + bone conduction | + clinical EMDR | No | No | No | No |
-| Visual stimulation | 108 LEDs/lens + EMDR + retinal PBM + Mode F | + EEG-adaptive, seizure detection | No | No | No | No |
+| Visual stimulation | 108 LEDs/lens + EMDR + retinal PBM + Invisible Retinal Light Therapy (IRLT) | + EEG-adaptive, seizure detection | No | No | No | No |
 | EMF shielding | 4-layer palladium + active* | Same | None | None | None | None |
 | Autonomous mobile | Yes — power bank | Yes | BT only | BT only | BT only | No — app required |
 | No mandatory subscription | Yes | Yes | Yes | Paywall on PLUS | Required $99–199/yr | No — $29/mo required |

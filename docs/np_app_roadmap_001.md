@@ -1,18 +1,31 @@
 # iOS App Development Roadmap
 
-**Project:** NeurOne  
-**Document:** NP-APP-ROADMAP-001  
-**Revision:** 11
-**Date:** 2026-11-21  
-**Status:** BASELINED  
-**Effective Date:** 2026-07-13  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** —  
-**Related Issues:** GitHub Issue #32  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Supersedes:** NP-APP-ROADMAP-001 Rev 2  
+**Project:** NeurOne
+
+**Document:** NP-APP-ROADMAP-001
+
+**Revision:** 13
+
+**Date:** 2026-12-06
+
+**Status:** BASELINED
+
+**Effective Date:** 2026-07-13
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** —
+
+**Related Issues:** GitHub Issue #32
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Supersedes:** NP-APP-ROADMAP-001 Rev 2
+
 **Change Summary:** Rev 10 (2026-10-21) — **The HealthKit read is retired (the principal, 2026-10-21).** The auricular clip already gives the session its HRV through the hub, so the second HRV figure from the phone's health store duplicated it, came from a source NeurOne does not control, and cost a permission dialog, the HealthKit entitlement and an App Store review. `REQ-HEALTH-01` and `OI-WA-06` are retired in place; §9.1's residency rule stays as the constraint on any future use. The code is deleted: `IosHealthSignals` and the `HealthSignals` seam in the shared app, the Swift `HealthKitSessionReader`, the session-screen figure, both hosts' usage strings, and the shared host's entitlement. Rev 9 (2026-10-21) — **The Apple Watch app is retired (the principal, 2026-10-21).** §4 (the Watch sync app, Phases 1 to 4), the WatchConnectivity mirror in §5 and the Watch statements in §6 are retired in place, not deleted (`CLAUDE.md` §18); `OI-WA-02`, `OI-WA-03` (the Watch latency item; the same ID names the hub warranty-token item elsewhere, which this does not touch) and `OI-WA-05` are retired with them, and `OI-WA-01`, `OI-WA-04` stay superseded. The code is deleted: `app/watchos/`, the iOS `WatchBridge`, `watchos-ci.yml`. The phone-side Watch preset gate (the old `PhoneSessionManager.acceptedPreset`) goes with it; the protocol menu's consent gate, which is the gate that matters, is unchanged (`REQ-ONBOARD-05`). No requirement on the helmet, the hub or the shared apps is changed. Rev 8 (2026-10-21) — `REQ-NOTIFY-01` (a) says what a host with no private body shows: the desktop balloon carries the title and subtitle only, never the consumable or its count (the stricter reading of `NP-PRIV-ANALYSIS-003` LOW-1; no requirement is relaxed). Rev 7 (2026-10-20) — §9.7 gives the HealthKit residency rule (§9.1) and the lock-screen and permission-timing rules for consumable reminders (`NP-PRIV-ANALYSIS-003` LOW-1, LOW-2) an ID each (`REQ-HEALTH-01`, `REQ-NOTIFY-01`), so the shared iOS host's tests can name them. No requirement is added, changed or relaxed. Rev 6 (2026-10-11) — §9.6 gives the onboarding rules §9.2 and §9.3 already make binding an ID each (`REQ-ONBOARD-01` to `-06`), so a test can name the rule it verifies (`scripts/req-trace.ts`). No requirement is added, changed or relaxed. Rev 5 (2026-09-23) — §5 gains three optional T2 characteristics for `NP-SW-FAULTMSG-001`: `CVNS_FAULT_STATUS` (offline cervical faults, the hub re-enable state and the per-user cardiac flags), `CVNS_REENABLE_CONFIRM` (the wearer's `REQ-CVNS-09` confirmation) and `ACTIVE_USER` (the opaque profile tag). None is required, and no hub publishes them yet (`OI-WA-03`). Rev 4 (2026-09-22) — §5 gains `CVNS_PAD_STATUS` (T2, optional, NOTIFY 4 B): the cervical gel pad contact result with the side of the neck of each pad, so the phone app can tell the wearer which pad location failed (`OI-ACC-07`). Rev 3: Corrected a platform-fact error in the Watch Phase 3 haptic spec. Core Haptics (`CHHapticEngine`) does not exist on watchOS; the only watchOS haptic API is `WKInterfaceDevice.play(_:)`, which cannot render a continuous 40Hz waveform. Phase 3 on the Watch is rescoped from "40Hz continuous Core Haptics" to a low-rate **rhythmic session cue** (WKInterfaceDevice named haptic, explicitly not 40Hz, honestly labelled as a supplement per §3b/§15). True 40Hz Core Haptics is achievable only on iPhone (where the phone is the contact surface); therapeutic 40Hz vibrotactile remains the mastoid LRA pad. OI-WA-01 and OI-WA-04 superseded (no continuous Core Haptics path exists on watchOS to characterise); OI-WA-05 rescoped. §4.1 diagram + channel table, §4.2 Phase 3, §7/§10 open items updated. Rev 2 change (retained): §9 Privacy Constraints; HealthKit binding; age gate; BIPA release; adaptive transparency card; OI-WA-06, OI-PA-01..04.
 
 ---
@@ -46,8 +59,8 @@ BT 5.3 LE radio and antennas reside in the control hub only — not the headset.
 
 Core iOS app scope (not detailed in this document):
 
-- Session protocol authoring, signing, and upload to hub (Mode 2 Programming)
-- Real-time EEG/HRV/session status display (Mode 1 Connected)
+- Session protocol authoring, signing, and upload to hub (Programming)
+- Real-time EEG/HRV/session status display (Connected)
 - UHDR/SHDR partition management and nightly backup scheduling
 - Clinical consent engine (§6 CLAUDE.md)
 - Consumable inventory and reminder engine
@@ -324,3 +337,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 11 | 2026-11-21 | NeurOne Software Engineering | **§ GATT characteristics: CONSUMABLE_STATUS is 16 bytes, 4 x uint32 LE, widened from 4 x uint16 so no count is held at 65535 (`OI-UINT16-01`).** |
+| 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -1,16 +1,20 @@
 # NP-ENV-001 — Environmental Envelopes: Survival/Warranty vs. Operating
 
 **Program:** NeurOne chassis / systems
+
 **Status:** DRAFT — corrects a conflation in the earlier specs: the original "60–110 °F, 0–100 % RH"
 was written as if it were an operating range; it is re-designated here as the **survival/warranty
 (non-degradation)** envelope, and a separate **operating** envelope framework is defined (per modality
 → per module → per protocol). **The survival/warranty envelope is now a committed design target of
 −20/+60 °C (§2.1), TARGETED pending qualification.** Operating-envelope numbers marked *pending* await
 final material selection + component datasheets + THERM-1a.
+
 **Parent:** NP-HELMET-GEOM-001 (§0 environmental line now points here).
+
 **Sources:** CLAUDE.md §3 (modalities), §4.2/§4.3/§4.5, §5.1; NP-THERM-BEZEL-001 / NP-THERM-CFD-001
 (THERM-1a), NP-REQ-FANHEALTH-001 (SR-FAN), NP-FMEA-GEOM-001, IEC 60601-1 (42 °C applied part),
 IEC 60068-2-14 (thermal cycling).
+
 **Date:** 2026-07-21
 
 ---
@@ -173,7 +177,7 @@ independently of modality** (the user's point): e.g., T1-C (1064 smart) adds on-
 **Why hybrid over the pure options:**
 - Mirrors the **existing reminder tiering** (CLAUDE.md §5.2: safety-critical = non-dismissible, comfort =
   snoozable) — architectural consistency, not a new paradigm.
-- **Autonomous Mode 3** (no phone): the hard safety gate must run on-device from sensed conditions; the
+- **Autonomous** (no phone): the hard safety gate must run on-device from sensed conditions; the
   soft/informational layer is app-side. Hybrid allocates cleanly: safety = firmware, info = app.
 - **Fail-safe degradation:** absent/failed ambient sensing → fall back to the most conservative envelope
   (protocol evaluated at worst-case ambient), consistent with the SR-FAN-06 fail-safe pattern.

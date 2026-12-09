@@ -58,6 +58,13 @@
  * (the principal, 2026-11-11).  A width of the field, not a number with a source of its own. */
 #define NP_VISUAL_ZONE_MASK_HI_RESERVED 0xF0U
 
+/* Goggles mode: photic driving, EMDR and retinal PBM, the modes the compiler writes and whose light the HAL contract
+ * defines (REQ-FWHUB-105).  Any other is refused, at load and at dispatch (REQ-FWHUB-78 (m); the principal, 2026-12-08,
+ * OI-FWHUB-46).  The combined photic and EMDR mode had no defined light, so the MPE check could not judge it, and nothing
+ * authors it; a value the wire does not name used to start a session that lit nothing.  The modes the wire names, not a
+ * number with a source of its own. */
+#define NP_VISUAL_MODE_MAX NP_VISUAL_MODE_RETINAL_PBM
+
 /* tDCS ramp (CLAUDE.md §3: 30 s ramp).  A shorter authored ramp is refused, not
  * lengthened: a longer ramp is also a stimulus nobody authored. */
 #define STIM_MIN_RAMP_S       NP_TDCS_MIN_RAMP_S   /* np_shared_constants.h: the one definition */
@@ -144,6 +151,7 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_visual_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
+        if (p.mode > NP_VISUAL_MODE_MAX) { return NP_HUB_ERR_INVALID_ARG; }
         return ((p.zone_mask_hi & NP_VISUAL_ZONE_MASK_HI_RESERVED) != 0U) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_AUDIO: {
@@ -151,10 +159,29 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
         if (p.level_half_db > NP_AUDIO_MAX_LEVEL_HALF_DB) { return NP_HUB_ERR_INVALID_ARG; }
-        /* REQ-AUDIO-25: the carrier and, for binaural (0) and isochronic (1), carrier plus beat, in mHz so no
+        /* REQ-AUDIO-25: the carrier and, for binaural and isochronic, carrier plus beat, in mHz so no
          * rounding is involved.  Noise and off produce no tone. */
-        if (p.mode <= 1U &&
+        if ((p.mode == NP_AUDIO_MODE_BINAURAL || p.mode == NP_AUDIO_MODE_ISOCHRONIC) &&
             ((uint32_t)p.carrier_hz * 1000U + (uint32_t)p.beat_mhz) > (NP_AUDIO_MAX_TONE_HZ * 1000U)) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        if (p.mode != NP_AUDIO_MODE_ISOCHRONIC) {
+            /* No pulse shape outside an isochronic command: a stray figure would be read by nothing and mean nothing. */
+            return (p.shape_duty_ppm != 0U || p.shape_curve != NP_AUDIO_SHAPE_CURVE_NONE || p.shape_ramp_unit != 0U || p.shape_ramp != 0U)
+                       ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
+        }
+        /* An isochronic command states its shape (OI-AUDIOHW-19, REQ-AUDIO-30): a duty above 0 and at most 100 %, a curve
+         * and a ramp unit the wire names, and each edge at most half the on-time.  Refused, never reshaped.  The ramp in
+         * microseconds is compared in integers: ramp_us x beat_mhz / 1000 is the ramp in ppm of the period, and the
+         * tone bound above keeps beat_mhz at or below 1,000,000, so the product cannot overflow 64 bits. */
+        if (p.shape_duty_ppm == 0U || p.shape_duty_ppm > NP_AUDIO_SHAPE_DUTY_PPM_MAX ||
+            (p.shape_curve != NP_AUDIO_SHAPE_CURVE_RAISED_COSINE && p.shape_curve != NP_AUDIO_SHAPE_CURVE_LINEAR) ||
+            (p.shape_ramp_unit != NP_AUDIO_SHAPE_RAMP_US && p.shape_ramp_unit != NP_AUDIO_SHAPE_RAMP_PPM)) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        if (p.shape_ramp_unit == NP_AUDIO_SHAPE_RAMP_PPM) {
+            if ((uint64_t)p.shape_ramp * 2U > (uint64_t)p.shape_duty_ppm) { return NP_HUB_ERR_INVALID_ARG; }
+        } else if ((uint64_t)p.shape_ramp * (uint64_t)p.beat_mhz * 2U > (uint64_t)p.shape_duty_ppm * 1000U) {
             return NP_HUB_ERR_INVALID_ARG;
         }
         return NP_HUB_OK;
@@ -170,7 +197,7 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         return (freq_mhz < (NP_CVNS_FREQ_HZ_MIN * 1000U) || freq_mhz > (NP_CVNS_FREQ_HZ_MAX * 1000U) ||
                 p.amplitude_ua > NP_CVNS_CURRENT_UA_MAX ||
                 pw < NP_CVNS_PULSE_WIDTH_US_MIN || pw > NP_CVNS_PULSE_WIDTH_US_MAX ||
-                p.side > 2U)
+                p.side > NP_CVNS_SIDE_BILATERAL)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_TDCS: {

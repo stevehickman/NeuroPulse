@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Ports of iOS `ConsentEngineTests` that had no Kotlin counterpart: minimum-necessary derivation and per-element tiers. */
+/** Ports of the `ConsentEngineTests` of the retired SwiftUI app that had no Kotlin counterpart: minimum-necessary derivation and per-element tiers. */
 class ConsentEngineTests {
 
     private fun elementsOf(id: String) = USE_CASE_LIBRARY.first { it.id == id }.requiredElements

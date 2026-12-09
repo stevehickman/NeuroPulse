@@ -1,18 +1,31 @@
 # Privacy Remediation Master Plan
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-REM-001  
-**Revision:** 6
-**Date:** 2026-11-21  
-**Status:** ACTIVE  
-**Effective Date:** 2026-08-12  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-SEC-BR-001, NP-PROC-POA-001, NP-APP-TELEMETRY-001 Rev 2, NP-FW-EMMC-002 Rev 2 (§G, §H), NP-MOD-ID-001 Rev 1 §7, NP-FW-ANON-001 Rev 1 §9, NP-FAI-001 Rev 2 §1, §2.1  
-**Related Issues:** GitHub Issue #343 (STEP-24 document field)  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Supersedes:** NP-PRIV-REM-001 Rev 4  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-REM-001
+
+**Revision:** 11
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-08-12
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-SEC-BR-001, NP-PROC-POA-001, NP-APP-TELEMETRY-001 Rev 2, NP-FW-EMMC-002 Rev 2 (§G, §H), NP-MOD-ID-001 Rev 1 §7, NP-FW-ANON-001 Rev 1 §9, NP-FAI-001 Rev 2 §1, §2.1
+
+**Related Issues:** GitHub Issue #343 (STEP-24 document field)
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Supersedes:** NP-PRIV-REM-001 Rev 4
+
 **Change Summary (Rev 5, 2026-09-14):** **STEP-24's `Document:` field only.** It named `NP-FAI-ANON-001`, a serial that had never been written and that should not be: anonymisation ships as firmware, and an FAI is an inspection of a manufactured first article (`NP-FAI-001` §1; `NP-ART-001` §1). The record of file is `NP-FW-ANON-001` §9, which already specifies FAI-ANON-01…09, and the field now says so — matching how STEP-22 and STEP-23 name their own verification tests. **No deliverable, criterion, trigger, target milestone, performer, authority or external-party entry changed in any step, and no step was added, removed, re-scoped or re-sequenced.** GitHub #343.
 
 **Change Summary (Rev 4, 2026-08-16):** STEP-36 Step 1 clarified only: the age gate remains the first screen of the *overall* onboarding consent chain (age gate → biometric/BIPA disclosure → research consent), which is unaffected by the research-consent flow going from four screens to two with the reciprocity screen first (CLAUDE.md Rev 37 §6.2). No remediation step was added, removed, re-scoped or re-sequenced. Rev 2 — Three new steps added (STEP-31, STEP-32, STEP-33) from NP-PRIV-001 Rev 2 delta findings: HIPAA Expert Determination certification pathway, adaptive stimulation right-to-explanation, and session_sequence coarsening. NP-APP-TELEMETRY-001 updated to Rev 2 (session_sequence → engagement_tier). NP-FW-EMMC-002 §G added. Capability matrix rows added for STEP-31 through STEP-33. Direct remediations section updated.  
@@ -20,6 +33,7 @@
 **Change Summary (Rev 3, 2026-08-12):** **STEP-10 rewritten.** It previously read *"Option C on-device processing / Status: OPEN — spec complete, implementation pending"*, which understated the problem: Option C was not a pending step but a destination with no road to it, because the on-device processing it names is defined by two thresholds that §G.3 forbids anyone from ever validating. Principal decision 2026-08-12 opens NP-FW-EMMC-002 §H — a time-boxed, opt-in, warranty-owner-consented characterisation window collecting a coarsened per-gap impact histogram, purpose-bound to predictive-maintenance training, expiring fail-closed in firmware on a record budget rather than a calendar (this device has no clock that survives a disconnect). `firmware/shdr/` authored, SHDR schema Rev E, CHAR-01 CI gate with a self-revoking exemption falsified in both directions. G1 (Month 6) target UNCHANGED. Four open items now gate closure: OI-EMMC2-09/10/11/12. **Rev 2 change summary retained below.**
 
 **Change Summary (Rev 2, 2026-06-03):** Three new steps added
+
 **Parent Analysis:** NP-PRIV-001 Rev 1 + Rev 2 delta (Privacy Analysis and Repair — 2026-06-02 / 2026-06-03)
 
 ---
@@ -50,7 +64,7 @@ The following table records the chosen option for every finding that presented a
 | EU transfer mechanism | DPF self-certification vs. SCCs vs. EU data residency | **DPF + EU data residency for T2 clinical data** | DPF covers all consumer SHDR and warranty flows (fastest path, lowest cost). EU data residency for T2 clinical cloud eliminates the transfer question for the most sensitive data class and is a competitive differentiator with EU clinical buyers. |
 | Clinician access revocation | At next billing cycle vs. immediate API-level token invalidation | **Immediate invalidation** | GDPR Art. 7(3) requires withdrawal to be as easy and immediate as granting consent. Billing dispute is handled separately from access rights. |
 | HealthKit data residency | Document existing Apple policy vs. add binding engineering constraint prohibiting transmission | **Binding spec constraint** | Policy documents can be overridden by future feature requests. A spec constraint in NP-APP-ROADMAP-001 requires a formal design change order and legal review before any HealthKit transmission is ever proposed. |
-| Mode F consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + IEC 62471 cumulative dose calculation** | Retinal NIR PBM during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
+| Invisible Retinal Light Therapy (IRLT) consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + IEC 62471 cumulative dose calculation** | Retinal NIR PBM during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
 | FHIR R4 scope | Ad-hoc field selection vs. formal ImplementationGuide | **Formal ImplementationGuide (NP-INT-FHIR-001)** | An IG is machine-validatable; ad-hoc selection drifts. IG creates a versioned, auditable specification that feeds 510(k) software documentation. |
 
 ---
@@ -129,7 +143,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Document:** NP-FW-EMMC-002 Rev 1  
 **Finding:** MEDIUM-05 (EDF+ patient header field handling)  
 **Trigger:** Before EDF+ writer code is written; must precede any EEG session recording implementation.  
-**Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md` — **reopened in part 2026-11-21 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004), GitHub #954):** the research-pipeline gate checked identity fields only, and passed exact dates, the recording ID and a device code that links extracts (`CLAUDE.md` §5.3). The research header and its gate are now `NP-FW-EMMC-002` §E.5 (`REQ-SW02-12`); what remains is in the `OI-PRIV-26` (NP-PRIV-ANALYSIS-004) row.  
+**Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md` — **reopened in part 2026-11-21 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004), GitHub #954):** the research-pipeline gate checked identity fields only, and passed exact dates, the recording ID and a device code that links extracts (`CLAUDE.md` §5.3). The research header and its gate are now `NP-FW-EMMC-002` §E.5 (`REQ-SW02-12`). **Closed again 2026-12-01 (`OI-PRIV-26` closed):** no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the remainder (the per-signal records, the annotation channel and a pipeline caller) is not needed; the research header and the gate stay as a fail-closed control (`NP-FW-EMMC-002` §E.5).  
 **Deliverable:** NeurOne EDF+ header policy: patient code = 16-char opaque UHDR token; sex = 'X'; birthdate = 'X'; patient name = 'X'; start date preserved; hospital code = 'NeurOne'; technician = 'X'; equipment = 'NeurOne_v[FW_VER]'. Plus: header validation step in research anonymisation pipeline that fails-closed if identity fields contain non-'X' values.  
 **Performer:** Firmware engineer  
 **Authority required:** None.  
@@ -138,16 +152,16 @@ These steps must be complete before any external engagement (beta users, warrant
 
 ---
 
-#### STEP-06 — Mode F: default-off + separate consent + ambient indicator spec
+#### STEP-06 — IRLT: default-off + separate consent + ambient indicator spec
 **Document:** docs/status/completed-decisions.md (locked decision), NP-FW-EMMC-002 Rev 1 §F  
-**Finding:** HIGH-04 (Mode F autonomous retinal PBM — consent capture undefined)  
-**Trigger:** Before any app UI or firmware code references Mode F as an enabled feature.  
+**Finding:** HIGH-04 (IRLT autonomous retinal PBM — consent capture undefined)  
+**Trigger:** Before any app UI or firmware code references IRLT as an enabled feature.  
 **Status:** DIRECT REMEDIATION COMPLETE → CLAUDE.md updated; `docs/np_fw_emmc_002.md §F`  
-**Deliverable:** Locked decisions: (a) Mode F is default-off; (b) Mode F requires a separately named, separately consented feature toggle in app onboarding; (c) when Mode F is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all Mode F wear time per calendar day, not just per session; (e) Mode F is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions.  
+**Deliverable:** Locked decisions: (a) IRLT is default-off; (b) ~~IRLT requires a separately named, separately consented feature toggle in app onboarding~~ (retired 2026-12-03, the principal: until counsel directs otherwise, IRLT is covered by the one consent to treatment, `NP-SW-001` `SWR-TC-01` (e); STEP-18's Q-13 (c) asks counsel whether a separate consent is needed); (c) when IRLT is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all IRLT wear time per calendar day, not just per session; (e) IRLT is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions.  
 **Performer:** Firmware engineer + UX designer + regulatory counsel  
-**Authority required:** Regulatory counsel sign-off required before Mode F is enabled in any shipping firmware (same RISK-03 engagement).  
+**Authority required:** Regulatory counsel sign-off required before IRLT is enabled in any shipping firmware (same RISK-03 engagement).  
 **Automation:** Default-off is a firmware constant. Ambient indicator is a firmware state machine. Both automatable.  
-**External party:** Regulatory counsel (existing RISK-03 engagement — add Mode F as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
+**External party:** Regulatory counsel (existing RISK-03 engagement — add IRLT as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
 
 ---
 
@@ -437,13 +451,13 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 ---
 
-#### STEP-18 — Mode F: add Q-13 to RISK-03 regulatory counsel scope
+#### STEP-18 — IRLT: add Q-13 to RISK-03 regulatory counsel scope
 **Document:** NP-REG-PBM1064-001 Rev 2 (update to existing counsel engagement brief)  
-**Finding:** HIGH-04 (Mode F retinal PBM consent and safety)  
+**Finding:** HIGH-04 (IRLT retinal PBM consent and safety)  
 **Trigger:** When RISK-03 regulatory counsel engagement is initiated or next time counsel is contacted.  
 **Target milestone:** Month 3 (RISK-03 is already a pre-existing blocking item)  
 **Status:** OPEN — dependent on RISK-03 counsel engagement initiation.  
-**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For Mode F (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether Mode F requires separate user consent disclosure distinct from session-based PBM consent; (d) FDA general wellness pathway applicability for continuous ambient retinal exposure."  
+**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For IRLT (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether IRLT requires separate user consent disclosure distinct from session-based PBM consent; (d) FDA general wellness pathway applicability for continuous ambient retinal exposure."  
 **Performer:** Regulatory counsel (external, existing RISK-03 engagement)  
 **Authority required:** CEO instruction to counsel to expand scope.  
 **Automation:** No.  
@@ -483,7 +497,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Step 1 — Initial outreach to Neda Rashidi-Ranjbar (neda.rashidi-ranjbar@unityhealth.to):**
 - Email subject: "NeurOne — Research Collaboration Opportunity: EEG + HRV + PBM Platform Study"
 - Content: Brief description of NeurOne (wearable multi-modal neuromodulation); reference her 2025 MCI PBM RCT; propose a pilot study using NeurOne as the platform; offer device loan + data access + co-authorship
-- Attach: NP-CLIN-001 clinical evidence summary (2-page executive summary from `docs/np_clin_001.docx`)
+- Attach: NP-CLIN-001 clinical evidence summary (2-page executive summary from `docs/np_clin_001.md`)
 - Goal of call: confirm interest; identify whether she can serve as PI or co-PI on a NeurOne IRB protocol; discuss her REB (Research Ethics Board — Canadian equivalent of IRB) process at Unity Health Toronto
 
 **Step 2 — If Rashidi-Ranjbar agrees, prepare REB/IRB protocol:**
@@ -1035,7 +1049,7 @@ The following documents were authored as part of this remediation programme.
 
 | Document | Document number | File | Steps addressed |
 |---|---|---|---|
-| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, Mode F spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
+| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, IRLT spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
 | Breach Response Plan | NP-SEC-BR-001 Rev 1 | `docs/np_sec_br_001.md` | STEP-07 |
 | POA Upload Procedure | NP-PROC-POA-001 Rev 1 | `docs/np_proc_poa_001.md` | STEP-08 |
 | App Telemetry Policy | NP-APP-TELEMETRY-001 Rev 1 | `docs/np_app_telemetry_001.md` | STEP-09 |
@@ -1116,3 +1130,8 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 6 | 2026-11-21 | NeurOne Quality | **STEP-05 marked reopened in part: the research gate passed exact dates, the recording ID and a linking code; the repair is NP-FW-EMMC-002 §E.5 and the remainder is in OI-PRIV-26 (NP-PRIV-ANALYSIS-004) (GitHub #954).** |
+| 7 | 2026-11-25 | Quality Lead (interim: Steve Hickman, CEO) | **NP-CLIN-001's executive summary cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
+| 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
+| 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

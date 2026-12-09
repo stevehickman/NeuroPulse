@@ -3,13 +3,26 @@
  * sync-constants.ts — common/npps/constants.json → the constants every runtime reads.
  *
  * One source (OI-NPPS-CORE-01). A constant is UPPER_SNAKE_CASE and is spelled the same in every language, so
- * `PBM_DEEP_MAX_MW_CM2` is recognisably one thing on the web, in Kotlin, in C# and in Rust. The Rust core takes them at
+ * `PBM_DEEP_MAX_MW_CM2` is recognisably one thing on the web, in Kotlin and in Rust. The Rust core takes them at
  * build time (common/npps-core/build.rs) and has no output to go stale; the rest are written here:
  *
  *   - common/lib/constants.generated.ts                                          (web app, simulator bundle)
  *   - common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsConstants.generated.kt
- *   - app/windows/NeurOne/Protocol/NppsConstants.generated.cs
  *   - common/npps-ffi/include/neurone_npps_status.h                              (the C ABI's return codes)
+ *   - firmware/common/include/np_app_wire_constants.h                            (the hub firmware: GATT ids and sizes, and the
+ *                                                                                constants marked `firmware`, such as the photic zone)
+ *
+ * and, from hardware/profiles/hw-v<N>.json (the hardware design constants of each helmet hardware version, which no
+ * protocol states and the compiler looks up by the target helmet's version):
+ *
+ *   - common/lib/hardwareProfiles.generated.ts                                   (web app, simulator bundle)
+ *   - firmware/common/include/np_hw_profiles.h                                   (the hub firmware: each version's electrode
+ *                                                                                areas, which it declares to the safety MCU)
+ *
+ * A profile constant that a version-blind target must also read (an array size, a wire frame, a slider's maximum) is
+ * named in constants.json with "fromProfile": true and no value; its value is taken from the profiles, and only while
+ * every profile agrees on it (OI-HWPROF-01 (3)). The versions with a profile must be exactly those with a socket map,
+ * hardware/np_socket_map_v<N>.json.
  *
  * It also writes the control bounds, from common/npps/bounds.json: every range the web and Compose apps apply
  * to a parameter, a clinician limit or a timing field, in one file (the principal, 2026-11-15):
@@ -19,22 +32,164 @@
  *
  *   bun scripts/sync-constants.ts           # rewrite the outputs
  *   bun scripts/sync-constants.ts --check   # fail, writing nothing, if any is stale (CI)
+ *   bun scripts/sync-constants.ts --self-test   # prove the profile rules refuse what they should, on fixture trees
+ *   bun scripts/sync-constants.ts --root <dir> --check   # read and check another tree (the self-test's fixtures)
  *
  * The outputs are committed, as SocketLattice.generated.* are: Xcode, Gradle and MSBuild build from the tree. Edit the JSON,
  * never an output.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
-const ROOT = join(import.meta.dir, '..');
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--check", "--self-test"], ["--root"]);
+
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--root --check` cannot read a tree named `--check`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = flagValue(process.argv, '--root') ?? join(import.meta.dir, '..');
 const SOURCE = 'common/npps/constants.json';
 
-type Target = 'ts' | 'kotlin' | 'csharp' | 'c' | 'rust';
-interface Constant { name: string; value: number | string; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; hub?: boolean; required?: boolean; note?: string }
+// ─── Self-test ─────────────────────────────────────────────────────────────────
+//
+// Each fixture is a copy of this tree's inputs with one change, run with --check. A clean copy gets as far as the
+// outputs (which a fixture lacks, so it reports them stale); each broken one must stop at its rule, with its message.
+if (import.meta.main && process.argv.includes('--self-test')) {
+  const real = join(import.meta.dir, '..');
+  const box = mkdtempSync(join(tmpdir(), 'sync-constants-'));
+  type Edit = (root: string) => void;
+  const json = (root: string, rel: string, change: (j: any) => void) => {
+    const p = join(root, rel); const j = JSON.parse(readFileSync(p, 'utf8')); change(j); writeFileSync(p, JSON.stringify(j, null, 2));
+  };
+  const profileOf = (j: any, name: string) => j.constants.find((c: any) => c.name === name);
+  const entryOf = (j: any, name: string) => j.groups.flatMap((g: any) => g.constants).find((c: any) => c.name === name);
+  const fixture = (edit: Edit): string => {
+    const root = mkdtempSync(join(box, 't-'));
+    for (const rel of ['common/npps/constants.json', 'common/npps/bounds.json']) { mkdirSync(join(root, rel, '..'), { recursive: true }); cpSync(join(real, rel), join(root, rel)); }
+    cpSync(join(real, 'hardware/profiles'), join(root, 'hardware/profiles'), { recursive: true });
+    for (const n of readdirSync(join(real, 'hardware'))) if (/^np_socket_map_v\d+\.json$/.test(n)) writeFileSync(join(root, 'hardware', n), '{}');
+    edit(root);
+    return root;
+  };
+  /** A second version: version 1's profile and socket map copied as version 2, with `change` applied to the profile. */
+  const v2 = (change: (j: any) => void = () => {}, socketMap = true): Edit => root => {
+    const p = JSON.parse(readFileSync(join(root, 'hardware/profiles/hw-v1.json'), 'utf8'));
+    p.hardwareVersion = 2; change(p);
+    writeFileSync(join(root, 'hardware/profiles/hw-v2.json'), JSON.stringify(p, null, 2));
+    if (socketMap) writeFileSync(join(root, 'hardware/np_socket_map_v2.json'), '{}');
+  };
+  const cases: Array<[string, Edit, string]> = [
+    ['an unchanged copy passes every rule', () => {}, 'stale'],
+    ['a second version that agrees passes every rule', v2(), 'stale'],
+    ['a fromProfile constant two versions disagree on is refused', v2(p => { profileOf(p, 'CVNS_ELECTRODE_COUNT').value = 3; }), 'CVNS_ELECTRODE_COUNT differs between hardware versions'],
+    ['a fromProfile entry that states a value is refused', r => json(r, SOURCE, j => { entryOf(j, 'CVNS_ELECTRODE_COUNT').value = 2; }), 'a fromProfile entry states no value'],
+    ['a fromProfile entry no profile defines is refused', r => json(r, SOURCE, j => { entryOf(j, 'CVNS_ELECTRODE_COUNT').name = 'CVNS_PAD_COUNT'; }), 'no profile in hardware/profiles defines it'],
+    ['a profile constant given a value in constants.json is refused', r => json(r, SOURCE, j => { const c = entryOf(j, 'CVNS_ELECTRODE_COUNT'); delete c.fromProfile; c.value = 2; }), 'both a profile constant and a value'],
+    ['a profile with no socket map is refused', v2(() => {}, false), 'are not those with a socket map'],
+    ['a socket map with no profile is refused', r => writeFileSync(join(r, 'hardware/np_socket_map_v3.json'), '{}'), 'are not those with a socket map'],
+  ];
+  const failures: string[] = [];
+  for (const [label, edit, needle] of cases) {
+    const run = Bun.spawnSync(['bun', import.meta.path, '--root', fixture(edit), '--check']);
+    const out = run.stderr.toString() + run.stdout.toString();
+    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map/.test(out);
+    const ok = out.includes(needle) && (needle !== 'stale' || !ruleFired);
+    if (!ok) failures.push(`${label}: expected "${needle}", got: ${out.trim().split('\n')[0]}`);
+  }
+  rmSync(box, { recursive: true, force: true });
+  if (failures.length) { console.error(`sync-constants self-test FAIL\n  ${failures.join('\n  ')}`); process.exit(1); }
+  console.log(`sync-constants self-test PASS (${cases.length} fixtures)`);
+  process.exit(0);
+}
+
+type Target = 'ts' | 'kotlin' | 'c' | 'rust';
+interface Constant { name: string; value: number | string; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; hub?: boolean; required?: boolean; note?: string }
 interface Group { name: string; rust?: string; cPrefix?: string; uuidBase?: string; hexWidth?: number; firmwareHeader?: boolean; targets: Target[]; intTypes?: Partial<Record<Target, string>>; note?: string; constants: Constant[] }
 const groups = (JSON.parse(readFileSync(join(ROOT, SOURCE), 'utf8')) as { groups: Group[] }).groups;
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
+
+// ─── Hardware profiles ─────────────────────────────────────────────────────────
+//
+// One file per helmet hardware version. Every profile defines the same constants in the same order, so a new version
+// cannot leave one out; common/npps-core/build.rs holds the Rust side to the same rule.
+const PROFILE_DIR = 'hardware/profiles';
+interface ProfileConstant { name: string; value: number; part?: string; modalities?: string[]; note?: string }
+interface Profile { hardwareVersion: number; status?: string; constants: ProfileConstant[] }
+const profiles: Profile[] = readdirSync(join(ROOT, PROFILE_DIR)).filter(n => n.endsWith('.json')).sort().map(n => {
+  const p = JSON.parse(readFileSync(join(ROOT, PROFILE_DIR, n), 'utf8')) as Profile;
+  const v = p.hardwareVersion;
+  if (!Number.isInteger(v) || v < 1 || v > 15) fail(`${PROFILE_DIR}/${n}: hardwareVersion ${v} is not 1 to 15 (SWR-HV-08)`);
+  if (n !== `hw-v${v}.json`) fail(`${PROFILE_DIR}/${n}: a profile is named for its version (hw-v${v}.json)`);
+  for (const c of p.constants) {
+    if (!UPPER_SNAKE.test(c.name)) fail(`${n}: ${c.name} is not UPPER_SNAKE_CASE`);
+    if (typeof c.value !== 'number' || !Number.isFinite(c.value) || c.value <= 0) fail(`${n}: ${c.name} must be a positive number`);
+  }
+  return p;
+}).sort((a, b) => a.hardwareVersion - b.hardwareVersion);
+if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
+{
+  const names = profiles[0].constants.map(c => c.name).join(',');
+  for (const p of profiles) {
+    if (p.constants.map(c => c.name).join(',') !== names) fail(`hw-v${p.hardwareVersion}.json: every profile defines the same constants, in the same order, as hw-v${profiles[0].hardwareVersion}.json`);
+  }
+  for (let i = 1; i < profiles.length; i++) if (profiles[i].hardwareVersion === profiles[i - 1].hardwareVersion) fail(`hardware version ${profiles[i].hardwareVersion} has two profiles`);
+  // A hardware design constant lives in the profile only. A target that cannot ask which version it is for (an array
+  // size, a wire frame, a slider's maximum, a Kotlin decoder) reads it through a `fromProfile` entry in constants.json,
+  // which names it and states no value: the value is filled in here, and only while every profile agrees on it, because
+  // one value cannot speak for two versions that differ (OI-HWPROF-01 (3)). build.rs applies the same rule.
+  const profileNames = new Set(profiles[0].constants.map(c => c.name));
+  for (const g of groups) for (const c of g.constants) {
+    if (!c.fromProfile) {
+      if (profileNames.has(c.name)) fail(`${c.name} is both a profile constant and a value in ${SOURCE}: a hardware design constant lives in the profile only (name it there with "fromProfile": true and no value)`);
+      continue;
+    }
+    if ((c as { value?: unknown }).value !== undefined) fail(`${g.name}.${c.name}: a fromProfile entry states no value; the profiles do`);
+    if (!profileNames.has(c.name)) fail(`${g.name}.${c.name}: fromProfile, but no profile in ${PROFILE_DIR} defines it`);
+    const values = profiles.map(p => p.constants.find(k => k.name === c.name)!.value);
+    if (new Set(values).size > 1) {
+      fail(`${c.name} differs between hardware versions (${profiles.map((p, i) => `v${p.hardwareVersion}: ${values[i]}`).join(', ')}), but ${SOURCE} gives its ${g.targets.join(', ')} targets one value. Make the code that reads it take the helmet's version first, then drop the fromProfile entry.`);
+    }
+    c.value = values[0];
+  }
+}
+
+// Every version with a profile has a socket map, and every socket map a profile: hardware/np_socket_map_v<N>.json is
+// version N's socket geometry (the principal, 2026-11-02), and a helmet needs both to run (np_layout_admit,
+// np_chan_decl_admit). One set of versions, so a version cannot gain one without the other (OI-HWPROF-01 (3)).
+{
+  const maps = readdirSync(join(ROOT, 'hardware')).map(n => /^np_socket_map_v(\d+)\.json$/.exec(n)).filter(m => m).map(m => Number(m![1])).sort((a, b) => a - b);
+  const withProfile = profiles.map(p => p.hardwareVersion);
+  if (maps.join(',') !== withProfile.join(',')) {
+    fail(`the hardware versions with a profile (${withProfile.join(', ') || 'none'}, ${PROFILE_DIR}/hw-v<N>.json) are not those with a socket map (${maps.join(', ') || 'none'}, hardware/np_socket_map_v<N>.json): add the missing file`);
+  }
+}
+
+
+
 {
   const seen = new Map<string, string>();
   for (const g of groups) for (const c of g.constants) {
@@ -43,6 +198,13 @@ const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
     if (prior) fail(`${c.name} is in both ${prior} and ${g.name}: one name, one meaning`);
     seen.set(c.name, g.name);
     if (c.int && !Number.isInteger(c.value)) fail(`${g.name}.${c.name} is marked int and is ${c.value}`);
+    // `firmware` sends one constant of a group the firmware does not otherwise read into np_app_wire_constants.h, so
+    // the hub has no hand-written copy to drift (OI-FWHUB-38). The firmware compares it as an unsigned whole number.
+    if (c.firmware) {
+      if (g.targets.includes('c')) fail(`${g.name}.${c.name}: firmware is for a constant whose group has no c target`);
+      if (!c.cName || !UPPER_SNAKE.test(c.cName)) fail(`${g.name}.${c.name}: a firmware constant names its C macro in an UPPER_SNAKE_CASE cName`);
+      if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < 0) fail(`${g.name}.${c.name}: a firmware constant is a non-negative whole number, and is ${c.value}`);
+    }
   }
 }
 
@@ -62,8 +224,8 @@ function literal(c: Constant, g?: Group): string {
 
 /** The language's type for a constant: its whole numbers default to the usual integer, the rest to a double. */
 function type(g: Group, target: Target, c: Constant): string {
-  const defaults: Partial<Record<Target, [string, string]>> = { kotlin: ['Int', 'Double'], csharp: ['int', 'double'] };
-  if (typeof c.value === 'string') return { kotlin: 'String', csharp: 'string' }[target as 'kotlin' | 'csharp'];
+  const defaults: Partial<Record<Target, [string, string]>> = { kotlin: ['Int', 'Double'] };
+  if (typeof c.value === 'string') return { kotlin: 'String' }[target as 'kotlin'];
   const [whole, fraction] = defaults[target]!;
   return c.int ? (c.types?.[target] ?? g.intTypes?.[target] ?? whole) : fraction;
 }
@@ -95,17 +257,16 @@ function uuidOf(g: Group, c: Constant): string {
 
 /** A group with a `uuidBase` also gets its UUID strings, in a sibling container (GattIds -> GattUuidStrings). The web strings are
  *  lower case, as Web Bluetooth requires; the others keep the base's case, which their UUID parsers ignore. */
-function uuidTable(g: Group, target: 'ts' | 'kotlin' | 'csharp'): string {
+function uuidTable(g: Group, target: 'ts' | 'kotlin'): string {
   if (!g.uuidBase) return '';
   const name = g.name.replace(/Ids$/, 'UuidStrings');
-  const slashes = target === 'ts' || target === 'kotlin' ? '//' : '///';
+  const slashes = '//';
   const rows = g.constants.map(c => {
     const uuid = target === 'ts' ? uuidOf(g, c).toLowerCase() : uuidOf(g, c);
     const indent = target === 'ts' ? '  ' : '    ';
     const decl = {
       ts: `${c.name}: "${uuid}",`,
       kotlin: `const val ${c.name}: String = "${uuid}"`,
-      csharp: `public const string ${c.name} = "${uuid}";`,
     }[target];
     return `${comment(c.note, slashes, indent, 100)}${indent}${decl}`;
   }).join('\n');
@@ -113,7 +274,6 @@ function uuidTable(g: Group, target: 'ts' | 'kotlin' | 'csharp'): string {
   const open = {
     ts: `export const ${name} = {`,
     kotlin: `object ${name} {`,
-    csharp: `static class ${name}\n{`,
   }[target];
   // The characteristics an app must find: one list, built from the names above, for the apps that read it.
   const required = g.constants.filter(c => c.required).map(c => c.name);
@@ -137,14 +297,6 @@ function kotlin(): string {
   return `package life.neurone.core.protocol\n\n// ${BANNER}\n\n${body}`;
 }
 
-function csharp(): string {
-  const body = forTarget('csharp').map(g => {
-    const rows = g.constants.map(c => `${comment(c.note, '///', '    ', 100)}    public const ${type(g, 'csharp', c)} ${c.name} = ${literal(c, g)};`).join('\n');
-    return `${comment(g.note, '///', '', 118)}static class ${g.name}\n{\n${rows}\n}\n${uuidTable(g, 'csharp')}`;
-  }).join('\n');
-  return `// ${BANNER}\n\nnamespace NeurOne.Protocol;\n\n${body}`;
-}
-
 // A C block comment: an opener, one ` * ` line per wrapped line of text, then a closer. Empty when there is no text.
 function cComment(text: string | undefined): string {
   if (!text) return '';
@@ -160,14 +312,17 @@ function c(): string {
 }
 
 /** The hub firmware's view of the constants it shares with the apps: GATT ids, the characteristics marked `hub`, and the base UUID in the order the ATT wire uses (least-
- *  significant byte first), so the firmware writes neither. */
+ *  significant byte first), so the firmware writes neither; and the single constants marked `firmware` from groups C does not otherwise get (the goggles'
+ *  photic refusal zone, OI-FWHUB-38), as unsigned whole numbers. */
 function cGatt(): string {
   const g = groups.find(x => x.uuidBase && x.targets.includes('c'))!;
   const bytes = g.uuidBase!.replace(/-/g, '').match(/../g)!.reverse().map(b => `0x${b}u`);
   const ids = g.constants.filter(k => k.hub).map(k => `${cComment(k.note)}#define ${g.cPrefix}${k.name} ${literal(k, g)}u\n`).join('');
   const sizes = forTarget('c').filter(x => x.firmwareHeader).map(x => x.constants.map(k => `${cComment(k.note)}#define ${k.cName ?? `${x.cPrefix}${k.name}`} ${literal(k, x)}U\n`).join('')).join('');
+  const single = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware))
+    .map(k => `${cComment(`${k.name} in ${SOURCE}: ${k.note ?? ''}`)}#define ${k.cName} ${k.value}U\n`).join('');
   const base = `${cComment(`${g.uuidBase}, least-significant byte first. The id of a characteristic replaces the two bytes at NP_GATT_UUID_ID_OFFSET.`)}#define NP_GATT_UUID_BASE_INIT { ${bytes.join(', ')} }\n#define NP_GATT_UUID_ID_OFFSET 10\n`;
-  return `/* ${BANNER} */\n#ifndef NP_APP_WIRE_CONSTANTS_H\n#define NP_APP_WIRE_CONSTANTS_H\n\n${base}\n${ids}\n${sizes}\n#endif /* NP_APP_WIRE_CONSTANTS_H */\n`;
+  return `/* ${BANNER} */\n#ifndef NP_APP_WIRE_CONSTANTS_H\n#define NP_APP_WIRE_CONSTANTS_H\n\n${base}\n${ids}\n${sizes}${single ? `\n${single}` : ''}\n#endif /* NP_APP_WIRE_CONSTANTS_H */\n`;
 }
 
 // ─── Control bounds (common/npps/bounds.json) ────────────────────────────────
@@ -317,10 +472,105 @@ ${body}}
 
 const BOUNDS_BANNER = `GENERATED by scripts/sync-constants.ts from ${BOUNDS_SOURCE}. DO NOT EDIT: change the JSON and re-run it.`;
 
+/** The profiles as a table keyed by hardware version, and the one lookup that refuses a version with none. */
+function profilesTs(): string {
+  const first = profiles[0];
+  const fields = first.constants.map(c => `${comment(c.note, '//', '  ', 110)}  readonly ${c.name}: number;`).join('\n');
+  const rows = profiles.map(p => `  ${p.hardwareVersion}: {\n    hardwareVersion: ${p.hardwareVersion},\n${p.constants.map(c => `    ${c.name}: ${literal({ name: c.name, value: c.value })},`).join('\n')}\n  },`).join('\n');
+  return `// GENERATED by scripts/sync-constants.ts from ${PROFILE_DIR}/hw-v<N>.json. DO NOT EDIT: change the JSON and re-run it.
+
+// The hardware design constants of one helmet hardware version: figures that change only when the hardware does. A
+// protocol states none of them; the compiler looks the profile up by the target helmet's hardware version.
+export interface NPHardwareProfile {
+  // The version the helmet reports and the descriptor header carries (SWR-HV-08), 1 to 15.
+  readonly hardwareVersion: number;
+${fields}
+}
+
+export const NPHardwareProfiles: Readonly<Record<number, NPHardwareProfile>> = {
+${rows}
+};
+
+/** The profile of one hardware version. A version no profile defines is an error, never a fallback to another's figures. */
+export function hardwareProfile(version: number): NPHardwareProfile {
+  const p = NPHardwareProfiles[version];
+  if (!p) throw new Error(\`There is no hardware profile for hardware version \${version} (${PROFILE_DIR}/hw-v\${version}.json).\`);
+  return p;
+}
+`;
+}
+
+/**
+ * The firmware's view of the profiles: each version's electrode areas, the figures the hub declares to the safety MCU and
+ * its charge ceilings divide by (OI-HWPROF-01 (1)). A profile constant named *_AREA_CM2 is an electrode area; the firmware
+ * reads no other, so no other is written. Each area is given in milli-cm², FLOORED, because a smaller declared area is a
+ * smaller charge budget and the floor never lets the derived limit exceed the ceiling (np_hub_config.h, OI-CHARGE-02); and
+ * exactly, in cm², for the HD-tDCS module, which computes in float.
+ */
+function profilesC(): string {
+  const areas = profiles[0].constants.filter(k => k.name.endsWith('_AREA_CM2'));
+  if (!areas.length) fail(`${PROFILE_DIR}: no *_AREA_CM2 constant, so the firmware has no electrode area to declare`);
+  const mcm2 = (k: ProfileConstant, v: number): number => {
+    const m = Math.floor(v * 1000 + 1e-9);
+    if (m < 1 || m > 0xFFFF) fail(`${k.name} = ${v} cm² is ${m} milli-cm², outside the safety MCU's u16 area field (1 to 65535; 0 means "not declared")`);
+    return m;
+  };
+  const field = (k: ProfileConstant) => k.name.replace(/_CM2$/, '_MCM2').toLowerCase();
+  const macros = profiles.map(p => {
+    const lines = p.constants.filter(k => areas.some(a => a.name === k.name)).map(k =>
+      `#define NP_HW_V${p.hardwareVersion}_${k.name} ${Number.isInteger(k.value) ? k.value.toFixed(1) : String(k.value)}f\n` +
+      `#define NP_HW_V${p.hardwareVersion}_${k.name.replace(/_CM2$/, '_MCM2')} ${mcm2(k, k.value)}U\n`).join('');
+    return `/* Hardware version ${p.hardwareVersion} (${PROFILE_DIR}/hw-v${p.hardwareVersion}.json${p.status ? `, ${p.status}` : ''}). */\n${lines}`;
+  }).join('\n');
+  const fields = areas.map(k => `${cComment(k.note).replace(/^/gm, '    ').replace(/^    $/gm, '')}    uint16_t ${field(k)};\n`).join('');
+  const rows = profiles.map(p => `        { ${p.hardwareVersion}U, ${areas.map(a => `NP_HW_V${p.hardwareVersion}_${a.name.replace(/_CM2$/, '_MCM2')}`).join(', ')} },\n`).join('');
+  return `/* GENERATED by scripts/sync-constants.ts from ${PROFILE_DIR}/hw-v<N>.json. DO NOT EDIT: change the JSON and re-run it. */
+#ifndef NP_HW_PROFILES_H
+#define NP_HW_PROFILES_H
+
+/*
+ * The electrode areas of each helmet hardware version (OI-HWPROF-01 (1)). A hardware design constant changes only when the
+ * hardware does, so it lives in the version's profile and nowhere else: the apps compile against the same file, and this
+ * header is written from it, so the area the hub declares to the safety MCU for a fixed pad is the area the app validated
+ * against. The hub looks a profile up by the version a descriptor was compiled for, which load has already held equal to
+ * the helmet's (SWR-HV-08); a version with no profile is refused at load and runs nothing.
+ *
+ * Milli-cm² figures are FLOORED: a smaller declared area is a smaller charge budget, so the floor is the strict direction.
+ */
+
+#include <stddef.h>
+#include <stdint.h>
+
+${macros}
+typedef struct {
+    uint8_t  hardware_version;   /* 1 to 15 (SWR-HV-08) */
+${fields}} np_hw_profile_t;
+
+/*
+ * np_hw_profile_find — the profile of one hardware version, or NULL when no profile defines it. NULL is never answered with
+ * another version's figures.
+ */
+static inline const np_hw_profile_t *np_hw_profile_find(uint8_t hardware_version)
+{
+    static const np_hw_profile_t NP_HW_PROFILES[] = {
+${rows}    };
+    for (size_t i = 0U; i < (sizeof NP_HW_PROFILES / sizeof NP_HW_PROFILES[0]); i++) {
+        if (NP_HW_PROFILES[i].hardware_version == hardware_version) {
+            return &NP_HW_PROFILES[i];
+        }
+    }
+    return NULL;
+}
+
+#endif /* NP_HW_PROFILES_H */
+`;
+}
+
 const OUTPUTS: Array<[string, string]> = [
+  ['common/lib/hardwareProfiles.generated.ts', profilesTs()],
+  ['firmware/common/include/np_hw_profiles.h', profilesC()],
   ['common/lib/constants.generated.ts', ts()],
   ['common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsConstants.generated.kt', kotlin()],
-  ['app/windows/NeurOne/Protocol/NppsConstants.generated.cs', csharp()],
   ['common/npps-ffi/include/neurone_npps_status.h', c()],
   ['firmware/common/include/np_app_wire_constants.h', cGatt()],
   ['common/lib/bounds.generated.ts', boundsTs()],

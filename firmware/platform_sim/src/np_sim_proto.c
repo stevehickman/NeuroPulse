@@ -6,16 +6,19 @@
  * The hub's transport (np_transport.c) reassembles them; task_protocol_rx takes the blob out, hashes it (np_upload_check.c, SWR-UP-01),
  * verifies and loads it (np_runner_load), and reports the verdict to the app as the 34-byte upload-check frame.
  *
- * What runs here is the device's own code: np_transport_feed, np_hal_proto_queue_receive, np_upload_check_received and _result, and
- * np_runner_load (the boot admission, the session lease, np_protocol_verify_and_parse with the device-serial replay guard, then the tier,
- * hardware-version, layout, address and photic admissions).  np_runner_run is not modelled (OI-SIMFW-45), so a load that succeeds does not
+ * What runs here is the device's own code: np_transport_feed, np_transport_take (which consumes the one-time upload challenge as it
+ * takes the blob, REQ-FWHUB-97) and _release, np_upload_check_received and _result, and np_runner_load (the boot admission, the session lease,
+ * np_protocol_verify_and_parse with the device-serial replay guard and the challenge check, then the tier, hardware-version, layout,
+ * address and photic admissions).  A client reads the challenge as the app does, `gatt_read 36 0` (UPLOAD_CHALLENGE), and stamps it
+ * into the header (bytes 107 to 122) before proto_sign; a blob without it is refused (NP_HUB_ERR_CHALLENGE, reason 45).  np_runner_run is not modelled (OI-SIMFW-45), so a load that succeeds does not
  * start a session and holds the lease: the verdict is the hub's own, the run is not.
  *
  * Commands (stdin, one line each):
  *   proto_sign <hex>   play the SIGNING SERVICE: sign an unsigned blob (zeroed signature slot) with the TEST protocol key; emits proto_signed
  *   proto_feed <hex>   write these bytes of the framed stream to the transport, as one BLE write or one CDC read would
- *   proto_pump         one pass of task_protocol_rx: take a complete blob, if any, hash it, np_runner_load it, report the verdict
- *   proto_serial <hex> set the TEST device serial the replay guard compares with (32 bytes; all zero by default, UC-137)
+ *   proto_pump         one pass of task_protocol_rx: take a complete blob, if any, hash it, then a factory-reset blob ("NPHR") to its own
+ *                      verifier (np_reset_cmd_handle, REQ-FWHUB-102) and every other blob to np_runner_load; report the verdict
+ *   proto_serial <hex> set the TEST device serial the replay guard compares with (32 bytes; 0x5a in every byte by default, UC-137)
  *   proto_boot admit|refuse  the boot decision: whether the device's config partition mounted and sessions are admitted
  *
  * The signing key is a TEST key whose seed is below (REQ-SIMFW-08); signing for the real service stays in Rust (CLAUDE.md §22) and is not
@@ -32,19 +35,22 @@
 #include "np_safety_spi.h"
 #include "np_session_runner.h"
 #include "np_transport.h"
+#include "np_reset_cmd.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
 #include "np_upload_check.h"
 
 #include "monocypher-ed25519.h"
+#include "np_crypto.h"      /* np_sha256: the service signs the SHA-256 of the signed portion (OI-FWHUB-48) */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* The TEST protocol signing key's seed: 0xC0 + index, so it is not the safety harness's TEST root key (seed 7) or its tier authority
- * (0xA0 + index).  A choice, in unjustified-choices.md. */
+/* The TEST protocol signing key's seed: 0xC0 + index, not the tier authority (0xA0 + index).  A choice, in unjustified-choices.md.
+ * A scenario in which the safety MCU must accept the hub's signature programs the MCU's root with this seed too (`safety_root 0xC0`):
+ * how the real protocol key and the MCU's OTP root relate is not decided (OI-FWHUB-48 part 3), so here they are one TEST key. */
 #define PROTO_SEED_BASE 0xC0U
 
 static uint8_t g_sk[64];
@@ -81,14 +87,19 @@ static void np_runner_init_once(void)
     }
 }
 
-/* The device serial the TEST device reports: all zero, which is what the app's compiler writes into the header when it has no device
- * serial (the golden descriptors, common/testdata/hub-descriptor-golden.json), so a protocol compiled without one passes the
- * replay guard, and a protocol for another serial does not (proto_serial changes it).  UC-137. */
+/* The device serial the TEST device reports: 0x5a in every byte.  Not all zero: the hub's replay guard fails closed (REQ-FWHUB-90,
+ * OI-PRIV-31 (NP-PRIV-ANALYSIS-004)), so a helmet whose serial is all zero refuses every protocol, and all zero is also what the app's
+ * compiler writes when it has no serial.  A client stamps this serial into the header before signing, as the app stamps the
+ * DEVICE_SERIAL it reads at link (the golden descriptors carry none: the bridge tests and np_sim_hub_run_tests stamp it).  A protocol
+ * for another serial is refused, and proto_serial changes it (all zero shows an unprovisioned helmet).  UC-137. */
+#define NP_SIM_TEST_SERIAL_BYTE 0x5AU
 static uint8_t g_serial[NP_GATT_DEVICE_SERIAL_LEN];
+static bool    g_serial_set;
 
 np_hub_status_t np_sim_proto_serial(uint8_t *buf, size_t len)
 {
     if (buf == NULL || len < NP_GATT_DEVICE_SERIAL_LEN) { return NP_HUB_ERR_INVALID_ARG; }
+    if (!g_serial_set) { memset(g_serial, NP_SIM_TEST_SERIAL_BYTE, sizeof g_serial); g_serial_set = true; }
     memcpy(buf, g_serial, NP_GATT_DEVICE_SERIAL_LEN);
     return NP_HUB_OK;
 }
@@ -115,7 +126,6 @@ static int unhex(const char *h, uint8_t *out, size_t cap)
 }
 
 static uint8_t g_buf[NP_HUB_PROTO_BLOB_MAX + NP_TRANSPORT_LEN_PREFIX];
-static uint8_t g_rx[NP_HUB_PROTO_BLOB_MAX];
 
 static void bad(const char *cmd, const char *why)
 {
@@ -142,7 +152,9 @@ bool np_simh_proto_line(const char *cmd, char *a)
         if (n < (int)(sizeof(np_proto_header_t) + NP_HUB_PROTO_SIG_LEN)) { bad(cmd, "needs the blob as hex, header and signature slot included"); return true; }
         key_init();
         size_t msg_len = (size_t)n - NP_HUB_PROTO_SIG_LEN;
-        crypto_ed25519_sign(&g_buf[msg_len], g_sk, g_buf, msg_len);
+        uint8_t digest[32];
+        np_sha256(g_buf, (uint32_t)msg_len, digest);           /* the app signs the digest, which the hub and the safety MCU both check */
+        crypto_ed25519_sign(&g_buf[msg_len], g_sk, digest, sizeof digest);
         char *hex = malloc((size_t)n * 2U + 1U);
         if (hex == NULL) { bad(cmd, "out of memory"); return true; }
         for (int i = 0; i < n; i++) { (void)snprintf(&hex[2 * i], 3U, "%02x", g_buf[i]); }
@@ -154,7 +166,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
         int n = (a != NULL) ? unhex(a, g_buf, sizeof g_buf) : -1;
         if (n < 0) { bad(cmd, "needs bytes as hex"); return true; }
         transport_init_once();
-        np_hub_status_t rc = np_transport_feed(g_buf, (size_t)n);
+        np_hub_status_t rc = np_transport_feed(NP_TRANSPORT_SRC_CDC, g_buf, (size_t)n);   /* not the GATT path: a CDC read (REQ-FWHUB-102 (c)) */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_feed\",\"code\":%d,\"bytes\":%d}", (int)rc, n);
         return true;
     }
@@ -163,6 +175,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
         int n = (a != NULL) ? unhex(a, tmp, sizeof tmp) : -1;
         if (n != (int)NP_GATT_DEVICE_SERIAL_LEN) { bad(cmd, "needs the device serial as hex, whole"); return true; }
         memcpy(g_serial, tmp, sizeof g_serial);
+        g_serial_set = true;
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_serial\",\"code\":0}");
         return true;
     }
@@ -177,24 +190,41 @@ bool np_simh_proto_line(const char *cmd, char *a)
         return true;
     }
     if (strcmp(cmd, "proto_pump") == 0) {
-        size_t len = 0U;
+        const uint8_t *blob = NULL;
+        size_t         len  = 0U;
         transport_init_once();
-        np_hub_status_t rc = np_hal_proto_queue_receive(g_rx, sizeof g_rx, &len, 0U);
-        if (rc != NP_HUB_OK || len == 0U) {
+        np_upload_challenge_t taken;   /* REQ-FWHUB-97 (c): the take consumes the challenge, as task_protocol_rx's does */
+        np_transport_src_t    src = NP_TRANSPORT_SRC_NONE;   /* REQ-FWHUB-102 (c): who delivered it */
+        memset(&taken, 0, sizeof taken);   /* a take with no blob writes nothing, and the wipe below reads it */
+        np_hub_status_t rc = np_transport_take(0U, &blob, &len, &taken, &src);
+        if (rc != NP_HUB_OK) {
+            np_upload_challenge_wipe(&taken);
             np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":false}", (int)rc);
             return true;
         }
-        /* task_protocol_rx: hash the bytes as they arrived, then np_runner_load: the device's own admissions, in its own order (the boot
-         * flag, the session lease, verify and parse with the device-serial replay guard, the tier, the hardware version, the layout and
-         * its addresses, the photic refusal).  A load that succeeds holds the session lease until a run ends it. */
-        np_upload_check_received(g_rx, len);
+        /* task_protocol_rx: hash the bytes as they arrived, in the mailbox under its lease, then np_runner_load: the device's own admissions,
+         * in its own order (the boot flag, the session lease, verify and parse with the device-serial replay guard, the tier, the hardware
+         * version, the layout and its addresses, the photic refusal).  A load that succeeds holds the session lease until a run ends it. */
+        np_upload_check_received(blob, len);
+        if (np_reset_cmd_is_reset(blob, len)) {
+            /* REQ-FWHUB-102 (a): the factory-reset blob, routed by its magic as task_protocol_rx routes it.  Its verifier publishes the
+             * verdict; on acceptance np_factory_reset_execute() runs the device's wipe steps over their host models (they trap on the
+             * target's HALs) and does not reboot, so the session lease it holds stays held for the rest of the run. */
+            np_hub_status_t v = np_reset_cmd_handle(blob, len, &taken, src);
+            np_upload_challenge_wipe(&taken);
+            np_transport_release();   /* zeroes the blob and frees the mailbox, as task_protocol_rx does */
+            np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"reset\",\"reset\":%s}",
+                        (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
+            return true;
+        }
         np_runner_init_once();
-        np_hub_status_t v = np_runner_load(g_rx, len);
+        np_hub_status_t v = np_runner_load(blob, len, &taken);
         np_session_desc_t desc;
         memset(&desc, 0, sizeof desc);
-        (void)np_protocol_verify_and_parse(g_rx, len, &desc);   /* for the command count the event reports; the load above is the verdict */
+        (void)np_protocol_verify_and_parse(blob, len, &taken, &desc);   /* for the command count the event reports; the load above is the verdict */
+        np_upload_challenge_wipe(&taken);
         np_upload_check_result(v);
-        memset(g_rx, 0, len);
+        np_transport_release();   /* zeroes the blob and frees the mailbox, as task_protocol_rx does */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"cmd_count\":%u,"
                     "\"loaded\":%s,\"session_started\":false,\"safety_mcu\":\"%s\"}",
                     (int)v, (unsigned)len, v == NP_HUB_OK ? (unsigned)desc.cmd_count : 0U, v == NP_HUB_OK ? "true" : "false", np_sim_safety_label());

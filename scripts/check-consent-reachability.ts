@@ -103,6 +103,18 @@ const SURFACE: Record<string, Reach> = {
   //    under OI-CONSENT-01 are gone with the screen that closed it.
   grantClinicianAccess: { kind: "ui" },
   revokeClinicianAccess: { kind: "ui" },
+  // ── Clinician live view (§6.5, REQ-CONSENT-29; OI-PRIV-95). Reached from the Session tab's view, ClinicianLiveViewScreen.kt,
+  //    which opens a record when it appears and ends it when it has nothing to show or leaves the screen.
+  startClinicianView: { kind: "ui" },
+  endClinicianView: { kind: "ui" },
+  // ── Sealed clinician mailbox, device side (§6.6, REQ-CONSENT-30 to -32; OI-PRIV-100). Built and tested in the store;
+  //    nothing calls it until the server, the clinician's tool and the scan and daily-send screens exist.
+  attachClinicianMailbox: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxReplyDelivered: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  sealClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  openClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxesToClose: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  markClinicianMailboxClosed: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
 
   // ── Clinician access expansion (§6.1). `expandClinicianAccess` used to be declared here,
   //    `pending` under OI-CONSENT-02: a public tier setter with no caller anywhere. It is not
@@ -160,6 +172,12 @@ const SURFACE: Record<string, Reach> = {
       android: "common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt",
     },
     note: "SWR-MG-04: a restore applies a later withdrawal through the migration item. It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
+  },
+  grantResearchAnalytics: {
+    kind: "ui",
+    note:
+      "REQ-CONSENT-28: the one place that opens the research analytics gate. Compose calls it from the Settings switch after the " +
+      "disclosure is confirmed (ResearchAnalyticsSection)",
   },
   revokeResearchAnalytics: {
     kind: "internal",

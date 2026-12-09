@@ -3,8 +3,8 @@
 
 **Project:** NeurOne  
 **Document:** NP-REG-PBM1064-001  
-**Revision:** 2
-**Date:** 2026-09-28  
+**Revision:** 3
+**Date:** 2026-12-01  
 **Status:** DRAFT  
 **Effective Date:** 2026-05-13  
 **Author:** NeurOne Regulatory Affairs  
@@ -206,7 +206,7 @@ that document's §2–§5. The ones this item turns on:
 
 ### 6A.2 Questions for Counsel
 
-Q13 is reserved for Mode F retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
+Q13 is reserved for Invisible Retinal Light Therapy (IRLT) retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
 revision; the numbering below leaves it in place.
 
 1. **(Q14) Wellness eligibility and "non-heating".** Does the FDA 2023 draft guidance's definition
@@ -270,7 +270,7 @@ The expanded opinion letter should address the following questions (consolidated
 | Q10 | FTC substantiation: "deeper penetration at 1064nm" depth claim | §6 |
 | Q11 | FTC substantiation: "three independent penetration depths" system performance claim | §6 |
 | Q12 | Implied clinical outcome risk in depth-tier marketing language | §6 |
-| Q13 | *Reserved* — Mode F retinal PBM (`NP-FW-EMMC-002` Rev 1 §F); not yet written | — |
+| Q13 | *Reserved* — IRLT retinal PBM (`NP-FW-EMMC-002` Rev 1 §F); not yet written | — |
 | Q14 | FDA "non-heating" PBM definition and 2026 General Wellness exclusion applied to the T1 LED array | §6A |
 | Q15 | Governing exposure framework for an LED array worn > 10 s (IEC 62471, laser skin limit, IEC 60601-2-57) | §6A |
 | Q16 | 660nm CW ceiling at zero margin to the skin limit; `07-vascular-baseline` if no CW clamp exists | §6A |
@@ -331,3 +331,4 @@ Update docs/status/pending-decisions.md §13.4 and the risk register document (`
 |---|---|---|---|
 | 1 | 2026-05-13 | NeurOne Regulatory Affairs | First issue: scope items 1–4, Q1–Q12 |
 | 2 | 2026-09-28 | NeurOne Regulatory Affairs | Adds scope item 5 (§6A, Q14–Q18): what external irradiance and temperature boundary the PBM ceilings must sit under, from `NP-BIB-PBMIRR-001` Rev 1. Adds a correction banner to §3.2: the *"already obtained"* 660/808nm IEC 62471 assessment does not exist. Q13 (Mode F) stays reserved and unwritten. §8 and §10 extended. No existing question reworded |
+| 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |

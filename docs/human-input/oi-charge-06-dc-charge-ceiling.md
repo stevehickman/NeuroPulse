@@ -1,10 +1,15 @@
 # Regulatory question for review: OI-CHARGE-06, the 150 mC/cm² DC charge ceiling
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-08 to Regulatory, on GitHub [#386](https://github.com/stevehickman/NeuroPulse/issues/386#issuecomment-7525277592); the regulatory and clinical reviewers are not named yet. Not answered. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#386](https://github.com/stevehickman/NeuroPulse/issues/386)
+
 **From:** NeurOne Systems Engineering (`OI-CHARGE-06` in `docs/status/pending-decisions.md`; `NP-DT-001` §3.2.1, `DI-SAFE-01`)
+
 **To:** Regulatory reviewer, with a clinical reviewer for the T2 question (names to be assigned; the item's owner column reads "Regulatory")
+
 **Response needed:** a ruling on each of Q1 to Q4, with rationale, the reviewer's name and role, and the date.
+
 **Out of scope:** the 40 µC/cm² per-phase limit for charge-balanced channels (BES/tACS, VNS, cVNS, clinical tACS). It is unchanged and carries its Shannon (1992) and McCreery (1990) citation.
 
 ## 1. The question

@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import life.neurone.core.protocol.NPLimitsSet
@@ -40,7 +41,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import org.jetbrains.compose.resources.StringResource
 import life.neurone.core.protocol.DeleteResult
+import life.neurone.core.protocol.NPModalityType
 import life.neurone.core.protocol.ProtocolAvailability
+import life.neurone.core.protocol.ProtocolStatus
+import life.neurone.core.protocol.ProtocolStatusColour
+import androidx.compose.material3.CardDefaults
 import life.neurone.core.protocol.UploadGate
 import life.neurone.core.protocol.id
 import life.neurone.core.protocol.isComposite
@@ -50,12 +55,12 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ProtocolMenuView (app/ios/NeurOne/Views/Protocol/ProtocolMenuView.swift).
+// Ported from the ProtocolMenuView of the retired SwiftUI app, OI-UI-KMP-05.
 // Lists bundled + user protocols with availability (device tier + BIPA EEG-consent gate,
 // ISC-90/ISC-45) and validation badges. Selecting an available protocol invokes [onSelect]
 // (the caller uploads it via GATT once a session is wired). EEG-adaptive protocols are
 // visibly disabled with the localized "brainwave data consent" message when consent is
-// declined — every selection path funnels through library.availability(), exactly as iOS
+// declined — every selection path funnels through library.availability(), exactly as the retired SwiftUI app did
 // routes them through NPProtocolLibrary.availability(for:).
 
 private sealed interface ProtocolEditor {
@@ -78,6 +83,8 @@ fun ProtocolMenuScreen(
     consentGranted: Boolean,
     eegUnavailableMessage: String,
     limits: NPLimitsSet,
+    /** The modalities, of those given, the person has not consented to be treated with (`TreatmentConsentStore.missing`, `SWR-TC-05` (d)). */
+    unconsented: (Collection<NPModalityType>) -> List<NPModalityType>,
     onSelect: (NPProtocolEntry) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,6 +95,8 @@ fun ProtocolMenuScreen(
     // A protocol to open the editor on, from the acknowledgement request's way back (SWR-SS-04).
     editRequest: NPProtocolEntry? = null,
     onEditRequestHandled: () -> Unit = {},
+    // The connected helmet, whose owner's offered set the library asks for (SWR-WO-01, OI-PRIV-60); the list is read again when it changes.
+    helmet: String? = null,
 ) {
     // Reflect the current BIPA consent into the library so EEG-adaptive rows gate live.
     library.updateEEGConsent(consentGranted)
@@ -162,9 +171,13 @@ fun ProtocolMenuScreen(
             modifier = modifier,
         )
         null -> {
-            // The warranty owner's set first, then what was archived (kept, and restorable).
-            val offered = remember(version) { library.offeredProtocols.filter { it.isRunnable } }
-            val archived = remember(version) { library.allProtocols.filter { it.isRunnable && library.isArchived(it) } }
+            // What the warranty owner offers on this helmet and the person has not archived first, then what the person archived
+            // (kept, and restorable). A family the owner does not offer is not listed: that is the owner's choice, kept in the owner's
+            // store, and the person's own Archive and Restore never change it (SWR-WO-01, OI-PRIV-60).
+            val offered = remember(version, helmet) { library.offeredProtocols.filter { it.isRunnable } }
+            val archived = remember(version, helmet) {
+                library.allProtocols.filter { it.isRunnable && library.isArchived(it) && library.isOffered(it) }
+            }
             val protocols = offered + archived
             Column(modifier.fillMaxSize()) {
                 Row(
@@ -223,18 +236,22 @@ fun ProtocolMenuScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(protocols, key = { it.id }) { entry ->
-                        val availability = library.availability(entry)
-                        val validation = library.validationResult(entry, limits)
+                        // Checked for the connected helmet's version, whose profile the compile will use (REQ-NPPS-05).
+                        val validation = library.validationResult(entry, limits, helmetHardwareVersion)
+                        // Red, grey, yellow or green, the worst first (SWR-TC-05).
+                        val status = library.status(entry, validation.errors.size, unconsented)
+                        val runnable = status.colour == ProtocolStatusColour.GREEN ||
+                            (status.colour == ProtocolStatusColour.YELLOW && !status.eegConsentRequired)
                         val editable = library.canEdit(entry)
                         val isArchived = library.isArchived(entry)
                         ProtocolRow(
                             entry = entry,
-                            availability = availability,
-                            errorCount = validation.errors.size,
+                            status = status,
                             warningCount = validation.warnings.size,
                             eegUnavailableMessage = eegUnavailableMessage,
                             archived = isArchived,
-                            onClick = { if (availability.isAvailable && !isArchived) tryUpload(entry) },
+                            // A yellow protocol is sent so the upload can refuse it and offer the consent screen (SWR-TC-04).
+                            onClick = { if (runnable && !isArchived) tryUpload(entry) },
                             onCopy = { library.cloneFamily(entry.id); version++ },
                             // One protocol of the person's own as a copy for someone else (SWR-WO-07).
                             onShare = if (fileTransfer == null || entry !in library.userProtocols) null else {
@@ -300,8 +317,7 @@ fun ProtocolMenuScreen(
 @Composable
 private fun ProtocolRow(
     entry: NPProtocolEntry,
-    availability: ProtocolAvailability,
-    errorCount: Int,
+    status: ProtocolStatus,
     warningCount: Int,
     eegUnavailableMessage: String,
     onClick: () -> Unit,
@@ -313,9 +329,13 @@ private fun ProtocolRow(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
-    val available = availability.isAvailable
+    val errorCount = status.errorCount
+    val available = status.colour == ProtocolStatusColour.GREEN
+    val tint = statusColor(status.colour)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        // The row is highlighted in its state's colour (SWR-TC-05).
+        colors = CardDefaults.cardColors(containerColor = tint.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface)),
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -323,7 +343,7 @@ private fun ProtocolRow(
                     Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (available) Color(0xFF2E7D32) else Color(0xFFD32F2F)),
+                        .background(tint),
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
@@ -346,10 +366,10 @@ private fun ProtocolRow(
                 ConditionChips(conditions)
             }
 
-            val reason = unavailableReason(availability, eegUnavailableMessage)
-            if (reason != null) {
+            // Every reason that applies, whichever colour won.
+            for (reason in statusReasons(status, eegUnavailableMessage)) {
                 Spacer(Modifier.height(4.dp))
-                Text(reason, style = MaterialTheme.typography.bodySmall, color = Color(0xFFD32F2F))
+                Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (errorCount > 0 || warningCount > 0 || entry.isComposite || archived) {
@@ -398,18 +418,47 @@ private fun Badge(text: String, color: Color) {
 }
 
 
-/** UI-side mapping of ProtocolAvailability → display reason (parity with iOS unavailableReason). */
+/** The four state colours (SWR-TC-05): red a limit, grey hardware, yellow consent, green runnable. */
+private fun statusColor(colour: ProtocolStatusColour): Color = when (colour) {
+    ProtocolStatusColour.RED -> Color(0xFFD32F2F)
+    ProtocolStatusColour.GREY -> Color(0xFF9E9E9E)
+    ProtocolStatusColour.YELLOW -> Color(0xFFF9A825)
+    ProtocolStatusColour.GREEN -> Color(0xFF2E7D32)
+}
+
+/** Why a protocol shows its colour: every reason that applies, worst first (parity with unavailableReason in the retired SwiftUI app). */
 @Composable
-private fun unavailableReason(availability: ProtocolAvailability, eegUnavailableMessage: String): String? {
-    return when (availability) {
-        is ProtocolAvailability.Available -> null
-        is ProtocolAvailability.EegConsentRequired -> eegUnavailableMessage
-        is ProtocolAvailability.Unavailable ->
-            if (availability.missingModalities.isEmpty()) stringResource(Res.string.protocol_avail_no_device)
-            else {
-                // `map` is inline, so stringResource may be called inside it; joinToString's transform is not.
-                val names = availability.missingModalities.map { stringResource(modalityNameRes(it)) }
-                stringResource(Res.string.protocol_avail_requires, names.joinToString(", "))
-            }
+private fun statusReasons(status: ProtocolStatus, eegUnavailableMessage: String): List<String> {
+    val out = mutableListOf<String>()
+    val shapeError = status.shapeError
+    if (shapeError != null) {
+        // A draft whose pulse shape no longer fits is flagged, never re-pointed (REQ-NPPS-38 (o)).
+        out += stringResource(
+            when (shapeError.kind) {
+                NPProtocolLibrary.ShapeDraftError.Kind.MISSING -> Res.string.protocol_status_shape_missing
+                NPProtocolLibrary.ShapeDraftError.Kind.INACTIVE -> Res.string.protocol_status_shape_inactive
+                NPProtocolLibrary.ShapeDraftError.Kind.NOT_OFFERED -> Res.string.protocol_status_shape_not_offered
+                NPProtocolLibrary.ShapeDraftError.Kind.EDITED -> Res.string.protocol_status_shape_edited
+            },
+            shapeError.shape,
+        )
     }
+    if (status.errorCount > (if (shapeError != null) 1 else 0)) out += stringResource(Res.string.protocol_status_limit)
+    val hw = status.hardware
+    if (hw is ProtocolAvailability.Unavailable) {
+        val modalities = hw.missingModalities.filterNot { hw.missingSockets.isNotEmpty() && it == NPModalityType.PBM_TRANSCRANIAL }
+        if (hw.missingModalities.isEmpty()) out += stringResource(Res.string.protocol_avail_no_device)
+        else if (modalities.isNotEmpty()) {
+            // `map` is inline, so stringResource may be called inside it; joinToString's transform is not.
+            val names = modalities.map { stringResource(modalityNameRes(it)) }
+            out += stringResource(Res.string.protocol_avail_requires, names.joinToString(", "))
+        }
+        if (hw.missingSockets.isNotEmpty()) out += stringResource(Res.string.protocol_status_sockets, hw.missingSockets.joinToString(", "))
+    }
+    if (status.eegConsentRequired) out += eegUnavailableMessage
+    if (status.unconsented.isNotEmpty()) {
+        val names = status.unconsented.map { stringResource(modalityNameRes(it)) }
+        out += stringResource(Res.string.protocol_status_consent, names.joinToString(", "))
+    }
+    return out
 }

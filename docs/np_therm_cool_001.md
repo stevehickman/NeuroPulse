@@ -1,18 +1,31 @@
 # Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever
 
 **Project:** NeurOne
+
 **Document:** NP-THERM-COOL-001
-**Revision:** 16
-**Date:** 2026-09-23
+
+**Revision:** 18
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-THERM-CFD-R1-001 Rev 1 (§2 the resistance network, §3 the inward-flux ceiling, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); NP-THERM-CFD-001 (BC spec, case matrix); NP-THERM-CFD-C2-001 (§2 stack-up, §7 the 1D network); NP-THERM-BEZEL-001 (THERM-1 coupling, the 0.6–1.0 mm scalp gap); NP-REQ-FANHEALTH-001 (SR-FAN-01…06, Path B1); NP-PWR-BUDGET-001 Rev 3 (§3.2 aggregate estimate, §3.3 the three levers, OI-PWR-01/08); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall, §7.0 coverage 2/23); NP-HEX-ZM-001 (§5.1–5.3 two-bowl shell, §5.3a rim slot, §5.3c posterior boss, §5.3d mu-metal continuity); NP-DRV-SHELL-002 Rev 2 (§4.3 one aperture, segregated returns); NP-ENV-001 (§1 two envelopes, §2 survival, §5 humidity survival-only); NP-ENV-OPRANGE-001 (§1 the derate definition, §2 per-modality ambient bounds); NP-FW-POE-001 (§3 the POE block, §5 the min() rule, §6.1 the hard-edge hysteresis — the consumers of §7.4); NP-PWR-BUDGET-001 Rev 3 §3.4 (the efficacy floor); NP-PWRSRC-001 Rev 1 §5.5 (CEM43 and time-at-ceiling); NP-DT-001 Rev 2 (DI-SAFE-13); NP-HELMET-GEOM-001 (§2 radial stack, §8 THERM-1a gate); CLAUDE.md §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); IEC 60601-1 (42 °C applied part); `scripts/check-thermal-network.ts` (§17 the derate semantics, §18 the hysteresis sizing); `firmware/safety_mcu/src/np_thermal_interlock.c` + `np_safety_config.h` (the 62/55 °C junction re-arm precedent §7.5.1 declines to copy)
+
 **Related Issues:** —
+
 **Gate:** No gate. D-1, D-2, D-3 and D-4 are all **decided** (2026-08-30/31 and 2026-09-02/03); raises `OI-THCOOL-01…21`, of which `OI-THCOOL-16` and `OI-THCOOL-17` are closed and `OI-THCOOL-21` is re-baselined (Rev 16) but held open on `OI-SINK-10`. **`OI-THCOOL-06` was closed 2026-08-30 and REOPENED 2026-09-20 against the posterior-boss collar** (principal direction) — it is BLOCKING again, on `OI-EMCCAV-10` and MECH-1's boss cut.
+
 **IEC 62304 Class:** — (analysis document; no code changed). No SR-FAN requirement is altered.
+
 **Supersedes:** None — new document.
+
 **Parent Document:** NP-THERM-CFD-R1-001
 
 ---
@@ -813,7 +826,7 @@ chilling the wrong stream.
 | Power source | USB-C, incl. power bank | mains |
 | Electrical draw | **~1–2 W** (pump only) | 56 W at 6 tiles · 188 W at 20 |
 | Heat rejected to room | none — latent storage | 90 W at 6 tiles |
-| **Mode 3 autonomy** | **preserved** | not possible |
+| **Autonomous operation** | **preserved** | not possible |
 | Ice / capacity | 182 g per 30 min at 6 tiles | continuous |
 | BOM (estimate) | **$52–107** | **$33–71** |
 
@@ -1214,7 +1227,7 @@ input."* **The descriptor needs it; the Class C gate must not have it.**
   warning, and that default is wrong for this one bound for D-1's exact reason: the user cannot tell
   a null session from a real one, so "run it anyway" is a choice made without the information that
   would inform it. It is a **non-dismissible Class B refusal** in SW-02 (session runner) and SW-03
-  (app). SW-02 runs on the main processor, so **Mode 3 autonomy is covered without the app present.**
+  (app). SW-02 runs on the main processor, so **Autonomous operation is covered without the app present.**
 
 The encoding — `dose_full_dJ`, a derived `duty_floor_pct`, and a distinct refusal reason — is
 specified in `NP-FW-POE-001` §3. Residuals: `OI-THCOOL-19`, and `OI-POE-09` — **splitting the two
@@ -1505,7 +1518,7 @@ that keeps the efficacy floor out of the Class C gate) · `NP-PWR-BUDGET-001` §
 `NP-DT-001` DI-SAFE-13 · `NP-PWRSRC-001` §11 (the `min(electrical, thermal, dose)` governor §6.7.1
 raises one term of), §12 (the prohibition D-3 invokes), §5.5 (the CEM43 exposure §6.7.2 attacks) ·
 `NP-ENV-001` §5 (no live RH sensor — §6.7.3) · `NP-REQ-FANHEALTH-001` `SR-FAN-06` (the fail-safe rule
-§6.8 inherits) · CLAUDE.md §1 (Mode 3 autonomy), §3 (RISK-14 dual-PD), §4.2/§4.3/§4.5 ·
+§6.8 inherits) · CLAUDE.md §1 (Autonomous operation), §3 (RISK-14 dual-PD), §4.2/§4.3/§4.5 ·
 `scripts/check-pbm-power.ts` (where `maxConcurrent` becomes session length) ·
 `scripts/check-thermal-network.ts` §9–§18 (§17 produces every §7.4 figure, §18 every §7.5 one) ·
 `scripts/thermal-outward-path.ts` (the as-was and current outward path, one exported place — Rev 16) ·
@@ -1514,3 +1527,12 @@ raises one term of), §12 (the prohibition D-3 invokes), §5.5 (the CEM43 exposu
 relies on) ·
 `NP-FW-POE-001` §6.1 (the hysteresis §7.5 specifies, whose anchor §7.4 makes per-protocol) ·
 `firmware/safety_mcu/src/np_thermal_interlock.c` (the 62/55 °C junction re-arm precedent)
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 17 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 18 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

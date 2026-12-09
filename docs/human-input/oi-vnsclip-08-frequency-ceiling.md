@@ -1,11 +1,17 @@
 # Clinical and risk question for review: OI-VNSCLIP-08, the 25 Hz auricular VNS ceiling
 
 **Status:** ANSWERED 2026-10-29 by the principal: option A, the 25 Hz auricular ceiling is an equivalence bound (`docs/status/completed-decisions.md`). Not sent; no reviewer was engaged. The file stays as the trail. The follow-up (`CLAUDE.md` Rev 76, `NP-FW-HUB-001` Rev 27, code and tests) was made the same day. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#554](https://github.com/stevehickman/NeuroPulse/issues/554)
+
 **From:** NeurOne Software / Safety (`OI-VNSCLIP-08` in `docs/status/pending-decisions.md`; register row `UC-070`)
+
 **To:** Clinical reviewer and Risk reviewer (names to be assigned; the item's owner column reads "Clinical + Risk")
+
 **Response needed:** a ruling (A, B or C below) with rationale, the reviewer's name and role, and the date.
+
 **Sender's recommendation:** option A (principal's preference, 2026-10-29), on the principle that a safety bound must rest on evidence and no source found supports this one. It is a recommendation, not a ruling: the reviewer is asked to confirm, change or reject it, and nothing in the repository acts on it until a ruling is recorded.
+
 **Related:** `OI-NPPS-LIMITS-01` (`oi-npps-limits-01-stroke-protocol-30hz.md`) cannot be answered until this is.
 
 ## 1. The question

@@ -1,18 +1,31 @@
 # EEG Electrode Net — Architecture, Sizing, and Interference Control
 
 **Project:** NeurOne
+
 **Document:** NP-HW-EEGNET-001
-**Revision:** 10
-**Date:** 2026-11-21
+
+**Revision:** 11
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **References:** NP-HEX-ZM-001 §3.1/§3.2/§3.3/§4a/§5.3, NP-HELMET-GEOM-001 §0/§2/§3.1/§5, NP-DRV-SHELL-002 §3.5/§5.1.4–§5.1.6/§9.1–§9.6/§10.1, NP-HW-HUB-001 §4.5/§5/§7.2/§7.4, NP-HW-HEXTILE-001 §1/§4.5/§6.4/§7.1/§7.2/D-5, NP-THERM-BEZEL-001, NP-RISK-002 (RISK-21), NP-RISK-004, NP-COST-001 §2/§6, NP-PWR-BUDGET-001 §3.4–§3.7, NP-SES-PWR-001 §8, NP-FEAS-FNIRS-001, NP-HFE-002 §2.3/§2.5/§3/§5/§7.1/§7.3/§7.4, NP-OPT-PSF-001, NP-ENV-OPRANGE-001 §4, NP-CONV-001 Rev 6, CLAUDE.md §3/§4.2/§4.3/§4.4/§5.1
+
 **Related Issues:** PR #283 (Rev 3); Rev 4 reconciles against PR #284; Rev 7 scopes the Rev 6 result; Rev 8 records the VNS-clip precedent on OI-EEGNET-20 and re-traces ±10 mm per the PR defect retrospective §2.4
+
 **Gate:** NET-1 (strain-tracking fidelity), NET-2 (placement-verification qualification); interacts with REG-1, MECH-2, THERM-1, SEAL-1
+
 **IEC 62304 Class:** N/A — the net is hardware. It is a risk control with no software class; the firmware that reads its impedance matrix and gates tES/visual stimulation carries the class (Class C where it owns an enable line, per CLAUDE.md §4.2).
+
 **Supersedes:** None. Contests NP-HEX-ZM-001 §4a's T1-B tile type; see §0 and §7.
+
 **Parent Document:** NP-HEX-ZM-001
 
 ---
@@ -1765,3 +1778,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **Safety-MCU frame growth row: the extended heartbeat is 66 bytes (the 32-bit current array, `OI-UINT16-01`).** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

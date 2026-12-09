@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: a620da06eb17964970e7bc62087384c5a10e08976a140601630b2bc07c13d1b8
+// sources-sha256: 534b9164beeaf91218fa7b0d76329af38aa7e78bad30f35836b9e320f4f8d412
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,
@@ -26,12 +26,18 @@ var instance = null;
 function instantiate(module) {
   return new WebAssembly.Instance(module, {}).exports;
 }
-async function initNppsCore() {
+var loading = null;
+function initNppsCore() {
   if (instance)
-    return;
-  const nodeFs = nodeFileSystem();
-  const module = nodeFs ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath())) : await WebAssembly.compileStreaming(fetch(WASM_URL));
-  instance = instantiate(module);
+    return Promise.resolve();
+  loading ??= (async () => {
+    const nodeFs = nodeFileSystem();
+    const module = nodeFs ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath())) : await WebAssembly.compileStreaming(fetch(WASM_URL));
+    instance ??= instantiate(module);
+  })().finally(() => {
+    loading = null;
+  });
+  return loading;
 }
 function nodeFileSystem() {
   const proc = globalThis.process;
@@ -152,7 +158,8 @@ function parseNPPSFile(text) {
     entries: entriesOf(parsed, new Date().toISOString()),
     zones: parsed.zones,
     conditions: parsed.conditions,
-    wavelengthRules: parsed.wavelengthRules
+    wavelengthRules: parsed.wavelengthRules,
+    pulseShapes: parsed.pulseShapes
   };
 }
 function coreEntry(e) {
@@ -167,7 +174,7 @@ function coreEntry(e) {
   };
 }
 function buildNamespace(files) {
-  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions })));
+  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions, pulseShapes: f.pulseShapes ?? [] })));
   const original = (lists, name) => {
     for (const list of lists) {
       const found = list.find((d) => d.name === name);
@@ -178,18 +185,20 @@ function buildNamespace(files) {
   };
   const zoneLists = files.map((f) => f.zones);
   const conditionLists = files.map((f) => f.conditions);
+  const shapeLists = files.map((f) => f.pulseShapes ?? []);
   return {
     namespace: {
       entries: files.flatMap((f) => f.entries),
       zones: new Map(ns.zones.map((z) => [z.name, original(zoneLists, z.name) ?? z])),
-      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c]))
+      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c])),
+      pulseShapes: new Map(ns.pulseShapes.map((s) => [s.name, original(shapeLists, s.name) ?? s]))
     },
     errors: ns.errors
   };
 }
 function validateNamespaceReferences(ns) {
   return nppsNamespace([
-    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()] }
+    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()], pulseShapes: [...ns.pulseShapes.values()] }
   ]).referenceErrors;
 }
 
@@ -277,7 +286,7 @@ function channelLabel(wl) {
   return el ? el.replace("led_", "") + "nm" : null;
 }
 function findParam(modalities, type) {
-  const m = modalities.find((m) => m.modalityParams.type === type);
+  const m = modalities.find((m2) => m2.modalityParams.type === type);
   return m ? m.modalityParams.params : undefined;
 }
 function deriveTier(def) {
@@ -435,6 +444,7 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   const names = [
     ...manifest.zones ?? [],
     ...manifest.conditions ?? [],
+    ...manifest.pulse_shapes ?? [],
     ...manifest.protocols ?? [],
     ...manifest.composites ?? []
   ];
@@ -461,11 +471,11 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   }
 }
 export {
-  LOAD_REPORT,
-  PROTOCOLS,
-  PROTOCOL_IDS,
-  ZONES,
-  buildLibrary,
+  loadLibrary,
   buildModalities,
-  loadLibrary
+  buildLibrary,
+  ZONES,
+  PROTOCOL_IDS,
+  PROTOCOLS,
+  LOAD_REPORT
 };

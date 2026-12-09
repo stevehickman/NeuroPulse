@@ -53,6 +53,12 @@ val syncLocales by tasks.registering(Exec::class) {
 // iteration); such an APK cannot upload a protocol.
 val nppsCoreJniLibs: Provider<Directory> = layout.buildDirectory.dir("generated/jniLibs/npps")
 
+// The pinning checks (common/cloudstore PinnedTransportChecks, run by OkHttpPinnedTransportTest) read the shared reference
+// certificates from disk, so a regenerated file reruns the unit tests rather than leaving them up to date (REQ-SHDR-04).
+tasks.withType<Test>().configureEach {
+    inputs.file(File(repoRoot, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 val buildNppsCoreNative by tasks.registering(Exec::class) {
     group = "build"
     description = "Builds libneurone_npps_jni.so for arm64-v8a, armeabi-v7a, x86_64 and x86 with cargo-ndk."
@@ -91,6 +97,10 @@ val checkReleaseFleetPins by tasks.registering(Exec::class) {
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseFleetPins) }
 
+// The assets of every variant (and the unit-test variants that merge them) need the staged user documents first.
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+    .configureEach { dependsOn(rootProject.tasks.named("stageUserDocs")) }
+
 // preBuild is an ancestor of every variant task, resource merging included, so
 // this single edge covers debug, release and the unit-test variants alike.
 tasks.named("preBuild") { dependsOn(syncLocales) }
@@ -102,7 +112,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Production application ID — not a placeholder (parity with iOS ISC-7).
+        // Production application ID — not a placeholder (parity with ISC-7 of the retired SwiftUI app).
         applicationId = "life.neurone.app"
         minSdk = 29
         targetSdk = 35
@@ -142,6 +152,8 @@ android {
 
     sourceSets["main"].res.srcDir(generatedLocaleRes)
     sourceSets["main"].jniLibs.srcDir(nppsCoreJniLibs)
+    // Every user document ships in the APK (assets/user-docs/), staged by the root project's stageUserDocs.
+    sourceSets["main"].assets.srcDir(rootProject.layout.buildDirectory.dir("generated/user-docs"))
 
     buildFeatures {
         compose = true
@@ -196,6 +208,14 @@ dependencies {
 
     // SHDR fleet upload with SPKI certificate pinning.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // The camera that reads a colleague's creator key code (REQ-NPPS-44): CameraX holds the camera and hands over frames; the reading
+    // is the Rust core's. Nothing is recorded, saved or sent.
+    val cameraX = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
 
     // The automatic backup's wake-up request to the system (SWR-MG-03): a periodic job the system runs when it chooses.
     implementation("androidx.work:work-runtime-ktx:2.10.0")

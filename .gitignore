@@ -8,10 +8,13 @@
 *.log
 
 # ── Claude Code ───────────────────────────────────────────────────────────────
-.claude/
+.claude/*
+!.claude/rules/
 
 # ── Firmware build artifacts ───────────────────────────────────────────────────
 build/
+# The vendored Three.js keeps its upstream path (build/three.module.js); it is committed, not built (OI-PRIV-44).
+!simulator/vendor/three/build/
 firmware/build/
 firmware/*/build/
 # ARM/ELF outputs (never commit binaries)
@@ -35,8 +38,6 @@ dist/
 
 # ── Node / Web ────────────────────────────────────────────────────────────────
 node_modules/
-app/web/node_modules/
-app/web/dist/
 simulator/server/node_modules/
 # Bun lockfile is committed; npm lockfile is not (bun-only project)
 package-lock.json
@@ -51,6 +52,8 @@ package-lock.json
 # (Android's output lands under app/android/app/build/, already ignored above.)
 app/NeurOneShared/Resources/Localizable.xcstrings
 common/generated/
+# The codebase tutorial's strings, generated from tutorial/locales/*.json into one classic script (file:// cannot fetch JSON).
+tutorial/generated/
 
 # ── Xcode ─────────────────────────────────────────────────────────────────────
 build/ios/
@@ -99,6 +102,7 @@ simulator/js/generated/
 # Kotlin Gradle plugin session data.
 .kotlin/
 infra/fleet/gateway/target/
+infra/fleet/ingest/target/
 
 # Your Apple Team ID and analytics settings for the shared iOS host (copy the .example next to it).
 app/NeurOneUI/iosApp/Signing.local.xcconfig

@@ -112,6 +112,7 @@ class HelmetReasonTest {
         val expected = mapOf(
             "SAFETY_REJECTED" to HubStatusReason.DRIVER_INTERLOCK,
             "PHOTIC_ZONE" to HubStatusReason.PHOTIC_ZONE,
+            "IRLT_NOT_CLEARED" to HubStatusReason.IRLT_NOT_CLEARED,
             "PPX_HALT" to HubStatusReason.PPX_HALT,
             "PPX_BLIND" to HubStatusReason.PPX_BLIND,
             "GOGGLE_LIFT_UNARMED" to HubStatusReason.GOGGLE_LIFT_UNARMED,

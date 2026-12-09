@@ -24,14 +24,15 @@
  * (np_cvns_reenable.h), np_factory_reset_hal_* (np_factory_reset.h),
  * np_log_hal_part_* (np_log_backend.h), np_pbm_hal_* (np_pbm_hal.h),
  * np_cvfs_hal_load/_save (np_cvns_fault_summary.h), np_gatt_hal_*
- * (np_gatt_server.h), np_warranty_hal_trng_generate (np_warranty_token.h),
- * np_safety_hal_spi_transfer (np_safety_spi.h), np_uhdr_hal_* (np_uhdr_key.h)
- * and np_za_platform_* (np_zone_announce.h).  They are deliberately NOT
- * restated here: a second declaration of an already single-sourced symbol is a
- * second place to get it wrong.  firmware/platform/src/np_platform_stub.c
- * includes those eleven headers directly.
+ * (np_gatt_server.h), np_safety_hal_spi_transfer (np_safety_spi.h),
+ * np_uhdr_hal_* (np_uhdr_key.h) and np_za_platform_* (np_zone_announce.h).
+ * They are deliberately NOT restated here: a second declaration of an already
+ * single-sourced symbol is a second place to get it wrong.
+ * firmware/platform/src/np_platform_stub.c includes those headers directly.
+ * np_warranty_hal_trng_generate (np_warranty_token.h) was among them until it
+ * was driven, on 2026-12-03 (src/np_platform_trng.c, OI-RESET-04).
  *
- * The full SW-02 platform contract is therefore this file plus those eleven
+ * The full SW-02 platform contract is therefore this file plus those module
  * headers, and the count that tracks it is NP_SW02_PLATFORM_SYMBOL_COUNT below.
  */
 
@@ -51,7 +52,7 @@ extern "C" {
 
 /*
  * Total number of symbols the SW-02 platform layer owes: those declared in
- * this file plus those declared in the eleven module headers named above.  The
+ * this file plus those declared in the module headers named above.  The
  * split is not restated here; it read "64 + 36 = 100" while the constant was
  * 102, which is why a count belongs in one place.
  *
@@ -130,8 +131,53 @@ extern "C" {
  * UHDR and cannot purge it (SANITIZE has no LBA scope), so the purge is its
  * own step after the last erase.  It traps like the rest of the reset HAL
  * until the application has an eMMC transport (OI-RESET-01).
+ *
+ * 120 → 123 on 2026-11-21 (NP-FW-EMMC-002 §C.7, OI-PRIV-35 of
+ * NP-PRIV-ANALYSIS-004): np_uhdr_hal_attempts_read(), np_uhdr_hal_attempts_write()
+ * and np_uhdr_hal_uptime_ms(), the persisted failed-unlock count and the
+ * monotonic uptime the UHDR unlock back-off (REQ-EMMC2-01) is measured in.
+ *
+ * 123 → 127 on 2026-11-23 (NP-FW-EMMC-002 §C.8, OI-PRIV-34 of
+ * NP-PRIV-ANALYSIS-004): np_uhdr_hal_profile_read(), _profile_write(),
+ * _profile_erase() and np_uhdr_hal_recovery_kdf(), declared in
+ * np_uhdr_profile.h: the per-person key records in Config and the KDF that
+ * turns a person's recovery code into the key of their portable wrap.
+ *
+ * 127 → 128 on 2026-11-24 (NP-FW-EMMC-002 §C.8.7, OI-PRIV-34 of
+ * NP-PRIV-ANALYSIS-004): np_uhdr_hal_file_kdf(), declared in np_uhdr_seal.h,
+ * the KDF that derives each sealed UHDR file's key from its owner's profile
+ * key and the file's random id.
+ *
+ * 128 → 132 on 2026-11-29 (NP-FW-EMMC-002 §C.8.8, OI-PRIV-34 of
+ * NP-PRIV-ANALYSIS-004): np_uhdr_hal_pfile_list(), _pfile_read(),
+ * _pfile_write() and _pfile_remove(), declared in np_uhdr_export.h: a
+ * profile's sealed files on the UHDR partition, which the export, the import
+ * and the profile list read and write.
+ *
+ * 132 → 133 on 2026-11-30 (OI-PRIV-27 (g), NP-PRIV-ANALYSIS-004;
+ * REQ-SW02-17 (d)): np_factory_reset_hal_sanitize_uhdr() is replaced by
+ * np_factory_reset_hal_erase_group_sectors() and
+ * np_factory_reset_hal_erase_range().  R-5's decision, whether the UHDR range
+ * is whole erase groups, moved into np_factory_reset.c, where it is host-tested
+ * and no transport can skip it; the platform only reports the group and erases.
+ *
+ * 133 → 130 on 2026-12-01 (OI-RESET-01): np_factory_reset_hal_erase_group_sectors(),
+ * _erase_range() and _purge_unmapped() are the first seams to leave this count
+ * because they are DRIVEN, not because they stopped being owed.  They are
+ * defined in src/np_platform_emmc.c, on the bootloader's eMMC driver, which
+ * np_platform now compiles (without its RPMB binding).  The census counts only
+ * np_platform_stub.c, so a driven seam is outside it by construction.
+ *
+ * 130 → 126 on 2026-12-03 (OI-RESET-04): np_factory_reset_hal_trng_generate(),
+ * np_warranty_hal_trng_generate(), np_uhdr_hal_trng_generate() and
+ * np_anon_hal_trng_generate() are driven, in src/np_platform_trng.c, on the
+ * bootloader's TRNG driver (np_trng.c), which np_platform now compiles.
+ *
+ * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
+ * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
+ * in src/np_platform_emmc.c on np_emmc_zero().
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
@@ -170,7 +216,10 @@ extern uint32_t np_platform_clock_init(void);
 typedef enum {
     NP_LED_IDLE    = 0,
     NP_LED_SESSION = 1,
-    NP_LED_FAULT   = 2
+    NP_LED_FAULT   = 2,
+    /* Both temple indicators dark: stealth mode (REQ-FWHUB-86, OI-PRIV-37).  Only np_status_led.c asks for it, and
+     * never in place of NP_LED_FAULT: stealth suppresses the indicators, and a fault always shows. */
+    NP_LED_OFF     = 3
 } np_led_state_t;
 
 extern void     np_hal_status_led_set(np_led_state_t state);        /* OI-HUB-MAIN-02 */
@@ -227,6 +276,10 @@ extern np_hub_status_t np_mod_pbm_hal_socket_selftest_pd1(uint16_t  socket_id,
                                                           uint16_t *counts_out);
 
 /* ── PBM intranasal (np_mod_intranasal.c) ───────────────────────────────── */
+/* The HAL's `side` is one nostril, never both: not the command's np_mod_intranasal_params_t.side, which numbers
+ * bilateral, left and right differently (NP_INS_SIDE_*; NP-CONV-001 §6.1). */
+#define NP_INS_HAL_LEFT   0U
+#define NP_INS_HAL_RIGHT  1U
 extern bool            np_mod_ins_hal_auth_check(void);
 extern bool            np_mod_ins_hal_pd_contact(void);
 extern np_hub_status_t np_mod_ins_hal_pwm_set(uint8_t side,
@@ -290,7 +343,10 @@ extern uint32_t        np_mod_vns_hal_now_ms(void);                 /* OI-VNS-10
 extern np_hub_status_t np_mod_audio_hal_codec_init(void);
 extern void  np_mod_audio_hal_set_binaural(uint16_t carrier_hz,
                                            uint32_t beat_mhz, uint8_t level_half_db);
-extern void  np_mod_audio_hal_set_isochronic(uint16_t freq_hz, uint8_t level_half_db);
+/* Isochronic: the carrier tone, pulsed at rate_mhz (millihertz, as beat_mhz is).  The rate is not the carrier: the
+ * driver used to pass the carrier alone and the pulse rate never reached the output stage (OI-AUDIOHW-17). */
+extern void  np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz,
+                                             const np_audio_pulse_shape_t *shape, uint8_t level_half_db);
 extern void  np_mod_audio_hal_set_noise(uint8_t type, uint8_t level_half_db);
 extern void  np_mod_audio_hal_stop_planar(void);
 extern void  np_mod_audio_hal_bone_set(uint16_t freq_hz, uint8_t level_half_db);
@@ -301,14 +357,50 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * np_mod_visual_hal_goggle_seated() and _ir_eye_open() feed two of the three
  * independent layers behind the IEC 62471 MPE ceiling (CLAUDE.md §4.2).  The
  * third is a hardware current limit that no software can defeat, which is the
- * only reason a trap here is a safe failure rather than an unsafe one. */
+ * only reason a trap here is a safe failure rather than an unsafe one.
+ *
+ * How the light is made (REQ-FWHUB-105; the principal, 2026-12-08, OI-FWHUB-45).  The hub refuses a drive whose
+ * frequency, or whose EMDR alternation counted across the field, is in the photic zone (REQ-FWHUB-65), but it sees only
+ * those two numbers.  A device HAL that made light flicker any other way would drive the zone with no detector armed, so
+ * every implementation of these calls is bound by the following:
+ *   (a) A duty is realised as LED current, never as switching (the principal, 2026-12-09, OI-FWHUB-47).  Within a drive
+ *       period and an EMDR flash the light is steady at the level the duty sets; the only modulation is the drive's own
+ *       freq_hz and cadence, which the hub has judged.  Switching at any rate was ruled out, not just switching in the
+ *       zone: the phantom array (flicker made visible by eye movements) was seen with full-depth PWM at every rate tested
+ *       up to 11 kHz, with group-mean thresholds of 4 to 10 kHz (Kang et al. 2023, Sci Rep 13:11576; Brown et al. 2019,
+ *       Light Res Technol 52:371), and the observers who saw it reported more visual discomfort.  The 1,250 Hz and then
+ *       3,000 Hz switching floor this replaces (IEEE 1789-2015's lines) guarded the seizure hazard but not that one.
+ *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
+ *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
+ *   (c) cadence_dhz is one full left-right cycle per period: each lens flashes once a cycle, the field twice.
+ *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
+ * No mode receives both calls: the combined photic and EMDR mode, whose light was never defined, is refused before any
+ * HAL call (REQ-FWHUB-78 (m); the principal, 2026-12-08, OI-FWHUB-46). */
+
+/* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
+ * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
+typedef struct {
+    uint8_t  mode;             /* NP_VISUAL_MODE_PHOTIC, _EMDR or _RETINAL_PBM; nothing else reaches the HAL */
+    uint16_t zone_mask;        /* the descriptor's twelve bits, unchanged (REQ-FWHUB-78 (l)) */
+    uint8_t  wl_sel;           /* 0 = 660 nm, 1 = 808 nm, 2 = both; retinal PBM is always 1 */
+    uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (EMDR and retinal PBM) */
+    uint8_t  duty_pct;         /* realised as (a) above */
+    uint8_t  emdr_cadence_dhz; /* 0 = no alternation (photic driving and retinal PBM) */
+    uint8_t  irlt_enable;      /* 1 adds 808 nm CW at 10 % on the mask; always 0 while IRLT is compiled out (REQ-FWHUB-22) */
+} np_mod_visual_drive_t;
+
 extern np_hub_status_t np_mod_visual_hal_led_set(uint16_t zone_mask, uint8_t wl_sel,
                                                  uint8_t freq_hz, uint8_t duty_pct);
 extern void np_mod_visual_hal_led_stop(void);
 extern bool np_mod_visual_hal_ir_eye_open(void);
 extern bool np_mod_visual_hal_goggle_seated(void);  /* false on any fault */
-extern void np_mod_visual_hal_emdr_set(uint8_t rate_mhz);
-extern bool np_mod_visual_hal_mpe_check(void);
+/* Left-right alternation at cadence_dhz tenths of a hertz, one full left-right cycle per period; 0 stops it and the other
+ * arguments are then ignored.  Each flash lights zone_mask's zones of the flashing lens at wl_sel and duty_pct, the duty
+ * realised as (a) above (OI-VIS-05; REQ-FWHUB-105 (b), (c)). */
+extern void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct);
+/* True when the drive is within the IEC 62471 MPE ceiling.  Called with the commanded drive before any LED call, so a
+ * drive it refuses is never configured (OI-VIS-06; REQ-FWHUB-105 (d)).  A NULL drive is refused. */
+extern bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive);
 
 /* Goggle Hall edge interrupt (OI-VIS-07; NP-FW-HUB-001 §8.6, REQ-FWHUB-21).
  *

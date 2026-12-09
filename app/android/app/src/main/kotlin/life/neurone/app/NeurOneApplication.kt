@@ -10,9 +10,9 @@ import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.shared.AppServices
 import life.neurone.shared.NoOpAnalyticsBackend
+import life.neurone.shared.RestartableAppServices
 import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.core.common.KeyValueStore
-import life.neurone.core.models.ActiveUserTag
 import life.neurone.core.consent.ConsentStore
 import life.neurone.core.consumable.ConsumableTracker
 import life.neurone.core.protocol.NPLimitsStore
@@ -47,9 +47,15 @@ class SharedPrefsKeyValueStore(context: Context) : KeyValueStore {
 
 class NeurOneApplication : Application() {
 
-    /** The cross-platform composition root (app/NeurOneUI/shared). Everything below is a view onto it. */
-    lateinit var services: AppServices
+    /**
+     * The cross-platform composition root (app/NeurOneUI/shared), built again in place after an erase (SWR-MG-17 (d)): an Android app does
+     * not end its own process. The activity shows whichever run it holds.
+     */
+    lateinit var restartable: RestartableAppServices
         private set
+
+    /** The current run of the composition root. Everything below is a view onto it; read it each time, since an erase replaces it. */
+    val services: AppServices get() = restartable.current.value
 
     /**
      * The sign-in to a cloud provider opens the system browser and is answered by an intent to [life.neurone.app.ui.MainActivity],
@@ -59,6 +65,9 @@ class NeurOneApplication : Application() {
 
     /** Whether an activity is on screen: the presence lock's background timeout reads it (`REQ-PRES-03`). */
     private val foreground = AndroidAppForeground()
+
+    /** `FLAG_SECURE` while a screen that shows the recovery code, a backup, consent or the history is on show (`REQ-SW03-36` (c)). */
+    private val screenCapture = AndroidScreenCaptureBlocker()
 
     val keyValueStore: KeyValueStore get() = services.keyValueStore
     val researchAnalyticsGate: ResearchAnalyticsGate get() = services.researchAnalyticsGate
@@ -92,24 +101,28 @@ class NeurOneApplication : Application() {
         // until then, so the manager's auto-scan-on-ON path is inert at startup).
         bleCentral = AndroidBleCentral(this)
         foreground.register(this)
-        services = AppServices(
-            platform = AndroidPlatformServices(
-                SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
-                migrationFiles = ownFiles(),
-                httpTransport = OkHttpTransport(),
-                authorizationLauncher = browserLauncher,
-                analyticsConfig = life.neurone.core.analytics.AnalyticsConfig(BuildConfig.ANALYTICS_HOST, BuildConfig.POSTHOG_PROJECT_TOKEN),
-                shdrStaging = life.neurone.core.analytics.FileShdrStaging(File(filesDir, life.neurone.core.analytics.FileShdrStaging.FILE_NAME)),
-                folderPlaces = AndroidFolderPlaces(this),
-                backgroundBackup = AndroidBackgroundBackupScheduler(this),
-                uhdrFolder = AndroidUhdrFolder(File(filesDir, "UHDR")),
-                reminderNotifier = AndroidReminderNotifier(this),
-                // Dark: the gated key is built but not offered until installs that already hold sealed UHDR can be moved to it (REQ-PRES-07).
-                gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
-                appInForeground = foreground.inForeground,
-            ),
-            scope = bleScope,
+        screenCapture.register(this)
+        val platform = AndroidPlatformServices(
+            SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
+            ownerKeyStore = AndroidSecretKeyStore(this, AndroidSecretKeyStore.OWNER),
+            migrationFiles = ownFiles(),
+            httpTransport = OkHttpTransport(),
+            authorizationLauncher = browserLauncher,
+            analyticsConfig = life.neurone.core.analytics.AnalyticsConfig(BuildConfig.ANALYTICS_HOST, BuildConfig.POSTHOG_PROJECT_TOKEN),
+            shdrStaging = life.neurone.core.analytics.FileShdrStaging(filesDir),
+            folderPlaces = AndroidFolderPlaces(this),
+            backgroundBackup = AndroidBackgroundBackupScheduler(this),
+            uhdrFolder = AndroidUhdrFolder(File(filesDir, "UHDR")),
+            reminderNotifier = AndroidReminderNotifier(this),
+            // Dark: the gated key is built but not offered until installs that already hold sealed UHDR can be moved to it (REQ-PRES-07).
+            gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
+            appInForeground = foreground.inForeground,
+            screenCaptureBlocker = screenCapture,
+            qrScanner = AndroidQrScanner(),
+            // After the erase the run is dropped and built again from the same platform (SWR-MG-17 (d)).
+            restartAfterErase = { done -> restartable.restart(done) },
         )
+        restartable = RestartableAppServices(bleScope) { scope -> AppServices(platform = platform, scope = scope) }
     }
 
     /**
@@ -128,8 +141,10 @@ class NeurOneApplication : Application() {
 
     private companion object {
         /**
-         * Whether the app offers the presence gate (`NP-APP-PRESENCE-001`). False until `REQ-PRES-07` (moving an install that already holds
-         * sealed UHDR to the gated key) is built: offering it earlier would let a person turn on a gate that cannot keep their record.
+         * Whether the app offers the presence gate (`NP-APP-PRESENCE-001`). False until the Android binding has run on a device and passed
+         * (`OI-PRES-06`, `docs/human-input/oi-pres-06-android-device-run.md`): what the gate needs from the shared code is built
+         * (`REQ-PRES-07`; `OI-PRIV-19` and `OI-PRIV-62` closed), but the Keystore key and the prompt have never run on a phone. Set true
+         * in its own change once every box passes.
          */
         const val OFFER_PRESENCE_GATE = false
     }

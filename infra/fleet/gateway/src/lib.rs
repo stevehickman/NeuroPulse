@@ -7,7 +7,13 @@
 //!
 //! It keeps nothing: no log line is written per request, no address, token or body is stored, and the only thing it ever prints
 //! is a count at shutdown. The sealing is the shared core's (`neurone_npps_core::ohttp`, `CLAUDE.md` §22); this file is HTTP
-//! plumbing around it, on the standard library alone.
+//! plumbing around it.
+//!
+//! **The hop to the ingest is mutual TLS** (`OI-PRIV-49`, the principal 2026-11-26; `REQ-SHDR-07` (j)). The opened record and
+//! its permanent device token are the whole fleet database as it is written, so they do not cross the internal network in the
+//! clear: the gateway speaks TLS 1.3 only (`rustls`, `ring` provider), trusts only the CA it is given (no public roots), checks
+//! the ingest's certificate against the name it is given, and presents its own certificate so the ingest can refuse anything
+//! that is not a gateway. There is no plain fallback: a handshake that fails is a sealed 502 and the record is not sent.
 //!
 //! | route | |
 //! |---|---|
@@ -16,6 +22,8 @@
 //! | `GET /healthz` | `200` |
 
 use neurone_npps_core::api::migration_secret_json;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
@@ -38,8 +46,53 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 pub struct Config {
     pub key_config_hex: String,
     pub private_key_hex: String,
-    /// `host:port` of the ingest service, plain HTTP on the internal network.
+    /// `host:port` of the ingest service on the internal network, reached over [`IngestTls`].
     pub ingest: String,
+    pub ingest_tls: IngestTls,
+}
+
+/// How the gateway reaches the ingest: mutual TLS 1.3 against one private CA (`REQ-SHDR-07` (j)).
+#[derive(Clone)]
+pub struct IngestTls {
+    config: Arc<rustls::ClientConfig>,
+    server_name: ServerName<'static>,
+}
+
+impl IngestTls {
+    /// From PEM text: the CA that issues the ingest's certificate (the only root trusted), the gateway's own certificate chain
+    /// and private key (presented to the ingest), and the name the ingest's certificate must carry, which is also sent as
+    /// `Host`. Any part missing or unreadable is an error: there is no configuration without a client certificate.
+    pub fn from_pem(ca_pem: &[u8], chain_pem: &[u8], key_pem: &[u8], server_name: &str) -> Result<Self, String> {
+        let mut roots = rustls::RootCertStore::empty();
+        for cert in CertificateDer::pem_slice_iter(ca_pem) {
+            roots.add(cert.map_err(|e| format!("the ingest CA: {e}"))?).map_err(|e| format!("the ingest CA: {e}"))?;
+        }
+        if roots.is_empty() {
+            return Err("the ingest CA file holds no certificate".into());
+        }
+        let chain: Vec<CertificateDer<'static>> =
+            CertificateDer::pem_slice_iter(chain_pem).collect::<Result<_, _>>().map_err(|e| format!("the gateway certificate: {e}"))?;
+        if chain.is_empty() {
+            return Err("the gateway certificate file holds no certificate".into());
+        }
+        let key = PrivateKeyDer::from_pem_slice(key_pem).map_err(|e| format!("the gateway private key: {e}"))?;
+        let name = ServerName::try_from(server_name.to_string()).map_err(|e| format!("the ingest name: {e}"))?;
+        let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .map_err(|e| e.to_string())?
+            .with_root_certificates(roots)
+            .with_client_auth_cert(chain, key)
+            .map_err(|e| format!("the gateway certificate and key: {e}"))?;
+        Ok(IngestTls { config: Arc::new(config), server_name: name })
+    }
+
+    fn host(&self) -> String {
+        match &self.server_name {
+            ServerName::DnsName(d) => d.as_ref().to_string(),
+            ServerName::IpAddress(ip) => std::net::IpAddr::from(*ip).to_string(),
+            _ => String::new(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -50,8 +103,8 @@ pub struct Counters {
 }
 
 /// As [`ask`], with the request's secrets beside it as bytes and the answer's secrets beside the answer (`SWR-MG-32` (a)):
-/// the gateway's private key and the response secret are never text, so it keeps working in a core built to refuse a key
-/// given as hex (`refuse-hex-keys`, `SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
+/// the gateway's private key and the response secret are never text, because the core refuses a key given as hex
+/// (`SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
 /// used, so a gateway answering many requests at once is not bounded by the table's cap (`UC-197`).
 pub fn ask_with_secrets(request: Value, secrets: &[&[u8]]) -> Result<(Value, Vec<Vec<u8>>), String> {
     let mut framed: Vec<u8> = vec![];
@@ -163,14 +216,24 @@ fn reply(stream: &mut TcpStream, status: u16, content_type: &str, body: &[u8]) {
 
 // ── Forwarding to the ingest ────────────────────────────────────────────────────────────────────────────────────────
 
-/// POST the opened record to the ingest and return its status (502 when it could not be reached). No header the sender chose
-/// beyond [`FORWARDED_HEADERS`] is passed on, and no address: the ingest sees this gateway.
-fn forward(ingest: &str, headers: &[(String, String)], body: &[u8]) -> u16 {
+/// POST the opened record to the ingest over mutual TLS and return its status (502 when it could not be reached, or the
+/// handshake failed: a wrong CA, a wrong name, a refused client certificate, a peer that does not speak TLS). No header the
+/// sender chose beyond [`FORWARDED_HEADERS`] is passed on, and no address: the ingest sees this gateway. Nothing is written
+/// before the handshake completes, so a failed one sends no part of the record.
+fn forward(ingest: &str, tls: &IngestTls, headers: &[(String, String)], body: &[u8]) -> u16 {
     let Some(addr) = ingest.to_socket_addrs().ok().and_then(|mut a| a.next()) else { return 502 };
-    let Ok(mut s) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return 502 };
-    let _ = s.set_read_timeout(Some(TIMEOUT));
-    let _ = s.set_write_timeout(Some(TIMEOUT));
-    let mut req = format!("POST {ALLOWED_PATH} HTTP/1.1\r\nHost: {ingest}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
+    let Ok(tcp) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return 502 };
+    let _ = tcp.set_read_timeout(Some(TIMEOUT));
+    let _ = tcp.set_write_timeout(Some(TIMEOUT));
+    let Ok(conn) = rustls::ClientConnection::new(tls.config.clone(), tls.server_name.clone()) else { return 502 };
+    let mut s = rustls::StreamOwned::new(conn, tcp);
+    // Finish the handshake first, so the record is never queued behind one that may fail.
+    while s.conn.is_handshaking() {
+        if s.conn.complete_io(&mut s.sock).is_err() {
+            return 502;
+        }
+    }
+    let mut req = format!("POST {ALLOWED_PATH} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: {}\r\n", tls.host(), body.len());
     for (k, v) in headers {
         if FORWARDED_HEADERS.contains(&k.as_str()) && !v.contains(['\r', '\n']) {
             req.push_str(&format!("{k}: {v}\r\n"));
@@ -179,9 +242,10 @@ fn forward(ingest: &str, headers: &[(String, String)], body: &[u8]) -> u16 {
     req.push_str("\r\n");
     let mut message = req.into_bytes();
     message.extend_from_slice(body);
-    if s.write_all(&message).is_err() {
+    if s.write_all(&message).and_then(|_| s.flush()).is_err() {
         return 502;
     }
+    // A peer that closes without close_notify ends the read with an error; whatever arrived before it is kept.
     let mut answer = Vec::new();
     let _ = (&mut s).take(16 * 1024).read_to_end(&mut answer);
     std::str::from_utf8(&answer[..answer.len().min(64)])
@@ -244,7 +308,7 @@ fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
                     .unwrap_or_default();
                 let record: Vec<u8> = o["body"].as_str().unwrap_or("").as_bytes().chunks(2)
                     .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap_or("0"), 16).unwrap_or(0)).collect();
-                let s = forward(&cfg.ingest, &headers, &record);
+                let s = forward(&cfg.ingest, &cfg.ingest_tls, &headers, &record);
                 if (200..300).contains(&s) {
                     counters.forwarded.fetch_add(1, Ordering::Relaxed);
                 } else {

@@ -32,12 +32,11 @@ class NppsMigrationSecretTests {
 
     // @verifies SWR-MG-32#a
     @Test
-    fun aKeyBesideTheRequestSealsWhatTheSameKeyInHexSealedAndIsInNoText() {
-        val byHex = NppsCore.migration(seal { it.put("key", keyHex) })
+    fun aKeyBesideTheRequestSealsTheSameBytesEveryTimeAndIsInNoText() {
         val request = seal { it.put("key", secret(0)) }
         assertFalse(request.toString().contains(keyHex.take(16)), "the request names the key and does not hold it")
         val r = NppsCore.migrationSecret(request, listOf(key))
-        assertEquals(byHex, r.answer)
+        assertEquals(NppsCore.migrationSecret(request, listOf(key)).answer, r.answer, "the same key seals the same bytes")
         assertTrue(r.secrets.isEmpty())
         assertEquals(keyHex, key.joinToString("") { "%02x".format(it) }, "the caller's array is the caller's: it is not cleared for it")
     }
@@ -50,10 +49,11 @@ class NppsMigrationSecretTests {
         val r = NppsCore.migrationSecret(request, listOf(seed))
         assertEquals(secret(0), r.answer["key"])
         assertEquals(1, r.secrets.size)
-        val old = NppsCore.migration(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", "07".repeat(32)); put("salt", "09".repeat(32)) })
-        assertEquals(old["key"]!!.jsonPrimitive.content, r.secrets[0].joinToString("") { "%02x".format(it) })
-        assertFalse(r.answer.toString().contains(old["key"]!!.jsonPrimitive.content.take(16)))
-        assertFalse(r.toString().contains(old["key"]!!.jsonPrimitive.content.take(16)), "nor does the answer print it")
+        val again = NppsCore.migrationSecret(request, listOf(seed))
+        val derivedHex = r.secrets[0].joinToString("") { "%02x".format(it) }
+        assertContentEquals(again.secrets[0], r.secrets[0], "the same seed derives the same key")
+        assertFalse(r.answer.toString().contains(derivedHex.take(16)))
+        assertFalse(r.toString().contains(derivedHex.take(16)), "nor does the answer print it")
         r.clear()
         assertContentEquals(ByteArray(64), r.secrets[0], "clear() overwrites what was handed back")
     }
@@ -77,7 +77,7 @@ class NppsMigrationSecretTests {
         assertTrue(imported.secrets.isEmpty(), "a kept key is not handed back")
         // A handle is not a secret: it goes through the plain entry point.
         val sealed = NppsCore.migration(seal { it.put("key", handle) })
-        assertEquals(NppsCore.migration(seal { it.put("key", keyHex) }), sealed)
+        assertEquals(NppsCore.migrationSecret(seal { it.put("key", secret(0)) }, listOf(key)).answer, sealed, "the handle seals what the bytes seal")
         // Typed: a data key seals no recording.
         val header = NppsCore.migration(buildJsonObject { put("op", "archiveStart"); put("salt", "01".repeat(16)) })["header"]!!
         val wrong = assertFailsWith<IllegalArgumentException> {
@@ -100,13 +100,28 @@ class NppsMigrationSecretTests {
         )
         assertTrue(r.secrets.isEmpty())
         val handle = r.answer["key"]!!.jsonObject
-        val twoStep = NppsCore.migration(buildJsonObject {
-            put("op", "deriveBundleKey"); put("secret", passphrase.joinToString("") { "%02x".format(it) }); put("kdf", kdf)
-        })["key"]!!
-        fun sealWith(k: kotlinx.serialization.json.JsonElement) = NppsCore.migration(buildJsonObject {
+        // The key the secret stands for, as bytes beside the answer, and used as bytes: the two-step way.
+        val twoStep = NppsCore.migrationSecret(buildJsonObject { put("op", "deriveBundleKey"); put("secret", secret(0)); put("kdf", kdf) }, listOf(passphrase)).secrets[0]
+        fun sealWith(k: kotlinx.serialization.json.JsonElement, secrets: List<ByteArray>) = NppsCore.migrationSecret(buildJsonObject {
             put("op", "sealBundle"); put("epoch", 1); put("kind", "uhdr"); put("key", k); put("nonce", nonce); putJsonObject("items") {}; put("kdf", kdf)
-        })
-        assertEquals(sealWith(twoStep), sealWith(handle), "the same key either way")
+        }, secrets).answer
+        assertEquals(sealWith(secret(0), listOf(twoStep)), sealWith(handle, listOf()), "the same key either way")
         NppsCore.migration(buildJsonObject { put("op", "keyRelease"); put("key", handle) })
+    }
+
+    // @verifies SWR-MG-32#h
+    @Test
+    fun aKeyAndAPassphraseGivenAsTextAreRefusedByNameInEveryBuild() {
+        val key = assertFailsWith<IllegalArgumentException> { NppsCore.migration(seal { it.put("key", keyHex) }) }
+        assertTrue(key.message!!.startsWith("hex_key_refused"), key.message)
+        val seed = assertFailsWith<IllegalArgumentException> {
+            NppsCore.migration(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", "07".repeat(32)); put("salt", "09".repeat(32)) })
+        }
+        assertTrue(seed.message!!.startsWith("hex_key_refused"), seed.message)
+        // The passphrase op answers a refusal as an answer, named, and not as "too short".
+        val pass = NppsCore.migration(buildJsonObject { put("op", "passphraseSecret"); put("passphrase", "correct horse battery staple") })
+        assertTrue(pass["reason"]!!.jsonPrimitive.content.startsWith("hex_key_refused"), pass.toString())
+        // The same key as bytes works.
+        assertTrue(NppsCore.migrationSecret(seal { it.put("key", secret(0)) }, listOf(this.key)).answer["sealed"]!!.jsonPrimitive.content.isNotEmpty())
     }
 }

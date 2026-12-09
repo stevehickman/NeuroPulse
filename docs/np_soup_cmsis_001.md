@@ -1,19 +1,33 @@
 # CMSIS SOUP Anomaly Evaluation — Safety MCU (SW-01, Class C)
 
-**Project:** NeurOne  
-**Document:** NP-SOUP-CMSIS-001  
-**Revision:** 1
-**Date:** 2026-08-09  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** — (DRAFT, not approved)  
-**References:** NP-SW-001 Rev 3 §9.4 (SOUP register), NP-SW-CI-001 Rev 6 §9 (vendoring decision) and §6.5 (phase 4), `firmware/vendor/cmsis_core/VERSION`, `firmware/vendor/cmsis_device_g0/VERSION`  
-**Related Issues:** OI-SWCI-06 (device headers vs full HAL — closed by this work)  
-**Gate:** G2  
-**IEC 62304 Class:** SW-01 Class C  
-**Supersedes:** None  
-**Change Summary:** Rev 1 (2026-08-09) — initial revision. The IEC 62304 §7.1.2 anomaly-list evaluation for the two CMSIS SOUP components vendored for the safety MCU at NP-SW-CI-001 phase 4.  
+**Project:** NeurOne
+
+**Document:** NP-SOUP-CMSIS-001
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** — (DRAFT, not approved)
+
+**References:** NP-SW-001 Rev 3 §9.4 (SOUP register), NP-SW-CI-001 Rev 6 §9 (vendoring decision) and §6.5 (phase 4), `firmware/vendor/cmsis_core/VERSION`, `firmware/vendor/cmsis_device_g0/VERSION`
+
+**Related Issues:** OI-SWCI-06 (device headers vs full HAL — closed by this work)
+
+**Gate:** G2
+
+**IEC 62304 Class:** SW-01 Class C
+
+**Supersedes:** None
+
+**Change Summary:** Rev 1 (2026-08-09) — initial revision. The IEC 62304 §7.1.2 anomaly-list evaluation for the two CMSIS SOUP components vendored for the safety MCU at NP-SW-CI-001 phase 4.
+
 **Review Cadence:** On any change to the pinned tag of either component, and at G2
 
 ---
@@ -196,3 +210,11 @@ the compiled artifact rather than trusted.
    the §4.2 and §6.3 artifact checks elsewhere in NP-SW-CI-001.
 3. This document is DRAFT and unapproved, consistent with NP-SW-CI-001. It must be
    approved before the G2 gate, and re-run if either pinned tag moves.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

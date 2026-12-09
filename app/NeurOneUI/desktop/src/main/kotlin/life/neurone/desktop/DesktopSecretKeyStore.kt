@@ -82,6 +82,9 @@ class DesktopSecretKeyStore private constructor(private val os: Os, private val 
         private const val MAC_ITEM_NOT_FOUND = 44 // errSecItemNotFound, as `security` exits
         private const val ACCOUNT = "np-data-key"
         private const val SERVICE = "life.neurone.data-key"
+
+        /** The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys the data key and leaves this one; an erase destroys both. */
+        const val OWNER_SERVICE = "life.neurone.owner-key"
         private const val TIMEOUT_SECONDS = 20L
         private const val KEY_HEX_CHARS = 64
 
@@ -119,14 +122,14 @@ class DesktopSecretKeyStore private constructor(private val os: Os, private val 
         }
 
         /** The store for this machine, or null when its credential store cannot keep, return and remove a secret. */
-        fun create(os: Os = osOf()): SecretKeyStore? {
-            val probe = DesktopSecretKeyStore(os, "$SERVICE.probe")
+        fun create(os: Os = osOf(), service: String = SERVICE): SecretKeyStore? {
+            val probe = DesktopSecretKeyStore(os, "$service.probe")
             val sample = ByteArray(KEY_HEX_CHARS / 2) { (it * 7 + 3).toByte() }
             return try {
                 probe.store(sample)
                 val ok = probe.load()?.contentEquals(sample) == true
                 probe.destroy()
-                if (ok) DesktopSecretKeyStore(os, SERVICE) else null
+                if (ok) DesktopSecretKeyStore(os, service) else null
             } catch (ignored: Exception) {
                 // No tool, no unlocked keychain, no desktop session: the app then holds its data as before and says so.
                 try { probe.destroy() } catch (ignoredToo: Exception) { /* nothing left to remove */ }

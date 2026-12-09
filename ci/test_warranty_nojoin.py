@@ -102,7 +102,7 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     # prohibits, so a join from it to the warranty registry would be the worst
     # available version of the linkage OI-EMMC2-06 exists to prevent.
     "shdr_accel_characterisation",
-    "mode_f_telemetry",
+    "irlt_telemetry",
     "fault_log",
     "storage_health",
 })

@@ -1,18 +1,31 @@
 # SW-01 Safety MCU Unit-Level FMEA
 
-**Project:** NeurOne  
-**Document:** NP-FMEA-001  
-**Revision:** 23
-**Date:** 2026-10-04  
-**Status:** DRAFT  
-**Effective Date:** 2026-07-13  
-**Author:** SmartyPants / PAI  
-**Approved By:** TBD (Quality Lead)  
-**References:** NP-SW-001 Rev 8, NP-RM-001 Rev 1, NP-FW-CVNS-001 Rev 14, IEC 62304:2006+AMD1:2015 §7.1, ISO 14971:2019  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** C (SW-01 Safety MCU)  
-**Jurisdiction Scope:** —  
+**Project:** NeurOne
+
+**Document:** NP-FMEA-001
+
+**Revision:** 24
+
+**Date:** 2026-12-06
+
+**Status:** DRAFT
+
+**Effective Date:** 2026-07-13
+
+**Author:** SmartyPants / PAI
+
+**Approved By:** TBD (Quality Lead)
+
+**References:** NP-SW-001 Rev 8, NP-RM-001 Rev 1, NP-FW-CVNS-001 Rev 14, IEC 62304:2006+AMD1:2015 §7.1, ISO 14971:2019
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** C (SW-01 Safety MCU)
+
+**Jurisdiction Scope:** —
+
 **Change Summary:** **Rev 20 moves the revision table, unchanged, to `docs/reference/np-fmea-001-revision-history.md` (`NP-QMS-DC-001` §8.2, Rev 2); no requirement, figure or open item changed.** Rev 19 (2026-10-01) — **OI-FMEA-02's pass criterion restated to FAI-CV02 as amended** (`NP-FW-CVNS-001` Rev 10, §9). The *"<5.1 ms worst-case"* figure assumed a TIM6 ISR that does not exist and is struck through in place. The item now carries CV02-A (cutoff ≤ 100 ms from the detecting edge) and CV02-F (every step cut, detection ≤ 18 s from onset) over 20 trials, a rise and a fall, matching CLAUDE.md §4.2 (Rev 61). Documentation alignment only: no failure mode, score or mitigation changed, and no code changed. Rev 18's summary is in §7.
 
 ---

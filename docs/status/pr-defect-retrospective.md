@@ -1,8 +1,10 @@
 # PR defect retrospective — errors made, caught, and corrected
 
 **Status:** Process record. Not a controlled document — no serial, no revision letter.
+
 **Scope reviewed:** 240 pull requests (#1–#301, with gaps) `[census]`, 199 merged via merge commit
 `[census]`, 736 commits on `main` as of `7bf6464^` `[census, pinned]`.
+
 **Date:** 2026-08-30 · provenance pass 2026-08-31
 
 ---

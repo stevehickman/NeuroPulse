@@ -1,19 +1,33 @@
 # NeurOne App Privacy Audit
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-AUDIT-001  
-**Revision:** 1
-**Date:** 2026-06-03  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-03  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-REM-001 Rev 1 STEP-21; NP-PRIV-001 Rev 1; NP-APP-TELEMETRY-001 Rev 2; NP-APP-ROADMAP-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; NP-FW-ANON-001 Rev 1; CLAUDE.md §5 (UHDR/SHDR), §6 (Consent Engine)  
-**Related Issues:** —  
-**Gate:** BLOCKING for first external beta (TestFlight / Play Store open beta)  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** US federal (FTC Act §5, FTC HBNR, HIPAA); US state (BIPA IL, MHMD WA, CCPA/CPRA CA); EU/EEA GDPR; UK GDPR; Canada PIPEDA  
-**Change Summary:** —  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-AUDIT-001
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-03
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-REM-001 Rev 1 STEP-21; NP-PRIV-001 Rev 1; NP-APP-TELEMETRY-001 Rev 2; NP-APP-ROADMAP-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; NP-FW-ANON-001 Rev 1; CLAUDE.md §5 (UHDR/SHDR), §6 (Consent Engine)
+
+**Related Issues:** —
+
+**Gate:** BLOCKING for first external beta (TestFlight / Play Store open beta)
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** US federal (FTC Act §5, FTC HBNR, HIPAA); US state (BIPA IL, MHMD WA, CCPA/CPRA CA); EU/EEA GDPR; UK GDPR; Canada PIPEDA
+
+**Change Summary:** —
+
 **Next Review:** Before each major app release and annually thereafter
 
 ---
@@ -331,3 +345,11 @@ The following items must all be verified before first external beta (TestFlight 
 | OI-AUDIT-02 | Vendor SDK privacy manifest review — conduct at vendor selection | NP-PRIV-AUDIT-001 Rev 1 | High |
 | OI-AUDIT-03 | T2 clinical backend privacy audit (FHIR, scripting API, BAA cascade) — separate scope from this document | NP-PRIV-AUDIT-001 Rev 1 | Medium |
 | OI-AUDIT-04 | NP-PRIV-AUDIT-001 Rev 2 — re-audit against first implementation build; target Month 9 | NP-PRIV-AUDIT-001 Rev 1 | High |
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

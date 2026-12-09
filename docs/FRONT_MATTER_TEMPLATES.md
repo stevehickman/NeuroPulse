@@ -1,6 +1,7 @@
 # NeurOne Document Front Matter Templates
 
 All `.md` documents in `docs/` must use standardized front matter. The front matter ends at the first horizontal rule (`---`).
+Each field starts on a new line, separated from the next by a blank line (rule 6).
 
 ## Rules
 
@@ -9,6 +10,19 @@ All `.md` documents in `docs/` must use standardized front matter. The front mat
 3. **All templates share a common base** — the first 12 fields are always present (some may be "N/A" or "—").
 4. **Type-specific fields** appear after the base fields and before the horizontal rule.
 5. **Bold field labels** — use `**Field:**` format.
+6. **Each field starts on a new line, with a blank line between fields** — one `**Field:**` per line, and never two
+   fields on one line (not joined by `·`, `;` or a sentence break either). A field's value may wrap onto further
+   lines; the blank line comes before the next field. The blank line is what makes each field render on its own
+   line: Markdown joins consecutive lines into one paragraph, so fields written on consecutive lines render run
+   together. Two trailing spaces (a Markdown hard break) are not used instead: they are invisible, editors strip
+   them, and the assign-revisions workflow rewrites the `**Revision:**` line whole, which drops them.
+7. **Nothing interrupts a field** — a field (for example `**GitHub issue:**`) is never inserted between the lines of
+   another field's wrapped value, and a field never follows a `>` quote line directly (it would render inside the
+   quote): leave a blank line.
+
+Rules 6 and 7 are enforced, for every `.md` file in the repository, by `bun scripts/check-front-matter-lines.ts` (CI job
+`section-refs`). Rule B there (a second field on one line) knows field names from its `FIELD_NAMES` list: a new field
+name is added to that list in the change that introduces it.
 
 ## Common Base Fields (all document types, in this order)
 
@@ -16,16 +30,27 @@ All `.md` documents in `docs/` must use standardized front matter. The front mat
 # {Document Title in Title Case}
 
 **Project:** NeurOne
+
 **Document:** {NP-XXX-NNN}
+
 **Revision:** {positive integer — 1, 2, 3...; first issue is 1}
+
 **Date:** {YYYY-MM-DD}
+
 **Status:** {DRAFT | ACTIVE | BASELINED | SUPERSEDED | ARCHIVED}
+
 **Effective Date:** {YYYY-MM-DD}
+
 **Author:** {Name (Role)}
+
 **Approved By:** {Name, Title}
+
 **References:** {Comma-separated list of related NP-* documents, standards, issues}
+
 **Related Issues:** {GitHub Issue #NN, PR #NN}
+
 **Gate:** {NP-COORD-001 GN-NN or N/A}
+
 **IEC 62304 Class:** {SW-NN Class X or N/A}
 ```
 
@@ -39,6 +64,7 @@ Additional fields after base:
 
 ```
 **Applicable Standard:** {ISO/IEC standard reference}
+
 **Next Review:** {YYYY-MM-DD or "Annual from effective date"}
 ```
 
@@ -50,6 +76,7 @@ Additional fields after base:
 
 ```
 **Supersedes:** {NP-XXX-NNN Rev 24 or "None"}
+
 **Parent Document:** {NP-XXX-NNN Rev 24 or "None"}
 ```
 
@@ -61,7 +88,9 @@ Additional fields after base:
 
 ```
 **Supersedes:** {NP-XXX-NNN Rev 24 or "None"}
+
 **Change Summary:** {Brief description of changes from previous revision}
+
 **Review Cadence:** {Minimum frequency of review and update}
 ```
 
@@ -73,6 +102,7 @@ Additional fields after base:
 
 ```
 **Jurisdiction Scope:** {Global, US federal, EU/EEA, etc. — or N/A for non-privacy}
+
 **Change Summary:** {Brief description of changes from previous revision}
 ```
 
@@ -84,7 +114,9 @@ Additional fields after base:
 
 ```
 **Applicable Standard:** {Regulatory/legal references governing this document}
+
 **Next Review:** {YYYY-MM-DD or "Annual from effective date"}
+
 **Jurisdiction Scope:** {Global, US federal + state, EU/EEA, etc.}
 ```
 
@@ -96,6 +128,7 @@ Additional fields after base:
 
 ```
 **Prepared For:** {FDA CDRH division or regulatory body}
+
 **Applicable Standard:** {IEC/ISO/CFR references}
 ```
 

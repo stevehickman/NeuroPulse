@@ -1,18 +1,31 @@
 # Privacy Analysis — Consumable Tracker Feature
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-003  
-**Revision:** 3
-**Date:** 2026-06-08  
-**Status:** ACTIVE  
-**Effective Date:** 2026-06-08  
-**Author:** Steve Hickman (CEO, interim Quality authority)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-PRIV-001 Rev 2; NP-PRIV-ANALYSIS-002  
-**Related Issues:** —  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Jurisdiction Scope:** All (US federal HIPAA/HBNR/FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA; global equivalents)  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-003
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-06-08
+
+**Author:** Steve Hickman (CEO, interim Quality authority)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** NP-PRIV-001 Rev 2; NP-PRIV-ANALYSIS-002
+
+**Related Issues:** —
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Jurisdiction Scope:** All (US federal HIPAA/HBNR/FTC Act §5; US state BIPA IL, MHMD WA, CCPA/CPRA CA; EU/EEA GDPR; UK GDPR + DPA 2018; Canada PIPEDA; global equivalents)
+
 **Change Summary:** Scope: `ConsumableCountsProviding.swift` (new), `ConsumableTracker.swift` (modified), `ConsumableInventory.swift` (modified), `NeurOneApp.swift` (modified call site)
 
 ---
@@ -101,3 +114,11 @@ All findings resolved. All open items resolved (Rev C, 2026-06-08). No remaining
 ---
 
 *All code-level findings in NP-PRIV-ANALYSIS-003 are LOW severity. No Critical, High, or Medium findings. No blocking items for App Store submission or external beta beyond those already tracked in NP-PRIV-REM-001.*
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

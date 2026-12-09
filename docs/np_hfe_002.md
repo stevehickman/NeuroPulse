@@ -1,18 +1,31 @@
 # Accessible Zone-Module Position Identification and Guided Placement
 
 **Project:** NeurOne
+
 **Document:** NP-HFE-002
-**Revision:** 2
-**Date:** 2026-08-20
+
+**Revision:** 4
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** 2026-07-31
+
 **Author:** NeurOne Systems Engineering (Rev 2); Steve Hickman (CEO, interim Quality authority) (Rev 1)
+
 **Approved By:** — (Rev 2 pending review; Rev 1 approved by Steve Hickman, CEO, 2026-07-31)
+
 **References:** NP-HFE-001 Rev 1 (CT-01); NP-HEX-ZM-001 Rev 1 §3.2/§3.4/§4a/§5.4a; NP-DT-001 Rev 2 (DI-USE-05); NP-RM-001 Rev 1 (RISK-15, RISK-22); NP-FW-ZA-001 Rev 1 (superseded — bone-conduction supersession note); NP-TOOL-ZM-SM-001 Rev 1 (superseded — F-05/F-06 braille + tactile dots); IEC 62366-1:2015+AMD1:2020; FDA HFE Guidance 2016; ISO 17049:2013; ISO 21542:2021 §75 (tactile wayfinding); NP-HW-EEGNET-001 Rev 3 §1.7.4/§1.8 (fifth-type pressure on L3); WCAG 2.2 / Apple VoiceOver + Android TalkBack platform conventions
+
 **Related Issues:** PR #283 (Rev 2 — §7.3 L3 encoding, HFE-R-16/17, OI-HFE2-10/11)
+
 **Gate:** NP-COORD-001 G3 (VE-12), via NP-HFE-001 §7/§8
+
 **IEC 62304 Class:** SW-03 Class B (companion app guidance); SW-02 Class B (hub inventory reporting). No Class C content — no layer of this design is a safety interlock (see §10).
+
 **Supersedes:** RISK-15 Layers 3, 4 and 5 (braille + raised numeral on module; N tactile dots on shell; bone-conduction insertion confirmation) — retired, not re-scaled
+
 **Parent Document:** NP-HFE-001
 
 ---
@@ -159,7 +172,7 @@ The phone/tablet/computer runs the placement task: an ordered, exception-structu
 
 The "requires a phone" objection is weaker than it looks, and it is worth being explicit about why rather than waving it away:
 
-- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in Mode 3 without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
+- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in Autonomous operation without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
 - **Sighted users have no better option.** There is nothing printed on a tessellating field of identical hex tiles, and per C-2 there is nowhere to print it. A sighted user staring at socket 46 sees exactly what a blind user feels: an anonymous hexagon. The app is not an accommodation bolted onto a visual design — **it is the only channel that exists, for everyone.** That is what makes it the right primary: the accessible path and the main path are the same path, so it cannot rot from disuse, and it is exercised by every user on every setup.
 
 ### Option E — Tactile placement card (raised diagram)
@@ -434,3 +447,5 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 |---|---|---|---|
 | **2** | **2026-08-20** | NeurOne Systems Engineering | **§7.3 L3 encoding replaced; no other layer changed and no decision in §6 reversed.** *Was:* 1/2/3/4 raised bars in a row — a **count**, which §2.3(a) bounds at *"about 4–5"*, so the scheme stopped at four types. *Is:* a **nested figure** in which each type adds one bar to a shape — one side, corner, open U, closed square, square + diagonal, X in square — reaching **6**. *Cause:* a closed figure is recognised whole rather than counted, so the encoding steps outside the constraint instead of stretching it; and it converts a flat 1-of-N identification into a **two-stage decision of branching ≤3**, which is better than Rev 1 *even at four types*. The raised bar remains the element and the braille-in-addition-never-instead rule is unchanged. **Two drawing rules are load-bearing, not stylistic:** the gap sits at a fixed position aligned to the mechanical key (without it, 3-versus-4 requires tracing the perimeter to prove a negative), and one side aligns to that key so the figure reinforces §7.4's orientation feature rather than competing with it. **Rev 1's bar row is retained as an explicit fallback**, and its cost is named: it caps the taxonomy at four types, which is a product constraint, not merely a documentation one. **New: HFE-R-16/17** (3-versus-4 discrimination ≥98 %; identification ≤10 s without re-orienting the module). **New: OI-HFE2-10** — validate the encoding inside `OI-HFE2-03`'s formative; **OI-HFE2-11** — L1(d)'s premise is contested in opposite directions by `NP-HW-EEGNET-001` §7.1.4 and its §1.7/§1.8. **OI-HFE2-06 extended** with the 2D-patch area demand and the unresolved *"shell-facing"* versus *"touches nothing"* face question, which the nested figure makes acute. Two tooling consequences recorded: all six variants are subsets of one master figure, so the family is one insert geometry with selective suppression. **Rev 2 is unapproved**; Rev 1's approval is retained in the front matter. |
 | 1 | 2026-07-31 | Steve Hickman (CEO, interim Quality authority) | Initial release. Replaces the RISK-15 Layer 3/4/5 accessible position-identification scheme, which did not survive the hex-tile redesign. Adopts a layered design: tactile landmark grid (L1), companion-app guided placement (L2, primary), module-type tactile marking (L3), existing `check_placement` gate (L4), while-worn bone conduction (L5, constrained only), tactile placement card (F, fallback). Rejects per-socket tactile symbols (geometry and discriminability) and per-socket touch-to-speak (cost). Records the RISK-15 severity reframe and the DONT-CARE/wavelength authoring gap (HFE-R-15). Closes the open gap flagged at NP-HFE-001 CT-01 and NP-DT-001 DI-USE-05. |
+| 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

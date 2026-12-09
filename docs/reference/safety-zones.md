@@ -1,6 +1,11 @@
 # Safety zones — safe, caution, danger
 
-**Status:** Process record, not a controlled document. **Added:** 2026-10-07 (principal's request). **Code:** `common/npps-core/src/zones.rs`
+**Status:** Process record, not a controlled document.
+
+**Added:** 2026-10-07 (principal's request).
+
+**Code:** `common/npps-core/src/zones.rs`
+
 **Boundaries:** `common/npps/constants.json`, group `SafetyZones` (every figure a **PLACEHOLDER**, register rows `UC-073` to `UC-077`)
 
 ## What it is

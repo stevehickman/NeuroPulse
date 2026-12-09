@@ -164,7 +164,7 @@ class GattParserTests {
     // @verifies REQ-SW03-01
     @Test
     fun parseOtaStatusDecodesEveryPhaseByte() {
-        // Same bytes as iOS GATTParserTests.testParseOTAStatus: 0x02 is TRANSFERRING, and a
+        // Same bytes as GATTParserTests.testParseOTAStatus of the retired SwiftUI app: 0x02 is TRANSFERRING, and a
         // 0x05 packet carrying error 0x0102 is APPLYING.
         val expected = mapOf(
             0x00 to OtaPhase.IDLE, 0x01 to OtaPhase.PREPARING, 0x02 to OtaPhase.TRANSFERRING,
@@ -429,7 +429,7 @@ class GattParserTests {
         assertEquals(false, UploadVerdict.of(null).helmetNotReady)
     }
 
-    // @verifies SWR-UP-02
+    // @verifies SWR-UP-02 REQ-FWHUB-102#n
     @Test
     fun everyReasonTheHelmetCanRefuseAProtocolForHasACauseAScreenCanSay() {
         fun cause(reason: Int) = UploadVerdict.of(GattParser.parseUploadCheck(uploadFrame(2, reason, ByteArray(32)))).refusalCause
@@ -439,15 +439,23 @@ class GattParserTests {
         assertEquals(HelmetRefusalCause.NOT_READY, cause(28))
         assertEquals(HelmetRefusalCause.SIGNATURE, cause(6))
         assertEquals(HelmetRefusalCause.WRONG_DEVICE, cause(7))
+        assertEquals(HelmetRefusalCause.SERIAL_UNKNOWN, cause(44))   // NP_HUB_ERR_SERIAL_UNKNOWN: this helmet does not know its serial
+        assertEquals(HelmetRefusalCause.CHALLENGE, cause(45))        // NP_HUB_ERR_CHALLENGE: not signed for this upload (REQ-FWHUB-97)
+        assertEquals(HelmetRefusalCause.TRANSPORT_REFUSED, cause(46))   // the factory reset's refusals (REQ-FWHUB-102)
+        assertEquals(HelmetRefusalCause.UNKNOWN_SIGNER, cause(47))
+        assertEquals(HelmetRefusalCause.PROFILE_SET, cause(48))
+        assertEquals(HelmetRefusalCause.EXPORT_UNCONFIRMED, cause(49))
         assertEquals(HelmetRefusalCause.FORMAT_VERSION, cause(5))
         assertEquals(HelmetRefusalCause.DAMAGED, cause(4))
         for (reason in listOf(2, 9)) assertEquals(HelmetRefusalCause.MALFORMED, cause(reason))
         assertEquals(HelmetRefusalCause.TOO_MANY_COMMANDS, cause(8))   // NP_HUB_ERR_CMD_TOO_MANY: the author can shorten it
         assertEquals(HelmetRefusalCause.PHOTIC_ZONE, cause(30))        // NP_HUB_ERR_PHOTIC_ZONE: the author can change the frequency
+        assertEquals(HelmetRefusalCause.IRLT_NOT_CLEARED, cause(50))   // NP_HUB_ERR_IRLT_NOT_CLEARED: the author can remove the IRLT setting
         assertEquals(HelmetRefusalCause.BAD_ADDRESS, cause(31))        // NP_HUB_ERR_BAD_ADDRESS: make it again for this helmet
         assertEquals(HelmetRefusalCause.SESSION_ACTIVE, cause(13))
         assertEquals(HelmetRefusalCause.BOOT_REFUSED, cause(25))
         assertEquals(HelmetRefusalCause.NO_LAYOUT, cause(29))   // NP_HUB_ERR_NO_LAYOUT: its own cause, not a failed upload
+        assertEquals(HelmetRefusalCause.HW_PROFILE_MISMATCH, cause(51))   // NP_HUB_ERR_HW_PROFILE_MISMATCH: update the app and the helmet
         // A reason the table does not know is still a refusal the person is told about, and 0xFF is the hub's "no reason".
         assertEquals(HelmetRefusalCause.OTHER, cause(0xFF))
         assertEquals(HelmetRefusalCause.OTHER, cause(99))

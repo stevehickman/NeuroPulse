@@ -30,7 +30,7 @@ import life.neurone.shared.ble.onReadResult
 import life.neurone.shared.ble.onWriteResult
 import life.neurone.core.common.UUID as CoreUuid
 
-// Real Android implementation of BleCentral (parity with iOS BLECentralManager over
+// Real Android implementation of BleCentral (parity with the BLECentralManager of the retired SwiftUI app over
 // CoreBluetooth). Drives BluetoothLeScanner + BluetoothGatt; NeurOneGattManager (the
 // listener) owns the scan→connect→discover→notify state machine. Permission-aware:
 // `adapterState` reports UNAUTHORIZED until BLUETOOTH_SCAN/CONNECT are granted, so the

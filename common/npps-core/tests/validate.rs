@@ -64,6 +64,8 @@ fn resolve(i: &Value, en: &Value) -> Value {
 /// made and the web one did not (OI-NPPS-CORE-01). The golden is the web's output, so it is compared after
 /// setting these aside; `tests/validate_union.rs` holds each of them.
 const ADDED: &[&str] = &[
+    // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); tests/photic_zone.rs holds it.
+    "VALIDATE_MSG_VISUAL_STIMULATION_IRLT",
     // The auricular VNS frequency check is now a floor only (OI-VNSCLIP-08); see `is_removed_vns_frequency`.
     "VALIDATE_MSG_VNS_HRV_FREQUENCYHZ",
     "VALIDATE_MSG_GENERAL_DURATION_3",
@@ -103,6 +105,7 @@ fn is_removed(issue: &Value) -> bool {
     issue["message"].as_str() == Some("PBM frequency cannot be negative.")
         || is_removed_vns(issue)
         || is_removed_vns_frequency(issue)
+        || is_removed_zone(issue)
 }
 
 /// The auricular VNS "outside hardware range 1–25 Hz" error. The 25 Hz ceiling was an equivalence bound carried over from
@@ -141,7 +144,49 @@ fn has_non_audio_block(v: &Value) -> bool {
 }
 
 fn is_added(issue: &Value) -> bool {
-    issue["message"]["key"].as_str().map_or(false, |k| ADDED.contains(&k))
+    issue["message"]["key"].as_str().map_or(false, |k| ADDED.contains(&k)) || is_widened_zone(issue)
+}
+
+/// The photoparoxysmal zone is a hardware error for photic modes, at whole hertz, from 1 to 65 Hz (`REQ-NPPS-14` (g);
+/// OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37, OI-FWHUB-38 and OI-FWHUB-40). The frozen web golden holds the zone as
+/// a warning (an error only under `blockHighRiskRange`), for every mode, at 3 to 30 Hz. So zone issues are set aside on both
+/// sides, the core's here and the golden's in `is_removed_zone`, and `tests/photic_zone.rs` holds the zone on its own. EMDR's
+/// alternation is in the zone across the field since 2026-12-07 (`REQ-NPPS-14` (h), `OI-FWHUB-41`); the golden has no such
+/// issue, so the core's is set aside here too, and `tests/photic_zone.rs` holds it.
+fn is_widened_zone(issue: &Value) -> bool {
+    is_zone_message(&issue["message"])
+}
+
+/// A zone message, found inside a layer's prefix message too ("[Gamma Focus] …").
+fn is_zone_message(m: &Value) -> bool {
+    let key = m["key"].as_str().unwrap_or("");
+    key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_2"
+        || key == "VALIDATE_MSG_VISUAL_STIMULATION_FREQUENCYHZ_3"
+        || key == "VALIDATE_MSG_VISUAL_STIMULATION_EMDR_ZONE"
+        || m["args"].as_array().map_or(false, |a| a.iter().any(is_zone_message))
+}
+
+/// The golden's zone issue, in the web validator's English (a layer prefix may precede it).
+fn is_removed_zone(issue: &Value) -> bool {
+    issue["message"].as_str().map_or(false, |m| m.contains("is in the photoparoxysmal high-risk zone"))
+}
+
+/// A tDCS finding that depends on the pad area: the authored area's own range check, and the session charge density and its
+/// zone axis, which divide by it. The golden divided by the area each case authored (35 cm², or an out-of-range one in the
+/// override cases); the core divides by the hardware profile's, so these are set aside on both sides and held instead by
+/// `tests/hardware_profile.rs`, `tests/zones.rs` and the per-runtime charge-density tests.
+fn is_area_dependent(issue: &Value) -> bool {
+    matches!(issue["parameterKey"].as_str(), Some("electrodeAreaCm2" | "chargeDensityMCcm2" | "sessionChargeDensity"))
+}
+
+/// The frozen inputs, without the tdcs `electrodeAreaCm2` every one carried: the pad area is a hardware design constant now
+/// (`hardware/profiles/hw-v<N>.json`), and a definition that states one is refused, which is not what these cases are about.
+fn without_area(v: &Value) -> Value {
+    match v {
+        Value::Object(o) => Value::Object(o.iter().filter(|(k, _)| k.as_str() != "electrodeAreaCm2").map(|(k, x)| (k.clone(), without_area(x))).collect()),
+        Value::Array(a) => Value::Array(a.iter().map(without_area).collect()),
+        other => other.clone(),
+    }
 }
 
 // @verifies REQ-NPPS-12
@@ -156,13 +201,13 @@ fn every_case_gives_the_issues_the_web_validator_gave() {
         // `limits` names a set in the file's `limits`; `allProtocols` is null, a list, or "library".
         let limits = &g["limits"][c["limits"].as_str().expect("a named limits set")];
         let all = if c["allProtocols"] == "library" { &g["library"] } else { &c["allProtocols"] };
-        let req = json!({ "entry": c["entry"], "limits": limits, "allProtocols": all });
+        let req = json!({ "entry": without_area(&c["entry"]), "limits": limits, "allProtocols": without_area(all) });
         let got: Value = serde_json::from_str(&validate_json(&req.to_string()).unwrap()).unwrap();
         let issues: Vec<Value> =
-            got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i)).map(|i| resolve(i, &en)).collect();
+            got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i) && !is_area_dependent(i)).map(|i| resolve(i, &en)).collect();
         let covered = has_non_audio_block(&c["entry"]);
         let want: Vec<Value> =
-            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
+            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
         if issues != want {
             failures.push(format!("{}\n  core: {}\n  web:  {}", c["name"], Value::Array(issues), Value::Array(want)));
         }

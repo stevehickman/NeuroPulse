@@ -19,8 +19,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * How the BLE manager scans, reconnects and forgets (`REQ-SW03-16`). Ported from the SwiftUI app's `NeurOneGATTManagerTests`, which drove a
- * mock central; the Kotlin manager takes the same seam, so the cases carry over.
+ * How the BLE manager scans, reconnects and forgets (`REQ-SW03-16`). Ported from the
+ * `NeurOneGATTManagerTests` of the retired SwiftUI app (OI-UI-KMP-05), which drove a mock central; the Kotlin manager takes
+ * the same seam, so the cases carry over.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GattConnectionTest {
@@ -109,6 +110,16 @@ class GattConnectionTest {
         }
         val manager = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
         assertFalse(manager.bluetoothUnavailable.value)
+    }
+
+    // @verifies REQ-SW03-46#b
+    @Test fun the_manager_keeps_the_adapter_state_the_central_last_reported() = runTest {
+        val manager = NeurOneGattManager(FakeCentral(AdapterState.UNAUTHORIZED), TestScope(testScheduler))
+        assertEquals(AdapterState.UNAUTHORIZED, manager.adapterState.value, "the state at start")
+        manager.onAdapterStateChanged(AdapterState.ON)
+        assertEquals(AdapterState.ON, manager.adapterState.value)
+        manager.onAdapterStateChanged(AdapterState.OFF)
+        assertEquals(AdapterState.OFF, manager.adapterState.value)
     }
 
     // @verifies REQ-SW03-16
@@ -248,7 +259,7 @@ class GattConnectionTest {
 
     /** [version, state, 1, 0] + one record [counter 7, kind, 0 sides, 0, 0] (the Swift test's frame). */
     private fun oneFault(kind: Int, state: Int = 0) =
-        byteArrayOf(0x01, state.toByte(), 0x01, 0x00, 0x07, 0x00, 0x00, 0x00, kind.toByte(), 0x00, 0x00, 0x00)
+        byteArrayOf(0x02, state.toByte(), 0x01, 0x80.toByte(), 0x07, 0x00, 0x00, 0x00, kind.toByte(), 0x00, 0x00, 0x00)
 
     // @verifies REQ-SW03-03
     @Test fun an_unread_cardiac_cutoff_blocks_a_cervical_restart_until_it_is_acknowledged_and_is_explained_once() = runTest {
@@ -272,7 +283,7 @@ class GattConnectionTest {
         val m = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
         m.onDeviceFound("hub")
         m.onConnected("hub")
-        m.applyCervicalFaultStatus(byteArrayOf(0x01, 0x00, 0x01, 0x00))   // says one record, carries none
+        m.applyCervicalFaultStatus(byteArrayOf(0x02, 0x00, 0x01, 0x80.toByte()))   // says one record, carries none
         assertNull(m.cervicalFaultStatus.value)
 
         m.applyCervicalFaultStatus(oneFault(kind = 2, state = 2))
@@ -304,7 +315,7 @@ class GattConnectionTest {
         val m = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
         m.onDeviceFound("hub")
         m.onConnected("hub")
-        m.applyCervicalFaultStatus(byteArrayOf(0x01, 0x00, 0x00, 0x02))
+        m.applyCervicalFaultStatus(byteArrayOf(0x02, 0x00, 0x00, 0x82.toByte()))
         assertTrue(m.cervicalOutstandingForAnotherUser)
         assertFalse(m.cardiacWarningAcknowledged.value)
         m.acknowledgeCardiacWarning()

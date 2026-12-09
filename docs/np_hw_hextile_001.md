@@ -1,18 +1,31 @@
 # Hex-Tile Module — Electrical / FPC Specification (T1-A, T1-C)
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HEXTILE-001
-**Revision:** 30
-**Date:** 2026-11-21
+
+**Revision:** 31
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** NP-HEX-ZM-001 (2026-07-15) §3 geometry, §4 addressing, §4a module-type taxonomy + SMART-1; NP-HW-FPC-001 Rev 5 (SUPERSEDED — reused for driver topology §6.2, InGaAs PD selection §5.1, PDMS bonding §7, TIA-saturation methodology §5.3); NP-HW-HUB-001 Rev 3 (§3.1 cluster-controller tier, §7.4 interface contract, §7.5 OI-HUB-C17 synthesis, §8.1/§8.3); NP-DRV-SHELL-002 Rev 2 (§3.3a OI-HUB-C17c resolution, §5.1 socket contact budget, REQ-SKT-01, REQ-EMI-03/07); NP-FW-PBM1064-001 Rev 2; NP-OPT-PSF-001 Rev 1; NP-THERM-CFD-R1-001 Rev 1; NP-THERM-BEZEL-001 Rev 1; CLAUDE.md §3 (modality stack), §4.2 (safety architecture), §4.5 (power); NP-PWR-BUDGET-001 Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output); NP-SES-PWR-001 Rev 1 (the protocol-library audit of §9); `docs/pbm_neuro_protocols.md` (MASTER SUMMARY, dosimetry lesson 1)
+
 **Related Issues:** —
+
 **Gate:** GATE-2 (PBM coupling bench) — LED array must meet dose spec at the temporal worst case before this layout is tooled
+
 **IEC 62304 Class:** — (hardware; the on-module driver firmware is Class B, see §6.5)
+
 **Supersedes:** — (new document; fills the gap declared in NP-HW-FPC-001 Rev 5 supersession note: *"no document yet specifies the T1-A/T1-C hex-tile FPC pinout or electrical layout"*)
+
 **Parent Document:** NP-HEX-ZM-001
 
 ---
@@ -1545,3 +1558,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-11-11 | NeurOne Firmware Engineering, NeurOne Software Engineering | **§13 OI-HEXTILE-31: item (iii) notes that the hub clamp is a refusal at the same 25 % since 2026-11-11 (NP-FW-HUB-001 REQ-FWHUB-78). The item stays open: the 25 % bound is still in the hub and is removed only after the pre-signing check exists. Shared core (#843): §13 OI-HEXTILE-31: item (ii), the compiler's duty clamp, is a refusal at the same 25 % (NP-NPPS-REF-001 REQ-NPPS-33 (a)). No place reshapes a duty any more; the validator, the compiler and the hub still hold the 25 % the item removes. The item stays open.** |
 | 29 | 2026-11-21 | NeurOne Hardware Engineering | **§Frame capacity: the active heartbeat is 42 bytes; the 4-byte tail added by `OI-UINT16-01` is a zero reply-window tail and not channel data, so the finding that the channel array has no spare bytes stands.** |
 | 30 | 2026-11-21 | NeurOne Firmware Engineering | **§8.4.2 frame capacity: the safety heartbeat is 66 bytes, with a 32-bit `current_ua[]` and no zero tail (`OI-UINT16-01`, the principal, 2026-11-20); still no reserved byte.** |
+| 31 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

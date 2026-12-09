@@ -78,17 +78,57 @@ class NoKeyInARequestTests {
     fun thePassphraseTheWrappingKeyAndTheDataKeyAreInNoRequestOfThePassphraseGate() {
         val passphrase = "correct horse battery staple"
         val host = InMemoryKeyValueStore()
+        val device = InMemorySecretKeyStore()
         recording({
-            val first = PassphraseGatedSecretKeyStore(host, random)
+            val first = PassphraseGatedSecretKeyStore(host, { device }, random)
             assertEquals(PassphraseResult.OK, runBlocking { first.setPassphrase(passphrase) })
             val key = first.load()!!
-            val second = PassphraseGatedSecretKeyStore(host, random)
+            val second = PassphraseGatedSecretKeyStore(host, { device }, random)
             assertEquals(PassphraseResult.WRONG, runBlocking { second.unlockWithPassphrase("not the passphrase at all") })
             assertEquals(PassphraseResult.OK, runBlocking { second.unlockWithPassphrase(passphrase) })
             assertContentEquals(key, second.load())
             assertEquals(PassphraseResult.OK, runBlocking { second.changePassphrase(passphrase, "another passphrase entirely") })
             key
         }) { key -> listOf(passphrase, "another passphrase entirely", "not the passphrase at all", hex(passphrase.encodeToByteArray()), hex(key), hex(key).take(16)) }
+    }
+
+    /**
+     * The automatic backup's kept key (SWR-MG-32 (i), OI-PRIV-65 (2)): sealed under the data key and opened back into a new handle,
+     * which opens what the first sealed. Neither the passphrase nor the data key is in a request, and both handles are released.
+     */
+    // @verifies SWR-MG-32#i
+    @Test
+    fun aKeptBackupKeyIsSealedUnderTheDataKeyAndOpensBackIntoAKeyThatOpensWhatTheFirstSealed() {
+        val passphrase = "correct horse battery staple"
+        val dataKeys = InMemorySecretKeyStore()
+        val store = EncryptedKeyValueStore(InMemoryKeyValueStore(), dataKeys, emptySet(), random)
+        recording({
+            val typed = BundleKeyDerivation.passphraseSecret(passphrase)
+            assertIs<BundleSecretResult.Ok>(typed)
+            val kdf = BundleKeyDerivation.newKdf(BundleKeyMethod.PASSPHRASE, random)
+            val key = BundleKeyDerivation.deriveKey(typed.secret, kdf)
+            typed.secret.destroy()
+            val sealedRecording = try {
+                val sealed = store.sealKept("np.backup.auto-secret", key)!!
+                val again = store.openKept("np.backup.auto-secret", sealed)!!
+                try {
+                    val archive = RecordingArchive.seal(ByteArray(1000) { it.toByte() }, key, "recording:r1", random, kdf)
+                    assertIs<ArchiveOpened.Ok>(RecordingArchive.open(archive, again, "recording:r1"), "the key that came back is the same key")
+                    assertEquals(null, store.openKept("np.backup.other", sealed), "bound to its name")
+                    assertEquals(null, EncryptedKeyValueStore(InMemoryKeyValueStore(), InMemorySecretKeyStore(), emptySet(), random).openKept("np.backup.auto-secret", sealed), "and to this data key")
+                    // A store whose earlier key sealed it (an install that turned the presence gate on since) still opens it.
+                    val gated = InMemorySecretKeyStore().also { it.store(ByteArray(32) { 9 }) }
+                    val moved = EncryptedKeyValueStore(InMemoryKeyValueStore(), gated, emptySet(), random, legacy = dataKeys)
+                    moved.openKept("np.backup.auto-secret", sealed)!!.destroy()
+                    sealed
+                } finally {
+                    again.destroy()
+                }
+            } finally {
+                key.destroy()
+            }
+            sealedRecording
+        }) { listOf(passphrase, hex(passphrase.encodeToByteArray()), hex(dataKeys.load()!!), hex(dataKeys.load()!!).take(16)) }
     }
 
     // @verifies SWR-MG-32#e
@@ -147,31 +187,28 @@ class NoKeyInARequestTests {
     @Test
     fun anObliviousRequestsEntropyAndResponseSecretAreInNoRequestAndTheSecretIsGoneOnceTheAnswerIsOpenedOrGivenUp() {
         fun core(op: String, build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = NppsCore.migration(buildJsonObject { put("op", op); build() })
-        val gateway = core("ohttpGenerateKey") { put("seed", "05".repeat(32)); put("keyId", 1) }
-        val keyConfig = gateway["keyConfig"]!!.jsonPrimitive.content
+        val gateway = life.neurone.core.analytics.TestOhttpGateway()
+        val keyConfig = gateway.keyConfig
         val entropy = ByteArray(32) { (it * 11 + 5).toByte() }
-        // What the response secret is, worked out the older way (everything in the JSON), so it can be searched for.
-        val secretHex = core("ohttpSeal") {
+        // What the response secret is, worked out beside the answer as bytes, so it can be searched for.
+        val secretHex = NppsCore.migrationSecret(buildJsonObject {
+            put("op", "ohttpSeal"); put("entropy", NppsCore.secretRef(0))
             put("keyConfig", keyConfig); put("method", "POST"); put("scheme", "https"); put("authority", "fleet.example"); put("path", "/v1/shdr")
             put("headers", kotlinx.serialization.json.JsonArray(listOf(
                 kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive("X-NP-Device-Token"), kotlinx.serialization.json.JsonPrimitive("tok"))),
                 kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive("content-type"), kotlinx.serialization.json.JsonPrimitive("application/octet-stream"))),
             )))
-            put("body", hex("record".encodeToByteArray())); put("entropy", hex(entropy))
-        }["secret"]!!.jsonPrimitive.content
+            put("body", hex("record".encodeToByteArray()))
+        }, listOf(entropy.copyOf())).secrets[0].let { hex(it) }
         recording({
-            // An answer that is opened: the gateway's reply, made the older way so this test holds no handle of its own.
+            // An answer that is opened: the gateway's reply, made by the test's own stand-in so this test holds no handle of its own.
             val sealed = life.neurone.core.analytics.FleetOhttp.seal(keyConfig, "fleet.example", "/v1/shdr", "X-NP-Device-Token", "tok", "record".encodeToByteArray(), entropy.copyOf())
             assertFalse(sealed.toString().contains(secretHex.take(16)))
-            // The gateway below is this test's own stand-in, made the older way: it is not a host request, so it is not recorded.
+            // The gateway below is this test's own stand-in: it is not a host request, so it is not recorded.
             NppsCore.requestObserver = null
-            val g = core("ohttpGatewayOpen") { put("keyConfig", keyConfig); put("privateKey", gateway["privateKey"]!!); put("request", hex(sealed.request)) }
-            val reply = core("ohttpGatewaySeal") {
-                put("enc", g["enc"]!!); put("secret", g["secret"]!!); put("status", 204)
-                put("headers", kotlinx.serialization.json.JsonArray(emptyList())); put("body", ""); put("entropy", "01".repeat(16))
-            }["response"]!!.jsonPrimitive.content
+            val reply = gateway.reply(gateway.open(sealed.request), 204)
             NppsCore.requestObserver = { seen += it }
-            val answer = life.neurone.core.analytics.FleetOhttp.open(sealed, reply.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+            val answer = life.neurone.core.analytics.FleetOhttp.open(sealed, reply)
             assertEquals(204, answer.status)
             sealed.close()   // after the answer: nothing left to do, and it does not throw
             // One whose answer never comes, and one the relay refuses: the secret is given up.

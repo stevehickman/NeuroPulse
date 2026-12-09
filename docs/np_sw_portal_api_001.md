@@ -1,19 +1,33 @@
 # Device-Facing Consent Channel — Study Descriptors and Clinician Portal
 
 **Project:** NeurOne
+
 **Document:** NP-SW-PORTAL-API-001
-**Revision:** 3
-**Date:** 2026-11-19
+
+**Revision:** 7
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
+
 **Revision note:** Rev 2 (2026-09-14) adds §4a — the canonical signing form and the Ed25519 verifier that implements it. No Rev 1 conclusion changed; §4(a)'s key-management finding is unaffected, and `OI-CONSENT-07` stays open for the reason it gave.
+
 **References:** CLAUDE.md §4.6, §5.1, §5.3, §6.0, §6.1, §6.2, §6.3, §17 · NP-CONV-001 · `docs/reference/consent-engine.md` · `docs/reference/data-architecture-detail.md` §5.1/§5.3 · `docs/status/pending-decisions.md` (OI-CONSENT-03, -05, -07)
+
 **Related Issues:** Issue #338; PR #326 (OI-CONSENT-02), PR #329 (OI-CONSENT-03)
+
 **Gate:** None yet — this document is the precondition for one, not a gate itself.
+
 **IEC 62304 Class:** Class B (main processor / app). The channel owns no stimulation enable line; the safety MCU's §4.2 interlocks are unaffected by anything here.
+
 **Supersedes:** None.
+
 **Parent Document:** None.
 
 ---
@@ -42,7 +56,7 @@ research suggestion portal of §6.3, and anything the headset does. The headset 
 ## §1 — The device is not the client; the app is
 
 CLAUDE.md §4.6 gives the headset four modes, none of which is "talks to a server": connectivity is
-USB-C first with the antennas in the control hub, and Mode 3 runs a full closed loop with no phone
+USB-C first with the antennas in the control hub, and Autonomous runs a full closed loop with no phone
 present. Every consent surface — `ConsentStore`, `ConsentEngine`, the dashboards — is app-side on
 both platforms.
 
@@ -67,6 +81,8 @@ They remain two payload families on one channel: `study-descriptor` and `clinici
 differs is the signer and the schema, not the mechanics.
 
 ## §3 — Pull-only, unconditional, on a schedule the user's state does not affect
+
+> **Amended 2026-11-21 for research study requests only (`OI-PRIV-68`, the principal).** A study request is no longer pulled: the app **subscribes** and NeurOne **publishes** to subscribed devices (§6a). The reasons below were about a push token that addressed *the user's app* and about polling that depended on the user's state. The new subscription belongs to a *device*, only while it is the current device for at least one of its users, and it carries no consent, user or study, so it tells the server nothing the paragraphs below were written to hide except that the device is current for someone. The cost that remains, and that the principal accepted, is that NeurOne holds a stable channel address for each subscribed device and the platform's push service learns that the app receives these broadcasts. **Clinician requests (`OI-CONSENT-05`) are not changed by this amendment and stay pull-only.**
 
 **No push.** A push token is a stable identifier held by NeurOne and addressable to one device.
 §5.1 links SHDR to "device ID + opaque TRNG warranty token **only** — never to user identity", and
@@ -197,9 +213,10 @@ shape is the canonical case.
   complement, because the service knows what it sent.
 - **No per-refusal reason reaches the service.** `ConsentEngine.admit()`'s refusal reasons are
   legible on-device and in a test, and stay there.
-- **The SHDR audit trail is unchanged by this document.** §5.3 already logs study ID, descriptor
-  hash, transmission timestamp and byte count, and already says they are never shared with
-  researchers.
+- **The study audit trail is unchanged by this document, and it is UHDR.** §5.3 logs study ID,
+  descriptor hash, enrolment day, transmission day, byte count and withdrawal day on the device
+  under the person's key (`OI-PRIV-07`, the principal, 2026-11-20), never in SHDR and never shared
+  with researchers.
 
 ## §6 — The outbound direction, and the one thing NeurOne must not read
 
@@ -217,6 +234,76 @@ other side.
 
 The approve / deny answers are different: they are facts about a grant NeurOne's *clinician* holds,
 and they carry a grant ID rather than anything about the user's biology. They may be sent as-is.
+
+## §6a — Delivery of study requests by subscription (`OI-PRIV-68`), DRAFT
+
+> **DRAFT, not in force.** It records what the principal ruled on 2026-11-20 and 2026-11-21 (`pending-decisions.md`
+> `OI-PRIV-68`; `data-architecture-detail.md` §5.3 step 1a). It amends §3 for study requests only. The endpoint and
+> JSON are not specified (§7).
+
+**What the server keeps, and nothing else:** the push channels of subscribed devices (platform and token), and the
+superseded notices it has been sent (public key, key id, count, signature), each with a sequence number: for each
+key id, the notice with the highest count that verified (ruled 2026-11-26, `OI-PRIV-68`, option B). It never expires
+one (ruled 2026-11-21). No user, no consent, no study, no history of who subscribed when. It is kept apart from the research store, the SHDR fleet database and the warranty
+database.
+
+**Five calls, all with fixed response shapes (§5).**
+
+1. **`subscribe`** (device to server): the push channel. A device subscribes only while it is current for at least one
+   of its users, once, however many users it holds. No signature: the channel is the device's own, and holding it is
+   the whole claim.
+2. **`unsubscribe`** (device to server): the same channel. A device current for no one unsubscribes. A channel the
+   push service reports invalid is dropped by the server.
+3. **`publish`** (server to every subscribed channel, the same to all): **a wake and nothing else.** The push
+   carries the latest request sequence number and the latest notice sequence number and no descriptor (ruled
+   2026-11-21, `OI-PRIV-68`: the smallest push limit found is 4096 bytes and a descriptor can exceed what is left of
+   it, and the push service then learns that something was published and not what). A request is published once and
+   is never re-published when a device becomes current (ruled).
+3a. **`fetch`** (device to server, through the relay): the device sends its cursors and receives the study
+    descriptors and the notices after them, in pages (§6a, junk notices). It fetches only because a push woke it.
+    The app does not fetch on opening, which would be a poll. A push that is dropped, or does not wake the app,
+    means the request is missed (deliver-once). **A device whose notice cursor is behind the latest notice sequence
+    extracts for no one until it has fetched up to it** (ruled 2026-11-21; `SWR-MG-35`). Each notice in a page is
+    checked by the core (`supersededCatchUp`): one at or below the cursor is skipped, every one above it moves the
+    cursor whether or not it verifies, so junk cannot stall a device, and a person is retired only by a notice that
+    verifies against the key the device holds and carries a higher count than the device knows. A device records its
+    own move's count before it fetches, so its own notice, an equal count, retires no one.
+4. **`supersede`** (device to server, then broadcast to every subscribed channel): the signed form below. The
+   person's current-device key signs it, and the notice carries the public key beside the signed fields. **The server
+   verifies before it stores** (ruled 2026-11-26, `OI-PRIV-68`, option B): the key id must be the SHA-256 of the public
+   key sent and the signature must be valid under the strict check, the same check the devices run
+   (`supersededNoticeVerify` in `common/npps-core`, `SWR-MG-34` (c); `CLAUDE.md` §22). A notice that fails is refused
+   and never stored. Of those that pass, it keeps the highest count per key id, gives it a sequence number and
+   broadcasts it. The server holds no key of its own: the public key arrives in the notice, and the key id the server
+   already keeps is a hash of it, so it links no more than the key id does. A device that holds the key still checks
+   the signature and the count itself; a notice that does not verify is ignored.
+
+```
+NP-SUPERSEDED-V1\n
+<byte length>:<key id: SHA-256 of the person's current-device public key, hex>\n
+<byte length>:<count, decimal>\n
+```
+
+Length-prefixed and not delimited, for the reason in §4a, and the first line is the domain separator so a signature
+made for this form can be read as nothing else the key signs. The signature is Ed25519. The count rises by one with
+each move and is carried with the key, so a person who goes from A to B and back to A is current on A again; a
+notice with a count no higher than a device knows changes nothing. There is no date: the count orders them.
+
+**Ruled 2026-11-21 (`OI-PRIV-68`), written into the calls above (Rev 5):** the server keeps notices with
+no expiry, gives each a sequence number, every `publish` carries the latest sequence, and a device behind it fetches
+the notices after its cursor before it extracts (the device's half is built in the core, `SWR-MG-35`). **Ruled
+2026-11-26 (`OI-PRIV-68`, option B; brief `docs/human-input/oi-priv-68-forged-high-count.md`), written into call 4:**
+"only the highest-count notice per key id" is kept, but only among notices the server has verified. As first ruled,
+a server that could not verify would keep a junk notice with a count at the top of the range for any key id it had
+seen broadcast, drop the person's real notice, and drop every later move of theirs, so their old device would never
+be retired. Verifying first means only the holder of a person's private key can displace their notice. What remains
+is a flood of notices for keys made for the purpose, which verify; that stays bounded by the relay limit and the
+store's total below. Junk notices are handled (ruled 2026-11-21, `OI-PRIV-68`) by the relay limiting `supersede` calls per sender address, the server refusing new notices when its store is full and never dropping one it holds, and a paged fetch, the figures being operational settings with a register row each when set; **ruled 2026-11-21 (`OI-PRIV-69`): `subscribe`, `unsubscribe`, `supersede` and the fetch all go through the Oblivious HTTP relay and gateway of `NP-INFRA-001` §3.3b, so the server never sees which device sent them, and none ships before the relay does;** what stops someone
+flooding the server with notices nobody can verify; push size (ruled 2026-11-21, `OI-PRIV-68`, and written in call 3: the push carries only sequence numbers and the device always fetches; the limits cited are the push services' own); (all four
+limits now read at their sources: APNs, WNS, RFC 8030, and FCM's 4096 bytes on Firebase's "message types" page,
+2026-11-25); and the
+desktop and web apps and Android without Google's push service (proposed in `OI-PRIV-68`, not ruled, except that web is eligible with a neutral notice on every publish, ruled 2026-11-22: Web Push for web, the platform's own push for Windows and macOS where the host can, UnifiedPush optional, no persistent connection to NeurOne because it cannot go through the relay and would be a poll). The key and
+its signature are cryptographic and are written once in `common/npps-core` (`CLAUDE.md` §22).
 
 ## §7 — What this leaves open
 
@@ -252,3 +339,7 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-11-19 | NeurOne Software Engineering | **§4a: the canonical form a study descriptor is signed over is `NP-STUDY-DESCRIPTOR-V2`, which adds the expiry day as its last field (`REQ-CONSENT-09` i). No V1 descriptor was ever issued.** |
+| 4 | 2026-11-21 | NeurOne Software Engineering | **§4a: the study audit trail is UHDR, held on the device, never in SHDR (OI-PRIV-07); §3 amended for study requests (subscribe and publish, not pull; clinician requests stay pull-only); new §6a (DRAFT): the subscribe, unsubscribe, publish, fetch and supersede calls and the NP-SUPERSEDED-V1 form, all through the Oblivious HTTP relay (OI-PRIV-68, OI-PRIV-69).** |
+| 5 | 2026-11-26 | NeurOne Software Engineering | **§6a: notices are kept with a sequence number and never expire (the earlier "until they expire" is corrected); the fetch call states the catch-up rule and the extract gate (SWR-MG-35); supersede: the notice carries the public key and the server verifies it with the core's check before storing, keeping the highest verified count per key id, because otherwise a junk notice with a top count would hide every later real move (OI-PRIV-68 option B, the principal, 2026-11-26); all four push limits now read at their sources; web eligibility ruled 2026-11-22 noted.** |
+| 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -41,9 +41,15 @@ import platform.Security.kSecValueData
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosSecretKeyStore(
-    private val service: String = "life.neurone.data-key",
-    private val account: String = "np-data-key",
+    private val service: String = SERVICE,
+    private val account: String = ACCOUNT,
 ) : SecretKeyStore {
+
+    companion object {
+        /** The item's service and account, also deleted by the reinstall check (`purgeLeftoverKeychainItems`, `SWR-MG-36`). */
+        const val SERVICE = "life.neurone.data-key"
+        const val ACCOUNT = "np-data-key"
+    }
 
     /** A query for this item. The caller releases it. */
     private fun query(): CFMutableDictionaryRef {

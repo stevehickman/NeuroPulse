@@ -1,0 +1,26 @@
+# Checklist: the cryptography reviewer
+
+**Who:** the independent cryptography reviewer that `OI-EMMC2-02` calls for. Not yet named.
+
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+
+**Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
+
+## Not yet answered (1)
+
+- [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
+  - **Asked of you:** Q2, whether the phone-to-phone migration link follows the principal's answer for the helmet channel; Q3, whether the System Health Data Record (SHDR) fleet upload (HPKE with X25519) changes now or follows the relay ecosystem; Q4, whether firmware signature verification (Ed25519) is made replaceable or hybrid before the first production key.
+  - **Others:** the principal (Q1, the helmet channel).
+
+## Partly answered: what is left for you (3)
+
+- [ ] **`OI-PRIV-35`**, the UHDR key and Argon2id: [oi-priv-35-uhdr-xts-key-and-argon2id.md](../oi-priv-35-uhdr-xts-key-and-argon2id.md). *Q1 answered 2026-11-23; Q2 settled 2026-11-24 (option C).*
+  - **Left for you:** confirm Q2's two-stage Argon2id for the User Health Data Record (UHDR) key (64 MiB on the phone, 256 KiB on the hub; §2.5); Q3, confirm or replace the built back-off (5 free attempts, then 30 s doubling to 24 h); Q4, whether the failed-attempt count should be anchored in something an eMMC rewrite cannot reset.
+  - **Others:** the principal (the "is it a weakening" part of Q2, and Q5).
+- [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *PARTLY ANSWERED 2026-12-09 by the user: Q2 and Q5 ruled as recommended.*
+  - **Left for you:** the constructions of each app profile's two wraps under `OI-EMMC2-02`: the profile key under the person's device credential or passphrase, and under a recovery code of at least 128 bits made when the profile is created (`NP-SW-001` `REQ-SW03-47` (c) to (e)), as on the helmet (`NP-FW-EMMC-002` §C.8.2).
+  - **Others:** the principal (lead); the App Lead.
+- [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
+  - **Left for you:** Q1's construction under `OI-EMMC2-02`: the guest key `GK` wrapped under the fused key alone, with no credential, as the helmet store key is (`NP-FW-EMMC-002` §C.8.3). The user answered Q1 A on 2026-12-08.
+  - **Others:** the principal (lead); Firmware (Q1, Q3); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5).

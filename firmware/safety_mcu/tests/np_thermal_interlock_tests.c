@@ -20,6 +20,7 @@
  * IEC 62304 Class C — SW-01 safety MCU.
  */
 
+#include <math.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -50,11 +51,34 @@ uint16_t np_hal_adc_read_channel(uint8_t channel)
     return (channel < NP_NTC_CHANNEL_COUNT) ? s_adc[channel] : 0U;
 }
 
-/* ADC counts for the 10kΩ B=3950K divider in np_thermal_interlock.c.
- * 660 counts → 62 °C (at the NP_NTC_CUTOFF_DEG_C threshold);
- * 900 counts → 53 °C (at or below NP_NTC_REARM_DEG_C = 55).            */
-#define ADC_HOT   660U
-#define ADC_COOL  900U
+/* Fixture counts on the stated circuit (NTC_ADC[] derivation in
+ * np_thermal_interlock.c; np_safety_config.h NP_NTC_*).  They are constants
+ * because C initialisers need them; test_fixture_counts_are_their_temperatures
+ * recomputes both from the circuit, so they cannot silently stop meaning what
+ * they say (as 660 and 900 did when the table was regenerated, OI-SIMFW-24).
+ *   770 counts  = a true 62.0 °C (770.34), at NP_NTC_CUTOFF_DEG_C;
+ *  1081 counts  = a true 50.0 °C (1081.36), below NP_NTC_REARM_DEG_C = 55.     */
+#define ADC_HOT   770U
+#define ADC_COOL  1081U
+
+/* The ADC count a sensor at a true temperature t_c produces on the stated
+ * circuit: the same equation the table is computed from, truncated as an
+ * ideal ADC truncates.  Kept here, not shared with the firmware, because the
+ * firmware has no floating point; the inputs are the shared NP_NTC_* macros. */
+static uint16_t counts_at(double t_c)
+{
+    double r = NP_NTC_R25_OHM *
+               exp(NP_NTC_B_K * (1.0 / (t_c + 273.15) - 1.0 / 298.15));
+    return (uint16_t)floor(NP_NTC_ADC_FULL_SCALE * r / (r + NP_NTC_RFIXED_OHM));
+}
+
+/* The table entry for whole degree t: ceil of the exact count. */
+static uint16_t entry_at(unsigned t)
+{
+    double r = NP_NTC_R25_OHM *
+               exp(NP_NTC_B_K * (1.0 / ((double)t + 273.15) - 1.0 / 298.15));
+    return (uint16_t)ceil(NP_NTC_ADC_FULL_SCALE * r / (r + NP_NTC_RFIXED_OHM));
+}
 
 static int g_failures = 0;
 
@@ -242,6 +266,118 @@ static void test_poll_rate_limited(void)
           "tick past poll interval samples and cuts");
 }
 
+/* ── Tests: the table is the circuit (OI-SIMFW-24) ─────────────────────────────
+ *
+ * The table is static, so it is checked through the only thing that reads it:
+ * whether a channel at a given count is cut.  The firmware cuts on a reading
+ * of NP_NTC_CUTOFF_DEG_C (62), which adc_to_celsius() gives for any count
+ * below the 61 °C entry, i.e. any true temperature above 61 °C.             */
+
+/* One fresh tick of one cranial channel at `adc`: is PBM cut? */
+static bool cuts_at(uint16_t adc)
+{
+    reset_module();
+    np_safety_state_t s = fresh();
+    s_adc[0] = adc;
+    tick(&s);
+    return (s.granted_mask & NP_SAFETY_EN_PBM_CRANIAL) == 0U;
+}
+
+/* Latch channel 0 hot, then cool it to `adc`: does it re-arm? */
+static bool rearms_at(uint16_t adc)
+{
+    reset_module();
+    np_safety_state_t s = fresh();
+    s_adc[0] = ADC_HOT;
+    tick(&s);
+    s_adc[0] = adc;
+    tick(&s);
+    return (s.status & NP_SAFETY_STATUS_THERMAL) == 0U;
+}
+
+/* @verifies DI-SAFE-08 */
+static void test_fixture_counts_are_their_temperatures(void)
+{
+    check(ADC_HOT == counts_at(62.0), "ADC_HOT is the count of a true 62.0 C");
+    check(ADC_COOL == counts_at(50.0), "ADC_COOL is the count of a true 50.0 C");
+}
+
+/* The temperatures the brief and the bench name: 25 (room), 42 (the scalp
+ * limit, which the safety MCU does not compare against), 55 (re-arm), 60
+ * (between re-arm and cutoff), 62 (cutoff) and 70.  Each is fed as the count a
+ * sensor at that true temperature produces on the stated circuit.          */
+/* @verifies DI-SAFE-08 */
+static void test_checked_temperatures(void)
+{
+    check(!cuts_at(counts_at(25.0)), "true 25 C (2048 counts): not cut");
+    check(counts_at(25.0) == 2048U,  "true 25 C is 2048 counts on the stated divider");
+    check(!cuts_at(counts_at(42.0)), "true 42 C: not cut");
+    check(!cuts_at(counts_at(55.0)), "true 55 C: not cut");
+    check(!cuts_at(counts_at(60.0)), "true 60 C: not cut");
+    check(!cuts_at(counts_at(60.9)), "true 60.9 C: not cut");
+    check(cuts_at(counts_at(61.1)),  "true 61.1 C: cut (reads 62)");
+    check(cuts_at(counts_at(62.0)),  "true 62 C: cut");
+    check(cuts_at(counts_at(70.0)),  "true 70 C: cut");
+    /* The count the old table needed before it cut (below 670) is a true
+     * 66.9 C; a true 63 to 66 C was not cut.  Each is now. */
+    check(cuts_at(counts_at(63.0)) && cuts_at(counts_at(66.0)),
+          "true 63 C and 66 C: cut (the old table let both through)");
+}
+
+/* The two entries the interlock compares against, to the count. */
+/* @verifies DI-SAFE-08 */
+static void test_cutoff_and_rearm_entries_are_the_derived_counts(void)
+{
+    uint16_t e61 = entry_at(61U);    /* 793 */
+    uint16_t e55 = entry_at(55U);    /* 940 */
+
+    check(e61 == 793U && e55 == 940U, "derived entries: 61 C = 793, 55 C = 940");
+    check(!cuts_at(e61),              "count at the 61 C entry: reads 61, not cut");
+    check(cuts_at((uint16_t)(e61 - 1U)), "one count below the 61 C entry: reads 62, cut");
+    check(rearms_at(e55),             "count at the 55 C entry: reads 55, re-arms");
+    check(!rearms_at((uint16_t)(e55 - 1U)), "one count below the 55 C entry: reads 56, stays latched");
+}
+
+/* Every quarter-degree off the whole degrees, 0.25 to 109.75 C: cut exactly
+ * when the true temperature is above 61 C.  A quarter degree is about five
+ * counts near the cutoff, so no point sits on a boundary.                  */
+/* @verifies DI-SAFE-08 */
+static void test_cut_matches_the_circuit_across_the_range(void)
+{
+    unsigned n;
+    int wrong = 0;
+    char name[96];
+
+    for (n = 0U; n < 110U; n++) {
+        double lo = (double)n + 0.25;
+        double hi = (double)n + 0.75;
+        if (cuts_at(counts_at(lo)) != (lo > 61.0)) { wrong++; }
+        if (cuts_at(counts_at(hi)) != (hi > 61.0)) { wrong++; }
+    }
+    (void)snprintf(name, sizeof(name),
+                   "0.25..109.75 C: cut iff above 61 C (%d point(s) wrong)", wrong);
+    check(wrong == 0, name);
+}
+
+/* The re-arm side of the same sweep, 50.25 to 61.75 C after a latch. */
+/* @verifies DI-SAFE-08 */
+static void test_rearm_matches_the_circuit(void)
+{
+    unsigned n;
+    int wrong = 0;
+    char name[96];
+
+    for (n = 50U; n < 62U; n++) {
+        double lo = (double)n + 0.25;
+        double hi = (double)n + 0.75;
+        if (rearms_at(counts_at(lo)) != (lo <= 55.0)) { wrong++; }
+        if (rearms_at(counts_at(hi)) != (hi <= 55.0)) { wrong++; }
+    }
+    (void)snprintf(name, sizeof(name),
+                   "50.25..61.75 C after a latch: re-arms iff at or below 55 C (%d wrong)", wrong);
+    check(wrong == 0, name);
+}
+
 int main(void)
 {
     printf("=== np_thermal_interlock_tests ===\n");
@@ -252,6 +388,11 @@ int main(void)
     test_hub_ntc_cuts_all();
     test_rearm_requires_all_domains_cool();
     test_poll_rate_limited();
+    test_fixture_counts_are_their_temperatures();
+    test_checked_temperatures();
+    test_cutoff_and_rearm_entries_are_the_derived_counts();
+    test_cut_matches_the_circuit_across_the_range();
+    test_rearm_matches_the_circuit();
 
     printf("\n%s: %d failure(s)\n",
            (g_failures == 0) ? "PASS" : "FAIL", g_failures);

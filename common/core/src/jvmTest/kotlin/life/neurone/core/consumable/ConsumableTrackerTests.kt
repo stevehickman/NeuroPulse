@@ -7,8 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 // Synchronous fake provider — delivers current value on subscribe, matching
-// the iOS CurrentValueSubject contract (this is exactly what exposed the
-// init-order bug in the iOS implementation).
+// the CurrentValueSubject contract of the retired SwiftUI app (this is exactly what exposed the
+// init-order bug in the retired SwiftUI app).
 private class FakeCountsProvider(initial: List<Int>) : ConsumableCountsProviding {
     private var current = initial
     private var listener: ((List<Int>) -> Unit)? = null
@@ -66,7 +66,7 @@ class ConsumableTrackerTests {
     }
 
     // ISC-36: snooze loads BEFORE observation — the synchronous first delivery
-    // must not wipe persisted snooze state (iOS init-order bug).
+    // must not wipe persisted snooze state (the init-order bug of the retired SwiftUI app).
     // @verifies REQ-SW03-04
     @Test
     fun persistedSnoozeSurvivesTrackerRestart() {

@@ -2,7 +2,7 @@ package life.neurone.core.session
 
 import life.neurone.core.protocol.BleTransfer
 
-// Splits a compiled + signed session descriptor into the writes of the Mode-2 PROTOCOL_UPLOAD characteristic.
+// Splits a compiled + signed session descriptor into the writes of the Programming PROTOCOL_UPLOAD characteristic.
 //
 // The wire is the hub transport's own framing, the same on BLE and on USB-C (NP-FW-HUB-001 §2.3, REQ-FWHUB-04, REQ-FWHUB-80):
 // a 4-byte little-endian length, then the blob, as one byte stream. The stream is cut into writes of at most the write size

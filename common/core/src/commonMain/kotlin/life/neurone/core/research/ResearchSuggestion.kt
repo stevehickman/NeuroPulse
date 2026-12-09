@@ -4,7 +4,7 @@ import life.neurone.core.models.ResearchCategory
 import kotlinx.serialization.Serializable
 import life.neurone.core.common.UUID
 
-// Port of iOS ResearchSuggestion.swift (CLAUDE.md §6.3). Three functions: (1) patient
+// Port of ResearchSuggestion.swift from the retired SwiftUI app (CLAUDE.md §6.3). Three functions: (1) patient
 // research agenda, (2) pre-identified subject pool, (3) crowdfunding catalyst. Server sync is
 // a stub for T1 — this is local state only. `authorDeviceToken` is an opaque per-device token
 // (no user identity). Exact timestamps are avoided: day granularity only, consistent with the
@@ -30,7 +30,9 @@ data class ResearchSuggestion(
     val hasParticipationIntent: Boolean = false,
     val pledgeAmount: Int? = null,     // null = no pledge
     val fundingStatus: FundingStatus = FundingStatus.OPEN,
-)
+) {
+    override fun toString(): String = "ResearchSuggestion(<redacted>)"
+}
 
 // Local, pre-server draft.
 data class ResearchSuggestionDraft(
@@ -40,6 +42,8 @@ data class ResearchSuggestionDraft(
     val hasParticipationIntent: Boolean = false,
     val pledgeAmount: Int = 0,         // 0 = no pledge
 ) {
+    override fun toString(): String = "ResearchSuggestionDraft(<redacted>)"
+
     val isValid: Boolean
         get() = title.isNotBlank() && body.isNotBlank() && categories.isNotEmpty()
 }

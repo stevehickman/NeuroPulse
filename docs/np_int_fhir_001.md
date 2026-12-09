@@ -1,18 +1,31 @@
 # FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile
 
 **Project:** NeurOne
+
 **Document:** NP-INT-FHIR-001
-**Revision:** 1
-**Date:** 2026-06-03
+
+**Revision:** 3
+
+**Date:** 2026-12-07
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-03
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-PRIV-REM-001 STEP-14; NP-PRIV-001 Rev 1 MEDIUM-01; HL7 FHIR R4 (4.0.1); 45 CFR §164.502(b) (HIPAA Minimum Necessary); NP-FW-ANON-001 Rev 1
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G3-09
+
 **IEC 62304 Class:** —
+
 **Supersedes:** —
+
 **Parent Document:** NP-PRIV-REM-001  
 
 ---
@@ -173,7 +186,7 @@ Available on Full Clinical tier only. Records the neuromodulation session as a c
 
 ## 8. LSL (Lab Streaming Layer) Security Requirement
 
-If the Business Associate implements real-time LSL streaming from the NeurOne hub for research or clinical monitoring purposes, the following security requirements apply:
+If the Business Associate implements real-time LSL streaming for research or clinical monitoring purposes, the following security requirements apply. The stream is published by the NeurOne app on the device the helmet is connected to, in the room, carries only the elements of the person's clinician grant, and stops when the grant ends (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29`, the principal, 2026-12-07); NeurOne does not publish it and no NeurOne server carries it.
 
 (a) **Encrypted transport required.** All LSL streams carrying NeurOne data must be tunnelled through TLS 1.2 or higher. Acceptable implementations: `stunnel` with TLS certificate pinning, WireGuard VPN with certificate-based authentication, or OpenVPN with TLS mutual authentication.
 
@@ -208,3 +221,12 @@ The NeurOne T2 clinical platform must include a FHIR validator integration that 
 | OI-FHIR-03 | FHIR validator CI integration — IG package added to T2 backend build pipeline | T2 EHR integration development start |
 | OI-FHIR-04 | `effectivePeriod` precision policy — confirm 1-day precision is sufficient for clinical utility; no finer than 1-day permitted | First T2 data exchange |
 | OI-FHIR-05 | `Procedure.code` SNOMED CT mapping review — `229070002` (Biofeedback therapy) may not be the most precise code for TMS or tDCS; clinical informatics review required | T2 clinical mapping |
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-07 | NeurOne Software Engineering | **§8: the LSL stream is published by the NeurOne app in the room, carries only the elements of the person's clinician grant and stops when the grant ends; NeurOne does not publish it and no NeurOne server carries it (`REQ-CONSENT-29`, `OI-PRIV-91`).** |

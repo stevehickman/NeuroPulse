@@ -7,6 +7,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import life.neurone.core.data.BundleKey
+import life.neurone.core.data.KeptKeySealer
 import life.neurone.core.data.RandomSource
 import life.neurone.core.data.SystemRandomSource
 import life.neurone.core.data.toHex
@@ -28,6 +30,9 @@ interface SecretKeyStore {
      * nothing else**: when the keystore cannot be asked or its answer cannot be read (a timeout, a locked keychain, a tool that
      * fails), throw [SecretKeyUnavailableException]. A caller that took "could not ask" for "no key" would make a new key over the
      * real one, and everything sealed under the real one would be lost (OI-DESKTOP-01, item 3).
+     *
+     * **The array returned is a fresh copy the caller owns** and the caller fills it with zeros when it is done (`OI-PRIV-62`, M10):
+     * an implementation never hands out the array it keeps.
      */
     fun load(): ByteArray?
 
@@ -68,7 +73,7 @@ class EncryptedKeyValueStore(
      * [secrets] is tried under it, so a value not yet moved still reads; [resealFromLegacy] moves them. Never written to.
      */
     private val legacy: SecretKeyStore? = null,
-) : KeyValueStore {
+) : KeyValueStore, KeptKeySealer {
     private var cached: ByteArray? = null
 
     /** The data key, or null if the keystore says there is none. Throws [SecretKeyUnavailableException] if it could not be asked. */
@@ -103,7 +108,7 @@ class EncryptedKeyValueStore(
         val stored = try { inner.getString(name) } catch (ignored: ClassCastException) { null } ?: return null
         if (!stored.startsWith(PREFIX)) return stored
         val k = (try { key() } catch (ignored: SecretKeyUnavailableException) { null }) ?: return null
-        return open(name, stored, k) ?: legacyKey()?.let { open(name, stored, it) }
+        return open(name, stored, k) ?: legacyKey()?.let { old -> try { open(name, stored, old) } finally { old.fill(0) } }
     }
 
     private fun open(name: String, stored: String, k: ByteArray): String? {
@@ -111,8 +116,63 @@ class EncryptedKeyValueStore(
         return if (r["ok"]!!.jsonPrimitive.boolean) r["value"]!!.jsonPrimitive.content else null
     }
 
-    /** The earlier key, or null if there is none or it cannot be asked (then an unmoved value reads as absent until it can). */
+    /**
+     * [key] sealed by the core under this store's data key (`keySeal`, `SWR-MG-32` (i)): the automatic backup's key, kept in place of
+     * the person's secret (`OI-PRIV-65` (2)). Null when the keystore cannot be asked; a key is made only when it answered "no key",
+     * as for a value.
+     */
+    override fun sealKept(name: String, key: BundleKey): String? = runCatching {
+        val nonce = random.nextBytes(NONCE_BYTES)
+        require(nonce.size == NONCE_BYTES)
+        ask("keySeal", ensureKey()) { put("nonce", nonce.toHex()); put("name", name); put("bundle", key.ref()) }["sealed"]!!.jsonPrimitive.content
+    }.getOrNull()
+
+    /**
+     * The key [sealed] holds, kept again in the core under a new handle (`keyUnseal`). Tried under the earlier key too, as a value is,
+     * so a key sealed before the presence gate was turned on still opens. Null when it opens under neither, or the keystore cannot be
+     * asked.
+     */
+    override fun openKept(name: String, sealed: String): BundleKey? {
+        fun under(k: ByteArray): BundleKey? = runCatching {
+            val r = ask("keyUnseal", k) { put("name", name); put("sealed", sealed) }
+            if (r["ok"]!!.jsonPrimitive.boolean) BundleKey(r["key"]!!.jsonObject) else null
+        }.getOrNull()
+        val k = (try { key() } catch (ignored: SecretKeyUnavailableException) { null })
+        return k?.let(::under) ?: legacyKey()?.let { old -> try { under(old) } finally { old.fill(0) } }
+    }
+
+    /**
+     * The earlier key, or null if there is none or it cannot be asked (then an unmoved value reads as absent until it can). **A fresh
+     * copy: the caller fills it with zeros when it is done** (`OI-PRIV-62`, M10).
+     */
     private fun legacyKey(): ByteArray? = try { legacy?.load() } catch (ignored: SecretKeyUnavailableException) { null }
+
+    /**
+     * The protected keys whose sealed value opens under neither this store's key nor the earlier one (#936): the key that sealed them is
+     * gone (the system deleted the gated key when the screen lock was removed), or the value was changed. Empty when either key could not
+     * be asked, because then a value that does not open now may open later. Nothing is changed.
+     */
+    fun unopenableKeys(): Set<String> {
+        val current = try { key() } catch (ignored: SecretKeyUnavailableException) { return emptySet() }
+        val old = try { legacy?.load() } catch (ignored: SecretKeyUnavailableException) { return emptySet() }
+        try {
+            return protectedKeys.filterTo(mutableSetOf()) { name ->
+                val stored = try { inner.getString(name) } catch (ignored: ClassCastException) { null }
+                stored != null && stored.startsWith(PREFIX) &&
+                    (current == null || open(name, stored, current) == null) &&
+                    (old == null || open(name, stored, old) == null)
+            }
+        } finally {
+            old?.fill(0)
+        }
+    }
+
+    /**
+     * Whether the last [resealFromLegacy] pass left nothing to move: every value opens under this store's key, or under neither key.
+     * False before the first pass, and after a pass the earlier key could not be asked for or a write stopped (`OI-PRIV-62`, M10).
+     */
+    var legacyPassComplete: Boolean = false
+        private set
 
     /**
      * Move every value still sealed under the earlier key to the key of this store (`REQ-PRES-07`). A value that already opens under this
@@ -122,8 +182,20 @@ class EncryptedKeyValueStore(
      * earlier key is not touched. Returns the number moved.
      */
     fun resealFromLegacy(): Int {
-        val old = legacyKey() ?: return 0
+        legacyPassComplete = false
+        if (legacy == null) { legacyPassComplete = true; return 0 }
+        val old = try { legacy.load() } catch (ignored: SecretKeyUnavailableException) { return 0 }
+            ?: run { legacyPassComplete = true; return 0 }
+        try {
+            return resealUnder(old)
+        } finally {
+            old.fill(0)
+        }
+    }
+
+    private fun resealUnder(old: ByteArray): Int {
         var moved = 0
+        var complete = true
         for (name in protectedKeys) {
             val stored = try { inner.getString(name) } catch (ignored: ClassCastException) { null } ?: continue
             if (!stored.startsWith(PREFIX)) continue
@@ -135,8 +207,9 @@ class EncryptedKeyValueStore(
             } catch (ignored: SecretKeyUnavailableException) {
                 return moved
             }
-            if (read(name) == value) moved++ else inner.putString(name, stored)
+            if (read(name) == value) moved++ else { inner.putString(name, stored); complete = false }
         }
+        legacyPassComplete = complete
         return moved
     }
 
@@ -219,9 +292,9 @@ class EncryptedKeyValueStore(
         const val PREFIX = "np-enc:1:"
 
         /**
-         * The opaque device token the SHDR upload sends (`np.shdr.device-token`, a per-install key of the core's list, sealed like
-         * the rest of it). It is not user health data, but it is a secret that identifies the install to the fleet, so it is sealed
-         * under the same data key rather than left in the clear or kept by a second library.
+         * The opaque device token the SHDR upload sends (`np.shdr.device-token`, a warranty owner's key of the core's list). It is not
+         * user health data, but it is a secret that identifies the install to the fleet, so it is sealed, under the warranty owner's own
+         * key ([warrantyOwnerKeys]), rather than left in the clear or kept by a second library.
          */
         const val SHDR_DEVICE_TOKEN_KEY = "np.shdr.device-token"
 
@@ -240,5 +313,28 @@ class EncryptedKeyValueStore(
          */
         fun deviceTierKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["deviceTier"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
+        /**
+         * The warranty owner's keys (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`): the owner's records and the hub token kept
+         * under the owner's consent. They are in neither user tier: [ProtectedStorage.withOwnerTier] seals them under the owner's own key,
+         * which a user's clear does not destroy, so a user's move off the phone has no effect on them. An erase destroys that key too.
+         */
+        fun warrantyOwnerKeys(): Set<String> =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["warrantyOwner"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
+        /** The file-name prefix of the warranty owner's staged SHDR records, which a user's clear leaves (`OI-PRIV-63`), named by the core. */
+        fun ownerFilePrefix(): String =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["ownerFilePrefix"]!!.jsonPrimitive.content
+
+        /**
+         * The keys a host keeps as it stores them and never seals (`REQ-PRES-11`): the presence gate's own records, which the host reads
+         * before anyone is present. [uhdrKeys] already leaves them out; [ProtectedStorage] takes them out of any list it is given as well.
+         */
+        fun hostPlainKeys(): Set<String> =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["hostPlain"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
+        /** The plain host key an interrupted clear keeps its finished steps under (`SWR-MG-08`), named by the core. */
+        fun clearProgressKey(): String =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["clearProgressKey"]!!.jsonPrimitive.content
     }
 }

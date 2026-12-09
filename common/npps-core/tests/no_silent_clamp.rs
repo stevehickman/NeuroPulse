@@ -10,7 +10,7 @@ use neurone_npps_core::api::compile_json;
 use serde_json::{json, Value};
 
 const UUID: &str = "00112233445566778899aabbccddeeff";
-const HEADER: usize = 68 + 39; // through the hardware version, then the 39-byte rules stamp
+const HEADER: usize = 68 + 39 + 16; // through the hardware version, the 39-byte rules stamp, then the 16-byte upload challenge (v4)
 const CMD_HDR: usize = 14;
 
 fn request(ty: &str, params: Value, interval: Value, seconds: f64) -> Value {
@@ -63,7 +63,7 @@ fn deep(hz: f64, duty: f64) -> Value {
     json!({ "intensityMWcm2": 500, "frequencyHz": hz, "dutyCyclePercent": duty })
 }
 fn tdcs(ma: f64, ramp: Value) -> Value {
-    json!({ "intensityMilliamps": ma, "electrodePairs": [["F3", "F4"]], "rampSeconds": ramp, "electrodeAreaCm2": 25 })
+    json!({ "intensityMilliamps": ma, "electrodePairs": [["F3", "F4"]], "rampSeconds": ramp })
 }
 fn tms(protocol: &str, hz: f64, pulses: f64) -> Value {
     json!({ "tmsProtocol": protocol, "frequencyHz": hz, "intensityPercentMT": 80, "target": "M1_R", "pulseCount": pulses })
@@ -73,10 +73,14 @@ fn audio(extra: Value) -> Value {
     for (k, v) in extra.as_object().unwrap() {
         p[k] = v.clone();
     }
+    // An isochronic tone names a pulse shape or the compiler refuses it (OI-AUDIOHW-19 (d)); these tests are about other values.
+    if p["isochronicTonesHz"].is_number() && p["shape"].is_null() {
+        p["shape"] = json!("Sine wave");
+    }
     p
 }
 fn visual(hz: Value, cadence: Value) -> Value {
-    json!({ "frequencyHz": hz, "mode": "binocular", "emdrCadenceHz": cadence, "enableModeF": false })
+    json!({ "frequencyHz": hz, "mode": "binocular", "emdrCadenceHz": cadence, "enableIrlt": false })
 }
 
 // ── (a) a value over a limit is refused, not encoded as the limit ───────────────────────────────────────────────────
@@ -268,10 +272,6 @@ fn a_value_above_zero_that_would_be_written_as_zero_is_refused() {
     refused(compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.0004 })), &["BES/tACS", "intensityMilliamps 0.0004 mA", "smallest step", "0.001 mA"]);
     refused(compile("visual_stimulation", visual(json!(0.4), json!(1))), &["Visual", "frequencyHz 0.4 Hz", "smallest step"]);
     refused(compile("visual_stimulation", visual(json!(40), json!(0.04))), &["Visual", "emdrCadenceHz 0.04 Hz", "0.1 Hz"]);
-    // An electrode area under 0.001 cm² used to be declared as 0, "not declared".
-    let mut p = tdcs(1.0, json!(30));
-    p["electrodeAreaCm2"] = json!(0.0005);
-    refused(compile("tdcs", p), &["tDCS", "electrodeAreaCm2 0.0005", "0.001 to 65.535 cm²"]);
     // Zero itself is what was authored and still travels as zero.
     assert_eq!(ok("visual_stimulation", visual(json!(0), json!(0)))[1], 0);
 }
@@ -378,6 +378,15 @@ fn the_cores_limits_are_the_hubs_limits() {
     refused(compile("audio_entrainment", audio(json!({ "noiseType": "pink", "volumeDb": 85.5 }))), &["Audio level 85.5 dB SPL"]);
 }
 
+// @verifies REQ-NPPS-33#a
+#[test]
+fn an_isochronic_rate_of_zero_is_refused_but_a_binaural_beat_of_zero_is_allowed() {
+    // The principal, 2026-11-24 (OI-NPPS-AUDIO-01): no pulse is not an isochronic tone; a 0 Hz beat is two equal tones.
+    refused(compile("audio_entrainment", audio(json!({ "isochronicTonesHz": 0, "carrierHz": 440 }))), &["Audio", "isochronicTonesHz", "above 0 Hz"]);
+    ok("audio_entrainment", audio(json!({ "binauralBeatsHz": 0, "carrierHz": 440 })));
+    ok("audio_entrainment", audio(json!({ "isochronicTonesHz": 0.001, "carrierHz": 440 })));
+}
+
 // @verifies REQ-AUDIO-25
 #[test]
 fn a_planar_tone_above_1000_hz_is_refused_not_reduced() {
@@ -393,4 +402,35 @@ fn a_planar_tone_above_1000_hz_is_refused_not_reduced() {
     ok("audio_entrainment", audio(json!({ "isochronicTonesHz": 40, "carrierHz": 960 })));
     // A noise command produces no tone, so its carrier field is not a tone frequency.
     ok("audio_entrainment", audio(json!({ "noiseType": "pink", "carrierHz": 5000 })));
+}
+
+// ── REQ-NPPS-35: Invisible Retinal Light Therapy (IRLT) is refused until it is cleared, and a visual block's mode is never guessed ──────────────────
+
+fn visual_mode(mode: Value, irlt: bool) -> Value {
+    json!({ "frequencyHz": 0, "mode": mode, "emdrCadenceHz": 1, "enableIrlt": irlt })
+}
+
+// @verifies REQ-NPPS-35#a
+#[test]
+fn irlt_is_refused_not_sent_as_another_mode() {
+    // `irlt` used to compile to mode byte 3, which the hub runs as combined photic + EMDR.
+    refused(compile("visual_stimulation", visual_mode(json!("irlt"), true)), &["Visual", "IRLT", "RISK-03 Q-13", "no other mode is substituted"]);
+    refused(compile("visual_stimulation", visual_mode(json!("irlt"), false)), &["IRLT", "mode \"irlt\""]);
+    // The flag alone asks for IRLT too, whatever the mode.
+    refused(compile("visual_stimulation", visual_mode(json!("binocular"), true)), &["IRLT", "enable_irlt true"]);
+    refused(compile("visual_stimulation", visual_mode(json!("retinal_pbm"), true)), &["IRLT"]);
+    // Without IRLT the three deliverable modes compile to their own bytes, and the IRLT byte is 0.
+    for (mode, byte) in [("binocular", 0u8), ("emdr", 1), ("retinal_pbm", 2)] {
+        let p = ok("visual_stimulation", visual_mode(json!(mode), false));
+        assert_eq!(p[0], byte, "{mode}");
+        assert_eq!(p[7], 0, "{mode}: the IRLT byte");
+    }
+}
+
+// @verifies REQ-NPPS-35#b
+#[test]
+fn a_missing_or_unknown_visual_mode_is_refused_not_sent_as_photic() {
+    // Both used to be written as mode 0, photic driving.
+    refused(compile("visual_stimulation", visual_mode(Value::Null, false)), &["Visual", "mode \"\"", "not given a mode"]);
+    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode \"combined\"", "binocular, emdr or retinal_pbm"]);
 }

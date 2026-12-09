@@ -21,6 +21,7 @@ static int g_fail;
 
 typedef struct {
     uint8_t     sec_feature;        /* EXT_CSD[231]                        */
+    uint8_t     removal_type;       /* EXT_CSD[16]                         */
     np_status_t ext_csd_ret;
     np_status_t switch_ret;
     uint32_t    status_seq[8];      /* R1 words, the last one repeats      */
@@ -46,6 +47,7 @@ static np_status_t f_ext_csd(void *ctx, uint8_t ext_csd[NP_EMMC_EXT_CSD_SIZE])
     tr(c, 'E');
     memset(ext_csd, 0, NP_EMMC_EXT_CSD_SIZE);
     ext_csd[NP_EMMC_EXTCSD_SEC_FEATURE_SUPPORT] = c->sec_feature;
+    ext_csd[NP_EMMC_EXTCSD_SECURE_REMOVAL_TYPE] = c->removal_type;
     return c->ext_csd_ret;
 }
 
@@ -81,6 +83,7 @@ static card_t card_ok(void)
     card_t c;
     memset(&c, 0, sizeof c);
     c.sec_feature = NP_EMMC_SEC_SANITIZE;
+    c.removal_type = 0x01U;             /* configured 0x0 (erase), erase supported */
     c.status_seq[0] = R1_PRG;
     c.status_seq[1] = R1_PRG;
     c.status_seq[2] = R1_TRAN_READY;
@@ -177,6 +180,53 @@ static void test_failures_are_errors_never_success(void)
           "a zero bound is refused before anything is sent");
 }
 
+/* @verifies REQ-SW02-13#d */
+static void test_vendor_defined_removal_type_is_refused(void)
+{
+    card_t c = card_ok();
+    c.removal_type = (uint8_t)((NP_EMMC_REMOVAL_VENDOR_DEFINED << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x0FU);
+    np_emmc_sanitize_ops_t o = ops_for(&c);
+    CHECK(np_emmc_sanitize_run(&o, 10U) == NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE,
+          "configured type 0x3 (vendor defined): refused, even though the part supports every type");
+    CHECK(c.n_switch == 0U && strcmp(c.trace, "E") == 0,
+          "refused after the EXT_CSD read and before any CMD6: SANITIZE never starts");
+}
+
+/* @verifies REQ-SW02-13#d */
+static void test_configured_type_must_be_supported(void)
+{
+    card_t c = card_ok();
+    c.removal_type = (uint8_t)((0x2U << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x03U);  /* 0x2 set, bits 0..1 only */
+    np_emmc_sanitize_ops_t o = ops_for(&c);
+    CHECK(np_emmc_sanitize_run(&o, 10U) == NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE && c.n_switch == 0U,
+          "configured 0x2 that the part does not list as supported: an inconsistent register is refused");
+
+    card_t d = card_ok();
+    d.removal_type = 0x00U;                                   /* configured 0x0, nothing listed */
+    o = ops_for(&d);
+    CHECK(np_emmc_sanitize_run(&o, 10U) == NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE && d.n_switch == 0U,
+          "a register that lists no supported type is refused, never read as erase");
+}
+
+/* @verifies REQ-SW02-13#d */
+static void test_erase_and_overwrite_types_are_accepted(void)
+{
+    static const uint8_t ACCEPTED[] = {
+        (uint8_t)((0x0U << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x01U),  /* erase               */
+        (uint8_t)((0x1U << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x02U),  /* overwrite, erase    */
+        (uint8_t)((0x2U << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x04U),  /* overwrite x3        */
+        (uint8_t)((0x0U << NP_EMMC_REMOVAL_CONFIGURED_SHIFT) | 0x0FU),  /* erase, all listed   */
+    };
+    int all = 1;
+    for (size_t i = 0; i < sizeof ACCEPTED; i++) {
+        card_t c = card_ok();
+        c.removal_type = ACCEPTED[i];
+        np_emmc_sanitize_ops_t o = ops_for(&c);
+        if (np_emmc_sanitize_run(&o, 10U) != NP_OK || c.n_switch != 1U) all = 0;
+    }
+    CHECK(all, "erase (0x0) and both overwrites (0x1, 0x2), each listed as supported, run SANITIZE");
+}
+
 /* @verifies REQ-SW02-13#c */
 static void test_poll_bound_is_derived_from_the_timeout(void)
 {
@@ -191,6 +241,9 @@ int main(void)
     test_sanitize_is_cmd6_to_ext_csd_165();
     test_unsupported_part_fails_closed();
     test_failures_are_errors_never_success();
+    test_vendor_defined_removal_type_is_refused();
+    test_configured_type_must_be_supported();
+    test_erase_and_overwrite_types_are_accepted();
     test_poll_bound_is_derived_from_the_timeout();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");

@@ -32,6 +32,10 @@ endif()
 # ── Sources ────────────────────────────────────────────────────────────────────
 set(UHDR_KEY_SOURCES
     src/np_uhdr_key.c
+    src/np_uhdr_profile.c   # NP-FW-EMMC-002 §C.8: per-person key store
+    src/np_uhdr_seal.c      # NP-FW-EMMC-002 §C.8.7: per-file sealing
+    src/np_uhdr_export.c    # NP-FW-EMMC-002 §C.8.8: export, import, list
+    src/np_uhdr_export_receipts.c  # the export receipts (NP-FW-HUB-001 §4.7.4 step 10), cleared by the link layer
 )
 
 # ── Cross-compiled static library (target firmware) ─────────────────────────────
@@ -40,6 +44,7 @@ if(CMAKE_CROSSCOMPILING)
 
     target_include_directories(np_uhdr_key
         PUBLIC  include
+                ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include  # np_crypto.h, via np_uhdr_export.h
         PRIVATE ${NP_PLATFORM_INCLUDE_DIRS}
     )
 
@@ -83,4 +88,65 @@ if(NP_BUILD_TESTS)
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
     )
     target_link_libraries(np_uhdr_key_tests PRIVATE np_crypto)
+endif()
+
+# Per-person key store (NP-FW-EMMC-002 §C.8; OI-PRIV-34).  Links both sources:
+# the TRNG / Argon2id / hw_bind / GCM host stubs live in np_uhdr_key.c, the
+# slot table and recovery-KDF stubs in np_uhdr_profile.c.
+if(NP_BUILD_TESTS)
+    add_executable(np_uhdr_profile_tests
+        tests/np_uhdr_profile_tests.c
+        src/np_uhdr_key.c
+        src/np_uhdr_profile.c
+    )
+    target_include_directories(np_uhdr_profile_tests PRIVATE
+        include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+    )
+    target_compile_options(np_uhdr_profile_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
+    )
+    target_link_libraries(np_uhdr_profile_tests PRIVATE np_crypto)
+endif()
+
+# Per-file sealing (NP-FW-EMMC-002 §C.8.7; OI-PRIV-34).  Needs the key-store
+# and key stubs as well: a file is sealed under an open profile.
+if(NP_BUILD_TESTS)
+    add_executable(np_uhdr_seal_tests
+        tests/np_uhdr_seal_tests.c
+        src/np_uhdr_key.c
+        src/np_uhdr_profile.c
+        src/np_uhdr_seal.c
+    )
+    target_include_directories(np_uhdr_seal_tests PRIVATE
+        include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+    )
+    target_compile_options(np_uhdr_seal_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
+    )
+    target_link_libraries(np_uhdr_seal_tests PRIVATE np_crypto)
+endif()
+
+# Export, import and the profile list (NP-FW-EMMC-002 §C.8.8; OI-PRIV-34).
+# Links the key store and sealing as well: the tests seal real files under a
+# profile, export them, import them on a second host "helmet" and read them
+# back after the recovery code re-binds the profile.
+if(NP_BUILD_TESTS)
+    add_executable(np_uhdr_export_tests
+        tests/np_uhdr_export_tests.c
+        src/np_uhdr_key.c
+        src/np_uhdr_profile.c
+        src/np_uhdr_seal.c
+        src/np_uhdr_export.c
+        src/np_uhdr_export_receipts.c
+    )
+    target_include_directories(np_uhdr_export_tests PRIVATE
+        include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+    )
+    target_compile_options(np_uhdr_export_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
+    )
+    target_link_libraries(np_uhdr_export_tests PRIVATE np_crypto)
 endif()

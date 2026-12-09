@@ -1,0 +1,26 @@
+# Checklist: Software
+
+**Who:** Software Engineering (the shared core and the apps), including the App Lead where a request names one. No name
+is assigned in any file.
+
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+
+**Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
+
+## Not yet answered (1)
+
+- [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
+  - **Asked of you:** with the principal (lead) and FW Hub, Part 1 (how a refused upload says which limit) and Part 2 (what a protocol language with no embedded limits would mean).
+- [x] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *ANSWERED 2026-12-09 by the user: Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. Left for the cryptography reviewer: the wraps' constructions (`OI-EMMC2-02`).* **The App Lead.**
+  - **Asked of you:** with the principal (lead), Q1 to Q6: confirm several people per install, each sealed under their own key; today's state on upgrade; identifying each person at the gate; moving a person's data without them; which state is per person.
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+  - **Asked of you:** the App Lead, with the principal, Q2 (the guest list served only to an app with a profile open) and Q5 (where the statement appears); `OI-PRIV-59` decides how much Q2 protects.
+  - **Others:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q4); Clinical and Regulatory (Q5).
+
+## Partly answered: what is left for you (2)
+
+- [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
+  - **Left for you:** with FW Hub, the meaning of the twelve mask bits per eye (the rest of Q1; the agent's DRAFT reading is in the file), and, once EE has answered Q3 (the goggles' drive channels), its wire definition.
+- [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26 (Q2).*
+  - **Left for you:** with Firmware, the costs of the options for Q1, for the principal's ruling.

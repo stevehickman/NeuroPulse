@@ -1,10 +1,17 @@
 //! The zone model (`docs/reference/safety-zones.md`): safe runs, caution runs after an acknowledgement, danger never runs.
 
 use neurone_npps_core::api::{compile_json, validate_json};
-use neurone_npps_core::zones::{evaluate, protocol_zone, Zone};
+use neurone_npps_core::constants::hardware_profile::{for_version, HardwareProfile};
+use neurone_npps_core::zones::{evaluate as evaluate_on, protocol_zone, Block, Zone};
 use serde_json::{json, Value};
 
 const UUID: &str = "00112233445566778899aabbccddeeff";
+
+/// The zone model on hardware version 1, the version a request that names none is compiled and validated for.
+fn evaluate(def: &Value) -> Vec<Block> {
+    let v1: &HardwareProfile = for_version(1).expect("hardware version 1 has a profile");
+    evaluate_on(def, v1)
+}
 
 fn protocol(ty: &str, params: Value, interval: Value, seconds: u32) -> Value {
     json!({ "timingMode": { "type": "duration", "seconds": seconds },
@@ -54,8 +61,8 @@ fn caution_compiles_only_for_the_acknowledgement_of_that_dose() {
 // @verifies REQ-NPPS-14#a REQ-NPPS-14#d
 #[test]
 fn danger_is_refused_whatever_is_acknowledged() {
-    // 2 mA of DC for an hour on a 35 cm² pad is 205 mC/cm², over the 150 mC/cm² ceiling.
-    let def = protocol("tdcs", json!({ "intensityMilliamps": 2, "electrodePairs": [["F3", "F4"]], "electrodeAreaCm2": 35, "rampSeconds": 30 }), json!({ "intervalOnSeconds": 0 }), 3600);
+    // 2 mA of DC for an hour on hardware version 1's 25 cm² pad is 288 mC/cm², over the 150 mC/cm² ceiling.
+    let def = protocol("tdcs", json!({ "intensityMilliamps": 2, "electrodePairs": [["F3", "F4"]], "rampSeconds": 30 }), json!({ "intervalOnSeconds": 0 }), 3600);
     assert_eq!(protocol_zone(&evaluate(&def)), Zone::Danger);
     assert_eq!(validate(&def)["zone"], "danger");
     let all: Vec<String> = validate(&def)["zones"][0]["axes"].as_array().unwrap().iter().filter_map(|a| a["ackId"].as_str().map(str::to_string)).collect();

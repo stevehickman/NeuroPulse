@@ -1,12 +1,16 @@
 # NP-FMEA-GEOM-001 — Helmet Layer-Stack Hardware FMEA
 
 **Program:** NeurOne chassis / mechanical stack
+
 **Status:** DRAFT — first hardware FMEA for the four-station layer stack. Complements the
 **software** FMEA (NP-FMEA-001, SW-01 Safety MCU) and the system risk register
 (NP-RISK-002 §3, which dispositions RISK-01…26; hardware entries now live in NP-RISK-003 and NP-RISK-004). Uses the NP-RM-001 §4 severity/probability/acceptability scales.
+
 **Parent:** `docs/np_helmet_geom_001.md` (this closes its §8 **FMEA-RECON** gate)
+
 **Sources:** `docs/np_fmea_001.md` §2 (scales), `docs/np_rm_001.md` §4/§7 (RISK register,
 RISK-14/15/20/25), `docs/np_therm_bezel_001.md` (THERM-1 coupling), `CLAUDE.md` §4.2/§4.3.
+
 **Date:** 2026-07-21
 
 ---
@@ -79,7 +83,7 @@ cross-referenced, not re-derived.
 | FM-ID | Failure mode | Effect | S | P | Risk | Mitigation | Res S | Res P | Res | MTBF source |
 |---|---|---|---|---|---|---|---|---|---|---|
 | FMEA-G03-01 | Per-socket LSR gasket compression-set / tear → liquid/solid ingress into L1 | Socket corrosion/short (module poll fails closed); local, swappable | S2 | P3 | 6 ALARP | **SEAL-1** ingress test with modules seated/swapped/plugged; LSR compression-set spec; per-socket isolation; module UID health poll fail-closed | S2 | P1 | 2 | SEAL-1 IPX cycling → seal L10 |
-| FMEA-G03-02 | Empty socket left unplugged (plug lost/omitted) → ingress + exposed socket contacts | Ingress; user touches socket contacts | S2 | P3 | 6 ALARP | Tethered/retained plugs; app inventory poll flags unplugged socket; socket contacts de-energized unless module UID authenticates | S2 | P1 | 2 | Plug retention pull-cycle test |
+| FMEA-G03-02 | Empty socket left unplugged (plug lost/omitted) → ingress + exposed socket contacts | Ingress; user touches socket contacts | ~~S2~~ S3 | P3 | ~~6 ALARP~~ 9 ALARP | Tethered/retained plugs; ~~app inventory poll flags unplugged socket; socket contacts de-energized unless module UID authenticates~~ **Corrected 2026-12-09 (the principal, `NP-TOOL-SHELL-002` `OI-TSHELL2-10`): two of the three mitigations are not true of the design.** (a) A blanking plug has no UID, so the inventory poll reads a plugged socket and an open one the same, as empty. (b) Lattice tiles are never authenticated (`NP-FW-HUB-001` §3.2), and `VLED` (24 V) is switched per cluster of up to seven sockets (`NP-DRV-SHELL-002` §6), with `VCC_3V3` live whenever the hub is: an empty socket in a powered cluster carries 24 V, 3.3 V and ground on its scalp-facing contacts. **What holds:** the plug is retained while seated (no tether), and a removed plug is stowed in the hard case (`NP-ART-001` A23, A26). **Added 2026-12-09 (the principal, ALARP analysis `NP-RISK-004` §2.4, RISK-SHELL-05): the blanking plug asserts `SEAT#` like a tile, and each cluster's 24 V switch conducts only when every socket position reads `SEAT#` asserted, formed in hardware (`NP-DRV-SHELL-002` REQ-SKT-02); an IFU warning to fit a plug in every empty socket (`NP-IFU-001` IFU-50). Not built** | S3 | ~~P3~~ P1 | ~~**9 ALARP**~~ **3 ACCEPTABLE, provisional and unverified** (`NP-RM-001` §4.3: S3 × P1; the principal, 2026-12-09). **S3:** the worst credible harm is a DC skin injury on the scalp during a session, from 24 V beside ground on an open socket's contacts, limited only by skin and sweat; unchanged by the control, which acts on probability. **P1:** an open socket is powered only if the hardware gate fails conducting, or a socket reads `SEAT#` asserted with nothing in it; neither rate is measured (UC-271). `VCC_3V3` (3.3 V) stays live on an open socket, inside this residual. **Was 9 ALARP** (S3 × P3, `OI-GEOM-FMEA-04`): an omitted plug was not detected | Plug retention pull-cycle test; `NP-DRV-SHELL-002` SH2-DRC-29 (each socket open, part-seated and lifted mid-session: no `VLED` on the cluster); Safety confirms the residual after it passes |
 
 ### G04 — L1 socket-layer structure (glass-filled PBT)
 
@@ -136,6 +140,7 @@ OI-GEOM-FMEA-01 mitigation lands). No mechanical failure mode reaches UNACCEPTAB
 | **OI-GEOM-FMEA-01** | Close FMEA-G07-01. **Path selection RESOLVED (NP-THERM-CFD-R1-001):** junction-throttle sufficiency (Path A) disproven → **scalp-facing NTC at PD2 (Path B1) committed** + SR-FAN-03 duty-derate; SR-FAN-01…06 drafted in **NP-REQ-FANHEALTH-001 §4a**. Remaining: implement SR-FAN-01/03/04 in SW01-M04 (OI-FAN-02), verification-grade CFD + THERM-1b (OI-FAN-01/03), accept into NP-SW-001 + NP-RISK-001 (OI-FAN-04). | FW + Thermal | G2 firmware / THERM-1 close |
 | OI-GEOM-FMEA-02 | Author L0–L3 hardware failure modes into **NP-RISK-004** (this doc is the feeder; NP-RISK-001 superseded 2026-08-11). **The `RISK-NN` sequence is closed at 26 and append-only (NP-RISK-002 §1), so these take prefixed `RISK-SHELL-nn` IDs, not RISK-2x** — assign under QMS change control. | Quality | Risk-file baseline update |
 | OI-GEOM-FMEA-03 | Populate the "MTBF source" column with numbers as each reliability test completes (PDMS-QUAL, SEAL-1, clamp/creep/contact-R benches). | Reliability | Quantitative MTBF claims |
+| ~~OI-GEOM-FMEA-04~~ | ~~**Re-rate FMEA-G03-02 on the mitigations that exist**~~ **CLOSED 2026-12-09 (the principal): S3 × P3 = ALARP** (`NP-RM-001` §4.3). Raised the same day from `NP-TOOL-SHELL-002` `OI-TSHELL2-10`, when the residual 2 was found to rest on an inventory poll that cannot see a missing plug and on de-energised contacts the design does not have. The severity is S3 because the worst credible harm is a DC skin injury from 24 V on an open socket's contacts during a session; P3 stands because nothing detects an omitted plug. Rejected: S2 × P3 (ACCEPTABLE), which treats the exposure as minor irritation at worst, and deferring the rating to a bench measurement. **Successor:** the ALARP analysis that `NP-RM-001` §4.4 requires for an ALARP rating is `OI-TSHELL2-10` | Safety | — |
 | — | G06-01 tracked as **RISK-20** (already OPEN, BLOCKING) — no new OI. | VP Eng | Tooling release |
 
 ## 7. Cross-references

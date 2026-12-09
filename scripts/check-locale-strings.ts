@@ -50,6 +50,9 @@
  *      a current translation must keep the English's placeholders. See
  *      the ledger section below for the states and scripts/translations.ts for the
  *      only path that writes one.
+ *   6. The CODEBASE TUTORIAL keeps the rule with its OWN locale files,
+ *      tutorial/locales/<bcp47>.json, never locales/*.json and never the
+ *      ledger: why, and what is checked, at checkTutorial.
  *
  * ── The reach, stated narrowly ───────────────────────────────────────────────
  *
@@ -70,8 +73,8 @@
  *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-locale-strings.ts --self-test
- * CI-Scans: locale key usage, and user-facing literals in covered app code
- * CI-Scan-Paths: app/** locales/** firmware/** common/core/**
+ * CI-Scans: locale key usage, and user-facing literals in covered app code and the tutorial
+ * CI-Scan-Paths: app/** locales/** firmware/** common/core/** tutorial/**
  */
 import { createHash } from "crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "fs";
@@ -87,10 +90,10 @@ const LOCALES_DIR = join(ROOT, "locales");
  * English through a variable.
  */
 const COVERED_PATHS = [
-  "app/web/src/",
-  "common/", // the sources the web app shares with the simulator bundle
+  "common/", // the sources the simulator bundle and the tests share
   "app/android/app/src/main/kotlin/life/neurone/app/ui/",
   "app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/", // the screens every platform shares (Compose Multiplatform)
+  "tutorial/", // the codebase tutorial's JavaScript; its keys are in tutorial/locales/ (rule 6)
 ];
 
 /**
@@ -103,7 +106,6 @@ const PENDING_PATHS: Array<[string, string]> = [
   ["common/core/", "a multiplatform module with no UI or resource dependency by design (no Android plugin, ISC-2..4), so it cannot reference R.string or Res.string at all; its display text needs a key-to-resource indirection first"],
   ["app/android/app/ (outside ui/)", "BLE, upload and signing code — diagnostics and protocol constants, not rendered text"],
   ["app/NeurOneUI/shared/ (outside ui/)", "the hub link and composition root — storage keys and protocol constants, not rendered text"],
-  ["app/windows/", "protocol/session logic only today; no localized UI layer exists to point at a key"],
   ["simulator/", "developer harness, not shipped UI"],
 ];
 
@@ -123,7 +125,7 @@ const DIAGNOSTIC_FILES = [
   "common/lib/nppsParser.ts",
   "common/lib/nppsCore.ts",
   "common/lib/nppsSerializer.ts",
-  "app/web/src/lib/hubCompiler.ts",
+  "common/lib/hubCompiler.ts",
 ];
 
 /** A locale key: SCREAMING_SNAKE, which no prose string looks like. */
@@ -562,9 +564,91 @@ function lineOf(body: string, index: number): number {
  * JSX in this repository is actually formatted. A line-scoped scan reports that
  * tree clean.
  */
+/**
+ * A JavaScript string literal: its text (escapes resolved, each `${...}` kept as a hole) and the 40 characters
+ * before it, which say how it is used.
+ */
+export interface JsLiteral { text: string; index: number; before: string; }
+
+/**
+ * Every string literal in a classic JavaScript file, in source order, skipping comments and regular-expression
+ * literals. A `/` opens a regex where an operand is expected (after `(`, `,`, `=`, an operator or the start), and
+ * divides after an operand; that is the whole of the ambiguity in the tutorial's ES5, and getting it wrong would read
+ * the quote inside `/"/g` as the start of a string.
+ */
+export function jsStringLiterals(body: string): JsLiteral[] {
+  const out: JsLiteral[] = [];
+  let i = 0;
+  let prev = ""; // the last significant character, or "x" for the end of an operand
+  while (i < body.length) {
+    const c = body[i]!;
+    if (c === "/" && body[i + 1] === "/") { const e = body.indexOf("\n", i); i = e < 0 ? body.length : e; continue; }
+    if (c === "/" && body[i + 1] === "*") { const e = body.indexOf("*/", i + 2); i = e < 0 ? body.length : e + 2; continue; }
+    if (c === "/" && prev !== "x") {
+      let j = i + 1, inClass = false;
+      while (j < body.length && body[j] !== "\n") {
+        const d = body[j]!;
+        if (d === "\\") { j += 2; continue; }
+        if (inClass) { if (d === "]") inClass = false; } else if (d === "[") inClass = true; else if (d === "/") break;
+        j++;
+      }
+      i = j + 1;
+      while (i < body.length && /[a-z]/i.test(body[i]!)) i++;
+      prev = "x";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1, text = "";
+      while (j < body.length && body[j] !== c) {
+        if (body[j] === "\\") { text += body[j + 1] === "n" ? "\n" : body[j + 1] ?? ""; j += 2; continue; }
+        if (c === "`" && body[j] === "$" && body[j + 1] === "{") {
+          let depth = 1; j += 2; text += "${}";
+          while (j < body.length && depth) { if (body[j] === "{") depth++; else if (body[j] === "}") depth--; j++; }
+          continue;
+        }
+        text += body[j]; j++;
+      }
+      out.push({ text, index: i, before: body.slice(Math.max(0, i - 40), i) });
+      i = j + 1;
+      prev = "x";
+      continue;
+    }
+    if (!/\s/.test(c)) prev = /[\w$)\]]/.test(c) ? "x" : c;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * Is this JavaScript literal copy a person reads? The tutorial builds its markup as strings, so the test looks at
+ * the text OUTSIDE tags and entities. Not copy: a key, an identifier or path, a value that is only compared
+ * (`ev.key === "Enter"`), a class list, a CSS selector or media query handed to the DOM, and the directive
+ * "use strict". One word with no space is copy only when it is a capitalised word ("Next"): lower-case single words
+ * are event names, attribute values and storage keys.
+ */
+export function jsCopyLiteral(lit: JsLiteral): boolean {
+  if (lit.text === "use strict") return false;
+  if (/(===|!==|==|!=)\s*$/.test(lit.before)) return false;
+  if (/["']?class(Name)?["']?\s*[:=]\s*$/.test(lit.before)) return false;
+  if (/(querySelector(All)?|closest|matchMedia)\(\s*$/.test(lit.before)) return false;
+  const text = lit.text.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ").trim();
+  if (!text || KEY_RE.test(text) || isIdentifierLiteral(text)) return false;
+  if (!/\s/.test(text)) return /^[A-Z][a-z]+$/.test(text);
+  return isProse(text);
+}
+
 function scanSource(file: string, rawBody: string): Violation[] {
   const out: Violation[] = [];
   const body = stripComments(rawBody);
+
+  if (file.endsWith(".js")) {
+    // Tokenized from the RAW body: jsStringLiterals skips comments itself, and stripComments would read the `//` in
+    // "http://www.w3.org/2000/svg" as a comment and cut the literal in half.
+    for (const lit of jsStringLiterals(rawBody)) {
+      if (jsCopyLiteral(lit)) out.push({ file, line: lineOf(rawBody, lit.index), text: lit.text, why: "string literal" });
+    }
+    return out;
+  }
 
   if (file.endsWith(".kt")) {
     for (const lit of kotlinStringLiterals(body)) {
@@ -645,6 +729,8 @@ function isCovered(f: string): boolean {
   if (NON_UI_MODULES.some((m) => f.startsWith(m))) return false;
   if (f.includes("/locales/") || f.startsWith("locales/")) return false;
   if (/\.(test|spec)\.[tj]sx?$/.test(f) || f.includes("Tests/")) return false;
+  // .js is scanned in the tutorial only: elsewhere it is generated output or tooling, not app UI.
+  if (f.startsWith("tutorial/") && f.endsWith(".js")) return true;
   if (!/\.(ts|tsx|swift|kt)$/.test(f)) return false;
   return COVERED_PATHS.some((p) => f.startsWith(p));
 }
@@ -699,6 +785,11 @@ function checkKeyUsage(files: string[], keys: Set<string>): string[] {
   // canonical define KEY and BASE. Docs describe the lookup; they never perform
   // one, so a key mentioned only in prose is still an orphan.
   //
+  // tutorial/ is excluded because its keys are not these keys: they live in
+  // tutorial/locales/ and checkTutorial holds them (rule 6). Its quiz text, which
+  // quotes the lookup forms (`t('SESSION_PAUSED_CONTACT_LOST', …)`) and turned main
+  // red when it landed in code (#1242), is now in those locale files anyway.
+  //
   // Tests are excluded from BOTH directions. i18n.test.ts deliberately looks up
   // "NONEXISTENT_KEY_12345" to prove t() returns the key when one is missing —
   // counting that as a reference would demand canonical define it. The same cut
@@ -707,11 +798,15 @@ function checkKeyUsage(files: string[], keys: Set<string>): string[] {
     (f) =>
       /\.(ts|tsx|js|mjs|swift|kt|kts|cs|py|rs|json|xml|npps|sh)$/.test(f) &&
       !f.startsWith("locales/") &&
+      !f.startsWith("tutorial/") &&
       !f.includes("/locales/") &&
       !f.endsWith("Localizable.xcstrings") &&
       !/\.(test|spec)\.[tj]sx?$/.test(f) &&
       !f.includes("Tests/") &&
       !f.includes("/test/") &&
+      // The codebase tutorial teaches the lookup forms by quoting them (`t('SESSION_PAUSED_CONTACT_LOST', …)` as a quiz answer);
+      // a quotation is not a lookup, and no app builds from it.
+      !f.startsWith("tutorial/") &&
       f !== "scripts/check-locale-strings.ts",
   );
   let blob = "";
@@ -1187,6 +1282,92 @@ export function checkLedger(
  * Proves each rule can FAIL. A gate that has never been seen to reject is not
  * known to be a gate.
  */
+// ─── (6) The codebase tutorial ────────────────────────────────────────────────
+
+const TUTORIAL_LOCALES_DIR = join(ROOT, "tutorial", "locales");
+/** Data-table fields whose value is text, so must be a key (an array of them for `options`). */
+const TUTORIAL_TEXT_FIELDS = new Set(["title", "blurb", "why", "intro", "prompt", "explain", "code", "label", "sub", "detail", "say"]);
+/** Fields whose entries are a repository path (an identifier) or, when they carry a note, a key. */
+const TUTORIAL_PATH_FIELDS = new Set(["cite", "read", "files"]);
+const PLACEHOLDER = /\{\d+\}/g;
+
+/**
+ * The codebase tutorial follows rule (6): code and data carry keys, and the text lives in tutorial/locales/<bcp47>.json,
+ * one file per app locale with the keys of its en.json. Its keys stay out of locales/*.json because the tutorial is a
+ * learning aid that changes with the architecture, not a controlled document; its text needs no legal or regulatory
+ * review, so it has no ledger entry and never reaches an app bundle or a translator export.
+ *
+ * Every problem with the tutorial's strings: a text field that names no key, a lookup of a key the English lacks, a
+ * key nothing uses, a locale missing a key or carrying an extra one, a locale set that differs from the apps', and a
+ * locale value that drops or adds a placeholder. The embedded-prose scan of its JavaScript is check (2).
+ */
+export function checkTutorial(files: string[]): string[] {
+  const errs: string[] = [];
+  const js = files.filter((f) => f.startsWith("tutorial/") && f.endsWith(".js"));
+  if (!js.length && !existsSync(TUTORIAL_LOCALES_DIR)) return errs;
+  if (!existsSync(join(TUTORIAL_LOCALES_DIR, "en.json"))) return ["tutorial/locales/en.json is missing"];
+  const en: Record<string, string> = JSON.parse(readFileSync(join(TUTORIAL_LOCALES_DIR, "en.json"), "utf-8"));
+  const keys = new Set(Object.keys(en));
+
+  // The data tables: every text field names a key.
+  const data: Record<string, unknown> = {};
+  for (const f of js.filter((x) => !x.endsWith("/app.js"))) {
+    try { new Function("window", readFileSync(join(ROOT, f), "utf-8"))(data); } catch (e) { errs.push(`${f}: does not evaluate (${e})`); }
+  }
+  const walk = (v: unknown, field: string, where: string): void => {
+    if (typeof v === "string") {
+      if (TUTORIAL_TEXT_FIELDS.has(field) && !keys.has(v)) errs.push(`${where}.${field}: "${v.slice(0, 60)}" is not a key in tutorial/locales/en.json`);
+      if (TUTORIAL_PATH_FIELDS.has(field) && /\s/.test(v)) errs.push(`${where}.${field}: "${v.slice(0, 60)}" is text, not a path: make it a key`);
+      if (TUTORIAL_PATH_FIELDS.has(field) && KEY_RE.test(v) && !keys.has(v)) errs.push(`${where}.${field}: ${v} is not a key in tutorial/locales/en.json`);
+      return;
+    }
+    if (Array.isArray(v)) {
+      if (field === "options" && v.every((x) => typeof x === "string")) for (const x of v) walk(x, "prompt", where + ".options");
+      else if (field === "options") for (const x of v) walk(Array.isArray(x) ? x[1] : x, "label", where + ".options");
+      else if (field === "edges") for (const e of v) { if (Array.isArray(e) && e.length > 2) walk(e[2], "label", where + ".edges"); }
+      else for (const x of v) walk(x, field, where);
+      return;
+    }
+    if (v && typeof v === "object") {
+      const id = (v as { id?: unknown }).id;
+      for (const [k, x] of Object.entries(v)) walk(x, k, typeof id === "string" ? `${where}[${id}]` : where);
+    }
+  };
+  for (const [name, v] of Object.entries(data)) walk(v, name, name);
+
+  // Lookups name a defined key, and every defined key is used.
+  let blob = "";
+  for (const f of js) blob += readFileSync(join(ROOT, f), "utf-8") + "\n";
+  for (const m of blob.matchAll(/\bt(?:Plural|Html)?\(\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
+    const k = m[1]!;
+    if (!keys.has(k) && ![...keys].some((x) => x.startsWith(k + "_"))) errs.push(`tutorial: t("${k}") names no key in tutorial/locales/en.json`);
+  }
+  const PLURAL = /_(ZERO|ONE|TWO|FEW|MANY|OTHER)$/;
+  for (const k of [...keys].sort()) {
+    const quoted = (x: string) => blob.includes(`"${x}"`) || blob.includes(`'${x}'`);
+    if (quoted(k) || (PLURAL.test(k) && quoted(k.replace(PLURAL, "")))) continue;
+    errs.push(`tutorial/locales/en.json: ${k} is used by nothing in tutorial/ — delete it from every tutorial locale`);
+  }
+
+  // The same locales as the apps, each with exactly the English keys and the English placeholders.
+  const appCodes = targetLocales(LOCALES_DIR).concat("en").filter((c, i, a) => a.indexOf(c) === i).sort();
+  const codes = readdirSync(TUTORIAL_LOCALES_DIR).filter((x) => x.endsWith(".json")).map((x) => x.slice(0, -5)).sort();
+  if (codes.join() !== appCodes.join()) errs.push(`tutorial/locales holds ${codes.join(", ")}; the apps' locales are ${appCodes.join(", ")}`);
+  for (const code of codes) {
+    const text = readFileSync(join(TUTORIAL_LOCALES_DIR, `${code}.json`), "utf-8");
+    const loc: Record<string, string> = JSON.parse(text);
+    if (Object.keys(loc).join() !== Object.keys(loc).sort().join()) errs.push(`tutorial/locales/${code}.json: keys are not sorted`);
+    if (text !== JSON.stringify(loc, null, 2) + "\n") errs.push(`tutorial/locales/${code}.json: not 2-space JSON with a trailing newline`);
+    for (const k of keys) {
+      if (!(k in loc)) { errs.push(`tutorial/locales/${code}.json: missing ${k}`); continue; }
+      const want = (en[k]!.match(PLACEHOLDER) ?? []).sort().join(), got = (loc[k]!.match(PLACEHOLDER) ?? []).sort().join();
+      if (want !== got) errs.push(`tutorial/locales/${code}.json: ${k} has placeholders [${got}], the English has [${want}]`);
+    }
+    for (const k of Object.keys(loc)) if (!keys.has(k)) errs.push(`tutorial/locales/${code}.json: ${k} is not in tutorial/locales/en.json`);
+  }
+  return errs;
+}
+
 function selfTest(): void {
   const cases: Array<[string, boolean]> = [
     // [what the scanner is given, should it be flagged]
@@ -1436,6 +1617,31 @@ function selfTest(): void {
       bad++;
     }
   }
+  // The tutorial's JavaScript (rule 6): copy is flagged; markup, keys, identifiers, selectors, class lists, compared
+  // values, regex literals and comments are not.
+  const jsCases: Array<[string, boolean]> = [
+    ['  var b = el("button", null, "Check answer");', true],
+    ['  var b = el("button", null, esc(t("CHECK_ANSWER")));', false],
+    ['  verdict.textContent = "Correct";', true],                           // one capitalised word is a label
+    ['  li.appendChild(el("span", { "class": "txt" }, fmt(t(o))));', false], // class value and key lookup
+    ['  var h = "<span class=\\"qtype\\">" + n + "</span>";', false],        // markup only
+    ['  var h = "<p>Click a box to see what it does.</p>";', true],         // copy inside markup
+    ['  if (ev.key === "Enter" || ev.key === " ") go();', false],            // compared, never rendered
+    ['  document.querySelector(".top .meter > span");', false],              // a selector
+    ['  var NS = "http://www.w3.org/2000/svg";', false],                     // an identifier, not a comment
+    ['  s = String(s).replace(/"/g, "&quot;"); var x = "Not quite";', true], // the quote in the regex opens no string
+    ['  // el("p", null, "A comment mentioning copy")', false],
+    ['  /* "Block comment copy" */ var k = "neurone-tutorial-v1";', false],
+    ['  "use strict";', false],
+    ['  var cite = ["firmware/safety_mcu/src/np_safety_main.c"];', false],
+  ];
+  for (const [src, shouldFlag] of jsCases) {
+    const flagged = scanSource("tutorial/x.js", src).length > 0;
+    if (flagged !== shouldFlag) {
+      console.error(`self-test FAILED (tutorial js): ${JSON.stringify(src)} -> flagged=${flagged}, expected ${shouldFlag}`);
+      bad++;
+    }
+  }
   if (bad > 0) { console.error(`\n${bad} self-test case(s) failed.`); process.exit(1); }
   console.log(
     `check-locale-strings self-test: ` +
@@ -1505,6 +1711,7 @@ function main(): void {
     locales[loc] = JSON.parse(readFileSync(join(LOCALES_DIR, `${loc}.json`), "utf-8"));
   }
   const ledger = checkLedger(canonical, locales, loadLedger(LOCALES_DIR));
+  const tutorial = checkTutorial(files);
 
   let failed = 0;
 
@@ -1545,6 +1752,13 @@ function main(): void {
     failed += ledger.length;
   }
 
+  if (tutorial.length) {
+    console.error("\nTUTORIAL STRINGS (tutorial/locales/, rule 6):");
+    for (const e of tutorial.slice(0, 40)) console.error(`  ${e}`);
+    if (tutorial.length > 40) console.error(`  ... and ${tutorial.length - 40} more`);
+    failed += tutorial.length;
+  }
+
   const goldensNow = existsSync(PLURAL_GOLDENS_PATH) ? readFileSync(PLURAL_GOLDENS_PATH, "utf8") : "";
   if (goldensNow !== pluralGoldensSource(localeTags())) {
     console.error(
@@ -1569,6 +1783,9 @@ function main(): void {
     `scanned: ${covered} covered source file(s), ${fwFiles} firmware file(s), ` +
       `${keys.size} canonical key(s) across ${readdirSync(LOCALES_DIR).filter((x) => x.endsWith(".json") && !x.startsWith("_")).length} locales`,
   );
+  const tutorialKeys = existsSync(join(TUTORIAL_LOCALES_DIR, "en.json"))
+    ? Object.keys(JSON.parse(readFileSync(join(TUTORIAL_LOCALES_DIR, "en.json"), "utf-8"))).length : 0;
+  console.log(`tutorial: ${tutorialKeys} key(s) in tutorial/locales/, held to the same rule (rule 6)`);
   console.log(
     `check-locale-strings: every key is referenced and present in every locale; ` +
       `covered source carries no embedded user-facing text; firmware names no key.`,

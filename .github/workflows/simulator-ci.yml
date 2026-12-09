@@ -15,8 +15,10 @@ name: Simulator CI (firmware in the loop, host only)
 #      exactly one row in firmware/platform_sim/np_sim_seam_routes.txt, each row matches the sim layer's sources
 #      and the twin's link line, and (--lib, after the build) the built library agrees. A seam added to or
 #      removed from the contract or the sim layer fails until its row is written.
-#   4. `node --test` over simulator/server/fw-bridge.test.js and simulator/js/*.test.mjs, with
+#   4. `node --test` over simulator/server/*.test.js and simulator/js/*.test.mjs, with
 #      NP_SIM_FW_BIN set so the end-to-end tests run against the real firmware process and are not skipped.
+#      The device API's session gate (session-auth.test.js, REQ-SIMFW-29, OI-PRIV-43) checks signatures with the
+#      shared NPPS core as WebAssembly, so the core is built first (scripts/build-npps-wasm.sh).
 #
 # NOT in the host-test partition. The np_sim_* suites are opt-in custom-target executables, not add_test()
 # registrations, so ci/host-test-partition.txt, the NP_*_TEST_COUNT copies and ci/host-test-floors.txt
@@ -52,6 +54,13 @@ on:
   # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
   merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,7 +71,8 @@ env:
   NP_SIM_SUITE_COUNT: '13'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -82,14 +92,43 @@ jobs:
     env:
       # ── THE SIMULATOR RELEVANCE LIST ──────────────────────────────────────────────────────────────────
       NP_SCOPE_PATHS: |
+        # Traced (NP-SW-CI-001 §6.22.5): the job's steps run under strace, every tracked file opened recorded. A `!`
+        # entry excludes. check-sim-host-only.ts lists the whole firmware tree, so a new file anywhere in it is read.
         firmware/**
         simulator/**
+        !simulator/HOWTO.md
+        !simulator/src/**
+        !simulator/js/vendor/npps-runtime.js
+        !simulator/server/.gitignore
+        !simulator/server/keys/README.md
+        # node resolves module semantics through the root package.json.
+        package.json
         .github/workflows/simulator-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
         scripts/ci-changed-scope.sh
         scripts/check-sim-host-only.ts
         scripts/check-sim-seam-routes.ts
+        scripts/build-npps-wasm.sh
+        # The bridge tests read the three goldens.
+        common/testdata/**
+        # The WebAssembly build (cargo -p neurone-npps-ffi): cargo reads every workspace member's manifest, and the
+        # core's build.rs reads constants.json and the socket map; no cargo test runs, and the C header is iOS's.
+        common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
+        common/npps-ffi/**
+        !common/npps-ffi/tests/**
+        !common/npps-ffi/include/**
+        common/npps-jni/Cargo.toml
+        common/btle-jni/Cargo.toml
+        common/npps/**
+        !common/npps/bounds.json
+        hardware/np_socket_map_v1.json
+        # The hardware profiles: common/npps-core/build.rs and scripts/sync-constants.ts read every hardware/profiles/hw-v<N>.json.
+        hardware/profiles/**
+        common/Cargo.toml
+        common/Cargo.lock
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,7 +169,8 @@ jobs:
           assert true  firmware/platform_sim/np_sim_seam_routes.txt
           assert true  firmware/platform/src/np_platform_stub.c
           assert true  .github/workflows/simulator-ci.yml
-          assert false app/web/src/main.ts
+          assert true  common/npps-core/src/primitives.rs
+          assert false vitest.config.mts
           assert false docs/np_sim_fw_001.md
           assert false docs/np_sw_ci_001.md
 
@@ -162,9 +202,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base simulator-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -173,7 +218,7 @@ jobs:
           if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
             relevant=true
           else
-            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt)
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
             echo "--- in-scope files ---"
             scripts/ci-changed-scope.sh --match scope.paths changed.txt
           fi
@@ -194,16 +239,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Install build tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
 
-      - name: Setup Bun
+      - name: Setup Bun and Rust
         uses: ./.github/actions/setup-toolchain
         with:
           bun: 'true'
+          rust: 'true'
+          rust-targets: wasm32-unknown-unknown
 
       # REQ-SIMFW-01 (OI-SIMFW-14). The guard's own assertions run before it is trusted: a guard that
       # passes on every tree would turn "the sim layer never reaches a device image" into a green tick.
@@ -262,6 +312,15 @@ jobs:
       - name: Record the Node version
         run: node --version
 
+      # bind-origin.test.js starts index.js, which needs `ws` (REQ-SIMFW-28, OI-SIMFW-07).
+      - name: Install the simulator server's dependencies
+        working-directory: simulator/server
+        run: bun install --frozen-lockfile
+
+      # The device API's session gate verifies Ed25519 with the shared core (CLAUDE.md §22, REQ-SIMFW-29).
+      - name: Build the NPPS core as WebAssembly
+        run: scripts/build-npps-wasm.sh
+
       - name: Bridge and page tests (node --test)
         working-directory: simulator
         env:
@@ -271,7 +330,7 @@ jobs:
           test -x "$NP_SIM_FW_BIN"
           # The summary is read from TAP lines (`# fail 0`). The reporter is pinned because Node 24's default
           # (the spec reporter, `ℹ fail 0`) does not print them, and the runner's Node is not pinned.
-          node --test --test-reporter=tap server/fw-bridge.test.js js/*.test.mjs 2>&1 | tee ../node-test.log
+          node --test --test-reporter=tap server/*.test.js js/*.test.mjs 2>&1 | tee ../node-test.log
           if ! grep -q '^# fail 0$' ../node-test.log; then
             echo "::error::node --test reported a failure"
             exit 1
@@ -290,3 +349,26 @@ jobs:
             sim-suites.log
             node-test.log
           retention-days: 7
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, simulator-tests]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/simulator-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

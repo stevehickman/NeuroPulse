@@ -85,10 +85,12 @@ typedef enum {
      * hardware version, or the one it bound at bring-up is another version's, so it does not know which socket
      * addresses this helmet has and runs no session.  Not a protocol mismatch (SWR-HV-08 says the protocol is for
      * another version) and not "retry" (UNVERIFIED): nothing the person sends changes it, and a later heartbeat
-     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|). */
+     * does not either.  It reaches the app as reason 29 in the upload-check frame (|status|).  OI-HWPROF-01 (1): the
+     * same status when the hub holds no hardware profile for the version (np_chan_decl_admit), so it cannot look up
+     * the fixed electrode areas: the same cause (the firmware does not know this version) and the same remedy. */
     NP_HUB_ERR_NO_LAYOUT            = -29,
-    /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (visual modes 0 or 3)
-     * at a frequency in the photoparoxysmal risk zone, 3 to 30 Hz, which the hub refuses outright until the Oz detector
+    /* REQ-FWHUB-66 (OI-FWHUB-29; the principal, option A): the protocol drives the goggles photically (photic driving or the combined mode)
+     * at a frequency in the photoparoxysmal risk zone, 1 to 65 Hz, which the hub refuses outright until the Oz detector
      * exists.  Refused at load so the person learns it when they send the protocol, not when the session runs.  Nothing
      * the helmet does changes it: the author must change the frequency.  Reason 30 in the upload-check frame. */
     NP_HUB_ERR_PHOTIC_ZONE          = -30,
@@ -124,6 +126,54 @@ typedef enum {
      * upload-check frame; nothing is started. */
     NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT = -41,
     NP_HUB_ERR_CVNS_BLOCK_TOO_LONG  = -42,
+    /* REQ-FWHUB-85 (a), OI-PRIV-37 (NP-PRIV-ANALYSIS-004).  NOT A FAULT.  np_runner_run() returns it for a session that
+     * ended early because the person stopped it (NP_ABORT_USER) or because a pause outlasted the owner's limit
+     * (NP_ABORT_PAUSE_TIMEOUT).  Both ends were asked for, so neither lights the red fault indicator.  Every other abort
+     * reason is a fault and still returns NP_HUB_ERR_SAFETY_FAULT.  It is a session-end status only: it never reaches the
+     * upload-check frame or any log record (the record carries abort_reason, unchanged). */
+    NP_HUB_ERR_STOPPED              = -43,
+    /* REQ-FWHUB-90 (b), (c); OI-PRIV-31 (NP-PRIV-ANALYSIS-004) (the principal, 2026-11-24: the refusal has a status of its own).
+     * The helmet cannot read its own device serial, or reads it as all zero (never provisioned, or a blank Config value), so
+     * the device-serial replay guard cannot show a descriptor was signed for this helmet and refuses it.  Not WRONG_DEVICE
+     * (-7): the protocol is not known to be for another helmet; this helmet does not know which helmet it is.  Nothing the
+     * person sends changes it.  Reason 44 in the upload-check frame. */
+    NP_HUB_ERR_SERIAL_UNKNOWN       = -44,
+    /* REQ-FWHUB-97 (d); OI-PRIV-31 (NP-PRIV-ANALYSIS-004) (the principal, 2026-11-23, option A: a copy of a signed descriptor uploaded
+     * again is refused).  The descriptor does not carry the one-time upload challenge this hub consumed when it took the blob from the
+     * transport mailbox, or no challenge was outstanding then (none was read on this link, a disconnect or reboot discarded it, an
+     * earlier blob used it up, or the TRNG failed).  A re-sent copy, a stale protocol, or one signed before the last upload.  The app
+     * reads a fresh challenge and signs the protocol again; resending the same bytes never helps.  Reason 45 in the upload-check frame.
+     * Shared with the factory-reset blob's use of the same challenge (NP-FW-HUB-001 4.7.4 step 7; np_reset_cmd.c, REQ-FWHUB-102 (g)). */
+    NP_HUB_ERR_CHALLENGE            = -45,
+    /* The factory-reset blob's own refusals (NP-FW-HUB-001 4.7.4; REQ-FWHUB-102; OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the
+     * principal's rulings of 2026-11-23, -24 and -26).  Each reaches the app as its reason in the upload-check frame, and
+     * none erases anything.
+     * TRANSPORT_REFUSED (step 3): the blob did not arrive over an encrypted BLE link; USB-C CDC has no encryption
+     *   (CLAUDE.md section 23, brief section 11).  Reason 46.
+     * UNKNOWN_SIGNER (step 4): `signer_key` is not the Ed25519 key in the hub's admin (warranty owner's) pairing entry,
+     *   or it is the protocol public key, or no admin is paired.  Reason 47.
+     * PROFILE_SET (step 9): the entries do not name every profile on the helmet each exactly once and no other, or the
+     *   helmet could not list its profiles.  Reason 48.
+     * EXPORT_UNCONFIRMED (step 10): an entry marked exported does not match an export the hub completed on this link.
+     *   Reason 49. */
+    NP_HUB_ERR_TRANSPORT_REFUSED    = -46,
+    NP_HUB_ERR_UNKNOWN_SIGNER       = -47,
+    NP_HUB_ERR_PROFILE_SET          = -48,
+    NP_HUB_ERR_EXPORT_UNCONFIRMED   = -49,
+    /* REQ-FWHUB-22 (b), (c) (the user, 2026-12-04): a goggles command asks for Invisible Retinal Light Therapy (IRLT; its
+     * irlt_enable byte is not zero) while NP_IRLT_REGULATORY_CLEARED is 0, so IRLT is compiled out.  np_runner_load() refuses
+     * the whole protocol with it, and the goggles refuse the command at dispatch.  It was run instead as the mode the
+     * command also named, with the flag ignored.  The shared core refuses to compile such a block (REQ-NPPS-35), so this
+     * is the layer for a descriptor that did not come from it.  Nothing the person
+     * does changes it until IRLT is cleared (the RISK-03 Q-13 regulatory opinion).  Reason 50 in the upload-check frame. */
+    NP_HUB_ERR_IRLT_NOT_CLEARED     = -50,
+    /* REQ-FWHUB-106 (the principal, 2026-12-09; OI-HWPROF-01 (1)): a tDCS command carries a pad area other than this
+     * helmet's hardware profile's TES_PAD_AREA_CM2 for the descriptor's version, the figure the shared core compiles in.
+     * The descriptor was built against another copy of the profile than this firmware holds, so the app and the helmet's
+     * software are out of step; np_runner_load() refuses the whole protocol, and nothing the person changes in the
+     * protocol fixes it (the area is not a protocol field, REQ-NPPS-05).  Not NO_LAYOUT: the hub knows this version.
+     * Reason 51 in the upload-check frame. */
+    NP_HUB_ERR_HW_PROFILE_MISMATCH  = -51,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -154,7 +204,7 @@ typedef enum {
 } np_hub_mod_type_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
- * Protocol binary layout (NP Hub Protocol v2)
+ * Protocol binary layout (NP Hub Protocol v4; the command layout is v2's)
  *
  * Binary blob received from the app (BLE GATT / USB-C CDC).
  * Ed25519 signature covers bytes [0 .. total_len - NP_HUB_PROTO_SIG_LEN - 1].
@@ -185,11 +235,15 @@ typedef struct __attribute__((packed)) {
      * not read the windows or check the release against a list: it keeps the bytes for the session record, and
      * refuses only a stamp whose shape is wrong (np_protocol_verify_and_parse). */
     uint8_t  rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN];
+    /* v4: the one-time upload challenge the app read from this hub on this link before it signed the descriptor
+     * (REQ-FWHUB-97, OI-PRIV-31; NP-FW-HUB-001 4.2).  np_protocol_verify_and_parse() refuses the descriptor unless it
+     * equals the challenge consumed when the blob was taken from the transport mailbox. */
+    uint8_t  upload_challenge[NP_GATT_UPLOAD_CHALLENGE_LEN];
 } np_proto_header_t;
 
-/* compile-time check: header is exactly 107 bytes
- * Layout: 4+2+1+1+16+4+32+4+1+3+39 = 107 bytes (packed). */
-typedef char _np_proto_hdr_size[(sizeof(np_proto_header_t) == 107U) ? 1 : -1];
+/* compile-time check: header is exactly 123 bytes
+ * Layout: 4+2+1+1+16+4+32+4+1+3+39+16 = 123 bytes (packed). */
+typedef char _np_proto_hdr_size[(sizeof(np_proto_header_t) == 123U) ? 1 : -1];
 
 /* ── Command target kind ─────────────────────────────────────────────────────
  * How to read a command's target block. Values are wire constants: frozen once
@@ -280,6 +334,11 @@ typedef struct {
     uint8_t           cmd_count;
     uint8_t           hardware_version; /* from the signed header; compared with the helmet's at load (SWR-HV-08) */
     uint8_t           rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN]; /* the wavelength-rules stamp, for the session record (SWR-HV-03) */
+    /* What the signature covers and the signature itself, kept from the check at load so the runner can hand both to the
+     * safety MCU at session start (REQ-FWHUB-18, NP-FW-HUB-001 §7.3): the SHA-256 of the signed portion, and the 64-byte
+     * Ed25519 signature the app made over that digest (OI-FWHUB-48). */
+    uint8_t           sig_hash[NP_SHA256_SIZE];
+    uint8_t           signature[NP_HUB_PROTO_SIG_LEN];
     np_session_cmd_t  cmds[NP_HUB_PROTO_CMD_MAX];
 } np_session_desc_t;
 
@@ -317,13 +376,13 @@ typedef struct __attribute__((packed)) {
     uint8_t cur_a;         /* 660nm */
     uint8_t cur_b;         /* 808nm */
     uint8_t cur_c;         /* 1064nm */
-    uint8_t ch_mask;       /* channel enable: bit0=660nm, bit1=808nm, bit2=1064nm */
+    uint8_t ch_mask;       /* channel enable, NP_PBM_CH_*: the 660, 808 and 1064 nm channels, one bit each */
 } np_mod_pbm_smart_params_t;
 
 /* ── Intranasal Y-probe (NP_MOD_INTRANASAL) ─────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t side;          /* 0=bilateral, 1=left, 2=right */
+    uint8_t side;          /* NP_INS_SIDE_*: bilateral, left or right */
     uint8_t freq_code;
     uint8_t duty;          /* ≤ 0x32 (INS_DUTY_MAX); above it the command is refused (REQ-FWHUB-78) */
     uint8_t cur_660;       /* 660nm current register */
@@ -335,27 +394,27 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t channel_mask;  /* bit n = 1 → enable channel n (n=0..7: Fp1/2 F3/4 C3/4 P3/4) */
     uint8_t gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24×; a code above 6 is refused (REQ-FWHUB-78) */
-    uint8_t notch;         /* 0=none, 1=50Hz, 2=60Hz */
-    uint8_t ref_mode;      /* 0=linked-ear (A1+A2), 1=CSD */
-    uint8_t adaptive_out;  /* 0=none, 1→PBM freq, 2→audio freq, 3→both */
+    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz or 60 Hz */
+    uint8_t ref_mode;      /* NP_EEG_REF_*: linked ear (A1+A2) or CSD; not the 21-channel cap's NP_QEEG_REF_* */
+    uint8_t adaptive_out;  /* NP_EEG_ADAPT_* bits: the PBM frequency, the audio frequency, both or neither follow the EEG */
 } np_mod_eeg_params_t;
 
 /* ── BES / tACS (NP_MOD_BES_TACS) ─────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* 0=F3-F4 1=P3-P4 2=Fz-Pz (see pinout) */
+    uint8_t  electrode_pair; /* NP_TES_PAIR_*: F3-F4, P3-P4 or Fz-Pz (see pinout) */
     uint16_t freq_mhz;       /* frequency in milli-Hz (1000=1Hz, 40000=40Hz); 500..40000, refused outside (REQ-FWHUB-78) */
     uint16_t amplitude_ua;   /* peak amplitude µA; ≤ 1000 (1mA), refused above, never clamped (REQ-FWHUB-78) */
-    uint8_t  waveform;       /* 0=sinusoidal, 1=biphasic square */
+    uint8_t  waveform;       /* NP_BES_WAVE_*: sinusoidal or biphasic square */
     uint8_t  phase_deg;      /* relative phase 0–359 */
 } np_mod_bes_tacs_params_t;
 
 /* ── tDCS (NP_MOD_TDCS) ─────────────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* channel pair — see tDCS montage table */
+    uint8_t  electrode_pair; /* NP_TES_PAIR_*, as for BES / tACS */
     uint16_t current_ua;     /* DC current µA; ≤ 2000 (2mA), refused above, never clamped (REQ-FWHUB-78) */
-    uint8_t  polarity;       /* 0=anode at pair-A, 1=cathode at pair-A */
+    uint8_t  polarity;       /* NP_TDCS_*_AT_PAIR_A: the anode or the cathode at pair-A */
     uint16_t ramp_s;         /* ramp duration; ≥ 30 s, refused below, never lengthened (REQ-FWHUB-78) */
     /* OI-CHARGE-04: area of ONE electrode, milli-cm² (1 unit = 0.001 cm²).
      * electrode_pair names 10-20 SITES (F3-F4, P3-P4, Fz-Pz) and says nothing
@@ -370,7 +429,7 @@ typedef struct __attribute__((packed)) {
 /* ── VNS + HRV auricular clip (NP_MOD_VNS_HRV) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  side;            /* 0=left, 1=right, 2=bilateral */
+    uint8_t  side;            /* NP_VNS_SIDE_*: left, right or bilateral */
     uint32_t freq_mhz;        /* stim freq mHz; 32 bits so no frequency the descriptor can author is cut off
                                * (a 16-bit field topped out at 65.535 Hz). The 25 Hz ceiling is removed:
                                * OI-VNSCLIP-08, the principal 2026-10-29. Not a safety limit of any kind. */
@@ -383,13 +442,16 @@ typedef struct __attribute__((packed)) {
                                * charge check declares this value (np_chan_decl.c). */
     uint8_t  ppg_enable;      /* 1=enable PPG HRV monitoring (808-830nm PPG) */
     uint8_t  eeg_ref_enable;  /* 1=route A1/A2 clip pads to EEG reference */
-    uint8_t  hrv_proto;       /* 0=VNS only, 1=VNS+HRV, 2=RSA sync, 3=dual biofb */
+    uint8_t  hrv_proto;       /* np_hrv_protocol_t, NP_HRV_PROTO_* (np_hrv_types.h), handed to the HRV library as it
+                               * stands: standalone, taVNS gated to inspiration, HRV with EEG, or HRV with PBM.  Each but
+                               * standalone starts the HRV session; standalone starts none, so its pacer is not run
+                               * (OI-SIMFW-78) */
 } np_mod_vns_hrv_params_t;
 
 /* ── Audio (NP_MOD_AUDIO) ───────────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=binaural, 1=isochronic, 2=pink, 3=brown, 4=off */
+    uint8_t  mode;           /* NP_AUDIO_MODE_* (np_hub_config.h): binaural, isochronic, pink noise, brown noise, off */
     uint16_t carrier_hz;     /* carrier frequency Hz (binaural/isochronic) */
     uint32_t beat_mhz;       /* beat / modulation frequency mHz; 32 bits so no beat frequency the descriptor can author is cut
                               * off (a 16-bit field topped out at 65.535 Hz, a width no research sets: OI-UINT16-01) */
@@ -398,15 +460,30 @@ typedef struct __attribute__((packed)) {
                                  * Never a percentage or any scale relative to a component. */
     uint8_t  bone_conduct_en;/* 1=enable mastoid bone conduction */
     uint8_t  eeg_adaptive;   /* 1=lock beat_mhz to EEG dominant band output */
+    /* The pulse shape of an isochronic command: how the carrier is gated at beat_mhz (OI-AUDIOHW-19, REQ-AUDIO-30).
+     * No figure has a default, so an isochronic command states all three or is refused; in every other mode all four fields are 0. */
+    uint32_t shape_duty_ppm; /* the share of each period the pulse is on, parts per million of the period: 1..1,000,000 */
+    uint8_t  shape_curve;    /* NP_AUDIO_SHAPE_CURVE_*: the path an edge follows, NONE in every mode but isochronic */
+    uint8_t  shape_ramp_unit;/* NP_AUDIO_SHAPE_RAMP_*: whether shape_ramp is microseconds or parts per million of the period */
+    uint32_t shape_ramp;     /* the rise and the fall time of each edge in that unit; 0 is a hard edge */
 } np_mod_audio_params_t;
+
+/* The pulse shape as the audio HAL takes it: the same four figures, unpacked (OI-AUDIOHW-19). */
+typedef struct {
+    uint32_t duty_ppm;
+    uint8_t  curve;          /* NP_AUDIO_SHAPE_CURVE_* */
+    uint8_t  ramp_unit;      /* NP_AUDIO_SHAPE_RAMP_* */
+    uint32_t ramp;
+} np_audio_pulse_shape_t;
 
 /* ── Visual stimulation goggles (NP_MOD_VISUAL) ─────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  mode;           /* 0=photic, 1=EMDR, 2=retinalPBM, 3=combined */
+    uint8_t  mode;           /* NP_VISUAL_MODE_* (np_hub_config.h): photic driving, EMDR or retinal PBM; the combined mode
+                              * and any value the wire does not name are refused (REQ-FWHUB-78 (m)) */
     uint8_t  freq_hz;        /* photic drive Hz (0.5–100); 0 for EMDR/PBM only */
     uint8_t  duty_pct;       /* duty cycle 0–100 */
-    uint8_t  wl_select;      /* 0=660nm, 1=808nm, 2=both */
+    uint8_t  wl_select;      /* NP_VISUAL_WL_*: 660 nm, 808 nm or both; retinal PBM always runs 808 nm */
     /* The zone mask is 12 bits.  zone_mask_lo carries bits 0–7.  Bits 0–3 of zone_mask_hi carry bits 8–11.  Bits 4–7
      * of zone_mask_hi are RESERVED and must be zero: a descriptor that sets one is refused, at load and at dispatch
      * (REQ-FWHUB-78 (l); the principal, 2026-11-11).  What the twelve bits mean per eye is NOT stated anywhere and is
@@ -414,15 +491,19 @@ typedef struct __attribute__((packed)) {
      * mask".  The driver passes all twelve to np_mod_visual_hal_led_set() and gives them no meaning of its own. */
     uint8_t  zone_mask_lo;   /* mask bits 0–7 */
     uint8_t  zone_mask_hi;   /* mask bits 8–11 in bits 0–3; bits 4–7 reserved, must be 0 (refused otherwise) */
-    uint8_t  emdr_rate_mhz;  /* EMDR L/R alternation rate mHz */
-    uint8_t  mode_f_enable;  /* 1=Mode F (NIR retinal walk, 808-830nm) */
-    uint8_t  shade_req;      /* 0=none, 1=S1_opaque */
+    /* EMDR left-right alternation cadence in tenths of a hertz (0.1 Hz per step, 0 to 25.5 Hz), one full left-right
+     * cycle per period; 0 runs no alternation.  It was named emdr_rate_mhz, but it never carried millihertz: the core writes
+     * cadence x 10 (encode_visual).  Inside the photic zone when counted across the field (NP_VISUAL_PPX_EMDR_ZONE). */
+    uint8_t  emdr_cadence_dhz;
+    uint8_t  irlt_enable;    /* 1=Invisible Retinal Light Therapy (IRLT; NIR, 808-830nm); refused while compiled out (REQ-FWHUB-22) */
+    uint8_t  shade_req;      /* NP_VISUAL_SHADE_*: none or the S1 opaque shade */
 } np_mod_visual_params_t;
 
 /* ── Cervical VNS T2 (NP_MOD_CVNS) ─────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  side;            /* 0=right, 1=left, 2=bilateral */
+    uint8_t  side;            /* NP_CVNS_SIDE_*: right, left or bilateral.  No .npps field sets it, so the compiler
+                               * always writes NP_CVNS_SIDE_RIGHT (OI-CVNS-16) */
     uint16_t freq_mhz;        /* mHz; safety MCU enforces cardiac interlock */
     uint16_t amplitude_ua;    /* µA; ≤ 2000, refused above, never clamped */
     uint16_t pulse_width_us;  /* µs; refused outside 200–1000 (0 → 250 default) */
@@ -435,16 +516,16 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint32_t channel_mask;  /* 21 LSBs; bit n = channel n; 0x1FFFFF = all */
     uint8_t  gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24× */
-    uint8_t  notch;         /* 0=none, 1=50Hz, 2=60Hz */
-    uint8_t  ref_mode;      /* 0=linked_ear (A1+A2), 1=Cz, 2=average */
+    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset */
+    uint8_t  ref_mode;      /* NP_QEEG_REF_*: linked ear (A1+A2), Cz or average; not the headset's NP_EEG_REF_* */
     uint8_t  sloreta_en;    /* 1=run sLORETA source imaging (buffers on-chip, §4.13) */
 } np_mod_qeeg_21ch_params_t;
 
 /* ── T2: TMS focal figure-8 coil (NP_MOD_TMS) ──────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  protocol;          /* 0=rTMS, 1=TBS, 2=iTBS */
-    uint8_t  target;            /* 0=DLPFC_L 1=DLPFC_R 2=VLPFC_L 3=ACC 4=MPFC 5=M1_L 6=M1_R */
+    uint8_t  protocol;          /* NP_TMS_PROTO_*: rTMS, theta burst or intermittent theta burst */
+    uint8_t  target;            /* NP_STIM_TARGET_*: left or right DLPFC, left VLPFC, ACC, MPFC, left or right M1 */
     uint32_t freq_mhz;          /* stim freq mHz (10000=10Hz, 50000=50Hz for TBS); 32 bits, no frequency the descriptor can author is
                                  * cut off (a 16-bit field topped out at 65.535 Hz: OI-UINT16-01) */
     uint8_t  intensity_pct_mt;  /* % motor threshold; safety MCU enforces ceiling */
@@ -471,17 +552,19 @@ typedef struct __attribute__((packed)) {
  * at channel_mask_hi, so channels 16–20 could not be enabled over the hub wire
  * and every encoder clamped to 16 to match.  channel_mask_ext carries them.
  *
- * The mask width is a wire contract, so the count is spelled here rather than
- * derived: NP_HD_DRIVER_CHANNELS is the sLORETA/HD-tDCS module's view of the
- * shared driver and lives in a tree the hub does not include.  The two are
- * asserted equal in firmware/hub_control/tests/np_protocol_tests.c, which sees
- * both headers, so a change to either without the other fails the host tests.
+ * The channel count is a hardware design constant: the hardware profiles'
+ * CLINICAL_TACS_MAX_CHANNELS (hardware/profiles/hw-v<N>.json), generated into
+ * np_app_wire_constants.h as NP_CLINICAL_TACS_MAX_CHANNELS while every profile
+ * agrees on it (OI-HWPROF-01 (3)).  The sLORETA/HD-tDCS module's
+ * NP_HD_DRIVER_CHANNELS is the same macro, so the hub and the module no longer
+ * spell 21 separately; np_protocol_tests.c still asserts them equal.  The mask
+ * itself is three bytes, so no profile may give more than 24 channels.
  *
  * This is NOT the safety MCU's NP_SAFETY_MAX_CHANNELS (14).  That count is one
  * entry per NP_SAFETY_EN_* enable line — the whole clinical-stim driver is a
  * single safety channel (NP_SAFETY_CH_CLIN_STIM) — and is unrelated to how many
  * electrodes that driver energises. */
-#define NP_CLIN_TACS_CHANNELS       21U
+#define NP_CLIN_TACS_CHANNELS       NP_CLINICAL_TACS_MAX_CHANNELS
 #define NP_CLIN_TACS_MASK_EXT_BITS  (NP_CLIN_TACS_CHANNELS - 16U)  /* 5 */
 
 typedef struct __attribute__((packed)) {
@@ -492,14 +575,14 @@ typedef struct __attribute__((packed)) {
     uint8_t  channel_mask_lo;   /* channels 0–7 enable bitmask */
     uint8_t  channel_mask_hi;   /* channels 8–15 enable bitmask */
     uint8_t  channel_mask_ext;  /* channels 16–20 in bits 0–4; bits 5–7 reserved, must be 0 */
-    uint8_t  waveform;          /* 0=sinusoidal, 1=biphasic square, 2=triangular */
+    uint8_t  waveform;          /* NP_CLIN_TACS_WAVE_*: sinusoidal, biphasic square or triangular */
 } np_mod_clin_tacs_params_t;    /* 10 bytes packed */
 
 /* ── T2: sLORETA-guided 4×1 HD-tDCS (NP_MOD_HD_TDCS) ──────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  target;            /* same 7-target enum as NP_MOD_TMS */
-    uint8_t  montage;           /* 0=ring_4x1, 1=bilateral_4x1, 2=standard_2el */
+    uint8_t  target;            /* NP_STIM_TARGET_*, as for NP_MOD_TMS */
+    uint8_t  montage;           /* NP_HD_MONTAGE_*: 4×1 ring, bilateral 4×1 or standard two-electrode */
     uint16_t current_ua;        /* DC µA; limit 2000 (np_hd_stim_start refuses above). No hub driver exists
                                  * (np_mod_t2_stubs.c); when built it REFUSES above the limit and never clamps
                                  * (REQ-FWHUB-78 (i)). The safety MCU holds the DC session charge ceiling. */
@@ -510,7 +593,7 @@ typedef struct __attribute__((packed)) {
 
 typedef struct __attribute__((packed)) {
     uint8_t  gain_reg;          /* DRV2605L gain register 0x00–0x7F (0x00≈0.6G, 0x7F≈1.2G) */
-    uint8_t  sync_flags;        /* bit0=sync_to_audio, bit1=sync_to_visual */
+    uint8_t  sync_flags;        /* NP_VIBRO_SYNC_* bits: start and stop with the audio, the visual, both or neither */
     uint16_t freq_mhz;          /* drive freq mHz; firmware locks to 40000 ± 500 */
 } np_mod_vibrotactile_params_t;
 
@@ -584,7 +667,9 @@ typedef struct {
     float    coherence_score;   /* LF/(LF+HF)×10 — UHDR */
     float    hr_bpm;            /* instantaneous HR — UHDR */
     uint32_t impedance_ohm;     /* electrode contact impedance — UHDR; 32-bit, never narrowed (OI-UINT16-01) */
-    bool     contact_confirmed; /* SHDR-safe: bool only */
+    bool     contact_confirmed; /* UHDR, never SHDR: derived from the contact impedance check, which measures
+                                 * through the wearer (OI-PRIV-40, NP-PRIV-ANALYSIS-004;
+                                 * data-architecture-detail.md §5.1).  A bool is no safer than the reading. */
 } np_telem_vns_hrv_t;
 
 typedef struct {
@@ -664,14 +749,18 @@ typedef struct {
                                   * uint32 required — NP_MOD_VIBROTACTILE = 0x10 */
 } np_session_uhdr_record_t;
 
-/* The SHDR session-end record: the device session count and the firmware
- * version, and nothing else (REQ-FWHUB-89, OI-PRIV-21 (NP-PRIV-ANALYSIS-004)).
- * Duration, abort reason and the modalities that ran describe the person's
+/* The SHDR session-end record: the device session count, the firmware version
+ * and whether the session stopped early, and nothing else (REQ-FWHUB-89,
+ * OI-PRIV-21 and OI-PRIV-22 (NP-PRIV-ANALYSIS-004)).  Duration, abort reason,
+ * the modalities that ran and the cause of any stop describe the person's
  * session and are UHDR only (np_session_uhdr_record_t above;
  * data-architecture-detail.md §5.1).  Add nothing here without a §5.1 ruling. */
 typedef struct {
     uint32_t device_session_count; /* unsigned; no timestamp (SHDR) */
     uint8_t  firmware_version[4];  /* semver packed */
+    uint8_t  stopped_early;        /* 1 if the session or any channel stopped before
+                                    * its scheduled end, for ANY cause; never the
+                                    * cause (REQ-FWHUB-89 (c)) */
 } np_session_shdr_record_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

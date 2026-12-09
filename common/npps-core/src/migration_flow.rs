@@ -31,7 +31,7 @@
 //! |------|------|--------|
 //! | `random` | `bytes` | `{bytes: hex}` from the platform's CSPRNG |
 //! | `now` | none | `{seconds}` Unix time, for the pairing code's expiry (`link.rs`) |
-//! | `deriveKey` | `method`, `kdf` | `{key: hex}`, answered by the DRIVER with the core's own `deriveBundleKey` over the secret the driver holds; a host never implements it |
+//! | `deriveKey` | `method`, `kdf` | `{key: hex}`, answered by the DRIVER with the core's own `deriveBundleKey` over the secret the driver holds; a host never implements it ; when the backup was started with a fixed `kdf` (the automatic backup), the driver answers with a fresh handle of the key it keeps sealed (`keyUnseal`), and that `kdf` is the one asked for |
 //! | `readKeys` | `keys` | `{values: {key: text}}`, a key this phone holds nothing for left out |
 //! | `writeKeys` | `remove`, `set` | `{ok}`: remove every key in `remove`, then write every `key: text` in `set` |
 //! | `readItems` | `names` | `{items: {name: value}}`, a name this phone holds nothing for left out |
@@ -70,7 +70,9 @@
 //! plan is complete.
 //!
 //! **An erase** (`SWR-MG-17`) is the same plan asked for by the person with no move under way: `params.erase` is true, `bundleHash`
-//! is not needed and the flow does not wait for a confirmation. Nothing else differs, so the order (the key first) is the same.
+//! is not needed and the flow does not wait for a confirmation. The order (the key first) is the same. **One thing differs: what
+//! is the warranty owner's.** A user's clear leaves the owner's keys and staged SHDR records, which are sealed under the owner's own
+//! key and belong to no user (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them with everything else.
 //!
 //! **The files' overwrite** (`SWR-MG-06`): the core asks for one chunk of random bytes, lists the files, and for each one
 //! overwrites every byte in chunks, syncs, then deletes it; a call that fails ends the clear at that step and the next launch
@@ -78,7 +80,7 @@
 //!
 //! Releasing a claim is the person's explicit act and is not a flow: the platform calls its route directly (`SWR-MG-07`).
 
-use crate::migration::{all_keys, dispatch, keys_of};
+use crate::migration::{all_keys, dispatch, erase_keys, keys_of, OWNER_FILE_PREFIX};
 use serde_json::{json, Value};
 
 type R<T> = Result<T, String>;
@@ -89,7 +91,7 @@ const LAST_HUB_KEY: &str = "ble.last-hub-id";
 /// Written last by the clear. Names no user and no device: it says only that a clear ran.
 const CLEARED_MARKER_KEY: &str = "np.migration.cleared";
 /// The finished clear steps, comma-separated, so an interrupted clear resumes (`SWR-MG-08`).
-const CLEAR_PROGRESS_KEY: &str = "np.migration.clear-progress";
+pub(crate) const CLEAR_PROGRESS_KEY: &str = "np.migration.clear-progress";
 /// The step that overwrites and deletes the app's files (`SWR-MG-06`), and the size of one overwrite chunk. One chunk of
 /// random bytes is asked for once and written repeatedly (`UC-089`).
 /// What the old phone records when it seals a migration bundle, and the only thing its clear trusts a confirmation against
@@ -193,7 +195,18 @@ fn backup(req: &Value) -> R<Value> {
             let carried: Vec<String> = inv["carried"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
             let keyed: Vec<String> = carried.iter().filter(|n| key_items.contains(n) && !keys_of(n).is_empty()).cloned().collect();
             let adapter: Vec<String> = carried.iter().filter(|n| host_items.contains(n) && !keyed.contains(n)).cloned().collect();
-            let st = json!({ "step": "epoch", "kind": kind, "method": method, "omitted": inv["omitted"], "keyed": keyed, "adapter": adapter, "items": {} });
+            let mut st = json!({ "step": "epoch", "kind": kind, "method": method, "omitted": inv["omitted"], "keyed": keyed, "adapter": adapter, "items": {} });
+            // A fixed `kdf` (the automatic backup, whose key was derived once and is kept sealed, `OI-PRIV-65`): the bundle is
+            // sealed under that salt instead of a fresh one. It must be one the core would make for this method, so a caller
+            // cannot ask for a cheaper derivation or another method's block.
+            if !p["kdf"].is_null() {
+                let salt = p["kdf"]["salt"].as_str().ok_or("kdf has no salt")?;
+                let expected = dispatch("bundleKdf", &json!({ "method": method, "salt": salt }))?["kdf"].clone();
+                if expected != p["kdf"] {
+                    return refused("step_failed");
+                }
+                st["fixedKdf"] = expected;
+            }
             // SWR-MG-29 (b): the bundle is sealed with one more than the highest epoch this phone has sealed or opened.
             effect(st, json!({ "type": "readKeys", "keys": [SEEN_EPOCH_KEY] }))
         }
@@ -237,7 +250,11 @@ fn backup(req: &Value) -> R<Value> {
                 return Err("random gave the wrong number of bytes".into());
             }
             let (salt, nonce) = bytes.split_at(64);
-            let kdf = dispatch("bundleKdf", &json!({ "method": st["method"], "salt": salt }))?["kdf"].clone();
+            let kdf = if st["fixedKdf"].is_null() {
+                dispatch("bundleKdf", &json!({ "method": st["method"], "salt": salt }))?["kdf"].clone()
+            } else {
+                st["fixedKdf"].clone()
+            };
             st["nonce"] = json!(nonce);
             st["kdf"] = kdf.clone();
             let method = st["method"].clone();
@@ -590,7 +607,8 @@ fn plan_next(st: Value) -> R<Value> {
         }
         "forgetLastPairedHelmetId" => effect(st, write_keys(&[LAST_HUB_KEY], json!({}))),
         "clearAppHeldState" => {
-            let all = all_keys();
+            // A user's clear leaves the warranty owner's keys (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them too.
+            let all = if st["erase"] == true { erase_keys() } else { all_keys() };
             let names: Vec<&str> = all.iter().map(String::as_str).collect();
             effect(st, write_keys(&names, json!({})))
         }
@@ -608,6 +626,12 @@ fn complete_step(mut st: Value) -> R<Value> {
     st["wipe"] = Value::Null;
     st["step"] = json!("marked");
     effect(st, write_keys(&[], json!({ CLEAR_PROGRESS_KEY: text })))
+}
+
+/// A staged SHDR record of the warranty owner's (`REQ-SHDR-08` (f)), or its partial write: named by [`OWNER_FILE_PREFIX`] in its last
+/// path segment, whichever separator the host uses.
+fn is_owner_file(path: &str) -> bool {
+    path.rsplit(['/', '\\']).next().is_some_and(|name| name.starts_with(OWNER_FILE_PREFIX))
 }
 
 fn wipe_failed() -> R<Value> {
@@ -708,7 +732,16 @@ fn clear(req: &Value) -> R<Value> {
             if req["result"]["failed"] == true {
                 return wipe_failed();
             }
-            st["wipe"]["files"] = req["result"]["files"].clone();
+            // A user's clear leaves the warranty owner's staged SHDR records (`OI-PRIV-63`); an erase overwrites them with the rest.
+            let erase = st["erase"] == true;
+            let files: Vec<Value> = req["result"]["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|f| erase || !is_owner_file(f["path"].as_str().unwrap_or("")))
+                .cloned()
+                .collect();
+            st["wipe"]["files"] = json!(files);
             wipe_next(st)
         }
         "wipeWrote" | "wipeSynced" | "wipeDeleted" => {
@@ -735,7 +768,7 @@ fn clear(req: &Value) -> R<Value> {
 #[cfg(test)]
 mod tests {
     use super::SEEN_EPOCH_KEY;
-    use crate::migration::migration_json;
+    use crate::secret_io::test_support::migration_json;
     use serde_json::{json, Value};
     use std::collections::BTreeMap;
 
@@ -967,6 +1000,41 @@ mod tests {
         run("restore", params, route, p, secret)
     }
 
+    /// The automatic backup seals every bundle under the one salt its kept key was derived under (`OI-PRIV-65` (2)), and the
+    /// bundle still restores with the passphrase alone. A block the core would not make for the method is refused before
+    /// anything is read or written.
+    // @verifies SWR-MG-32#i
+    #[test]
+    fn a_backup_started_with_a_fixed_kdf_seals_under_it_and_restores_with_the_passphrase() {
+        let (mut route, mut old, mut new) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
+        fill(&mut old);
+        let fixed = ask(json!({ "op": "bundleKdf", "method": "passphrase", "salt": "6b".repeat(32) }))["kdf"].clone();
+        let header = |route: &Route| ask(json!({ "op": "readBundleHeader", "bundle": route.bundle.clone().unwrap() }));
+        for _ in 0..2 {
+            let params = params(&old, json!({ "kind": "uhdr", "method": "passphrase", "route": ATOMIC(), "kdf": fixed }));
+            assert_eq!(run("backup", params, &mut route, &mut old, SECRET)["ok"], true);
+            assert_eq!(header(&route)["kdf"], fixed, "the bundle is sealed under the fixed salt, every time");
+        }
+        assert_eq!(restore(&mut route, &mut new, SECRET)["ok"], true, "the passphrase alone restores it");
+
+        let before = route.bundle.clone();
+        let other = ask(json!({ "op": "bundleKdf", "method": "recoveryCode", "salt": "6b".repeat(32) }))["kdf"].clone();
+        let mut cheaper = fixed.clone();
+        cheaper["memoryKiB"] = json!(8);
+        for bad in [other, cheaper, json!({ "salt": 5 })] {
+            let params = params(&old, json!({ "kind": "uhdr", "method": "passphrase", "route": ATOMIC(), "kdf": bad }));
+            // Refused at the start: a `done` with `step_failed`, or an error for a block with no salt at all. Never an effect.
+            match crate::secret_io::test_support::migration_json(&json!({ "op": "flow", "flow": "backup", "params": params }).to_string()) {
+                Ok(text) => {
+                    let first: Value = serde_json::from_str(&text).unwrap();
+                    assert_eq!(first["done"]["reason"], "step_failed", "{first}");
+                }
+                Err(e) => assert!(e.contains("salt"), "{e}"),
+            }
+        }
+        assert_eq!(route.bundle, before, "nothing was written");
+    }
+
     // @verifies SWR-MG-07
     #[test]
     fn a_migration_backup_removes_the_marker_of_the_bundle_it_replaces_and_keeps_one_for_its_own() {
@@ -1012,7 +1080,6 @@ mod tests {
     // @verifies SWR-MG-02
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_migration_moves_every_carried_item_and_the_route_holds_ciphertext_a_claim_and_a_confirmation() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1038,7 +1105,6 @@ mod tests {
 
     // @verifies SWR-MG-01
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn only_the_keys_of_a_carried_item_move_and_per_install_keys_never_do() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1056,7 +1122,6 @@ mod tests {
     // @verifies SWR-MG-03
     // @verifies SWR-MG-07
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_nightly_backup_leaves_out_protocols_and_limits_and_is_never_claimed() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1087,7 +1152,6 @@ mod tests {
 
     // @verifies SWR-MG-07
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_wrong_secret_opens_nothing_and_does_not_take_the_claim() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1100,7 +1164,6 @@ mod tests {
 
     // @verifies SWR-MG-07
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_second_phone_cannot_restore_a_claimed_bundle_until_the_person_releases_it() {
         let (mut route, mut old, mut first, mut second) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50), phone(&ADAPTER, 90));
         fill(&mut old);
@@ -1115,7 +1178,6 @@ mod tests {
 
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_confirmation_that_does_not_land_is_written_again_and_an_unconfirmed_restore_says_so() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut old);
@@ -1135,7 +1197,6 @@ mod tests {
 
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_key_that_does_not_read_back_as_written_stops_the_restore_before_any_confirmation() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut old);
@@ -1149,7 +1210,6 @@ mod tests {
 
     // @verifies SWR-MG-01
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_bundle_item_that_names_a_key_it_does_not_own_is_refused_before_any_claim_or_write() {
         // Seal a bundle by hand whose sessionHistory item carries another item's key: the core refuses it on restore.
         let mut route = Route::default();
@@ -1168,7 +1228,6 @@ mod tests {
 
     // @verifies SWR-MG-04
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_restore_never_resets_a_withdrawal_and_an_item_with_nowhere_to_go_is_reported_not_applied() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut old);
@@ -1198,7 +1257,6 @@ mod tests {
 
     // @verifies SWR-MG-05
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_kind_and_how_the_key_was_made_are_read_before_any_secret_is_asked() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         let none = run("inspect", json!({}), &mut route, &mut old, SECRET);
@@ -1220,7 +1278,6 @@ mod tests {
     // @verifies SWR-MG-08
     // @verifies SWR-MG-09
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_old_phone_clears_only_after_the_matching_confirmation_key_first_and_pairing_included() {
         let (mut route, mut old, hash) = confirmed_route();
         let none = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
@@ -1246,7 +1303,6 @@ mod tests {
 
     // @verifies SWR-MG-29#b
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn each_backup_is_sealed_one_epoch_later_and_the_phone_records_it_before_the_bundle_leaves() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut old);
@@ -1272,7 +1328,6 @@ mod tests {
     // 2026-11-15, Finding 23; `OI-PRIV-09`).
     // @verifies SWR-MG-29#c
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_phone_handed_an_older_bundle_than_it_has_seen_refuses_it_and_changes_nothing() {
         let (mut route, mut phone_a) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut phone_a);
@@ -1307,7 +1362,6 @@ mod tests {
 
     // @verifies SWR-MG-29#c
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_restore_records_the_epoch_it_opened_so_the_new_phone_seals_later_and_refuses_earlier() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1328,7 +1382,6 @@ mod tests {
     // The limit of the epoch, pinned so that nothing claims more for it (`SWR-MG-29` (d)).
     // @verifies SWR-MG-29#d
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_phone_that_has_seen_nothing_restores_an_old_bundle_and_the_old_phone_does_not_clear_against_it() {
         let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
         fill(&mut old);
@@ -1362,7 +1415,6 @@ mod tests {
 
     // @verifies SWR-MG-29#c
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_stored_epoch_that_is_not_a_count_stops_the_backup_and_the_restore_and_is_not_read_as_zero() {
         let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
         fill(&mut old);
@@ -1394,7 +1446,6 @@ mod tests {
     // not clear on it (privacy review of `common/`, 2026-11-15, Finding 1).
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_confirmation_forged_at_the_backup_location_clears_nothing() {
         let (mut route, mut old, hash) = confirmed_route();
         let before = old.kv.clone();
@@ -1421,7 +1472,6 @@ mod tests {
 
     // @verifies SWR-MG-17#a
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn an_erase_runs_the_whole_plan_with_no_backup_and_no_confirmation_and_the_key_first() {
         let (mut route, mut old, _hash) = confirmed_route();
         with_files(&mut old);
@@ -1432,9 +1482,50 @@ mod tests {
         assert_eq!(old.kv.keys().map(String::as_str).collect::<Vec<_>>(), ["np.migration.cleared"], "every stored key is forgotten");
     }
 
+    fn with_owner_state(old: &mut Phone) {
+        old.kv.insert("np.warranty-owner.records".into(), "owner-sealed".into());
+        old.kv.insert("np.shdr.device-token".into(), "token-sealed".into());
+        old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
+        old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
+    }
+
+    // @verifies REQ-SHDR-10#e
+    // @verifies SWR-MG-09
+    #[test]
+    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
+    fn a_users_clear_leaves_the_warranty_owners_keys_and_staged_records() {
+        let (mut route, mut old, hash) = confirmed_route();
+        with_files(&mut old);
+        with_owner_state(&mut old);
+        let owner_files: Vec<String> = old.files.keys().filter(|p| p.contains(super::OWNER_FILE_PREFIX)).cloned().collect();
+        assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
+        let r = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(old.ran, ["destroyEncryptionKey", "forgetPairingRecord"]);
+        assert_eq!(old.files.keys().cloned().collect::<Vec<_>>(), owner_files, "the user's files are gone and the owner's staged records stay");
+        assert_eq!(
+            old.kv.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["np.migration.cleared", "np.shdr.device-token", "np.warranty-owner.records"],
+            "every user and install key is forgotten and the owner's are left (OI-PRIV-63)"
+        );
+        assert_eq!(old.kv["np.warranty-owner.records"], "owner-sealed", "left as it was");
+    }
+
     // @verifies SWR-MG-17#a
     #[test]
     #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
+    fn an_erase_forgets_the_warranty_owners_keys_and_staged_records_too() {
+        let (mut route, mut old, _hash) = confirmed_route();
+        with_files(&mut old);
+        with_owner_state(&mut old);
+        let r = run("clear", json!({ "erase": true, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
+        assert_eq!(r["ok"], true, "{r}");
+        assert!(old.files.is_empty(), "every file, the owner's staged records included");
+        assert_eq!(old.kv.keys().map(String::as_str).collect::<Vec<_>>(), ["np.migration.cleared"], "everything the app keeps is forgotten");
+    }
+
+    // @verifies SWR-MG-17#a
+    #[test]
     fn without_the_erase_flag_a_clear_still_waits_for_the_matching_confirmation() {
         let (mut route, mut old, hash) = confirmed_route();
         let r = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
@@ -1444,7 +1535,6 @@ mod tests {
 
     // @verifies SWR-MG-06
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_files_are_overwritten_in_full_synced_and_deleted_after_the_key_is_destroyed() {
         let (mut route, mut old, hash) = confirmed_route();
         with_files(&mut old);
@@ -1476,7 +1566,6 @@ mod tests {
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_file_call_that_fails_stops_the_clear_at_that_step_and_the_next_launch_finishes_what_is_left() {
         let (mut route, mut old, hash) = confirmed_route();
         with_files(&mut old);
@@ -1498,7 +1587,6 @@ mod tests {
 
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_clear_that_stops_part_way_resumes_from_the_step_it_reached_without_asking_again() {
         let (mut route, mut old, hash) = confirmed_route();
         assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
@@ -1528,7 +1616,6 @@ mod tests {
 
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_phone_that_is_reused_and_cleared_again_starts_its_clear_from_the_first_step() {
         let (mut route, mut old, hash) = confirmed_route();
         assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
@@ -1559,7 +1646,6 @@ mod tests {
     // @verifies SWR-MG-11
     // @verifies SWR-MG-07
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_migration_runs_over_a_plain_object_store_and_a_second_restore_is_refused() {
         let (mut route, mut old, mut fresh, mut other) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50), phone(&ADAPTER, 90));
         let done = run("backup", object_params(&old, json!({ "kind": "migrate", "method": "passphrase" })), &mut route, &mut old, SECRET);
@@ -1584,7 +1670,6 @@ mod tests {
 
     // @verifies SWR-MG-11
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn an_object_call_that_fails_ends_the_flow_with_the_route_unavailable() {
         for failing in ["objectPut", "objectGet", "objectCreate"] {
             let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
@@ -1704,7 +1789,6 @@ mod tests {
     // @verifies SWR-MG-11
     // @verifies SWR-MG-07
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_migration_runs_over_a_direct_link_in_small_pieces_and_a_second_restore_is_refused() {
         let (mut store, mut old, mut fresh, mut other) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50), phone(&ADAPTER, 90));
         let (mut srv_phone, mut quiet) = (phone(&ADAPTER, 3), phone(&ADAPTER, 4));
@@ -1748,7 +1832,6 @@ mod tests {
 
     // @verifies SWR-MG-28#d
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn once_two_phones_are_paired_neither_state_holds_the_code_the_seed_or_the_request_it_came_in() {
         let (mut store, mut old, mut fresh, mut srv_phone) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50), phone(&ADAPTER, 3));
         fill(&mut old);
@@ -1797,7 +1880,6 @@ mod tests {
 
     // @verifies SWR-MG-10
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_wrong_code_expired_or_spent_code_pairs_nothing_and_each_session_costs_a_try() {
         let (mut store, mut old, mut srv) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 3));
         fill(&mut old);
@@ -1839,7 +1921,6 @@ mod tests {
 
     // @verifies SWR-MG-11
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_link_that_closes_or_breaks_during_a_restore_ends_it_with_the_route_unavailable() {
         for closing in [json!({ "chunk": null }), json!({ "failed": true })] {
             let (mut store, mut old, mut srv) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 3));
@@ -1879,7 +1960,7 @@ mod tests {
         for (_, ks) in m["carried"].as_object().unwrap() {
             all.extend(ks.as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()));
         }
-        for list in ["consent", "perInstall", "unsorted"] {
+        for list in ["consent", "perInstall", "warrantyOwner", "unsorted"] {
             all.extend(m[list].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()));
         }
         let mut sorted = all.clone();

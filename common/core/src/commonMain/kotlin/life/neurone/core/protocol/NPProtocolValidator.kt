@@ -144,7 +144,18 @@ class NPProtocolValidator(
     private val resolvedLimits: NPLimitsSet,
     /** Where each configured limit came from (`{"besTacs":{"maxFrequencyHz":"helmet"}}`); a limit with no entry takes the set's level. */
     private val limitSources: JsonObject? = null,
+    /**
+     * The hardware version of the helmet the protocol is checked for (SWR-HV-08), whose hardware profile gives the pad areas
+     * and full-scale figures the checks divide by (`hardware/profiles/hw-v<N>.json`, `REQ-NPPS-05`). Pass the connected
+     * helmet's, as the compile does, so the cautions shown are the ones the compile gates on; a version this build has no
+     * profile for is one error issue, and the protocol may not run.
+     */
+    private val hardwareVersion: Int = DEFAULT_HARDWARE_VERSION,
 ) {
+    companion object {
+        /** The version a validation is for when no helmet has said otherwise, as for a compile (SWR-HV-07). */
+        const val DEFAULT_HARDWARE_VERSION: Int = 1
+    }
 
     // MARK: Public interface
 
@@ -164,7 +175,8 @@ class NPProtocolValidator(
             .distinctBy { it.name }.map { NPProtocolEntry.Single(it) })
         is NPProtocolEntry.Limits,
         is NPProtocolEntry.Zone,
-        is NPProtocolEntry.Condition -> NPValidationResult()
+        is NPProtocolEntry.Condition,
+        is NPProtocolEntry.PulseShape -> NPValidationResult()
     }
 
     private fun run(entry: NPProtocolEntry, library: List<NPProtocolEntry>?): NPValidationResult {
@@ -177,6 +189,7 @@ class NPProtocolValidator(
                 for ((name, z) in NPZoneRegistry.zones) putJsonArray(name) { z.sockets.forEach { add(JsonPrimitive(it)) } }
             }
             put("limitSources", limitSources ?: JsonNull)
+            put("hardwareVersion", hardwareVersion)
         }
         val out = NppsCore.validate(request)
         val result = NPValidationResult()

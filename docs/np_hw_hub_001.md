@@ -1,18 +1,31 @@
 # Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HUB-001
-**Revision:** 9
-**Date:** 2026-11-03
+
+**Revision:** 12
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (DRAFT — not yet baselined)
+
 **References:** NP-HEX-ZM-001 §3.4/§4a/§5.4a/§7 (SMART-1, REG-1, MECH-2, OI-HUB-SOCKET-01); NP-HW-HUB-001 Rev 2 (retired, Appendix A); NP-HW-FPC-001 Rev 5 §5.3 (SUPERSEDED — TIA saturation physics retained); NP-FW-PBM1064-001 Rev 2 (SUPERSEDED); NP-SES-1064-001 Rev 1 (SUPERSEDED); CLAUDE.md §4.1/§4.2/§4.5
+
 **Related Issues:** GitHub Issue #62 (OI-PBM-HW-01, closed against Rev 2)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (hardware; allocates firmware to SW-02 Class B and a new cluster-controller unit, §9.6)
+
 **Supersedes:** NP-HW-HUB-001 Rev 2 (5-slot DG2788A gain switch + single PCA9546A I2C mux)
+
 **Parent Document:** —
 
 ---
@@ -1575,7 +1588,7 @@ decoupling, per SHELL-002 §9.2; the vault *average* stays under the CLAUDE.md �
 20 V/5 A (100 W EPR), so a 20 V rail needs no conversion stage at all — where 24 V needs a boost and
 12 V a buck. String fit is comparable: 9 × 660 nm = 18.9 V (5.5 % overhead), 12 × 808 nm = 19.2 V
 (4 %) — both inside HEXTILE's ≤7 % target, and contact current 0.625 A still derates 1.6×.
-**I do not recommend it, for a specific reason:** autonomous Mode 3 runs from any USB-C PD source or
+**I do not recommend it, for a specific reason:** Autonomous runs from any USB-C PD source or
 power bank, and CLAUDE.md §4.5 shows Standard T1 operating from 15 V/2 A. A rail riding PD directly
 would lose its string at 15 V or 9 V. The vault rail must be *regulated and independent of what PD
 negotiated* — which puts a conversion stage back regardless, and once you are converting, the string
@@ -1877,6 +1890,7 @@ binding constraint on how its calibration coefficients are re-indexed.
 | OI-HUB-C10 | `scripts/sync-socket-map.ts` to emit the `socket_id → (cluster_id, channel)` table alongside existing artifacts so it cannot drift from the lattice (§4.2) | Generated artifacts |
 | OI-HUB-C11 | Hub 3.3 V and cluster-rail current budget at 16 clusters (supersedes Rev 2's OI-HUB-01, which sized 5 × 50 mA smart modules) | Pre-prototype |
 | OI-HUB-C12 | Cluster-bus EMI qualification: confirm differential signalling + bus-quiet window keeps EEG noise floor within budget (§5.1) | EMF-1; EEG noise floor |
+| OI-HUB-C24 | **The hub NTC's supercapacitor ageing estimate, "logged in SHDR", is specified and not built** (raised 2026-11-29, from PR #1093; checked against `main` the same day). `CLAUDE.md` §4.5, `docs/reference/hardware-detail.md` §4.5, `docs/reference/durability-maintenance.md` §7.2 (the hub NTC row) and `docs/ABBREVIATIONS.md` (NTC) describe it as if it ran. It does not: (1) the hub NTC is wired only to the safety MCU's ADC1 (`NP_NTC5`, channel 16, `firmware/safety_mcu/include/np_safety_config.h`), and only `np_thermal_interlock.c` reads it, as a 62 °C cutoff; (2) the safety MCU reports a thermal **flag** over SPI (`NP_SAFETY_STATUS_THERMAL`) and no temperature: no frame in `firmware/common/include/np_spi_wire_types.h` (the heartbeat reply and the impedance, cardiac-status and tier reports in its spare bytes) carries one; (3) the main processor has no read of its own (no hub-NTC ADC channel under `firmware/hub_control/`; `ntc_peak_c` in `np_hub_types.h` is the per-zone tile NTC and is not logged from a session); (4) no supercapacitor ageing model and no SHDR record for one exists in firmware or in `docs/reference/data-architecture-detail.md` §5.1. **Building it needs one of two read paths, and the choice is the safety MCU owner's with EE:** (a) **a Class C report**: a temperature field in the safety MCU's MISO window, under IEC 62304 Class C change control, with its hub-side reader; it inherits the safety MCU's NTC table, which is not settled until `OI-SIMFW-24` is benched (UC-217); or (b) **a second read path**: a hub-NTC tap (or a second sensor) on a main-processor ADC channel, Class B, with its own conversion table from the chosen part's datasheet, leaving the Class C cutoff untouched. Either way it also needs: the ageing model that turns temperature history into a supercapacitor estimate (with its source, `CLAUDE.md` §18), the SHDR field and its ruling in `data-architecture-detail.md` §5.1 (`CLAUDE.md` §5.1: a hub-internal temperature with no user biology), and the logging cadence. `OI-NVRAM-24` (a working-environment record) weighs the same two paths for a different purpose (`docs/human-input/oi-nvram-24-environment-sensing-cost.md` §2) and is not changed here. `CLAUDE.md` §4.5 still reads as built: its wording is the principal's to change (recommended in the change that raised this item). | Before any SHDR maintenance claim rests on hub temperature |
 
 **Rev B's open items OI-HUB-01…05 are closed as moot** — all five concern the retired 5-slot hardware
 (3.3 V budget for 5 modules, DG2788A-to-TIA trace length, Rev 2 Gerber release, `GPIO_B0_04..08`
@@ -2214,3 +2228,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
+| 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
+| 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

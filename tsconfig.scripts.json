@@ -2,9 +2,9 @@
   // Type-checks the repo-root tooling in scripts/ — the generators, the
   // analysis scripts, and the guards that gate other workflows.
   //
-  // app/web/tsconfig.json cannot do this job: web-ci runs tsc with
-  // `working-directory: app/web` and that config is `"include": ["src"]`, so
-  // scripts/ was never type-checked by anything. The scripts named in web-ci's
+  // common/tsconfig.json cannot do this job: web-ci runs it for the shared TypeScript
+  // under common/ and the simulator runtime, whose `"include"` does not reach scripts/, so
+  // scripts/ was never type-checked by anything else. The scripts named in web-ci's
   // relevance list are covered only in the sense that they are *executed* as
   // steps; the ones that are not executed (check-doc-filenames, check-pbm-power,
   // pod-pattern-coverage, extract-helmet-surface, generate-simulator-data,

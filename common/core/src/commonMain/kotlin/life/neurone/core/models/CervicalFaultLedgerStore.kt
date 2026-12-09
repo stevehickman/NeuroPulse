@@ -1,5 +1,6 @@
 package life.neurone.core.models
 
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -8,6 +9,11 @@ import life.neurone.core.protocol.PersistedKeys
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /**
  * Where each person's cardiac-fault acknowledgement point is kept (`OI-PRIV-19`, `CLAUDE.md` §5.1: that a person had a cardiac cutoff is
@@ -19,11 +25,15 @@ import kotlinx.serialization.json.Json
  * Under the presence gate (`REQ-PRES-01` (d)): while locked nothing is read, so a person's ledger reads as having acknowledged nothing,
  * which is the safe answer (every offline fault shows and a cervical restart stays blocked, `CervicalFaultLedger.blocksCervicalRestart`).
  * An acknowledgement made then is kept in memory and joins the sealed value at the unlock; writing it would replace every other
- * person's point with defaults. [onUnlocked] runs after the join, so the caller can show what is now unacknowledged.
+ * person's point with defaults. [onUnlocked] runs after the join, so the caller can show what is now unacknowledged. With a held-change
+ * record (`REQ-PRES-12` (a)) the acknowledgement is also written there, so it survives the process ending before the unlock; each is
+ * "this person's point is now N", so applying it twice changes nothing.
  */
 class CervicalFaultLedgerStore(
     private val store: KeyValueStore,
     private val lock: PresenceLock? = null,
+    /** The held-change record of a gated host (`REQ-PRES-12` (a)), or null. */
+    private val heldChanges: HeldChanges? = null,
     private val onUnlocked: () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,12 +47,18 @@ class CervicalFaultLedgerStore(
     init {
         lock?.onStateChanged { state ->
             if (state == PresenceState.UNLOCKED) {
-                if (held.isNotEmpty()) {
+                // From the record first (an earlier process's, or this one's), then what this process holds in memory, which is the
+                // newest point for each person it names.
+                val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().filter { it.op == "set" }.mapNotNull { c ->
+                    c.args["name"]?.jsonPrimitive?.content?.let { it to c.args["session"]?.jsonPrimitive?.longOrNull }
+                }
+                if (recorded.isNotEmpty() || held.isNotEmpty()) {
                     val map = readMap().toMutableMap()
-                    held.forEach { (name, n) -> if (n == null) map.remove(name) else map[name] = n }
+                    (recorded + held.toList()).forEach { (name, n) -> if (n == null) map.remove(name) else map[name] = n }
                     writeMap(map)
                     held.clear()
                 }
+                heldChanges?.done(HELD_STORE)
                 onUnlocked()
             }
         }
@@ -60,7 +76,10 @@ class CervicalFaultLedgerStore(
         val name = nameOf(tag)
         val n = ledger.lastAcknowledgedSession
         if (!readable) {
+            // Kept in memory too, so the point shows while locked; written to the record so it survives the process.
+            held.remove(name)
             held[name] = n
+            heldChanges?.hold(HELD_STORE, "set", buildJsonObject { put("name", name); if (n == null) put("session", JsonNull) else put("session", n) })
             return
         }
         val map = readMap(migratingLegacy = name).toMutableMap()
@@ -69,6 +88,29 @@ class CervicalFaultLedgerStore(
     }
 
     private fun nameOf(tag: Long?): String = tag?.toString() ?: UNNAMED
+
+    /**
+     * Move every per-person key an earlier build left for [tags] (and for no person named) into the sealed value, and remove it
+     * (`OI-PRIV-19` (3)). Keys cannot be listed, so the caller names the tags those builds used: each profile's old tag, which was the
+     * only tag before the per-helmet tag of `REQ-FAULTMSG-01`. Until now a key was moved only when its person was next the active user,
+     * so the others stayed in the clear, outside the gate, and their suffixes said who had used the device. A legacy value that does
+     * not read is removed too: it is in the clear and says nothing the ledger can use. A point already in the sealed value stands.
+     * Does nothing while locked.
+     */
+    fun migrateLegacy(tags: Collection<Long>) {
+        if (!readable) return
+        val names = (tags.map { it.toString() } + UNNAMED).distinct()
+        val found = names.mapNotNull { name ->
+            val key = PersistedKeys.CERVICAL_FAULT_LEDGER_KEY + "." + name
+            store.getString(key)?.let { Triple(name, key, it.toLongOrNull()) }
+        }
+        if (found.isEmpty()) return
+        val map = readMap().toMutableMap()
+        found.forEach { (name, _, n) -> if (n != null && name !in map) map[name] = n }
+        writeMap(map)
+        // Removed only once the sealed value holding them is written; a write the lock interrupted leaves them for the next unlock.
+        if (readable) found.forEach { (_, key, _) -> store.remove(key) }
+    }
 
     /** The stored map, with [migratingLegacy]'s old per-person key folded in and removed. A value that does not read is an empty map: nothing acknowledged. */
     private fun readMap(migratingLegacy: String? = null): Map<String, Long> {
@@ -101,6 +143,9 @@ class CervicalFaultLedgerStore(
     }
 
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "cervicalFaultLedger"
+
         /** The name of the ledger when no person is named. */
         const val UNNAMED = "unnamed"
     }

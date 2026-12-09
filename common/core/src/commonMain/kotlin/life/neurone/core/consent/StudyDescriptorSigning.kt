@@ -32,7 +32,7 @@ import life.neurone.core.protocol.PersistedKeys
  * on iteration order. `researchCategories` is a list and keeps its order, because that is what the
  * issuer sent.
  *
- * **Dates are UTC days, not instants.** iOS models `issuedAt` as a `Date` and Android models
+ * **Dates are UTC days, not instants.** The retired SwiftUI app modelled `issuedAt` as a `Date` and Android models
  * `issuedOnDay` as `"yyyy-MM-dd"`, so the coarser of the two is the only representation both can
  * produce. The consequence is worth stating rather than discovering: **time of day is not covered
  * by the signature**, so an issuer must not rely on it to distinguish two descriptors — `studyId`
@@ -94,7 +94,7 @@ object StudyDescriptorCanonicalForm {
  */
 class Ed25519StudyDescriptorVerifier(
     /**
-     * The raw 32-byte Ed25519 public key — the same bytes iOS passes to CryptoKit's
+     * The raw 32-byte Ed25519 public key — the same bytes the retired SwiftUI app passed to CryptoKit's
      * `rawRepresentation`. **One key format across both platforms**, deliberately: CryptoKit takes
      * only the raw point and the JDK takes only SubjectPublicKeyInfo, so if each side accepted what
      * its own library wanted, "the NeurOne study-signing key" would be two different artifacts and

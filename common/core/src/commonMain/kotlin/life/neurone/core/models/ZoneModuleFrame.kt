@@ -2,7 +2,7 @@ package life.neurone.core.models
 
 import life.neurone.core.protocol.ZoneNotify
 
-// Port of iOS ZoneModuleFrame.swift (app/ios/NeurOne/BLE/ZoneModuleFrame.swift).
+// Ported from the ZoneModuleFrame of the retired SwiftUI app, OI-UI-KMP-05.
 //
 // Decoders and reassembler for the two zone-module characteristics. The wire contract lives in
 // firmware/zone_announce/include/np_zone_notify.h and is pinned by

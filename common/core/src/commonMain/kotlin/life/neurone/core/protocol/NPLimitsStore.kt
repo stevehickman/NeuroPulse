@@ -1,5 +1,7 @@
 package life.neurone.core.protocol
 
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -15,10 +17,14 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import life.neurone.core.common.UUID
 
-// Port of iOS NPLimitsStore + NPLimitsSet.resolve (app/ios/NeurOne/Protocol/NPLimitsStore.swift,
-// NPDosageLimits.swift). Manages dosage limit tiers — global / per-helmet / per-individual —
+// Ported from NPLimitsStore + NPLimitsSet.resolve (NPLimitsStore.swift, NPDosageLimits.swift) of the
+// retired SwiftUI app, OI-UI-KMP-05. Manages dosage limit tiers — global / per-helmet / per-individual —
 // and resolves them field-by-field (individual > helmet > global) into the effective NPLimitsSet
 // the validator enforces, and the tier each value came from, which the validator names in an issue. The resolution
 // is the shared NPPS core's; see resolveLimits below.
@@ -27,20 +33,49 @@ import life.neurone.core.common.UUID
 // docs/reference/data-architecture-detail.md §5.1). `id` is random and names the individual tier. `name` is how the person
 // choosing a profile recognises it. `notes` is a short label that tells two profiles apart; it is not a record about the
 // person, nothing reads it but the profile list, and it holds at most ProfileLimits.PROFILE_NOTES_MAX_CHARS UTF-16 code
-// units. There is no date of birth: no limit or protocol rule ever read one (OI-PRIV-11).
+// units. There is no date of birth: no limit or protocol rule ever read one (OI-PRIV-11). `activeUserTag` is what the
+// device is told the person is called (REQ-FAULTMSG-01); the store assigns it, a screen never sets it. `stealth` is the person's
+// choice to keep the helmet's status indicators dark while they are the active profile (SWR-IND-01, OI-PRIV-37); it is
+// UHDR-class, kept here with the profile and in the person's own backup and migration, and never written to SHDR or analytics.
+// A profile without it (every one made before it existed) reads as false, and false is not written.
 @Serializable
 data class NPIndividualProfile(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val notes: String = "",
+    val activeUserTag: ProfileTagState? = null,
+    val stealth: Boolean = false,
 )
+
+/**
+ * How a profile is named to a helmet (`REQ-FAULTMSG-01`, `OI-PRIV-29` (NP-PRIV-ANALYSIS-004)). UHDR-class: it travels with the
+ * profile, in the profiles value, so the same person on a new phone is the same person to every helmet, and a helmet that
+ * holds a cardiac cutoff for them still holds it.
+ *
+ * - [secret]: 32 random bytes as 64 lowercase hex digits, the key of the per-(profile, helmet) tag. Never shown, never sent.
+ * - [legacy]: the profile existed before the per-helmet tag, so a helmet may know it by its old tag (the profile id's first
+ *   four bytes) and may hold a cutoff under it. A profile made since has none and is never named by the old tag.
+ * - [migrated]: the per-helmet tags this profile has moved to. A helmet whose tag is here is never told the old tag again,
+ *   because a cutoff may now be held under the new one.
+ */
+@Serializable
+data class ProfileTagState(
+    val secret: String,
+    val legacy: Boolean,
+    val migrated: List<Long> = emptyList(),
+) {
+    /** A state as read back: a secret that is not 32 bytes of hex, or a tag outside the wire's range, is not one. */
+    val isWellFormed: Boolean
+        get() = secret.length == 64 && secret.all { it in '0'..'9' || it in 'a'..'f' } &&
+            migrated.all { it in 1L..0xFFFF_FFFEL }
+}
 
 /**
  * Field-by-field resolution of the three tiers into one effective NPLimitsSet: individual ?? helmet ?? global.
  * A modality block is null (unlimited) only when all three tiers omit it.
  *
- * The rule is the shared NPPS core's (common/npps-core/src/resolve.rs, OI-NPPS-CORE-01), the same one the web and iOS
- * call; this maps the models to its shape and back.
+ * The rule is the shared NPPS core's (common/npps-core/src/resolve.rs, OI-NPPS-CORE-01), the same one the web app
+ * calls; this maps the models to its shape and back.
  */
 fun resolveLimits(global: NPLimitsSet?, helmet: NPLimitsSet?, individual: NPLimitsSet?): NPLimitsSet =
     resolveLimitsWithSources(global, helmet, individual).first
@@ -65,9 +100,19 @@ class NPLimitsStore(
      * thread, as every store here is.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A change made while locked is written there by name with
+     * its arguments, and kept in memory only when it cannot be. Each sets or removes one tier, one profile or the active profile, so
+     * applying the same list twice leaves what applying it once did. One exception: a profile deleted and saved again under the
+     * same id while locked is made anew by each application, with a new tag (`REQ-FAULTMSG-01`).
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
 
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "limits"
+
         const val GLOBAL_KEY = "np.limits.global"
         const val PROFILES_KEY = "np.limits.profiles"
         const val ACTIVE_PROFILE_KEY = "np.limits.active-profile"
@@ -104,10 +149,16 @@ class NPLimitsStore(
 
     /**
      * Observes the active individual profile — the composition root forwards it to the hub as
-     * the device's active user (per-user cardiac scope, NP-SW-FAULTMSG-001). iOS observes
+     * the device's active user (per-user cardiac scope, NP-SW-FAULTMSG-001). The retired SwiftUI app observed
      * NPLimitsStore.activeProfileId the same way.
      */
     var onActiveProfileChanged: ((String?) -> Unit)? = null
+
+    /**
+     * Observes the saved profiles: called after a profile is saved or deleted and after the profiles are read again (an unlock, a
+     * restore). The composition root uses it to send the active profile's stealth choice to the hub (SWR-IND-01).
+     */
+    var onProfilesChanged: (() -> Unit)? = null
 
     /**
      * Whether the limits and profiles above are what the store holds. False while locked: a locked read answers "absent", which is not
@@ -139,11 +190,35 @@ class NPLimitsStore(
         loadTiers()
     }
 
-    /** Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. */
-    private fun deferred(op: () -> Unit): Boolean {
+    /**
+     * Hold the change [name] with [args] for the next unlock if the store cannot be read now: in the held-change record when it takes
+     * it, else as [op] in memory. True if it was held, and the caller then does nothing more.
+     */
+    private fun deferred(name: String, args: Map<String, String?>, op: () -> Unit): Boolean {
         if (loaded) return false
-        held += op
+        val json = buildJsonObject { args.forEach { (k, v) -> put(k, v) } }
+        if (heldChanges?.hold(HELD_STORE, name, json) != true) held += op
         return true
+    }
+
+    /** Apply a change read back from the held-change record, by the name [deferred] wrote it under. One that does not read is dropped. */
+    private fun replay(change: HeldChange) {
+        fun str(key: String) = change.args[key]?.jsonPrimitive?.contentOrNull
+        fun limits() = str("limits")?.let { runCatching { importLimitsFromNPPS(it) }.getOrNull() }
+        runCatching {
+            when (change.op) {
+                "saveGlobalLimits" -> limits()?.let { saveGlobalLimits(it) }
+                "clearGlobalLimits" -> clearGlobalLimits()
+                "saveHelmetLimits" -> limits()?.let { l -> str("serial")?.let { saveHelmetLimits(l, it) } }
+                "clearHelmetLimits" -> str("serial")?.let { clearHelmetLimits(it) }
+                "saveIndividualLimits" -> limits()?.let { l -> str("profileId")?.let { saveIndividualLimits(l, it) } }
+                "clearIndividualLimits" -> str("profileId")?.let { clearIndividualLimits(it) }
+                "saveProfile" -> str("profile")?.let { saveProfile(json.decodeFromString(NPIndividualProfile.serializer(), it)) }
+                "deleteProfile" -> str("id")?.let { deleteProfile(it) }
+                "setActiveProfile" -> setActiveProfile(str("id"))
+                else -> Unit
+            }
+        }
     }
 
     /**
@@ -160,6 +235,7 @@ class NPLimitsStore(
         activeProfileId = null
         announce = true
         load()
+        onProfilesChanged?.invoke()
     }
 
     /** The lock closed: no limit and no profile stays decrypted in this store. */
@@ -178,20 +254,27 @@ class NPLimitsStore(
     private fun reload() {
         load()
         loaded = true
+        // What was written to the held-change record first: anything in memory was held after the record filled, so it came later.
+        heldChanges?.takeFor(HELD_STORE)?.forEach(::replay)
         val operations = held.toList()
         held.clear()
         operations.forEach { it() }
+        // Each change wrote what it changed; only now are its slots emptied.
+        if (writable()) heldChanges?.done(HELD_STORE)
+        onProfilesChanged?.invoke()
     }
 
     private fun writable(): Boolean = lock == null || lock.isUnlocked
 
     /** Run a write; under a lock whose key went away mid-write, the whole values already written stand and the rest are not written. */
-    private fun write(block: () -> Unit) {
-        if (!writable()) return
+    private fun write(block: () -> Unit): Boolean {
+        if (!writable()) return false
         try {
             block()
+            return true
         } catch (e: SecretKeyUnavailableException) {
             if (lock == null) throw e
+            return false
         }
     }
 
@@ -205,45 +288,46 @@ class NPLimitsStore(
         individual = activeProfileId?.let { individualLimits[it] },
     )
 
-    fun makeValidator(): NPProtocolValidator {
+    /** A validator for the resolved limits, checking for a helmet of [hardwareVersion] (the connected helmet's, SWR-HV-08). */
+    fun makeValidator(hardwareVersion: Int = NPProtocolValidator.DEFAULT_HARDWARE_VERSION): NPProtocolValidator {
         val (limits, sources) = resolve()
-        return NPProtocolValidator(limits, sources)
+        return NPProtocolValidator(limits, sources, hardwareVersion)
     }
 
     // MARK: Mutations
 
     fun saveGlobalLimits(limits: NPLimitsSet) {
-        if (deferred { saveGlobalLimits(limits) }) return
+        if (deferred("saveGlobalLimits", mapOf("limits" to exportLimitsAsNPPS(limits))) { saveGlobalLimits(limits) }) return
         globalLimits = limits.copy(level = NPLimitsSet.LimitLevel.GLOBAL)
         persistGlobal()
     }
 
     fun clearGlobalLimits() {
-        if (deferred { clearGlobalLimits() }) return
+        if (deferred("clearGlobalLimits", emptyMap()) { clearGlobalLimits() }) return
         globalLimits = null
         kv.remove(GLOBAL_KEY)
     }
 
     fun saveHelmetLimits(limits: NPLimitsSet, serial: String) {
-        if (deferred { saveHelmetLimits(limits, serial) }) return
+        if (deferred("saveHelmetLimits", mapOf("limits" to exportLimitsAsNPPS(limits), "serial" to serial)) { saveHelmetLimits(limits, serial) }) return
         helmetLimits = helmetLimits + (serial to limits.copy(level = NPLimitsSet.LimitLevel.HELMET, helmetId = serial))
         persistTiers()
     }
 
     fun clearHelmetLimits(serial: String) {
-        if (deferred { clearHelmetLimits(serial) }) return
+        if (deferred("clearHelmetLimits", mapOf("serial" to serial)) { clearHelmetLimits(serial) }) return
         helmetLimits = helmetLimits - serial
         persistTiers()
     }
 
     fun saveIndividualLimits(limits: NPLimitsSet, profileId: String) {
-        if (deferred { saveIndividualLimits(limits, profileId) }) return
+        if (deferred("saveIndividualLimits", mapOf("limits" to exportLimitsAsNPPS(limits), "profileId" to profileId)) { saveIndividualLimits(limits, profileId) }) return
         individualLimits = individualLimits + (profileId to limits.copy(level = NPLimitsSet.LimitLevel.INDIVIDUAL))
         persistTiers()
     }
 
     fun clearIndividualLimits(profileId: String) {
-        if (deferred { clearIndividualLimits(profileId) }) return
+        if (deferred("clearIndividualLimits", mapOf("profileId" to profileId)) { clearIndividualLimits(profileId) }) return
         individualLimits = individualLimits - profileId
         persistTiers()
     }
@@ -251,32 +335,37 @@ class NPLimitsStore(
     /** Keep [profile]. A note over the bound is refused (false) and nothing changes (REQ-SW03-32). */
     fun saveProfile(profile: NPIndividualProfile): Boolean {
         if (profile.notes.length > ProfileLimits.PROFILE_NOTES_MAX_CHARS) return false
-        if (deferred { saveProfile(profile) }) return true
-        profiles = if (profiles.any { it.id == profile.id }) {
-            profiles.map { if (it.id == profile.id) profile else it }
+        if (deferred("saveProfile", mapOf("profile" to json.encodeToString(NPIndividualProfile.serializer(), profile))) { saveProfile(profile) }) return true
+        // The tag state is the store's: an edit keeps the profile's, and a new profile gets one that was never legacy
+        // (it has no old tag anywhere), whatever the caller passed.
+        val existing = profiles.firstOrNull { it.id == profile.id }
+        profiles = if (existing != null) {
+            profiles.map { if (it.id == profile.id) profile.copy(activeUserTag = existing.activeUserTag) else it }
         } else {
-            profiles + profile
+            profiles + profile.copy(activeUserTag = newTagState(legacy = false))
         }
         persistProfiles()
+        onProfilesChanged?.invoke()
         return true
     }
 
     fun deleteProfile(id: String) {
-        if (deferred { deleteProfile(id) }) return
+        if (deferred("deleteProfile", mapOf("id" to id)) { deleteProfile(id) }) return
         profiles = profiles.filterNot { it.id == id }
         individualLimits = individualLimits - id
         if (activeProfileId == id) activeProfileId = null
         persistProfiles()
         persistTiers()
+        onProfilesChanged?.invoke()
     }
 
     /**
-     * Choose who is using the device (iOS NPLimitsStore.setActiveProfile parity). null =
+     * Choose who is using the device (parity with NPLimitsStore.setActiveProfile of the retired SwiftUI app). null =
      * nobody named: the device then keeps assuming whoever it last knew. An id that is not a
      * saved profile is ignored.
      */
     fun setActiveProfile(id: String?) {
-        if (deferred { setActiveProfile(id) }) return
+        if (deferred("setActiveProfile", mapOf("id" to id)) { setActiveProfile(id) }) return
         if (id != null && profiles.none { it.id == id }) return
         activeProfileId = id
         persistProfiles()
@@ -284,6 +373,26 @@ class NPLimitsStore(
 
     val activeProfile: NPIndividualProfile?
         get() = profiles.firstOrNull { it.id == activeProfileId }
+
+    /**
+     * Record that [profileId] has moved to [tag] on one helmet (`REQ-FAULTMSG-01` (c)). Persisted before the caller names the
+     * tag, so a restart never brings the old tag back for that helmet. False if the profile is gone or the store is locked;
+     * the caller then keeps naming the old tag.
+     */
+    fun recordTagMigration(profileId: String, tag: Long): Boolean {
+        if (!loaded) return false
+        val profile = profiles.firstOrNull { it.id == profileId } ?: return false
+        val state = profile.activeUserTag ?: return false
+        if (tag in state.migrated) return true
+        val before = profiles
+        profiles = profiles.map { if (it.id == profileId) it.copy(activeUserTag = state.copy(migrated = state.migrated + tag)) else it }
+        if (persistProfiles()) return true
+        profiles = before   // not written: the old tag stays, for this helmet, until it is
+        return false
+    }
+
+    private fun newTagState(legacy: Boolean): ProfileTagState =
+        ProfileTagState(secret = randomBytes(32).joinToString("") { ((it.toInt() and 0xFF) + 0x100).toString(16).substring(1) }, legacy = legacy)
 
     // MARK: NPPS import / export
 
@@ -319,6 +428,9 @@ class NPLimitsStore(
         profiles = stored
             ?.let { runCatching { json.decodeFromString(profilesSerializer, it) }.getOrNull() }
             ?.map { it.copy(notes = it.notes.take(ProfileLimits.PROFILE_NOTES_MAX_CHARS)) }
+            // A profile stored before the per-helmet tag (REQ-FAULTMSG-01) gets its secret now, marked legacy: a helmet may
+            // still know it by the old tag. Written back below, so it is made once.
+            ?.map { if (it.activeUserTag == null) it.copy(activeUserTag = newTagState(legacy = true)) else it }
             ?: emptyList()
         if (stored != null && profiles.isNotEmpty()) {
             val current = json.encodeToString(profilesSerializer, profiles)

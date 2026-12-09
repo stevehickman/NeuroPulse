@@ -1,18 +1,31 @@
 # T1 → T2 Upgrade Path — Analysis and Decision
 
 **Project:** NeurOne
+
 **Document:** NP-REG-UPG-001
-**Revision:** 10
-**Date:** 2026-11-21
+
+**Revision:** 15
+
+**Date:** 2026-12-09
+
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Principal (decision of 2026-09-23, §7.0). Document approval pending
-**References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `app/web/src/lib/hubCompiler.ts`
+
+**References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `common/lib/hubCompiler.ts`
+
 **Related Issues:** `OI-TACSDRV-06` (the item this document answers; **CLOSED** Rev 2); `RISK-PWRSRC-10` (`NP-PWRSRC-001`; shares REQ-UPG-01's mechanism); `OI-MMSOCK-12`; `OI-TACSDRV-01`; `OI-TACS-02`; GitHub Issue #5 (RISK-03 counsel engagement); GitHub Issue #332
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — §5 names the provisions that must be settled before **MECH-1**
+
 **IEC 62304 Class:** N/A (analysis record, not device software)
+
 **Jurisdiction Scope:** US federal (FDA) as analysed; EU/EEA raised as an open question only (§6.5)
+
 **Change Summary:** Rev 5: **§7.8 records the hub-side refusal of a protocol compiled for another hardware version as decided** (principal, 2026-10-28; requirement row `SWR-HV-08` in `NP-SW-001`). Not built. Rev 4: **the helmet hardware version joins the tier identity** (new §7.8, decided by the principal 2026-10-09 under `OI-UI-KMP-10` H6/H7). It is the upper nibble of the tier byte of the same OTP record, so it is signed, bound to the unit's UID, written once at manufacture and read by the same safety-MCU module. Design only: nothing is built, and no record has ever been written, so the record format changes in place with no compatibility path. New §7.9 designs the factory step that writes and verifies the record (`REQ-UPG-04`, derived from §7.5). Rev 3: **`OI-UPG-01`'s firmware half is IMPLEMENTED** (§7.7). The safety MCU now holds a signed, device-bound tier identity in OTP (new Class C module SW01-M10) and withholds every T2 enable line on a unit that is not a verified T2. The hub refuses a T2 protocol at load as F4, deriving T2-ness from the modality set and never from the app's flag. **It is not yet in force for any unit:** the image carries an all-zero placeholder authority key, so every unit is T1 until the key ceremony and the manufacturing programming step exist (new `OI-UPG-08`). The app half (T2 software features, and getting F4 to the user) stays in `OI-UPG-01`. Rev 2: the principal takes §7.1's recommendation, and adds a purpose the analysis did not weigh — **modules a purchaser bought carry over to their T2**. §7.0 records the decision, §7.4 applies it, §7.5 raises the three requirements it derives (`REQ-UPG-01…03`), and §9 re-scopes `OI-UPG-01…06` and raises `OI-UPG-07`. Rev 1: first issue, analysis and recommendation.
 
 ---
@@ -259,8 +272,9 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 
 ### 6.5 EU/EEA — raised, not analysed
 
-The record's only EU position is the charger note in `commercial-model.md` §2.2. **Two points look
-material and are raised for counsel, not asserted:**
+When this was written, the record's only EU position was the charger note in `commercial-model.md` §2.2. Since
+2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is
+`OI-REGSTRAT-02`). **Two points look material and are raised for counsel, not asserted:**
 
 1. EU MDR (Regulation (EU) 2017/745) **Annex XVI** brings certain products without a medical purpose
    into scope, including brain-stimulation equipment that applies electrical currents or magnetic
@@ -637,6 +651,86 @@ read; the exact read-out-protection setting; and the sampling plan, if the unit 
 rather than every unit. The writer's reading is that every unit is verified, because the record cannot be
 corrected, and no sampling plan is stated.
 
+### 7.10 The factory step that programs the eMMC RPMB key (Rev 11) — design, not built
+
+> **Rev 11 (2026-11-23).** New section, for `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), GitHub #960. The principal put the
+> firmware rollback floor in the eMMC's RPMB (2026-11-23, `docs/human-input/oi-priv-32-firmware-rollback-floor-and-dfu.md`
+> §8). RPMB authenticates every write with a 32-byte key programmed once into the eMMC, so every unit needs a factory
+> step that programs it. **Where the key comes from is not decided** (`docs/human-input/oi-priv-32-rpmb-key-source.md`,
+> Q1 to Q3). This section designs what does not depend on that answer, and raises `REQ-RPMBK-01` to `-06`.
+
+**Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
+first brief suggested provisioning the RPMB key *"in the same factory step that writes the tier identity record"*. The
+two share a station and a pass, and nothing else: the tier record is in the **safety MCU's** OTP (STM32G071, §7.7), and
+the RPMB key belongs to the **main processor** (i.MX RT1062) and its eMMC. So this is a second procedure run in the same
+pass, after §7.9 step 6 and before §7.9 step 7, so that every lock, the safety MCU's and the RT1062's (`OI-SEC-02`), is
+applied last.
+
+**Inputs.** The unit, with its hub board, eMMC and bootloader fitted; the version of the firmware image installed at the
+factory; and the key source the principal chooses (Q1). Under the recommended option A, the key never leaves the unit,
+so the station supplies no key and holds none.
+
+**The step, in order.** Every stage that fails ends the unit's run through the step.
+
+1. **Read the part.** The bootloader reads the eMMC's CID. Under option A the key is bound to it (the brief, §2.4).
+2. **Obtain the key** from the key source. Under option A, a unit whose SW_GP2 field is blank first draws 128 bits from
+   its own TRNG, burns them and then burns the field's read and write locks; the station never sees the value. **Refuse
+   a key that is all zero or all one bits** (`REQ-RPMBK-01` (c)) before anything is sent.
+3. **Look before programming.** Read the write counter with a fresh nonce. The part answers *key not programmed*
+   (blank), or with a MAC that verifies under this unit's key (a re-run after an interruption), or with one that does not
+   (some other key). The last is refused and the part quarantined (`REQ-RPMBK-04` (a)); the second skips step 4
+   (`REQ-RPMBK-04` (b)).
+4. **Program, once.** Only a part that answered *blank* in step 3 of this run is sent the key-programming request, and
+   it is sent once (`REQ-RPMBK-02`).
+5. **Prove it.** Read the write counter again with a new nonce. Accept only if the result is OK, the counter has not
+   expired, the nonce comes back and the MAC verifies under the key (`REQ-RPMBK-03`).
+6. **Write the initial floor**: the signed version of the image installed at the factory, as the floor record the store
+   defines (`np_rollback_rpmb_encode()`, at RPMB address 0, `REQ-SW02-16`), and read it back through the store's own
+   read (`REQ-RPMBK-05`). The bootloader never writes a first record, so this step is the only writer of one. A keyed RPMB with no floor refuses every image,
+   so a unit shipped without this step can never be updated.
+7. **Prove it across a reset.** Reset the unit. The bootloader obtains the key again from nothing (which shows the fuse
+   value and the derivation are stable) and reads the floor. Accept only if it reads the value written in step 6.
+8. **Record.** The unit's production record keeps the unit ID, a hash of the eMMC CID, the floor written, the step's
+   outcome, the operator and the time. **It never holds the key or the fuse secret**, under any option.
+
+**When a unit is refused.** A part holding another key cannot be re-keyed (one programming per part), so the eMMC is
+replaced and the step re-run on the new part; the old part is scrap. A refused programming or a failed proof is treated
+the same way. A degenerate key (step 2) is a fault in the key source, not the part: the unit is held, and its eMMC is not
+replaced, because programming any part with that key would be permanent.
+
+**Why the order matters.** Step 3 comes before step 4 because a second programming request can change nothing and only
+puts the key on the bus again. Step 5 is the part's own answer, under the key, to a nonce it has not seen, so a part that
+acknowledged programming and kept nothing, or an interposer replaying an earlier answer, is caught. Step 7 comes after
+step 6 because the floor is what the field relies on, and it is read the way the field reads it.
+
+**After manufacture.** The device firmware never programs an RPMB key because it found a blank part (`REQ-RPMBK-06`). A
+blank or wrong-key RPMB in the field refuses every image (the principal's condition, first brief §8) until a provisioning
+the principal approves runs: a return to a station that runs this step, or a signed service authorisation (the brief, Q2).
+
+**Built (host model).** `common/npps-core/src/rpmb_provision.rs` (`CLAUDE.md` §22) models steps 2 to 5 against any RPMB
+part: the degenerate-key refusal, the look-first read, the single programming request, the authenticated proving read
+with nonce and MAC checks, the refusal of another key, and acceptance of a re-run. Its tests drive an in-memory part
+(`SimRpmb`) with switches for a part that drops the key, a replayed answer, a tampered MAC, a wrong response type, an
+expired counter and a bus failure. The frame layout and codes are checked against OP-TEE's implementation, not JESD84,
+which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpmb_key.h` and the device build's
+`np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
+decided.
+
+**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or Rust for the KDF and the RPMB MAC
+in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
+step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
+the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
+station, fixture and authorisation that let a unit enter the step; and the three reference-manual checks option A needs.
+
+| ID | Requirement | What fails if it is not met | Traceable to | Verification | Status |
+|---|---|---|---|---|---|
+| **REQ-RPMBK-01** | **The RPMB key source gives this unit's own key or an error, and nothing else.** (a) The bootloader's `np_rpmb_key_get()` returns this unit's key or an error, and on an error leaves no key material in the caller's buffer; an error refuses every image, as an unreadable floor does. (b) No build, test mode or bench mode contains a constant, default, all-zero or build-time RPMB key. (c) The factory step refuses a key that is all zero or all one bits before it sends any request | A key anyone can know lets anyone write a lower floor, which is Finding M5 again. A key programmed into an eMMC can never be changed, so a default key that reaches one part is permanent in that part. An all-zero or all-one key is what a blank fuse field, an erased store or a stub returns | The principal's Q1 conditions (first brief §8: a blank or wrong-key RPMB refuses every image); `REQ-SW02-15` (b); OP-TEE's `CFG_RPMB_TESTKEY`, a hard-coded test key, as the hazard (the brief, §2.4) | (a) test of the device build's source; (b) inspection of every key source and build configuration; (c) test of the host model | **(a) built** (`np_rpmb_key_unbuilt.c`, always an error; `np_bootloader_rollback_tests`). **(b)** holds by inspection: no key exists in the tree. **(c) built** in the host model |
+| **REQ-RPMBK-02** | **The key is programmed only into a part that reported no key in the same run.** (a) A part that answers *key not programmed* is sent one key-programming request. (b) A part that answers with any key, this unit's included, is never sent a key-programming request | A part programs one key, so a second request cannot help, and it puts the key on the bus in the clear again | JESD84's one-time key (as stated in the task; not read here); OP-TEE's warning that programming outside a controlled environment leaks the key (`mk/config.mk` `CFG_RPMB_WRITE_KEY`) | Test of the host model: request counts on a blank part, a re-run and a part holding another key | **Built** in the host model |
+| **REQ-RPMBK-03** | **No part is accepted until an authenticated read proves the key.** The step reads the write counter with a nonce not used before in the run, and accepts only a response of the right type, result OK, counter not expired, the nonce returned and a MAC that verifies under the unit's key | A unit whose part kept no key, kept a different one, or whose counter is exhausted refuses every firmware image in the field, and is found only when its first update fails | The principal's Q1 conditions (a wrong-key RPMB refuses every image); §7.9's rule that the unit's own answer, not the station's, decides acceptance (`REQ-UPG-04`) | Test of the host model: a dropped key, a replayed answer, a tampered MAC, a wrong type, an expired counter, a bus failure, a repeated or zero nonce | **Built** in the host model. On a unit: not run |
+| **REQ-RPMBK-04** | **A part already holding a key is judged by the authenticated read.** (a) A part whose answer does not verify under the unit's key is refused and quarantined, and never shipped in that unit. (b) A part whose answer verifies (a run interrupted after programming) is accepted without programming | (a) The unit would refuse every image for life. (b) Refusing it would scrap a good part for an interrupted run | `REQ-RPMBK-02`, `REQ-RPMBK-03` | Test of the host model | **Built** in the host model |
+| **REQ-RPMBK-05** | **No unit leaves manufacture without its initial floor in RPMB**: the signed version of the image installed at the factory, written by the floor store and read back by the bootloader after a reset | A keyed RPMB with no floor reads as an error, so the unit refuses every update for life | The floor store's contract (`np_rollback_store.h`: an unprovisioned store is an error) and the principal's Q1 conditions | Test: a unit that skips the write is refused at step 7 | **Not built.** The record format and the store's read are built (`REQ-SW02-16`, `np_rollback_rpmb_encode()`); the factory write is not |
+| **REQ-RPMBK-06** | **Device firmware never programs an RPMB key because it found a blank part.** It programs one only inside this factory step, or a field provisioning the principal has approved (the brief, Q2) | An interposer that answers *key not programmed* is handed the key; and a fresh part provisioned on its own starts with no floor, which is the downgrade the floor exists to stop | The principal's Q1 conditions (a blank RPMB refuses every image); OP-TEE `CFG_RPMB_WRITE_KEY` (the brief, §2.4) | Inspection of the RPMB driver and every caller of its key-programming request | **Holds today**: no RPMB driver exists. To be inspected when the driver lands |
+
 ---
 
 ## 8. What remains the principal's
@@ -657,7 +751,7 @@ corrected, and no sampling plan is stated.
 
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
-| **OI-UPG-01** | **Implement `REQ-UPG-01` and `REQ-UPG-02`: a signed tier identity written at manufacture, and a T1 refusal of every T2 modality and T2 software feature** (§7.5). **Rev 3: firmware half IMPLEMENTED** (§7.7): SW01-M10 verifies a device-bound Ed25519 record in OTP and withholds every T2 enable line unless it is a verified T2. The hub refuses T2 protocols at load as F4 from the modality set, which closes `RISK-PWRSRC-10`'s app-flag bypass **for protocols naming a T2 modality** (not for a T1-modality protocol designated T2: §7.7). **What remains here, the app half:** (i) T2 software features (sLORETA, FHIR R4, LSL, scripting API, HIPAA cloud, anonymized session tag) unlock only against the signed identity. The app needs the record, or a signed statement of it, over the transport, and the app's tier is UI state today. (ii) **F4 reaches the user.** *Rev 6:* the load-status path now exists (`UPLOAD_CHECK` carries `np_runner_load()`'s status, issue #569 package 9), and the Compose app and the iOS protocol menu show `NP_HUB_ERR_TIER_F4` as *"This protocol requires clinical supervision, and this helmet cannot run it. Nothing will run."*, which names no purchase (`NP-PWRSRC-001` §6.3), and never as F1. **Still open:** iOS Mode 3 programming shows no message, Windows and web have no upload path, and the text has no UI test. **The key and the manufacturing step are `OI-UPG-08`**, and nothing here is in force until it closes. Costs stated at design time still hold: (i) Class C scope widened by one module (`NP-FMEA-001` §3.10). (ii) Manufacturing key management, now `OI-UPG-08`. **Counsel's answers (`OI-UPG-02`) may tighten the floor. They cannot remove it** | FW (hub) + App | **T2 software release**; F4 presentation of any tier refusal |
+| **OI-UPG-01** | **Implement `REQ-UPG-01` and `REQ-UPG-02`: a signed tier identity written at manufacture, and a T1 refusal of every T2 modality and T2 software feature** (§7.5). **Rev 3: firmware half IMPLEMENTED** (§7.7): SW01-M10 verifies a device-bound Ed25519 record in OTP and withholds every T2 enable line unless it is a verified T2. The hub refuses T2 protocols at load as F4 from the modality set, which closes `RISK-PWRSRC-10`'s app-flag bypass **for protocols naming a T2 modality** (not for a T1-modality protocol designated T2: §7.7). **What remains here, the app half:** (i) T2 software features (sLORETA, FHIR R4, LSL, scripting API, HIPAA cloud, anonymized session tag) unlock only against the signed identity. The app needs the record, or a signed statement of it, over the transport, and the app's tier is UI state today. (ii) **F4 reaches the user.** *Rev 6:* the load-status path now exists (`UPLOAD_CHECK` carries `np_runner_load()`'s status, issue #569 package 9), and the Compose app and the iOS protocol menu show `NP_HUB_ERR_TIER_F4` as *"This protocol requires clinical supervision, and this helmet cannot run it. Nothing will run."*, which names no purchase (`NP-PWRSRC-001` §6.3), and never as F1. **Still open:** iOS Autonomous programming shows no message, Windows and web have no upload path, and the text has no UI test. **The key and the manufacturing step are `OI-UPG-08`**, and nothing here is in force until it closes. Costs stated at design time still hold: (i) Class C scope widened by one module (`NP-FMEA-001` §3.10). (ii) Manufacturing key management, now `OI-UPG-08`. **Counsel's answers (`OI-UPG-02`) may tighten the floor. They cannot remove it** | FW (hub) + App | **T2 software release**; F4 presentation of any tier refusal |
 | **OI-UPG-02** | **Put §6.6's questions to counsel under the existing RISK-03 engagement** (GitHub Issue #5; `NP-REG-PBM1064-001` §1 forbids a parallel one). **Rev 2: four questions, not seven.** Q3–Q5 are withdrawn now that (a) is taken. **Q1** gains two limbs: carry-over promotion, and supervision on a T1-identity unit. **Q2** is reframed from *whether* T1 modules carry over to *on what conditions*, with **A13** named, because it feeds A14's cardiac interlock (§7.4 (5)). Q6 includes whether EU MDR Annex XVI puts T1 in scope in the EU, which reaches beyond the upgrade question | Regulatory + CEO | `OI-UPG-04`; carry-over promotion (§7.4 (8)); T1 EU market entry |
 | ~~**OI-UPG-03**~~ | ~~**SHDR device identity across a tier change.**~~ **CLOSED 2026-09-23: moot.** It was live only under (b). Under (a) no unit changes tier, so no SHDR device ID has to survive one. The live cross-device identity question is a module's, not a unit's: `OI-UPG-07` | — | — |
 | **OI-UPG-04** | **Module carry-over: release conditions and the T2 offering** (§7.4 (5), (6)). **Rev 2: re-scoped.** The principal has decided that modules carry over (§7.0), so this item no longer asks *whether*. It carries three things. **(i) Interim rule, binding until counsel answers Q2:** every module that can carry over (T1-A, T1-B and T1-C tiles, the A13 clip, audio cups, the intranasal Y-probe, the lens) is a **tier-common part number built under the QMS from first production**. Product states its cost against `NP-COST-001`, and no figure is quoted here. **(ii)** When counsel answers, any module that cannot meet the conditions returns to the principal for a per-module decision. **(iii)** Product defines the **T2 offering for a buyer who already owns modules**. `commercial-model.md` §2.1 has none. **No price before `OI-HEXTILE-06`** (`OI-COST-10`) | Product + Regulatory + Quality | T2 box contents; first production of any carry-over module |
@@ -667,7 +761,7 @@ corrected, and no sampling plan is stated.
 | **OI-UPG-08** | **Tier-authority key and the manufacturing step that writes the identity** (§7.7, raised Rev 3). The firmware gate exists and fails closed, so **until this closes every unit is T1**, including every T2 unit. Four parts. **(i) Key ceremony:** generate the tier-authority Ed25519 key pair, and decide its custody. It is separate from the session-signing root key by design (§7.7). Decide whether the image carries one public key or a short list, for rotation, since a safety-image update is never automated OTA. **(ii) Programming step:** write every unit's record (T1 included) into OTP at `0x40`, signed over the unit's UID, before final acceptance. The UID is read from the unit, and the signing service never takes a UID it did not read. **(iii) Acceptance check:** refuse any unit whose tier report does not read reason `OK` with the tier its build record says. A blank T1 behaves correctly and is therefore invisible to every functional test. **(iv) Debug-port lock:** set RDP so no external interface can program the OTP window afterwards. That is `REQ-UPG-02`'s remaining test, and it also bears on `OI-FMEA-03`'s root key. *(Issue #569 package 8: the host-checkable byte stages of (ii) and (iii) are built as `tier_record.rs`, with no key, signer or fixture. What waits and the seven decisions needed: `docs/human-input/oi-upg-08-factory-step-scoping.md`.)* | Manufacturing + Security + FW (safety) + Quality | **Any T2 unit delivering a T2 modality**; first production of any unit (the T1 record) |
 | **OI-UPG-09** | **The helmet hardware version in the tier identity** (§7.8, raised Rev 4). Decided by the principal 2026-10-09. **Built (issue #569 package 1):** the byte-5 split, record version 0x02, the new domain string, the verifier, the tier-report field (the wire had room: 7 bytes in a 38-byte window), the hub function `np_safety_spi_get_hardware_version()` and the tests. **Added at Rev 7:** a host test of the hub's parse of the report, the hub forgetting the version when its link is re-initialised, and a build check on the default's removal (§7.8 item 5). The hub-side refusal (`SWR-HV-08`) has been built since. **Not built:** the factory step (§7.9; no manufacturer, fixture or signing service exists) and the default's removal, which is not due until hardware version 2. Original build list: the byte-5 split and the new record version and domain string in `np_safety_config.h`, the verifier and `np_tier_identity_tests`; a version field in the tier report if the wire has room (not checked); the one function; the factory step of §7.9 (with `OI-UPG-08`) that writes the version and checks it against the board revision; the removal of the default 1 in the change that adds hardware version 2. Open: the wire layout, the hub-side refusal of another version's protocol, the decision record per increment, and the board-revision source | FW (safety) + FW (hub) + Manufacturing | Hardware version 2; the helmet-side refusal; first production of any unit (the version is written with the record) |
 
-> Items owned elsewhere and deliberately not duplicated: **`OI-TACSDRV-06`** (the decision itself;
+> Items owned elsewhere and deliberately not duplicated: **`OI-PRIV-32`** (NP-PRIV-ANALYSIS-004; the RPMB key of §7.10, and its brief `docs/human-input/oi-priv-32-rpmb-key-source.md`), **`OI-SEC-02`** (secure boot and the RT1062 debug-port lock, which every §7.10 key source depends on), **`OI-TACSDRV-06`** (the decision itself;
 > `NP-HW-TACSDRV-001` §9; **CLOSED** Rev 2), **`RISK-PWRSRC-10`** and **`OI-PWRSRC-04`** (`NP-PWRSRC-001`;
 > the app-flag bypass `REQ-UPG-01` closes, and the supervision assertion), **`OI-MMSOCK-12`** (the
 > first interface change `REQ-UPG-03` binds), **`OI-TACSDRV-01`** and **`-04`** (siting and PAN thermal), **`OI-TCAP-05`**
@@ -705,3 +799,8 @@ corrected, and no sampling plan is stated.
 | 8 | 2026-11-21 | NeurOne Systems Engineering | **§7.8: the tier report is at window bytes 24 to 30 of a 42-byte reply since `OI-UINT16-01` (was 20 to 26 of 38).** |
 | 9 | 2026-11-13 | NeurOne Software Engineering | **§7.9, §7.5 (REQ-UPG-04) and §9 (OI-UPG-08): the byte-level stages of the factory step that need no manufacturer exist as `tier_record.rs` in `common/npps-core` (record builder, firmware-equivalent verifier, refusals of steps 2, 3, 5 and 6, tests pinned to the firmware's signer). No key, signer, fixture or lock exists; what waits and the principal's seven decisions are in a human-input request. No decision changed.** |
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **§7: the tier report is at window bytes 24 to 30 of a 66-byte reply window (was a 42-byte reply); the offsets are unchanged.** |
+| 11 | 2026-11-23 | NeurOne Firmware Engineering | **§7.10 (new): the factory step that programs the eMMC RPMB key for the rollback floor (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960), run in the §7.9 pass before the locks; REQ-RPMBK-01 to -06. Built: np_rpmb_key.h with a failing device source, and the host model rpmb_provision.rs. Not decided: the key source, field re-provisioning, C or Rust (brief). §9 cross-references OI-PRIV-32 and OI-SEC-02. No decision changed.** |
+| 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
+| 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |

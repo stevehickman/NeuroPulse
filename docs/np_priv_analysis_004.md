@@ -1,18 +1,31 @@
 # Privacy Analysis and Repair — Firmware
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-ANALYSIS-004  
-**Revision:** 1
-**Date:** 2026-11-21  
-**Status:** DRAFT  
-**Effective Date:** —  
-**Author:** NeurOne Quality (privacy review)  
-**Approved By:** — (new document)  
-**References:** NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-AUDIT-001, NP-PRIV-REM-001 (STEP-01…05, STEP-33), NP-FW-HUB-001 §2.5, NP-FW-EMMC-002 §B/§C/§E/§H, NP-FW-CVNS-001 §4.6, NP-FW-HRV-001, NP-FW-NVRAM-001 §3.2/§8.1, NP-SW-FAULTMSG-001; CLAUDE.md §4.2, §4.7, §5, §6.0, §23  
-**Related Issues:** GitHub #949–#969 (`OI-PRIV-21` to `OI-PRIV-41`); related #93, #340, #443, #887, #889  
-**Gate:** —  
-**IEC 62304 Class:** — (review record; the code reviewed spans SW-01 Class C and SW-02 Class B)  
-**Jurisdiction Scope:** Global (inferred from NP-PRIV-ANALYSIS-002/-003): US federal (FTC Act §5, HBNR, HIPAA for T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR and DPA 2018, Canada PIPEDA and Quebec Law 25. The binding frame is CLAUDE.md §5, §6.0 and §23, which are stricter than any of these laws.  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-ANALYSIS-004
+
+**Revision:** 2
+
+**Date:** 2026-12-06
+
+**Status:** DRAFT
+
+**Effective Date:** —
+
+**Author:** NeurOne Quality (privacy review)
+
+**Approved By:** — (new document)
+
+**References:** NP-PRIV-ANALYSIS-002, NP-PRIV-ANALYSIS-003, NP-PRIV-AUDIT-001, NP-PRIV-REM-001 (STEP-01…05, STEP-33), NP-FW-HUB-001 §2.5, NP-FW-EMMC-002 §B/§C/§E/§H, NP-FW-CVNS-001 §4.6, NP-FW-HRV-001, NP-FW-NVRAM-001 §3.2/§8.1, NP-SW-FAULTMSG-001; CLAUDE.md §4.2, §4.7, §5, §6.0, §23
+
+**Related Issues:** GitHub #949–#969 (`OI-PRIV-21` to `OI-PRIV-41`); related #93, #340, #443, #887, #889
+
+**Gate:** —
+
+**IEC 62304 Class:** — (review record; the code reviewed spans SW-01 Class C and SW-02 Class B)
+
+**Jurisdiction Scope:** Global (inferred from NP-PRIV-ANALYSIS-002/-003): US federal (FTC Act §5, HBNR, HIPAA for T2), US state (BIPA IL, WA MHMD, CCPA/CPRA CA), EU/EEA GDPR, UK GDPR and DPA 2018, Canada PIPEDA and Quebec Law 25. The binding frame is CLAUDE.md §5, §6.0 and §23, which are stricter than any of these laws.
+
 **Change Summary:** Rev 1 — first code-level privacy review of `firmware/`. 26 findings; 21 new ones filed as `OI-PRIV-21` to `OI-PRIV-41`.
 
 ---
@@ -314,3 +327,11 @@ Each new finding is an open item in `docs/status/pending-decisions.md` (§13.2, 
 5. **Fix the EDF+ gate and spec §E.2/§E.4 (about 1 day)** (H6). Hand the crypto items (M9 XTS key length, M10 unlock limit, M4 replay, M5 anti-rollback) to the OI-EMMC2-02 cryptography reviewer as one package.
 
 The remaining items (M2, M6–M8, M11–M13 and the Low items) are tracked in the open items above. Re-run this review on `firmware/` once steps 1–4 land, so the next priorities are set against the reduced surface.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

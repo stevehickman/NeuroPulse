@@ -9,6 +9,10 @@ import java.io.File
  * Android) the property is unset and this is `System.loadLibrary`. Throws `UnsatisfiedLinkError` when neither finds it.
  */
 object NativeLibrary {
+    /** [name] in the packaged app's own resource directory, or null when there is no such directory or the file is not in it. */
+    fun inAppResources(name: String): File? =
+        System.getProperty("compose.application.resources.dir")?.let { File(it, System.mapLibraryName(name)) }?.takeIf { it.isFile }
+
     fun load(name: String) {
         val dir = System.getProperty("compose.application.resources.dir")
         if (dir != null) {

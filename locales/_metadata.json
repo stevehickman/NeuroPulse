@@ -5,6 +5,9 @@
   "AGE_GATE_UNDER_16": {
     "legal_review_required": true
   },
+  "AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS": {
+    "legal_review_required": true
+  },
   "BIPA_STEP3_LIMITS_HEADING": {
     "legal_review_required": true
   },
@@ -15,6 +18,9 @@
     "legal_review_required": true
   },
   "BIPA_STEP4_DECLINE_BUTTON": {
+    "legal_review_required": true
+  },
+  "CLOUD_ACCOUNTS_BEFORE_REMOVAL": {
     "legal_review_required": true
   },
   "CLOUD_SERVICE_AWS_S3": {
@@ -51,6 +57,42 @@
     "legal_review_required": true
   },
   "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_FAILED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_TITLE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_HEADING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_NONE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_SUMMARY": {
+    "legal_review_required": true
+  },
+  "EEG_REVOKED_BODY": {
+    "legal_review_required": true
+  },
+  "EEG_REVOKED_TITLE": {
+    "legal_review_required": true
+  },
+  "GENERAL_CONSENT_BASELINE": {
     "legal_review_required": true
   },
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
@@ -110,14 +152,96 @@
     "legal_review_required": true
   },
   "OTA_UPDATES_UNAVAILABLE": "Firmware updates cannot be checked right now.",
+  "PROTOCOL_MENU_REFUSED_SERIAL_UNKNOWN": "This helmet could not confirm which helmet it is, so it did not accept the protocol. Restart the helmet and send the protocol again. If it happens again, the helmet needs service. Nothing will run.",
   "PROTOCOL_MENU_UPLOAD_UNMATCHED": "The helmet's answer was for a different protocol, so this one may not have reached it. Send it again.",
   "REGULATORY_FOOTER": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL_OR_ERASE": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_BODY": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_CONFIRM": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_TITLE": {
     "legal_review_required": true
   },
   "SETUP_INSTR_SAFETY": {
     "legal_review_required": true
   },
   "SETUP_TITLE_SAFETY": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL_HINT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_GENERAL_ISSUES": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_INTRO": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_AUDIO_ENTRAINMENT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_BES_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CERVICAL_VNS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CLINICAL_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_EEG_NEUROFEEDBACK": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_HD_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_DEEP_1170NM": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_INTRANASAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_TRANSCRANIAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_QEEG_21CH": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TMS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VIBROTACTILE_40HZ": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VISUAL_STIMULATION": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VNS_HRV": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_NOTICE_BODY": {
     "legal_review_required": true
   }
 }

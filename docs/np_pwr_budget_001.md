@@ -1,18 +1,31 @@
 # Power Budget — Reverse-Engineered from Safety Ceilings (Design Study)
 
 **Project:** NeurOne
+
 **Document:** NP-PWR-BUDGET-001
-**Revision:** 4
-**Date:** 2026-08-21
+
+**Revision:** 6
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a derived engineering estimate with its assumption chain stated inline, not a measured or locked figure. See §7 (Decisions) and §8 (Open Items). **Does not modify CLAUDE.md §4.5** — that requires a principal decision (§7).
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** CLAUDE.md §3 (modality stack), §4.2 (safety architecture), §4.5 (power — the figure this document interrogates); NP-HW-HEXTILE-001 Rev 1 §9 (concurrent-tile ceiling, power-derived); NP-THERM-CFD-R1-001 Rev 1 (single-tile thermal model, BN-boss export study); NP-THERM-CFD-001 (heat-source model, η_wp figures); NP-ENV-OPRANGE-001 (ambient/duty envelope); NP-HELMET-GEOM-001 (scalp area estimate); NP-DT-001 (DI-PERF-12/13, TMS and 1170nm design inputs); NP-HW-HEXTILE-001 Rev 6 (§4.2/§4.3 emitter allocation and irradiance, §6.4 BOM, §8.1 VLED rail, §8.3 logic budget, §9 concurrency ceiling); NP-OPT-PSF-001 Rev 1 (§3.3 cortical resolution floor); `docs/pbm_neuro_protocols.md` (efficacy band — the floor added at Rev 2); `docs/reference/competitive-position.md` (comparative form of §3.7)
+
 **Related Issues:** —
+
 **Gate:** Routes two items to principal decision (§7) before any change to CLAUDE.md §4.5
+
 **IEC 62304 Class:** — (analysis document; no code)
+
 **Supersedes:** — (new document; first attempt to derive CLAUDE.md §4.5 from safety ceilings rather than treat it as a given input)
+
 **Parent Document:** CLAUDE.md §4.5
 
 ---
@@ -25,7 +38,7 @@
 
 > **Rev 3 (2026-08-21) — a third TMS power-path option assessed (new §4.4), and a locked-section inconsistency raised. No figure in §3, §4.1–§4.3, §5 or §6 changes; CLAUDE.md §4.5 and §2.2 are both unmodified.**
 >
-> §4.3 framed the TMS power path as a binary — share the battery-buffered rail, or run mains-tethered and lose Mode 3 for T2 — and `OI-PWR-04` records it that way. **A third option was not assessed: keep USB-C for data, programming and all T1 power, and add a second power-only inlet for high-draw T2 sessions.** On §4.4's analysis it dominates both, for one reason: **it scopes the Mode 3 loss to the modality that forces it** rather than to the device.
+> §4.3 framed the TMS power path as a binary — share the battery-buffered rail, or run mains-tethered and lose Autonomous for T2 — and `OI-PWR-04` records it that way. **A third option was not assessed: keep USB-C for data, programming and all T1 power, and add a second power-only inlet for high-draw T2 sessions.** On §4.4's analysis it dominates both, for one reason: **it scopes the Autonomous loss to the modality that forces it** rather than to the device.
 >
 > **The form matters more than the idea.** §4.4.1 recommends a **second USB-C PD sink**, not a barrel or proprietary DC inlet, and the decisive argument is not cost but **IEC 60601-1**: a PD sink stays SELV behind a certified charger, while a mains-derived inlet makes **NeurOne the isolation barrier** on a device with conductive applied parts, at the 510(k) tier, with `NP-DT-001` **VE-11** still Open. It also reuses the already-specified USB-C Layer 5 filter and preserves §2.2's *"any PD-compliant charger must work."* `NP-TOOL-HUB-001` **HUB-MDR-04** already specifies two hub port openings with tethered covers, so a third is the same feature again.
 >
@@ -315,29 +328,29 @@ Independent of power: 0.1–0.5 T is well below the ~1.5–2.0 T that commercial
 
 ### 4.3 Recommendation
 
-TMS cannot be assigned a trustworthy power figure today. Per direction from design review, the next step is **quantifying the real requirement**, not picking an architecture yet: (1) resolve §4.2 — confirm the actual field strength needed for the targeted clinical protocols and whether 0.1–0.5 T is real or a placeholder; (2) get an actual coil inductance/geometry estimate so E ∝ B² scaling can be replaced with a real capacitor-bank calculation; (3) only then decide whether TMS shares the main battery-buffered rail (requiring a purpose-built high-energy capacitor bank and a PD contract likely well above the current 100 W EPR ceiling) or is powered externally/mains-tethered for T2 sessions (excluding TMS from Mode 3 autonomous operation). This is routed to principal decision, §7.
+TMS cannot be assigned a trustworthy power figure today. Per direction from design review, the next step is **quantifying the real requirement**, not picking an architecture yet: (1) resolve §4.2 — confirm the actual field strength needed for the targeted clinical protocols and whether 0.1–0.5 T is real or a placeholder; (2) get an actual coil inductance/geometry estimate so E ∝ B² scaling can be replaced with a real capacitor-bank calculation; (3) only then decide whether TMS shares the main battery-buffered rail (requiring a purpose-built high-energy capacitor bank and a PD contract likely well above the current 100 W EPR ceiling) or is powered externally/mains-tethered for T2 sessions (excluding TMS from Autonomous operation). This is routed to principal decision, §7.
 
 ### 4.4 A third power-path option §4.3 did not consider — a second inlet alongside USB-C
 
 §4.3 frames the TMS power path as a binary: **share the main battery-buffered rail**, or run
-**external/mains-tethered** and lose Mode 3 for T2. `OI-PWR-04` records it that way. A third option
+**external/mains-tethered** and lose Autonomous for T2. `OI-PWR-04` records it that way. A third option
 exists and was not assessed, and on the evidence below it dominates both.
 
 **The proposal: keep USB-C exactly as it is — data, programming, and all T1 power — and add a
 second, power-only inlet used for high-draw T2 sessions.**
 
 **The property that makes it better than either recorded option is scoping.** §4.3's tethered option
-excludes TMS from Mode 3 by excluding *the device* from Mode 3 whenever it is powered for T2. A
+excludes TMS from Autonomous by excluding *the device* from Autonomous whenever it is powered for T2. A
 second inlet excludes only the modality that forces the exclusion:
 
 | | Shared rail (§4.3) | Mains-tethered (§4.3) | **Second inlet** |
 |---|---|---|---|
-| T1 on a power bank (Mode 3) | Yes | Yes | **Yes — unchanged** |
+| T1 on a power bank (Autonomous) | Yes | Yes | **Yes — unchanged** |
 | T2 1170 nm / TMS headroom | Needs a purpose-built capacitor bank and a contract above 100 W EPR | Yes | **Yes** |
-| What loses Mode 3 | — | The device, whenever T2-powered | **Only the T2 session that needs it** |
+| What loses Autonomous | — | The device, whenever T2-powered | **Only the T2 session that needs it** |
 | New isolation ownership | No | **Yes**, if mains-derived | **No**, if the inlet is a PD sink — see below |
 
-CLAUDE.md §1 lists *"wired-first USB-C default (zero RF at scalp)"* and Mode 3 autonomy among the
+CLAUDE.md §1 lists *"wired-first USB-C default (zero RF at scalp)"* and Autonomous operation among the
 founding principles; this is the only one of the three options that leaves both intact for T1.
 
 #### 4.4.1 The form matters more than the idea: a second PD sink, not a DC inlet
@@ -471,7 +484,7 @@ Recorded so they can be challenged individually. None is locked; all are proposa
 | **D-2** | PBM concurrency: keep the existing ~6-tile rule pending verification-grade multi-tile CFD, but add a montage-clustering caveat (§3.2) rather than treating "6 tiles anywhere" as equivalent | The lumped estimate suggests clustered montages carry more local risk than distributed ones, which the current flat rule doesn't capture | Yes |
 | **D-4** *(Rev 2)* | **The global concurrent-power governor must be denominated in watts against the negotiated PD contract, not in a tile count.** A fixed "~6 tiles" rule is wrong in both directions: it forbids the ~30 W whole-vault mode of §3.6 (80 tiles, well inside the envelope) and permits 6 tiles at full dual-channel drive (150 W, well outside it) | Tile count is a proxy for power that fails as soon as per-tile drive is variable — and per-tile drive is variable by design, since irradiance is the therapeutic parameter (§3.4). `OI-HEXTILE-09` is the owning item; `NP-DRV-SHELL-002` SH2-DRC-02b's pass condition is currently written as *"global governor present"* and should state the unit | Yes — a firmware/spec convention, not committed hardware |
 | **D-5** *(Rev 2)* | **State the efficacy floor alongside every ceiling this document derives.** §1's elastic/inelastic frame is retained unchanged and extended, not replaced | A ceiling-only method cannot distinguish an adequate budget from any budget; §3.4 is the omission being corrected, and it is the reason the T1 envelope reads as tight rather than generous | Yes — a documentation/process convention, like D-1 |
-| **D-3** *(scope widened Rev 3)* | TMS power architecture: **not decided.** Quantify field-strength requirement and real coil energy (§4.3) before choosing among the options. **Rev 3: the option set is three, not two** — shared rail, mains-tethered, or **a second PD-sink inlet alongside USB-C** (§4.4), which is the lead candidate because it is the only one that leaves Mode 3 intact for T1 | Committing to an architecture before the energy number is real risks building the wrong capacitor bank or wrongly ruling out an option. Rev 3 adds that the binary framing itself was the narrower error — a third option existed and was never assessed | N/A — no decision made yet |
+| **D-3** *(scope widened Rev 3)* | TMS power architecture: **not decided.** Quantify field-strength requirement and real coil energy (§4.3) before choosing among the options. **Rev 3: the option set is three, not two** — shared rail, mains-tethered, or **a second PD-sink inlet alongside USB-C** (§4.4), which is the lead candidate because it is the only one that leaves Autonomous intact for T1 | Committing to an architecture before the energy number is real risks building the wrong capacitor bank or wrongly ruling out an option. Rev 3 adds that the binary framing itself was the narrower error — a third option existed and was never assessed | N/A — no decision made yet |
 
 ## 8. Open items
 
@@ -480,7 +493,7 @@ Recorded so they can be challenged individually. None is locked; all are proposa
 | **OI-PWR-01** | Verification-grade multi-tile aggregate CFD (extends OI-R1-01 to N-tile, non-adiabatic case), including montage-clustering sensitivity. **ADDRESSED, and recommended NARROWED, by `NP-THERM-CFD-N1-001` Rev 1 (2026-09-03).** The aggregate-concurrency and montage-clustering questions are answered on a coupled 80-tile network validated against every published R1 figure; the intra-tile field and mesh-independence return to `OI-R1-01`. **Two findings reverse this row's premise:** R1's adiabatic periodic cell is the N = ∞ boundary condition, so §3.2's 4–8 bracket spends a face margin that was never a function of tile count; and the ceiling is set by the **external heatsink at the via terminus**, which no document specifies (`OI-N1-02`, BLOCKING). A mesh CFD would have returned an answer parameterised on the same unknown | **No longer the gate on §3.2.** `OI-N1-02` is. Disposition of this row is the owner's — `NP-THERM-CFD-N1-001` §11 recommends NARROWED, not closed |
 | **OI-PWR-02** | **BLOCKING as of 2026-09-15, and QUANTIFIED rather than resolved (`NP-PWR-THERM-001` §7, PWRTH-D-4).** TMS field-strength requirement: confirm whether 0.1–0.5 T (CLAUDE.md §3) is achievable-and-correct for the 120 % RMT protocols the evidence base targets. **§4.2's concern is confirmed, for a reason §4.2 did not give.** Put through a first-order induced-field comparison against a clinical figure-8 — ratio only, so the geometry factors common to both cancel — the `SPEC-TMS-01` coil at **0.5 T reaches 17 % of the reference coil's maximum cortical field at 20 mm and is 4.1× short of 120 % RMT.** The shortfall is **depth falloff of a 25 mm wing** (0.48 against 0.76 at 20 mm), which §4.2 does not charge it for at all — **not** the peak-field comparison §4.2 does make, and the 1.8× this coil *gains* on pulse width (142 µs against ~250 µs, since the induced field goes as B·ω) is already credited in that 4.1×. Closing it by field alone needs **2.06 T → 613 J/pulse → 2,886 W**, which no PD class, mains accessory or head-worn thermal path in the programme reaches; the other lever is a larger wing, which trades back against the ring period. **Consequence: the TMS supply question has two answers 17× apart and this item decides which**, so it is now the gating item for every T2 power, thermal and mechanical decision | Everything downstream of §4 — and now `NP-PWR-THERM-001` §9's T2+TMS row, which is written at the lower answer and labelled |
 | **OI-PWR-03** | ~~Real TMS coil inductance/geometry and capacitor-bank design, replacing the E ∝ B² scaling estimate in §4.1 with an actual calculation~~ **ANSWERED 2026-09-15 by `SPEC-TMS-01…05` (`NP-PWR-THERM-001` §8).** Figure-8, two 25 mm wings in series, 10 turns each, **L = 18.2 µH**, `R_ac` 11.7 mΩ, Q 69; **28 µF at 1,600 V**; **36.0 J/pulse at 0.5 T**; series ring **142 µs**; `I_peak` **1,989 A**; dB/dt 22.1 kT/s. Recharge **169 W** at 10 Hz biphasic-with-recovery (**423 W** monophasic — and no PD class delivers that, which is why the topology is specified rather than left open). **It reproduces §4.1's scaling estimate at both ends of the field range from inputs the estimate shares none of** (1.4 J at 0.1 T against ~1–2 J; 36.0 J at 0.5 T against ~16–40 J; 423 W and 134 W against ~400 W and ~130 W), and `check-power-envelope.ts --validate` pins those correspondences. **Residue: the geometry is chosen by that study, not specified by ME** — wing radius is the single largest lever and sets depth falloff, L, the ring period and the energy at once (`OI-PWRTH-09`, co-decide with `OI-PWR-02`) | **ANSWERED.** Residue is `OI-PWRTH-09` |
-| **OI-PWR-04** | **NARROWED 2026-09-15 to (d), or (a) if the applicator must be passive (`NP-PWR-THERM-001` §11, PWRTH-D-7).** With `SPEC-TMS-04`'s **176 W** the option set can be priced for the first time. **(a) shared rail, one inlet — feasible NOW and was not before**: a 240 W EPR contract covers it, and the reason Rev 1 §4.3 rejected it was an *unbounded* requirement, not a large one (the bank is 28 µF). **(b) mains-tethered** — unchanged, and still costs Mode 3 device-wide plus IEC 60601-1 isolation ownership. **(c) a second PD sink on the hub** — **DECLINED**: its whole case was *scoping the Mode 3 loss to the modality that forces it*, and no power bank sources 176 W, so TMS is outside Mode 3 by arithmetic whatever the inlet count is, while `OI-PWR-12`'s cost (a 5 A switched aggressor inside the measured-shielding assembly) stands. **(d) a PD inlet on the TMS driver's own enclosure** — pays none of that: the head-worn hub stays single-inlet so `OI-PWR-12` does not arise, it stays SELV behind a certified brick, `OI-PWR-13`'s arbitration is unneeded for the head-worn assembly, and the 1,600 V bank and the 33 W of winding dissipation are already in the applicator regardless (`NP-PWR-THERM-001` §8.4). **No longer sequenced after `OI-PWR-11`** — §12 answers that item and the answer does not bear on (d). **`OI-PWRTH-07` (passive vs active applicator) is what decides (d) vs (a)** | ME + EE. Gated by `OI-PWR-02`'s field answer, not by `OI-PWR-11` |
+| **OI-PWR-04** | **NARROWED 2026-09-15 to (d), or (a) if the applicator must be passive (`NP-PWR-THERM-001` §11, PWRTH-D-7).** With `SPEC-TMS-04`'s **176 W** the option set can be priced for the first time. **(a) shared rail, one inlet — feasible NOW and was not before**: a 240 W EPR contract covers it, and the reason Rev 1 §4.3 rejected it was an *unbounded* requirement, not a large one (the bank is 28 µF). **(b) mains-tethered** — unchanged, and still costs Autonomous device-wide plus IEC 60601-1 isolation ownership. **(c) a second PD sink on the hub** — **DECLINED**: its whole case was *scoping the Autonomous loss to the modality that forces it*, and no power bank sources 176 W, so TMS is outside Autonomous by arithmetic whatever the inlet count is, while `OI-PWR-12`'s cost (a 5 A switched aggressor inside the measured-shielding assembly) stands. **(d) a PD inlet on the TMS driver's own enclosure** — pays none of that: the head-worn hub stays single-inlet so `OI-PWR-12` does not arise, it stays SELV behind a certified brick, `OI-PWR-13`'s arbitration is unneeded for the head-worn assembly, and the 1,600 V bank and the 33 W of winding dissipation are already in the applicator regardless (`NP-PWR-THERM-001` §8.4). **No longer sequenced after `OI-PWR-11`** — §12 answers that item and the answer does not bear on (d). **`OI-PWRTH-07` (passive vs active applicator) is what decides (d) vs (a)** | ME + EE. Gated by `OI-PWR-02`'s field answer, not by `OI-PWR-11` |
 | **OI-PWR-05** | 1170nm laser+TEC dedicated thermal/electrical validation (tracks existing FAI-T2-05, still pending bench) | Confirms whether the current T2-peak figure (built for this modality) is itself accurate, independent of the TMS question |
 | **OI-PWR-06** | Sourcing for §4.1's clinical TMS energy figures (currently general device knowledge, not a cited datasheet or paper) | Any number in §4 becoming a design input rather than an order-of-magnitude estimate |
 | **OI-PWR-07** | **Is a whole-vault low-irradiance mode a product feature?** §3.6 shows ~30 W buys simultaneous illumination of all 80 sockets at ~6 mW/cm², inside the existing envelope, and that the Grade A Alzheimer's protocol asks for exactly that *geometry*. It is **not** a therapeutic dose at that irradiance (7.2 J/cm² in 20 min, below the §3.4 threshold), so adopting it requires deciding what it is *for* — coverage, comfort, a low-intensity maintenance protocol — and saying so in the protocol library, never as a dose claim | Product + Clinical. Interacts with `OI-HEXTILE-06` (an argument for populating more sockets that the cost model cannot see) and `OI-HEXTILE-09` (the governor must permit the shape) |
@@ -493,4 +506,13 @@ Recorded so they can be challenged individually. None is locked; all are proposa
 
 ## 9. Cross-references
 
-CLAUDE.md §3 (modality stack), §4.5 (power — under interrogation here) · NP-HW-HEXTILE-001 §9 (power-derived concurrency ceiling this document reverses), §4.2/§4.3 (emitter allocation and irradiance — the inputs to §3.5), §6.4 (BOM; `OI-HEXTILE-06`, to which §3.5 and §3.6 are routed), §8.1 (VLED rail, the 25.0 W/tile figure), §8.3 (3.3 V logic budget) · NP-OPT-PSF-001 §3.3 (26.2 mm cortical resolution floor — why §3.7 says density buys irradiance, not precision) · `docs/pbm_neuro_protocols.md` (MASTER SUMMARY + dosimetry lesson 1 — the efficacy floor of §3.4) · `docs/reference/competitive-position.md` (the comparative form of §3.6/§3.7) · NP-TOOL-HUB-001 §2 (hub PCB at the occipital arch), §3 F-02 / HUB-MDR-04 (two hub port openings with tethered covers — the mechanical precedent for §4.4), FAI-HTOOL-02 (tether reach, BLOCKING) · NP-DT-001 DI-REG-01 (IEC 60601-1) and VE-11 (accredited-lab standards testing, Open) · CLAUDE.md §2.2 (charger policy — the `OI-PWR-11` discrepancy), §4.3 (Layer 5 port filters), §1 (wired-first USB-C and Mode 3, the principles §4.4 preserves) · NP-THERM-CFD-R1-001 (single-tile thermal model, BN-boss export study) · NP-THERM-CFD-001 §4 (heat-source model, η_wp, T2-peak = 1170-zone derivation) · NP-HEX-ZM-001 §6 (aggregate thermal concern, raised but not resolved) · NP-ENV-OPRANGE-001 (ambient/duty firmware gate) · `docs/neuromod_neuro_protocols.md` (TMS clinical protocol parameters used in §4.1) · NP-DT-001 DI-PERF-12/13 (TMS and 1170nm design inputs, both still Open/Partial)
+CLAUDE.md §3 (modality stack), §4.5 (power — under interrogation here) · NP-HW-HEXTILE-001 §9 (power-derived concurrency ceiling this document reverses), §4.2/§4.3 (emitter allocation and irradiance — the inputs to §3.5), §6.4 (BOM; `OI-HEXTILE-06`, to which §3.5 and §3.6 are routed), §8.1 (VLED rail, the 25.0 W/tile figure), §8.3 (3.3 V logic budget) · NP-OPT-PSF-001 §3.3 (26.2 mm cortical resolution floor — why §3.7 says density buys irradiance, not precision) · `docs/pbm_neuro_protocols.md` (MASTER SUMMARY + dosimetry lesson 1 — the efficacy floor of §3.4) · `docs/reference/competitive-position.md` (the comparative form of §3.6/§3.7) · NP-TOOL-HUB-001 §2 (hub PCB at the occipital arch), §3 F-02 / HUB-MDR-04 (two hub port openings with tethered covers — the mechanical precedent for §4.4), FAI-HTOOL-02 (tether reach, BLOCKING) · NP-DT-001 DI-REG-01 (IEC 60601-1) and VE-11 (accredited-lab standards testing, Open) · CLAUDE.md §2.2 (charger policy — the `OI-PWR-11` discrepancy), §4.3 (Layer 5 port filters), §1 (wired-first USB-C and Autonomous, the principles §4.4 preserves) · NP-THERM-CFD-R1-001 (single-tile thermal model, BN-boss export study) · NP-THERM-CFD-001 §4 (heat-source model, η_wp, T2-peak = 1170-zone derivation) · NP-HEX-ZM-001 §6 (aggregate thermal concern, raised but not resolved) · NP-ENV-OPRANGE-001 (ambient/duty firmware gate) · `docs/neuromod_neuro_protocols.md` (TMS clinical protocol parameters used in §4.1) · NP-DT-001 DI-PERF-12/13 (TMS and 1170nm design inputs, both still Open/Partial)
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

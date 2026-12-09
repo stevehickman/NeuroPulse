@@ -10,9 +10,9 @@ import kotlin.coroutines.coroutineContext
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.models.SessionStatus
 
-// Mode 4: the EDF+ recording of a finished session, fetched from the hub (CLAUDE.md §4.6). The recording is raw EEG and HRV waveform
+// Download: the EDF+ recording of a finished session, fetched from the hub (CLAUDE.md §4.6). The recording is raw EEG and HRV waveform
 // (UHDR, CLAUDE.md §5.1), so it is kept where only the app can reach it, on a path the clear overwrites, and it is never read, rewritten
-// or sent anywhere: the app is a passthrough (iOS ISC-55) and the hub's own anonymity gate has already made the header anonymous
+// or sent anywhere: the app is a passthrough (ISC-55 of the retired SwiftUI app) and the hub's own anonymity gate has already made the header anonymous
 // (REQ-SW02-02). Common to every host that has a place to keep it.
 
 /** The folder on this device where downloaded recordings are kept, and what the host does to a file that lands in it. */
@@ -40,6 +40,9 @@ enum class EdfProblem {
     /** The hub is not connected, so it cannot be asked. */
     NOT_CONNECTED,
 
+    /** The link has not shown it is encrypted, so the hub was not asked: it is not paired with this device (`REQ-SW03-31` (d)). */
+    NOT_PAIRED,
+
     /** Nothing arrived in the folder in time. The person may choose the file the hub saved. */
     NO_DATA,
 
@@ -65,7 +68,8 @@ sealed interface EdfState {
 class EdfDownloadModel(
     private val folder: UhdrFolder,
     private val connected: () -> Boolean,
-    private val ask: (sessionId: Long) -> Unit,
+    /** Asks the hub; false when nothing was sent because the link has not shown it is encrypted. */
+    private val ask: (sessionId: Long) -> Boolean,
     private val wait: suspend (millis: Long) -> Unit = { delay(it) },
 ) {
     private val current = MutableStateFlow<EdfState>(EdfState.Idle)
@@ -78,7 +82,7 @@ class EdfDownloadModel(
         current.value = EdfState.Downloading
         val name = edfFileName(sessionId)
         try {
-            ask(sessionId)
+            if (!ask(sessionId)) { current.value = EdfState.Failed(EdfProblem.NOT_PAIRED); return }
             var waited = 0L
             while (waited < TIMEOUT_MILLIS) {
                 if (folder.store.get(name) != null) {

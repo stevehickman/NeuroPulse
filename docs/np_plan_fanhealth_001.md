@@ -1,10 +1,13 @@
 # NP-PLAN-FANHEALTH-001 — Fan-Health Interlock Sequenced Work Plan
 
 **Program:** NeurOne chassis / thermal-safety
+
 **Status:** DRAFT plan — sequences the four open items (OI-FAN-01…04) from NP-REQ-FANHEALTH-001 §8 to
 close **FMEA-G07-01** and land **SR-FAN-01…06** with verified constants.
+
 **References:** NP-REQ-FANHEALTH-001 (SR-FAN-01…06), NP-THERM-CFD-001 (THERM-1a BCs), NP-FMEA-GEOM-001
 (FMEA-G07-01), NP-THERM-BEZEL-001 (THERM-1), NP-SW-001 §6.2, NP-RM-001 / NP-RISK-004 (RISK-26).
+
 **Date:** 2026-07-21
 
 ---

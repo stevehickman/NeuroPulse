@@ -1,18 +1,31 @@
 # Head-Presence Gate and Bench / Service Mode
 
 **Project:** NeurOne
+
 **Document:** NP-FW-BENCH-001
-**Revision:** 5
-**Date:** 2026-09-27
+
+**Revision:** 7
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source; **no threshold in this document is measured, and the two the gate needs do not exist anywhere in the document set** (§4.4, `OI-BENCH-01`). See §11 (Decisions) and §12 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware + Safety Engineering
+
 **Approved By:** — (pending design review)
+
 **References:** CLAUDE.md §3 (modality stack), §4 (hardware, safety architecture, status indicators), §5 (UHDR/SHDR), §6 (consent subjects); `NP-SW-001` Rev 3 §3 (SW-01/SW-02/SW-03 classification); `NP-HW-HEXTILE-001` Rev 8 §7.2–7.3 (19-position socket, `SEAT#`, contact sequencing); `NP-HW-HUB-001` Rev 6 (cluster-controller fan-out; `ALERT#`/`SEAT#` aggregation); `NP-DRV-SHELL-002` Rev 4 §3.3a, §5.1.3a (analog front end on the cluster controller); `NP-RISK-003` Rev 1 (RISK-14 dual photodiode); `NP-RISK-004` Rev 2 (RISK-SHELL-01, RISK-18); `NP-FAI-001` Rev 1 §3, §5; `NP-FW-EMMC-002` Rev 2 §G, §H (record-denominated windows; SHDR aggregation limit); `NP-FW-PBM1064-001` Rev 4 (PD1/PD2 dose metering); `NP-NPPS-REF-001` Rev 14 §4.1 (`zones`); `NP-HEX-ZM-001` Rev 3 §4a (`check_placement`, gate SW-1); `NP-HFE-002` Rev 2 §7.5; `NP-CONV-001` Rev 6 §4, §6, §8; `firmware/safety_mcu/` (SW-01); `firmware/hub_control/` (SW-02); `ci/shdr/shdr_fleet_schema.sql`
+
 **Related Issues:** GitHub #445
+
 **Gate:** — (no programme gate; the gate this document specifies is a *session* precondition, not an `NP-COORD-001` milestone)
+
 **IEC 62304 Class:** **SW-02 Class B** — both the head-presence gate and its bypass. The classification is argued in §5, and the argument turns on the gate never being the sole barrier for any hazard in the tree. **No SW-01 (Class C) source file changes, and no bit is added to any Class C wire format.**
+
 **Supersedes:** None — new document.
+
 **Parent Document:** `NP-SW-001`
 
 ---
@@ -302,7 +315,7 @@ images that the fleet cannot distinguish: `ci/shdr/shdr_fleet_schema.sql`'s `fir
 records a version, not a build configuration, so a device shipped with the bypass compiled in is
 indistinguishable in telemetry from one without. It generates no entry event, so §8's annunciation
 and audit requirements have nothing to fire on. And it cannot be revoked after the unit leaves the
-building. The repository does contain a compile-time gate — `NP_MODE_F_REGULATORY_CLEARED` in
+building. The repository does contain a compile-time gate — `NP_IRLT_REGULATORY_CLEARED` in
 `np_mod_visual.c` — and it is the *inverse* case: it **removes** capability from the shipped build
 pending clearance. A flag that **adds** a bypass in the field is not the same pattern wearing a
 different sign. A build-time flag remains legitimate for an engineering image that is never shipped,
@@ -331,7 +344,7 @@ Each clause earns its place:
 - **The window is denominated in ticks and sessions, never in wall-clock time.** This is not a
   preference; it is forced by the same fact `NP-FW-EMMC-002` §H had to design around. The device has
   no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is USB-C powered throughout, with
-  Mode 3 running from a power bank — so the RT1062's SNVS RTC has no backup domain and wall time is
+  Autonomous running from a power bank — so the RT1062's SNVS RTC has no backup domain and wall time is
   re-supplied by the phone. A calendar expiry would be **both losable and settable backwards**
   (completed-decisions, 2026-08-12). The window is therefore `np_hal_get_tick_ms()` elapsed since
   redemption, plus a session budget, plus a per-session duration cap.
@@ -727,3 +740,5 @@ service-authority key store exists).
 | 3 | 2026-09-26 | NeurOne Firmware + Safety Engineering | **`OI-BENCH-04` and `OI-BENCH-08` closed; `OI-BENCH-12` raised (GitHub #445).** (1) The §7.2 check is written as `scripts/check-bench-boundary.ts` and run by `tooling-ci.yml` `bench-boundary`. It is falsified in both directions by a hermetic self-test (11 fail cases, 2 pass cases) and against the real tree. `RISK-BENCH-02` moves to MITIGATED. (2) The Hall predicate measures goggle seating on the headset. `np_mod_visual_hal_hall_lifted()` is renamed `np_mod_visual_hal_goggle_seated()` with positive sense, so a faulted driver's `false` refuses emission, and telemetry `hall_state` becomes `goggle_seated`. Call-site polarity was already consistent, so no behaviour changes. (3) No document places the Hall element or its magnet, and the only placed magnets are the shade-retention N42s (`OI-BENCH-12`). SW-02 source changed in `np_mod_visual.c`, `np_hub_types.h` and the platform seam header, stub and trap comment. **No SW-01 file changed.** |
 | 2 | 2026-09-25 | NeurOne Firmware + Safety Engineering | §7.2 annotated: `session_status` bits 5–7 are now the heartbeat sequence counter (`NP-FMEA-001` OI-FMEA-12 (a), `NP-FW-HUB-001` Rev 11 §7.1), and bits 3–4 were already allocated. The counter carries no hub state, so §7.2's structural argument stands; the specified check's baseline moves to the Rev 2 allocation. No design change. |
 | 1 | 2026-08-26 | NeurOne Firmware + Safety Engineering | Initial release. Specifies the head-presence gate (D-1…D-4) and its bench/service bypass (D-5…D-9) against the principal decision of 2026-08-26. **Corrects three claims in its own scoping brief:** the safety MCU can read neither candidate head-presence sensor (its impedance AFE covers only the four tES channels; the ADS1299 and the PD2 TIA are both hub-side), which is what decides the Class B classification; `SEAT#` has no firmware consumer and no safety-MCU input, so the module-swap stop is specified today as Class B and not as an enable-line drop (`OI-BENCH-06`); and neither `clinical-09` nor `07-vascular-baseline` is a bench workflow — the first needs the absent `NP-CFG-UI-001` (`OI-BENCH-07`), the second is a therapeutic session. **Falsifies the obvious threshold:** `NP-FAI-001` FAI-IPX-01 accepts an off-head headset at *"All EEG channels < 10 kΩ"*, so 10 kΩ cannot be reused as `Z_HP`; the gate's thresholds are not derivable from this repository (`OI-BENCH-01`, blocking). Applies `OI-EMMC2-11`'s row-set-aggregation lesson to the bench-mode audit record, and `NP-FW-EMMC-002` §H's record-denominated-window precedent to the credential's expiry. No code changed. |
+| 6 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

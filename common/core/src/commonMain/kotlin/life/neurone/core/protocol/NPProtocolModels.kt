@@ -5,7 +5,7 @@ import life.neurone.core.common.UUID
 // =============================================================================
 // NPPS model types — Kotlin port of the model layer the NPPS engine operates on.
 //
-// PORT NOTE (Forge): the iOS engine (NPProtocolScripting.swift) references model
+// PORT NOTE (Forge): the engine of the retired SwiftUI app (NPProtocolScripting.swift) references model
 // types that live in NPProtocolDefinition.swift, NPModalityType.swift and
 // NPDosageLimits.swift. On the Android side those files did not yet exist when
 // this port was written (the :core module was empty). To keep the engine files
@@ -153,13 +153,9 @@ data class NPTDCSParams(
     var intensityMilliamps: Double = 1.0,
     var electrodePairs: List<List<String>> = listOf(listOf("Fp1", "P3")),
     var rampSeconds: Int = 30,
-    /**
-     * OI-CHARGE-04: area of ONE electrode, cm². Authored because [electrodePairs] names
-     * 10-20 SITES and implies nothing about pad size, while the 40 µC/cm² ceiling is a
-     * per-electrode density. Carried in the signed session descriptor so this app and the
-     * safety MCU divide by the same number.
-     */
-    var electrodeAreaCm2: Double = NPHardwareLimits.TDCS_DEFAULT_ELECTRODE_AREA_CM2,
+    // No electrode area: the pad is a part of the product, so its area is a hardware design constant
+    // (TES_PAD_AREA_CM2 in hardware/profiles/hw-v<N>.json), taken by the core's compiler from the target
+    // helmet's profile. A protocol that states one is refused (NP-NPPS-REF-001 §4.5).
 )
 
 data class NPVNSHRVParams(
@@ -179,6 +175,9 @@ data class NPVNSHRVParams(
 data class NPAudioEntrainmentParams(
     var binauralBeatsHz: Double? = 20.0,
     var isochronicTonesHz: Double? = null,
+    /** The pulse shape that gates an isochronic tone's carrier, by name, and the hash it had when the protocol named it (NP-NPPS-REF-001 §7b). An isochronic tone with no shape is refused. */
+    var shape: String? = null,
+    var shapeHash: String? = null,
     var noiseType: NoiseType? = NoiseType.PINK,
     var carrierHz: Double = 440.0,
     /** Sound pressure level at the ear in dB SPL (NP-NPPS-REF-001 Rev 18 §4.7). */
@@ -196,14 +195,14 @@ data class NPVisualStimParams(
     var frequencyHz: Double = 40.0,
     var mode: VisualMode = VisualMode.BINOCULAR,
     var emdrCadenceHz: Double = 1.0,
-    var enableModeF: Boolean = false,
+    var enableIrlt: Boolean = false,
 ) {
     /**
      * The four visual delivery modes (NP-NPPS-REF-001 §4.8).
      *
      * [rawValue] is the **NPPS token**, which is what the parser reads and the
      * serializer writes. It used to be camelCase — `retinalPBM`, `modeF` —
-     * while the parser only accepted `retinal_pbm` and `mode_f`, so those two
+     * while the parser only accepted `retinal_pbm` and `irlt`, so those two
      * modes serialized to text this parser could not read back.
      *
      * The session descriptor uses a *different* vocabulary; see
@@ -213,11 +212,11 @@ data class NPVisualStimParams(
         BINOCULAR("binocular"),
         EMDR("emdr"),
         RETINAL_PBM("retinal_pbm"),
-        MODE_F("mode_f");
+        IRLT("irlt");
 
         /**
          * The mode name in the session descriptor, whose vocabulary is
-         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. Mode F
+         * `binocular` / `emdr` / `retinalPBM` — not the NPPS token. IRLT
          * rides the retinalPBM path with the NIR flag set, exactly as the
          * Windows compiler already maps it, so it has no separate name here.
          */
@@ -225,7 +224,7 @@ data class NPVisualStimParams(
             get() = when (this) {
                 BINOCULAR -> "binocular"
                 EMDR -> "emdr"
-                RETINAL_PBM, MODE_F -> "retinalPBM"
+                RETINAL_PBM, IRLT -> "retinalPBM"
             }
     }
 }
@@ -606,12 +605,15 @@ sealed class NPProtocolEntry {
 
     /** A `condition` block: name -> external definition link (§9). */
     data class Condition(val condition: NPConditionDefinition) : NPProtocolEntry()
+
+    /** A `pulse_shape` block: a named gating envelope an isochronic tone references (§7b). */
+    data class PulseShape(val shape: NPPulseShapeDefinition) : NPProtocolEntry()
 }
 
 // ─── PBM transcranial target ──────────────────────────────────────────────────
 
 /**
- * Where a PBM transcranial command lands on the helmet lattice. Port of the iOS
+ * Where a PBM transcranial command lands on the helmet lattice. Port of the retired SwiftUI app's
  * `NPPBMTarget` and the web `zones` + `zoneRefs` pair, expressed as a sum type
  * because the payload differs per case and "selector plus an optional list"
  * made invalid combinations representable.

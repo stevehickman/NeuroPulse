@@ -2,6 +2,19 @@ package life.neurone.core.common
 
 import kotlinx.datetime.LocalDate
 import life.neurone.core.migration.PairingOffer
+import life.neurone.core.models.CervicalFaultRecord
+import life.neurone.core.models.CervicalFaultStatus
+import life.neurone.core.models.CervicalPadStatus
+import life.neurone.core.models.ClinicianConsentGrant
+import life.neurone.core.models.ClinicianUseCaseTier
+import life.neurone.core.models.HRVData
+import life.neurone.core.models.ResearchCategory
+import life.neurone.core.models.ResearchConsentState
+import life.neurone.core.models.SessionState
+import life.neurone.core.models.StudyInvitation
+import life.neurone.core.models.StudyParticipationRecord
+import life.neurone.core.models.UHDRElement
+import life.neurone.core.research.ResearchSuggestion
 import life.neurone.core.session.AdaptTrigger
 import life.neurone.core.session.AdaptationEvent
 import life.neurone.core.session.CompletedSessionSummary
@@ -69,5 +82,59 @@ class ToStringRedactionTests {
         }
         assertEquals("AdaptationEvent(<redacted>)", event.toString())
         assertEquals(4321, event.valueBeforeX100)
+    }
+
+    // @verifies SWR-MG-28#f
+    @Test
+    fun theSessionStateAndTheHeartRateVariabilityItHoldsPrintNothingOfThePerson() {
+        val hrv = HRVData(coherenceScore = 6.25f, rmssdMilliseconds = 47)
+        val state = SessionState.EMPTY.copy(epoch = 1_741_500_123L, hrv = hrv, impedancePassFlags = 0x5a)
+        for (text in listOf(hrv.toString(), state.toString(), listOf(state).toString(), "failed for $state")) {
+            for (leak in listOf("6.25", "47", "1741500123", "90")) assertFalse(text.contains(leak), "'$leak' is printed: $text")
+        }
+        assertEquals("HRVData(<redacted>)", hrv.toString())
+        assertEquals("SessionState(<redacted>)", state.toString())
+        assertEquals(47, state.hrv!!.rmssdMilliseconds)
+    }
+
+    // @verifies SWR-MG-28#f
+    @Test
+    fun theConsentStateTheGrantTheInvitationAndTheParticipationPrintNeitherNamesNorCategories() {
+        val consent = ResearchConsentState(contactConsentGranted = true, contactMethod = "someone@example.org", blanketConsentWithdrawnAt = "2026-03-09#000001")
+        val grant = ClinicianConsentGrant(
+            id = "grant-1", clinicianName = "Dr Example Name", clinicianOrganization = "Example Clinic", tier = ClinicianUseCaseTier.entries.first(), grantedAtDay = "2026-03-09",
+        )
+        val invitation = StudyInvitation(
+            studyId = "study-1", studyTitle = "A study of sleep", researchCategories = ResearchCategory.entries.take(1), approvedElements = setOf(UHDRElement.entries.first()),
+            descriptorHash = "abcdef", kAnonymity = 10, dateRoundingDays = 7, posture = StudyInvitation.Posture.entries.first(), receivedOnDay = "2026-03-09",
+        )
+        val participation = StudyParticipationRecord(id = "p-1", studyId = "study-1", descriptorHash = "abcdef", enrolledOnDay = "2026-03-09", extractBytes = 4096)
+        for (v in listOf<Any>(consent, grant, invitation, participation)) {
+            for (text in listOf(v.toString(), listOf(v).toString())) {
+                for (leak in listOf("someone@example.org", "Example Name", "Example Clinic", "A study of sleep", "2026-03-09", "4096", "abcdef")) {
+                    assertFalse(text.contains(leak), "'$leak' is printed: $text")
+                }
+            }
+        }
+        assertEquals("ResearchConsentState(<redacted>)", consent.toString())
+        assertEquals("someone@example.org", consent.contactMethod)
+    }
+
+    // @verifies SWR-MG-28#f
+    @Test
+    fun theCervicalStatusesAndTheResearchSuggestionPrintNothingOfThePerson() {
+        val pads = CervicalPadStatus(listOf(CervicalPadStatus.NeckSide.LEFT), CervicalPadStatus.Check.MID_SESSION)
+        val record = CervicalFaultRecord(sessionCounter = 987_654L, kind = CervicalFaultRecord.Kind.entries.first())
+        val faults = CervicalFaultStatus(CervicalFaultStatus.ReenableState.LOCKOUT, listOf(record), userBlocked = true, outstanding = true, reportValid = true)
+        val suggestion = ResearchSuggestion(title = "Sleep and breathing", body = "A body of text", categories = ResearchCategory.entries.take(1), submittedAtDay = "2026-03-09", authorDeviceToken = "tok", pledgeAmount = 25)
+        for (v in listOf<Any>(pads, record, faults, suggestion)) {
+            for (text in listOf(v.toString(), listOf(v).toString())) {
+                for (leak in listOf("LEFT", "987654", "LOCKOUT", "true", "Sleep and breathing", "A body of text", "2026-03-09", "25")) {
+                    assertFalse(text.contains(leak), "'$leak' is printed: $text")
+                }
+            }
+        }
+        assertEquals("CervicalFaultStatus(<redacted>)", faults.toString())
+        assertEquals(987_654L, faults.records.first().sessionCounter)
     }
 }

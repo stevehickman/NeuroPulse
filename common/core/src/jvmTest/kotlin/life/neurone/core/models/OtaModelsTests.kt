@@ -7,7 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Ports of the firmware-version, phase and session assertions of iOS `OTAManagerTests` that had no Kotlin counterpart. */
+/** Ports of the firmware-version, phase and session assertions of `OTAManagerTests` in the retired SwiftUI app that had no Kotlin counterpart. */
 class OtaModelsTests {
 
     // @verifies DI-PERF-21
@@ -56,7 +56,7 @@ class OtaModelsTests {
             0x06 to OtaPhase.COMPLETE, 0xFF to OtaPhase.FAILED,
         )
         expected.forEach { (byte, phase) -> assertEquals(phase, OtaPhase.from(byte), "0x%02X".format(byte)) }
-        // iOS maps an unknown byte to idle (a newer hub may send newer phases); here it is null and never a failure.
+        // The retired SwiftUI app mapped an unknown byte to idle (a newer hub may send newer phases); here it is null and never a failure.
         assertNull(OtaPhase.from(0x07))
     }
 
@@ -75,7 +75,7 @@ class OtaModelsTests {
     fun aSessionReportsItsProgressAsAFractionAndSizesRoundToKbAndMb() {
         assertEquals(0.5, OtaSession(totalBytes = 1024, sentBytes = 512).progressFraction, 0.001)
         assertEquals(0.0, OtaSession(totalBytes = 0, sentBytes = 0).progressFraction, "an empty image is no progress, not a division by zero")
-        // iOS prints 512 bytes as "1 KB" (its formatter rounds up); here a size under 1 KiB is shown in bytes.
+        // The retired SwiftUI app printed 512 bytes as "1 KB" (its formatter rounded up); here a size under 1 KiB is shown in bytes.
         assertEquals("512 B", OtaSession.formattedBytes(512))
         assertEquals("1 KB", OtaSession.formattedBytes(1024))
         assertEquals("2 KB", OtaSession.formattedBytes(1536), "half rounds up")

@@ -1,26 +1,40 @@
 # Offline Fault Explanation
 
 **Project:** NeurOne
+
 **Document:** NP-SW-FAULTMSG-001
-**Revision:** 4
-**Date:** 2026-11-22
+
+**Revision:** 7
+
+**Date:** 2026-12-06
+
 **Status:** DRAFT — **decided by the principal (§9); implemented in the safety MCU, the hub and both apps, not yet verified on hardware.** The hub now builds and publishes CVNS_FAULT_STATUS (§9.6), and since 2026-09-25 the hub's GATT server carries it (`np_gatt_server.c`, GitHub #381); what is still missing is the BLE host stack under that server (two platform seams) and the UHDR storage glue (OI-LOG-05..07 — its littlefs parameters, OI-LFS-05, were decided 2026-09-24 by NP-SOUP-LFS-001 Rev 4 §13.1)
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** Principal (decisions §9.1, 2026-09-22) — document approval pending
-**References:** CLAUDE.md §4.2 (safety MCU owns the enable lines; cervical VNS cardiac interlock), §4.5 (USB-C power only, no battery), §4.6 (Mode 3), §4.7 (status LED), §5.1 (UHDR/SHDR; redaction shape), §17 (firmware renders no text); NP-FW-CVNS-001 §3.5, §5.4, §5.5; NP-HW-CVNS-001 `REQ-CVNS-09`; NP-REG-CVNS-001 §7.3, §7.4 (added in PR #370, merged 2026-09-22); NP-RISK-002 RISK-25; `OI-ACC-07` (`docs/status/pending-decisions.md`); `firmware/safety_mcu/src/np_cardiac_interlock.c`, `np_fault_latch.c`, `np_safety_main.c`; `firmware/cervical_vns/src/np_cvns_session.c`, `include/np_cvns_types.h`; `firmware/hub_control/include/np_hub_types.h`; `app/ios/NeurOne/Session/EDFDownloader.swift`
-**Related Issues:** PR #370, merged (cervical gel pad alert and the user-doc Mode 3 route this proposal completes)
+
+**References:** CLAUDE.md §4.2 (safety MCU owns the enable lines; cervical VNS cardiac interlock), §4.5 (USB-C power only, no battery), §4.6 (Autonomous), §4.7 (status LED), §5.1 (UHDR/SHDR; redaction shape), §17 (firmware renders no text); NP-FW-CVNS-001 §3.5, §5.4, §5.5; NP-HW-CVNS-001 `REQ-CVNS-09`; NP-REG-CVNS-001 §7.3, §7.4 (added in PR #370, merged 2026-09-22); NP-RISK-002 RISK-25; `OI-ACC-07` (`docs/status/pending-decisions.md`); `firmware/safety_mcu/src/np_cardiac_interlock.c`, `np_fault_latch.c`, `np_safety_main.c`; `firmware/cervical_vns/src/np_cvns_session.c`, `include/np_cvns_types.h`; `firmware/hub_control/include/np_hub_types.h`; `app/ios/NeurOne/Session/EDFDownloader.swift`
+
+**Related Issues:** PR #370, merged (cervical gel pad alert and the user-doc Autonomous route this proposal completes)
+
 **Gate:** N/A
+
 **IEC 62304 Class:** Touches SW-01 Class C (safety MCU, §4.3), SW-02 Class B (hub, cervical library) and the apps
+
 **Supersedes:** None — new document.
+
 **Change Summary:** Rev 3 (2026-09-23) — **the hub side of P3 is built (§9.6).** A Class B module keeps each user's recent cervical faults across power loss, builds the `CVNS_FAULT_STATUS` frame byte-for-byte as the apps parse it, publishes it on change, and handles the `CVNS_REENABLE_CONFIRM` and `ACTIVE_USER` writes. The BLE GATT server and the UHDR storage glue remain platform seams. Rev 2 (2026-09-23) — records the principal's decisions (§9.1): P1 chosen, P2–P4 accepted, a cardiac cutoff withholds cervical VNS only, and it is held per user with a blanket warning to every user of the device. Adds §9 (what was built, the per-user model, the NV log, the wire formats, what is not verified) and updates §6 for the two bits that now cross to the app. Rev 1 (2026-09-22) — first draft, at the principal's request: explain faults that happened while no phone was connected, from the device's own logs, when a phone next connects. Records three findings the design depends on (§3), the first of which is a safety gap in the cardiac lockout.
+
 **Review Cadence:** On principal decision; again when any §7 item closes.
 
 ---
 
 ## 1. The problem
 
-In Mode 3 the headset runs a pre-programmed protocol from a USB-C power bank, with no phone
+In Autonomous the headset runs a pre-programmed protocol from a USB-C power bank, with no phone
 (CLAUDE.md §4.6). It has no text of its own (CLAUDE.md §17). Its only fault signal is one LED state
 that is the same for every fault: a red blink on the power LED (CLAUDE.md §4.7;
 `np_led_state_t` has three values: idle, session, fault). So the wearer learns *that* something
@@ -44,7 +58,7 @@ phone connects? **This proposal does that.** Writing it up turned up a more basi
 | Cervical session record, written at the end of every session including a fault | `np_cvns_session_record_t` (`np_cvns_types.h`); written by `session_advance_to_fault()` (`np_cvns_session.c`) to the UHDR partition | Montage, stimulation parameters, `cutoff_occurred`, HR baseline, time of cutoff, left/right impedance, `abort_reason` |
 | SHDR fault summary | `shdr_summary.fault_reason` (same function) | The fault kind (`np_cvns_fault_reason_t`: HR change, R-peak data loss, watchdog, safety MCU), with no timing |
 | Both on eMMC | UHDR and SHDR partitions (CLAUDE.md §4.1) | **Survives power loss**, unlike anything held in RAM |
-| Download on reconnect | `EDFDownloader.swift` (Mode 4) | Fetches a session's EDF+ file and parameter log over USB-C, per session ID, when asked |
+| Download on reconnect | `EDFDownloader.swift` (Download) | Fetches a session's EDF+ file and parameter log over USB-C, per session ID, when asked |
 | Safety MCU fault latch | `np_fault_latch.c` | Last fault status and slot. Survives a warm reset and is reported on the first heartbeat after it. **Cleared by a power-on reset** |
 
 What is missing is the other half: **nothing reads these records to tell the wearer what
@@ -64,7 +78,7 @@ and a repeat impedance check (NP-FW-CVNS-001 §5.4 step 2c; `REQ-CVNS-09`; CLAUD
   (`np_fault_latch.c` header).
 - The headset has **no battery** (CLAUDE.md §4.5), so unplugging the power bank *is* a power-on reset.
 
-**Consequence.** In Mode 3, a wearer who has a cardiac cutoff and then unplugs and re-plugs the power
+**Consequence.** In Autonomous, a wearer who has a cardiac cutoff and then unplugs and re-plugs the power
 bank gets a device with no memory of it. A new session can arm the baseline and enable cervical
 stimulation again, **with no app confirmation at all**. `REQ-CVNS-09`'s confirmation step holds only
 while the device stays powered.
@@ -108,7 +122,7 @@ no phone.
 
 **Alternative (P1b), weaker:** keep cervical VNS out of autonomous protocols. The app and web
 compilers reject a cervical block when the autonomous flag is set, and the hub refuses one at load.
-That is Class B enforcement of a Class C property. It also removes Mode 3 cervical use entirely,
+That is Class B enforcement of a Class C property. It also removes Autonomous cervical use entirely,
 which is a product decision. It could be added *as well as* P1, but not instead of it.
 
 Either way, the flag carries no timing and is never reported to SHDR. Whether it is set is itself
@@ -157,7 +171,7 @@ cardiac warning gains the same route. Until then, the PR #370 text stands.
 **In:** cervical VNS, because it is the only modality whose restart rule depends on knowing which
 fault happened. **Not in, yet:** the other modalities' faults. P3 and P4 are built to extend to them;
 listing them is a follow-on once this shape is accepted. **Not proposed:** tone or LED fault codes.
-The user doc already routes Mode 3 faults to the phone (principal, 2026-09-22), and this proposal
+The user doc already routes Autonomous faults to the phone (principal, 2026-09-22), and this proposal
 makes that route tell the truth.
 
 ## 6. Privacy
@@ -179,14 +193,14 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 
 | ID | Item | Owner |
 |---|---|---|
-| **OI-FAULTMSG-01** | *(Rev 2: **decided — P1**, implemented §9.4; open until hardware-verified and RISK-25 is re-scored.)* **The cardiac lockout does not survive a power cycle (F1)**, so in Mode 3 an unplug and re-plug restarts cervical stimulation with no app confirmation, and nothing keeps cervical VNS out of autonomous protocols. Decide P1, P1b or both. Record the hazard under RISK-25 (NP-RISK-002 §4) and in NP-FW-CVNS-001 §5.4. **Must close before cervical VNS ships** | Safety + FW + Quality (ISO 14971) |
+| **OI-FAULTMSG-01** | *(Rev 2: **decided — P1**, implemented §9.4; open until hardware-verified and RISK-25 is re-scored.)* **The cardiac lockout does not survive a power cycle (F1)**, so in Autonomous operation an unplug and re-plug restarts cervical stimulation with no app confirmation, and nothing keeps cervical VNS out of autonomous protocols. Decide P1, P1b or both. Record the hazard under RISK-25 (NP-RISK-002 §4) and in NP-FW-CVNS-001 §5.4. **Must close before cervical VNS ships** | Safety + FW + Quality (ISO 14971) |
 | **OI-FAULTMSG-02** | *(Rev 2: **implemented**, commit "Cervical VNS: record the real fault kind", §9.4.)* The UHDR session record cannot tell a cardiac cutoff from other interlock faults, and `cutoff_hr_at_event_x10` is never written (F2). P2 | FW |
 | **OI-FAULTMSG-03** | *(Rev 3: **the hub builds, persists and publishes the frame and handles both writes, §9.6**; the GATT server's table and dispatch exist since 2026-09-25 (#381), so what remains is the platform: the BLE host stack under it (`np_gatt_hal_register`/`_notify`) and the UHDR blob store (OI-LOG-05..07; the UHDR instance's parameters, OI-LFS-05, are decided — NP-SOUP-LFS-001 Rev 4 §13.1 — so what remains is the file glue, not a decision). Rev 2: transport chosen — Bluetooth GATT 0x0014/0x0015/0x0016, §9.3.)* Choose the connect-time transport for the fault summary: USB-C parameter-log download, a Bluetooth request/response pair, or both (P3) | FW + App |
 | **OI-FAULTMSG-04** | *(Rev 2: **apps implemented** on iOS and Android, §9.4; P5, the user-doc change, waits until the hub publishes the summary.)* App gate and fault text on iOS and Android (P4), then the user-doc change (P5) | App + Regulatory |
 
 ## 8. Decisions requested
 
-1. **F1:** P1 (persist the lockout in the safety MCU), P1b (no cervical VNS in Mode 3), or both.
+1. **F1:** P1 (persist the lockout in the safety MCU), P1b (no cervical VNS in Autonomous operation), or both.
    This is the decision that matters most, and it stands on its own whatever happens to the rest.
 2. Accept P2–P4 as the shape of the offline-fault explanation, cervical first.
 
@@ -195,7 +209,7 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 ### 9.1 Decisions (principal, 2026-09-22)
 
 1. **P1** — the safety MCU persists the cardiac cutoff. P1b is not taken; cervical VNS stays
-   available in Mode 3.
+   available in Autonomous operation.
 2. **P2–P4 accepted**, cervical first.
 3. **A cardiac cutoff withholds only what it was meant to withhold.** It stops cervical VNS
    (`NP_CARDIAC_BLOCK_MASK` = `NP_SAFETY_EN_CVNS`). Every other modality stays available. Before
@@ -210,13 +224,19 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 
 ### 9.2 The per-user model
 
-- **Active user.** An opaque 32-bit tag. On both apps it is the first four bytes of the profile's
-  random UUID, read little-endian (`ActiveUserTag`). 0 means *unspecified* and `0xFFFFFFFF` means
-  *any*; both are reserved and never produced. **That derivation is being replaced** (`OI-PRIV-29`,
-  NP-PRIV-ANALYSIS-004): a UUID prefix is the same on every helmet, joins to the profile id in exported
-  files and is UHDR-class (`data-architecture-detail.md` §5.1). The replacement is `REQ-FAULTMSG-01`
-  below; its core is built (`common/npps-core/src/active_user_tag.rs`) and not wired into the apps,
-  pending the Safety brief `docs/human-input/oi-priv-29-active-user-tag-safety.md`.
+- **Active user.** An opaque 32-bit tag, worked out per helmet (`REQ-FAULTMSG-01`, `OI-PRIV-29`
+  (NP-PRIV-ANALYSIS-004)). It is HMAC-SHA-256 of the helmet's serial under the profile's own secret,
+  computed by the shared Rust core (`common/npps-core/src/active_user_tag.rs`) and named by the shared
+  GATT manager once the helmet's serial has been read (`ActiveUserTag`, `NeurOneGattManager`). 0 means
+  *unspecified* and `0xFFFFFFFF` means *any*; both are reserved and never produced. A profile made before
+  this change (`ProfileTagState.legacy`) may be known to a helmet by its old tag, the first four
+  bytes of the profile's random UUID, read little-endian. That tag is the same on every helmet, joins to
+  the profile id in exported files and is UHDR-class (`data-architecture-detail.md` §5.1). Such a
+  profile keeps its old tag on a helmet until that helmet reports, from a valid report, that nobody on
+  it has an outstanding cutoff; then the move is recorded and the per-helmet tag named for good. The
+  migration rule was accepted by the principal on 2026-11-23 (Q2 of
+  `docs/human-input/oi-priv-29-active-user-tag-safety.md`); whether any central naming any tag defeats
+  hazard 25-c's control (Q1) is still open.
   The hub forwards the tag in a 10-byte SPI frame
   (`np_safety_user_cmd_t`, `NP_SAFETY_CMD_ACTIVE_USER`) only while no session is running. The
   safety MCU accepts it only when nothing is granted and no NV write is owed.
@@ -225,12 +245,17 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 > 32-byte secret held with the individual profile, over a domain string and the helmet's serial, so it
 > differs per (profile, helmet) and cannot be computed from the profile id; (b) never takes the reserved
 > values 0 or `0xFFFFFFFF`; (c) moves a (profile, helmet) pair from its previous tag to the new one only on a reading that nobody on
-> the helmet has an outstanding cutoff (`NP_SAFETY_NV_FLAG_OUTSTANDING` clear), so a change of derivation never
+> the helmet has an outstanding cutoff (`NP_SAFETY_NV_FLAG_OUTSTANDING` clear) from a valid report, records the move
+> before naming the new tag, and never names the previous tag to that helmet again, so a change of derivation never
 > releases a hold. The helmet does not report which tag is current, so a per-user reading cannot be tied to
-> the previous tag. *Fails if not met:* (a) one
+> the previous tag; (d) the `CVNS_FAULT_STATUS` frame says whether its flags come from a safety-MCU report the hub
+> validated (byte 3 bit 7, `CvfsWire.FLAG_REPORT_VALID`), so "no valid report" never reads as "nothing outstanding";
+> (e) a profile's tag state (its secret, whether it predates the per-helmet tag, and the helmets it has moved on) is
+> assigned by the profile store, kept across every edit and read, and travels with the profile. *Fails if not met:* (a) one
 > person is linkable across helmets and to exported files by a UHDR-class value (CLAUDE.md §5.1); (b) the
-> safety MCU refuses the frame and the person is never named (`np_safety_main.c`); (c) a person's cardiac
-> cutoff is released without the re-enable sequence, the hazard control of `REQ-CVNS-09`. *Traces to:*
+> safety MCU refuses the frame and the person is never named (`np_safety_main.c`); (c) and (d) a person's cardiac
+> cutoff is released without the re-enable sequence, the hazard control of `REQ-CVNS-09`; (e) a person gets a new tag
+> on a helmet that holds their cutoff under the old one, with the same effect. *Traces to:*
 > CLAUDE.md §5.1; RFC 2104 §3 (key length); `REQ-CVNS-09`; this section's blocking rule.
 
 - **Blocking rule.** `blocked(u)` holds if any of these is true:
@@ -252,7 +277,7 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 |---|---|---|
 | Hub → safety MCU | `np_safety_user_cmd_t`, 10 B | Command 0x04 + tag + checksum |
 | Safety MCU → hub | `np_safety_nv_report_t`, 4 B at MISO offset 16 of every reply | Magic 0x6C. Flags: bit 0 = the active user is blocked, bit 1 = a cutoff is outstanding for someone. Checksum |
-| Hub → app | GATT 0x0014 CVNS_FAULT_STATUS, READ/NOTIFY, 4 + 8n B | Version, hub re-enable state, n, the flags byte above, then up to four records (session counter, fault kind, pad-side mask). Records are the active user's own |
+| Hub → app | GATT 0x0014 CVNS_FAULT_STATUS, READ/NOTIFY, 4 + 8n B | Version (2), hub re-enable state, n, the flags byte above with bit 7 set when it comes from a report the hub validated (`REQ-FAULTMSG-01` (d); version 1, without the bit, was never deployed and is refused), then up to four records (session counter, fault kind, pad-side mask). Records are the active user's own |
 | App → hub | GATT 0x0015, WRITE 1 B | 0x01: the wearer confirms resuming (`REQ-CVNS-09`) |
 | App → hub | GATT 0x0016, WRITE 4 B | Active-user tag, little-endian |
 
@@ -316,7 +341,7 @@ and no hub publishes them yet.
 - ~~**One path skips the app's check.**~~ *Fixed 2026-09-23.* The wire-level
   `upload(_ proto: NPSessionProtocol)` and `programAutonomous(_ proto: NPSessionProtocol)` on iOS
   were public, and they skipped the checks the definition path runs. Both are now private. Every
-  upload, Mode 2 or Mode 3, enters through a protocol definition, passes the same cervical check
+  upload, Programming or Autonomous, enters through a protocol definition, passes the same cervical check
   and shows the same message and "is this your profile?" confirmation in the protocol menu. The
   wire format has no cervical VNS case, so the old path could not actually send cervical
   stimulation; the gap was the unchecked entry point, not a cervical session that went unchecked.
@@ -332,7 +357,7 @@ connect.
 - for a pad fault, which side of the neck failed;
 - the user named when it happened.
 
-It also keeps the hub's copy of the last-named user, so a Mode 3 fault after a power cycle is still
+It also keeps the hub's copy of the last-named user, so an Autonomous fault after a power cycle is still
 attributed to someone. It stores no heart-rate value and no timestamp.
 
 **Where it comes from.** When a cervical session ends on a fault, `np_mod_cvns`'s session-end
@@ -413,3 +438,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 4 | 2026-11-22 | NeurOne Software Engineering | **§9.2: adds REQ-FAULTMSG-01 (a per-(profile, helmet) HMAC-SHA-256 active-user tag, keyed by a per-profile secret; reserved values never produced; a pair moves from its old tag only when nothing is outstanding on the helmet, so no cardiac hold is released). States that today's tag is a profile-UUID prefix and UHDR-class. Core built in common/npps-core/src/active_user_tag.rs; app wiring and a Safety ruling on hazard 25-c are open (OI-PRIV-29, NP-PRIV-ANALYSIS-004).** |
+| 5 | 2026-11-24 | NeurOne Software Engineering | **§9.2, §9.3: REQ-FAULTMSG-01 gains (d) CVNS_FAULT_STATUS byte 3 bit 7 marks a validated safety-MCU report (frame version 2; version 1 refused) and (e) a profile's tag state is assigned by the store, kept across edits and reads, and travels with the profile; (c) now also records the move before naming the new tag. The per-helmet tag is named by the shared GATT manager once the helmet's serial is read. The migration rule was accepted by the principal on 2026-11-23 (brief Q2); Q1 (hazard 25-c) stays open.** |
+| 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |

@@ -32,14 +32,18 @@ class UploadRefusalTest {
         override val adapterState = AdapterState.ON
         val writes = mutableListOf<UUID>()
         val chunks = mutableListOf<ByteArray>()
-        override fun setListener(listener: BleCentralListener) {}
+        private var listener: BleCentralListener? = null
+        override fun setListener(listener: BleCentralListener) { this.listener = listener }
         override fun startScan(serviceUuid: UUID) {}
         override fun stopScan() {}
         override fun connect(deviceId: String) {}
         override fun disconnect() {}
         override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) {}
         override fun enableNotifications(uuid: UUID) {}
-        override fun read(uuid: UUID) {}
+        // The hub answers a read of the one-time upload challenge with 16 bytes, which the upload waits for (REQ-FWHUB-97 (f)).
+        override fun read(uuid: UUID) {
+            if (uuid == UUID.fromString(life.neurone.core.protocol.GattUuidStrings.UPLOAD_CHALLENGE_ID)) listener?.onCharacteristicRead(uuid, ByteArray(16) { (0xC3 + it).toByte() })
+        }
         override fun write(uuid: UUID, value: ByteArray) { writes += uuid; chunks += value }
     }
 
@@ -57,7 +61,7 @@ class UploadRefusalTest {
         manager.onConnected("hub")
         // The hub has answered its encrypted-only serial read on this link, which the upload waits for (REQ-SW03-31).
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32))
-        return ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies SWR-SS-03
@@ -86,17 +90,17 @@ class UploadRefusalTest {
     )
 
     /** An unread cardiac cutoff from an offline session: [version, state, 1 record, 0] + [counter 7, kind 1 (heart-rate change), no sides]. */
-    private val unreadCutoff = byteArrayOf(0x01, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00)
+    private val unreadCutoff = byteArrayOf(0x02, 0x00, 0x01, 0x80.toByte(), 0x07, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00)
 
     /** Another person on this device has an outstanding cutoff: no records, the outstanding flag set and not this user's. */
-    private val anotherPersonsCutoff = byteArrayOf(0x01, 0x00, 0x00, 0x02)
+    private val anotherPersonsCutoff = byteArrayOf(0x02, 0x00, 0x00, 0x82.toByte())
 
     private fun connectedManager(central: RecordingCentral, scope: TestScope): Pair<NeurOneGattManager, ProtocolUploader> {
         val manager = NeurOneGattManager(central, scope)
         manager.onDeviceFound("hub")
         manager.onConnected("hub")
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32)) // REQ-SW03-31
-        return manager to ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return manager to ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies REQ-SW03-03 DI-SAFE-09 REQ-CVNS-09#f
@@ -143,14 +147,14 @@ class UploadRefusalTest {
     }
 
     // @verifies REQ-SW03-03 DI-SAFE-09 REQ-CVNS-09#f
-    @Test fun mode_3_programming_goes_through_the_same_cervical_gate_and_writes_nothing_while_a_cutoff_is_unread() = runTest {
+    @Test fun autonomous_programming_goes_through_the_same_cervical_gate_and_writes_nothing_while_a_cutoff_is_unread() = runTest {
         val central = RecordingCentral()
         val (manager, uploader) = connectedManager(central, TestScope(testScheduler))
         manager.applyCervicalFaultStatus(unreadCutoff)
         assertEquals(ProtocolUploader.Result.CervicalRestartBlocked, uploader.upload(cervical(), deviceSerial = ByteArray(32), autonomous = true))
-        assertEquals(emptyList(), central.writes, "Mode 3 must not get round an unread cardiac cutoff")
+        assertEquals(emptyList(), central.writes, "Autonomous must not get round an unread cardiac cutoff")
 
-        // Another person's cutoff: the same one-shot confirmation question in Mode 3.
+        // Another person's cutoff: the same one-shot confirmation question in Autonomous operation.
         val other = RecordingCentral()
         val (manager2, uploader2) = connectedManager(other, TestScope(testScheduler))
         manager2.applyCervicalFaultStatus(anotherPersonsCutoff)
@@ -162,13 +166,13 @@ class UploadRefusalTest {
     }
 
     // @verifies REQ-SW03-03
-    @Test fun a_mode_3_upload_sets_the_autonomous_flag_in_what_reaches_the_hub_and_a_mode_2_upload_does_not() = runTest {
-        val mode2 = RecordingCentral()
-        assertIs<ProtocolUploader.Result.Success>(connected(mode2, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32)))
-        assertEquals(0, flagsWritten(mode2) and 0b10, "Mode 2 leaves the autonomous bit clear")
+    @Test fun an_autonomous_upload_sets_the_autonomous_flag_in_what_reaches_the_hub_and_a_plain_programming_upload_does_not() = runTest {
+        val programming = RecordingCentral()
+        assertIs<ProtocolUploader.Result.Success>(connected(programming, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32)))
+        assertEquals(0, flagsWritten(programming) and 0b10, "Programming leaves the autonomous bit clear")
 
-        val mode3 = RecordingCentral()
-        assertIs<ProtocolUploader.Result.Success>(connected(mode3, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32), autonomous = true))
-        assertEquals(0b10, flagsWritten(mode3) and 0b10, "Mode 3 sets the autonomous bit")
+        val autonomous = RecordingCentral()
+        assertIs<ProtocolUploader.Result.Success>(connected(autonomous, TestScope(testScheduler)).upload(tdcs(1.0), deviceSerial = ByteArray(32), autonomous = true))
+        assertEquals(0b10, flagsWritten(autonomous) and 0b10, "Autonomous sets the autonomous bit")
     }
 }

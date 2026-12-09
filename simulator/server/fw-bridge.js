@@ -51,7 +51,7 @@ const SAFETY_GEOM = new Set(['clin_stim', 'tdcs', 'bes']);                // the
 const SAFETY_PROGRAMMING = new Set(['safety_attach', 'safety_root_corrupt']);
 const SAFETY_CHANNELS = 14;                                   // NP_SAFETY_MAX_CHANNELS
 const SAFETY_MAX_RUN_MS = 60000;                              // one blocking harness call; unjustified-choices.md UC-127
-const PROTO_BLOB_MAX_BYTES = 6187;                            // NP_HUB_PROTO_BLOB_MAX (np_hub_types.h): 64 commands, the header and the signature
+const PROTO_BLOB_MAX_BYTES = 6203;                            // NP_HUB_PROTO_BLOB_MAX (np_hub_types.h): 64 commands, the header and the signature
 const STIM_CHANNELS = new Set(['bes', 'tdcs']);                       // the driver's two slots
 const MAX_SOCKET = 127;                                       // NP_SIM_MAX_MODULES - 1
 const MAX_SOCKETS_PER_COMMAND = 128;                          // the 7-bit socket-address domain (NP_HEXMAP_MAX_SOCKETS)
@@ -244,7 +244,11 @@ function audioCommandLines(msg) {
   switch (msg.cmd) {
     case 'audio':
       return [`audio ${int(msg.mode, 0, 255, 'mode')} ${int(msg.carrier_hz, 0, 65535, 'carrier_hz')} ${int(msg.beat_mhz, 0, 4294967295, 'beat_mhz')} ` +
-              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}`];
+              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}` +
+              // The isochronic pulse shape (OI-AUDIOHW-19): all four figures or none, each a whole number in its wire width.
+              (msg.shape_duty_ppm === undefined ? '' :
+                ` ${int(msg.shape_duty_ppm, 0, 4294967295, 'shape_duty_ppm')} ${int(msg.shape_curve, 0, 255, 'shape_curve')} ` +
+                `${int(msg.shape_ramp_unit, 0, 255, 'shape_ramp_unit')} ${int(msg.shape_ramp, 0, 4294967295, 'shape_ramp')}`)];
     case 'audio_eeg_freq':
       return [`audio_eeg_freq ${int(msg.freq_mhz, 0, 4294967295, 'freq_mhz')}`];
     case 'audio_init': case 'audio_detect': case 'audio_stop': case 'audio_shutdown': case 'audio_sample':
@@ -309,7 +313,7 @@ function visCommandLines(msg) {
   switch (msg.cmd) {
     case 'vis':
       return [`vis ${u8(msg.mode, 'mode')} ${u8(msg.freq_hz, 'freq_hz')} ${u8(msg.duty_pct, 'duty_pct')} ${u8(msg.wl, 'wl')} ` +
-              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.mode_f, 'mode_f')} ${u8(msg.shade, 'shade')}`];
+              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.irlt, 'irlt')} ${u8(msg.shade, 'shade')}`];
     case 'vis_init': case 'vis_detect': case 'vis_stop': case 'vis_shutdown': case 'vis_sample': case 'vis_lift':
     case 'vis_lift_silent': case 'vis_lift_during_command': case 'vis_lower': case 'vis_ppx':
       return [msg.cmd];                       // a member of the whitelist, never the client's string

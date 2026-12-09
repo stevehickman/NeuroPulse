@@ -1,17 +1,21 @@
 # NP-FW-POE-001 — Protocol Operating-Envelope Encoding
 
 **Program:** NeurOne firmware / thermal-safety
+
 **Status:** DRAFT design (OI-OPR-05). Defines how a protocol's operating envelope + derate curve is
 encoded in the signed session descriptor so the Class C Safety MCU (SW-01) and the app (SW-03) read the
 **same** numbers — while guaranteeing a bad/absent envelope cannot widen safety.
+
 **Sources:** NP-ENV-OPRANGE-001 (the envelope numbers, and §1's derate semantics), NP-THERM-COOL-001
 §7.4 / D-4 (the efficacy-floor clamp this revision encodes), NP-THERM-COOL-001 §7.5 (the hysteresis
 sizing §6.1 encodes), NP-PWR-BUDGET-001 §3.4 (the floor itself), NP-ENV-001 §4 (hybrid gate),
 NP-HEX-ZM-001 §4/§4b
 (NP Hub Protocol v2, required module map, `(socket:element)` addressing), NP-FMEA-001 §3.4/§3.7 (SW01-M04
 thermal, SW01-M07 signature verify), NP-REQ-FANHEALTH-001 (SR-FAN ceiling), NP-SW-001 §6.2.
+
 **IEC 62304 Class:** SW-01 enforcement = **C**; SW-02 derate + SW-03 compute/display = **B**. The
 efficacy-floor refusal added at `poe_version` 0x02 is **B**, deliberately — see §1.1.
+
 **Date:** 2026-09-08 (§4 step 4 corrected — the cross-class latch assertion withdrawn, `OI-POE-09`
 raised; §1.1 + `poe_version` 0x02 added 2026-09-03 — the efficacy-floor clamp, closing `OI-THCOOL-17`;
 §6.1 added 2026-09-02 — hysteresis on the hard edges, closing `OI-THCOOL-16`; was 2026-07-21)
@@ -58,7 +62,7 @@ which is why the descriptor now carries the protocol's dose (§3).
 > warning, and that default is wrong for this one bound: the user cannot distinguish a null session
 > from a real one, so "run it anyway" would be a choice made without the information that would inform
 > it. It is a **non-dismissible Class B refusal**, enforced in **SW-02** (session runner) with **SW-03**
-> presenting it. SW-02 runs on the main processor, so **Mode 3 autonomy is covered with no app
+> presenting it. SW-02 runs on the main processor, so **Autonomous operation is covered with no app
 > present** (§8).
 
 ## 2. Source of truth and the two consumers
@@ -265,11 +269,11 @@ block, and the descriptor format is unchanged**, because:
 - **No new SHDR field.** The existing `NP_POE_OUT_OF_RANGE` reason covers the denial; distinguishing the
   margined test from the plain one is diagnostic only, and a new field would need a
   `docs/reference/data-architecture-detail.md` §5.1 boundary resolution first.
-- **No new indicator, and Mode 3 is unaffected.** The latch is SW-01 state, so §8's guarantee holds
+- **No new indicator, and Autonomous is unaffected.** The latch is SW-01 state, so §8's guarantee holds
   unchanged with no app present.
   **Ownership on the efficacy-floor edge is open (`OI-POE-09`):** this sentence was written when
   every hard edge was Class C, and `OI-THCOOL-17` has since put the floor refusal in SW-02 at
-  Class B. Mode 3 is unaffected either way — SW-02 also runs with no app present.
+  Class B. Autonomous is unaffected either way — SW-02 also runs with no app present.
 
 **App display (SW-03, Class B).** While the latch is set the app shows the **re-arm** temperature, not
 the block temperature — "available again at 34.0 °C", not "blocked above 35.0 °C". Showing the block
@@ -285,14 +289,14 @@ number when re-entry needs a degree less is what makes a correctly-working devic
 - Table updates ride the **controlled SW-01 update path** (explicit user confirm, not automatic OTA —
   NP-SW-001 §7.2), because the table is Class C config. THERM-1a refinements bump the version.
 
-## 8. Autonomous Mode 3 (no phone)
+## 8. Autonomous (no phone)
 
 Pre-loaded signed protocol carries its POE; the MCU enforces from its own table + POE + SR-FAN with no app
 present. Soft warnings simply aren't displayed (no app), but every HARD bound holds. ✓
 
-**The efficacy-floor refusal holds in Mode 3 too**, and this is the reason it was sited in SW-02 rather
+**The efficacy-floor refusal holds in Autonomous operation too**, and this is the reason it was sited in SW-02 rather
 than SW-03: the session runner is on the main processor and runs with no phone attached, so an
-autonomous session in a 34.5 °C room is refused exactly as a connected one is. What Mode 3 loses is only
+autonomous session in a 34.5 °C room is refused exactly as a connected one is. What Autonomous loses is only
 the *explanation* — `OI-THCOOL-18`'s wording problem becomes an LED and a stored reason code, which is
 a worse place to deliver "a higher-dose protocol may still run" than a screen. Worth resolving with
 `OI-THCOOL-18` rather than after it.
@@ -322,8 +326,8 @@ a worse place to deliver "a higher-dose protocol may still run" than a screen. W
 | MCU table + `min()` clamp + fail-safe | SW-01 (**C**), new SW01-M11 (NP-FW-M09-ARCH-001; numbered SW01-M09 until 2026-09-26) | unit: interpolation, min-logic, skew fallback, absent-POE fallback, no-ambient fail-safe; 100 % branch |
 | Session-runner derate | SW-02 (B) | integration: ambient sweep → smooth derate → MCU backstop only at edge |
 | §6.1 hysteresis latch | SW-01 (**C**) | unit: set on ambient denial; margined test while set; cleared only after `t_dwell` below `T_block_eff − Δ`; latch never admits above `T_block_eff`. Integration: dither ambient ±0.5 °C across the edge → exactly one transition; mid-session crossing **terminates** and does not resume |
-| Efficacy-floor refusal | SW-02 (**B**), SW-03 presents | unit: `duty_floor_pct` recompute + max(); refusal at the per-protocol edge for 40/60/120 J/cm²; bit5-clear and `dose_full_dJ`=0 both bypass; **negative test that no floor path can raise `effective_duty`**; Mode 3 (no app) still refuses |
-| System | — | run protocol as ambient rises → derate → block; inject skew → MCU authoritative; Mode 3 (no app) → HARD holds |
+| Efficacy-floor refusal | SW-02 (**B**), SW-03 presents | unit: `duty_floor_pct` recompute + max(); refusal at the per-protocol edge for 40/60/120 J/cm²; bit5-clear and `dose_full_dJ`=0 both bypass; **negative test that no floor path can raise `effective_duty`**; Autonomous (no app) still refuses |
+| System | — | run protocol as ambient rises → derate → block; inject skew → MCU authoritative; Autonomous (no app) → HARD holds |
 
 ## 11. Open items
 

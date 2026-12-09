@@ -48,6 +48,7 @@ fun BackupFolderRow(app: AppServices, modifier: Modifier = Modifier) {
                 stringResource(
                     when (it) {
                         FolderProblem.HoldsAppData -> Res.string.migration_folder_holds_app_data
+                        FolderProblem.InsideAppData -> Res.string.migration_folder_inside_app_data
                         FolderProblem.NotWritable -> Res.string.migration_folder_not_writable
                     },
                 ),

@@ -6,7 +6,7 @@ import life.neurone.core.protocol.PersistedKeys
 
 /**
  * Consent gate for research analytics and crash-reporting telemetry.
- * Port of iOS ResearchAnalyticsGate (NP-APP-TELEMETRY-001 Rev B).
+ * Port of ResearchAnalyticsGate from the retired SwiftUI app (NP-APP-TELEMETRY-001 Rev B).
  *
  * No analytics or crash-reporting SDK may initialize or receive any event until
  * the user has ACTIVELY completed the consent onboarding flow (tapped Done —
@@ -47,7 +47,7 @@ class ResearchAnalyticsGate(
      * Close the research analytics gate and tear down the SDK.
      * Tears down the backend BEFORE clearing the configured flag so a
      * concurrent configure() cannot re-initialize before shutdown completes
-     * (order preserved from the iOS implementation).
+     * (order preserved from the retired SwiftUI app).
      * Does NOT affect [WarrantyAnalyticsGate] or SHDR fleet uploads.
      *
      * It does not depend on [configure] having run in this process (`OI-PRIV-08` (1)): the backend keeps its ID across runs, so a
@@ -63,12 +63,14 @@ class ResearchAnalyticsGate(
      * the erase deletes the queue with everything else and an ID still in it could never be erased from the vendor afterwards.
      * IDs queued by earlier withdrawals are asked about too. Returns how many IDs the relay has not accepted (it could not be
      * reached, or it refused): the erase goes on regardless, since the person's erase is never held back, and the caller can say so.
+     * An ID the relay answered `202` counts as accepted: the relay holds it and deletes it in its next batch, though the wipe then
+     * removes the phone's copy (`OI-PRIV-48`).
      */
     suspend fun resetForErase(): Int {
         forgetAndQueue()
         val queue = erasureQueue ?: return 0
-        queue.drain()
-        return queue.pending.size
+        val queuedAtRelay = queue.drain()
+        return queue.pending.count { it !in queuedAtRelay }
     }
 
     /**

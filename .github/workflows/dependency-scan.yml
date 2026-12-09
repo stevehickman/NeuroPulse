@@ -28,6 +28,7 @@ on:
       - 'app/NeurOneUI/**/build.gradle.kts'
       - '**/gradle.lockfile'
       - 'common/Cargo.lock'
+      - 'common/osv-scanner.toml'
       - 'common/**/Cargo.toml'
       - '.github/workflows/dependency-scan.yml'
       - '.github/toolchain.json'

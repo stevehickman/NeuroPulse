@@ -88,6 +88,9 @@
 #   firmware/edf/             → np_edf_tests
 #   firmware/factory_reset/   → np_factory_reset_tests
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
+#                             → np_uhdr_profile_tests (NP-FW-EMMC-002 §C.8)
+#                             → np_uhdr_seal_tests (NP-FW-EMMC-002 §C.8.7)
+#                             → np_uhdr_export_tests (NP-FW-EMMC-002 §C.8.8)
 #   firmware/shdr/            → np_accel_shdr_tests (NP-FW-EMMC-002 §G/§H)
 #   firmware/ota/             → np_ota_tests  (OTA state CRC + rollback logic)
 #   firmware/safety_mcu/      → np_safety_spi_proto_tests (OI-SW01-M07-01)
@@ -103,7 +106,10 @@
 #                             → np_cvns_fault_summary_tests (NP-SW-FAULTMSG-001 §9.6)
 #                             → np_gatt_server_tests      (OI-WA-03 GATT server + warranty token)
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
-#                             → np_map3_record_tests      (OI-NVRAM-08 Map 3 journal version rule)
+#                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
+#                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
+#                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
+#                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -112,6 +118,7 @@
 #                             → np_mod_eeg_tests          (OI-SIMFW-16 EEG lost stop reported and retried)
 #                             → np_mod_vns_tests          (OI-SIMFW-17 VNS contact confirmation, non-finite impedance)
 #                             → np_mod_audio_tests        (OI-SIMFW-19 audio volume range, EEG-adaptive mode gate)
+#                             → np_audio_synth_tests      (REQ-AUDIO-29 isochronic synthesis)
 #                             → np_mod_intranasal_tests   (OI-SIMFW-21 intranasal partial failure fails closed)
 #                             → np_mod_vns_tests         (OI-SIMFW-17 VNS contact confirmation, non-finite impedance)
 #                             → np_mod_visual_tests       (OI-FWHUB-26 goggle Hall edge interrupt)
@@ -284,6 +291,18 @@ if(NP_BUILD_TESTS)
         COMMAND np_uhdr_key_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    add_test(NAME np_uhdr_profile_tests
+        COMMAND np_uhdr_profile_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_seal_tests
+        COMMAND np_uhdr_seal_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_export_tests
+        COMMAND np_uhdr_export_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_accel_shdr_tests
         COMMAND np_accel_shdr_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -371,6 +390,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_pause_limit_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-85, REQ-FWHUB-86 (OI-PRIV-37): the status indicators and stealth mode.
+    add_test(NAME np_status_led_tests
+        COMMAND np_status_led_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # SWR-HV-02: the hardware fitting frame written at each session start.
     add_test(NAME np_session_fitting_tests
         COMMAND np_session_fitting_tests
@@ -431,6 +455,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_cardiac_sens_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-100: the working-environment record (NP-FW-NVRAM-001 §8.5.1).
+    add_test(NAME np_work_env_tests
+        COMMAND np_work_env_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_session_hold_tests
         COMMAND np_session_hold_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -466,6 +495,11 @@ if(NP_BUILD_TESTS)
     # OI-SIMFW-19 / REQ-AUDIO-19, REQ-AUDIO-18: the audio driver's level ceiling and adaptive-mode gate.
     add_test(NAME np_mod_audio_tests
         COMMAND np_mod_audio_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-AUDIO-29: the isochronic synthesis, a carrier gated at a pulse rate.
+    add_test(NAME np_audio_synth_tests
+        COMMAND np_audio_synth_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_mod_visual_tests
@@ -572,10 +606,27 @@ if(NP_BUILD_TESTS)
         COMMAND np_consumables_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-NVRAM-08 (#444): a Map 3 journal written under version n loses no
-    # record when read under n+1, falsified against four rule-breaking readers.
-    add_test(NAME np_map3_record_tests
-        COMMAND np_map3_record_tests
+    # REQ-FWHUB-93: the per-module running totals.
+    add_test(NAME np_module_usage_tests
+        COMMAND np_module_usage_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-98: the general-SHDR content gate.
+    add_test(NAME np_shdr_content_tests
+        COMMAND np_shdr_content_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
+    add_test(NAME np_pairing_table_tests
+        COMMAND np_pairing_table_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset.
+    add_test(NAME np_pairing_reset_tests
+        COMMAND np_pairing_reset_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
+    add_test(NAME np_reset_cmd_tests
+        COMMAND np_reset_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
@@ -635,6 +686,40 @@ if(NP_BUILD_TESTS)
     # Moves the Class B count 65 -> 66 and the repo total 76 -> 77.
     add_test(NAME np_bootloader_sanitize_tests
         COMMAND np_bootloader_sanitize_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17.  The eMMC erase range check
+    # (np_emmc_erase_range.h).  Moves the Class B count 71 -> 72 and the repo total 82 -> 83.
+    add_test(NAME np_bootloader_erase_range_tests
+        COMMAND np_bootloader_erase_range_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-RESET-01, REQ-SW02-18.  The eMMC command protocol: identification, CMD6 with
+    # its status check, and erase (np_emmc_proto.h).  Moves the Class B count 77 -> 78
+    # and the repo total 88 -> 89.
+    add_test(NAME np_bootloader_emmc_proto_tests
+        COMMAND np_bootloader_emmc_proto_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-RESET-01, REQ-SW02-19.  The USDHC2 clock root from the clock controller's
+    # registers and the SD clock divider (np_usdhc_clock.h).  Moves the Class B count
+    # 79 -> 80 and the repo total 90 -> 91.
+    add_test(NAME np_bootloader_usdhc_clock_tests
+        COMMAND np_bootloader_usdhc_clock_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
+    # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
+    # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
+    add_test(NAME np_bootloader_trng_tests
+        COMMAND np_bootloader_trng_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
+    # eMMC's RPMB: frame protocol and store against a fake RPMB device.
+    # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.
+    add_test(NAME np_bootloader_rpmb_tests
+        COMMAND np_bootloader_rpmb_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
