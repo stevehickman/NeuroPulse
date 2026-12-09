@@ -80,6 +80,9 @@ class IosPlatformServices(
     /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
     override val removalRunsNoCode: Boolean = true
 
+    /** Compose Multiplatform moves the focused field above the keyboard ([MainViewController] asks for it), so the screens do not. */
+    override val movesFocusedFieldAboveKeyboard: Boolean = true
+
     /** iOS wakes the app for the backup through `BGTaskScheduler` ([registerBackgroundBackup] is called by the host at launch). */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler = IosBackgroundBackupScheduler()
 

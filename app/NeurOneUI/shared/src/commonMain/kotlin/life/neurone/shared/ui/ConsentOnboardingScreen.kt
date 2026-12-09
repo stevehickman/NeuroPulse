@@ -194,7 +194,7 @@ private fun ScreenWhatYouGetBack(
             supportingText = if (unusable) ({ Text(stringResource(Res.string.consent_l1_contact_invalid)) }) else null,
             isError = unusable,
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().bringErrorIntoView(unusable),
         )
         Spacer(Modifier.height(12.dp))
         Text(stringResource(Res.string.consent_how_often_at_most), style = MaterialTheme.typography.bodyMedium)
