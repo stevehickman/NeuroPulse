@@ -332,6 +332,11 @@ const REASON_EXPORT_UNCONFIRMED: u64 = 49;
 /// Therapy while the helmet's firmware has it switched off, until the regulatory opinion clears it. The author can remove the IRLT
 /// setting, so it has a cause of its own, `irlt_not_cleared` (`PROTOCOL_MENU_REFUSED_IRLT_NOT_CLEARED`).
 const REASON_IRLT_NOT_CLEARED: u64 = 50;
+/// `NP_HUB_ERR_HW_PROFILE_MISMATCH` (REQ-FWHUB-106; the principal, 2026-12-09): a tDCS command carries a pad area other than the
+/// helmet's hardware profile's, so the app compiled against another copy of the profile than the helmet's software holds. Nothing
+/// in the protocol fixes it (the area is not a protocol field); updating the app and the helmet does, so it has a cause of its own,
+/// `hw_profile_mismatch` (`PROTOCOL_MENU_REFUSED_HW_PROFILE_MISMATCH`).
+const REASON_HW_PROFILE_MISMATCH: u64 = 51;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -381,6 +386,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         13 => "session_active", // NP_HUB_ERR_SESSION_ACTIVE
         25 => "boot_refused",   // NP_HUB_ERR_BOOT_REFUSED
         REASON_NO_LAYOUT => "no_layout", // NP_HUB_ERR_NO_LAYOUT: the helmet does not know its own hardware version's sockets
+        REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));

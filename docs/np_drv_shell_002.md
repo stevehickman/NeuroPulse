@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** DRAFT
 
@@ -1296,6 +1296,53 @@ Consequences and rationale:
   (T2) drive path cannot be established on a de-energized cluster. The commanded-charge-density
   limit remains where CLAUDE.md §4.2 puts it — in the Safety MCU, not here.
 
+### 6.1 An open socket is never powered — REQ-SKT-02 (2026-12-09, the principal, `NP-TOOL-SHELL-002` OI-TSHELL2-10)
+
+**The hazard.** The sockets face the scalp, and their spring pins (§5.1, springs on the socket) put
+`VLED+` (24 V) beside `PGND` at 2.00 mm pitch. A socket left open (blanking plug lost or not fitted)
+in a powered cluster exposes them to skin and sweat during a session. No current limit in the design
+bounds that current. That is `NP-FMEA-GEOM-001` FMEA-G03-02 and `NP-RISK-004` RISK-SHELL-05, rated
+S3 × P3 = ALARP. Nothing in the design detected an omitted plug, because a plug has no UID and the
+inventory poll reads it as an empty socket.
+
+> **REQ-SKT-02: each cluster's 24 V high-side load switch conducts only when every socket position
+> of that cluster reads `SEAT#` asserted.** The condition is formed in hardware on the cluster
+> controller board and is a third input to the load switch's enable, in series with
+> `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` (SH2-DRC-13). No software, on the cluster MCU or the hub,
+> is in the path, and no software can override it. **The record/stim selector of the tES interlock
+> above takes the same combined enable**, so an open socket cannot be given a drive path either.
+> **Socket positions a cluster does not populate** (a cluster has up to 7 tiles, and the controller
+> has 8 contact sites) are tied asserted on the controller board, never left to float. **Every module
+> that occupies a socket asserts `SEAT#`**: a tile does already (pin 19, 1 kΩ to `PGND` on the module,
+> `NP-HW-HEXTILE-001` §7.2). **So does the blanking plug**: it carries the same `SEAT#` pad and a
+> `PGND` pad, joined through the same 1 kΩ, at the same positions as a tile (`NP-ART-001` A26).
+> **What fails if it is not met:** an open socket carries 24 V against the scalp during a session.
+> **Traces to:** the hazard control for FMEA-G03-02 / RISK-SHELL-05 (`NP-RISK-004` §2.4). Verified by
+> **SH2-DRC-29**.
+
+**Why hardware, and why at the cluster switch.** The per-cluster switch already exists (§3.2), so the
+control adds a gate input, not 80 switches. A firmware rule refusing `SAFE_EN[n]` would put an S3
+hazard behind Class B hub software, which a main-processor or bus fault can defeat (the table above).
+A hardware term carries no IEC 62304 class and survives both. A current limit on the cluster feed was
+weighed and rejected: it has to pass the LED load of seven tiles, so it cannot bound a current
+through skin. The full ALARP analysis is `NP-RISK-004` §2.4.
+
+**What it costs, stated so it is not mistaken for a defect.**
+- **One open or part-seated socket darkens its cluster**, up to seven tiles. That is the intended
+  direction: the remedy is to fit the plug. Because `SEAT#` mates last and breaks first
+  (`NP-HW-HEXTILE-001` §7.3), lifting a tile mid-session cuts the cluster before the supply contacts
+  part. **It also hardens `RISK-SHELL-01`**: a part-seated tile now gets no `VLED`, not just a flag.
+- **A `SEAT#` false negative now costs a cluster, not a socket** (`NP-RISK-004` RISK-18, an
+  availability hazard). `OI-HEXTILE-08`'s debounce requirement has to be met on the gate's input
+  too, in hardware.
+- **`VCC_3V3` stays live on an open socket.** REQ-SKT-02 removes 24 V, not 3.3 V. Whether 3.3 V
+  beside ground needs a control of its own is part of the residual Safety confirms (`NP-RISK-004`
+  §2.4 (4)).
+
+**Not decided here** (`OI-SHELL2-15`): the gate's logic part and its place on the 0.80 mm board;
+the routing of each `SEAT#` both to the gate and to the cluster MCU, so the app can name the open
+socket (availability, not safety); and the plug's conductive element.
+
 ---
 
 ## 7. Hub PCB Rev C interface contract
@@ -1728,6 +1775,7 @@ pass/fail with supporting evidence.
 | SH2-DRC-26 | Vault PBM ceiling enforced twice (firmware budget + PAN feed rating) | Bench | ≤ CLAUDE.md §4.5 envelope | EE/FW |
 | SH2-DRC-27 | Electrode mux leakage and Ron mismatch impact on EEG CMRR | Bench | Leakage <1 nA; CMRR within ADS1299 spec | EE |
 | SH2-DRC-28 | Broadcast-write and addressed-read modes verified with a full cluster set | Bench | Whole-vault stop in one transaction | FW |
+| SH2-DRC-29 | **An open socket is never powered (REQ-SKT-02, §6.1).** The cluster load switch conducts only when every socket position reads `SEAT#` asserted; unpopulated positions are tied asserted; the tES record/stim selector takes the same enable | Schematic review, then bench: a full cluster with tiles and blanking plugs, each socket in turn left open, part-seated, and lifted mid-session, with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]` both HIGH | `VLED+` absent at every socket of the cluster whenever any socket is open or part-seated, with no firmware running on the cluster MCU or the hub; a full set of tiles and plugs powers the cluster | EE + Safety |
 
 *(33 items at Rev 2; 28 at Rev 1; the retired document carried 23.)*
 
@@ -1751,6 +1799,7 @@ pass/fail with supporting evidence.
 | **OI-SHELL2-12** | **NEW — `SH2-DRC-08` specifies no working DEFLECTION range, and that is the quantity a height error actually spends.** The DRC gives contact force (0.3–0.5 N), wipe (≥0.3 mm) and cycles (≥1,000). `CURV-1` and §5.1.6a both had to compare a sagitta against the **wipe** figure — 0.471 mm vs 0.30 mm — because wipe is the only published *length* at this contact. **Wipe is a proxy and is being used past its warrant:** it is a sliding distance during mating, not the usable compression window, and the two are related only through beam geometry that is also unspecified (§5.1.6a notes beam ORIENTATION is likewise nowhere stated). Until the window is a number, no array-topology decision here can be closed on evidence — `ALT-SKT-A`'s trigger is written against it. **Report it from the `SH2-DRC-08` bench, on a curved pair; do not back-derive it from the wipe spec.** | ME/EE | `SH2-DRC-08`; gates `ALT-SKT-A` |
 | **OI-SHELL2-13** | **NEW — `SEAT#` is a SINGLE-POINT detector and `SH2-DRC-10b` asks it a whole-interface question.** §5.1.3(a) places `SEAT#` at a mechanical extreme so it mates last, and `SH2-DRC-10b` requires *"no plausible-but-wrong dose reading at any insertion depth"*. One point sees lift **at itself**: a tilt about an axis through `SEAT#` lifts the core while `SEAT#` reads home, and the §5.4a plunger permits tilt in any direction. **This is a hole in the CURRENT arrangement, not one created by any §5.1.6a alternative** — `ALT-SKT-B` moves the point without closing it. Closing it properly costs contacts (three extremes 120° apart, or a two-pad sense loop across a diameter), and contact count is the one budget §5.1.5 and RISK-22 have already closed. **So either `SH2-DRC-10b`'s criterion is narrowed to the tilt directions one point can see, or the count is reopened with §5.1.5's rule.** Do not let the bench close it by testing only the favourable direction. | ME/EE/FW | `SH2-DRC-10b`; couples to `OI-SHELL2-03` |
 | **OI-SHELL2-14** | **NEW — are arc / non-rectangular spring-pin fields available in this class at all?** §5.1.6a's `ALT-SKT-C` is the only topology that drives height variation to **exactly zero**, and its viability turns on a supplier question nobody has asked: spring-pin blocks at this size are supplied as **rectangular grids**, and `NP-HW-HEXTILE-001` §7.1 deliberately puts the springs in the socket to keep the module a passive gold pad. A 19-pin arc is a custom pin field on the wearing half. **Ask this before costing anything else in §5.1.6a** — a "no" closes `ALT-SKT-C` outright and a "yes" makes it the leading candidate, and either answer is cheap to get. Fold into `OI-SHELL2-05`'s quotation round. | EE/Supply | `ALT-SKT-C`; `OI-SHELL2-05` |
+| **OI-SHELL2-15** | **NEW 2026-12-09 — implement REQ-SKT-02 (§6.1).** The principal chose a hardware all-seated term at each cluster's 24 V switch (`NP-TOOL-SHELL-002` OI-TSHELL2-10, `NP-RISK-004` §2.4). Open: (a) the gate's logic part (an AND of up to 8 `SEAT#` inputs with the two existing enables) and its place on the 0.80 mm board (PCB-1), which competes with the clamp-boss gap (BOARD-1); (b) routing each `SEAT#` to the gate and also to a cluster MCU input, so the app can name the open socket (availability only, never in the safety path); (c) the hardware debounce on the gate's inputs (`OI-HEXTILE-08`, RISK-18); (d) the blanking plug's conductive element (pads and 1 kΩ in an overmoulded PC/LSR part, `NP-ART-001` A26), which no specification yet describes | EE Lead + ME | SH2-DRC-29; cluster controller schematic; blanking plug design |
 
 ---
 
@@ -1802,3 +1851,4 @@ pass/fail with supporting evidence.
 | 1 | 2026-07-29 | NeurOne Mechanical + Hardware Engineering | Initial release. Replaces the retired 5-slot FPC routing architecture of NP-DRV-SHELL-001 Rev 2 with a cluster-carrier interconnect for the ~80-socket hex lattice. Five-network split (N1–N5); cluster as electrical aggregation boundary; two-level I2C tree reaching exactly `NP_HEXMAP_MAX_SOCKETS = 128`; TIA/AFE relocated from Hub PCB to cluster carriers; per-cluster hardware safety enable; Hub PCB Rev C interface contract (12 connectors × 12 pins, 16 positions provisioned); zero dynamic-flex paths; ≥15 mm EEG separation shown unachievable and replaced by four mechanisms retaining the <5 µVpp threshold; 28-item design review checklist; 10 open items. Status DRAFT pending REG-1/ACT-1. |
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-09 | NeurOne Systems Engineering | **New §6.1 REQ-SKT-02 (the principal, NP-TOOL-SHELL-002 OI-TSHELL2-10): each cluster's 24 V load switch, and the tES record/stim selector, conduct only when every socket position reads SEAT# asserted, formed in hardware in series with PBM_CRANIAL_PERMIT and SAFE_EN[n]; unpopulated positions tied asserted; the blanking plug asserts SEAT# through 1 kΩ like a tile. §11: SH2-DRC-29 verifies it. §12: OI-SHELL2-15 raised to build it (gate part and placement, SEAT# routing to the cluster MCU, debounce, the plug's conductive element).** |

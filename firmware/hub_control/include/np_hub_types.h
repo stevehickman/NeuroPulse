@@ -167,6 +167,13 @@ typedef enum {
      * is the layer for a descriptor that did not come from it.  Nothing the person
      * does changes it until IRLT is cleared (the RISK-03 Q-13 regulatory opinion).  Reason 50 in the upload-check frame. */
     NP_HUB_ERR_IRLT_NOT_CLEARED     = -50,
+    /* REQ-FWHUB-106 (the principal, 2026-12-09; OI-HWPROF-01 (1)): a tDCS command carries a pad area other than this
+     * helmet's hardware profile's TES_PAD_AREA_CM2 for the descriptor's version, the figure the shared core compiles in.
+     * The descriptor was built against another copy of the profile than this firmware holds, so the app and the helmet's
+     * software are out of step; np_runner_load() refuses the whole protocol, and nothing the person changes in the
+     * protocol fixes it (the area is not a protocol field, REQ-NPPS-05).  Not NO_LAYOUT: the hub knows this version.
+     * Reason 51 in the upload-check frame. */
+    NP_HUB_ERR_HW_PROFILE_MISMATCH  = -51,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
