@@ -129,7 +129,7 @@ fun ProtocolEditorScreen(
                 isError = durationRefused,
                 supportingText = if (durationRefused) { { Text(stringResource(Res.string.validate_msg_general_duration_3)) } } else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().bringErrorIntoView(durationRefused),
             )
         }
 

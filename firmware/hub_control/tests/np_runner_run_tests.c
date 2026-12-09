@@ -49,6 +49,7 @@
 #include "np_session_lease.h"
 #include "np_session_log.h"
 #include "np_session_progress.h"
+#include "np_crypto.h"
 #include "np_session_runner.h"
 #include "np_module_usage.h"
 #include "np_work_env.h"
@@ -206,6 +207,7 @@ typedef enum {
     RUN_EV_GEOM_CLIN,
     RUN_EV_SEND_LIMITS,
     RUN_EV_SEND_WAVE,
+    RUN_EV_SEND_SIG,        /* np_safety_spi_send_session_sig (REQ-FWHUB-18) */
     RUN_EV_HOLD,            /* a = cause (SESSION_HOLD notified) */
     RUN_EV_MU_BEGIN,        /* np_mu_session_begin */
     RUN_EV_MU_PRESENT,      /* a = key kind, b = id[0] | id[1] << 8 */
@@ -348,6 +350,41 @@ np_hub_status_t np_safety_spi_send_channel_waveforms(const uint8_t *wave_class, 
 {
     (void)wave_class; (void)phase_us; (void)count;
     note(RUN_EV_SEND_WAVE, 0U, 0U);
+    return NP_HUB_OK;
+}
+
+/* REQ-FWHUB-18: the safety MCU as the session-signature handshake sees it.  PROMPT answers at once (every read of the
+ * reply count is three replies on, and a sent signature is verified), so the other tests' timings are unchanged.  The
+ * other modes are the ways the handshake must fail closed. */
+typedef enum { MCU_PROMPT, MCU_REFUSES, MCU_SILENT, MCU_NO_START, MCU_BEATS } mcu_mode_t;
+static mcu_mode_t g_mcu_mode;
+static uint32_t   g_replies;
+static bool       g_sig_sent;
+static uint32_t   g_sig_sent_reply;
+static uint8_t    g_sig_hash_seen[NP_SHA256_SIZE];
+static uint8_t    g_sig_seen[NP_HUB_PROTO_SIG_LEN];
+uint32_t np_safety_spi_get_reply_count(void)
+{
+    switch (g_mcu_mode) {
+    case MCU_SILENT: return g_replies;
+    case MCU_BEATS:  return (g_now_ms - RUN_T0_MS) / NP_SAFETY_HEARTBEAT_MS;   /* one reply per heartbeat of virtual time */
+    default:         return g_replies += 3U;
+    }
+}
+uint8_t np_safety_spi_get_status(void)
+{
+    if (g_mcu_mode == MCU_NO_START) { return 0U; }
+    if (!g_sig_sent || g_mcu_mode == MCU_REFUSES) { return NP_SAFETY_STATUS_SIG_PENDING; }
+    if (g_mcu_mode == MCU_BEATS && np_safety_spi_get_reply_count() - g_sig_sent_reply < 2U) { return NP_SAFETY_STATUS_SIG_PENDING; }
+    return 0U;
+}
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash, const uint8_t *sig)
+{
+    memcpy(g_sig_hash_seen, hash, sizeof g_sig_hash_seen);
+    memcpy(g_sig_seen, sig, sizeof g_sig_seen);
+    g_sig_sent = true;
+    g_sig_sent_reply = (g_mcu_mode == MCU_BEATS) ? np_safety_spi_get_reply_count() : 0U;
+    note(RUN_EV_SEND_SIG, 0U, 0U);
     return NP_HUB_OK;
 }
 
@@ -712,6 +749,10 @@ static void fresh(void)
     memset(&g_end_uhdr, 0, sizeof g_end_uhdr);
     memset(&g_end_shdr, 0, sizeof g_end_shdr);
     g_grant_withdrawn = false;
+    g_mcu_mode = MCU_PROMPT;
+    g_replies = 0U;
+    g_sig_sent = false;
+    g_sig_sent_reply = 0U;
     g_lease_held_at_end = g_lease_held_at_flush = g_lease_held_at_cons = false;
     g_cons_mask = 0U;
     (void)g_unused_decl;
@@ -1458,6 +1499,106 @@ static void test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code
     check(g_observe_calls >= 10U, "divergence: and every reading is checked");
 }
 
+/* The runner's derived reply counts (np_session_runner.c), restated so a change to either is seen here. */
+#define NP_SIG_REPLIES_TO_SEE_START_T 3U
+#define NP_SIG_REPLIES_TO_VERDICT_T   2U
+
+/* The BES session the signature tests run: it declares a waveform and a geometry, then requests an enable. */
+static void bes_session(blob_t *b)
+{
+    blob_begin(b, 5000U);
+    const uint8_t bes[7] = { 0, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };     /* 40 Hz, 1 mA, sinusoidal */
+    blob_slot(b, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, 0U, 3000U, bes, sizeof bes);
+    module_present(NP_HUB_SLOT_BES_TACS);
+}
+
+static uint32_t at_of(int i) { return (i >= 0) ? g_log[i].at_ms : UINT32_MAX; }
+
+/* @verifies REQ-FWHUB-18 */
+static void test_the_session_signature_goes_to_the_safety_mcu_before_any_declaration_or_enable(void)
+{
+    fresh();
+    blob_t b;
+    bes_session(&b);
+    const size_t len = blob_finish(&b);
+    uint8_t digest[NP_SHA256_SIZE];
+    np_sha256(b.buf, (uint32_t)(len - NP_HUB_PROTO_SIG_LEN), digest);
+    check(np_runner_load(b.buf, len, &g_taken) == NP_HUB_OK, "signature: the protocol loads");
+    g_event_bits &= ~NP_EV_SESSION_START;
+    (void)np_runner_run();
+
+    const int sig = first_of(RUN_EV_SEND_SIG);
+    check(sig >= 0 && count_of(RUN_EV_SEND_SIG) == 1U, "signature: sent to the safety MCU once per session");
+    check(sig < first_of(RUN_EV_GEOM_BES) && sig < first_of(RUN_EV_SEND_WAVE) && sig < first_of(RUN_EV_ENABLE),
+          "signature: before the declarations (the MCU's session-start reset would wipe them) and before any enable");
+    check(memcmp(g_sig_hash_seen, digest, sizeof digest) == 0,
+          "signature: the hash is the SHA-256 of the signed portion, the message the app signed (OI-FWHUB-48)");
+    check(memcmp(g_sig_seen, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
+          "signature: and the signature is the descriptor's own");
+    check(g_end_uhdr.abort_reason == NP_ABORT_NONE, "signature: a verified signature lets the session run to its end");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothing_requested(void)
+{
+    fresh();
+    g_mcu_mode = MCU_REFUSES;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) >= 0, "refused signature: it was sent");
+    unsigned started = 0U;
+    for (unsigned i = 0U; i < g_log_n; i++) { if (g_log[i].kind == RUN_EV_CONTROL && g_log[i].b != 0U) { started++; } }
+    check(first_of(RUN_EV_ENABLE) < 0 && started == 0U, "refused signature: no enable is requested and no command is started");
+    check(first_of(RUN_EV_SEND_WAVE) < 0 && first_of(RUN_EV_GEOM_BES) < 0, "refused signature: and nothing is declared");
+    check(g_end_uhdr.abort_reason == NP_ABORT_SAFETY_MCU, "refused signature: the session ends as a safety-MCU fault");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature(void)
+{
+    fresh();
+    g_mcu_mode = MCU_NO_START;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) < 0, "no start: the signature is not sent to an MCU that did not mark the session");
+    check(first_of(RUN_EV_ENABLE) < 0, "no start: no enable is requested");
+    check(g_end_uhdr.abort_reason == NP_ABORT_SAFETY_MCU, "no start: the session ends as a safety-MCU fault");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_a_silent_safety_mcu_ends_the_session_at_its_own_watchdog_time(void)
+{
+    fresh();
+    g_mcu_mode = MCU_SILENT;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    check(first_of(RUN_EV_SEND_SIG) < 0 && first_of(RUN_EV_ENABLE) < 0, "silent: nothing is sent or requested without replies");
+    check(g_end_uhdr.abort_reason == NP_ABORT_WATCHDOG, "silent: the session ends as a watchdog fault");
+    const uint32_t shut = at_of(first_of(RUN_EV_DISABLE_ALL));
+    check(shut >= NP_SAFETY_WATCHDOG_MS && shut <= NP_SAFETY_WATCHDOG_MS + NP_SAFETY_HEARTBEAT_MS,
+          "silent: it shuts down once the MCU's own watchdog time has passed, not before and within a heartbeat after");
+}
+
+/* @verifies REQ-FWHUB-18 */
+static void test_with_real_heartbeats_the_signature_waits_for_the_session_start_and_the_enables_for_the_verdict(void)
+{
+    fresh();
+    g_mcu_mode = MCU_BEATS;
+    blob_t b;
+    bes_session(&b);
+    (void)load_and_run(&b);
+    const uint32_t sig_at = at_of(first_of(RUN_EV_SEND_SIG));
+    const uint32_t en_at = at_of(find_a(RUN_EV_ENABLE, NP_SAFETY_EN_BES_TACS, 0));
+    check(sig_at >= NP_SIG_REPLIES_TO_SEE_START_T * NP_SAFETY_HEARTBEAT_MS,
+          "beats: the signature waits three replies, until the MCU has certainly seen the session start");
+    check(en_at != UINT32_MAX && en_at >= sig_at + NP_SIG_REPLIES_TO_VERDICT_T * NP_SAFETY_HEARTBEAT_MS,
+          "beats: the enable waits two more, until the reply that carries the MCU's verdict");
+    check(g_end_uhdr.abort_reason == NP_ABORT_NONE, "beats: and the session runs");
+}
+
 /* @verifies REQ-FWHUB-36 REQ-FWHUB-37 */
 static void test_electrode_geometry_reaches_the_safety_mcu_before_any_enable(void)
 {
@@ -1825,6 +1966,11 @@ int main(void)
     test_panic_is_refused_only_with_no_session();
     test_a_session_stopped_while_paused_reports_the_time_it_was_running();
     test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code();
+    test_the_session_signature_goes_to_the_safety_mcu_before_any_declaration_or_enable();
+    test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothing_requested();
+    test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature();
+    test_a_silent_safety_mcu_ends_the_session_at_its_own_watchdog_time();
+    test_with_real_heartbeats_the_signature_waits_for_the_session_start_and_the_enables_for_the_verdict();
     test_electrode_geometry_reaches_the_safety_mcu_before_any_enable();
     test_a_socket_command_never_reaches_a_slot_module_and_a_slot_command_never_reaches_the_sockets();
     test_the_runner_tells_the_cervical_driver_the_authored_block_length();

@@ -551,6 +551,67 @@ static void loop_wait(uint32_t ms, EventBits_t extra)
     (void)xEventGroupWaitBits(s_events, NP_RUNNER_STOP_BITS | extra, pdFALSE, pdFALSE, pdMS_TO_TICKS(ms));
 }
 
+/* ── The session signature handed to the safety MCU (REQ-FWHUB-18, NP-FW-HUB-001 §7.3, OI-FWHUB-48) ─────────────────
+ * The MCU grants no line until it has verified the descriptor's signature over the SHA-256 of the signed portion, which
+ * the app signs and np_protocol_verify_and_parse checked and kept (desc.sig_hash, desc.signature).  The order is
+ * required: the MCU marks a session start (SIG_PENDING) on the first heartbeat that carries RUNNING, and resets the
+ * channel declarations at the same moment, so the signature and the declarations go after it and every enable request
+ * after the verdict.
+ *
+ * The counts are derived, not chosen.  The MCU stages each reply for the NEXT heartbeat transfer (np_hal_spi_send_reply),
+ * and one heartbeat may be in flight when the runner reads the count, so:
+ *   - by the third reply after the state turned RUNNING the MCU has processed a RUNNING beat: the first may be the
+ *     in-flight one carrying the old state, the second was staged before the MCU saw RUNNING, the third after it;
+ *   - its verdict on the signature is in the second reply after the frame: the first was staged before the frame.
+ * Each wait is bounded by the MCU's own watchdog (NP_SAFETY_WATCHDOG_MS): replies that have not come in that time mean
+ * the link is down, and the MCU has cut every line itself. */
+#define NP_SIG_REPLIES_TO_SEE_START 3U
+#define NP_SIG_REPLIES_TO_VERDICT   2U
+
+/* Waits until `n` replies have come after `base`.  False if a stop was posted (the loop acts on it) or the MCU's
+ * watchdog time passed (*timed_out). */
+static bool await_replies(uint32_t base, uint32_t n, bool *timed_out)
+{
+    uint32_t waited_ms = 0U;
+    *timed_out = false;
+    while ((uint32_t)(np_safety_spi_get_reply_count() - base) < n) {
+        if ((xEventGroupGetBits(s_events) & NP_RUNNER_STOP_BITS) != 0U) { return false; }
+        if (waited_ms >= NP_SAFETY_WATCHDOG_MS) { *timed_out = true; return false; }
+        loop_wait(NP_SAFETY_HEARTBEAT_MS, 0U);
+        waited_ms += NP_SAFETY_HEARTBEAT_MS;
+    }
+    return true;
+}
+
+/* True when the MCU has verified the signature.  On any other outcome the session is aborted (or a stop is already
+ * posted) and nothing has been declared or requested. */
+static bool session_sig_handshake(void)
+{
+    bool timed_out = false;
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_SEE_START, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) == 0U) {
+        /* The MCU did not mark this session's start, so it would take no signature: fail closed. */
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (np_safety_spi_send_session_sig(s_ctx.desc.sig_hash, s_ctx.desc.signature) != NP_HUB_OK) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_VERDICT, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) != 0U) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);   /* refused: §7.3, "abort the session and request no enables" */
+        return false;
+    }
+    return true;
+}
+
 /* A gate loop wakes at the cervical VNS tick while that module is up, else at the runner tick. */
 static uint32_t gate_sleep_ms(void)
 {
@@ -1058,6 +1119,13 @@ np_hub_status_t np_runner_run(void)
      * session.  Before any dispatch, so every commanded level is this one's. */
     np_stim_xcheck_reset();
 
+    /* REQ-FWHUB-18: the safety MCU verifies the signature before anything is declared or requested.  The handshake takes
+     * a few heartbeats, so the session clock starts again after it: no command is late by the time it took. */
+    const bool signature_verified = session_sig_handshake();
+    if (signature_verified) {
+        np_session_clock_start(&s_ctx.clock, clock_now_ms());
+    }
+
     /* ── OI-CHARGE-02 / -04 / OI-MMSOCK-02: deliver electrode geometry ──────── */
     /* The scan itself is np_chan_decl_build() (src/np_chan_decl.c), extracted so
      * it is host-tested; what follows is its rationale, unchanged.             */
@@ -1085,7 +1153,7 @@ np_hub_status_t np_runner_run(void)
      * With several tDCS commands the SMALLEST declared area wins: the limit is
      * per-channel and the accumulator is shared across the session, so the
      * tightest declared geometry is the only conservative choice.            */
-    {
+    if (signature_verified) {   /* after the MCU's session-start reset, which would wipe them (OI-SIMFW-74) */
         np_chan_decl_t decl;
         np_chan_decl_build(&s_ctx.desc, &decl);
 

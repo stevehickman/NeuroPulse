@@ -170,6 +170,9 @@ if(NP_BUILD_TESTS)
         # are asserted equal.
         ${CMAKE_CURRENT_SOURCE_DIR}/../sloreta_hdtdcs/include
     )
+
+    # np_protocol.c hashes the signed portion with np_sha256 before the signature check (OI-FWHUB-48).
+    target_link_libraries(np_protocol_tests PRIVATE np_crypto)
     target_compile_options(np_protocol_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
@@ -197,6 +200,9 @@ if(NP_BUILD_TESTS)
         include
         ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
     )
+
+    # np_protocol.c hashes the signed portion with np_sha256 before the signature check (OI-FWHUB-48).
+    target_link_libraries(np_socket_dispatch_tests PRIVATE np_crypto)
     target_compile_options(np_socket_dispatch_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
@@ -279,6 +285,9 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
         ${NP_BOOTLOADER_INCLUDE_DIR}
     )
+
+    # np_protocol.c hashes the signed portion with np_sha256 before the signature check (OI-FWHUB-48).
+    target_link_libraries(np_runner_load_tests PRIVATE np_crypto)
     target_compile_definitions(np_runner_load_tests PRIVATE
         NP_FREERTOS_POSIX_HOST _GNU_SOURCE)
     target_compile_options(np_runner_load_tests PRIVATE
@@ -310,6 +319,9 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
         ${NP_BOOTLOADER_INCLUDE_DIR}
     )
+
+    # np_protocol.c hashes the signed portion with np_sha256 before the signature check (OI-FWHUB-48).
+    target_link_libraries(np_runner_run_tests PRIVATE np_crypto)
     target_compile_definitions(np_runner_run_tests PRIVATE
         NP_FREERTOS_POSIX_HOST _GNU_SOURCE)
     target_compile_options(np_runner_run_tests PRIVATE

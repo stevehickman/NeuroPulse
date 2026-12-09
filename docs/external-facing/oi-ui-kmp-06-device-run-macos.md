@@ -51,8 +51,13 @@ built** (retired). macOS 14 or later is the expected floor; record yours.
 - [ ] On the first scan macOS shows its **Bluetooth** permission prompt with the string "NeurOne uses Bluetooth to communicate with your NeurOne
       hub in real time." (this is the `NSBluetoothAlwaysUsageDescription` the build adds). If **no prompt appears and the scan finds
       nothing**, that is the known risk of an unsigned JVM app: record it, then check System Settings → Privacy & Security → Bluetooth.
-- [ ] Deny it: the app says Bluetooth is not allowed and points the person at Settings; allow it and it works.
+- [ ] Deny it: the Session screen says NeurOne is not allowed to use Bluetooth and names the settings (`BLE_PERMISSION_NEEDED`),
+      not "Enable Bluetooth"; allow it and it works. Check both ways of denying: at the prompt, and in System Settings before
+      reopening the app (the two reach the app differently, `REQ-SW03-46` (a)).
 - [ ] Then the C4, C5 and C6 boxes. Record whether macOS showed its own pairing dialog or the app's **Pair your hub** card did (desktop raises `pairingRequired` on a refused serial read).
+- [ ] **Live values after a reconnect** (btleplug issue #413, open upstream): after C4's disconnect and reconnect, the live values
+      still update. If they freeze while the app shows connected, record it: that is the known macOS defect
+      (`NP-SOUP-BTLE-001` §5.2.2). Then record whether quitting and reopening the app brings them back.
 - [ ] The hub name shown is the hub's, not a generic address.
 
 ## M4. Record

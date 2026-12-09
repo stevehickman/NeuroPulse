@@ -14,6 +14,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** with the principal (lead) and FW Hub, Part 1 (how a refused upload says which limit) and Part 2 (what a protocol language with no embedded limits would mean).
 - [ ] **`OI-PRIV-59`**, one install, several wearers: [oi-priv-59-one-install-several-wearers.md](../oi-priv-59-one-install-several-wearers.md). *DRAFT, not sent; recommends Q1 A, Q2 B, Q3 A.* **The App Lead.**
   - **Asked of you:** with the principal (lead), Q1 to Q3: is an install several people's or one wearer's; if several, is each profile's state sealed under its own key; and what becomes of today's state on upgrade.
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+  - **Asked of you:** the App Lead, with the principal, Q2 (the guest list served only to an app with a profile open) and Q5 (where the statement appears); `OI-PRIV-59` decides how much Q2 protects.
+  - **Others:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q4); Clinical and Regulatory (Q5).
 
 ## Partly answered: what is left for you (2)
 

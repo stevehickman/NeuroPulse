@@ -334,7 +334,11 @@
  */
 #define NP_PROTO_FLAG_T2_TIER 1U
 /*
- * Pads checked every session: the bilateral gel-pad assembly, left and right.
+ * Pads checked every session: the bilateral gel-pad assembly, left and right. A hardware design
+ * constant (OI-HWPROF-01 (3)): its value is the hardware profiles', filled in while every profile
+ * agrees on it. It sizes firmware arrays and the safety MCU's impedance frame, so it is one value for
+ * every version; a version with another count is refused by the generator until those are made per
+ * version.
  */
 #define NP_CVNS_ELECTRODE_COUNT 2U
 
@@ -367,5 +371,14 @@
  * so the edge is the end of the evidence, not a measured safe rate
  */
 #define NP_VISUAL_PPX_RISK_MAX_HZ 65U
+/*
+ * CLINICAL_TACS_MAX_CHANNELS in common/npps/constants.json: A hardware design constant (OI-HWPROF-01
+ * (3)): its value is the hardware profiles' (hardware/profiles/hw-v<N>.json), which sync-constants.ts
+ * and build.rs fill in while every profile agrees on it, and refuse when two disagree. The bounds, the
+ * apps and the firmware read it as one value; the compiler and the validator read it per version, from
+ * the profile of the helmet they compile or check for. The hub's NP_CLIN_TACS_CHANNELS and the HD
+ * module's NP_HD_DRIVER_CHANNELS are this macro.
+ */
+#define NP_CLINICAL_TACS_MAX_CHANNELS 21U
 
 #endif /* NP_APP_WIRE_CONSTANTS_H */

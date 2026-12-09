@@ -80,11 +80,20 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs"
 import { join, resolve } from "path";
 import { tmpdir } from "os";
 
-const rootFlag = process.argv.indexOf("--root");
-const ROOT =
-  rootFlag >= 0 && process.argv[rootFlag + 1]
-    ? resolve(process.argv[rootFlag + 1]!)
-    : join(import.meta.dir, "..");
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = resolve(flagValue(process.argv, "--root") ?? join(import.meta.dir, ".."));
 
 const MAIN_C = "firmware/hub_control/src/np_hub_control_main.c";
 const ENTRY = "np_hub_control_app_main";

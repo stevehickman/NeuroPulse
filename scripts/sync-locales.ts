@@ -71,6 +71,21 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { execFileSync } from "child_process";
 import { join, basename, dirname, resolve } from "path";
 
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--tutorial", "--verify-untracked"], [], ["--android-res=", "--compose-res="]);
+
 const ROOT = join(import.meta.dir, "..");
 const LOCALES_DIR = join(ROOT, "locales");
 
@@ -108,9 +123,18 @@ const ANDROID_RES_DEFAULT = join(
   ROOT, "app", "android", "app", "build", "generated", "res", "locales",
 );
 
+/** The directory of a `--name=<dir>` flag, or null when it is absent. An empty value is a usage error (exit 2): it would
+ *  resolve to the working directory and write the resources there. */
+function dirFlag(name: string): string | null {
+  const flag = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (flag === undefined) return null;
+  const dir = flag.slice(name.length + 1);
+  if (dir === "" || dir.startsWith("-")) { console.error(`${name}= needs a directory, got "${dir}"`); process.exit(2); }
+  return resolve(dir);
+}
+
 function androidResOut(): string {
-  const flag = process.argv.find((a) => a.startsWith("--android-res="));
-  return flag ? resolve(flag.slice("--android-res=".length)) : ANDROID_RES_DEFAULT;
+  return dirFlag("--android-res") ?? ANDROID_RES_DEFAULT;
 }
 
 /**
@@ -118,8 +142,7 @@ function androidResOut(): string {
  * Gradle build passes with --compose-res=<dir>. Omitted, nothing is written for them.
  */
 function composeResOut(): string | null {
-  const flag = process.argv.find((a) => a.startsWith("--compose-res="));
-  return flag ? resolve(flag.slice("--compose-res=".length)) : null;
+  return dirFlag("--compose-res");
 }
 
 const SOURCE_LANGUAGE = "en";

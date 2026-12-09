@@ -4,7 +4,7 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 5
+**Revision:** 8
 
 **Date:** 2026-12-08
 
@@ -71,7 +71,7 @@ longer applies.
 |---|---|---|
 | **Outer bowl**: CFRP structural shell with the EMF stack laminated to its inner face | **A6** | Every moulded or laid-up feature: the bowl loft, latches, boss, lip, coil formers and TMS window (§3) |
 | **Inner bowl**: the moulded module carrier | **A5** (carrier moulding only) | Features the carrier **mould** must carry: latch halves, the carrier side of the boss, the lip's mating face, and the cluster-clamp and controller-board seats (§3, S2-F09). **The rigid-flex lamination into the carrier stays `NP-DRV-SHELL-002`'s** |
-| **Temporal stability wing**: the anchor boss only | — (see OI-TSHELL2-03) | S2-F01, carried from `NP-TOOL-SHELL-001` F-04 |
+| **Temporal stability wing**: the anchor boss only | **A27** (added 2026-12-08, OI-TSHELL2-03, closed) | S2-F01, carried from `NP-TOOL-SHELL-001` F-04 |
 
 ### 1.3 Out of scope
 
@@ -122,7 +122,7 @@ awaiting `MECH-1`. **GATED** means the feature's existence or form waits on a na
 
 | ID | Feature | Part | Status | Governing source |
 |---|---|---|---|---|
-| **S2-F01** | Temporal wing anchor boss ×2 (PROVISIONAL) | wing | **SPECIFIED**, carried · **INACTIVE** (still tooled and inspected, TS2-01 to TS2-05; no released part uses it, `OI-TSHELL2-08`) | `NP-TOOL-SHELL-001` F-04 |
+| **S2-F01** | Temporal wing anchor boss ×2 (PROVISIONAL) | wing | **SPECIFIED**, carried, **except its location**: the region is set (the temple, 2026-12-08) and the coordinate is open until the wing has geometry. It blocks the **wing's** first cut, not A6's or A5's (`OI-TSHELL2-09`) · **INACTIVE** (still tooled and inspected, TS2-01 to TS2-05; no released part uses it, `OI-TSHELL2-08`) | `NP-TOOL-SHELL-001` F-04 |
 | **S2-F02** | Outer-bowl loft 3 mm inward; no absorber lamination | A6 | **SPECIFIED** as a loft rule | `REQ-CAV-04`; `NP-HELMET-GEOM-001` §2 |
 | **S2-F03** | Four rim latches AL / AR / PL / PR with hard-gold BeCu ground-bond fingers | A6 + A5 | **REQUIREMENTS ONLY** (`MECH-1`) | `NP-HEX-ZM-001` §5.3(b), §5.4 |
 | **S2-F04** | Layer-closed Hall / contact sensor at each latch | A6 + A5 | **REQUIREMENTS ONLY** (`MECH-1`) and **no electrical owner** (OI-TSHELL2-02) | `NP-HEX-ZM-001` §5.5 |
@@ -135,14 +135,27 @@ awaiting `MECH-1`. **GATED** means the feature's existence or form waits on a na
 ### 3.1 S2-F01 — Temporal wing anchor boss (×2 bilateral, PROVISIONAL)
 
 **Carried verbatim in substance from `NP-TOOL-SHELL-001` F-04 (§2.4), and nothing is re-derived
-here.** The boss provides the mechanical attachment point for the 40 Hz mastoid vibrotactile LRA pad
-(A19; `docs/reference/accessories-roadmap.md`). Moulding it at first cut costs nothing; retrofitting
-it costs $15,000–40,000 plus 6–8 weeks (F-04's own rationale). If the pad never ships, the boss is a
-non-functional recessed cavity.
+here.** The boss provides the mechanical attachment point for the 40 Hz vibrotactile pad (was the mastoid LRA pad;
+A19; `docs/reference/accessories-roadmap.md`). Moulding it at first cut costs nothing; retrofitting
+it costs $15,000–40,000 plus 6–8 weeks (F-04's own rationale). **That figure has no derivation**
+(UC-265, 2026-12-08). `NP-TOOL-SHELL-001` stated it once for every feature of the retired CFRP shell,
+and the boss is on the wing, a separate snap-on PC/ABS moulding (§1.2). If the pad never ships, the
+boss is a non-functional recessed cavity.
 
 - **Count:** 2, one per temporal wing (left, right).
-- **Location:** the mastoid process contact point on the temporal stability wing: the
-  posterior-inferior area of the wing, where it contacts the skull behind the ear.
+- **Location: region SET, coordinate OPEN (`OI-TSHELL2-09`).** ~~The mastoid process
+  contact point on the temporal stability wing: the posterior-inferior area of the wing, where it
+  contacts the skull behind the ear.~~ Withdrawn 2026-12-08: the audio cup's bone-conduction element
+  keeps the mastoid, and the pad moves to a skin site off it (`NP-ACC-PRIORITY-001` `OI-ACC-13`,
+  closed). **Region (the principal, 2026-12-08):** the temple. On the wing, over the temporal fossa:
+  in front of the ear, above the zygomatic arch and below the inner bowl's tile edge. **Exclusions:**
+  the mastoid, the mastoid tip and the neck muscles. **Clearances:** the boss must not cover the temple
+  status LEDs (`DI-USE-03`: readable at ≥ 3 m), must not cross the goggle arm (`NP-TOOL-LENS-001`),
+  and must stay clear of the audio cup's footprint when both are worn. **The coordinate** is ME's, set
+  when the wing has geometry (none exists; the wing is `NP-ART-001` A27, a row with no specification, OI-TSHELL2-03). It
+  cannot be set before then, because the wing, the cup (`NP-HW-AUDIO-001` A11.3) and the goggle arm's
+  route all lack geometry. Pickup in the EEG at 40 Hz is measured on the bench at this site
+  (`OI-ACC-11` (e)). The receiver geometry below is unchanged.
 - **Receiver:** external envelope 34 × 34 × 5 mm proud of the wing surface. Receiver opening
   Ø 30 mm. Snap detent: 0.5 mm undercut bead at 3 mm depth, 360°. Release force 3–6 N axial.
 - **Recessed when unused:** flush with, or 0.5 mm below, the wing outer surface. All entry radii
@@ -164,7 +177,7 @@ non-functional recessed cavity.
   (≈ 25 mm, `NP-TOOL-SHELL-001` Rev 3's own correction) has no hazard analysis on the wing. Size the
   loop under OI-TSHELL2-07, and do not copy it.
 - **Marking:** none indicating mastoid-pad compatibility. HOPE Phase 3 reported on 2026-11-16 and did not release the pad (OI-TSHELL2-08, closed). The pad's own release gate was decided on 2026-12-07 (`NP-ACC-PRIORITY-001` `OI-ACC-10`, closed): a wellness release once the bench (`OI-ACC-11`), limits and the risk file (`OI-HLIM-15`, `OI-ACC-12`) and a tolerability study (`OI-ACC-12`) pass. S2-F01 stays INACTIVE, and unmarked, until then. Nothing in tooling changes.
-- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element also claims the mastoid (`OI-ACC-13`). Neither finding changes S2-F01. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
+- **Receiver against the actuator shortlist (2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-11`).** The receiver geometry predates any actuator selection. The coin LRA it was drawn around is retired, and the voice-coil parts shortlisted for the bench are 14–20 mm across, which fits the Ø 30 mm opening, but stand 27–35 mm on their moving axis. The audio cup's bone element kept the mastoid (`OI-ACC-13`, closed 2026-12-08), which moves the boss to the temple (`OI-TSHELL2-09`) but does not change its receiver. At the temple the receiver's 5 mm proud envelope plus a 27–35 mm actuator stands beside the goggle arm, and MECH-1 checks that clearance when it places the coordinate. If the bench or `OI-ACC-13` points to a different receiver before first cut, that is a change to this feature, raised then.
 - **Draft:** ≥ 1° on all boss interior surfaces.
 
 ### 3.2 S2-F02 — Outer-bowl loft: 3 mm inward, no absorber lamination
@@ -229,9 +242,13 @@ question"*. **The question is already answered on the record, and the answer is 
    under 4.2(1). FMEA-G03-02 accepts *"tethered **or** retained"*, and the residual rests on the
    other two mitigations (the inventory poll and de-energised contacts), which do not depend on the
    plug. Whether a loose-plug loss rate is acceptable, and what carries the plug in the box or case,
-   is **OI-TSHELL2-03**. It is a question for the plug and its accessory, not the shell mould.
-4. **The blanking plug has no artifact row.** `NP-ART-001` A22 covers tethered covers. A plug on the
-   hex footprint is neither tethered nor a cover, and no tooling specification names it (OI-TSHELL2-03).
+   was **OI-TSHELL2-03**. It is a question for the plug and its accessory, not the shell mould.
+   **Decided 2026-12-08 (the principal):** a removed plug is stowed in the hard case (`NP-ART-001`
+   A23), with no tether. The de-energised-contacts mitigation has no requirement anywhere
+   (OI-TSHELL2-10).
+4. ~~**The blanking plug has no artifact row.**~~ `NP-ART-001` A22 covers tethered covers. A plug on the
+   hex footprint is neither tethered nor a cover, and no tooling specification names it. **Since
+   2026-12-08 it is `NP-ART-001` A26** (OI-TSHELL2-03, closed), a row with every absence named.
 
 ---
 
@@ -389,7 +406,7 @@ ID in the "Was" column**, so a citation of the old ID resolves.
 
 | # | Was | Check | Method | Pass criterion | Feature |
 |---|---|---|---|---|---|
-| TS2-01 | SH-15 | Both temporal wing bosses present at the mastoid location | CAD inspection | 2 bosses (L + R) at mastoid | S2-F01 |
+| TS2-01 | SH-15 | Both temporal wing bosses present at the coordinate set under `OI-TSHELL2-09`, inside §3.1's temple region (no longer the mastoid, `OI-ACC-13`) | CAD inspection | 2 bosses (L + R) at that coordinate, meeting §3.1's region, exclusions and clearances | S2-F01 |
 | TS2-02 | SH-16 | Receiver Ø 30 ± 0.3 mm; depth ≥ 5 mm; detent at 3 mm | CAD measurement | As stated | S2-F01 |
 | TS2-03 | SH-17 | Flush or recessed with no pad; entry radii ≥ 1.5 mm | CAD cross-section | As stated | S2-F01 |
 | TS2-04 | SH-18 | Connector pocket present with ≥ 1.5 mm clearance | CAD measurement | As stated | S2-F01 |
@@ -444,12 +461,14 @@ restates §1 to match §4.3.** The shielding is a design target, and the measure
 |---|---|---|---|
 | **OI-TSHELL2-01** | **Deliver `MECH-1` geometry for S2-F03 … S2-F08** against §5, then add their §3 subsections and their §7 and §8 rows. This is the residual of `NP-ART-001` `OI-ART-01`, whose document half this revision discharges | ME Lead | Shell tooling release; `NP-FAI-SHELL-001`; `NP-FAI-L1-001` |
 | **OI-TSHELL2-02** | **The layer-closed interlock (`NP-HEX-ZM-001` §5.5) has no electrical owner** (§5.2): no row in CLAUDE.md §4.2's interlock table, no safety-MCU input, no Hub PCB pin, no boss contact group and no `NP-RISK-004` hazard row for a session enabled with the bowls open. Decide (i) which tier owns it (§4.2 puts every stimulation enable line on the safety MCU), (ii) where its four signals cross the parting plane, boss or latches, and (iii) its hazard entry. **(ii) must be settled before `MECH-1`**, because a boss crossing needs contact positions in the `OI-SHELL2-02` layout | EE + Safety + ME | **MECH-1** (time-boxed); `OI-SHELL2-02` |
-| **OI-TSHELL2-03** | **Two parts this document touches have no artifact row.** (a) **The blanking plug** (`NP-HELMET-GEOM-001` §3.1): no row in `NP-ART-001` §2 (A22 covers tethered covers, and the plug is neither), no tooling specification, and no decision on loss while unplugged (§4.2 (3)). (b) **The temporal stability wing**, which carries S2-F01: A24 (fit frame) names the bridge and Boa assembly, not the wing. Feed both to `NP-ART-001` `OI-ART-12` | Systems + ME | Register integrity; A19 mounting |
+| **OI-TSHELL2-03** | ~~**Two parts this document touches have no artifact row.** (a) **The blanking plug** (`NP-HELMET-GEOM-001` §3.1): no row in `NP-ART-001` §2 (A22 covers tethered covers, and the plug is neither), no tooling specification, and no decision on loss while unplugged (§4.2 (3)). (b) **The temporal stability wing**, which carries S2-F01: A24 (fit frame) names the bridge and Boa assembly, not the wing. Feed both to `NP-ART-001` `OI-ART-12`~~ **CLOSED 2026-12-08 (the principal).** (a) The blanking plug is **`NP-ART-001` A26** and (b) the wing is **A27**, each a row of its own with what exists and every absence named. No specification is written for either. They were not folded into parents: the plug is a PC/LSR overmould, not the A1 tile-shell mould, and the wing has its own mould. **Loss while the plug is out:** a removed plug is stowed in the hard case (A23), recorded there as an input for when the case is specified. No tether and no shell feature. **Found on the way:** FMEA-G03-02's residual leans on socket contacts being de-energised until a module authenticates, and no requirement states that, so `OI-TSHELL2-10` is raised | Systems + ME | Register integrity; A19 mounting |
 | ~~OI-TSHELL2-04~~ | *Not used.* Reserved at drafting for the station-name correction (§1.4). That correction was made in this change, in `NP-ART-001` Rev 9 and `NP-RISK-004` Rev 3, so no item was needed. Kept so the numbering stays append-only (`NP-CONV-001` §6) | — | — |
 | **OI-TSHELL2-05** | Tooling-manufacturer DFM review (TS2-07). Carried from `NP-TOOL-SHELL-001` OI-02, now for S2-F01 and, when delivered, S2-F03 … S2-F08 | ME + Tooling | G2 |
 | **OI-TSHELL2-06** | Temporal wing boss load analysis: ≥ 15 N axial, ≥ 10 N lateral (TS2-05). Carried from `NP-TOOL-SHELL-001` OI-05 | ME | G2 |
 | **OI-TSHELL2-07** | Dust-cover tether anchor location on the wing, and **tether loop size from a reach analysis** rather than the retired F-01 loop (§3.1). Carried from `NP-TOOL-SHELL-001` OI-07, plus the F-04 half of its OI-06 (tether supply and ≥ 500-cycle tug test) | ME + Supply Chain | G2 |
 | **OI-TSHELL2-08** | ~~HOPE Phase 3 (Cognito Therapeutics, n = 670) was "expected mid-2026" and is now overdue as a monitoring item.~~ **CLOSED 2026-11-23: HOPE missed its primary endpoint, so this item's own rule applies. The boss stays and S2-F01 is marked inactive.** HOPE randomised 673 people with biomarker-confirmed mild-to-moderate Alzheimer's disease (663 in the primary analysis) to 12 months of 40 Hz light and sound or sham. The primary endpoint (iADMARS, MMSE and ADCS-ADL combined) did not differ from sham at month 12. A prespecified mild subgroup (MMSE 21–28, n = 395) favoured the device on every measure, with nominal statistics not adjusted for multiplicity (Cognito Therapeutics at CTAD, 2026-11-16, as reported by NeurologyLive, Medscape and Fierce Biotech; not yet checked against a peer-reviewed publication). **HOPE was never a test of the pad:** Spectris has no tactile channel, so the pad's release now waits on its own gate, `NP-ACC-PRIORITY-001` `OI-ACC-10`. Nothing in tooling changes: the boss is still cut and inspected (`NP-ACC-PRIORITY-001` §7). Carried from `NP-TOOL-SHELL-001` OI-08 | **CLOSED** — was Product / Programme | — |
+| **OI-TSHELL2-09** | **Set the anchor boss's location on the temporal wing (S2-F01), now that the pad leaves the mastoid.** Raised 2026-12-08 by the closure of `NP-ACC-PRIORITY-001` `OI-ACC-13` (the principal: relocate before cut). The audio cup's bone element keeps the mastoid, so a boss at the mastoid contact point would anchor the pad where it may not go. **NARROWED 2026-12-08 (the principal): the region is set and the coordinate stays open.** **Region:** the temple. On the wing, over the temporal fossa: in front of the ear, above the zygomatic arch and below the inner bowl's tile edge. **Exclusions:** the mastoid, the mastoid tip and the neck muscles. **Clearances:** the boss does not cover the temple status LEDs (`DI-USE-03`), does not cross the goggle arm, and stays clear of the audio cup's footprint (§3.1). **Two corrections found on the way.** (1) **The boss gates the wing's first cut, not the shell's.** The wing is a separate snap-on PC/ABS moulding (§1.2), so A6 and A5 do not wait on this item. (2) **The retrofit figure ($15,000–40,000 plus 6–8 weeks) has no derivation** (UC-265). `NP-TOOL-SHELL-001` stated it once for every feature of the retired CFRP shell, and it was never worked out for a PC/ABS wing. **Still needs, before the coordinate:** wing geometry (none exists; the wing is `NP-ART-001` A27 since 2026-12-08, a row with no specification, OI-TSHELL2-03), the cup's footprint (`NP-HW-AUDIO-001` A11.3, no geometry), the goggle arm's route (`NP-TOOL-LENS-001`, not stated), and the actuator's height (`OI-ACC-11`: 27–35 mm on the moving axis for every shortlisted part). TS2-01 inspects against the coordinate this item sets. The receiver geometry is not reopened | ME | **G2**: blocks the **wing's** first cut (not A6 or A5) |
+| **OI-TSHELL2-10** | **FMEA-G03-02's de-energised-contacts mitigation has no requirement.** Raised 2026-12-08 by the closure of OI-TSHELL2-03. `NP-FMEA-GEOM-001` FMEA-G03-02 (empty socket left unplugged: ingress, and a user touching exposed socket contacts) takes its residual from S2/P3 = 6 to S2/P1 = 2 on three mitigations. One of them is that socket contacts are **de-energised unless a module UID authenticates**. That statement appears in the FMEA and in §4.1 here, and nowhere else: no hub, socket, driver or firmware document requires it, and no test verifies it. The inventory poll that flags an unplugged socket exists (`NP-HW-HUB-001`, `NP-HEX-ZM-001` §5.4a), but flagging a socket is not de-energising it. **Needs:** a requirement in the document that owns socket power (`NP-DRV-SHELL-002` or `NP-HW-HUB-001`), traced to FMEA-G03-02, or the FMEA residual recomputed without it. Removing the mitigation is an ISO 14971 decision (CLAUDE.md §18) | EE + Firmware + Safety | FMEA-G03-02 residual |
 
 **Items this document tracks but does not own:** `MECH-1`, `MECH-2`, `EMF-1`, `EMF-2`, `EMF-3`
 (`NP-HEX-ZM-001` §7); `OI-SHELL2-02`; `OI-THCOOL-06`; `OI-TACSDRV-04`; `OI-UPG-05`; `OI-EMCCAV-08`;
@@ -479,3 +498,6 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-07 | NeurOne Systems Engineering | **§3.1: S2-F01 marking waits on the pad's release gates, decided under OI-ACC-10 (closed); the boss stays INACTIVE until they pass. §9: FAI-TW-01 runs once the pad passes its gates and a reference clip exists. No tooling change.** |
 | 5 | 2026-12-08 | NeurOne Systems Engineering | **§3.1 S2-F01: records that the receiver predates any actuator selection, that the shortlisted voice-coil parts fit the Ø 30 mm opening but stand 27–35 mm on their moving axis, and that the mastoid is also claimed by the audio cup (OI-ACC-13). No geometry or tooling change.** |
+| 6 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's location withdrawn from the mastoid contact point and left open under criteria (on the wing; off the mastoid, mastoid tip and neck muscles; clear of the audio cup; temple region preferred); receiver geometry unchanged. §8 TS2-01 inspects against the new location. §11: OI-TSHELL2-09 raised, blocking G2.** |
+| 7 | 2026-12-08 | NeurOne Systems Engineering | **§3 and §3.1: S2-F01's region set to the temple, with its exclusions and clearances (temple status LEDs, goggle arm, audio cup); the coordinate stays open until the wing has geometry; the boss gates the wing's first cut, not A6's or A5's; the retrofit figure is marked underived (UC-265). §8 TS2-01 inspects the coordinate inside the region. §11: OI-TSHELL2-09 narrowed.** |
+| 8 | 2026-12-08 | NeurOne Systems Engineering | **§1.2: the wing is NP-ART-001 A27. §4.2 (3) and (4): a removed blanking plug is stowed in the hard case, no tether; the plug is A26. §11: OI-TSHELL2-03 closed; OI-TSHELL2-10 raised (FMEA-G03-02's de-energised-contacts mitigation is stated in no requirement).** |

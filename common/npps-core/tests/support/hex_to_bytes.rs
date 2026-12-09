@@ -58,7 +58,7 @@ fn move_beside(op: &str, v: &mut Value, given: &mut Vec<Vec<u8>>) {
                 }
                 let hex_field = (HEX_FIELDS.contains(&name.as_str())
                     && (name != "data" || op == "wrapKey")
-                    && (name != "entropy" || op == "ohttpSeal" || op == "heldSeal"))
+                    && (name != "entropy" || op == "ohttpSeal" || op == "heldSeal" || op == "mailboxReplySeal" || op == "mailboxSeal"))
                     || (name == "bytes" && op == "encodeRecoveryCode");
                 let text_field = TEXT_FIELDS.contains(&name.as_str()) || (name == "code" && op == "parseRecoveryCode");
                 if let Value::String(s) = field {

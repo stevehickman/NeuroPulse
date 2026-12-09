@@ -361,22 +361,24 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * every implementation of these calls is bound by the following:
  *   (a) A duty is realised as LED current, or as switching at NP_VISUAL_HAL_MIN_SWITCH_HZ or more, synchronised to the
  *       drive so that every drive period, and every EMDR flash, carries the same light.  It is never realised as switching
- *       below that rate.  The rate is IEEE 1789-2015's low-risk boundary for full-depth modulation (read from secondary
- *       sources; OI-FWHUB-47 checks it against the standard).  The zone's upper edge is a seizure-risk edge, not a
+ *       below that rate.  The rate is IEEE 1789-2015's no-observable-effect boundary for full-depth modulation
+ *       (modulation % <= 0.0333 x f, so 100 % at about 3,000 Hz), chosen over its low-risk boundary of 1,250 Hz (0.08 x f)
+ *       because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (OI-FWHUB-29; the
+ *       principal, 2026-12-08).  Both lines are read from secondary sources; OI-FWHUB-47 checks them against the standard.  The zone's upper edge is a seizure-risk edge, not a
  *       comfort limit, so switching just above it is not enough.  The synchronisation is what stops a beat between the
  *       switching and the drive, which could fall in the zone, from making the light of successive periods differ.
  *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
  *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
  *   (c) cadence_dhz is one full left-right cycle per period: each lens flashes once a cycle, the field twice.
  *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
- * Mode 3 (combined photic and EMDR) receives both calls, and how the two combine in the light is not stated
- * (OI-FWHUB-46). */
-#define NP_VISUAL_HAL_MIN_SWITCH_HZ 1250U
+ * No mode receives both calls: mode 3 (combined photic and EMDR), whose light was never defined, is refused before any
+ * HAL call (REQ-FWHUB-78 (m); the principal, 2026-12-08, OI-FWHUB-46). */
+#define NP_VISUAL_HAL_MIN_SWITCH_HZ 3000U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
  * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
 typedef struct {
-    uint8_t  mode;             /* 0 photic, 1 EMDR, 2 retinal PBM, 3 combined photic + EMDR */
+    uint8_t  mode;             /* 0 photic, 1 EMDR, 2 retinal PBM; nothing else reaches the HAL */
     uint16_t zone_mask;        /* the descriptor's twelve bits, unchanged (REQ-FWHUB-78 (l)) */
     uint8_t  wl_sel;           /* 0 = 660 nm, 1 = 808 nm, 2 = both; retinal PBM is always 1 */
     uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (modes 1 and 2) */

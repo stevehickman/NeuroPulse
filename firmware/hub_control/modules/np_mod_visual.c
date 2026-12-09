@@ -42,7 +42,7 @@
  *   magnets NP-TOOL-LENS-001 places, and they are not this magnet.
  *   OI-VIS-05: np_mod_visual_hal_emdr_set(cadence_dhz, zone_mask, wl, duty_pct) — L/R alternation
  *   OI-VIS-06: np_mod_visual_hal_mpe_check(drive) → bool (false = MPE exceeded)
- *   How the HAL may make the light (duty as current or synchronised switching at 1,250 Hz or more; each EMDR flash;
+ *   How the HAL may make the light (duty as current or synchronised switching at 3,000 Hz or more; each EMDR flash;
  *   the cadence as one full cycle): the contract in np_sw02_platform_hal.h, REQ-FWHUB-105 (OI-FWHUB-45).
  *   OI-VIS-07: np_mod_visual_hal_hall_irq_register(isr) — the not-seated edge
  */
@@ -179,8 +179,10 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
 
     /* REQ-FWHUB-78 (l) (the principal, 2026-11-11): the zone mask is 12 bits, and the upper four bits of zone_mask_hi
      * are reserved and must be zero.  A descriptor that sets one is refused; the bits used to be masked off, so such
-     * a descriptor lit a different set of zones from the one it named.  Before every other check, so nothing is
-     * driven, no enable is requested and a running command is left as it was. */
+     * a descriptor lit a different set of zones from the one it named.  REQ-FWHUB-78 (m) (the principal, 2026-12-08,
+     * OI-FWHUB-46): the mode is 0, 1 or 2; mode 3 had no defined light, and a higher mode started a session that lit
+     * nothing.  Before every other check, so nothing is driven, no enable is requested and a running command is left
+     * as it was. */
     if (np_cmd_limits_check(NP_MOD_VISUAL, params, len) != NP_HUB_OK) {
         return NP_HUB_ERR_INVALID_ARG;
     }
@@ -194,8 +196,7 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
 
     /* Safety check 0 (OI-FWHUB-29, REQ-FWHUB-65): a drive inside the photoparoxysmal zone is refused outright.  The Oz
      * detector that would halt a seizure-provoking drive is not built, so the zone is not driven at all; the hub is the
-     * control.  (a) Modes 0 (photic) and 3 (combined) drive at freq_hz.  (b) Modes 1 (EMDR) and 3 alternate the lenses at
-     * emdr_cadence_dhz, counted across the field as two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41).  Retinal
+     * control.  (a) Mode 0 (photic) drives at freq_hz.  (b) Mode 1 (EMDR) alternates the lenses at emdr_cadence_dhz, counted across the field as two flashes a cycle (the principal, 2026-12-07, OI-FWHUB-41).  Retinal
      * PBM does neither.  Nothing is driven and no enable is requested. */
     if (NP_VISUAL_PPX_ZONE(p->mode, p->freq_hz, p->emdr_cadence_dhz)) {
         /* REQ-FWHUB-70: the refusal stands unless the detector has the evidence to stand in for it.  REQ-FWHUB-69: and even
@@ -236,8 +237,8 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
      * and the LED calls below pass on its fields and nothing else, so what was checked is what is emitted.  The mask is
      * 12 bits; a set reserved bit was refused above (REQ-FWHUB-78 (l)), so nothing is masked off here.  Retinal PBM is
      * 808 nm with no photic switching; a mode passes on no frequency or cadence it does not drive. */
-    const bool photic = (p->mode == 0U) || (p->mode == 3U);
-    const bool emdr   = (p->mode == 1U) || (p->mode == 3U);
+    const bool photic = (p->mode == 0U);
+    const bool emdr   = (p->mode == 1U);
     const np_mod_visual_drive_t drive = {
         .mode             = p->mode,
         .zone_mask        = (uint16_t)((uint16_t)p->zone_mask_lo | ((uint16_t)p->zone_mask_hi << 8)),
@@ -279,14 +280,8 @@ np_hub_status_t np_mod_visual_control(uint8_t slot, const void *params, uint16_t
         case 2: /* retinal PBM — 808-830nm dedicated */
             led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
             break;
-        case 3: /* combined photic + EMDR; how the two combine in the light is not stated (OI-FWHUB-46) */
-            led_rc = np_mod_visual_hal_led_set(drive.zone_mask, drive.wl_sel, drive.freq_hz, drive.duty_pct);
-            if (led_rc == NP_HUB_OK) {
-                np_mod_visual_hal_emdr_set(drive.emdr_cadence_dhz, drive.zone_mask, drive.wl_sel, drive.duty_pct);
-            }
-            break;
-        default:
-            np_mod_visual_hal_led_stop();
+        default: /* refused by np_cmd_limits_check() above (REQ-FWHUB-78 (m)); if reached, fail closed, never an empty session */
+            led_rc = NP_HUB_ERR_INVALID_ARG;
             break;
         }
     }

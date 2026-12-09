@@ -91,7 +91,10 @@ static void test_each_mode_reaches_the_leds(void)
     check(vis()->vis_emitting && vis()->vis_wl == 1U && vis()->vis_freq_hz == 0U, "retinal: 808 nm continuous");
     run("vis_stop");
     run("vis 3 66 50 0 63 0 4 0 0");
-    check(vis()->vis_emitting && vis()->vis_emdr_on, "combined: both");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting && !vis()->vis_emdr_on,
+          "combined: mode 3 has no defined light and is refused, nothing driven (REQ-FWHUB-78 (m), OI-FWHUB-46)");
+    run("vis 4 66 50 0 63 0 0 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "unknown: a mode above 3 is refused too, not run dark");
     run("vis_stop");
     check(!vis()->driven && !enabled(), "stop: the LEDs go dark and the enable drops");
 }
@@ -102,14 +105,14 @@ static void test_photic_driving_in_the_ppx_zone_is_refused(void)
     setup();
     run("vis 0 10 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: photic at 10 Hz is refused and nothing is driven, as on the device");
-    run("vis 3 60 50 0 63 0 4 0 0");
-    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: combined at 60 Hz is refused too");
+    run("vis 0 60 50 0 63 0 0 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: photic at 60 Hz is refused too");
     run("vis 0 40 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: 40 Hz, the gamma protocols' frequency, is refused (OI-FWHUB-37)");
     run("vis 0 1 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: 1 Hz, the lower edge since OI-FWHUB-38, is refused");
-    run("vis 3 65 50 0 63 0 20 0 0");
-    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: combined at 65 Hz, the upper edge since OI-FWHUB-40, is refused");
+    run("vis 0 65 50 0 63 0 0 0 0");
+    check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: photic at 65 Hz, the upper edge since OI-FWHUB-40, is refused");
     run("vis 0 61 50 0 63 0 0 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting, "zone: 61 Hz, above the old 60 Hz edge, is refused (OI-FWHUB-40)");
     run("vis 0 66 50 0 63 0 0 0 0");
@@ -125,9 +128,9 @@ static void test_emdr_alternation_in_the_ppx_zone_is_refused(void)
           "emdr zone: the shipped PTSD protocol's 1 Hz alternation is refused and nothing is driven, as on the device");
     run("vis 1 0 50 0 63 0 5 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emdr_on, "emdr zone: 0.5 Hz, one flash a second across the field, is refused");
-    run("vis 3 70 50 0 63 0 10 0 0");
+    run("vis 1 70 50 0 63 0 10 0 0");
     check(!result_code_is(0) && !enabled() && !vis()->vis_emitting && !vis()->vis_emdr_on,
-          "emdr zone: combined at 70 Hz is refused for its alternation");
+          "emdr zone: EMDR with a stray 70 Hz frequency is refused for its alternation");
     run("vis 1 0 50 0 63 0 4 0 0");
     check(result_code_is(0) && vis()->vis_emdr_on && vis()->vis_emdr_cadence_dhz == 4U, "emdr zone: 0.4 Hz is below the zone and runs");
 }

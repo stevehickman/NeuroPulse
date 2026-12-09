@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -55,6 +56,7 @@ import life.neurone.core.common.StorageProtection
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
 import life.neurone.shared.LocalScreenCaptureGuard
+import life.neurone.shared.PlatformServices
 import life.neurone.shared.resources.*
 import life.neurone.shared.text.installValidationText
 import org.jetbrains.compose.resources.StringResource
@@ -100,7 +102,7 @@ fun NeurOneApp(services: AppServices) {
             // so the background reaches every edge and the content is kept out of the safe area here, once: the top (status bar,
             // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes
             // (iPhone Duo puts its bar on a side and changes size at every fold). The bottom is left to each screen, so the main bottom bar
-            // can reach under the home indicator.
+            // can reach under the home indicator and stay under the keyboard while the screen above it keeps clear of both.
             Column(
                 Modifier.fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
@@ -193,8 +195,8 @@ private fun Root(services: AppServices) {
         mutableStateOf(kv.getBoolean(OnboardingKeys.BIPA_SHOWN) || kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
     var consentShown by remember { mutableStateOf(kv.getBoolean(OnboardingKeys.CONSENT_SHOWN)) }
-    // The onboarding screens have no bottom bar, so they keep clear of the bottom of the safe area themselves.
-    val noBottomBar = Modifier.windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Bottom))
+    // The onboarding screens have no bottom bar, so they keep clear of the bottom of the safe area, and of the keyboard, themselves.
+    val noBottomBar = Modifier.windowInsetsPadding(bottomInsets(services.platform))
 
     when {
         !ageConfirmed -> Box(noBottomBar) {
@@ -279,7 +281,13 @@ private fun MainScaffold(services: AppServices) {
                         }
                     }
                 }
-                Column(Modifier.fillMaxHeight().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                // The screens keep clear of the keyboard where it reaches above the bottom bar, or above the bottom of the safe area in
+                // the wide layout (the Scaffold's padding is consumed above, so only the rest is added). The bar and the panic control
+                // stay where they are, under the keyboard while it is up: the control's place is fixed (SWR-SS-09).
+                Column(
+                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
                         when (selected) {
@@ -307,12 +315,30 @@ private fun MainScaffold(services: AppServices) {
 }
 
 /**
- * The part of the window that no system bar, camera cutout or vertical system bar covers (on iOS, the safe area). Not the keyboard: on iOS
- * Compose already moves the focused field above it, and adding it here would move the screens twice. (An edge-to-edge Android window does not
- * make room for the keyboard either way; that is not decided here.)
+ * The part of the window that no system bar, camera cutout or vertical system bar covers (on iOS, the safe area). Not the keyboard, which
+ * is [keyboardInsets]: whether the screens keep clear of it depends on the host.
  */
 @Composable
 internal fun safeAreaInsets(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * The on-screen keyboard, where the screens keep clear of it themselves. An edge-to-edge Android window (Android 15 and later) is not
+ * resized for the keyboard and, with `adjustResize` in the manifest, does not pan either: it reports the keyboard as an inset, and the
+ * screens make room for it, so a field low on a screen, the error text under it and what follows can be scrolled into view above the
+ * keyboard. An older Android window, which the host does not make edge to edge, is resized by the system instead and reports no keyboard
+ * inset, so nothing is added twice. Nothing on iOS, where Compose already moves the focused field above the keyboard and making room as
+ * well would move the screens twice ([PlatformServices.movesFocusedFieldAboveKeyboard]). A computer and a browser report no keyboard.
+ */
+@Composable
+internal fun keyboardInsets(platform: PlatformServices): WindowInsets =
+    if (platform.movesFocusedFieldAboveKeyboard) NO_INSETS else WindowInsets.ime
+
+/** What a screen with no bottom bar keeps clear of at the bottom: the safe area and [keyboardInsets], whichever reaches higher. */
+@Composable
+internal fun bottomInsets(platform: PlatformServices): WindowInsets =
+    safeAreaInsets().union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
+
+private val NO_INSETS = WindowInsets(0, 0, 0, 0)
 
 /** From this width the destinations move to a side rail (the Material guidance for a medium window). */
 private val WIDE_LAYOUT_MIN_WIDTH = 600.dp

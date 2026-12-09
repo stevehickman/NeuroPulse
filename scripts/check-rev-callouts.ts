@@ -24,6 +24,12 @@
  *      with two dates names two revisions.
  *   B. No callout's number is above the document's `**Revision:**`. A revision the document has not reached has no
  *      history row to point at.
+ *   C. A document listed in docs/revisions/policy.json `notePerRevision` has a callout for every revision from 2 to its
+ *      `**Revision:**`, and every listed serial names a document here. Those documents carry one note per revision
+ *      (NP-NPPS-REF-001, since #1266 and #1295); check-revision-fragments.ts rule P makes each PR add its own, and this
+ *      catches a revision that reached the document without one however it got there. Rev 1 is not required: a first
+ *      issue changes nothing a note could mark, and a revision older than a document's history table has no row a note
+ *      could copy (docs/revisions/README.md). Opt-in, because most documents note only some revisions.
  *
  * What rule A deliberately allows. The same number with the same date is one revision noted in several sections, and
  * that is common (NP-FW-EMMC-002 Rev 14, NP-THERM-COOL-001 Rev 4, NP-FW-NVRAM-001 Rev 16, and more). A callout with no
@@ -99,6 +105,30 @@ export function aboveRevision(text: string): string[] {
     .map((c) => `line ${c.line}: Rev ${c.rev} is above the document's revision, ${rev}`);
 }
 
+const DOCUMENT = /^\*\*Document:\*\*\s*(NP-[A-Z0-9-]+)/m;
+const POLICY = "docs/revisions/policy.json";
+
+/** The serials whose documents carry one note per revision (policy.json `notePerRevision`); empty when unset. */
+export function listedSerials(): string[] {
+  let raw: string;
+  try { raw = readFileSync(POLICY, "utf8"); } catch { return []; }
+  const l = (JSON.parse(raw) as { notePerRevision?: unknown }).notePerRevision ?? [];
+  if (!Array.isArray(l) || l.some((x) => typeof x !== "string" || !/^NP-[A-Z0-9-]+$/.test(x))) {
+    throw new Error(`${POLICY}: notePerRevision must be a list of document serials`);
+  }
+  return l as string[];
+}
+
+/** Rule C: the revisions from 2 to the document's own that no callout names. */
+export function missingNotes(text: string): number[] {
+  const rev = revisionOf(text);
+  if (rev === null) return [];
+  const have = new Set(callouts(text).map((c) => c.rev));
+  const out: number[] = [];
+  for (let n = 2; n <= rev; n++) if (!have.has(n)) out.push(n);
+  return out;
+}
+
 function walk(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir).sort()) {
     const p = join(dir, e);
@@ -169,6 +199,21 @@ if (process.argv.includes("--self-test")) {
   expect("nested directories are scanned", 1,
     { "sub/b.md": H + "> **Rev 2 (2026-01-01)**\n> **Rev 2 (2026-01-02)**\n" }, "docs/sub/b.md");
   expect("an empty scope is not a pass", 1, {});
+  // Rule C.
+  const P = (serials: string[]) => ({ "revisions/policy.json": JSON.stringify({ mode: "assign-at-merge", notePerRevision: serials }) });
+  const notes = (ns: number[]) => ns.map((n) => `> **Rev ${n} (2026-01-0${n}) — x.**\n`).join("\n");
+  expect("C: a listed document with a note for every revision from 2 accepted", 0,
+    { ...P(["NP-A-001"]), "a.md": head("3") + notes([2, 3]) }, "C. Every revision");
+  expect("C: a listed document missing a revision's note rejected", 1,
+    { ...P(["NP-A-001"]), "a.md": head("4") + notes([2, 4]) }, "docs/a.md: no note for Rev 3");
+  expect("C: Rev 1 needs no note", 0, { ...P(["NP-A-001"]), "a.md": head("2") + notes([2]) });
+  expect("C: a token note does not stand for a numbered revision", 1,
+    { ...P(["NP-A-001"]), "a.md": head("3") + notes([2]) + "\n> **Rev {NP-A-001 to} ({date}) — x.**\n" }, "no note for Rev 3");
+  expect("C: a document the policy does not list may skip notes", 0, { ...P(["NP-B-001"]), "a.md": head("4") + notes([2]), "b.md": head("1").replace("NP-A-001", "NP-B-001") });
+  expect("C: a listed serial that names no document rejected", 1, { ...P(["NP-Z-001"]), "a.md": H }, "NP-Z-001 names no document");
+  expect("C: a listed document revised by letter rejected", 1,
+    { ...P(["NP-A-001"]), "a.md": head("E") }, "has no numeric revision");
+  expect("C: with no policy file nothing is listed", 0, { "a.md": head("4") + notes([2]) });
 
   rmSync(root, { recursive: true, force: true });
   console.log("check-rev-callouts self-test");
@@ -179,6 +224,7 @@ if (process.argv.includes("--self-test")) {
   }
   console.log("  A: one number with two dates proven to fail; one revision in two places and undated callouts proven not to");
   console.log("  B: a number above the revision proven to fail; the revision itself and letter revisions proven not to");
+  console.log("  C: a missing note, a token standing for a number and a stale serial proven to fail; Rev 1 and unlisted documents proven not to");
   console.log("  tokens, fences and files with no revision proven not to be read");
   console.log("SELF-TEST PASS — the checker has teeth.");
   process.exit(0);
@@ -191,10 +237,17 @@ if (revised.length === 0) {
   console.error("no Markdown file under docs/ has a **Revision:** line — refusing to report an empty scan as a pass");
   process.exit(1);
 }
-const violA: string[] = [], violB: string[] = [];
+const violA: string[] = [], violB: string[] = [], violC: string[] = [];
+const listed = new Set(listedSerials()), seen = new Set<string>();
 let count = 0, numeric = 0;
 for (const f of revised) {
   const text = readFileSync(f, "utf8"), rel = relative(".", f);
+  const serial = DOCUMENT.exec(text)?.[1];
+  if (serial !== undefined && listed.has(serial)) {
+    seen.add(serial);
+    if (revisionOf(text) === null) violC.push(`${rel}: ${serial} is listed in ${POLICY} notePerRevision but has no numeric revision`);
+    for (const n of missingNotes(text)) violC.push(`${rel}: no note for Rev ${n}`);
+  }
   count += callouts(text).length;
   if (revisionOf(text) !== null) numeric++;
   for (const v of collisions(text)) violA.push(`${rel}: ${v}`);
@@ -205,6 +258,9 @@ console.log(`A. No revision number is claimed by two callouts with different dat
 violA.forEach((v) => console.log("   " + v));
 console.log(`B. No callout names a revision above its document's:                  ${violB.length ? "FAIL" : "PASS"}`);
 violB.forEach((v) => console.log("   " + v));
+for (const s2 of listed) if (!seen.has(s2)) violC.push(`${POLICY}: ${s2} names no document with a **Revision:** line under docs/`);
+console.log(`C. Every revision of a one-note-per-revision document has a note:    ${violC.length ? "FAIL" : "PASS"}`);
+violC.forEach((v) => console.log("   " + v));
 if (violA.length) {
   console.log("\nA: one revision has one date, so a number with two dates names two revisions. Find each callout's change in");
   console.log("the document's history and renumber the callout to that row (PR #1109 is the worked case). If the date is");
@@ -214,4 +270,9 @@ if (violB.length) {
   console.log("\nB: the document has not reached that revision. On a branch, write the callout as `{SERIAL to}` and the number");
   console.log("is assigned when the change merges (docs/revisions/README.md). Do not guess the next number.");
 }
-process.exit(violA.length || violB.length ? 1 : 0);
+if (violC.length) {
+  console.log(`\nC: the document carries one note per revision (${POLICY} notePerRevision). Add the missing note as a copy of`);
+  console.log("its history row, `> **Rev N (date) — <row text less its leading **>`, which check-revision-fragments rule O accepts;");
+  console.log("a PR that bumps the document writes its own as `> **Rev {SERIAL to} ({date}) — …**` (rule P).");
+}
+process.exit(violA.length || violB.length || violC.length ? 1 : 0);

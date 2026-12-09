@@ -4,7 +4,7 @@
 > headings are unchanged, so a `CLAUDE.md §3` citation lands on the same material. CLAUDE.md §3
 > keeps the modality roster and the hard limits; everything below is the detail.
 >
-> **All modalities are locked.** Optional/provisional accessories (40 Hz mastoid vibrotactile pad,
+> **All modalities are locked.** Optional/provisional accessories (40 Hz vibrotactile pad,
 > Apple Watch sync app) live in `docs/reference/accessories-roadmap.md`.
 >
 > **Read this file when:** specifying, implementing or reviewing any modality; authoring `.npps`

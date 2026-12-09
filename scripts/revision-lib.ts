@@ -100,6 +100,21 @@ export function readMode(root: string): Mode {
   return m;
 }
 
+/**
+ * The documents that carry one revision note per revision (policy.json `notePerRevision`, a list of serials). For these,
+ * check-revision-fragments rule P makes a PR that bumps the document add its `{SERIAL to}` note, and check-rev-callouts
+ * rule C holds every revision from 2 to the current one to a note. Opt-in, because most documents note only some revisions.
+ */
+export function notePerRevision(root: string): Set<string> {
+  const p = join(root, POLICY_FILE);
+  if (!existsSync(p)) return new Set();
+  const l = (JSON.parse(readFileSync(p, "utf8")) as { notePerRevision?: unknown }).notePerRevision ?? [];
+  if (!Array.isArray(l) || l.some((x) => typeof x !== "string" || !new RegExp(`^${SERIAL}$`).test(x))) {
+    throw new Error(`${POLICY_FILE}: notePerRevision must be a list of document serials`);
+  }
+  return new Set(l as string[]);
+}
+
 // `maxBuffer` is raised from Node's 1 MiB default: `pending-decisions.md` passed 1 MiB on 2026-11-30, `git show` of it then
 // failed with ENOBUFS, `show` read the page as absent, and `--convert-open` refused ("is not in origin/main").
 export function git(cwd: string, ...args: string[]): string {
