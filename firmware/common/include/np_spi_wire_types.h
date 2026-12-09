@@ -12,7 +12,7 @@
  *         np_safety_rx_ext_frame_t  — MCU's receive perspective
  *         np_safety_tx_ext_frame_t  — hub's transmit perspective (typedef alias)
  *
- *   (2) Session signature command  (102 bytes, hub→MCU once per session)
+ *   (2) Session signature command  (134 bytes, hub→MCU once per session; 102 until OI-FWHUB-49)
  *         np_safety_sig_cmd_t
  *
  *   (3) MCU reply frame            (8 bytes, MCU→hub, simultaneous with each tx)
@@ -259,10 +259,14 @@ typedef char _np_safety_ch_index_check[
 
 #define NP_SAFETY_CMD_MAGIC_0       0xC0U   /* distinguishes from heartbeat 0xBE */
 #define NP_SAFETY_CMD_MAGIC_1       0xDEU
-#define NP_SAFETY_CMD_SESSION_SIG   0x01U   /* cmd_type: deliver hash + sig */
+#define NP_SAFETY_CMD_SESSION_SIG   0x01U   /* cmd_type: deliver signer key + hash + sig */
 
-/* 2 (magic) + 1 (type) + 1 (rsvd) + 32 (hash) + 64 (sig) + 2 (checksum) = 102 */
-#define NP_SAFETY_CMD_FRAME_LEN     102U
+/* 2 (magic) + 1 (type) + 1 (rsvd) + 32 (signer key) + 32 (hash) + 64 (sig) + 2 (checksum) = 134.
+ * The signer key names which enrolled protocol key made the signature, so the MCU looks it up in
+ * its own list and verifies once (OI-FWHUB-49; NP-FW-HUB-001 §7.3).  It was 102 bytes, with no
+ * key, while the MCU verified with its OTP root.  It is the longest command frame, so the HAL's
+ * command buffer is sized by it. */
+#define NP_SAFETY_CMD_FRAME_LEN     134U
 #define NP_SESSION_HASH_LEN         NP_SHA256_SIZE  /* SHA-256 hash of session descriptor */
 
 /* ── Per-channel electrode-geometry charge limit command (OI-CHARGE-02) ──── */
@@ -352,10 +356,11 @@ typedef struct __attribute__((packed)) {
     uint8_t  cmd_magic[2];                      /* NP_SAFETY_CMD_MAGIC_0 / _1 */
     uint8_t  cmd_type;                          /* NP_SAFETY_CMD_SESSION_SIG (0x01) */
     uint8_t  reserved;                          /* 0x00 */
+    uint8_t  signer_key[NP_ED25519_PUBKEY_SIZE]; /* the enrolled protocol key that signed */
     uint8_t  session_hash[NP_SESSION_HASH_LEN]; /* SHA-256 of session descriptor */
     uint8_t  session_sig[NP_ED25519_SIG_SIZE];   /* Ed25519 signature (64 bytes) */
-    uint16_t checksum;                          /* sum of bytes [0..99], wrapping uint16 */
-} np_safety_sig_cmd_t;                          /* 2+1+1+32+64+2 = 102 bytes */
+    uint16_t checksum;                          /* sum of bytes [0..131], wrapping uint16 */
+} np_safety_sig_cmd_t;                          /* 2+1+1+32+32+64+2 = 134 bytes */
 
 /* Compile-time size assertion */
 typedef char _np_spi_sig_cmd_size_check[
@@ -819,6 +824,89 @@ typedef char _np_spi_withhold_report_size_check[
 ];
 typedef char _np_spi_withhold_report_fits_check[
     ((NP_SAFETY_WITHHOLD_REPORT_OFFSET + NP_SAFETY_WITHHOLD_REPORT_LEN)
+        <= NP_SAFETY_RX_EXT_FRAME_LEN) ? 1 : -1
+];
+
+/* ── Protocol-key command (OI-FWHUB-49; NP-FW-HUB-001 §7.3) ───────────────────
+ *
+ * The safety MCU keeps its own list of the protocol keys it trusts, in its own flash
+ * (np_proto_keys.c).  The hub changes it with this frame; the ruling of 2026-12-09 decides who may
+ * do what (OI-FWHUB-48, OI-FWHUB-49):
+ *
+ *   ENROL   add `key`.  Accepted only while the MCU's enrolment window is open, and the window is
+ *           opened only by a physical action the MCU senses on its own input, never by the hub.
+ *           One key per window: the window closes at the first key accepted, or when it times out.
+ *   REMOVE  drop `key`.  Accepted with no action: removing a key only narrows what the MCU trusts,
+ *           so the worst a misbehaving hub can do with it is refuse sessions (fail closed).
+ *   CLEAR   drop every key (`key` all zero).  The physical reset; also narrowing only.
+ *
+ * Every op is accepted only between sessions (no session active, nothing granted), because a flash
+ * write stalls the MCU.  The outcome is in the key report (below), not in this transfer's reply.
+ *
+ * 2 (magic) + 1 (type) + 1 (op) + 2 (rsvd) + 32 (key) + 2 (checksum) = 40.  Distinct from every
+ * other transfer length (the heartbeat is 66, the session signature 134, the others 34, 76, 10, 12).
+ * Checksum: additive sum of bytes [0..37], stored little-endian, wrapping uint16.
+ */
+#define NP_SAFETY_CMD_PROTO_KEY          0x06U   /* cmd_type: change the MCU's protocol-key list */
+#define NP_SAFETY_PROTO_KEY_FRAME_LEN    40U
+
+#define NP_SAFETY_PROTO_KEY_OP_ENROL     0x01U
+#define NP_SAFETY_PROTO_KEY_OP_REMOVE    0x02U
+#define NP_SAFETY_PROTO_KEY_OP_CLEAR     0x03U
+
+typedef struct __attribute__((packed)) {
+    uint8_t  cmd_magic[2];                   /* NP_SAFETY_CMD_MAGIC_0 / _1     */
+    uint8_t  cmd_type;                       /* NP_SAFETY_CMD_PROTO_KEY (0x06) */
+    uint8_t  op;                             /* NP_SAFETY_PROTO_KEY_OP_*       */
+    uint8_t  reserved[2];                    /* 0x00                           */
+    uint8_t  key[NP_ED25519_PUBKEY_SIZE];    /* Ed25519 public key; all zero for CLEAR */
+    uint16_t checksum;                       /* sum of bytes [0..37], wrapping uint16 */
+} np_safety_proto_key_cmd_t;                 /* 2+1+1+2+32+2 = 40 bytes */
+
+typedef char _np_spi_proto_key_cmd_size_check[
+    (sizeof(np_safety_proto_key_cmd_t) == NP_SAFETY_PROTO_KEY_FRAME_LEN) ? 1 : -1
+];
+
+/* ── Protocol-key report (OI-FWHUB-49): window bytes [42..47] ──────────────────
+ * What the MCU's key list is doing, for the hub (and through it the pairing flow) to read:
+ * whether the enrolment window is open, whether the list is trusted (read from flash and its CRC
+ * good), how many keys it holds, and the outcome of the last protocol-key command.
+ *
+ * Privacy: public keys are counted, never reported, and say nothing about a person.  Not SHDR.
+ * The magic continues the sequence of the other reports (0x5A, 0x6C, 0x7D, 0x8E); its value is a
+ * choice, recorded in docs/status/unjustified-choices.md. */
+#define NP_SAFETY_KEY_REPORT_MAGIC       0x9FU
+#define NP_SAFETY_KEY_REPORT_OFFSET      (NP_SAFETY_WITHHOLD_REPORT_OFFSET + NP_SAFETY_WITHHOLD_REPORT_LEN)
+
+#define NP_SAFETY_KEY_FLAG_WINDOW_OPEN   (1U << 0)   /* a physical action opened the window   */
+#define NP_SAFETY_KEY_FLAG_TRUSTED       (1U << 1)   /* the list was read and passed its CRC  */
+
+/* last_result: the outcome of the most recent np_safety_proto_key_cmd_t. */
+#define NP_SAFETY_KEY_RESULT_NONE        0x00U   /* no command since power-on                  */
+#define NP_SAFETY_KEY_RESULT_OK          0x01U   /* applied (an ENROL of a key already held too) */
+#define NP_SAFETY_KEY_RESULT_NO_WINDOW   0x02U   /* ENROL with the window closed               */
+#define NP_SAFETY_KEY_RESULT_FULL        0x03U   /* ENROL of a new key, list full              */
+#define NP_SAFETY_KEY_RESULT_UNTRUSTED   0x04U   /* ENROL or REMOVE over an untrusted list     */
+#define NP_SAFETY_KEY_RESULT_BUSY        0x05U   /* a session is active or a line is granted   */
+#define NP_SAFETY_KEY_RESULT_INVALID     0x06U   /* unknown op, an all-zero key, or a key with CLEAR */
+#define NP_SAFETY_KEY_RESULT_STORE       0x07U   /* the flash write failed; the list is untrusted */
+#define NP_SAFETY_KEY_RESULT_NOT_FOUND   0x08U   /* REMOVE of a key not held                   */
+
+typedef struct __attribute__((packed)) {
+    uint8_t  magic;            /* NP_SAFETY_KEY_REPORT_MAGIC                  */
+    uint8_t  flags;            /* NP_SAFETY_KEY_FLAG_*                        */
+    uint8_t  count;            /* keys held, 0..NP_PROTO_KEY_CAPACITY (0 when untrusted) */
+    uint8_t  last_result;      /* NP_SAFETY_KEY_RESULT_*                      */
+    uint16_t checksum;         /* additive sum of bytes [0..3], wrapping uint16 */
+} np_safety_key_report_t;      /* 6 bytes; window bytes [42..47]              */
+
+#define NP_SAFETY_KEY_REPORT_LEN  6U
+
+typedef char _np_spi_key_report_size_check[
+    (sizeof(np_safety_key_report_t) == NP_SAFETY_KEY_REPORT_LEN) ? 1 : -1
+];
+typedef char _np_spi_key_report_fits_check[
+    ((NP_SAFETY_KEY_REPORT_OFFSET + NP_SAFETY_KEY_REPORT_LEN)
         <= NP_SAFETY_RX_EXT_FRAME_LEN) ? 1 : -1
 ];
 
