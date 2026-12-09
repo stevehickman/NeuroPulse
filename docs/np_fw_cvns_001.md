@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** BASELINED
 
@@ -305,7 +305,7 @@ typedef struct {
     uint16_t stim_freq_hz;           /* programmed frequency                    */
     uint16_t stim_current_ua;        /* programmed current at end of ramp       */
     uint16_t stim_pulse_width_us;    /* pulse width                             */
-    uint8_t  electrode_config;       /* 0=bilateral, 1=unilateral left, 2=right */
+    uint8_t  electrode_config;       /* NP_CVNS_ELECTRODES_*: bilateral, left or right */
     uint8_t  cutoff_occurred;        /* 1 if cardiac interlock fired            */
     uint16_t cutoff_hr_baseline_bpm; /* baseline HR at session start (× 10)    */
     uint16_t cutoff_hr_at_event_bpm; /* HR at cutoff moment (× 10)             */
@@ -667,7 +667,7 @@ typedef struct {
     uint16_t current_ua;           /* 0–2000 µA                                 */
     uint16_t pulse_width_us;       /* 200–1000 µs                               */
     uint16_t duration_s;           /* the protocol's authored length (Rev 19; was 60–120 s) */
-    uint8_t  electrode_config;     /* 0=bilateral, 1=unilateral_L, 2=unilateral_R */
+    uint8_t  electrode_config;     /* NP_CVNS_ELECTRODES_*: bilateral, unilateral left or unilateral right */
 } np_cvns_session_config_t;
 ```
 
@@ -895,6 +895,7 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | **OI-CVNS-13** | **The lagged comparison false-trips more than the refresh did.** In simulation, at 100 BPM with 50 ms R-R SD and 1 % artefacts, 75 % of 120 s sessions trip (Rev 9 rule: 36 %). The simulation's jitter is white noise, which is pessimistic for real HRV. The real rate is unmeasured, and so is its clinical cost (30 s lockout + app confirmation per trip) (§14.6). **(Rev 11, principal 2026-10-01)** Analysed through the hub stage. The largest cause below 60 BPM was the hub's pulse gate, not the rule, and that is fixed (§6.2 step 7). Median, longer-window and persistence levers are rejected. **Open for the residual:** missed and split detections, which need measured A13 detection rates and a clinical acceptable nuisance rate | Embedded safety team + Clinical | T2 clinical release; FAI-CV03 |
 | ~~OI-CVNS-14~~ | ~~(Rev 13) A plausible false rhythm on `RPEAK_IN` blinds the interlock.~~ **CLOSED 2026-10-04 (Rev 14), principal decision: build the ±5 BPM cross-check (candidate D), source the hub's PPG-derived heart rate, action cut and latch (§14.7).** Built and host-tested only. It closes a fault in the GPIO or timer path, not one in the hub's detector, and it adds nuisance trips that are not yet counted (OI-CVNS-15) | — | Closed |
 | **OI-CVNS-15** | **(Rev 14) The cross-check's constants are chosen, not derived, and its cost is unmeasured.** (a) ±5 BPM and the 3 s report staleness have no §18 derivation. (b) The false-trip rate on a moving, noisy heart rate is unmeasured, and `run_oi_cvns_13_sim.sh` was not extended. It adds trips on top of OI-CVNS-13's. (c) The hub's estimate comes from its own detector, so a detector that re-fires is seen identically by both sides; a separate PPG estimator would close it (§14.7). (d) FAI-CV02/-03 bench injection of `RPEAK_IN` now also needs a hub report source. (e) `NP-FMEA-001` FMEA-M05-10 is the Quality Lead's to re-score | Embedded safety team + Quality Lead + principal | Class C design freeze; FAI-CV03 |
+| **OI-CVNS-16** | **(Rev 28) No protocol chooses the side, so every cervical block runs on the right alone.** `.npps` `cervical_vns` has no side field (`NP-NPPS-REF-001` §4.14), and the compiler never wrote the descriptor's `side` byte, so it was 0, which is `NP_CVNS_SIDE_RIGHT` on this field; `np_mod_cvns_build_config()` maps it to `NP_CVNS_ELECTRODES_RIGHT` (unilateral right). The compiler now writes `CVNS_SIDE_RIGHT` explicitly, so the behaviour is stated and unchanged (`OI-CONV-10`). Nothing chose it: `REQ-CVNS-02` allows bilateral or unilateral operation, §2.1's placement row allows either side, and the FAI-CV01 bench procedure applies both electrodes. **To decide:** which sides a block may run on, whether the grammar gains a `side` field (and its default, if any), and whether the right side alone may run at all. The side of the neck stimulated is a clinical and regulatory choice (`NP-REG-CVNS-001`) that no document has made. `UC-269` | Clinical + Regulatory + FW | T2 clinical release |
 
 ### 14.1 OI-CVNS-08 — STM32G071 pin map
 
@@ -1265,3 +1266,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 25 | 2026-11-25 | NeurOne Firmware Engineering | **§8.2: the accessory's wear (sessions present and used, their time, faults per code) reaches SHDR as the hub's per-module running totals, never a per-session record (the principal, 2026-11-24, REQ-FWHUB-93).** |
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |

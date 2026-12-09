@@ -138,7 +138,7 @@ void np_chan_decl_build(const np_session_desc_t *desc, np_chan_decl_t *out)
             out->area_mcm2[NP_SAFETY_CH_BES_TACS] = tes_area;
             out->geom_bes = true;
             out->wave_class[NP_SAFETY_CH_BES_TACS] |=
-                (p->waveform == 0U) ? NP_CHARGE_WAVE_SINE
+                (p->waveform == NP_BES_WAVE_SINE) ? NP_CHARGE_WAVE_SINE
                                     : NP_CHARGE_WAVE_PULSE;
             declare_phase(out->phase_us, NP_SAFETY_CH_BES_TACS,
                           np_chan_decl_half_period_us(p->freq_mhz));
@@ -151,7 +151,7 @@ void np_chan_decl_build(const np_session_desc_t *desc, np_chan_decl_t *out)
              * MCU runs both checks.  Declares no geometry of its own, so
              * it never arms the OI-CHARGE-03 gate (unchanged behaviour). */
             out->wave_class[NP_SAFETY_CH_CLIN_STIM] |=
-                (p->waveform == 0U) ? NP_CHARGE_WAVE_SINE
+                (p->waveform == NP_CLIN_TACS_WAVE_SINE) ? NP_CHARGE_WAVE_SINE
                                     : NP_CHARGE_WAVE_PULSE;
             declare_phase(out->phase_us, NP_SAFETY_CH_CLIN_STIM,
                           np_chan_decl_half_period_us(p->freq_mhz));

@@ -99,7 +99,7 @@ static void test_bes_arms_its_gate_and_sends_its_area(void)
 {
     np_chan_decl_t d;
     reset();
-    add_bes(40000U, 0U);            /* 40 Hz sine, the only electrical command */
+    add_bes(40000U, NP_BES_WAVE_SINE);   /* 40 Hz, the only electrical command */
     np_chan_decl_build(&g_desc, &d);
     check(d.geom_bes, "BES/tACS arms GEOM_REQ_BES (OI-MMSOCK-02)");
     check(!d.geom_tdcs && !d.geom_clin_stim, "BES/tACS arms no other gate");
@@ -185,7 +185,7 @@ static void test_hd_and_clinical_tacs(void)
 
     reset();
     memset(&ct, 0, sizeof ct);
-    ct.freq_mhz = 10000U; ct.amplitude_ua = 2000U; ct.waveform = 0U;
+    ct.freq_mhz = 10000U; ct.amplitude_ua = 2000U; ct.waveform = NP_CLIN_TACS_WAVE_SINE;
     add(NP_MOD_CLIN_TACS, &ct, sizeof ct);
     np_chan_decl_build(&g_desc, &d);
     check(!d.geom_clin_stim && !d.send_limits,
@@ -218,7 +218,7 @@ static void test_mixed_session_arms_each_gate_independently(void)
     np_chan_decl_t d;
     reset();
     add_tdcs(35000U);
-    add_bes(6000U, 1U);             /* 6 Hz, biphasic square */
+    add_bes(6000U, NP_BES_WAVE_BIPHASIC_SQUARE);   /* 6 Hz */
     add_vns(200U);
     np_chan_decl_build(&g_desc, &d);
     check(d.geom_tdcs && d.geom_bes && !d.geom_clin_stim,
@@ -279,7 +279,7 @@ static void test_fixed_areas_are_the_profile_of_the_descriptors_version(void)
         const np_hw_profile_t *p = np_hw_profile_find((uint8_t)v);
         reset();
         g_desc.hardware_version = (uint8_t)v;
-        add_bes(6000U, 1U);
+        add_bes(6000U, NP_BES_WAVE_BIPHASIC_SQUARE);
         add_vns(200U);
         add_cvns(0U);
         add(NP_MOD_HD_TDCS, &hd, sizeof hd);

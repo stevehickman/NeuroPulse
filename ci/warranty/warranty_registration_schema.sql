@@ -28,14 +28,37 @@
 --   * Q4: when the device is registered again under a new token, the previous owner's
 --     name, email and address are removed and the rest is kept until its date (REQ-WARR-07);
 --   * Q5: free-text notes are kept, as above.
+--
+-- Ending a registration, and the safety-notice list (the principal's ruling of 2026-12-08
+-- on OI-PRIV-101; REQ-WARR-08 and REQ-WARR-09, tested live by ci/test_warranty_lifecycle.py):
+--   * ending a registration is the only way to stop a registered helmet's reports; it
+--     removes the owner's name, email and address in the same transaction, turns contact
+--     off and marks the registration ended, deferred only while a claim of it is under
+--     legal hold (REQ-WARR-08). The rest is kept as a transferred registration is;
+--   * every registration's contact details are copied, when it is made, to a list kept
+--     apart from the registrations, holding contact details and a random key only, so a
+--     recall can be broadcast to every past owner with nothing that says which helmet
+--     (REQ-WARR-09). The daily job rewrites the list in random order under new keys, so
+--     neither the physical order nor the transaction that wrote a row ties it to the
+--     registration it came from for longer than a day.
 -- The periods themselves are counsel's, per market (OI-PRIV-85). warranty_retention_policy
 -- ships with NO row, so until counsel sets a market's periods no registration in that
 -- market is accepted: the registry fails closed rather than keep data with no end. A
 -- market's row is accepted only with the source of each figure beside it, and a period
 -- changed later only with a new source (REQ-WARR-05 (f); CLAUDE.md §18, §19).
 --
+-- The route out for an injury or a symptom (the principal's ruling of 2026-12-09 on
+-- OI-PRIV-86, docs/human-input/oi-priv-86-injury-report-route.md; REQ-WARR-11, tested
+-- live by ci/test_warranty_lifecycle.py; NP-PMS-001 §3.3):
+--   * Q2: every claim opens a complaint record, whatever it is about, and carries its
+--     key (complaint_ref): there is no flag that says a claim concerns a body;
+--   * Q3: a note that should have gone to the complaint record is withdrawn by a role
+--     of its own (np_warranty_note_withdraw); the registry keeps no trace of why.
+-- The complaint record itself is in a store of its own under the QMS, never here.
+--
 -- The functions are what the registry service calls: np_warranty_erase(token) for an
--- erasure request and np_warranty_expire() once a day for the deletion job. Every date
+-- erasure request, np_warranty_end(token) when the owner ends a registration and
+-- np_warranty_expire() once a day for the deletion job. Every date
 -- below is computed by the database; a value written by hand is replaced.
 
 -- The periods, per market (Q1, Q2). Holds no personal data. A market is an ISO 3166-1
@@ -80,8 +103,10 @@ CREATE TABLE warranty_registrations (
     -- why SHDR keeps only the month (schema Rev G, OI-PRIV-58, beside OI-EMMC2-08).
     serial_number        VARCHAR(32)  NOT NULL,
     device_model         VARCHAR(32)  NOT NULL,
-    -- Identity. Removed when the device is transferred (REQ-WARR-07); only a
-    -- transferred registration may lack it (identity_until_transfer below).
+    -- Identity. Removed when the device is transferred (REQ-WARR-07) or the owner ends
+    -- the registration (REQ-WARR-08); only such a registration may lack it
+    -- (identity_until_released below), and once removed it never comes back
+    -- (np_warranty_released_is_final()).
     registered_name      VARCHAR(128),
     registered_email     VARCHAR(254),
     registered_address   TEXT,
@@ -107,7 +132,27 @@ CREATE TABLE warranty_registrations (
     transferred_on       DATE,
     -- The day an erasure request was deferred by a legal hold (REQ-WARR-06 (b)).
     erasure_requested_on DATE,
-    CONSTRAINT identity_until_transfer CHECK (transferred_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))
+    -- The day the owner ended the registration (REQ-WARR-08). Final: never cleared or moved.
+    ended_on             DATE,
+    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),
+    -- A registration that was transferred or ended is contacted about nothing (REQ-WARR-07 (a), REQ-WARR-08 (a)).
+    CONSTRAINT no_contact_once_released CHECK ((transferred_on IS NULL AND ended_on IS NULL) OR NOT support_contact_ok)
+);
+
+-- The safety-notice list (REQ-WARR-09). Contact details of everyone who has registered a
+-- helmet, and nothing else: no serial, token, model, registration, claim or market, and no
+-- date (b). The key is a random UUID, not a sequence, and no column or foreign key reaches
+-- a registration (c). It is used only to send one notice to every row (d), and ending,
+-- transferring or erasing a registration leaves its row (e). How long a row is kept is
+-- counsel's (OI-PRIV-102), so the table carries no retain_until: a date here would be a
+-- date tied to the person, which (b) forbids. One row per email address: a person who
+-- registers again is not sent each notice twice. Written only by
+-- np_warranty_safety_notice_copy(); read only through warranty_safety_notice_broadcast.
+CREATE TABLE warranty_safety_notice_contacts (
+    contact_key          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    contact_name         VARCHAR(128),
+    contact_email        VARCHAR(254) NOT NULL UNIQUE,
+    contact_address      TEXT
 );
 
 CREATE TABLE warranty_claims (
@@ -116,8 +161,8 @@ CREATE TABLE warranty_claims (
     warranty_token       BYTEA        NOT NULL REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
     -- What failed, as a fixed set (REQ-WARR-02 (a)). Every value names a part or a
     -- function of the product, never an effect on a body: an injury or a symptom is not
-    -- a warranty category, and needs a route out of the registry (OI-PRIV-86). The list
-    -- itself is a placeholder (UC-229).
+    -- a warranty category. Its route is the complaint record that complaint_ref names
+    -- (OI-PRIV-86, NP-PMS-001 §3.3). The list itself is a placeholder (UC-229).
     -- claim_description (free text) was removed: it sat beside name, email and address
     -- and would have collected health statements (GDPR Art. 9).
     claim_type           VARCHAR(32)  NOT NULL CHECK (claim_type IN ('HUB_POWER_OR_CHARGING', 'CONNECTIVITY', 'PBM_MODULE', 'INTRANASAL_PROBE', 'EEG_ELECTRODE', 'STIM_ELECTRODE', 'VNS_CLIP', 'AUDIO', 'VISUAL_LENS', 'FIT_SYSTEM', 'FIRMWARE_OR_UPDATE', 'COSMETIC', 'OTHER_FAULT')),
@@ -130,7 +175,14 @@ CREATE TABLE warranty_claims (
     resolved_on          DATE,
     -- A claim in dispute, or under a duty counsel names (Q3). While set, the claim, its
     -- notes and its registration survive erasure, transfer and expiry.
-    legal_hold           BOOLEAN      NOT NULL DEFAULT FALSE
+    legal_hold           BOOLEAN      NOT NULL DEFAULT FALSE,
+    -- The key of the complaint record this claim opened (REQ-WARR-11 (a)). Every claim
+    -- has one, whatever it is about: the principal's ruling of 2026-12-09 on OI-PRIV-86
+    -- (Q2 B) opens a complaint record for every warranty claim, so that the registry
+    -- never records which claims concern a body (CLAUDE.md §5.1 rule 2). Random, so it
+    -- says nothing about the claim, the owner or the order of claims. The complaint
+    -- record lives in its own store under the QMS (NP-PMS-001 §3.2), never here.
+    complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE
 );
 
 -- Free-text notes on a claim, kept apart from identity (REQ-WARR-02 (c), (d)). The
@@ -271,14 +323,14 @@ CREATE TRIGGER warranty_policy_source BEFORE UPDATE ON warranty_retention_policy
     FOR EACH ROW EXECUTE FUNCTION np_warranty_policy_source();
 
 -- ---------------------------------------------------------------------------
--- Transfer (Q4; REQ-WARR-07)
+-- Transfer (Q4; REQ-WARR-07) and ending a registration (OI-PRIV-101; REQ-WARR-08)
 -- ---------------------------------------------------------------------------
 
--- Remove the identity of every transferred registration that has no claim under hold.
-CREATE FUNCTION np_warranty_clear_transferred_identity() RETURNS void LANGUAGE sql AS $fn$
+-- Remove the identity of every transferred or ended registration that has no claim under hold.
+CREATE FUNCTION np_warranty_clear_released_identity() RETURNS void LANGUAGE sql AS $fn$
     UPDATE warranty_registrations r
        SET registered_name = NULL, registered_email = NULL, registered_address = NULL
-     WHERE r.transferred_on IS NOT NULL
+     WHERE (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL)
        AND (r.registered_name IS NOT NULL OR r.registered_email IS NOT NULL OR r.registered_address IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);
 $fn$;
@@ -293,13 +345,98 @@ BEGIN
      WHERE serial_number = NEW.serial_number
        AND warranty_token <> NEW.warranty_token
        AND transferred_on IS NULL;
-    PERFORM np_warranty_clear_transferred_identity();
+    PERFORM np_warranty_clear_released_identity();
     RETURN NULL;
 END;
 $fn$;
 
 CREATE TRIGGER warranty_transfer AFTER INSERT ON warranty_registrations
     FOR EACH ROW EXECUTE FUNCTION np_warranty_transfer();
+
+-- An ended registration stays ended, and an identity once removed does not come back
+-- (REQ-WARR-08 (a), (c)): the end is what makes the helmet's SHDR the helmet's history
+-- rather than the owner's, so an edit that undid it would re-identify that history.
+CREATE FUNCTION np_warranty_released_is_final() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF OLD.ended_on IS NOT NULL AND NEW.ended_on IS DISTINCT FROM OLD.ended_on THEN
+        RAISE EXCEPTION 'an ended registration cannot be reopened or re-dated';
+    END IF;
+    IF (OLD.transferred_on IS NOT NULL OR OLD.ended_on IS NOT NULL)
+       AND ((OLD.registered_name IS NULL AND NEW.registered_name IS NOT NULL)
+         OR (OLD.registered_email IS NULL AND NEW.registered_email IS NOT NULL)
+         OR (OLD.registered_address IS NULL AND NEW.registered_address IS NOT NULL)) THEN
+        RAISE EXCEPTION 'the identity of a transferred or ended registration cannot be written back';
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_released_is_final BEFORE UPDATE ON warranty_registrations
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_released_is_final();
+
+-- The owner ends a registration (REQ-WARR-08). In one transaction: the registration is
+-- marked ended, its contact turned off and its name, email and address removed, unless a
+-- claim of it is under legal hold, in which case the removal waits for the job once the
+-- hold ends (b). Returns 'ended' or 'held'. Claims, dates, token and serial stay (c), and
+-- the registry touches no SHDR (d). Ending a registration already ended changes nothing.
+-- A token that names no registration is refused rather than reported as ended.
+CREATE FUNCTION np_warranty_end(p_token BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+BEGIN
+    UPDATE warranty_registrations
+       SET ended_on = COALESCE(ended_on, CURRENT_DATE), support_contact_ok = FALSE
+     WHERE warranty_token = p_token;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'no registration holds this warranty token';
+    END IF;
+    PERFORM np_warranty_clear_released_identity();
+    IF EXISTS (SELECT 1 FROM warranty_claims WHERE warranty_token = p_token AND legal_hold) THEN
+        RETURN 'held';
+    END IF;
+    RETURN 'ended';
+END;
+$fn$;
+
+-- ---------------------------------------------------------------------------
+-- The safety-notice list (OI-PRIV-101; REQ-WARR-09)
+-- ---------------------------------------------------------------------------
+
+-- A registration's contact details join the list when it is made (a). SECURITY DEFINER:
+-- whoever writes registrations needs no grant on the list. A person already on it (the
+-- same email) has their name and address brought up to date rather than a second row.
+CREATE FUNCTION np_warranty_safety_notice_copy() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+BEGIN
+    INSERT INTO warranty_safety_notice_contacts (contact_name, contact_email, contact_address)
+    VALUES (NEW.registered_name, lower(btrim(NEW.registered_email)), NEW.registered_address)
+    ON CONFLICT (contact_email) DO UPDATE
+        SET contact_name = EXCLUDED.contact_name, contact_address = EXCLUDED.contact_address;
+    RETURN NULL;
+END;
+$fn$;
+
+CREATE TRIGGER warranty_safety_notice_copy AFTER INSERT ON warranty_registrations
+    FOR EACH ROW EXECUTE FUNCTION np_warranty_safety_notice_copy();
+
+-- A row is written in the registration's own transaction and appended after the rows
+-- before it, so until it is rewritten its system column xmin equals the registration's
+-- and its physical place follows the order of registration (c). The daily job therefore
+-- rewrites the whole list in random order, under new random keys, in its own transaction:
+-- afterwards no row shares a transaction with any registration and the physical order is
+-- random. The tie lasts at most until the next run, and the registration itself records
+-- only the day it was made (REQ-WARR-03). The old row versions stay on disk until VACUUM,
+-- which a function cannot run; the job's caller runs it after the job.
+CREATE FUNCTION np_warranty_safety_notice_shuffle() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+DECLARE everyone warranty_safety_notice_contacts[];
+BEGIN
+    SELECT coalesce(array_agg(c ORDER BY random()), '{}') INTO everyone FROM warranty_safety_notice_contacts c;
+    DELETE FROM warranty_safety_notice_contacts;
+    INSERT INTO warranty_safety_notice_contacts (contact_name, contact_email, contact_address)
+    SELECT u.contact_name, u.contact_email, u.contact_address
+      FROM unnest(everyone) WITH ORDINALITY AS u(contact_key, contact_name, contact_email, contact_address, n)
+     ORDER BY u.n;
+END;
+$fn$;
 
 -- ---------------------------------------------------------------------------
 -- Erasure (Q3; REQ-WARR-06) and the deletion job (Q1, Q2; REQ-WARR-05)
@@ -342,14 +479,44 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM warranty_claims c
                         WHERE c.warranty_token = r.warranty_token
                           AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));
-    -- Transferred registrations whose hold has ended.
-    PERFORM np_warranty_clear_transferred_identity();
+    -- Transferred and ended registrations whose hold has ended.
+    PERFORM np_warranty_clear_released_identity();
+    -- The safety-notice list, rewritten so that nothing ties a row to a registration (REQ-WARR-09 (c)).
+    PERFORM np_warranty_safety_notice_shuffle();
+END;
+$fn$;
+
+-- Withdrawing a misfiled note (REQ-WARR-11 (b); OI-PRIV-86 Q3 D). A note that says
+-- something happened to someone's body belongs in the complaint record, not here
+-- (NP-PMS-001 §3.3). The caller copies it there first, then withdraws it: the note is
+-- deleted and the claim's complaint_ref is returned, naming the record that now holds
+-- it. Nothing in the registry records that a note was withdrawn or why: the reason is
+-- written in the complaint record, because a reason kept beside a claim would say which
+-- claims concern a body (CLAUDE.md §5.1 rule 2). Refused while the claim is under legal
+-- hold, which keeps every note of it (REQ-WARR-06 (b)); the complaint record says so,
+-- and the note is withdrawn when the hold ends. SECURITY DEFINER: the notes role may
+-- not delete, and the correction role is granted this function and nothing else.
+CREATE FUNCTION np_warranty_note_withdraw(p_note_id BIGINT) RETURNS UUID
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+DECLARE ref UUID;
+BEGIN
+    SELECT c.complaint_ref INTO ref
+      FROM warranty_claim_notes n JOIN warranty_claims c ON c.id = n.claim_id
+     WHERE n.id = p_note_id AND NOT c.legal_hold;
+    IF ref IS NULL THEN
+        RAISE EXCEPTION 'note % does not exist or its claim is under legal hold', p_note_id;
+    END IF;
+    DELETE FROM warranty_claim_notes WHERE id = p_note_id;
+    RETURN ref;
 END;
 $fn$;
 
 REVOKE ALL ON FUNCTION np_warranty_erase(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_safety_notice_shuffle() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_expire() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_note_retain_until(BIGINT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_note_withdraw(BIGINT) FROM PUBLIC;
 
 -- The notes table's own access role (REQ-WARR-02 (d)). No other role is granted on the
 -- notes table, and this role is granted on nothing but the notes table and its sequence,
@@ -366,3 +533,30 @@ $role$;
 REVOKE ALL ON warranty_claim_notes FROM PUBLIC;
 GRANT SELECT, INSERT ON warranty_claim_notes TO warranty_claim_notes_access;
 GRANT USAGE ON SEQUENCE warranty_claim_notes_id_seq TO warranty_claim_notes_access;
+
+-- The safety-notice list's own reader (REQ-WARR-09 (d)): the service that broadcasts a
+-- recall or field safety notice reads the whole list and nothing else. No role is granted
+-- to write it; only the SECURITY DEFINER functions above do. Created only if absent, as
+-- above.
+DO $role$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'warranty_safety_notice_broadcast') THEN
+        CREATE ROLE warranty_safety_notice_broadcast NOLOGIN;
+    END IF;
+END
+$role$;
+REVOKE ALL ON warranty_safety_notice_contacts FROM PUBLIC;
+GRANT SELECT ON warranty_safety_notice_contacts TO warranty_safety_notice_broadcast;
+
+-- The correction role (REQ-WARR-11 (b)): it may withdraw a note and do nothing else. It
+-- is not the notes role, so the support staff who write notes cannot delete them, and
+-- the schema grants it to no one; who holds it (Quality, at the sample review of
+-- NP-PMS-001 §9) is an operational decision.
+DO $role$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'warranty_claim_notes_correction') THEN
+        CREATE ROLE warranty_claim_notes_correction NOLOGIN;
+    END IF;
+END
+$role$;
+GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;

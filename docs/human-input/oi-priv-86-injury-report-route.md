@@ -1,6 +1,6 @@
 # OI-PRIV-86 — where a warranty claim that reports an injury or a symptom goes
 
-**Status:** DRAFT, not sent.
+**Status:** ANSWERED 2026-12-09 by the principal: **every recommendation accepted** (Q1 A, Q2 B, Q3 A with B and D, Q4 B). Under Q2 B, every warranty claim opens a complaint record. Recorded in `NP-PMS-001` §3.1, §3.2 and §3.3 (the route, the complaint record's access, retention and erasure, and the support instruction of §6, in force from T1's first shipment), `docs/reference/data-architecture-detail.md` §5.7 (`REQ-WARR-11`), built in `ci/warranty/warranty_registration_schema.sql` (`complaint_ref` on every claim; `np_warranty_note_withdraw()` and its own role), tested by `ci/test_warranty_schema.py` and `ci/test_warranty_lifecycle.py`, and logged in `docs/status/completed-decisions.md`. Finding F5 is corrected in the partner documents of `docs/external-facing/`. Carried on: counsel's answers on §2 and on Q4's per-market duties and periods, and F3 (`OI-PMS-06`); Clinical's wording for step 6 (`OI-PMS-07`); the complaint store and its support-tool step (`OI-PMS-02`, F6). Originally: DRAFT, not sent.
 
 **From:** Software (Claude Code session, 2026-12-06).
 
@@ -147,19 +147,21 @@ like `OI-PRIV-85`'s; any figure with no source becomes a row in `docs/status/unj
   §820.35(a)(4) asks for the complainant's name, address and phone number. `NP-REG-UPG-001` §6 already uses the QMSR form. *(2026-12-06: the §820.198 citations in `NP-PMS-001` References, §2 and §3.2 are corrected to §820.35(a) with ISO 13485 §8.2.2. The §820.3(b) definition citation, the T1 applicability and the §3.2 field list are not, and stay with this item.)* *(2026-12-08: the rest of F1 is corrected too: §3's definition is ISO 13485:2016 §3.4 as the QMSR applies it through §820.3, §2 states the rule binds T2 and is applied to T1 by NeurOne's choice, and §3.2 lists the complainant's name, address and phone number. F1 is closed; the complaint record's access, retention and erasure stay with Q4.)*
 - **F2.** `NP-PMS-001` §2 and §8 treat EU MDR as not active, because T2 has no CE-marking plan. If Annex XVI reaches T1
   (`NP-REG-UPG-001` §6.5, `OI-UPG-02`), EU post-market duties start with T1's EU launch, not with T2. *(2026-12-08: corrected in `NP-PMS-001` §2, §8, §10 and the front matter, which now state the possibility for T1, with the GPSR as the alternative, and add `OI-PMS-05`: counsel's answer before T1 is first placed on the EU market. Nothing is specified for T1 in the EU until then.)*
-- **F3.** No document considers US consumer product law (CPSA §15(b)) for T1 (§2).
+- **F3.** No document considers US consumer product law (CPSA §15(b)) for T1 (§2). *(2026-12-09: put to counsel as part of `OI-PMS-06`.)*
 - **F4.** The notes role (`warranty_claim_notes_access`) can read and insert but not delete or correct, so a health
-  statement written in a note by mistake stays until the retention job deletes it (Q3 D).
+  statement written in a note by mistake stays until the retention job deletes it (Q3 D). *(2026-12-09: corrected by Q3 D: `np_warranty_note_withdraw()`, granted only to `warranty_claim_notes_correction`, `REQ-WARR-11` (b). The notes role still cannot delete.)*
 - **F5.** The partner guidance (`service-network-overview.md` rule 5, `service-tier-c-retail-triage.md` step 5,
   `service-depot.md`) routes safety-relevant reports to NeurOne for T2 units only; `NP-PMS-001` §3.1 makes a
-  safety-relevant return a complaint for both tiers.
+  safety-relevant return a complaint for both tiers. *(2026-12-09: corrected; each of the three now routes a safety-relevant report, and any report that a person was hurt or felt unwell, to NeurOne support within two business days for either tier, recording nothing about anyone's health. `NP-PMS-001` §3.1, §10 and `OI-PMS-04` say the same.)*
 - **F6.** The complaint store does not exist (`OI-PMS-02`, target Month 9), and no T1 unit can ship with an instruction
-  that points at nothing.
+  that points at nothing. *(2026-12-09: `NP-PMS-001` §3.3 says no unit ships before the store exists, and `OI-PMS-02` now blocks T1 launch and carries the store's requirements.)*
 
 Each becomes an edit or an open item once the principal answers: F1, F2 and F5 are `NP-PMS-001` and external-facing
 edits, F4 is a schema change, F3 joins counsel's questions under `OI-UPG-02`.
 
 ## 6. Draft support instruction (not in force)
+
+*(2026-12-09: adopted, with its brackets resolved, as the instruction of `NP-PMS-001` §3.3, which is the controlled text; this draft is kept as the trail.)*
 
 This is a draft for the principal and Quality to approve. It goes into a controlled procedure (a support work instruction
 under `NP-PMS-001` §3.1) only once Q1 to Q3 are answered, and it is written for options 1A, 2B and 3 A+B+D; the bracketed
