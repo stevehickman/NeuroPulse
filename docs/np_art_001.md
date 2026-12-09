@@ -4,7 +4,7 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 13
+**Revision:** 14
 
 **Date:** 2026-12-09
 
@@ -321,3 +321,4 @@ worse than one with a stale section.
 | 11 | 2026-12-08 | NeurOne Systems Engineering | **§2.5: A26 blanking plug and A27 temporal stability wing added for NP-TOOL-SHELL-002 OI-TSHELL2-03, each with every absence named (the wing's only tooling content is the S2-F01 boss; it has no dock in NP-TOOL-HUB-001). A23 hard case: stowage for removed blanking plugs recorded as an input for when the case is specified.** |
 | 12 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: FMEA-G03-02 re-rated S3 × P3 = ALARP, two of its three mitigations not being true of the design; the ALARP analysis is owed (NP-TOOL-SHELL-002 OI-TSHELL2-10).** |
 | 13 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug asserts SEAT# as a tile does (a SEAT# pad and a PGND pad through 1 kΩ; NP-DRV-SHELL-002 REQ-SKT-02), its conductive element not yet designed; FMEA-G03-02's ALARP analysis done (NP-RISK-004 §2.4), provisional residual S3 × P1.** |
+| 14 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug's conductive element is an overmoulded PCB insert, hard-gold pads and 1 kΩ, the SEAT# pad keeping the tile's last-to-mate stagger (NP-DRV-SHELL-002 §6.2); no specification yet.** |

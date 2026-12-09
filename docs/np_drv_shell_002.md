@@ -4,7 +4,7 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 8
+**Revision:** 9
 
 **Date:** 2026-12-09
 
@@ -1922,3 +1922,4 @@ pass/fail with supporting evidence.
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-09 | NeurOne Systems Engineering | **New §6.1 REQ-SKT-02 (the principal, NP-TOOL-SHELL-002 OI-TSHELL2-10): each cluster's 24 V load switch, and the tES record/stim selector, conduct only when every socket position reads SEAT# asserted, formed in hardware in series with PBM_CRANIAL_PERMIT and SAFE_EN[n]; unpopulated positions tied asserted; the blanking plug asserts SEAT# through 1 kΩ like a tile. §11: SH2-DRC-29 verifies it. §12: OI-SHELL2-15 raised to build it (gate part and placement, SEAT# routing to the cluster MCU, debounce, the plug's conductive element).** |
+| 9 | 2026-12-09 | NeurOne Systems Engineering | **New §6.2 (the principal, OI-SHELL2-15): REQ-SKT-03 the gate (SEAT# pull-ups to a derived bound, 8-input NOR, 3-input AND with PBM_CRANIAL_PERMIT and SAFE_EN[n]); REQ-SKT-04 the asymmetric filter (no added delay on the open edge, hold-off on restore); REQ-SKT-05 the power-up self-test (diode-coupled test drive that can only remove power, read-back, hub withholds SAFE_EN[n] on failure, per-cluster report); the plug's overmoulded PCB insert. §3.2: two rows added. §11: SH2-DRC-30, SH2-DRC-31. §12: OI-SHELL2-15 narrowed.** |
