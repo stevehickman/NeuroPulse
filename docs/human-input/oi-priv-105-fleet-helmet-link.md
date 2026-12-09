@@ -1,6 +1,7 @@
 # Question for the principal: OI-PRIV-105, how the fleet knows one helmet across warranty tokens
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** Q1 ANSWERED 2026-12-09 by the principal: **A**, the helmet reports its serial number (§9); Q2 is moot under A.
+Q3 to Q5 DRAFT, not answered. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1345](https://github.com/stevehickman/NeuroPulse/issues/1345). The ruling this follows, `OI-PRIV-101`, was made in chat
 and carried by PR #1313; PR #1318 raised this item.
@@ -246,3 +247,22 @@ anything else, and the switch costs nothing as long as the record format (`OI-FL
 The answer is recorded in `NP-FW-EMMC-002` §A.6 (with the `OI-EMMC2-08` row under Q4), `docs/reference/data-architecture-detail.md`
 §5.1 (the field ruling), §5.2 and `REQ-SHDR-02`, and logged in `docs/status/completed-decisions.md`. Building it is
 `OI-PRIV-103` (4): the schema, the ingest, the two gates and the record field.
+
+## 9. The answer (the principal, 2026-12-09)
+
+**Q1: A.** In the principal's words: "helmet reports its serial number". The helmet writes its serial number, read from the
+factory region, into every SHDR record, and the fleet groups a helmet's eras by it inside the fleet database, with no flow
+from the registry (§5.1). This is §6's recommendation.
+
+**Q2:** moot. It decided only whether C was open.
+
+**Recorded:** `NP-FW-EMMC-002` §A.6 (a callout); `docs/reference/data-architecture-detail.md` §5.1 (the field ruling: the
+helmet serial number is SHDR, as the device ID `CLAUDE.md` §5.1 permits) and §5.2; `OI-PRIV-105` in
+`docs/status/pending-decisions.md`; the decisions log.
+
+**Still open:** Q3 (a link only on a record signed with the helmet's own key), Q4 (`OI-EMMC2-08` narrowed, and the
+de-linking retired in the schema's text) and Q5 (what a new owner sees of earlier eras). Until Q3 is answered, nothing
+decides whether an unsigned serial may make a link, so `OI-PRIV-103` (4) is not built yet. **What would reopen Q1:** counsel
+finding under `OI-PRIV-102` that a serial in the fleet keeps the SHDR personal data after a registration ends. C is then the
+alternative (§6), and it costs nothing while the record format (`OI-FLEET-02`) and the factory region (`OI-RESET-07`) are
+still unwritten.
