@@ -507,7 +507,7 @@ test('end to end: the real audio driver plays, adapts to an EEG band, and a lost
   assert.strictEqual(results.find((r) => r.cmd === 'audio_eeg_freq').beat_mhz, 10000, 'the beat follows the dominant frequency');
   const stop = results.find((r) => r.cmd === 'audio_stop');
   assert.strictEqual(stop.code, 0, 'the driver reports the stop done');
-  assert.strictEqual(stop.mode, 1, 'while the planar drivers still play');
+  assert.strictEqual(stop.mode, 'binaural', 'while the planar drivers still play');   // the simulator reports the mode by name (NP-CONV-001 §6.1)
 });
 
 // @verifies REQ-SIMFW-11
