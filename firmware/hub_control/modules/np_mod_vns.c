@@ -252,7 +252,7 @@ np_hub_status_t np_mod_vns_control(uint8_t slot, const void *params, uint16_t le
     }
 
     /* Start HRV biofeedback library if needed */
-    if (p->hrv_proto > 0U) {
+    if (p->hrv_proto != (uint8_t)NP_HRV_PROTO_STANDALONE) {
         /* The HRV session module handles its own FreeRTOS task — we create,
          * start, and later tear it down via the local lifecycle helpers. */
         vns_hrv_session_start(p->hrv_proto);

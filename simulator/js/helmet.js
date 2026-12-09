@@ -42,8 +42,8 @@ const EEG_POSITIONS = [
   { name: 'P4',  phi: -0.68 * Math.PI, theta: 0.46 * Math.PI },
 ];
 
-// The tDCS / tACS electrode pairs, by the electrode_pair number the firmware commands carry (np_hub_types.h: 0 = F3-F4, 1 = P3-P4,
-// 2 = Fz-Pz).  The sites are the 10-20 sites; Fz and Pz are not EEG pods here, so they carry their own positions.
+// The tDCS / tACS electrode pairs, indexed by the electrode_pair the firmware commands carry (np_hub_config.h NP_TES_PAIR_*: F3-F4,
+// P3-P4, Fz-Pz, in that order).  The sites are the 10-20 sites; Fz and Pz are not EEG pods here, so they carry their own positions.
 const STIM_PAIR_SITES = [
   [{ name: 'F3', phi:  0.38 * Math.PI, theta: 0.28 * Math.PI }, { name: 'F4', phi: -0.38 * Math.PI, theta: 0.28 * Math.PI }],
   [{ name: 'P3', phi:  0.68 * Math.PI, theta: 0.46 * Math.PI }, { name: 'P4', phi: -0.68 * Math.PI, theta: 0.46 * Math.PI }],
