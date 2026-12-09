@@ -132,7 +132,7 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (57).**
+**Not answered (58).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
 [`OI-CONSENT-08`](../oi-consent-08-clinician-tiers.md),
@@ -161,6 +161,7 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-PRIV-77`](../oi-priv-77-analytics-and-blanket-consent.md),
 [`OI-PRIV-81`](../oi-priv-81-device-api-uhdr-fields.md),
 [`OI-PRIV-86`](../oi-priv-86-injury-report-route.md),
+[`OI-PRIV-89`](../oi-priv-89-owner-role-and-login.md),
 [`OI-PWRSRC-11`](../oi-pwrsrc-11-hub-hold-up.md),
 [`OI-PWRSRC-15`](../oi-pwrsrc-15-charger-key.md),
 [`OI-RISK2-01`](../oi-risk2-01-rescore-carried-risks.md),
