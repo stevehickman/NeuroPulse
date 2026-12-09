@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (4)
+## Not yet answered (5)
 
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the User Health Data Record (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
@@ -24,6 +24,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
   - **Asked of you (consulted):** Q3, what keeps an injury or symptom report out of the warranty claim's notes, and Q4, where the complaint record sits against UHDR and SHDR and what an erasure reaches.
   - **Lead:** the principal.
+- [ ] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *DRAFT, not sent; recommends Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A.* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** with Software Engineering, Q1 (what the registration sends and the edge's no-log rule) and Q4 (what the app keeps while the registry is unreachable); Q5's one-way token export between the registry and fleet projects needs your sign-off under `NP-FW-EMMC-002` §A.5 as reworded.
+  - **With:** the principal (lead on Q2, Q3, Q5).
 
 ## Noted, not counted
 

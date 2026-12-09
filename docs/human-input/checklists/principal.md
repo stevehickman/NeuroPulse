@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (22)
+## Not yet answered (23)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -55,6 +55,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *P1 to P3 answered 2026-12-08; counsel's questions not sent. §3a (S1 to S7, `OI-PRIV-102`, SHDR ownership and the erasure when a registration ends) added 2026-12-08, not sent.* Added 2026-12-08, after the snapshot.
   - **Asked of you:** ~~P1 to P3~~ (answered 2026-12-08: T1 and T2 in the US, EU/EEA, UK and Canada; the EU/EEA at once; privacy and consumer-law counsel); still owed: engaging that counsel and sending §3 to §5, then, once counsel answers, the market key (§7, recommends A wherever counsel accepts the longest period across a country).
   - **Others:** counsel (R1 to R6, K1 to K3).
+- [ ] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *DRAFT, not sent; recommends Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A.* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** Q2, how an end proves the owner (an owner key in the warranty owner's store, with the email as recovery, is recommended; never the token, which is `OI-PRIV-33` Q3); Q3, re-registering without a factory reset (a new token on an admin-signed command is recommended); Q5, found while writing, whether the registry may export live tokens one way to the fleet ingest so an end stops every install's reports.
+  - **With:** Software Engineering and the Privacy Lead, who own Q1 (the call and its path) and Q4 (the app offline) within your answers; Firmware for Q3's cost.
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1 (D-12), should the charger policy of `CLAUDE.md` §2.2 change from "configuration" to a configuration floor plus a protocol-set choice; Q2 (D-6, with Safety), is the arbitration-in-hardware decision taken; Q3 (D-9), is the device-bound signed entitlement decided.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*

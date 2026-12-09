@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (1)
+## Not yet answered (2)
 
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and FW Hub, Part 1 (how a refused upload says which limit) and Part 2 (what a protocol language with no embedded limits would mean).
@@ -17,6 +17,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** the App Lead, with the principal, Q2 (the guest list served only to an app with a profile open) and Q5 (where the statement appears); `OI-PRIV-59` decides how much Q2 protects.
   - **Others:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q4); Clinical and Regulatory (Q5).
+- [ ] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *DRAFT, not sent; recommends Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A.* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** own Q1 (the registration call, its service and path) and Q4 (the app while the registry is unreachable) within the principal's answers to Q2, Q3 and Q5, then write the API into a controlled document so `OI-PRIV-103` (1) can be built.
+  - **With:** the principal (lead on Q2, Q3, Q5), the Privacy Lead, and Firmware for Q3 option A's cost.
 
 ## Partly answered: what is left for you (2)
 
