@@ -62,6 +62,11 @@
  *      revision (NP-NPPS-REF-001 since #1266 and #1295), and without this every PR could leave its revision without one:
  *      Rev 65, 67 and 68 landed so within a day of the backfill. The list is opt-in because most documents note only some
  *      revisions; check-rev-callouts.ts rule C holds a listed document to a note for every revision it has reached.
+ *   Q. a PR adds no placeholder (`{date}`, `{X to}`, `{X from}`, `{X from → to}`) the merge will not fill: only a fragment's
+ *      `text:` lines and the documents it bumps are filled (UC-136 kept "({date})" from #1297, 8543a83b). In lines added
+ *      to docs/**.md outside docs/revisions/: in a file the fragment does not bump, one outside inline or fenced code
+ *      fails; in one it bumps, a token naming a target with no section fails (the assigner stops on it at merge). The
+ *      in-place pages are M's and an unnamed controlled document J's. docs/revisions/README.md, "Nowhere else".
  *
  * Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly what H forbids.
  *
@@ -77,8 +82,8 @@ import { existsSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join } from "path";
 import {
-  CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, DECISIONS_FILE, DHF_FILE, IN_PLACE_PAGES, INPUT_FILE, OPEN_FILE,
-  applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
+  CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, CLAUDE_TARGET, DATE_TOKEN, DECISIONS_FILE, DHF_FILE, IN_PLACE_PAGES, INPUT_FILE, OPEN_FILE,
+  applyOpen, hasTokens, hunksFor, pendingFragments, tokenTargets, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
   controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
 
@@ -181,6 +186,32 @@ export const tokenNotes = (t: string, serial: string): number => {
   return n;
 };
 
+/** The 1-based numbers of the lines the working tree adds to `file` against `base` (a zero-context diff's hunk heads). */
+const addedLineNumbers = (root: string, base: string, file: string): number[] => {
+  const out: number[] = [];
+  for (const l of git(root, "diff", "--unified=0", "--no-color", "--no-ext-diff", base, "--", file).split("\n")) {
+    const m = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(l);
+    if (m) for (let i = 0; i < Number(m[2] ?? 1); i++) out.push(Number(m[1]) + i);
+  }
+  return out;
+};
+/**
+ * Rule Q (a): of the lines of `text` numbered in `added`, those holding a placeholder (`{date}` or a revision token)
+ * outside inline code and outside fenced code, with their numbers. A placeholder quoted in backticks describes the
+ * syntax and is not one.
+ */
+export function strayPlaceholders(text: string, added: readonly number[]): { n: number; line: string }[] {
+  const want = new Set(added), out: { n: number; line: string }[] = [];
+  let fence = false;
+  text.split("\n").forEach((l, i) => {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; return; }
+    if (fence || !want.has(i + 1)) return;
+    const bare = l.replace(/(`+)[\s\S]*?\1/g, "");
+    if (hasTokens(bare) || bare.includes(DATE_TOKEN)) out.push({ n: i + 1, line: l });
+  });
+  return out;
+}
+
 const revCell = (l: string): string => /\| (\d+) \| \d{4}-\d{2}-\d{2} \| \[/.exec(l)?.[1] ?? "";
 
 export interface Verdict { violations: string[]; documents: number; fragments: number }
@@ -245,6 +276,23 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (newRows.length > 0) v.push(`H: ${f} adds history row(s) ${newRows.join(", ")}; the workflow writes them from the fragment`);
   }
   if (named.size > 0 && !named.has("DHF")) v.push(`J: the fragment has no "## DHF" section`);
+  const fileOfTarget = new Map([...docs].map(([f, s]) => [s === DHF_SERIAL ? "DHF" : s, f]));
+  const filled = new Set([...named].map((t) => fileOfTarget.get(t)).filter((f): f is string => f !== undefined));
+  const assigned = new Set([...named, ...(claudeSection ? [CLAUDE_TARGET] : [])]);
+  const inPlace = new Set(IN_PLACE_PAGES.map((p) => p.file));
+  for (const f of changed) {
+    if (!/^docs\/.+\.md$/.test(f) || f.startsWith("docs/revisions/") || inPlace.has(f) || !existsSync(join(root, f))) continue;
+    if (docs.has(f) && !filled.has(f)) continue;                 // J reports it
+    const text = readFileSync(join(root, f), "utf8"), added = addedLineNumbers(root, base, f);
+    if (filled.has(f)) {
+      const lines = text.split("\n");
+      for (const n of added) for (const t of new Set(tokenTargets(lines[n - 1] ?? ""))) {
+        if (!assigned.has(t)) v.push(`Q: ${f}:${n} uses a {${t} …} token but the fragment has no "## ${t}" section, so the assign-revisions workflow would stop at merge with no revision for it; add the section or write the number`);
+      }
+    } else for (const p of strayPlaceholders(text, added)) {
+      v.push(`Q: ${f}:${p.n} adds a placeholder ("${p.line.trim().slice(0, 80)}…") that nothing fills: the assign-revisions workflow fills {date} and revision tokens only in a fragment's text: lines and in the documents the fragment bumps, and this file is neither. Write the date or number itself, or quote the token in backticks if the line describes it (docs/revisions/README.md)`);
+    }
+  }
   const cb = show(root, base, CLAUDE_FILE);
   if (cb !== null && existsSync(join(root, CLAUDE_FILE))) {
     const ch = readFileSync(join(root, CLAUDE_FILE), "utf8");
@@ -538,6 +586,43 @@ function selfTest(): void {
   check(codes(claudeScenario("hand", (w) => { w("CLAUDE.md", "# C\n**Revision:** 10 (current)  \n\nnew body\n"); })) === "", "in mode hand a hand-numbered CLAUDE.md change passes");
   check(codes(scenario("hand", (w) => { w("docs/np_sw_001.md", doc(3, "new body")); })) === "", "in mode hand a hand-numbered change passes");
   check(codes(scenario("hand", (w) => { w(`${PENDING_DIR}/x.md`, "nonsense"); })).includes("F"), "in mode hand a fragment that cannot be read still fails");
+  // Rule Q. UC-136 kept "since `OI-FWHUB-48` ({date})" after PR #1297 merged: the register is not a controlled document,
+  // so no fragment fills a placeholder in it.
+  const REG = "docs/status/unjustified-choices.md";
+  const regBase = "| UC-1 | a choice | x |\n";
+  const qOnBase = (edited: string, extra?: (w: (p: string, t: string) => void) => void, mode = A): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (p: string, t: string): void => { mkdirSync(dirname(join(r, p)), { recursive: true }); writeFileSync(join(r, p), t); };
+      const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_sw_001.md", doc(2, "body"));
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/reference/np-dhf-001-revision-history.md", hist(2));
+      w("docs/revisions/policy.json", JSON.stringify({ mode }));
+      w(REG, regBase);
+      c("base");
+      git(r, "checkout", "-q", "-b", "topic");
+      w(REG, edited);
+      extra?.(w);
+      c("topic");
+      return evaluate(r, "main");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  const uc136 = regBase + "| UC-136 | since `OI-FWHUB-48` ({date}) a scenario | y |\n";
+  check(qOnBase(uc136).violations.some((x) => /^Q: docs\/status\/unjustified-choices\.md:2 adds a placeholder/.test(x)), "a {date} added to a file no fragment bumps fails (Q), with its line (the UC-136 case)");
+  check(codes(qOnBase(uc136, (w) => { w("docs/np_sw_001.md", doc(2, "new body")); w(`${PENDING_DIR}/x.md`, frag); })).includes("Q"), "and still fails when the PR has a fragment for other documents");
+  check(codes(qOnBase(regBase + "| UC-2 | Rev {NP-SW-001 to} | y |\n", (w) => { w("docs/np_sw_001.md", doc(2, "new body")); w(`${PENDING_DIR}/x.md`, frag); })).includes("Q"), "a revision token added to a file no fragment bumps fails (Q), even when the token's document is bumped");
+  check(codes(qOnBase(regBase + "| UC-2 | since 2026-12-09 a scenario | y |\n")) === "", "the date written out passes");
+  check(codes(qOnBase(regBase + "| UC-2 | write `{date}` or `{NP-SW-001 to}` in a fragment | y |\n")) === "", "a placeholder quoted in backticks (a line describing the syntax) passes");
+  check(codes(qOnBase(regBase + "```\ntext: **{date} — x.**\n```\n")) === "", "a placeholder in fenced code passes");
+  check(codes(qOnBase(regBase + "| UC-2 | a | y |\n", (w) => { w(REG.replace(".md", "-x.md"), "nothing\n"); })) === "", "a file with no placeholder added passes");
+  check(strayPlaceholders("a {date}\nb {date}\n", [2]).map((p) => p.n).join() === "2", "only the lines the PR adds are read: a placeholder already on the base is not this PR's");
+  check(codes(qOnBase(uc136, undefined, "hand")) === "", "in mode hand a placeholder is not checked (nothing is assigned at merge)");
+  check(codes(qOnBase(regBase, (w) => { w("docs/np_sw_001.md", doc(2, "> **Rev {NP-SW-001 to} ({date}) — a note.**\n\nbody")); w(`${PENDING_DIR}/x.md`, frag); })) === "", "a token and {date} in a document the fragment bumps pass");
+  check(scenario(A, (w) => { w("docs/np_sw_001.md", doc(2, "body, see {NP-FW-HUB-001 to}")); w(`${PENDING_DIR}/x.md`, frag); }).violations.some((x) => /^Q: docs\/np_sw_001\.md:\d+ uses a \{NP-FW-HUB-001 …\} token/.test(x)),
+    "a token in a bumped document naming a document the fragment does not bump fails (Q): the assigner would stop at merge");
+  check(codes(qOnBase(regBase, (w) => { w("docs/np_sw_001.md", doc(2, "new body {date}")); })).split("").filter((c) => c === "Q").length === 0, "a controlled document with no fragment is left to J, not reported twice");
 
   void REV_LINE;
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }

@@ -316,6 +316,8 @@ export function resolveTokens(text: string, revs: Map<string, { from: number; to
 }
 
 export const hasTokens = (text: string): boolean => new RegExp(TOKEN.source).test(text);
+/** The targets (a serial, `DHF` or `CLAUDE.md`) that the revision tokens of `text` name, in order. */
+export const tokenTargets = (text: string): string[] => [...text.matchAll(TOKEN)].map((m) => m[1]);
 
 /** The `- ` list items of the decision log, one per entry (an entry is one line). */
 export const logEntries = (t: string | null): string[] => (t ?? "").split("\n").filter((l) => l.startsWith("- "));
