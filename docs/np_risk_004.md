@@ -127,6 +127,7 @@ file, because the hub had no risk entries at all.
 | **RISK-SHELL-03** | **HIGH** *(re-scored 2026-09-25 from CRITICAL, §2.3; target MEDIUM once HUB-REQ-C07 is verified)* | `SAFE_EN[n]` polarity inverted between the interconnect spec and the safety MCU | `NP-DRV-SHELL-002` §6 declares active-high; `np_safety_config.h:7-8` declares active-low-enables | Implementing to the MCU convention makes power-on reset **enable** cranial stimulation across the lattice | **Polarity resolved 2026-09-25 (§2.2 adopted):** the MCU pin `PBM_CRANIAL_EN#` is inverted to an active-high `PBM_CRANIAL_PERMIT`, which ANDs with an active-high `SAFE_EN[n]`. Pull-downs hold both disabled when undriven, and the pull-up and buffer share one rail (`NP-HW-HUB-001` **HUB-REQ-C06**). **The residual single fault is detected and cut (2026-09-25, OI-RISK4-06):** the safety MCU reads back `PBM_CRANIAL_PERMIT` and drives an independent Class C vault-feed cut, `VAULT_FEED_EN` (**HUB-REQ-C07**). *Previously: none; `OI-CONV-01`. `OI-HUB-C07` closed 2026-08-16 and the basis changed, see §2.1* | Safety + EE Lead | **OPEN — re-scored HIGH 2026-09-25 (§2.3). Closes on verification of HUB-REQ-C06/-C07 (`NP-HW-HUB-001` OI-HUB-C22, OI-HUB-C23, bench fault injection)** |
 | **RISK-26** | HIGH | Fan/heatsink airflow loss → scalp face > 42 °C while junction NTC ≤ 62 °C | Junction throttle at 62 °C leaves the scalp-facing face 14–21 °C over the IEC 60601 applied-part limit at the worst fault | Thermal injury to the scalp with no sensor reading out of range — sensor nominal while hazard grows (FMEA-G07-01) | Path B1: scalp-facing NTC co-located with PD2 + SW01-M04 duty derate; SR-FAN-05 predictive alert; FAI-HUB-25/26 verify the telemetry. Constants provisional pending verification-grade CFD + THERM-1b | Thermal + FW | **ALARP — path selected** |
 | **RISK-SHELL-02** | HIGH | 18 cluster controllers dissipate continuously behind the dominant outward thermal resistance | Rev 2 made the carrier active; emitters duty-cycle, controllers do not | Unbudgeted heat inside the inter-bowl gap; §4.1's "out of the scalp thermal path" claim unestablished; interacts with RISK-26 on the same budget | **None yet.** `OI-SHELL2-11`: needs a per-controller dissipation budget and a CFD case with the source on the gap-facing side of L1 | Thermal + EE Lead | **OPEN — new** |
+| **RISK-SHELL-05** | **S3 × P3 = ALARP** (`NP-RM-001` §4.3); **provisional residual S3 × P1 = ACCEPTABLE, unverified** (§2.4) | An open hex socket powered during a session | Blanking plug lost or not fitted (`NP-FMEA-GEOM-001` FMEA-G03-02); `VLED` was switched per cluster with no presence term, and a plug has no UID, so nothing detected the open socket | 24 V beside ground on scalp-facing spring pins at 2.00 mm pitch, limited only by skin and sweat: a DC skin injury on the scalp | **REQ-SKT-02** (`NP-DRV-SHELL-002` §6.1): the blanking plug asserts `SEAT#` like a tile, and each cluster's 24 V switch conducts only when every socket position reads `SEAT#` asserted, formed in hardware; plus `NP-IFU-001` IFU-50 | EE + Safety | **ALARP — control selected 2026-12-09 (the principal), not built** |
 | **RISK-SHELL-01** | HIGH | A partially-seated tile answers I2C and returns a plausible but wrong dose | Contacts mate progressively; `PD1_K` at elevated resistance still reads | Silent dose under-read — a wrong number, not a missing one. Worse than a detected fault | `SEAT#` asserts only when every other contact is home (`NP-DRV-SHELL-002` §5.1.3a); verified by SH2-DRC-10b partial-insertion sweep | EE + FW | **MITIGATED — unverified** |
 | **RISK-20** | HIGH | CFRP rim Ra ≤ 1.6 µm may require secondary operations | Moulded CFRP surface finish unconfirmed by any tooling manufacturer in writing | Gasket seat non-conforming → RISK-16; or unbudgeted secondary machining across ~80 rims | Written confirmation required from tooling manufacturer before G2 (`NP-PROC-SUP-001` SUP-M-07, SUP-B-01, both BLOCKING) | ME / Procurement | **OPEN — never mitigated** |
 | **RISK-22** | MEDIUM | Cluster clamp force exceeds one-handed capability for users with reduced grip or tremor | 34.2–57.0 N plate load on a 6-tile plate; retired per-module lever (≤ 1 N at the tip) is gone | Users with Parkinson's H&Y II–III cannot service their own device — an accessibility failure in a device sold for neurological conditions | Over-centre lever-throw actuator with per-module spring plungers (`NP-HEX-ZM-001` §5.4a). **Unverified**: `OI-SHELL2-03(b)`, SH2-DRC-10, HFE formative | ME + HFE | **OPEN — mechanism changed, unverified** |
@@ -300,12 +301,61 @@ enable pin at their last state. That is `NP-RISK-002` OI-RISK2-05 (no IWDG), and
 not assume it is solved. The other nine enable lines were outside the decision's scope, and stay at
 `NP-FMEA-001` FMEA-M01-05's S5×P1 ALARP.
 
+### 2.4 RISK-SHELL-05 — ALARP justification (2026-12-09, the principal; `NP-TOOL-SHELL-002` OI-TSHELL2-10)
+
+FMEA-G03-02 (an empty socket left unplugged) was re-rated **S3 × P3 = ALARP** on 2026-12-09
+(`NP-FMEA-GEOM-001` OI-GEOM-FMEA-04), when two of its three mitigations were found not true of the
+design. Lattice tiles are never authenticated and `VLED` is switched per cluster of up to seven
+sockets, so an open socket in a powered cluster carries 24 V, 3.3 V and ground; a blanking plug has
+no UID, so the inventory poll cannot see that it is missing. Only plug retention while seated and
+stowage of a removed plug in the hard case hold. `NP-RM-001` §4.4 requires the five points below.
+
+**(1) Every technically feasible control considered.**
+
+| Control | What it does | Weighed |
+|---|---|---|
+| **A. Plug asserts `SEAT#`; hardware all-seated term at the cluster's 24 V switch** | Removes `VLED` from any cluster with an open or part-seated socket, with no software in the path | **Selected** |
+| B. Plug asserts `SEAT#`; firmware refuses `SAFE_EN[n]` for a cluster with an open socket | Same detection, enforced by hub software | Rejected: `SAFE_EN[n]` is commanded by IEC 62304 Class B software, which a main-processor or bus fault can defeat (`NP-DRV-SHELL-002` §6). An S3 hazard would rest on it |
+| C. A 24 V load switch per socket, enabled by that socket's `SEAT#` | De-energises one open socket, no plug change | Rejected for now: about 80 switches on 0.80 mm cluster boards that already compete for the clamp-boss gap (BOARD-1); cost and space unassessed. It improves availability, not safety, over A, since both remove 24 V from the open socket. Revisit if A's availability cost proves unacceptable |
+| D. A current limit on each cluster's `VLED` feed | Limits current | Rejected: it must pass the LED load of up to seven tiles, so it cannot bound a current through skin. Not a control for this hazard |
+| E. IFU warning | Tells the user to fit a plug in every empty socket | **Selected, in addition to A**, as information for safety, the weakest control (`NP-RM-001` §9). Never relied on alone |
+| F. Tether the plug | Prevents loss | Rejected 2026-12-08 (`NP-TOOL-SHELL-002` OI-TSHELL2-03): 80 tether anchors on the scalp-facing face would sit in the clamp-boss and seal lands. Stowage in the hard case was chosen instead, and it does not stop a plug being left out |
+
+**(2) Why A and E.** A is a control by inherent design in the sense of `NP-RM-001` §9's order: an
+open socket is never energised, whatever the user does. It reuses the presence contact every tile
+already has (`SEAT#`, pin 19) and the per-cluster switch that already exists, so it adds one gate
+input per cluster and two pads and a resistor to the plug. It carries no software class. It also
+hardens `RISK-SHELL-01`, because a part-seated tile gets no supply. E covers the user's
+understanding of why a cluster stays dark.
+
+**(3) Why further reduction is not reasonably practicable now.** C would also remove 24 V from an
+open socket while its neighbours run, which is availability, not further safety. Its cost is about
+80 load switches and board area that is not available on the current layout. No control was found
+that removes `VCC_3V3` from an open socket short of C extended to the 3.3 V rail.
+
+**(4) Residual after controls: S3 × P1 = ACCEPTABLE, provisional and unverified** (the principal,
+2026-12-09). An open socket is powered only if the gate fails conducting, or a socket reads `SEAT#`
+asserted with no module in it. Neither failure rate is measured or derived, so P1 is a judgment
+until **SH2-DRC-29** passes and Safety confirms the rating (UC-271). Two terms are inside this
+residual and not separately controlled: **`VCC_3V3` stays live on an open socket** (3.3 V beside
+ground; Safety confirms whether it needs its own control), and a **`SEAT#` false negative now costs a
+whole cluster** (RISK-18, availability).
+
+**(5) Benefit against residual.** At P1 the residual is ACCEPTABLE under `NP-RM-001` §4.3 and needs
+no benefit-risk argument. Until it is verified, the device's benefit is not argued against an S3 ×
+P3 risk, because the control is a design requirement (`NP-DRV-SHELL-002` REQ-SKT-02): no device is
+released without it, and if SH2-DRC-29 fails this analysis is reopened, not argued on benefit.
+
+**What remains open:** building it (`NP-DRV-SHELL-002` OI-SHELL2-15), the plug's design (`NP-ART-001`
+A26), and Safety's confirmation of the residual after SH2-DRC-29.
+
 ## 3. Verification map
 
 | Risk | Verified by |
 |---|---|
 | RISK-SHELL-01 | SH2-DRC-10b (partial-insertion sweep with PD readback) |
 | RISK-SHELL-03 | **Defined 2026-09-25 (§2.2 adopted):** (1) `NP-DRV-SHELL-002` **SH2-DRC-13**, as restated, at schematic + BSP review; (2) `NP-HW-HUB-001` **HUB-REQ-C06** at the Hub PCB Rev C schematic review (**OI-HUB-C22**); (3) `NP-FMEA-001` **OI-FMEA-01** bench cutoff timing, measured at the named nodes; (4) **HUB-REQ-C07**: firmware host tests (OI-HUB-C23), plus bench fault injection of pull-up open, pin shorted to GND and buffer supply lost, each measured to feed-off. *Previously: no verification defined, pending `OI-CONV-01` / `OI-FMEA-01`, see §2.1* |
+| RISK-SHELL-05 | `NP-DRV-SHELL-002` **SH2-DRC-29** (schematic review, then bench: each socket open, part-seated and lifted mid-session, no firmware in the path); Safety's confirmation of the §2.4 residual |
 | RISK-SHELL-02 | THERM-1a CFD case with source on the gap-facing side of L1 — case does not exist |
 | RISK-12 | SH2-DRC-05a |
 | RISK-13, RISK-21 | SH2-DRC-16 (oscilloscope, all LEDs at full PWM load, < 5 µVpp) |
