@@ -30,6 +30,8 @@
 
 ---
 
+> **Rev {NP-FW-HUB-001 to} ({date}) — the protocol-signing keys are decided: each paired app signs with its own key, and the safety MCU trusts a key only if it was added during a physical action the MCU senses itself (§7.3; `OI-FWHUB-48`, closed; the principal, 2026-12-09).** A session protocol is signed by the app that uploads it, with an Ed25519 key kept on that device, whose public half the helmet learns when the app is paired (§2.6). NeurOne signs no protocol and holds no protocol-signing key, and signing needs no network. The hub verifies against its paired apps' keys, replacing the undefined `NP_CFG_PROTO_PUB_KEY`. The safety MCU keeps its own list in its own flash and adds a key only during a physical action at the helmet that it senses on its own input, so a hub that misbehaves cannot add one at other times. OTP keeps room for a post-quantum root, and ML-DSA verification is measured on the STM32G071 before the OTP layout is fixed. Nothing is built: `OI-FWHUB-49` builds the arrangement, `OI-FWHUB-50` binds the MCU's check to the protocol actually run, and `OI-FWHUB-51` reserves the OTP room and measures ML-DSA. No code path changes.
+>
 > **Rev 133 (2026-12-09) — the goggles' HAL realises a duty as LED current only, never by switching; the switching floor is retired (`REQ-FWHUB-105` (a), §8.6; `OI-FWHUB-47`, closed; the principal, 2026-12-09).** Reading the sources `OI-FWHUB-47` owed changed the answer. The IEEE 1789-2015 committee chair's talk confirms both lines (0.08 × f for normal populations, 0.0333 × f for special populations, and 100 % flicker allowed from 1,250 Hz). But the phantom array, flicker made visible by eye movements, was seen with full-depth PWM at every rate tested up to 11 kHz, with group-mean thresholds of 4 to 10 kHz, and observers who saw it reported more visual discomfort (Kang et al. 2023, *Scientific Reports* 13:11576, doi:10.1038/s41598-023-38477-z; Brown et al. 2019, *Lighting Research & Technology* 52(3):371–376, doi:10.1177/1477153519852391; Roberts and Wilkins 2013, *Lighting Research & Technology* 45(1):124–132, doi:10.1177/1477153512436367). No rate has been shown invisible, so a duty is set as current. No evidence was found that kHz flicker provokes seizures: Binnie et al. 1979 saw no paroxysms from 100 Hz fluorescent flicker in 20 photosensitive patients. `NP_VISUAL_HAL_MIN_SWITCH_HZ` is removed. No code path changes: (a) binds a device HAL, which does not exist.
 >
 > **Rev 132 (2026-12-09) — `REQ-FWHUB-65` and §8 catch up with `OI-FWHUB-46` (Rev 128).** `REQ-FWHUB-65` points to `REQ-FWHUB-105` (a) for how retinal PBM's duty is realised, not to the closed `OI-FWHUB-45`. §8's table of driver limits gains the goggles' mode limit (`REQ-FWHUB-78` (m)). No requirement, figure or behaviour changes.
@@ -2337,8 +2339,41 @@ refusal, an MCU that never marks the start, or a failed transfer ends the sessio
 as `NP_ABORT_WATCHDOG`. The session clock starts again after the verdict, so no command is late by the handshake's
 length (about five heartbeats). Tests: `np_runner_run_tests` (order, refusal, no start, silence, real heartbeat
 timing) and `NP-SIM-FW-001` §31 (a line granted with no test aid; a protocol signed with another key refused).
-**Not decided:** how the app's signing key, the hub's `NP_CFG_PROTO_PUB_KEY` and the MCU's OTP root relate
-(`OI-FWHUB-48` part 3); the simulator uses one TEST key for all three.
+**The keys (decided by the principal, 2026-12-09; `OI-FWHUB-48` part 3, closed; `docs/human-input/oi-fwhub-48-protocol-signing-keys.md` §7).**
+
+1. **Who signs.** Each app paired with the helmet through the secure channel (§2.6: the printed code, opened by a physical
+   action) has its own Ed25519 protocol-signing key. The key is made and kept on that device, and the private half never
+   leaves it. The app sends the public half at pairing, inside the authenticated channel, and the helmet keeps one per
+   paired app. The key belongs to one app installation, not to a person or a fleet. NeurOne signs no protocol, sees none in
+   order to sign it, and holds no protocol-signing private key, so signing works offline (`CLAUDE.md` §5.1, §23).
+   *Rejected:* one fleet key in OTP with NeurOne signing (NeurOne sees every protocol, and one recovered key signs for every
+   helmet). A per-unit key with NeurOne signing (NeurOne still sees protocols, and every new protocol needs its service
+   online). The OTP root certifying each app key (NeurOne online at every pairing).
+2. **The hub** verifies a protocol against the protocol keys of its paired apps. This replaces `NP_CFG_PROTO_PUB_KEY`,
+   which nothing defines (read through `np_proto_hal_get_proto_pubkey`, a HAL stub).
+3. **The safety MCU's trust is its own.** The MCU keeps its own list of protocol keys in its own flash. It adds a key
+   only while it senses, on an input wired to the MCU itself and not reported by the hub, a physical action at the helmet.
+   A hub that misbehaves therefore cannot enrol a key at any other moment, so the Class C check does not reduce to the
+   hub's Class B one (`OI-SW03-01`).
+   *Rejected:* mirroring the hub's table (the MCU would then catch only corruption). The OTP root's holder signing each
+   enrolment (NeurOne online at every pairing).
+   *Limit, accepted:* during the action itself, a hub that misbehaves could pass its own key in place of the app's. The
+   action narrows that window but does not close it.
+   The OTP root no longer verifies protocols.
+4. **Room for another algorithm.** OTP reserves room for the 32-byte SHA-256 of a future post-quantum (ML-DSA, FIPS 204)
+   root key beside the Ed25519 one. ML-DSA-44 verification time and RAM on the STM32G071 are measured before the OTP
+   layout is fixed.
+
+**Not built** (`OI-FWHUB-49`): the app's persistent key (`OI-UI-KMP-07`), the protocol key in the pairing record
+for every app, the hub's check against it, and the MCU's key list and its physical-action input. The pairing channel
+itself is not built either (`OI-SIMFW-71`). Until all of that exists, no device can verify an app-signed protocol, and
+the simulator uses one TEST key for all three (`UC-136`).
+
+**What the MCU's check does not cover** (`OI-FWHUB-50`): the MCU receives the 32-byte digest and the signature, never
+the protocol, and keeps no replay record. A hub that misbehaves could present an old, validly signed digest while
+running something else, whichever key signed it.
+
+**The OTP room and the ML-DSA measurement:** `OI-FWHUB-51`.
 The MCU verifying the same signature the hub verified is not redundancy for its own sake: it is what
 makes "the headset rejects unsigned or corrupted protocols" (CLAUDE.md §4.2) a Class C claim rather
 than a Class B one.
