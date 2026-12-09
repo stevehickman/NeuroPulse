@@ -1,7 +1,6 @@
 # Question for the principal: OI-PRIV-89, who holds the warranty owner role on a shared install, and which key opens the owner's records
 
-**Status:** DRAFT, not sent (2026-12-09). Recommends Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a controlled
-document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 answered with a change (a profile may hold the owner role without the user role, and a company's profile never holds it), Q2 A, Q3 as drawn, Q4 A, Q5 A. One reading of Q1 is offered back for confirmation (§8), and Q4's constructions remain the cryptography reviewer's (`OI-EMMC2-02`); nothing is built. Drafted 2026-12-09 as a DRAFT recommending Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
@@ -228,3 +227,39 @@ The limit is that after a user's clear removes the gate, the owner's records on 
 - Anything that would reopen it. For example: a clinic where several staff must each act as owner at once, which Q1
   and Q3 do not allow.
 - Your name, role and the date.
+
+## 8. Answers (the user, 2026-12-09)
+
+The user answered on 2026-12-09. Q2 to Q5 accept the recommendations. Q1 was answered with a change, in these words:
+
+> a profile can have the owner role. In a clinic setting, the profile may have only the owner role without the user
+> role (the owner may be a company); If the owner is a company, then anyone who is an agent (in the legal sense) of the
+> company (e.g., someone with the warranty owner credentials) can act on the warranty owner's behalf but may never be a
+> user of the helmet
+
+| Question | Answer | Recorded in |
+|---|---|---|
+| Q1, what a party is | A party is a profile, and a profile can hold the owner role. **Changed from the recommendation:** a profile may hold the owner role without the user role. A company's profile holds the owner role only; any agent of the company with the warranty owner credentials opens it and acts on the owner's behalf, and is never a user of the helmet through it | `NP-SW-001` `REQ-SW03-48` (a), (b); `NP-APP-PRESENCE-001` §3; `consent-engine.md` §6.0 |
+| Q2, where acceptance is recorded | A: the helmet's admin pairing names the install, and the install's role record, read before any login, names the profile | `REQ-SW03-48` (c), (d) |
+| Q3, the offer, a decline, a hand-over, giving the role up | As drawn | `REQ-SW03-48` (d) to (g) |
+| Q4, the key that seals the owner's records | A: an owner key wrapped under the holder's own credential and recovery code, with only the upload's fields under a key the device releases | `REQ-SHDR-10` (n) (`docs/reference/data-architecture-detail.md`); `NP-APP-PRESENCE-001` §3 |
+| Q5, today's limit until Q4 is built | A: it stands, recorded as a limit | `REQ-SW03-48` "Not built"; `OI-PRIV-89` |
+
+**How Q1's change is carried into Q2 to Q4.**
+- **The offer** gains a third answer: accept with the user role, accept for an organisation as an owner-only profile,
+  or decline and keep the user role. An owner-only profile is created as one; a profile that already holds a person's
+  state is never turned into one, since that state would then open to every agent.
+- **An owner-only profile** runs and records no session and holds none of the per-person state of `REQ-SW03-47` (a).
+- **Its credential** is the warranty owner credentials the company gives its agents. Under Q4 the owner key's first
+  wrap is under that credential, and its second under the recovery code made with that profile.
+- **A hand-over** (Q3 (c)) is rarely needed for a company, whose agents share the credentials, and stays available.
+
+**Offered back for confirmation.** "May never be a user of the helmet" is carried as: the company's owner profile never
+holds the user role, so no one wears the helmet through it. The app cannot tell whether a person who has a user profile
+of their own on the install is also one of the company's agents, so it cannot stop an agent wearing the helmet under
+such a profile. If the ruling means that an agent may not wear the helmet at all, that needs a rule outside the app
+(the company's own policy) or a design this brief did not ask about.
+
+**Still open.**
+- **The construction of the owner key and its two wraps** is the cryptography reviewer's, under `OI-EMMC2-02`.
+- **Building it** (§6). `OI-PRIV-89` closes when (1) to (3) are built with tests.

@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (2)
+## Not yet answered (1)
 
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and FW Hub, Part 1 (how a refused upload says which limit) and Part 2 (what a protocol language with no embedded limits would mean).
@@ -17,7 +17,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** the App Lead, with the principal, Q2 (the guest list served only to an app with a profile open) and Q5 (where the statement appears); `OI-PRIV-59` decides how much Q2 protects.
   - **Others:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q4); Clinical and Regulatory (Q5).
-- [ ] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *DRAFT, not sent; recommends Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A.*
+- [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** the App Lead, with the principal (lead), Q1 to Q5: profiles as parties, the role record and the offer, a hand-over, the owner key and its wraps, and the interim limit.
 
 ## Partly answered: what is left for you (2)

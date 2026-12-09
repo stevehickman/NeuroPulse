@@ -66,7 +66,7 @@ controlled document; see [`../README.md`](../README.md).
 
 ## Every request, by state on 2026-12-06
 
-**Answered: every question ruled (47).**
+**Answered: every question ruled (48).**
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
 [`OI-ANALYTICS-03` (query archive)](../oi-analytics-03-query-archive.md),
@@ -106,6 +106,7 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-PRIV-74`](../oi-priv-74-extract-authenticity.md),
 [`OI-PRIV-78`](../oi-priv-78-phone-erase.md),
 [`OI-PRIV-79`](../oi-priv-79-web-backup-file-sealing.md),
+[`OI-PRIV-89`](../oi-priv-89-owner-role-and-login.md),
 [`OI-RESET-05`](../oi-reset-05-config-survives-reset.md),
 [`OI-SIMFW-04`](../oi-simfw-04-time-model.md),
 [`OI-SIMFW-05`](../oi-simfw-05-storage-block-device.md),
@@ -132,7 +133,7 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (58).**
+**Not answered (57).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
 [`OI-CONSENT-08`](../oi-consent-08-clinician-tiers.md),
@@ -161,7 +162,6 @@ controlled document; see [`../README.md`](../README.md).
 [`OI-PRIV-77`](../oi-priv-77-analytics-and-blanket-consent.md),
 [`OI-PRIV-81`](../oi-priv-81-device-api-uhdr-fields.md),
 [`OI-PRIV-86`](../oi-priv-86-injury-report-route.md),
-[`OI-PRIV-89`](../oi-priv-89-owner-role-and-login.md),
 [`OI-PWRSRC-11`](../oi-pwrsrc-11-hub-hold-up.md),
 [`OI-PWRSRC-15`](../oi-pwrsrc-15-charger-key.md),
 [`OI-RISK2-01`](../oi-risk2-01-rescore-carried-risks.md),

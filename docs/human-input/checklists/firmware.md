@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (9)
+## Not yet answered (8)
 
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and Software, Part 1 (the upload-check frame is full at 34 bytes: a status per limit, a longer frame, or a second characteristic) and Part 2 (where limits live if the protocol language carries none).
@@ -29,7 +29,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (hub drivers, lead):** with EE, what the seam's charge read totals (16 bits of µC cannot hold a session) and what sign the DC current read carries.
 - [ ] **`OI-SIMFW-21`** (1), the sleeve re-check trigger: [oi-simfw-21-sleeve-recheck-trigger.md](../oi-simfw-21-sleeve-recheck-trigger.md). *DRAFT, not sent; recommends option A.*
   - **Asked of you (hub drivers):** with the principal (lead) and Risk, when the intranasal driver re-reads the sleeve authentication and contact.
-- [ ] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *DRAFT, not sent; recommends Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A.*
+- [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** with the principal (lead), Q2: whether the hub's one admin pairing (`NP-FW-HUB-001` §2.6, §4.7.3) is what limits the owner-role offer to one install per helmet, and whether giving the role up removes that pairing.
 
 ## Partly answered: what is left for you (3)

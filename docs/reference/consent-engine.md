@@ -41,6 +41,15 @@
   upload's exception. **Not built:** the owner's move, moving some
   users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
   `OI-PRIV-89`).
+- **The owner role is held by a profile** (the user, 2026-12-09, `OI-PRIV-89`; `REQ-SW03-48`,
+  `REQ-SHDR-10` (n)). A profile may hold it with or without the user role. A company's profile holds
+  the owner role only: any agent of the company with the warranty owner credentials opens it and
+  acts for the owner, and it is never a user of the helmet. The helmet's admin pairing names the
+  install, and the install's role record names the profile, so a patient's phone is never offered a
+  clinic's helmet. A hand-over within the install carries every owner decision; giving the role up
+  ends that helmet's custody. The owner's records move to a key wrapped under the holder's own
+  credential and recovery code, with only the upload's fields under a key the device releases.
+  **Not built.**
 - **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
   `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history
   are per person, under a key only that person's login opens (the device credential for one

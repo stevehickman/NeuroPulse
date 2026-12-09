@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (23)
+## Not yet answered (22)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -55,7 +55,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *P1 to P3 answered 2026-12-08; counsel's questions not sent. §3a (S1 to S7, `OI-PRIV-102`, SHDR ownership and the erasure when a registration ends) added 2026-12-08, not sent.* Added 2026-12-08, after the snapshot.
   - **Asked of you:** ~~P1 to P3~~ (answered 2026-12-08: T1 and T2 in the US, EU/EEA, UK and Canada; the EU/EEA at once; privacy and consumer-law counsel); still owed: engaging that counsel and sending §3 to §5, then, once counsel answers, the market key (§7, recommends A wherever counsel accepts the longest period across a country).
   - **Others:** counsel (R1 to R6, K1 to K3).
-- [ ] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *DRAFT, not sent; recommends Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A.*
+- [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** Q1, confirm a party is an individual profile and the owner role is held by one; Q2, where acceptance is recorded (the helmet's admin pairing and the install's role record); Q3, the offer, a decline, a hand-over within the install and giving the role up; Q4, the key that seals the owner's records; Q5, whether today's limit stands until then.
   - **With:** the App Lead (every question), Firmware (Q2), the cryptography reviewer (Q4) and the Privacy Lead (Q2, Q3).
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*
