@@ -98,8 +98,8 @@ static void hub_with_two_pairings(void)
     memset(&g_st, 0, sizeof g_st);
     np_pairing_init();
     (void)np_pairing_load();
-    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, key(1), key(5));
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, key(2), NULL);
+    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, key(1), key(5), key(11));
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, key(2), NULL, key(12));
     g_st.writes = 0U;
     np_pairing_reset_init(&SCRIPTED);
     g_toggle = T_RELEASED;
@@ -177,7 +177,7 @@ static void test_one_clear_per_press(void)
 {
     hub_with_two_pairings();
     (void)hold(T_PRESSED, NP_PAIRING_RESET_HOLD_MS);
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, key(3), NULL);   /* an app paired while the toggle is still held */
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, key(3), NULL, key(13));   /* an app paired while the toggle is still held */
     unsigned writes = g_st.writes;
     check(hold(T_PRESSED, 3U * NP_PAIRING_RESET_HOLD_MS) == NP_PAIRING_RESET_NONE,
           "one per press: holding on reports nothing more");

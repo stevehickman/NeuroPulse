@@ -74,7 +74,8 @@ void np_simh_safety_status(void);
 bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c);
 
 /* The app's protocol upload, over the hub's own transport (OI-SIMFW-38).  np_sim_proto.c. */
-void np_sim_proto_pubkey(uint8_t pub[32]);
+void np_sim_proto_pubkey(uint8_t pub[32]);   /* the TEST protocol key (seed 0xC0 + i), the TEST app's protocol key */
+void np_sim_proto_hub_booted(void);          /* after hub_boot: the sim's hub pairs the TEST app (np_sim_proto.c) */
 np_hub_status_t np_sim_proto_serial(uint8_t *buf, size_t len);   /* the TEST device serial, for np_proto_hal_get_device_serial */
 bool np_simh_proto_line(const char *cmd, char *a);
 bool np_simh_gatt_line(const char *cmd, char *a, char *b);   /* np_sim_gatt.c */
@@ -86,6 +87,7 @@ bool np_simh_uhdr_line(const char *cmd, char *a, char *b);
 bool np_simh_hub_line(const char *cmd, char *a);
 bool np_sim_hub_booted(void);                 /* hub_boot ran: the hub's tasks beat the safety MCU and take the protocol */
 np_hub_status_t np_sim_storage_up(void);      /* the part's storage, formatted new and mounted: what the boot path needs bound first (np_sim_gatt.c) */
+bool np_sim_storage_is_up(void);              /* np_sim_storage_up has bound and mounted the store (np_sim_gatt.c) */
 void np_sim_transport_up(void);               /* np_transport_init() once, unless the hub's own boot has run it (np_sim_proto.c) */
 void np_sim_gatt_mark_up(void);               /* the hub's own boot brought the service up, so gatt_init has nothing to do */
 

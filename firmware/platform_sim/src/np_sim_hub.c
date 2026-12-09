@@ -145,7 +145,7 @@ bool np_simh_hub_line(const char *cmd, char *a)
         if (rc != NP_HUB_OK) { result(cmd, (int)rc); return true; }
         np_fr_host_hal.marker_state = refuse ? NP_FR_MARKER_UNKNOWN : NP_FR_MARKER_ABSENT;   /* the host model of the Config marker the boot check reads */
         g_booted = np_sim_kernel_boot(np_hub_control_app_main);
-        if (g_booted) { np_sim_gatt_mark_up(); }
+        if (g_booted) { np_sim_gatt_mark_up(); np_sim_proto_hub_booted(); }   /* the TEST app paired, standing in for pairing stage 2 */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"hub_boot\",\"code\":%d,\"booted\":%s,\"admits\":%s,\"tasks\":%u}", g_booted ? 0 : -1,
                     g_booted ? "true" : "false", np_log_backend_admits_sessions() ? "true" : "false", np_sim_kernel_task_count());
         return true;

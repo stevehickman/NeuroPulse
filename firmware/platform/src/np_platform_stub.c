@@ -113,12 +113,6 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
-{
-    (void)pub_key_out;
-    NP_PLATFORM_TRAP();
-}
-
 /* ────────────────────────────────────────────────────────────────────────────
  * PBM scalp tiles (OI-PBM-HAL-01..03)
  * ──────────────────────────────────────────────────────────────────────────*/

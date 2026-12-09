@@ -24,6 +24,7 @@
  */
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -73,6 +74,11 @@ static uint8_t  g_tier_reason;
 static uint8_t  g_tier_hw;
 static uint16_t g_tier_sum_error;   /* added to the checksum: 0 is a good report */
 
+/* The protocol-key report (OI-FWHUB-49) the double clocks out at window bytes [42..47]:
+ * 0 none (zero bytes), 1 valid, 2 a bad checksum, 3 a wrong magic with a checksum that matches it. */
+static int      g_key_mode;
+static uint8_t  g_kr_flags, g_kr_count, g_kr_result;
+
 static uint16_t sum(const uint8_t *b, size_t n)
 {
     uint16_t s = 0U;
@@ -121,6 +127,15 @@ np_hub_status_t np_safety_hal_spi_transfer(const uint8_t *tx, uint8_t *rx, uint8
             t.checksum   = (uint16_t)(sum((const uint8_t *)&t, 5U) + g_tier_sum_error);
             memcpy(rx + NP_SAFETY_TIER_REPORT_OFFSET, &t, sizeof(t));
         }
+        if (g_key_mode != 0) {
+            np_safety_key_report_t k;
+            k.magic       = (g_key_mode == 3) ? (uint8_t)(NP_SAFETY_KEY_REPORT_MAGIC ^ 0x01U) : NP_SAFETY_KEY_REPORT_MAGIC;
+            k.flags       = g_kr_flags;
+            k.count       = g_kr_count;
+            k.last_result = g_kr_result;
+            k.checksum    = (uint16_t)(sum((const uint8_t *)&k, 4U) + (g_key_mode == 2 ? 1U : 0U));
+            memcpy(rx + NP_SAFETY_KEY_REPORT_OFFSET, &k, sizeof(k));
+        }
     }
     return NP_HUB_OK;
 }
@@ -142,6 +157,10 @@ static void reset(void)
     g_tier_reason = NP_TIER_REASON_OK;
     g_tier_hw = 1U;
     g_tier_sum_error = 0U;
+    g_key_mode = 0;
+    g_kr_flags = 0U;
+    g_kr_count = 0U;
+    g_kr_result = 0U;
     memset(g_tx, 0, sizeof(g_tx));
 }
 
@@ -284,14 +303,17 @@ static void test_a_withdrawn_grant_is_latched_once_and_a_dropped_request_is_not(
 /* @verifies REQ-FWHUB-18#a */
 static void test_session_sig_is_its_own_frame_and_requests_nothing(void)
 {
+    uint8_t signer[NP_ED25519_PUBKEY_SIZE];
     uint8_t hash[NP_SESSION_HASH_LEN];
     uint8_t sig[NP_ED25519_SIG_SIZE];
+    memset(signer, 0x3C, sizeof(signer));
     for (size_t i = 0U; i < sizeof(hash); i++) { hash[i] = (uint8_t)(0x10U + i); }
     for (size_t i = 0U; i < sizeof(sig); i++)  { sig[i]  = (uint8_t)(0x80U + i); }
 
     reset();
-    check(np_safety_spi_send_session_sig(hash, sig) == NP_HUB_OK, "the command transfer succeeds");
-    check(g_tx_len == NP_SAFETY_CMD_FRAME_LEN, "the command is the 102-byte frame, not a heartbeat");
+    check(np_safety_spi_send_session_sig(signer, hash, sig) == NP_HUB_OK, "the command transfer succeeds");
+    check(g_tx_len == NP_SAFETY_CMD_FRAME_LEN && NP_SAFETY_CMD_FRAME_LEN == 134U,
+          "the command is the 134-byte frame, not a heartbeat");
     const np_safety_sig_cmd_t *c = (const np_safety_sig_cmd_t *)g_tx;
     check(c->cmd_magic[0] == NP_SAFETY_CMD_MAGIC_0 && c->cmd_magic[1] == NP_SAFETY_CMD_MAGIC_1,
           "the command magic is set");
@@ -304,6 +326,148 @@ static void test_session_sig_is_its_own_frame_and_requests_nothing(void)
           "sending a signature requests no enable");
     check(np_safety_spi_get_granted_mask() == 0U,
           "sending a signature grants nothing: the verdict is the next heartbeat's");
+}
+
+/* OI-FWHUB-49: the session-signature frame names the signer, the paired app's protocol key the hub verified the protocol
+ * with, so the safety MCU checks the signature against that key in its own enrolled list. */
+/* @verifies REQ-FWHUB-18#c */
+static void test_the_session_sig_frame_carries_the_signer_key(void)
+{
+    uint8_t signer[NP_ED25519_PUBKEY_SIZE];
+    uint8_t hash[NP_SESSION_HASH_LEN];
+    uint8_t sig[NP_ED25519_SIG_SIZE];
+    for (size_t i = 0U; i < sizeof(signer); i++) { signer[i] = (uint8_t)(0xC0U + i); }
+    memset(hash, 0x11, sizeof(hash));
+    memset(sig, 0x22, sizeof(sig));
+
+    reset();
+    check(np_safety_spi_send_session_sig(signer, hash, sig) == NP_HUB_OK, "signer: the frame goes");
+    const np_safety_sig_cmd_t *c = (const np_safety_sig_cmd_t *)g_tx;
+    check(offsetof(np_safety_sig_cmd_t, signer_key) == 4U && offsetof(np_safety_sig_cmd_t, session_hash) == 36U &&
+          offsetof(np_safety_sig_cmd_t, session_sig) == 68U && offsetof(np_safety_sig_cmd_t, checksum) == 132U,
+          "signer: the key is bytes [4..35], ahead of the hash [36..67] and the signature [68..131]");
+    check(memcmp(&g_tx[4], signer, sizeof(signer)) == 0 && memcmp(c->signer_key, signer, sizeof(signer)) == 0,
+          "signer: the 32-byte signer key is carried as given");
+    check(memcmp(&g_tx[36], hash, sizeof(hash)) == 0 && memcmp(&g_tx[68], sig, sizeof(sig)) == 0,
+          "signer: the hash and the signature follow it");
+    check(c->checksum == sum(g_tx, 132U), "signer: the checksum covers bytes [0..131], the key included");
+
+    reset();
+    check(np_safety_spi_send_session_sig(NULL, hash, sig) == NP_HUB_ERR_INVALID_ARG && g_transfers == 0,
+          "signer: no signer, nothing sent (the MCU is never asked to check against an unnamed key)");
+    check(np_safety_spi_send_session_sig(signer, NULL, sig) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_session_sig(signer, hash, NULL) == NP_HUB_ERR_INVALID_ARG && g_transfers == 0,
+          "signer: no hash or no signature, nothing sent");
+}
+
+/* OI-FWHUB-49: the protocol-key command is the 40-byte frame of the wire interface: ENROL and REMOVE carry a non-zero key,
+ * CLEAR carries none, and anything else is refused before a byte is sent. */
+/* @verifies REQ-FWHUB-109#a */
+static void test_send_proto_key_frames_the_40_byte_command(void)
+{
+    uint8_t key[NP_ED25519_PUBKEY_SIZE];
+    uint8_t zero[NP_ED25519_PUBKEY_SIZE];
+    for (size_t i = 0U; i < sizeof(key); i++) { key[i] = (uint8_t)(0x40U + i); }
+    memset(zero, 0, sizeof(zero));
+    const np_safety_proto_key_cmd_t *c = (const np_safety_proto_key_cmd_t *)g_tx;
+
+    check(NP_SAFETY_PROTO_KEY_FRAME_LEN == 40U && offsetof(np_safety_proto_key_cmd_t, key) == 6U &&
+          offsetof(np_safety_proto_key_cmd_t, checksum) == 38U,
+          "proto key: the frame is 40 bytes, the key at [6..37] and the checksum at [38..39]");
+
+    const uint8_t ops[2] = { NP_SAFETY_PROTO_KEY_OP_ENROL, NP_SAFETY_PROTO_KEY_OP_REMOVE };
+    for (size_t o = 0U; o < 2U; o++) {
+        reset();
+        check(np_safety_spi_send_proto_key(ops[o], key) == NP_HUB_OK && g_transfers == 1 &&
+              g_tx_len == NP_SAFETY_PROTO_KEY_FRAME_LEN, o == 0U ? "proto key: ENROL is one 40-byte transfer"
+                                                                 : "proto key: REMOVE is one 40-byte transfer");
+        check(c->cmd_magic[0] == NP_SAFETY_CMD_MAGIC_0 && c->cmd_magic[1] == NP_SAFETY_CMD_MAGIC_1 &&
+              c->cmd_type == NP_SAFETY_CMD_PROTO_KEY && c->op == ops[o] && c->reserved[0] == 0U && c->reserved[1] == 0U,
+              "proto key: magic, type 0x06, the op and zero reserved bytes");
+        check(memcmp(c->key, key, sizeof(key)) == 0, "proto key: the key is carried as given");
+        check(c->checksum == sum(g_tx, 38U), "proto key: the checksum is the sum of bytes [0..37]");
+        check(np_safety_spi_get_requested_mask() == 0U, "proto key: a key command requests no enable");
+    }
+
+    reset();
+    check(np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_CLEAR, NULL) == NP_HUB_OK && g_tx_len == 40U &&
+          c->op == NP_SAFETY_PROTO_KEY_OP_CLEAR && memcmp(c->key, zero, sizeof(zero)) == 0 && c->checksum == sum(g_tx, 38U),
+          "proto key: CLEAR is sent with an all-zero key");
+    reset();
+    check(np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_CLEAR, zero) == NP_HUB_OK && g_transfers == 1,
+          "proto key: CLEAR given an all-zero key is sent too");
+
+    reset();
+    check(np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_CLEAR, key) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_ENROL, NULL) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_ENROL, zero) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_REMOVE, NULL) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_REMOVE, zero) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(0x00U, key) == NP_HUB_ERR_INVALID_ARG &&
+          np_safety_spi_send_proto_key(0x04U, key) == NP_HUB_ERR_INVALID_ARG &&
+          g_transfers == 0,
+          "proto key: a key with CLEAR, no key with ENROL or REMOVE, or an unknown op is refused and nothing is sent");
+}
+
+/* OI-FWHUB-49: the key report is read from window bytes [42..47] only when its magic and its checksum hold (and its count
+ * fits the list); otherwise, and on a beat that carries none, it reads as no report. */
+/* @verifies REQ-FWHUB-109#b */
+static void test_the_key_report_is_read_only_when_its_magic_and_checksum_hold(void)
+{
+    uint8_t flags = 0xEEU, count = 0xEEU, result = 0xEEU;
+
+    reset();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && flags == 0U && count == 0U && result == 0U,
+          "key report: before any beat there is none, and every output reads 0");
+
+    g_key_mode  = 1;
+    g_kr_flags  = (uint8_t)(NP_SAFETY_KEY_FLAG_WINDOW_OPEN | NP_SAFETY_KEY_FLAG_TRUSTED);
+    g_kr_count  = 3U;
+    g_kr_result = NP_SAFETY_KEY_RESULT_OK;
+    (void)beat();
+    check(NP_SAFETY_KEY_REPORT_OFFSET == 42U, "key report: it sits at window bytes [42..47]");
+    check(np_safety_spi_get_key_report(&flags, &count, &result) &&
+          flags == (NP_SAFETY_KEY_FLAG_WINDOW_OPEN | NP_SAFETY_KEY_FLAG_TRUSTED) && count == 3U &&
+          result == NP_SAFETY_KEY_RESULT_OK,
+          "key report: a valid report's flags, count and last result reach the getter");
+
+    g_key_mode = 2;
+    (void)beat();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && flags == 0U && count == 0U && result == 0U,
+          "key report: a report whose checksum is wrong is refused and reads as none");
+
+    g_key_mode = 1;
+    (void)beat();
+    g_key_mode = 3;
+    (void)beat();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U,
+          "key report: a report with the wrong magic is refused, even with a checksum that matches it");
+
+    g_key_mode = 1;
+    g_kr_count = (uint8_t)(NP_PROTO_KEY_CAPACITY + 1U);
+    (void)beat();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U,
+          "key report: a count above the list's capacity is inconsistent and refused");
+
+    g_kr_count = NP_PROTO_KEY_CAPACITY;
+    g_kr_result = NP_SAFETY_KEY_RESULT_FULL;
+    (void)beat();
+    check(np_safety_spi_get_key_report(NULL, &count, &result) && count == NP_PROTO_KEY_CAPACITY &&
+          result == NP_SAFETY_KEY_RESULT_FULL, "key report: a full list is a valid report");
+
+    g_key_mode = 0;
+    (void)beat();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U,
+          "key report: a beat that carries none drops the last one, so a stale outcome is never read");
+
+    g_key_mode = 1;
+    g_kr_count = 1U;
+    (void)beat();
+    g_corrupt_reply = true;
+    (void)beat();
+    check(!np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U,
+          "key report: a corrupt reply is not read for a key report");
+    check(np_safety_spi_get_key_report(NULL, NULL, NULL) == false, "key report: NULL outputs are accepted");
 }
 
 /* @verifies REQ-FWHUB-17 */
@@ -504,7 +668,7 @@ static void test_a_tier_report_that_does_not_check_out_changes_no_hardware_versi
 
 int main(void)
 {
-    printf("Hub safety SPI host tests (REQ-FWHUB-11, -17, -18)\n");
+    printf("Hub safety SPI host tests (REQ-FWHUB-11, -17, -18, -109)\n");
     test_status_bits_are_flags_not_the_enum();
     test_status_byte_on_the_wire_is_the_builder_output();
     test_heartbeat_sends_the_requested_mask();
@@ -512,6 +676,9 @@ int main(void)
     test_a_corrupt_reply_zeroes_the_grant_not_the_request();
     test_a_withdrawn_grant_is_latched_once_and_a_dropped_request_is_not();
     test_session_sig_is_its_own_frame_and_requests_nothing();
+    test_the_session_sig_frame_carries_the_signer_key();
+    test_send_proto_key_frames_the_40_byte_command();
+    test_the_key_report_is_read_only_when_its_magic_and_checksum_hold();
     test_fault_and_cutoff_replies_are_safety_faults();
     test_the_hr_report_carries_the_cardiac_sensitivity_level_and_a_bad_level_is_sent_as_the_validated_cutoff();
     test_the_withhold_report_is_parsed_and_a_bad_one_is_refused();

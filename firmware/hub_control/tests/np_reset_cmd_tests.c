@@ -140,8 +140,7 @@ static np_hub_status_t status_named(const char *s)
 
 static uint8_t         g_admin_key[32];
 static bool            g_admin_present;
-static uint8_t         g_proto_pub[32];
-static np_hub_status_t g_proto_pub_rc;
+static uint8_t         g_proto_pub[32];   /* a paired app's protocol key (OI-FWHUB-49) */
 static uint8_t         g_serial[32];
 static np_hub_status_t g_serial_rc;
 static uint8_t         g_challenge[16];
@@ -164,10 +163,21 @@ bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
     return key != NULL && g_admin_present && memcmp(key, g_admin_key, 32) == 0;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+bool np_pairing_is_proto_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    memcpy(pub_key_out, g_proto_pub, 32);
-    return g_proto_pub_rc;
+    return key != NULL && memcmp(key, g_proto_pub, 32) == 0;
+}
+
+/* np_protocol.c links in for its parse helpers; a protocol's verification reads the paired apps' protocol keys
+ * (OI-FWHUB-49), here the one paired app's, g_proto_pub.  No test here verifies a protocol. */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
+{
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memcpy(out[0], g_proto_pub, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
@@ -239,7 +249,6 @@ static void fixture(void)
     golden_bytes("owner_public", g_admin_key, 32);
     g_admin_present = true;
     memset(g_proto_pub, 0xA5, 32);   /* the protocol key: not the owner's */
-    g_proto_pub_rc = NP_HUB_OK;
     golden_bytes("serial", g_serial, 32);
     g_serial_rc = NP_HUB_OK;
     golden_bytes("challenge", g_challenge, 16);
@@ -387,10 +396,7 @@ static void test_signer(void)
     check(verify(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: no admin pairing, no reset (every device today)");
     fixture();
     memcpy(g_proto_pub, g_admin_key, 32);
-    check(verify(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a signer_key equal to the protocol key is refused (4.7.2 point 2)");
-    fixture();
-    g_proto_pub_rc = NP_HUB_ERR_GENERIC;
-    check(verify(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a protocol key the helmet cannot read cannot be shown to differ");
+    check(verify(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a signer_key that is a paired app's protocol key is refused (4.7.2 point 2)");
     fixture();
     golden_bytes("stranger_public", g_admin_key, 32);
     check(verify(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a re-paired admin's old key no longer signs a reset");

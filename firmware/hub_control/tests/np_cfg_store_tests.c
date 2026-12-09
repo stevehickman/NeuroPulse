@@ -1361,6 +1361,8 @@ static const uint8_t PAIR_APP[NP_PAIRING_KEY_LEN] = { 0xA1, 1, 2, 3, 4, 5, 6, 7,
                                                       16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
 static const uint8_t PAIR_SIG[NP_PAIRING_KEY_LEN] = { 0x5E, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
                                                       16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
+static const uint8_t PAIR_PROTO[NP_PAIRING_KEY_LEN] = { 0x9C, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                                                        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
 
 /* @verifies REQ-FWHUB-96#c */
 static void test_a_factory_reset_leaves_no_pairing(void)
@@ -1368,7 +1370,7 @@ static void test_a_factory_reset_leaves_no_pairing(void)
     fresh();
     np_pairing_init();
     ASSERT(np_pairing_load() == NP_PAIRING_OK && np_pairing_trusted(), "a formatted Config holds an empty, trusted table");
-    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG) == NP_PAIRING_OK, "the owner pairs as admin");
+    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG, PAIR_PROTO) == NP_PAIRING_OK, "the owner pairs as admin");
     ASSERT(raw_exists("ra/pairing.rec") && raw_exists("rb/pairing.rec"), "the table is one replicated record, on two entries");
     np_cfg_store_unmount();
 
@@ -1387,7 +1389,7 @@ static void test_a_factory_reset_leaves_no_pairing(void)
     np_pairing_init();
     (void)np_pairing_load();
     ASSERT(!np_pairing_is_admin_signing_key(PAIR_SIG), "between R-7 and R-10 the old admin key matches nothing");
-    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG) == NP_PAIRING_ERR_STORE
+    ASSERT(np_pairing_add(NP_PAIRING_ROLE_ADMIN, PAIR_APP, PAIR_SIG, PAIR_PROTO) == NP_PAIRING_ERR_STORE
            && !np_pairing_trusted(), "and no pairing is kept: an unmounted store refuses the write");
 
     /* R-10: Config formatted and its defaults written; the pairing record is not among them. */

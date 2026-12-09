@@ -597,7 +597,7 @@ static bool session_sig_handshake(void)
         np_runner_abort(NP_ABORT_SAFETY_MCU);
         return false;
     }
-    if (np_safety_spi_send_session_sig(s_ctx.desc.sig_hash, s_ctx.desc.signature) != NP_HUB_OK) {
+    if (np_safety_spi_send_session_sig(s_ctx.desc.signer_key, s_ctx.desc.sig_hash, s_ctx.desc.signature) != NP_HUB_OK) {
         np_runner_abort(NP_ABORT_SAFETY_MCU);
         return false;
     }

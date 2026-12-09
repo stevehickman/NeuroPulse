@@ -80,14 +80,15 @@ static np_pairing_status_t reboot(void)
 /* A distinct, non-zero key per tag. */
 static const uint8_t *key(uint8_t tag)
 {
-    static uint8_t k[32][NP_PAIRING_KEY_LEN];
-    uint8_t *p = k[tag % 32U];
+    static uint8_t k[64][NP_PAIRING_KEY_LEN];
+    uint8_t *p = k[tag % 64U];
     for (size_t i = 0U; i < NP_PAIRING_KEY_LEN; i++) { p[i] = (uint8_t)(tag ^ (uint8_t)(i * 7U + 1U)); }
     return p;
 }
 
 #define APP(n)  key((uint8_t)(n))          /* an app's X25519 key   */
 #define SIG(n)  key((uint8_t)(0x10U + (n))) /* an admin's Ed25519 key */
+#define PK(n)   key((uint8_t)(0x20U + (n))) /* an app's protocol-signing key (OI-FWHUB-49) */
 
 static const uint8_t ZERO[NP_PAIRING_KEY_LEN];
 
@@ -113,8 +114,8 @@ static bool listed(const uint8_t *x, np_pairing_role_t role)
 static void two_paired(void)
 {
     fresh();
-    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1));
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL);
+    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1));
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(2));
 }
 
 /* ── REQ-FWHUB-94 ────────────────────────────────────────────────────────────── */
@@ -124,8 +125,8 @@ static void test_an_entry_holds_a_role_and_its_keys(void)
 {
     fresh();
     check(np_pairing_trusted() && count() == 0U, "94a: a helmet that never paired holds an empty, trusted table");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1)) == NP_PAIRING_OK, "94a: the admin pairs with its signing key");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL) == NP_PAIRING_OK, "94a: a user pairs with none");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1)) == NP_PAIRING_OK, "94a: the admin pairs with its signing key");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(2)) == NP_PAIRING_OK, "94a: a user pairs with none");
 
     np_pairing_entry_t e[NP_PAIRING_CAPACITY];
     size_t n = 0U;
@@ -136,14 +137,14 @@ static void test_an_entry_holds_a_role_and_its_keys(void)
           && memcmp(e[1].ed25519_pub, ZERO, 32) == 0, "94a: a user entry holds its X25519 key and no signing key");
 
     const unsigned w = g_st.writes;
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, ZERO, NULL) == NP_PAIRING_ERR_INVALID_ARG, "94a: an all-zero X25519 key is refused");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, NULL, NULL) == NP_PAIRING_ERR_INVALID_ARG, "94a: no X25519 key is refused");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), SIG(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: a user with a signing key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, ZERO, NULL, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: an all-zero X25519 key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, NULL, NULL, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: no X25519 key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), SIG(3), PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: a user with a signing key is refused");
     check(np_pairing_remove(APP(1), APP(1)) == NP_PAIRING_OK, "(the admin leaves, so the next adds test the key and not the one-admin rule)");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), NULL) == NP_PAIRING_ERR_INVALID_ARG, "94a: an admin without a signing key is refused");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), ZERO) == NP_PAIRING_ERR_INVALID_ARG, "94a: an admin with an all-zero signing key is refused");
-    check(np_pairing_add(NP_PAIRING_ROLE_NONE, APP(3), NULL) == NP_PAIRING_ERR_INVALID_ARG, "94a: a role that is neither is refused");
-    check(np_pairing_add((np_pairing_role_t)7, APP(3), NULL) == NP_PAIRING_ERR_INVALID_ARG, "94a: an unknown role is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), NULL, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: an admin without a signing key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), ZERO, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: an admin with an all-zero signing key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_NONE, APP(3), NULL, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: a role that is neither is refused");
+    check(np_pairing_add((np_pairing_role_t)7, APP(3), NULL, PK(3)) == NP_PAIRING_ERR_INVALID_ARG, "94a: an unknown role is refused");
     check(g_st.writes == w + 1U && count() == 1U, "94a: no refused add wrote or changed anything");
 }
 
@@ -151,15 +152,15 @@ static void test_an_entry_holds_a_role_and_its_keys(void)
 static void test_at_most_one_admin(void)
 {
     fresh();
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1)) == NP_PAIRING_OK, "94b: the first admin pairs");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2)) == NP_PAIRING_ERR_ADMIN_EXISTS, "94b: a second admin is refused");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL) == NP_PAIRING_OK, "94b: the same app may pair as a user");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2)) == NP_PAIRING_ERR_ADMIN_EXISTS,
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1)) == NP_PAIRING_OK, "94b: the first admin pairs");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2), PK(2)) == NP_PAIRING_ERR_ADMIN_EXISTS, "94b: a second admin is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(2)) == NP_PAIRING_OK, "94b: the same app may pair as a user");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2), PK(2)) == NP_PAIRING_ERR_ADMIN_EXISTS,
           "94b: a user re-pairing as admin is refused while another app is admin");
     check(listed(APP(2), NP_PAIRING_ROLE_USER) && listed(APP(1), NP_PAIRING_ROLE_ADMIN), "94b: and the table is unchanged");
 
     check(np_pairing_remove(APP(1), APP(1)) == NP_PAIRING_OK, "94b: the admin removes itself");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2)) == NP_PAIRING_OK, "94b: then another app may become admin");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), SIG(2), PK(2)) == NP_PAIRING_OK, "94b: then another app may become admin");
     np_pairing_entry_t a;
     check(np_pairing_get_admin(&a) == NP_PAIRING_OK && memcmp(a.x25519_pub, APP(2), 32) == 0 && count() == 1U,
           "94b: the re-paired user is now the one admin, in its own slot");
@@ -169,22 +170,22 @@ static void test_at_most_one_admin(void)
 static void test_a_full_table_refuses_a_new_app_and_re_pairing_replaces(void)
 {
     fresh();
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(0), SIG(0)) == NP_PAIRING_OK, "94c: the admin");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(0), SIG(0), PK(0)) == NP_PAIRING_OK, "94c: the admin");
     for (unsigned i = 1U; i < NP_PAIRING_CAPACITY; i++) {
-        (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(i), NULL);
+        (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(i), NULL, PK(i));
     }
     check(count() == NP_PAIRING_CAPACITY, "94c: the table holds its capacity");
     const unsigned w = g_st.writes;
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(20), NULL) == NP_PAIRING_ERR_FULL, "94c: a full table refuses a new app");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(20), NULL, PK(20)) == NP_PAIRING_ERR_FULL, "94c: a full table refuses a new app");
     check(g_st.writes == w && !listed(APP(20), NP_PAIRING_ROLE_USER), "94c: and writes nothing");
 
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL) == NP_PAIRING_OK, "94c: a paired app re-pairs in a full table");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(3)) == NP_PAIRING_OK, "94c: a paired app re-pairs in a full table");
     check(count() == NP_PAIRING_CAPACITY, "94c: and takes no new slot");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(0), SIG(9)) == NP_PAIRING_OK, "94c: the admin re-pairs with a new signing key");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(0), SIG(9), PK(0)) == NP_PAIRING_OK, "94c: the admin re-pairs with a new signing key");
     np_pairing_entry_t a;
     check(np_pairing_get_admin(&a) == NP_PAIRING_OK && memcmp(a.ed25519_pub, SIG(9), 32) == 0,
           "94c: its entry holds the new signing key");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(0), NULL) == NP_PAIRING_OK, "94c: the admin re-pairs as a user");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(0), NULL, PK(0)) == NP_PAIRING_OK, "94c: the admin re-pairs as a user");
     check(np_pairing_get_admin(&a) == NP_PAIRING_ERR_NOT_FOUND && listed(APP(0), NP_PAIRING_ROLE_USER),
           "94c: its role is replaced, and its signing key with it");
     np_pairing_entry_t e[NP_PAIRING_CAPACITY];
@@ -232,7 +233,7 @@ static void test_a_record_that_cannot_be_read_trusts_nothing(void)
         check(!np_pairing_is_admin_signing_key(SIG(1)), "94d: no key matches");
         check(np_pairing_get_admin(&a) == NP_PAIRING_ERR_UNTRUSTED, "94d: get-admin refuses");
         check(np_pairing_list(e, NP_PAIRING_CAPACITY, &n) == NP_PAIRING_ERR_UNTRUSTED && n == 0U, "94d: list refuses and lists none");
-        check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(5), NULL) == NP_PAIRING_ERR_UNTRUSTED, "94d: no add is made");
+        check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(5), NULL, PK(5)) == NP_PAIRING_ERR_UNTRUSTED, "94d: no add is made");
         check(np_pairing_remove(APP(1), APP(2)) == NP_PAIRING_ERR_UNTRUSTED, "94d: no remove is made");
         check(g_st.writes == w && memcmp(g_st.rec, good, sizeof good) == 0, "94d: the record is not overwritten");
         g_st.read_rc = NP_HUB_OK;
@@ -245,7 +246,7 @@ static void test_a_record_that_cannot_be_read_trusts_nothing(void)
     uint8_t *s1 = &r[NP_PAIRING_HDR_LEN + NP_PAIRING_SLOT_LEN];
     uint8_t *s2 = &r[NP_PAIRING_HDR_LEN + 2U * NP_PAIRING_SLOT_LEN];
 
-    memcpy(r, good, sizeof r); r[0] = 2U;
+    memcpy(r, good, sizeof r); r[0] = 3U;
     check(!loads(r), "94d: another version is refused");
     memcpy(r, good, sizeof r); r[1] = (uint8_t)(NP_PAIRING_CAPACITY + 1U);
     check(!loads(r), "94d: a count past the capacity is refused");
@@ -267,8 +268,113 @@ static void test_a_record_that_cannot_be_read_trusts_nothing(void)
     check(!loads(r), "94d: two admins are refused");
     memcpy(r, good, sizeof r); s2[40] = 1U;
     check(!loads(r), "94d: an unused slot that holds a byte is refused");
+    memcpy(r, good, sizeof r); s2[80] = 1U;
+    check(!loads(r), "94d: an unused slot that holds a byte in its protocol key is refused");
     check(!np_pairing_is_admin_signing_key(SIG(1)) && count() == 0U, "94d: and a refused record trusts nothing");
     check(loads(good), "94d: the good record still loads (each case failed for its own reason)");
+}
+
+/* @verifies REQ-FWHUB-94#f */
+static void test_every_entry_holds_its_own_protocol_key(void)
+{
+    fresh();
+    const unsigned w0 = g_st.writes;
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, NULL) == NP_PAIRING_ERR_INVALID_ARG,
+          "94f: a user with no protocol key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, ZERO) == NP_PAIRING_ERR_INVALID_ARG,
+          "94f: an all-zero protocol key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), NULL) == NP_PAIRING_ERR_INVALID_ARG,
+          "94f: an admin with no protocol key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), SIG(1)) == NP_PAIRING_ERR_INVALID_ARG,
+          "94f: an admin whose protocol key is its reset key is refused (a protocol key never signs a reset)");
+    check(g_st.writes == w0 && count() == 0U, "94f: and none of them wrote anything");
+
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1)) == NP_PAIRING_OK, "94f: the admin pairs with its own protocol key");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(2)) == NP_PAIRING_OK, "94f: a user pairs with its own");
+    const unsigned w1 = g_st.writes;
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(2)) == NP_PAIRING_ERR_KEY_IN_USE,
+          "94f: a protocol key another app holds is refused (one key, one app)");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(1)) == NP_PAIRING_ERR_KEY_IN_USE,
+          "94f: so is re-pairing an app with another entry's protocol key");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, SIG(1)) == NP_PAIRING_ERR_KEY_IN_USE,
+          "94f: a user whose protocol key is the admin's reset key is refused");
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), PK(2), PK(1)) == NP_PAIRING_ERR_KEY_IN_USE,
+          "94f: an admin re-pairing with a reset key that is a user's protocol key is refused");
+    check(g_st.writes == w1 && count() == 2U, "94f: and the table is unchanged");
+
+    np_pairing_entry_t e[NP_PAIRING_CAPACITY];
+    size_t n = 0U;
+    check(np_pairing_list(e, NP_PAIRING_CAPACITY, &n) == NP_PAIRING_OK && n == 2U
+          && memcmp(e[0].proto_pub, PK(1), 32) == 0 && memcmp(e[1].proto_pub, PK(2), 32) == 0,
+          "94f: each entry holds its protocol key");
+    check(np_pairing_is_proto_key(PK(1)) && np_pairing_is_proto_key(PK(2)), "94f: both are paired apps' protocol keys");
+    check(!np_pairing_is_proto_key(PK(3)) && !np_pairing_is_proto_key(SIG(1)) && !np_pairing_is_proto_key(APP(1)),
+          "94f: an unpaired key, the admin's reset key and an X25519 key are not");
+    check(!np_pairing_is_proto_key(ZERO) && !np_pairing_is_proto_key(NULL), "94f: nor an all-zero key or NULL");
+    uint8_t near[NP_PAIRING_KEY_LEN];
+    memcpy(near, PK(2), sizeof near); near[31] ^= 0x01U;
+    check(!np_pairing_is_proto_key(near), "94f: nor a key that differs in its last byte");
+
+    uint8_t keys[NP_PAIRING_CAPACITY][NP_PAIRING_KEY_LEN];
+    n = 99U;
+    check(np_pairing_proto_keys(keys, NP_PAIRING_CAPACITY, &n) == NP_PAIRING_OK && n == 2U
+          && memcmp(keys[0], PK(1), 32) == 0 && memcmp(keys[1], PK(2), 32) == 0,
+          "94f: the verifier's list holds the protocol keys, in table order");
+    check(np_pairing_proto_keys(keys, 1U, &n) == NP_PAIRING_ERR_INVALID_ARG && n == 0U,
+          "94f: a list too short is refused, not truncated");
+
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(5)) == NP_PAIRING_OK, "94f: an app re-pairs with a new protocol key");
+    check(!np_pairing_is_proto_key(PK(2)) && np_pairing_is_proto_key(PK(5)), "94f: the old key no longer matches, the new one does");
+    check(reboot() == NP_PAIRING_OK && np_pairing_is_proto_key(PK(5)) && !np_pairing_is_proto_key(PK(2)),
+          "94f: and after a reboot");
+    check(np_pairing_remove(APP(1), APP(2)) == NP_PAIRING_OK && !np_pairing_is_proto_key(PK(5)),
+          "94f: a removed app's protocol key matches nothing");
+
+    two_paired();
+    uint8_t good[NP_PAIRING_RECORD_LEN];
+    memcpy(good, g_st.rec, sizeof good);
+    uint8_t r[NP_PAIRING_RECORD_LEN];
+    uint8_t *s0 = &r[NP_PAIRING_HDR_LEN];
+    uint8_t *s1 = &r[NP_PAIRING_HDR_LEN + NP_PAIRING_SLOT_LEN];
+    memcpy(r, good, sizeof r); memset(&s1[65], 0, 32);
+    check(!loads(r), "94f: a stored entry with an all-zero protocol key is refused");
+    memcpy(r, good, sizeof r); memcpy(&s1[65], &s0[65], 32);
+    check(!loads(r), "94f: two stored entries with one protocol key are refused");
+    memcpy(r, good, sizeof r); memcpy(&s0[65], &s0[33], 32);
+    check(!loads(r), "94f: a stored admin whose protocol key is its reset key is refused");
+    memcpy(r, good, sizeof r); memcpy(&s1[65], &s0[33], 32);
+    check(!loads(r), "94f: a stored user whose protocol key is the admin's reset key is refused");
+    check(!np_pairing_is_proto_key(PK(1)) && !np_pairing_trusted(), "94f: and a refused record trusts no protocol key");
+    check(loads(good) && np_pairing_is_proto_key(PK(1)) && np_pairing_is_proto_key(PK(2)),
+          "94f: the good record still loads");
+    g_st.read_rc = NP_HUB_ERR_STORE_IO;
+    (void)reboot();
+    check(!np_pairing_is_proto_key(PK(1)), "94f: an untrusted table matches no protocol key");
+    n = 99U;
+    check(np_pairing_proto_keys(keys, NP_PAIRING_CAPACITY, &n) == NP_PAIRING_ERR_UNTRUSTED && n == 0U,
+          "94f: and lists none");
+}
+
+/* @verifies REQ-FWHUB-94#g */
+static void test_the_record_is_version_2_and_version_1_is_refused(void)
+{
+    two_paired();
+    check(g_st.rec[0] == 2U && NP_PAIRING_RECORD_LEN == 780U && NP_PAIRING_SLOT_LEN == 97U,
+          "94g: the record written is version 2, 780 bytes, 97-byte slots");
+
+    /* A version-1 record as the firmware before OI-FWHUB-49 wrote it: 65-byte slots, no protocol
+     * key, the rest of the 780 bytes zero.  It is refused like any unknown version. */
+    uint8_t v1[NP_PAIRING_RECORD_LEN];
+    memset(v1, 0, sizeof v1);
+    v1[0] = 1U;
+    v1[1] = 1U;
+    v1[NP_PAIRING_HDR_LEN] = (uint8_t)NP_PAIRING_ROLE_ADMIN;
+    memcpy(&v1[NP_PAIRING_HDR_LEN + 1U], APP(1), 32);
+    memcpy(&v1[NP_PAIRING_HDR_LEN + 33U], SIG(1), 32);
+    check(!loads(v1) && !np_pairing_trusted(), "94g: a version-1 record is refused, and the table is untrusted");
+    check(!np_pairing_is_admin_signing_key(SIG(1)) && count() == 0U, "94g: it trusts no entry, the admin's included");
+    check(np_pairing_clear_all() == NP_PAIRING_OK && g_st.rec[0] == 2U && count() == 0U,
+          "94g: the physical reset writes an empty version-2 record over it");
 }
 
 /* @verifies REQ-FWHUB-94#e */
@@ -276,10 +382,10 @@ static void test_a_change_the_store_refuses_trusts_nothing(void)
 {
     two_paired();
     g_st.write_rc = NP_HUB_ERR_STORE_IO;
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL) == NP_PAIRING_ERR_STORE, "94e: a refused write is reported");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(3)) == NP_PAIRING_ERR_STORE, "94e: a refused write is reported");
     check(!np_pairing_trusted() && !np_pairing_is_admin_signing_key(SIG(1)) && count() == 0U,
           "94e: and leaves no entry trusted, the admin's included");
-    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL) == NP_PAIRING_ERR_UNTRUSTED, "94e: nothing more is changed");
+    check(np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(3)) == NP_PAIRING_ERR_UNTRUSTED, "94e: nothing more is changed");
     g_st.write_rc = NP_HUB_OK;
     check(np_pairing_load() == NP_PAIRING_OK && count() == 2U && !listed(APP(3), NP_PAIRING_ROLE_USER),
           "94e: until the record is read again, which holds what the store kept");
@@ -300,12 +406,12 @@ static void test_a_change_the_store_refuses_trusts_nothing(void)
     check(reboot() == NP_PAIRING_OK && count() == 0U, "94e: (the table loads empty while the record reads as absent)");
     g_st.exists = true;
     const unsigned w = g_st.writes;
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(7), SIG(7)) == NP_PAIRING_ERR_UNTRUSTED,
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(7), SIG(7), PK(7)) == NP_PAIRING_ERR_UNTRUSTED,
           "94e: a change over a record that is not the table's is refused");
     check(g_st.writes == w && memcmp(g_st.rec, held, sizeof held) == 0, "94e: the stored admin is not overwritten");
     check(!np_pairing_trusted(), "94e: and the table is untrusted until it is read again");
     check(np_pairing_load() == NP_PAIRING_OK && np_pairing_is_admin_signing_key(SIG(1)), "94e: the reread finds the admin");
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(7), SIG(7)) == NP_PAIRING_ERR_ADMIN_EXISTS,
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(7), SIG(7), PK(7)) == NP_PAIRING_ERR_ADMIN_EXISTS,
           "94e: so the second admin is refused on the rule, as it should have been");
 }
 
@@ -327,7 +433,7 @@ static void test_an_app_not_in_the_table_removes_nothing(void)
 static void test_the_admin_removes_any_entry(void)
 {
     two_paired();
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL);
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(3));
     check(np_pairing_remove(APP(1), APP(2)) == NP_PAIRING_OK, "95b: the admin removes a user");
     check(count() == 2U && !listed(APP(2), NP_PAIRING_ROLE_USER) && listed(APP(3), NP_PAIRING_ROLE_USER),
           "95b: only that user is gone");
@@ -342,7 +448,7 @@ static void test_the_admin_removes_any_entry(void)
 static void test_a_user_removes_only_itself(void)
 {
     two_paired();
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL);
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(3), NULL, PK(3));
     const unsigned w = g_st.writes;
     check(np_pairing_remove(APP(2), APP(3)) == NP_PAIRING_ERR_NOT_PERMITTED, "95c: a user may not remove another user");
     check(np_pairing_remove(APP(2), APP(1)) == NP_PAIRING_ERR_NOT_PERMITTED, "95c: or the admin");
@@ -380,9 +486,9 @@ static void test_only_the_admin_signing_key_matches(void)
 {
     fresh();
     check(!np_pairing_is_admin_signing_key(SIG(1)), "96a: no admin, no match");
-    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL);
+    (void)np_pairing_add(NP_PAIRING_ROLE_USER, APP(2), NULL, PK(2));
     check(!np_pairing_is_admin_signing_key(ZERO), "96a: an all-zero key never matches (a user's empty signing key is zero)");
-    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1));
+    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1));
     check(np_pairing_is_admin_signing_key(SIG(1)), "96a: the admin's signing key matches");
     check(!np_pairing_is_admin_signing_key(APP(1)), "96a: the admin's X25519 key does not");
     check(!np_pairing_is_admin_signing_key(APP(2)), "96a: a user's key does not");
@@ -403,8 +509,8 @@ static void test_only_the_admin_signing_key_matches(void)
 static void test_a_replaced_admin_key_no_longer_matches(void)
 {
     fresh();
-    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1));
-    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(2)) == NP_PAIRING_OK, "96b: the admin re-pairs with a new key");
+    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1), PK(1));
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(2), PK(1)) == NP_PAIRING_OK, "96b: the admin re-pairs with a new key");
     check(!np_pairing_is_admin_signing_key(SIG(1)) && np_pairing_is_admin_signing_key(SIG(2)),
           "96b: the old key no longer matches, the new one does");
     check(reboot() == NP_PAIRING_OK && !np_pairing_is_admin_signing_key(SIG(1)) && np_pairing_is_admin_signing_key(SIG(2)),
@@ -422,6 +528,8 @@ int main(void)
     test_the_table_is_persisted_and_an_absent_record_is_empty();
     test_a_record_that_cannot_be_read_trusts_nothing();
     test_a_change_the_store_refuses_trusts_nothing();
+    test_every_entry_holds_its_own_protocol_key();
+    test_the_record_is_version_2_and_version_1_is_refused();
     test_an_app_not_in_the_table_removes_nothing();
     test_the_admin_removes_any_entry();
     test_a_user_removes_only_itself();

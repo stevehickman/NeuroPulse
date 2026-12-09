@@ -130,7 +130,6 @@ np_pbm_hal_tia_gain_set                     unrouted       src/np_sim_unrouted.c
 np_pbm_hal_zone_announce                    unrouted       src/np_sim_unrouted.c                slot          OI-SIMFW-53
 np_platform_clock_init                      absent         -                                    none          OI-SIMFW-55
 np_proto_hal_get_device_serial              infra          src/np_sim_spike_link.c              none          -
-np_proto_hal_get_proto_pubkey               infra          src/np_sim_spike_link.c              none          -
 np_safety_hal_spi_transfer                  infra          src/np_sim_safety_link.c             none          -
 np_shdr_write_accel_char_record             absent         -                                    none          OI-SIMFW-52
 np_shdr_write_accel_record                  absent         -                                    none          OI-SIMFW-52

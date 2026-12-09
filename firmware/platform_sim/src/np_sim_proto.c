@@ -20,6 +20,8 @@
  *                      verifier (np_reset_cmd_handle, REQ-FWHUB-102) and every other blob to np_runner_load; report the verdict
  *   proto_serial <hex> set the TEST device serial the replay guard compares with (32 bytes; 0x5a in every byte by default, UC-137)
  *   proto_boot admit|refuse  the boot decision: whether the device's config partition mounted and sessions are admitted
+ *   proto_pair         pair the TEST app, whose protocol key is the TEST key (the default; the stand-in for pairing stage 2, OI-SIMFW-71)
+ *   proto_unpair       clear the pairing table and keep the TEST app unpaired, so a protocol it signs is refused (OI-FWHUB-49)
  *
  * The signing key is a TEST key whose seed is below (REQ-SIMFW-08); signing for the real service stays in Rust (CLAUDE.md §22) and is not
  * on this route (OI-SIMFW-41).  Nothing here is verification evidence (REQ-SIMFW-06).
@@ -36,6 +38,7 @@
 #include "np_session_runner.h"
 #include "np_transport.h"
 #include "np_reset_cmd.h"
+#include "np_pairing_table.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
@@ -49,9 +52,10 @@
 #include <string.h>
 
 /* The TEST protocol signing key's seed: 0xC0 + index, not the tier authority (0xA0 + index).  A choice, in unjustified-choices.md.
- * A scenario in which the safety MCU must accept the hub's signature programs the MCU's root with this seed too (`safety_root 0xC0`):
- * the real arrangement (a key per paired app, which the MCU enrols on a physical action, OI-FWHUB-48) is not built (OI-FWHUB-49),
- * so here they are one TEST key. */
+ * The hub verifies a protocol against the protocol keys of its paired apps (np_pairing_proto_keys, OI-FWHUB-49), and pairing stage 2,
+ * which would add an app's entry, is not built (OI-SIMFW-71).  So the sim's hub pairs one TEST app whose protocol key is this key
+ * (test_app_ensure below), standing in for stage 2.  A scenario in which the safety MCU must accept the hub's signature enrols this
+ * same key in the MCU's own list, through the window its physical action opens (OI-FWHUB-48). */
 #define PROTO_SEED_BASE 0xC0U
 
 static uint8_t g_sk[64];
@@ -71,6 +75,42 @@ void np_sim_proto_pubkey(uint8_t pub[32])
 {
     key_init();
     memcpy(pub, g_pk, 32);
+}
+
+/* The TEST app's X25519 key: any non-zero constant (the table refuses an all-zero one).  The sim runs no key agreement with it
+ * (OI-SIMFW-71); it only names the entry. */
+static const uint8_t TEST_APP_X25519[NP_PAIRING_KEY_LEN] = {
+    0xD0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+};
+
+/* Whether the sim's hub holds the TEST app paired.  On by default, so a scenario that signs with proto_sign is granted as it was
+ * before the hub verified against the table; proto_unpair turns it off, to show a protocol from an unpaired app refused. */
+static bool g_test_app_wanted = true;
+
+/* Pairs the TEST app (USER role, protocol key = the TEST key) unless it is paired already: the stand-in for pairing stage 2.
+ * Idempotent, and run before each pre-boot load and once after hub_boot, because a storage bring-up formats Config new and a
+ * factory reset erases it.  Before boot nothing may have bound the store, so the first call binds it (np_sim_storage_up, as
+ * gatt_init would). */
+static np_pairing_status_t test_app_ensure(void)
+{
+    if (!g_test_app_wanted) { return NP_PAIRING_OK; }
+    key_init();
+    if (!np_sim_hub_booted() && !np_sim_storage_is_up()) {
+        if (np_sim_storage_up() != NP_HUB_OK) { return NP_PAIRING_ERR_STORE; }
+    }
+    np_pairing_status_t st = np_pairing_load();   /* what Config holds now */
+    if (st != NP_PAIRING_OK) { return st; }
+    if (np_pairing_is_proto_key(g_pk)) { return NP_PAIRING_OK; }
+    return np_pairing_add(NP_PAIRING_ROLE_USER, TEST_APP_X25519, NULL, g_pk);
+}
+
+void np_sim_proto_hub_booted(void)
+{
+    np_pairing_status_t st = test_app_ensure();
+    if (st != NP_PAIRING_OK) {
+        np_sim_emit("{\"ev\":\"sim_note\",\"what\":\"the TEST app could not be paired (%d): every protocol is refused\"}", (int)st);
+    }
 }
 
 /* Without hub_boot the harness is the hub's protocol task, and the runner is given an event group of the kernel model (np_sim_kernel.c); what
@@ -180,6 +220,21 @@ bool np_simh_proto_line(const char *cmd, char *a)
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_serial\",\"code\":0}");
         return true;
     }
+    if (strcmp(cmd, "proto_pair") == 0 || strcmp(cmd, "proto_unpair") == 0) {
+        /* The TEST app paired (the default) or not.  proto_unpair clears the table, as a pairing reset does (np_pairing_clear_all),
+         * so a protocol signed with the TEST key is then refused (NP_HUB_ERR_BAD_SIGNATURE). */
+        const bool pair = (strcmp(cmd, "proto_pair") == 0);
+        g_test_app_wanted = pair;
+        np_pairing_status_t st;
+        if (pair) {
+            st = test_app_ensure();
+        } else {
+            st = np_pairing_clear_all();
+        }
+        np_sim_emit("{\"ev\":\"result\",\"cmd\":\"%s\",\"code\":%d,\"paired\":%s}", cmd, (int)st,
+                    np_pairing_is_proto_key(g_pk) ? "true" : "false");
+        return true;
+    }
     if (strcmp(cmd, "proto_boot") == 0) {
         /* The boot decision of np_hub_control_main.c (OI-NVRAM-19): the config partition mounted, so sessions are admitted, or it did not and
          * np_runner_load refuses every protocol as NP_HUB_ERR_BOOT_REFUSED.  The firmware's own functions set the flag. */
@@ -219,6 +274,7 @@ bool np_simh_proto_line(const char *cmd, char *a)
             return true;
         }
         np_runner_init_once();
+        (void)test_app_ensure();   /* the stand-in for pairing stage 2; a failure leaves the TEST key unpaired, and the load refuses */
         np_hub_status_t v = np_runner_load(blob, len, &taken);
         np_session_desc_t desc;
         memset(&desc, 0, sizeof desc);

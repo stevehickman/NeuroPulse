@@ -20,6 +20,7 @@
 
 #include "../include/np_protocol.h"
 #include "../include/np_proto_verify.h"
+#include "../include/np_pairing_table.h"
 #include "np_crypto.h"
 
 /* The doubles below define symbols declared in np_sw02_platform_hal.h.
@@ -82,19 +83,42 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+/* The paired apps' protocol keys, as the pairing table reports them (np_pairing_proto_keys, OI-FWHUB-49).  By default one app,
+ * whose key is 0xA5 in every byte: a pattern, so the verifier double can tell the key from the message (REQ-FWHUB-76).
+ * test_verifies_against_the_paired_keys drives the list and the table's status. */
+static uint8_t             g_keys[NP_PAIRING_CAPACITY][NP_PAIRING_KEY_LEN];
+static size_t              g_key_n;
+static np_pairing_status_t g_keys_rc;
+
+static void keys_reset(void)
 {
-    memset(pub_key_out, 0xA5, 32);      /* a pattern, so the verifier double can tell the key from the message (REQ-FWHUB-76) */
-    return NP_HUB_OK;
+    memset(g_keys, 0, sizeof g_keys);
+    memset(g_keys[0], 0xA5, NP_PAIRING_KEY_LEN);
+    g_key_n   = 1U;
+    g_keys_rc = NP_PAIRING_OK;
 }
 
-/* What the last verifier call was given (REQ-FWHUB-76). */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
+{
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (g_keys_rc != NP_PAIRING_OK) { return g_keys_rc; }
+    if (g_key_n > 0U && (out == NULL || cap < g_key_n)) { return NP_PAIRING_ERR_INVALID_ARG; }
+    for (size_t i = 0U; i < g_key_n; i++) { memcpy(out[i], g_keys[i], NP_PAIRING_KEY_LEN); }
+    *count = g_key_n;
+    return NP_PAIRING_OK;
+}
+
+/* What the last verifier call was given (REQ-FWHUB-76).  g_vf_accept0 0 accepts every key; otherwise only a key whose first byte
+ * it is, so a test can say which paired key the signature is from.  g_vf_order records the first byte of each key tried. */
 static const uint8_t *g_vf_key, *g_vf_sig;
 static uint8_t g_vf_msg_copy[64];
 static bool    g_vf_msg_copy_ok;
 static uint32_t       g_vf_len;
 static uint8_t        g_vf_key0;
 static int            g_vf_calls;
+static uint8_t        g_vf_accept0;
+static uint8_t        g_vf_order[NP_PAIRING_CAPACITY + 1U];
 
 int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32_t msg_len,
                               const uint8_t *sig)
@@ -104,8 +128,9 @@ int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32
     g_vf_msg_copy_ok = msg_len <= sizeof g_vf_msg_copy;
     if (g_vf_msg_copy_ok) { memcpy(g_vf_msg_copy, msg, msg_len); }
     g_vf_key0 = pub_key[0];
+    if ((size_t)g_vf_calls < sizeof g_vf_order) { g_vf_order[g_vf_calls] = pub_key[0]; }
     g_vf_calls++;
-    return 0;   /* accept */
+    return (g_vf_accept0 == 0U || pub_key[0] == g_vf_accept0) ? 0 : -1;
 }
 
 /* ── Blob builder ─────────────────────────────────────────────────────────────
@@ -211,7 +236,7 @@ static void test_wire_layout(void)
 
 /* ── The hardware version stamp (SWR-HV-08) ───────────────────────────────────── */
 
-/* @verifies REQ-FWHUB-76 */
+/* @verifies REQ-FWHUB-76#a */
 static void test_signature_check_arguments(void)
 {
     const uint8_t params[5] = { 0xFF, 6, 2, 0, 3 };
@@ -224,7 +249,7 @@ static void test_signature_check_arguments(void)
     g_vf_calls = 0;
     check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "verify args: parses");
     check(g_vf_calls == 1, "verify args: the signature is checked once");
-    check(g_vf_key0 == 0xA5U, "verify args: the first argument is the public key the HAL reported, not the message");
+    check(g_vf_key0 == 0xA5U, "verify args: the first argument is the paired app's protocol key, not the message");
     /* OI-FWHUB-48: the message is the SHA-256 of every byte but the trailing signature, the digest the safety MCU is
      * handed at session start, so both check one message. */
     uint8_t digest[NP_SHA256_SIZE];
@@ -236,6 +261,75 @@ static void test_signature_check_arguments(void)
     check(memcmp(desc.sig_hash, digest, sizeof digest) == 0, "verify args: the parsed descriptor keeps the digest for the safety MCU");
     check(memcmp(desc.signature, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
           "verify args: the parsed descriptor keeps the signature for the safety MCU");
+}
+
+static size_t one_eeg_blob(blob_t *b)
+{
+    const uint8_t params[5] = { 0xFF, 6, 2, 0, 3 };
+    blob_begin(b, NP_HUB_PROTO_VERSION);
+    blob_add_cmd(b, NP_MOD_EEG, NP_HUB_SLOT_EEG, 0U, 0U, NP_PROTO_TARGET_SLOT, NULL, 0U, params, sizeof params);
+    return blob_finish(b);
+}
+
+static bool all_bytes(const uint8_t *p, size_t n, uint8_t v)
+{
+    for (size_t i = 0U; i < n; i++) { if (p[i] != v) { return false; } }
+    return true;
+}
+
+/* OI-FWHUB-49: the hub verifies a protocol against the protocol key of each paired app, in table order; the first key that
+ * verifies is the signer, and its key is kept in the descriptor, for the safety MCU to check against its own enrolled list.
+ * No paired app, an untrusted table, or no key that verifies refuses the protocol: there is no build-time key to fall back on. */
+/* @verifies REQ-FWHUB-76#b */
+static void test_verifies_against_the_paired_keys(void)
+{
+    blob_t b;
+    np_session_desc_t desc;
+    size_t len = one_eeg_blob(&b);
+
+    keys_reset();
+    memset(g_keys[0], 0x11, NP_PAIRING_KEY_LEN);
+    memset(g_keys[1], 0x22, NP_PAIRING_KEY_LEN);
+    memset(g_keys[2], 0x33, NP_PAIRING_KEY_LEN);
+    g_key_n = 3U;
+
+    g_vf_accept0 = 0x22U; g_vf_calls = 0;
+    memset(&desc, 0, sizeof desc);
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK, "paired keys: a protocol from the second paired app parses");
+    check(g_vf_calls == 2 && g_vf_order[0] == 0x11U && g_vf_order[1] == 0x22U,
+          "paired keys: the keys are tried in table order, and the search stops at the first that verifies");
+    check(all_bytes(desc.signer_key, sizeof desc.signer_key, 0x22U), "paired keys: the descriptor keeps the signer's key");
+
+    g_vf_accept0 = 0U; g_vf_calls = 0;
+    memset(&desc, 0, sizeof desc);
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK && g_vf_calls == 1 &&
+          all_bytes(desc.signer_key, sizeof desc.signer_key, 0x11U),
+          "paired keys: when the first key verifies, it is the signer and no other key is tried");
+
+    g_vf_accept0 = 0x44U; g_vf_calls = 0;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_BAD_SIGNATURE && g_vf_calls == 3,
+          "paired keys: a protocol no paired key verifies is refused, after every key is tried");
+
+    g_vf_accept0 = 0U; g_vf_calls = 0;
+    g_key_n = 0U;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_BAD_SIGNATURE && g_vf_calls == 0,
+          "paired keys: with no app paired every protocol is refused, and nothing is verified");
+
+    g_key_n = 3U; g_keys_rc = NP_PAIRING_ERR_UNTRUSTED; g_vf_calls = 0;
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_ERR_BAD_SIGNATURE && g_vf_calls == 0,
+          "paired keys: an untrusted table refuses every protocol (fail closed)");
+
+    g_keys_rc = NP_PAIRING_OK;
+    g_key_n = NP_PAIRING_CAPACITY;
+    for (size_t i = 0U; i < NP_PAIRING_CAPACITY; i++) { memset(g_keys[i], (int)(0x50U + i), NP_PAIRING_KEY_LEN); }
+    g_vf_accept0 = (uint8_t)(0x50U + NP_PAIRING_CAPACITY - 1U); g_vf_calls = 0;
+    memset(&desc, 0, sizeof desc);
+    check(np_protocol_verify_and_parse(b.buf, len, &g_ch, &desc) == NP_HUB_OK && g_vf_calls == (int)NP_PAIRING_CAPACITY &&
+          all_bytes(desc.signer_key, sizeof desc.signer_key, (uint8_t)(0x50U + NP_PAIRING_CAPACITY - 1U)),
+          "paired keys: the last of a full table is reached and kept as the signer");
+
+    g_vf_accept0 = 0U;
+    keys_reset();
 }
 
 /* @verifies SWR-HV-08 */
@@ -1348,8 +1442,10 @@ static void test_upload_challenge(void)
 int main(void)
 {
     challenge_reset();
+    keys_reset();
     test_wire_layout();
     test_signature_check_arguments();
+    test_verifies_against_the_paired_keys();
     test_hardware_version_stamp();
     test_rules_stamp();
     test_serial_guard_fails_closed();

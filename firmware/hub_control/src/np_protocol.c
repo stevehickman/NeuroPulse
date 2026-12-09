@@ -3,14 +3,18 @@
  * Document: NP-FW-HUB-001 Rev 1 §4
  *
  * Ed25519 verification is np_proto_verify_signature (np_proto_verify.h): the
- * vendored Monocypher RFC 8032 check, with a different public key from the
- * bootloader's, stored in Config partition as NP_CFG_PROTO_PUB_KEY.  That single key is to be replaced
- * by the protocol keys of the paired apps (NP-FW-HUB-001 §7.3; decided in OI-FWHUB-48, not built: OI-FWHUB-49).
+ * vendored Monocypher RFC 8032 check.  The keys it is tried against are the protocol-signing
+ * keys of the apps paired with the helmet (np_pairing_proto_keys(); NP-FW-HUB-001 §7.3, the
+ * principal, 2026-12-09, OI-FWHUB-48; built OI-FWHUB-49).  The first that verifies is the
+ * signer, and it is kept with the digest and the signature so the runner can name it to the
+ * safety MCU, which verifies against its own list.  The single Config key this replaced,
+ * NP_CFG_PROTO_PUB_KEY, read through the HAL stub np_proto_hal_get_proto_pubkey, was defined
+ * nowhere; both are retired.  With no app paired, or a table that is not trusted, nothing
+ * verifies, so no protocol loads (fail closed): on a device that is every protocol until
+ * pairing stage 2 is built (OI-SIMFW-71).
  *
  * HAL stub OI-PROTO-01: np_proto_hal_get_device_serial(buf, NP_GATT_DEVICE_SERIAL_LEN)
  *   Reads the device serial from Config partition.
- * HAL stub OI-PROTO-02: np_proto_hal_get_proto_pubkey(buf, 32)
- *   Reads the 32-byte Ed25519 public key used to verify session protocols.
  */
 
 #include "np_protocol.h"
@@ -23,6 +27,7 @@
  * protocol verified, and the library refuses a message over 256 bytes (OI-SIMFW-42). */
 #include "np_proto_verify.h"
 #include "np_crypto.h"      /* np_sha256: the signature covers the SHA-256 of the signed portion (OI-FWHUB-48) */
+#include "np_pairing_table.h" /* np_pairing_proto_keys: the paired apps' protocol keys (OI-FWHUB-49) */
 
 /* ── Internal helpers ─────────────────────────────────────────────────────────── */
 
@@ -211,17 +216,28 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
     const uint8_t *sig = buf + len - NP_HUB_PROTO_SIG_LEN;
     size_t         msg_len = len - NP_HUB_PROTO_SIG_LEN;
 
-    uint8_t pub_key[32];
-    if (np_proto_hal_get_proto_pubkey(pub_key) != NP_HUB_OK) {
+    /* The keys a protocol may be signed with: the paired apps' protocol keys (REQ-FWHUB-76 (b), NP-FW-HUB-001 §7.3).  An
+     * untrusted table or none paired verifies nothing (fail closed). */
+    uint8_t keys[NP_PAIRING_CAPACITY][NP_PAIRING_KEY_LEN];
+    size_t  key_count = 0U;
+    if (np_pairing_proto_keys(keys, NP_PAIRING_CAPACITY, &key_count) != NP_PAIRING_OK || key_count == 0U) {
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
     /* The app signs the SHA-256 of the signed portion, not the portion itself, so that the safety MCU, which is handed
      * only that digest and the signature (REQ-FWHUB-18, NP-FW-HUB-001 §7.3), checks the same message the hub does
-     * (OI-FWHUB-48). The digest and the signature are kept for the runner to send at session start. */
+     * (OI-FWHUB-48). The digest, the signature and the key that verified it are kept for the runner to send at session
+     * start.  Each paired key is tried; the first that verifies is the signer.  A key that verifies is a paired app's by
+     * construction, so the order cannot make the hub accept a protocol another order would refuse. */
     uint8_t digest[NP_SHA256_SIZE];
     np_sha256(buf, (uint32_t)msg_len, digest);
-    if (np_proto_verify_signature(pub_key, digest, (uint32_t)sizeof digest, sig) != 0) {
+    size_t signer = key_count;
+    for (size_t k = 0U; k < key_count && signer == key_count; k++) {
+        if (np_proto_verify_signature(keys[k], digest, (uint32_t)sizeof digest, sig) == 0) {
+            signer = k;
+        }
+    }
+    if (signer == key_count) {
         return NP_HUB_ERR_BAD_SIGNATURE;
     }
 
@@ -266,6 +282,7 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
     memcpy(desc_out->rules_stamp, hdr->rules_stamp, NP_HUB_PROTO_RULES_STAMP_LEN);
     memcpy(desc_out->sig_hash, digest, sizeof digest);
     memcpy(desc_out->signature, sig, NP_HUB_PROTO_SIG_LEN);
+    memcpy(desc_out->signer_key, keys[signer], NP_PAIRING_KEY_LEN);
 
     size_t offset = 0U;
     for (uint8_t i = 0U; i < hdr->cmd_count; i++) {

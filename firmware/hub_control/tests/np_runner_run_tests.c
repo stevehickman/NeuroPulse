@@ -42,6 +42,7 @@
 #include "np_pause_limit.h"
 #include "np_pbm_socket_telem.h"
 #include "np_protocol.h"
+#include "np_pairing_table.h"
 #include "np_proto_verify.h"
 #include "np_ramp_plan.h"
 #include "np_safety_spi.h"
@@ -306,10 +307,16 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+/* One paired app, so a protocol reaches the verifier double (np_protocol.c verifies against the paired apps' protocol keys,
+ * OI-FWHUB-49).  Its key is a pattern; the double does not check it. */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
 {
-    memset(pub_key_out, 0, 32);
-    return NP_HUB_OK;
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memset(out[0], 0xA5, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32_t msg_len,
@@ -363,6 +370,7 @@ static bool       g_sig_sent;
 static uint32_t   g_sig_sent_reply;
 static uint8_t    g_sig_hash_seen[NP_SHA256_SIZE];
 static uint8_t    g_sig_seen[NP_HUB_PROTO_SIG_LEN];
+static uint8_t    g_signer_seen[NP_ED25519_PUBKEY_SIZE];
 uint32_t np_safety_spi_get_reply_count(void)
 {
     switch (g_mcu_mode) {
@@ -378,8 +386,9 @@ uint8_t np_safety_spi_get_status(void)
     if (g_mcu_mode == MCU_BEATS && np_safety_spi_get_reply_count() - g_sig_sent_reply < 2U) { return NP_SAFETY_STATUS_SIG_PENDING; }
     return 0U;
 }
-np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash, const uint8_t *sig)
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *signer, const uint8_t *hash, const uint8_t *sig)
 {
+    memcpy(g_signer_seen, signer, sizeof g_signer_seen);
     memcpy(g_sig_hash_seen, hash, sizeof g_sig_hash_seen);
     memcpy(g_sig_seen, sig, sizeof g_sig_seen);
     g_sig_sent = true;
@@ -753,6 +762,7 @@ static void fresh(void)
     g_replies = 0U;
     g_sig_sent = false;
     g_sig_sent_reply = 0U;
+    memset(g_signer_seen, 0, sizeof g_signer_seen);
     g_lease_held_at_end = g_lease_held_at_flush = g_lease_held_at_cons = false;
     g_cons_mask = 0U;
     (void)g_unused_decl;
@@ -1535,6 +1545,10 @@ static void test_the_session_signature_goes_to_the_safety_mcu_before_any_declara
           "signature: the hash is the SHA-256 of the signed portion, the message the app signed (OI-FWHUB-48)");
     check(memcmp(g_sig_seen, b.buf + len - NP_HUB_PROTO_SIG_LEN, NP_HUB_PROTO_SIG_LEN) == 0,
           "signature: and the signature is the descriptor's own");
+    uint8_t paired[NP_ED25519_PUBKEY_SIZE];
+    memset(paired, 0xA5, sizeof paired);   /* the one paired app's protocol key (the np_pairing_proto_keys stub) */
+    check(memcmp(g_signer_seen, paired, sizeof paired) == 0,
+          "signature: the signer named is the paired app's protocol key that verified the protocol (OI-FWHUB-49)");
     check(g_end_uhdr.abort_reason == NP_ABORT_NONE, "signature: a verified signature lets the session run to its end");
 }
 

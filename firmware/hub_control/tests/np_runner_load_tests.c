@@ -42,6 +42,7 @@
 #include "np_hub_types.h"
 #include "np_log_backend.h"
 #include "np_protocol.h"
+#include "np_pairing_table.h"
 #include "np_proto_verify.h"
 #include "np_ramp_plan.h"
 #include "np_safety_spi.h"
@@ -114,10 +115,16 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+/* One paired app, so a protocol reaches the verifier double (np_protocol.c verifies against the paired apps' protocol keys,
+ * OI-FWHUB-49).  Its key is a pattern; the double does not check it. */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
 {
-    memset(pub_key_out, 0, 32);
-    return NP_HUB_OK;
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memset(out[0], 0xA5, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 static int g_verify_result;             /* 0 accepts, as np_proto_verify_signature does */
@@ -135,7 +142,7 @@ uint8_t np_safety_spi_get_tier(void)             { return g_tier; }
 /* REQ-FWHUB-18: the run's signature handshake; the load tests do not run a session. */
 uint32_t np_safety_spi_get_reply_count(void) { return 0U; }
 uint8_t np_safety_spi_get_status(void) { return 0U; }
-np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash, const uint8_t *sig) { (void)hash; (void)sig; return NP_HUB_OK; }
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *signer, const uint8_t *hash, const uint8_t *sig) { (void)signer; (void)hash; (void)sig; return NP_HUB_OK; }
 uint8_t np_safety_spi_get_hardware_version(void) { return g_hw_version; }
 
 bool np_safety_spi_get_tier_report(uint8_t *reason_out, bool *refused_out)

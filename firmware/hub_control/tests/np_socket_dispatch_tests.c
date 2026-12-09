@@ -30,6 +30,7 @@
 #include "../include/np_hub_types.h"
 #include "../include/np_module_map.h"
 #include "../include/np_protocol.h"
+#include "../include/np_pairing_table.h"
 #include "../include/np_proto_verify.h"
 #include "../include/np_safety_spi.h"
 #include "../include/np_socket_dispatch.h"
@@ -60,10 +61,16 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     return NP_HUB_ERR_NOT_PRESENT;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+/* One paired app, so a protocol reaches the verifier double (np_protocol.c verifies against the paired apps' protocol keys,
+ * OI-FWHUB-49).  Its key is a pattern; the double does not check it. */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
 {
-    memset(pub_key_out, 0, 32);
-    return NP_HUB_OK;
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memset(out[0], 0xA5, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 int np_proto_verify_signature(const uint8_t *pub_key, const uint8_t *msg, uint32_t msg_len,
