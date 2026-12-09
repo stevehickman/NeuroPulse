@@ -1,6 +1,6 @@
 # OI-PRIV-86 — where a warranty claim that reports an injury or a symptom goes
 
-**Status:** ANSWERED 2026-12-09 by the principal: **every recommendation accepted** (Q1 A, Q2 B, Q3 A with B and D, Q4 B). Under Q2 B, every warranty claim opens a complaint record. Recorded in `NP-PMS-001` §3.1, §3.2 and §3.3 (the route, the complaint record's access, retention and erasure, and the support instruction of §6, in force from T1's first shipment), `docs/reference/data-architecture-detail.md` §5.7 (`REQ-WARR-08`), built in `ci/warranty/warranty_registration_schema.sql` (`complaint_ref` on every claim; `np_warranty_note_withdraw()` and its own role), tested by `ci/test_warranty_schema.py` and `ci/test_warranty_lifecycle.py`, and logged in `docs/status/completed-decisions.md`. Finding F5 is corrected in the partner documents of `docs/external-facing/`. Carried on: counsel's answers on §2 and on Q4's per-market duties and periods, and F3 (`OI-PMS-06`); Clinical's wording for step 6 (`OI-PMS-07`); the complaint store and its support-tool step (`OI-PMS-02`, F6). Originally: DRAFT, not sent.
+**Status:** ANSWERED 2026-12-09 by the principal: **every recommendation accepted** (Q1 A, Q2 B, Q3 A with B and D, Q4 B). Under Q2 B, every warranty claim opens a complaint record. Recorded in `NP-PMS-001` §3.1, §3.2 and §3.3 (the route, the complaint record's access, retention and erasure, and the support instruction of §6, in force from T1's first shipment), `docs/reference/data-architecture-detail.md` §5.7 (`REQ-WARR-11`), built in `ci/warranty/warranty_registration_schema.sql` (`complaint_ref` on every claim; `np_warranty_note_withdraw()` and its own role), tested by `ci/test_warranty_schema.py` and `ci/test_warranty_lifecycle.py`, and logged in `docs/status/completed-decisions.md`. Finding F5 is corrected in the partner documents of `docs/external-facing/`. Carried on: counsel's answers on §2 and on Q4's per-market duties and periods, and F3 (`OI-PMS-06`); Clinical's wording for step 6 (`OI-PMS-07`); the complaint store and its support-tool step (`OI-PMS-02`, F6). Originally: DRAFT, not sent.
 
 **From:** Software (Claude Code session, 2026-12-06).
 
@@ -117,6 +117,12 @@ and neither is costly if specified before the support tool exists. C is not reco
 
 - **It is not SHDR.** It tells NeurOne about a person's body, not about the device's condition (`CLAUDE.md` §5.1, SHDR's
   defining test). It never enters the fleet database, and no complaint content is attached to a fleet record.
+  *(2026-12-08: an owner's erasure request does not reach the fleet record either: SHDR sent while reports were on is
+  NeurOne's, with no erasure on request (the principal's ruling on `OI-PRIV-101`; counsel's limits, `OI-PRIV-102`). It
+  removes the registration, so the token the complaint record holds no longer resolves to the owner through it. Ending a
+  registration does the same at once (`REQ-WARR-08`). A complaint record that names its complainant beside that token
+  still ties the helmet's SHDR to a person, so it is one of the records counsel is asked about in
+  `oi-priv-85-warranty-retention-periods.md` §3a, S2.)*
 - **It is not UHDR either, and must not draw on it.** UHDR is the person's record on their device and their backups,
   which NeurOne never reads. A complaint record holds only what the complainant chose to tell NeurOne. Session data enters
   an investigation only through the person's own consent (`NP-PMS-001` §3.2, `CLAUDE.md` §6.1): support never asks for a
@@ -143,7 +149,7 @@ like `OI-PRIV-85`'s; any figure with no source becomes a row in `docs/status/unj
   (`NP-REG-UPG-001` §6.5, `OI-UPG-02`), EU post-market duties start with T1's EU launch, not with T2. *(2026-12-08: corrected in `NP-PMS-001` §2, §8, §10 and the front matter, which now state the possibility for T1, with the GPSR as the alternative, and add `OI-PMS-05`: counsel's answer before T1 is first placed on the EU market. Nothing is specified for T1 in the EU until then.)*
 - **F3.** No document considers US consumer product law (CPSA §15(b)) for T1 (§2). *(2026-12-09: put to counsel as part of `OI-PMS-06`.)*
 - **F4.** The notes role (`warranty_claim_notes_access`) can read and insert but not delete or correct, so a health
-  statement written in a note by mistake stays until the retention job deletes it (Q3 D). *(2026-12-09: corrected by Q3 D: `np_warranty_note_withdraw()`, granted only to `warranty_claim_notes_correction`, `REQ-WARR-08` (b). The notes role still cannot delete.)*
+  statement written in a note by mistake stays until the retention job deletes it (Q3 D). *(2026-12-09: corrected by Q3 D: `np_warranty_note_withdraw()`, granted only to `warranty_claim_notes_correction`, `REQ-WARR-11` (b). The notes role still cannot delete.)*
 - **F5.** The partner guidance (`service-network-overview.md` rule 5, `service-tier-c-retail-triage.md` step 5,
   `service-depot.md`) routes safety-relevant reports to NeurOne for T2 units only; `NP-PMS-001` §3.1 makes a
   safety-relevant return a complaint for both tiers. *(2026-12-09: corrected; each of the three now routes a safety-relevant report, and any report that a person was hurt or felt unwell, to NeurOne support within two business days for either tier, recording nothing about anyone's health. `NP-PMS-001` §3.1, §10 and `OI-PMS-04` say the same.)*

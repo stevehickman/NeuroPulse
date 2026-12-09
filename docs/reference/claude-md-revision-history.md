@@ -19,6 +19,18 @@
 
 ## Current revision
 
+**Rev 103 (2026-12-09) — §5.1: registering a helmet's warranty is the contract for predictive maintenance; SHDR sent while registered is NeurOne's alone, kept as long as NeurOne chooses; ending the registration, the only way to stop reports, erases the owner's record at once and never the SHDR (the principal, `OI-PRIV-101`). No other locked decision changed.**
+
+**What changed.** §5.1's SHDR "Owner: NeurOne" line gains the rule and points at `docs/reference/data-architecture-detail.md` §5.2, which holds it in full, at `OI-PRIV-102` for what counsel must confirm per market and at `OI-PRIV-103` for the build.
+
+**Why.** The principal ruled on 2026-12-08 that contracting for predictive maintenance is a trade: the warranty owner gives NeurOne sole ownership of the SHDR generated while it runs, and when the contract ends NeurOne erases the owner, not the data, so the SHDR becomes the helmet's history. The rule belongs in the always-loaded core because it decides what may be built (no fleet expiry rule, no erasure-on-request path for that SHDR, no reports switch apart from the registration) and what an owner-facing text may promise.
+
+**Rev 102 (2026-12-08) — §16: a mode is named by what it does, never by its number. No other locked decision changed.**
+
+**What changed.** §16 gains one rule: a mode, or any other value of an enumerated field, is named by what it does ("the combined photic and EMDR mode", not "mode 3"; "Autonomous", not "Mode 3"), and code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark (the encoding's own definition, a test of a value the encoding does not name, vendor names) is `NP-CONV-001` §6.1. The goggles' and the audio modes are named through the firmware (`NP_VISUAL_MODE_*`, `NP_AUDIO_MODE_*`, `NP_AUDIO_NOISE_*` in `np_hub_config.h`), the simulator (`NP_SIM_AUDIO_*`, mode names in its events, `run_audio()` and `run_vis()` in the tests), the shared core's comments and the documents. The other numbered fields of `np_hub_types.h` are `OI-CONV-10`.
+
+**Why.** The user, 2026-12-08: "stop using numeric mode names since they don't mean anything to the reader. Instead, describe what the mode does. This should have already been fixed in the past", and "another reason to avoid numeric mode names is that the same number might be reused for multiple things that are different". Rev 93 had named the operating modes and Mode F on the same instruction of 2026-11-30, but the rule was written nowhere, so the goggles' modes 0 to 3 stayed numbered and `OI-FWHUB-46`'s change (Rev 128 of `NP-FW-HUB-001`) wrote "mode 3" throughout. The collisions are real: "Mode 3" named both the Autonomous operating mode and the goggles' combined mode; audio 1 is isochronic on the hub's wire and binaural in the simulator's audio state; EEG `ref_mode` 1 is CSD in one struct and Cz in another.
+
 **Rev 101 (2026-12-09) — §1: T1 and T2 both target the EU/EEA, the UK and Canada as well as the US; T2's routes outside the US are open (`OI-REGSTRAT-01`), and whether T1 is a medical device there is open (`OI-REGSTRAT-02`). No other locked decision changed.**
 
 **What changed.** The §1 tier table's Regulatory cells read "FDA-exempt wellness (US); EU/EEA, UK and Canada targets, device status open (`OI-REGSTRAT-02`)" for T1 and "FDA 510(k) target; EU/EEA, UK and Canada targets, routes open (`OI-REGSTRAT-01`)" for T2. The detail is in `docs/reference/regulatory-strategy.md` (each market's route in law for T2, and for T1 whether it is a device at all, as an engineering reading for regulatory counsel to confirm) and `NP-PMS-001` §8 (post-market duties outside the US for both tiers, required, not yet specified, `OI-PMS-05`).

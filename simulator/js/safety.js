@@ -244,6 +244,11 @@ export const TEST_AID = Object.freeze({
 
 const fw = (cmd, rest = {}) => ({ type: 'FW_COMMAND', cmd, ...rest });
 
+// The wire's mode bytes, by name (np_hub_config.h NP_AUDIO_MODE_* and NP_VISUAL_MODE_*): a number says nothing about what it
+// names, and the same number means different things in different fields (NP-CONV-001 §6.1; the user, 2026-12-08).
+const AUDIO_MODE = Object.freeze({ BINAURAL: 0, ISOCHRONIC: 1, PINK_NOISE: 2, BROWN_NOISE: 3, OFF: 4 });
+const VISUAL_MODE = Object.freeze({ PHOTIC: 0, EMDR: 1, RETINAL_PBM: 2 });
+
 // What each module needs to be placed, driven and stopped.  Values are the scenarios' own (UC-128); the visual command is EMDR because the
 // goggles refuse photic driving at 1-65 Hz until the detector exists (REQ-FWHUB-65).  Modules are keyed as the registry keys them.
 const HUB_MODULES = Object.freeze({
@@ -257,10 +262,10 @@ const HUB_MODULES = Object.freeze({
     on: [fw('vns', { side: 0, freq_mhz: 25000, amp_ua: 2000, pw_us: 250, ppg: 1, eeg_ref: 1, hrv_proto: 0 })], off: [fw('vns_stop')] },
   audio: { label: 'Audio (planar + bone)',
     place: [{ type: 'MODULE_SET', kind: 'audio', patch: { add: 1000 } }, fw('audio_init')],
-    on: [fw('audio', { mode: 0, carrier_hz: 200, beat_mhz: 10000, level_half_db: 80, bone: 0, adaptive: 0 })], off: [fw('audio_stop')] },
+    on: [fw('audio', { mode: AUDIO_MODE.BINAURAL, carrier_hz: 200, beat_mhz: 10000, level_half_db: 80, bone: 0, adaptive: 0 })], off: [fw('audio_stop')] },
   visual: { label: 'Visual goggles (EMDR)',
     place: [{ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } }, fw('vis_init')],
-    on: [fw('vis', { mode: 1, freq_hz: 0, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, irlt: 0, shade: 0 })], off: [fw('vis_stop')] },
+    on: [fw('vis', { mode: VISUAL_MODE.EMDR, freq_hz: 0, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 100, irlt: 0, shade: 0 })], off: [fw('vis_stop')] },
   intranasal: { label: 'Intranasal probe',
     place: [{ type: 'MODULE_SET', kind: 'intranasal', patch: { add: { auth: true, contact: true } } }, fw('ins_init')],
     on: [fw('ins', { side: 0, freq_code: 1, duty: 20, cur_660: 10, cur_808: 10 })], off: [fw('ins_stop')] },

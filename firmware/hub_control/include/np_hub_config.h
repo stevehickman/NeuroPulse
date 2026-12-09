@@ -174,6 +174,28 @@
 #define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
 #define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
 
+/* The modes, named by what each does (the user, 2026-12-08; NP-CONV-001 §6.1).  The number is the wire's value of the
+ * mode byte and nothing else: no comment, test or document names a mode by it, because a number says nothing about what
+ * it names and the same number means different things in different fields (audio 1 is isochronic here and binaural in
+ * the simulator's audio model; "Mode 3" was both the Autonomous operating mode and the goggles' combined mode). */
+
+/* np_mod_audio_params_t.mode */
+#define NP_AUDIO_MODE_BINAURAL      0U   /* a tone in each ear, the two differing by beat_mhz */
+#define NP_AUDIO_MODE_ISOCHRONIC    1U   /* one carrier gated at beat_mhz in the stated pulse shape */
+#define NP_AUDIO_MODE_PINK_NOISE    2U
+#define NP_AUDIO_MODE_BROWN_NOISE   3U
+#define NP_AUDIO_MODE_OFF           4U
+
+/* np_mod_audio_hal_set_noise(type, ...) */
+#define NP_AUDIO_NOISE_PINK         0U
+#define NP_AUDIO_NOISE_BROWN        1U
+
+/* np_mod_visual_params_t.mode.  Only photic driving, EMDR and retinal PBM are accepted (REQ-FWHUB-78 (m)). */
+#define NP_VISUAL_MODE_PHOTIC       0U   /* both lenses flash together at freq_hz */
+#define NP_VISUAL_MODE_EMDR         1U   /* the left and right lenses alternate at emdr_cadence_dhz */
+#define NP_VISUAL_MODE_RETINAL_PBM  2U   /* steady 808 nm, no flashing and no alternation */
+#define NP_VISUAL_MODE_COMBINED     3U   /* combined photic and EMDR: no defined light, refused (OI-FWHUB-46) */
+
 /* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
  * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
  * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
@@ -372,15 +394,15 @@
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif
 
-/* Photic driving in the zone: visual modes 0 (photic) and 3 (combined) drive at freq_hz, in whole hertz.  Evaluates its
- * arguments more than once.  Mode 3 is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m), OI-FWHUB-46);
- * it stays in this macro and the next so the zone refusal does not rest on that one. */
+/* Photic driving in the zone: photic driving and the combined mode drive at freq_hz, in whole hertz.  Evaluates its
+ * arguments more than once.  The combined mode is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m),
+ * OI-FWHUB-46); it stays in this macro and the next so the zone refusal does not rest on that one. */
 #define NP_VISUAL_PPX_PHOTIC_ZONE(mode, hz)                                           \
-    ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_PHOTIC) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&    \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
-/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): visual modes 1 (EMDR) and 3
- * (combined) alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
+/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): EMDR and the combined mode
+ * alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
  * period.  Each lens flashes once a cycle and each eye's flash reaches both hemispheres, so the rate counted is the flash
  * rate across the whole field, two flashes a cycle: 2 x cadence, here in tenths of a hertz.  It is in the zone when it is
  * from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ inclusive, so a cadence of 0.5 Hz (one flash a second
@@ -388,13 +410,13 @@
  * once. */
 #define NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz)  (2U * (uint32_t)(cadence_dhz))
 #define NP_VISUAL_PPX_EMDR_ZONE(mode, cadence_dhz)                                    \
-    ((((mode) == 1U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_EMDR) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&      \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) >= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MIN_HZ) && \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) <= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MAX_HZ))
 
 /* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
- * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
- * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
+ * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (photic driving
+ * and the combined mode) or alternates there (EMDR and the combined mode).  Retinal PBM neither flashes at freq_hz nor alternates; how its duty is
  * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
 #define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
     (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))

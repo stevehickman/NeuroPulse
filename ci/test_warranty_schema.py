@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Warranty registry schema gate — OI-PRIV-54 (NP-PRIV-ANALYSIS-005 F4)
-Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-08 (docs/reference/data-architecture-detail.md §5.7)
+Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-09 (b), (c) for the safety-notice
+list, and REQ-WARR-11 (docs/reference/data-architecture-detail.md §5.7)
 
 ci/test_warranty_nojoin.py checks that the warranty registry and the SHDR fleet
 database do not name each other's tables. It never looked at the registry's own
@@ -22,14 +23,18 @@ an email and a postal address. This gate checks those columns:
                nothing else, no GRANT ... ON ALL TABLES.                      REQ-WARR-02 (d)
   COMPLAINT-01 every claim has complaint_ref UUID NOT NULL UNIQUE DEFAULT
                gen_random_uuid(): a key into its complaint record, the same
-               for every claim whatever it is about.                          REQ-WARR-08 (a)
+               for every claim whatever it is about.                          REQ-WARR-11 (a)
   CORRECT-01   np_warranty_note_withdraw() exists, PUBLIC is revoked on it,
                only its own role is granted it, and that role is granted
-               nothing else and to no one.                                    REQ-WARR-08 (b)
+               nothing else and to no one.                                    REQ-WARR-11 (b)
   TIME-01      no TIMESTAMP, TIMESTAMPTZ, TIME or INTERVAL anywhere.          REQ-WARR-03 (a)
   TIME-02      no column named as a clock reading (*_at, timestamp, epoch).   REQ-WARR-03 (b)
   RETAIN-01    every table holding personal data carries retain_until DATE,
-               or is deleted with the row it belongs to (ON DELETE CASCADE).  REQ-WARR-04 (a)
+               or is deleted with the row it belongs to (ON DELETE CASCADE),
+               except the safety-notice list, which NOTICE-01 holds instead.  REQ-WARR-04 (a)
+  NOTICE-01    the safety-notice list holds a random UUID key and contact
+               details only, and nothing references it or is referenced by
+               it: no date, serial, token or registration (OI-PRIV-101).    REQ-WARR-09 (b), (c)
   CASCADE-01   every foreign key into a personal-data table cascades on
                delete, and none into the policy table does.                   REQ-WARR-04 (b)
   POLICY-01    the retention policy table holds a market code, whole-number
@@ -80,11 +85,17 @@ REGISTRATIONS = "warranty_registrations"
 CLAIMS = "warranty_claims"
 NOTES_TABLE = "warranty_claim_notes"
 POLICY_TABLE = "warranty_retention_policy"
+# The safety-notice list (REQ-WARR-09, the principal's ruling of 2026-12-08 on OI-PRIV-101).
+# It holds personal data and no retain_until: a date in it would tie a row to when its
+# registration was made, which (b) and (c) forbid, and how long a row is kept is counsel's
+# (OI-PRIV-102). NOTICE-01 takes RETAIN-01's place for it, holding its columns to exactly these.
+NOTICE_TABLE = "warranty_safety_notice_contacts"
+NOTICE_COLUMNS: frozenset[str] = frozenset({"contact_key", "contact_name", "contact_email", "contact_address"})
 # Tables holding personal data, or rows that lead to it. A foreign key into one of
 # these cascades on delete, so an erasure or expiry reaches everything below it.
 PERSONAL_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE})
 NOTES_ROLE = "warranty_claim_notes_access"
-# The route out for an injury or a symptom (REQ-WARR-08, OI-PRIV-86): every claim's key into
+# The route out for an injury or a symptom (REQ-WARR-11, OI-PRIV-86): every claim's key into
 # its complaint record, and the role that may withdraw a misfiled note and do nothing else.
 COMPLAINT_REF = "complaint_ref"
 CORRECTION_ROLE = "warranty_claim_notes_correction"
@@ -93,7 +104,7 @@ WITHDRAW_FUNCTION = "function np_warranty_note_withdraw(bigint)"
 # Every table the schema may declare, so that TABLESET-01 makes a new table a
 # deliberate edit here. The column rules below are generic over all tables; the
 # classification only decides which one may hold free text.
-KNOWN_TABLES: frozenset[str] = PERSONAL_TABLES | {POLICY_TABLE}
+KNOWN_TABLES: frozenset[str] = PERSONAL_TABLES | {POLICY_TABLE, NOTICE_TABLE}
 
 # Character columns allowed to hold a value that is not drawn from a fixed set.
 # Each is identity or purchase data that §A.4 of NP-FW-EMMC-002 says the
@@ -110,6 +121,10 @@ FREE_CHARACTER_COLUMNS: frozenset[tuple[str, str]] = frozenset({
     # policy table, and a foreign key into it from a registration.
     (REGISTRATIONS, "market"),
     (POLICY_TABLE, "market"),
+    # The registration's own contact details, copied to the safety-notice list (REQ-WARR-09 (a)).
+    (NOTICE_TABLE, "contact_name"),
+    (NOTICE_TABLE, "contact_email"),
+    (NOTICE_TABLE, "contact_address"),
 })
 
 # The policy table's sources (REQ-WARR-05 (f), OI-PRIV-85): a citation for each period,
@@ -392,6 +407,8 @@ def check_retention_column(cols: list[ColumnDef], sql: str) -> list[Failure]:
     for table in sorted(parse_table_names(sql)):
         if table == POLICY_TABLE:
             continue  # holds no personal data; POLICY-01 checks that it stays so
+        if table == NOTICE_TABLE:
+            continue  # a date would tie it to a registration (REQ-WARR-09 (b)); NOTICE-01 checks it instead
         found = [c for c in cols if c.table == table and c.column == "retain_until"]
         if found:
             if not found[0].col_type.upper().rstrip(",").startswith("DATE"):
@@ -437,6 +454,27 @@ def check_policy_holds_no_personal_data(cols: list[ColumnDef]) -> list[Failure]:
         failures.append(Failure("POLICY-01", f"'{c.table}.{c.column}' ({c.col_type.rstrip(',')}) is not one of the policy "
                                 "table's columns (a market code, whole-number periods, their named sources, the day they "
                                 "were confirmed); the policy table holds no personal data", f"{c.table}.{c.column}:{c.line_no}"))
+    return failures
+
+
+def check_notice_list(cols: list[ColumnDef], sql: str) -> list[Failure]:
+    """NOTICE-01 — the safety-notice list is a random key and contact details, tied to nothing."""
+    failures = []
+    mine = [c for c in cols if c.table == NOTICE_TABLE]
+    for c in mine:
+        if c.column not in NOTICE_COLUMNS:
+            failures.append(Failure("NOTICE-01", f"'{c.table}.{c.column}' is not contact details or the random key; the "
+                                    "safety-notice list holds no serial, token, model, registration, claim, market or date",
+                                    f"{c.table}.{c.column}:{c.line_no}"))
+    key = [c for c in mine if c.column == "contact_key"]
+    if not key or not key[0].col_type.upper().startswith("UUID") or default_of(key[0]) != "GEN_RANDOM_UUID()":
+        failures.append(Failure("NOTICE-01", f"'{NOTICE_TABLE}.contact_key' is not a UUID defaulting to gen_random_uuid(); a "
+                                "sequential or time-ordered key follows the order of registration", f"{NOTICE_TABLE}.contact_key"))
+    for table, lines in table_blocks(sql).items():
+        for line_no, target, _ in references_of(lines):
+            if table == NOTICE_TABLE or target == NOTICE_TABLE:
+                failures.append(Failure("NOTICE-01", f"'{table}' references '{target}'; nothing ties the safety-notice list "
+                                        "to another table", f"line:{line_no}"))
     return failures
 
 
@@ -554,6 +592,7 @@ def checks_for(sql: str) -> list[tuple[str, list[Failure]]]:
         ("RETAIN-01:    every personal table has retain_until or cascades", check_retention_column(cols, sql)),
         ("CASCADE-01:   personal foreign keys cascade; policy ones never", check_cascades(sql)),
         ("POLICY-01:    the policy table holds no personal data", check_policy_holds_no_personal_data(cols)),
+        ("NOTICE-01:    the safety-notice list is a random key and contact details", check_notice_list(cols, sql)),
         ("TABLESET-01:  declared tables are the classified ones", check_table_set(sql)),
         ("STRUCT-01:    every column declared in CREATE TABLE", check_columns_declared_in_create(sql)),
         ("VACUITY-01:   parser sees every classified table", check_not_vacuous(cols)),
@@ -664,7 +703,7 @@ def test_notes_access_widened_fails():
     _fires("NOTES-02", _mutate("CREATE ROLE warranty_claim_notes_access NOLOGIN;\n", ""))
 
 
-# @verifies REQ-WARR-08#a
+# @verifies REQ-WARR-11#a
 def test_complaint_ref_weakened_fails():
     ref = "complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE"
     _fires("COMPLAINT-01", _mutate(ref, "complaint_ref        UUID         DEFAULT gen_random_uuid() UNIQUE"))
@@ -674,7 +713,7 @@ def test_complaint_ref_weakened_fails():
     _fires("COMPLAINT-01", _mutate("    " + ref + "\n", ""))
 
 
-# @verifies REQ-WARR-08#b
+# @verifies REQ-WARR-11#b
 def test_correction_access_widened_fails():
     _fires("CORRECT-01", _mutate("REVOKE ALL ON FUNCTION np_warranty_note_withdraw(BIGINT) FROM PUBLIC;\n", ""))
     _fires("CORRECT-01", _mutate("TO warranty_claim_notes_correction;",
@@ -723,6 +762,24 @@ def test_cascade_rules_fail():
     _fires("CASCADE-01", _mutate("REFERENCES warranty_claims(id) ON DELETE CASCADE,", "REFERENCES warranty_claims(id),"))
     _fires("CASCADE-01", _mutate("REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT,",
                                  "REFERENCES warranty_retention_policy(market) ON DELETE CASCADE,"))
+
+
+# @verifies REQ-WARR-09#b
+def test_notice_list_with_more_than_contact_details_fails():
+    _fires("NOTICE-01", _mutate("    contact_address      TEXT\n);",
+                                "    contact_address      TEXT,\n    listed_on            DATE\n);"))
+    _fires("NOTICE-01", _mutate("    contact_address      TEXT\n);",
+                                "    contact_address      TEXT,\n    serial_number        VARCHAR(32)\n);"))
+    _fires("NOTICE-01", _mutate("    contact_address      TEXT\n);",
+                                "    contact_address      TEXT,\n    reg_token            BYTEA REFERENCES warranty_registrations(warranty_token)\n);"))
+
+
+# @verifies REQ-WARR-09#c
+def test_notice_list_ordered_key_fails():
+    _fires("NOTICE-01", _mutate("    contact_key          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),",
+                                "    contact_key          BIGSERIAL    PRIMARY KEY,"))
+    _fires("NOTICE-01", _mutate("    contact_key          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),",
+                                "    contact_key          UUID         PRIMARY KEY DEFAULT uuidv7(),"))
 
 
 # @verifies-none harness self-check: proves the table classification cannot drift silently
@@ -784,7 +841,7 @@ def main() -> int:
     sql = args.schema.read_text(encoding="utf-8")
     print("NeurOne Warranty Registry Schema Gate — OI-PRIV-54")
     print(f"Schema: {args.schema}")
-    print("Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-08 (docs/reference/data-architecture-detail.md §5.7)\n")
+    print("Requirements: REQ-WARR-01 to REQ-WARR-04, REQ-WARR-09 (b), (c), REQ-WARR-11 (docs/reference/data-architecture-detail.md §5.7)\n")
     result = run_all_checks(sql, verbose=args.verbose)
     s = result.scanned
     scanned = (f"scanned: {s['columns']} column(s) across {s['tables']} table(s), "
@@ -797,7 +854,7 @@ def main() -> int:
             print(f"  [{f.check_id}] {f.description}\n         at {f.location}")
         return 1
     print(f"RESULT: PASS — {len(result.passed)} check(s) passed, 0 violations\n{scanned}")
-    print("Retention, erasure and transfer behaviour is ci/test_warranty_lifecycle.py's (live PostgreSQL); "
+    print("Retention, erasure, transfer, ending and safety-notice behaviour is ci/test_warranty_lifecycle.py's (live PostgreSQL); "
           "the periods are counsel's (OI-PRIV-85).")
     return 0
 
