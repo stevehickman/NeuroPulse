@@ -364,6 +364,12 @@ if(NP_BUILD_TESTS)
         COMMAND np_gpio_mgr_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # Twelfth Class C target — SW01-M12 protocol-key list (NP-FW-HUB-001 §7.3,
+    # OI-FWHUB-49).  Class C count 11 → 12.
+    add_test(NAME np_proto_keys_tests
+        COMMAND np_proto_keys_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_cvns_reenable_tests
         COMMAND np_cvns_reenable_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

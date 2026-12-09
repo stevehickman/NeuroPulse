@@ -4,17 +4,18 @@
  * Document: NP-SW-001 Rev 1 — SW-01 Class C; NP-SW-CI-001 §4.4 (OI-SWCI-17)
  *           CLAUDE.md §4.2 (200 ms heartbeat, 1.5 s watchdog); OI-CVNS-HUB-11
  *
- * Implements the ten SPI symbols in np_safety_hal.h plus SPI1_IRQHandler.
+ * Implements the np_hal_spi_* symbols in np_safety_hal.h plus SPI1_IRQHandler.
  *
  * Three inbound frame types share one link and are told apart BY NSS-DELINEATED
  * TRANSFER LENGTH, not by any in-band tag (np_safety_hal.h):
  *
  *     38 bytes   extended heartbeat   np_safety_rx_ext_frame_t
- *    102 bytes   session signature    np_safety_sig_cmd_t
+ *    134 bytes   session signature    np_safety_sig_cmd_t (102 until OI-FWHUB-49)
  *     34 bytes   per-channel limits   np_safety_chan_limit_cmd_t
  *     76 bytes   per-channel waveform np_safety_chan_wave_cmd_t
  *     10 bytes   active user          np_safety_user_cmd_t
  *     12 bytes   hub heart-rate       np_safety_hr_report_cmd_t
+ *     40 bytes   protocol-key command np_safety_proto_key_cmd_t (OI-FWHUB-49)
  *
  * ── WHY NSS IS POLLED AND NOT AN EXTI SOURCE ─────────────────────────────────
  * Closing a frame requires knowing when NSS went high, and STM32 SPI slaves
@@ -50,7 +51,7 @@
  *  · NOT mutually exclusive.  Each type has its OWN holding buffer and its own
  *    ready flag, so a session-signature command and a heartbeat can both be
  *    pending, and np_safety_main.c — which tests all three in one iteration —
- *    drains them in its own order.  A single shared buffer would let a 102-byte
+ *    drains them in its own order.  A single shared buffer would let a 134-byte
  *    signature command destroy a 38-byte heartbeat that had not been read yet,
  *    which would stall the watchdog on a link that was working.
  *  · ONE frame per type is buffered.  A second arrival of the SAME type before
@@ -59,7 +60,7 @@
  *    snapshot where the stale copy is worthless; a signature command and a
  *    channel-limit command are both re-sent by the hub on retry, so the newest
  *    is the one the hub is waiting on.
- *  · A transfer whose length matches NONE of 38/102/34 is discarded and counted.
+ *  · A transfer whose length matches NONE of the lengths above is discarded and counted.
  *    It is not passed to any consumer — every consumer memcpy's a fixed-size
  *    struct out of it, so a short frame would read past what was received.
  *
@@ -90,7 +91,7 @@
 #define NP_HAL_SPI_MOSI_PIN  (1U << 7)
 
 /* The longest frame on the link.  Sized from the protocol constants rather than
- * written as 102, so a wire-format change is a compile-time resize. */
+ * written as 134, so a wire-format change is a compile-time resize. */
 #define NP_HAL_SPI_RX_MAX  NP_SAFETY_CMD_FRAME_LEN
 
 _Static_assert(NP_SAFETY_CMD_FRAME_LEN >= NP_SAFETY_RX_EXT_FRAME_LEN,
@@ -119,6 +120,15 @@ _Static_assert(NP_SAFETY_USER_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN &&
                NP_SAFETY_USER_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN &&
                NP_SAFETY_USER_FRAME_LEN != NP_SAFETY_CHAN_WAVE_FRAME_LEN,
                "frame lengths must stay mutually distinct");
+_Static_assert(NP_SAFETY_CMD_FRAME_LEN >= NP_SAFETY_PROTO_KEY_FRAME_LEN,
+               "RX buffer must hold the longest frame");
+_Static_assert(NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN &&
+               NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN &&
+               NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN &&
+               NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_WAVE_FRAME_LEN &&
+               NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_USER_FRAME_LEN &&
+               NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_HR_REPORT_FRAME_LEN,
+               "frame lengths must stay mutually distinct");
 
 /* Frame classification.  Pure and separately named so np_hal_platform_tests.c
  * can drive it over every length — including the ones that must be rejected —
@@ -132,7 +142,8 @@ typedef enum {
     NP_HAL_FRAME_CHAN_LIMIT,
     NP_HAL_FRAME_CHAN_WAVE,
     NP_HAL_FRAME_USER,
-    NP_HAL_FRAME_HR_REPORT
+    NP_HAL_FRAME_HR_REPORT,
+    NP_HAL_FRAME_PROTO_KEY
 } np_hal_frame_kind_t;
 
 np_hal_frame_kind_t np_hal_spi_classify(uint16_t len);
@@ -144,6 +155,7 @@ np_hal_frame_kind_t np_hal_spi_classify(uint16_t len)
     if (len == NP_SAFETY_CHAN_WAVE_FRAME_LEN)  { return NP_HAL_FRAME_CHAN_WAVE; }
     if (len == NP_SAFETY_USER_FRAME_LEN)       { return NP_HAL_FRAME_USER; }
     if (len == NP_SAFETY_HR_REPORT_FRAME_LEN)  { return NP_HAL_FRAME_HR_REPORT; }
+    if (len == NP_SAFETY_PROTO_KEY_FRAME_LEN)  { return NP_HAL_FRAME_PROTO_KEY; }
     return NP_HAL_FRAME_NONE;
 }
 
@@ -164,6 +176,7 @@ static uint8_t s_clim[NP_SAFETY_CHAN_LIMIT_FRAME_LEN];
 static uint8_t s_wave[NP_SAFETY_CHAN_WAVE_FRAME_LEN];
 static uint8_t s_user[NP_SAFETY_USER_FRAME_LEN];
 static uint8_t s_hrrep[NP_SAFETY_HR_REPORT_FRAME_LEN];
+static uint8_t s_pkey[NP_SAFETY_PROTO_KEY_FRAME_LEN];
 
 static volatile bool s_hb_ready   = false;
 static volatile bool s_cmd_ready  = false;
@@ -171,6 +184,7 @@ static volatile bool s_clim_ready = false;
 static volatile bool s_wave_ready = false;
 static volatile bool s_user_ready = false;
 static volatile bool s_hrrep_ready = false;
+static volatile bool s_pkey_ready  = false;
 
 /* Diagnostics.  Not currently reported over the wire — the TX frame has no
  * spare field — but kept because they are the only evidence that would
@@ -331,6 +345,11 @@ static void np_hal_spi_poll(void)
         memcpy(s_hrrep, (const void *)s_rx, sizeof(s_hrrep));
         s_hrrep_ready = true;
         break;
+    case NP_HAL_FRAME_PROTO_KEY:
+        if (s_pkey_ready) { s_overrun_count++; }       /* newest-wins */
+        memcpy(s_pkey, (const void *)s_rx, sizeof(s_pkey));
+        s_pkey_ready = true;
+        break;
     case NP_HAL_FRAME_NONE:
     default:
         s_badlen_count++;
@@ -432,6 +451,21 @@ void np_hal_spi_get_hr_report(np_safety_hr_report_cmd_t *cmd_out)
     }
     memcpy(cmd_out, s_hrrep, sizeof(*cmd_out));
     s_hrrep_ready = false;
+}
+
+bool np_hal_spi_proto_key_ready(void)
+{
+    np_hal_spi_poll();
+    return s_pkey_ready;
+}
+
+void np_hal_spi_get_proto_key(np_safety_proto_key_cmd_t *cmd_out)
+{
+    if (cmd_out == NULL) {
+        return;
+    }
+    memcpy(cmd_out, s_pkey, sizeof(*cmd_out));
+    s_pkey_ready = false;
 }
 
 void np_hal_spi_send_reply(const uint8_t *buf, uint8_t len)

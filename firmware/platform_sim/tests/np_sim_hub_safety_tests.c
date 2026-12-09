@@ -56,8 +56,9 @@ static void boot(void)
     np_sim_use_real_clock();
     np_simh_init();
     np_sim_governor_open_for_test(true);          /* the tile driver behind the shipped governor, which refuses every load (OI-SIMFW-11) */
-    run("safety_root 7");
+    run("safety_signer 7");                       /* the paired app's TEST key, enrolled at the helmet (OI-FWHUB-49) */
     run("safety_attach");
+    run("safety_enrol");
 }
 
 /* The session as the hub starts it, after the module's own command has made its request. */

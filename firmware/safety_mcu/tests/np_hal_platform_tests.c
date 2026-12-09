@@ -31,7 +31,6 @@
 
 #include "../platform/np_hal_internal.h"
 #include "../include/np_safety_protocol.h"
-#include "np_crypto.h"
 
 /* ── Fake register file storage ───────────────────────────────────────────── */
 GPIO_TypeDef np_hal_fake_gpioa;
@@ -64,16 +63,10 @@ uint16_t np_hal_adc_read_channel(uint8_t channel)
 
 /* ── Unit under test: internal, not part of the 25 ─────────────────────────── */
 typedef enum {
-    K_NONE = 0, K_HEARTBEAT, K_SIG_CMD, K_CHAN_LIMIT, K_CHAN_WAVE, K_USER, K_HR_REPORT
+    K_NONE = 0, K_HEARTBEAT, K_SIG_CMD, K_CHAN_LIMIT, K_CHAN_WAVE, K_USER, K_HR_REPORT,
+    K_PROTO_KEY
 } kind_t;
 extern int np_hal_spi_classify(uint16_t len);
-
-/* Real Class C module linked in to prove the root key integrity check
- * (OI-FMEA-03) against the real OTP driver. */
-extern np_safe_status_t np_session_sig_init(void);
-extern np_safe_status_t np_session_sig_verify(np_safety_state_t *state,
-                                               const uint8_t *hash,
-                                               const uint8_t *sig);
 
 /* Real Class C module linked in to prove the ADC fail-safe DIRECTION. */
 extern np_safe_status_t np_thermal_interlock_init(void);
@@ -294,7 +287,7 @@ static void test_spi_frame_classification(void)
     check(np_hal_spi_classify(NP_SAFETY_RX_EXT_FRAME_LEN)     == K_HEARTBEAT,
           "38 bytes classifies as the extended heartbeat");
     check(np_hal_spi_classify(NP_SAFETY_CMD_FRAME_LEN)        == K_SIG_CMD,
-          "102 bytes classifies as the session-signature command");
+          "134 bytes classifies as the session-signature command");
     check(np_hal_spi_classify(NP_SAFETY_CHAN_LIMIT_FRAME_LEN) == K_CHAN_LIMIT,
           "34 bytes classifies as the per-channel limit command");
     check(np_hal_spi_classify(NP_SAFETY_CHAN_WAVE_FRAME_LEN)  == K_CHAN_WAVE,
@@ -303,13 +296,17 @@ static void test_spi_frame_classification(void)
           "10 bytes classifies as the active-user command");
     check(np_hal_spi_classify(NP_SAFETY_HR_REPORT_FRAME_LEN)  == K_HR_REPORT,
           "12 bytes classifies as the hub heart-rate report (OI-CVNS-14)");
+    check(np_hal_spi_classify(NP_SAFETY_PROTO_KEY_FRAME_LEN)  == K_PROTO_KEY,
+          "40 bytes classifies as the protocol-key command (OI-FWHUB-49)");
 
     check(np_hal_spi_classify(0U)   == K_NONE, "0 bytes is rejected");
     check(np_hal_spi_classify(8U)   == K_NONE, "8 bytes (the old reply size) is rejected");
     check(np_hal_spi_classify(37U)  == K_NONE, "37 bytes (short heartbeat) is rejected");
     check(np_hal_spi_classify(39U)  == K_NONE, "39 bytes (long heartbeat) is rejected");
-    check(np_hal_spi_classify(101U) == K_NONE, "101 bytes (short sig cmd) is rejected");
-    check(np_hal_spi_classify(103U) == K_NONE, "103 bytes (overrun-poisoned) is rejected");
+    check(np_hal_spi_classify(102U) == K_NONE, "102 bytes (the sig cmd before OI-FWHUB-49) is rejected");
+    check(np_hal_spi_classify(133U) == K_NONE, "133 bytes (short sig cmd) is rejected");
+    check(np_hal_spi_classify(135U) == K_NONE, "135 bytes (overrun-poisoned) is rejected");
+    check(np_hal_spi_classify(41U)  == K_NONE, "41 bytes (long protocol-key cmd) is rejected");
     check(np_hal_spi_classify(75U)  == K_NONE, "75 bytes (short waveform cmd) is rejected");
     check(np_hal_spi_classify(77U)  == K_NONE, "77 bytes (long waveform cmd) is rejected");
     check(np_hal_spi_classify(9U)   == K_NONE, "9 bytes (short user cmd) is rejected");
@@ -336,13 +333,37 @@ static void test_frame_lengths_are_distinct(void)
               && NP_SAFETY_HR_REPORT_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN
               && NP_SAFETY_HR_REPORT_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN
               && NP_SAFETY_HR_REPORT_FRAME_LEN != NP_SAFETY_CHAN_WAVE_FRAME_LEN
-              && NP_SAFETY_HR_REPORT_FRAME_LEN != NP_SAFETY_USER_FRAME_LEN,
-          "the six frame lengths are pairwise distinct (demux is unambiguous)");
+              && NP_SAFETY_HR_REPORT_FRAME_LEN != NP_SAFETY_USER_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_WAVE_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_USER_FRAME_LEN
+              && NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_HR_REPORT_FRAME_LEN,
+          "the seven frame lengths are pairwise distinct (demux is unambiguous)");
 
     /* The RX buffer is sized off the longest frame; the 76-byte waveform
      * command must fit inside it or np_hal_spi_poll() would memcpy past it. */
     check(NP_SAFETY_CHAN_WAVE_FRAME_LEN <= NP_SAFETY_CMD_FRAME_LEN,
           "waveform command fits the RX buffer (sized off the sig-cmd frame)");
+    check(NP_SAFETY_PROTO_KEY_FRAME_LEN <= NP_SAFETY_CMD_FRAME_LEN,
+          "protocol-key command fits the RX buffer (sized off the sig-cmd frame)");
+}
+
+/* ══ 3a. THE PROTOCOL-KEY ACTION INPUT (OI-FWHUB-49) ═══════════════════════════
+ * No pin is named for the physical action that opens the enrolment window, so
+ * the real platform driver must report it never made: no key can be enrolled on
+ * a device until EE names the line, and with no key every session faults
+ * UNPROV.  This is the test that fails if a placeholder "true" ever ships. */
+/* @verifies REQ-FWHUB-108#h */
+static void test_proto_key_action_false_until_pin_named(void)
+{
+    int i;
+    int any = 0;
+    for (i = 0; i < 1000; i++) {
+        if (np_hal_proto_key_action()) { any = 1; }
+    }
+    check(!any, "np_hal_proto_key_action() reads false on the STM32G071 (no pin named)");
 }
 
 /* ══ 4. OTP ERASED-STATE TRANSLATION ═══════════════════════════════════════════
@@ -420,47 +441,13 @@ static void test_otp_clamps_len(void)
           "otp_read_pubkey clamps to NP_ED25519_PUBKEY_SIZE and cannot overrun the caller's buffer");
 }
 
-/* ══ 4a. ROOT KEY INTEGRITY (NP-FMEA-001 OI-FMEA-03) ═══════════════════════════
- * Drives the REAL np_session_sig.c through the REAL OTP driver.  The CRC word is
- * programmed by the manufacturing step beside the key; init must refuse a key
- * whose CRC does not match, and the first session attempt must report that as
- * a corrupt key — not as "unprovisioned" and not as a bad session signature.
- * No valid signature is needed: every case below is decided before Ed25519.  */
-static void otp_program_key(uint8_t seed, bool with_crc, uint32_t crc_xor)
-{
-    uint8_t  i;
-    uint32_t crc;
-
-    memset(np_hal_fake_otp, 0xFF, sizeof(np_hal_fake_otp));
-    for (i = 0U; i < NP_ED25519_PUBKEY_SIZE; i++) {
-        np_hal_fake_otp[i] = (uint8_t)(seed + (i * 7U));
-    }
-    if (with_crc) {
-        crc = np_crc32(np_hal_fake_otp, NP_ED25519_PUBKEY_SIZE) ^ crc_xor;
-        np_hal_fake_otp[NP_OTP_PUBKEY_CRC_OFFSET + 0U] = (uint8_t)(crc);
-        np_hal_fake_otp[NP_OTP_PUBKEY_CRC_OFFSET + 1U] = (uint8_t)(crc >> 8U);
-        np_hal_fake_otp[NP_OTP_PUBKEY_CRC_OFFSET + 2U] = (uint8_t)(crc >> 16U);
-        np_hal_fake_otp[NP_OTP_PUBKEY_CRC_OFFSET + 3U] = (uint8_t)(crc >> 24U);
-    }
-}
-
-/* Returns the fault slot the first session attempt reports after init. */
-static uint8_t first_session_fault_slot(void)
-{
-    np_safety_state_t st;
-    uint8_t hash[NP_SESSION_HASH_LEN];
-    uint8_t sig[NP_ED25519_SIG_SIZE];
-
-    memset(&st, 0, sizeof(st));
-    st.fault_slot = NP_FAULT_SLOT_NONE;
-    memset(hash, 0x11, sizeof(hash));
-    memset(sig,  0x00, sizeof(sig));   /* never a valid signature */
-
-    (void)np_session_sig_init();
-    (void)np_session_sig_verify(&st, hash, sig);
-    return st.fault_slot;
-}
-
+/* ══ 4a. ROOT KEY CRC WORD (NP-FMEA-001 OI-FMEA-03) ═══════════════════════════
+ * Until OI-FWHUB-49 this section drove np_session_sig.c through the OTP driver.
+ * The OTP root key no longer verifies protocols: the session gate verifies with
+ * the safety MCU's enrolled protocol keys, and its tests are in
+ * np_proto_keys_tests.c.  The OTP driver keeps its key and CRC reads, with no
+ * caller, until the OTP layout is decided (OI-FWHUB-51, OI-SWCI-30); only the
+ * driver-level read stays tested here.                                       */
 /* @verifies REQ-SW01-05 */
 static void test_key_crc_read_little_endian(void)
 {
@@ -475,88 +462,6 @@ static void test_key_crc_read_little_endian(void)
     memset(np_hal_fake_otp, 0xFF, sizeof(np_hal_fake_otp));
     check(np_hal_otp_read_pubkey_crc() == 0xFFFFFFFFUL,
           "an erased key CRC word is returned verbatim, not translated");
-}
-
-/* @verifies REQ-SW01-05 */
-static void test_key_crc_good_key_reaches_ed25519(void)
-{
-    otp_program_key(0x21U, true, 0U);
-    check(first_session_fault_slot() == NP_FAULT_SLOT_SIG_FAIL,
-          "a key with a matching CRC is loaded: a bad signature fails as SIG_FAIL");
-}
-
-/* @verifies REQ-SW01-05 */
-static void test_key_crc_mismatch_is_refused(void)
-{
-    uint8_t bit;
-    int     all_refused = 1;
-
-    /* Every single-bit error in the stored CRC word. */
-    for (bit = 0U; bit < 32U; bit++) {
-        otp_program_key(0x21U, true, (uint32_t)1UL << bit);
-        if (first_session_fault_slot() != NP_FAULT_SLOT_KEY_CRC) { all_refused = 0; }
-    }
-    check(all_refused, "every single-bit CRC error refuses the key as KEY_CRC");
-
-    /* A bit flip in the key itself, CRC computed over the original. */
-    otp_program_key(0x21U, true, 0U);
-    np_hal_fake_otp[13] ^= 0x04U;
-    check(first_session_fault_slot() == NP_FAULT_SLOT_KEY_CRC,
-          "a bit flip in the stored key is caught by its CRC before first use");
-}
-
-/* @verifies REQ-SW01-05 */
-static void test_key_crc_missing_is_refused(void)
-{
-    /* Key programmed, CRC double word left erased: the programming step did not
-     * finish.  A corrupt device, not an unprovisioned one. */
-    otp_program_key(0x21U, false, 0U);
-    check(first_session_fault_slot() == NP_FAULT_SLOT_KEY_CRC,
-          "a programmed key with an erased CRC word is refused as KEY_CRC");
-}
-
-extern void np_session_sig_test_flip_ram_key_bit(void);
-
-/* FMEA-M07-02: the RAM copy is re-checked before every verification, not only
- * at init — OTP cannot change, SRAM can. */
-/* @verifies REQ-SW01-05 */
-static void test_key_crc_rechecked_per_verify(void)
-{
-    np_safety_state_t st;
-    uint8_t hash[NP_SESSION_HASH_LEN];
-    uint8_t sig[NP_ED25519_SIG_SIZE];
-
-    otp_program_key(0x21U, true, 0U);
-    (void)np_session_sig_init();
-    np_session_sig_test_flip_ram_key_bit();
-
-    memset(&st, 0, sizeof(st));
-    st.fault_slot = NP_FAULT_SLOT_NONE;
-    memset(hash, 0x11, sizeof(hash));
-    memset(sig, 0x00, sizeof(sig));
-    (void)np_session_sig_verify(&st, hash, sig);
-    check(st.fault_slot == NP_FAULT_SLOT_KEY_CRC,
-          "a RAM key corrupted after init is caught by the per-verify CRC re-check");
-
-    memset(&st, 0, sizeof(st));
-    (void)np_session_sig_verify(&st, hash, sig);
-    check(st.fault_slot == NP_FAULT_SLOT_KEY_CRC,
-          "the corrupted key stays unloaded on the next attempt");
-}
-
-/* @verifies REQ-SW01-05 */
-static void test_key_crc_unprovisioned_stays_unprov(void)
-{
-    memset(np_hal_fake_otp, 0xFF, sizeof(np_hal_fake_otp));
-    check(first_session_fault_slot() == NP_FAULT_SLOT_UNPROV,
-          "a blank OTP still reports UNPROV, not KEY_CRC");
-
-    /* And a KEY_CRC verdict does not stick across a re-init onto blank OTP. */
-    otp_program_key(0x21U, true, 1U);
-    (void)first_session_fault_slot();
-    memset(np_hal_fake_otp, 0xFF, sizeof(np_hal_fake_otp));
-    check(first_session_fault_slot() == NP_FAULT_SLOT_UNPROV,
-          "re-init clears a previous KEY_CRC verdict");
 }
 
 /* ══ 5. THE ADC FAIL-SAFE DIRECTION ════════════════════════════════════════════
@@ -750,6 +655,7 @@ int main(void)
 
     test_spi_frame_classification();
     test_frame_lengths_are_distinct();
+    test_proto_key_action_false_until_pin_named();
 
     test_otp_blank_reads_as_zero_sentinel();
     test_otp_programmed_key_passes_through();
@@ -760,11 +666,6 @@ int main(void)
     test_device_uid_read();
 
     test_key_crc_read_little_endian();
-    test_key_crc_good_key_reaches_ed25519();
-    test_key_crc_mismatch_is_refused();
-    test_key_crc_missing_is_refused();
-    test_key_crc_rechecked_per_verify();
-    test_key_crc_unprovisioned_stays_unprov();
 
     test_adc_failsafe_value_actually_cuts();
     test_adc_full_scale_does_not_cut();

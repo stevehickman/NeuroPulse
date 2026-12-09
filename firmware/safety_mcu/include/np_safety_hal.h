@@ -248,6 +248,11 @@ void np_hal_spi_get_user(np_safety_user_cmd_t *cmd_out);
 bool np_hal_spi_hr_report_ready(void);
 void np_hal_spi_get_hr_report(np_safety_hr_report_cmd_t *cmd_out);
 
+/* Protocol-key command (40 bytes, np_safety_proto_key_cmd_t) — enrol, remove or
+ * clear a key in the MCU's own list (SW01-M12; OI-FWHUB-49). */
+bool np_hal_spi_proto_key_ready(void);
+void np_hal_spi_get_proto_key(np_safety_proto_key_cmd_t *cmd_out);
+
 /* ── TIM2 capture (R-peak interval timing) ────────────────────────────────────
  *
  * np_hal_tim2_init()         TIM2 as a free-running 1 MHz up-counter with input
@@ -334,12 +339,15 @@ uint32_t np_hal_impedance_read_cvns_electrode_ohm(uint8_t electrode);
  *
  * np_hal_otp_read_pubkey()  Read the manufacturing root Ed25519 public key out
  *                           of one-time-programmable memory into `buf`.
- *                           len is always NP_ED25519_PUBKEY_SIZE (32); the
- *                           single caller, np_session_sig_init(), passes it.
+ *                           len is always NP_ED25519_PUBKEY_SIZE (32).
  *                           An ALL-ZERO key is the agreed sentinel for "OTP was
- *                           never programmed" (unprovisioned device); the
- *                           caller then faults with NP_FAULT_SLOT_UNPROV on the
- *                           first session attempt rather than at init.
+ *                           never programmed" (unprovisioned device).
+ *                           NO CALLER since OI-FWHUB-49: the OTP root no longer
+ *                           verifies session protocols (the principal,
+ *                           2026-12-09, OI-FWHUB-48); np_session_sig.c verifies
+ *                           with a key from the MCU's own list (SW01-M12).  The
+ *                           driver and its test stay until the OTP layout is
+ *                           decided (OI-FWHUB-51, OI-SWCI-30).
  */
 void np_hal_otp_read_pubkey(uint8_t *buf, uint8_t len);
 
@@ -408,6 +416,33 @@ void np_hal_read_device_uid(uint8_t *buf, uint8_t len);
 void np_hal_nv_read_dword(uint8_t page, uint16_t slot, uint32_t *lo, uint32_t *hi);
 bool np_hal_nv_erase_page(uint8_t page);
 bool np_hal_nv_program_dword(uint8_t page, uint16_t slot, uint32_t lo, uint32_t hi);
+
+/* ── Protocol-key flash (SW01-M12, np_proto_keys.c; OI-FWHUB-49) ─────────────
+ *
+ * Two more reserved 2 KB pages (PKEY, flash pages NP_PKEY_FIRST_PAGE and the
+ * next, just below the NV region; startup/stm32g071_flash.ld keeps the image
+ * out of them).  They hold the safety MCU's own list of the protocol keys it
+ * trusts (NP-FW-HUB-001 §7.3).  The same three primitives as the NV pages, with
+ * the same contract: erased reads all-ones, erase and program are BLOCKING and
+ * STALL THE CORE, so callers erase or program only while every stimulation
+ * channel is off.  NP_PKEY_PAGE_COUNT = 2, NP_PKEY_SLOTS_PER_PAGE = 256.
+ */
+void np_hal_pkey_read_dword(uint8_t page, uint16_t slot, uint32_t *lo, uint32_t *hi);
+bool np_hal_pkey_erase_page(uint8_t page);
+bool np_hal_pkey_program_dword(uint8_t page, uint16_t slot, uint32_t lo, uint32_t hi);
+
+/* ── The physical action that opens the enrolment window (OI-FWHUB-49) ───────
+ *
+ * np_hal_proto_key_action()  true while the physical action at the helmet is
+ *                            sensed on an input wired to the safety MCU itself,
+ *                            never reported by the hub (the principal,
+ *                            2026-12-09, OI-FWHUB-48).  np_proto_keys.c opens
+ *                            its window on the rising edge.  Non-blocking.
+ *                            NO PIN IS NAMED YET: on the STM32G071 it returns
+ *                            false always, so no key can be enrolled on a device
+ *                            until EE names the line (fail closed).
+ */
+bool np_hal_proto_key_action(void);
 
 /*
  * ── WHAT THIS HEADER COULD NOT TELL YOU — AND WHERE PHASE 7 ANSWERED IT ──────
