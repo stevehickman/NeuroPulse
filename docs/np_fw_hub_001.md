@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 131
+**Revision:** 132
 
-**Date:** 2026-12-08
+**Date:** 2026-12-09
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -30,7 +30,7 @@
 
 ---
 
-> **Rev {NP-FW-HUB-001 to} ({date}) — `REQ-FWHUB-65` and §8 catch up with `OI-FWHUB-46` (Rev 128).** `REQ-FWHUB-65` points to `REQ-FWHUB-105` (a) for how retinal PBM's duty is realised, not to the closed `OI-FWHUB-45`. §8's table of driver limits gains the goggles' mode limit (`REQ-FWHUB-78` (m)). No requirement, figure or behaviour changes.
+> **Rev 132 (2026-12-09) — `REQ-FWHUB-65` and §8 catch up with `OI-FWHUB-46` (Rev 128).** `REQ-FWHUB-65` points to `REQ-FWHUB-105` (a) for how retinal PBM's duty is realised, not to the closed `OI-FWHUB-45`. §8's table of driver limits gains the goggles' mode limit (`REQ-FWHUB-78` (m)). No requirement, figure or behaviour changes.
 >
 > **Rev 131 (2026-12-08) — the goggles' and the audio modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08).** `REQ-FWHUB-65`, `-66` and `-78` (m), §4.6's audio note, §8.5 and §8.6 say "photic driving", "EMDR", "retinal PBM", "the combined photic and EMDR mode", "binaural" and "isochronic" where they said modes 0 to 4; the firmware compares against `NP_VISUAL_MODE_*` and `NP_AUDIO_MODE_*` (`np_hub_config.h`). `REQ-FWHUB-75` no longer lists "the photic half of combined" or "the EMDR half of a combined command": the combined mode is refused before any LED call (`REQ-FWHUB-78` (m), Rev 128) and the driver has no combined path. No behaviour, limit or wire value changes.
 
