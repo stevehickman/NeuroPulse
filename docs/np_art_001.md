@@ -4,9 +4,9 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-08
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -319,3 +319,4 @@ worse than one with a stale section.
 | 1 | 2026-08-11 | NeurOne Systems Engineering | Initial release. Enumerates the fifteen manufactured artifacts (§2) and records, per artifact, whether its tooling specification, risk register and FAI checklist exist or are blocked — with every blocker named by open-item ID (§3.2). Written to answer the replacement question for the retired `NP-FAI-ZM-001`. **Principal finding (§4): nine of fifteen artifacts have no owning specification document, four of them shipping T1 modalities** — the intranasal Y-probe, audio cup assembly, auricular VNS/HRV clip and TMS coil are described only in `CLAUDE.md` prose. Raises OI-ART-01…06. §5 records the three architecture-coupled documents deliberately retained rather than superseded, each with its reason. No engineering value is set or changed by this document. |
 | 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 11 | 2026-12-08 | NeurOne Systems Engineering | **§2.5: A26 blanking plug and A27 temporal stability wing added for NP-TOOL-SHELL-002 OI-TSHELL2-03, each with every absence named (the wing's only tooling content is the S2-F01 boss; it has no dock in NP-TOOL-HUB-001). A23 hard case: stowage for removed blanking plugs recorded as an input for when the case is specified.** |
+| 12 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: FMEA-G03-02 re-rated S3 × P3 = ALARP, two of its three mitigations not being true of the design; the ALARP analysis is owed (NP-TOOL-SHELL-002 OI-TSHELL2-10).** |
