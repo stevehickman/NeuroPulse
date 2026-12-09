@@ -22,7 +22,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
   - **Asked of you:** Q9 only, with Quality: is a recall or field safety corrective action outside the warranty owner's contact opt-in (`support_contact_ok`)?
   - **Others:** the principal and the Privacy Lead (Q1 to Q8).
-- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *DRAFT, not sent.* **Counsel, under the RISK-03 engagement** (the Regulatory Lead post is unfilled).
+- [ ] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *Q1 to Q4 answered 2026-12-09 by the principal; your answers are still owed, now `OI-PMS-06` (`NP-PMS-001` §3.2, §3.3): per market and tier, whether a law keeps complaint records and for how long, the GDPR basis and Art. 17(3) reading, and CPSA §15(b) for T1. The markets are now the US, the EU/EEA, the UK and Canada.* **Counsel, under the RISK-03 engagement** (the Regulatory Lead post is unfilled).
   - **Asked of you:** an answer on each row of §2 marked *Regulatory to confirm*, per market (T1 and T2, US and EU), and the complaint record's retention period under Q4, with its source. The file's regulatory readings are an engineering reading, not legal advice.
   - **Lead:** the principal, with the Quality Lead.
 

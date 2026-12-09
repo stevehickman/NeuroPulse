@@ -246,7 +246,7 @@ static np_mod_cvns_params_t make_params(void)
 {
     np_mod_cvns_params_t p;
     memset(&p, 0, sizeof(p));
-    p.side           = 2U;      /* bilateral */
+    p.side           = NP_CVNS_SIDE_BILATERAL;
     p.freq_mhz       = 25000U;  /* 25 Hz */
     p.amplitude_ua   = 1000U;   /* 1 mA */
     p.pulse_width_us = 250U;    /* uint8_t field (≤255); see note in current/pw test */
@@ -415,15 +415,15 @@ static void test_build_config_electrode_map(void)
     np_mod_cvns_params_t p = make_params();
     np_cvns_session_config_t c;
 
-    p.side = 2U;
-    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == 0U,
-          "config: side bilateral → electrode 0");
-    p.side = 1U;
-    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == 1U,
-          "config: side left → electrode 1 (unilateral L)");
-    p.side = 0U;
-    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == 2U,
-          "config: side right → electrode 2 (unilateral R)");
+    p.side = NP_CVNS_SIDE_BILATERAL;
+    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == NP_CVNS_ELECTRODES_BILATERAL,
+          "config: side bilateral → both electrodes");
+    p.side = NP_CVNS_SIDE_LEFT;
+    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == NP_CVNS_ELECTRODES_LEFT,
+          "config: side left → unilateral left");
+    p.side = NP_CVNS_SIDE_RIGHT;
+    check(np_mod_cvns_build_config(&p, &c) == NP_HUB_OK && c.electrode_config == NP_CVNS_ELECTRODES_RIGHT,
+          "config: side right → unilateral right");
     p.side = 9U;
     check(refused(&p), "config: invalid side is refused, not reshaped to bilateral");
 }

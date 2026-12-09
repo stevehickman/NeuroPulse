@@ -167,7 +167,7 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         }
         if (p.mode != NP_AUDIO_MODE_ISOCHRONIC) {
             /* No pulse shape outside an isochronic command: a stray figure would be read by nothing and mean nothing. */
-            return (p.shape_duty_ppm != 0U || p.shape_curve != 0U || p.shape_ramp_unit != 0U || p.shape_ramp != 0U)
+            return (p.shape_duty_ppm != 0U || p.shape_curve != NP_AUDIO_SHAPE_CURVE_NONE || p.shape_ramp_unit != 0U || p.shape_ramp != 0U)
                        ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
         }
         /* An isochronic command states its shape (OI-AUDIOHW-19, REQ-AUDIO-30): a duty above 0 and at most 100 %, a curve
@@ -197,7 +197,7 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         return (freq_mhz < (NP_CVNS_FREQ_HZ_MIN * 1000U) || freq_mhz > (NP_CVNS_FREQ_HZ_MAX * 1000U) ||
                 p.amplitude_ua > NP_CVNS_CURRENT_UA_MAX ||
                 pw < NP_CVNS_PULSE_WIDTH_US_MIN || pw > NP_CVNS_PULSE_WIDTH_US_MAX ||
-                p.side > 2U)
+                p.side > NP_CVNS_SIDE_BILATERAL)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_TDCS: {

@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HRV-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-06
+**Date:** 2026-12-09
 
 **Status:** BASELINED
 
@@ -38,12 +38,19 @@ This document specifies the firmware implementation of the four HRV biofeedback 
 
 Protocols covered:
 
-| ID | Name | Hardware used |
-|----|------|---------------|
-| 0 | Standalone coherence training | PPG clip (HRV only) |
-| 1 | HRV + taVNS synchronised | PPG clip + VNS electrodes |
-| 2 | HRV + EEG dual biofeedback | PPG clip + ADS1299 (8-ch EEG) |
-| 3 | HRV + PBM | PPG clip + PBM zone modules |
+| ID | `np_hrv_protocol_t` | `.npps` `hrv_protocol` | Name | Hardware used |
+|----|------|------|------|---------------|
+| 0 | `NP_HRV_PROTO_STANDALONE` | `standalone` | Standalone coherence training | PPG clip (HRV only) |
+| 1 | `NP_HRV_PROTO_TAVNS_SYNC` | `tavns_sync` | HRV + taVNS synchronised | PPG clip + VNS electrodes |
+| 2 | `NP_HRV_PROTO_EEG_DUAL` | `eeg_biofeedback` | HRV + EEG dual biofeedback | PPG clip + ADS1299 (8-ch EEG) |
+| 3 | `NP_HRV_PROTO_PBM` | `combined_pbm` | HRV + PBM | PPG clip + PBM zone modules |
+
+The ID is the encoding: the hub passes the descriptor's `hrv_proto` byte to the library unchanged, so the compiler writes
+these numbers, and elsewhere a protocol is named, never numbered (`NP-CONV-001` §6.1). **Until Rev 9 it
+did not:** the compiler wrote `combined_pbm` as 1, `tavns_sync` as 2 and `eeg_biofeedback` as 3, so each reached the library as another
+protocol, and an unknown value as standalone. It now writes the IDs above and refuses an unknown value
+(`NP-NPPS-REF-001` `REQ-NPPS-47`), and `scripts/check-hub-wire-format.ts` holds the compiler's numbers to this enum.
+The hub starts no session for standalone, so its pacer is not run through the driver (`NP-SIM-FW-001` `OI-SIMFW-78`).
 
 ---
 
@@ -75,7 +82,7 @@ np_hrv_coherence_result_t
     ├── hf_total_power
     └── rmssd_ms
 
-EEG DMA (500 Hz, protocol 2 only)
+EEG DMA (500 Hz, EEG dual protocol only)
     │
     ▼
 np_hrv_eeg_push_sample()
@@ -91,7 +98,7 @@ np_eeg_bands_t
               │
               ▼ np_hrv_pacer_set_rate()
 
-Safety MCU SPI (protocol 1 only)
+Safety MCU SPI (taVNS sync protocol only)
     ▲
     │ np_hrv_tavns_safety_mcu_response()
     │
@@ -244,7 +251,7 @@ Welch's periodogram, 1024-point Hann window (2.048 s), 50% overlap:
 - Per-channel power computed for delta/theta/alpha/beta/gamma bands
 - Frontal alpha/theta ratio: mean of F3 (ch 2) and F4 (ch 3) alpha ÷ theta
 
-### 6.2 Closed-loop adaptive rate (protocol 2 only)
+### 6.2 Closed-loop adaptive rate (EEG dual protocol only)
 
 Every `NP_ADAPTIVE_UPDATE_INTERVAL_S` (30 s):
 
@@ -347,9 +354,10 @@ This document and its accompanying firmware (`firmware/hrv_biofeedback/`) satisf
 | OI-HRV-02 | Persisting the personalised resonance frequency (output of `np_hrv_pacer_sweep_finalise`) must be wired in the application layer. **Re-scoped (`OI-PRIV-30`, NP-PRIV-ANALYSIS-004 M3):** the rate is UHDR (§7), so it is stored per user in the UHDR partition under that user's key, never in the Config partition. *Was:* "Config partition API for persisting…" | FW team | RF personalisation |
 | ~~OI-HRV-03~~ | ✅ **CLOSED 2026-09-27 (Rev 3, §8.1.1).** The hub's `end_cb` commits the record through `np_log_hrv_session()` (UHDR tag `0x1B`) into this session's file on the AES-256-XTS-mounted UHDR partition. `np_log_backend_tests` pins the layout, the UHDR-only routing, the order ahead of `SESSION_END`, and the loss outside a session (never misfiled). *Was:* UHDR session record commit to eMMC must call storage layer AES-256-XTS write — `end_cb` currently returns raw plaintext record | FW/Storage team | — |
 | ~~OI-HRV-04~~ | ✅ **CLOSED, won't do (2026-11-21, `OI-PRIV-30`, GitHub #958, NP-PRIV-ANALYSIS-004 M3).** The SHDR write is not made: per-session mean coherence and its slope derive from HRV, which §5.1 classes as UHDR (§8.2). No SHDR key remains (`hrv_coherence_slope_v1` withdrawn from `np_hrv_config.h`), and the user's app derives a trend from the UHDR `0x1B` records. *Was:* SHDR coherence trend slope write after each session (uses `np_hrv_coherence_trend_t`) must call SHDR storage API | FW team | — |
-| OI-HRV-05 | `NP_TAVNS_DEFAULT_FREQ_HZ` (25 Hz) vs user-configurable range 1–25 Hz: app layer must validate and pass `tavns_freq_hz` in `np_hrv_session_config_t` — **Firmware half CLOSED 2026-09-26 (Rev 2, §5.2 item 4, GitHub #447):** firmware no longer trusts the app to validate. An out-of-range frequency or current refuses the session and leaves nothing armed. `np_hrv_session_tests` covers 30 Hz (#386's value), 26 Hz, both current bounds, and the accepted edges. **Open:** the app still has to send a valid value, or the user gets a refused session. That is #386 `OI-NPPS-LIMITS-01` (a shipped 30 Hz protocol) | App team | Protocol 1 |
+| OI-HRV-05 | `NP_TAVNS_DEFAULT_FREQ_HZ` (25 Hz) vs user-configurable range 1–25 Hz: app layer must validate and pass `tavns_freq_hz` in `np_hrv_session_config_t` — **Firmware half CLOSED 2026-09-26 (Rev 2, §5.2 item 4, GitHub #447):** firmware no longer trusts the app to validate. An out-of-range frequency or current refuses the session and leaves nothing armed. `np_hrv_session_tests` covers 30 Hz (#386's value), 26 Hz, both current bounds, and the accepted edges. **Open:** the app still has to send a valid value, or the user gets a refused session. That is #386 `OI-NPPS-LIMITS-01` (a shipped 30 Hz protocol) | App team | The taVNS sync protocol |
 | OI-HRV-06 | **§8.1's R-R interval series has no writer.** The row specifies the full-session `uint16_t[]` series as an EDF+ annotation. Nothing in `firmware/hrv_biofeedback/`, `firmware/edf/` or `firmware/hub_control/` writes it, so a stored HRV session has a summary (`0x1B`) and 1 s telemetry snapshots (`0x14`), and no series. Found while closing OI-HRV-03 | FW team | UHDR completeness |
 | OI-HRV-07 | **No task feeds or ticks the HRV session.** `np_hrv_session_push_ppg()`, `np_hrv_session_push_eeg()` and `np_hrv_session_tick()` have no caller outside the library. `np_mod_vns.c`'s banner says the library "runs as a separate FreeRTOS thread", but no such task is created. So on today's firmware no coherence is computed, the taVNS gate never opens, the session never auto-completes, and every committed `0x1B` record has zero statistics (`rr_sample_count = 0`, §8.1.1). No stimulation consequence: the safety MCU owns the enable. Found while closing OI-HRV-03 | FW team | Integration test |
+| OI-HRV-08 | **The taVNS sync is configured from the library's defaults, never from the protocol.** The hub creates the session with `tavns_freq_mhz` and `tavns_current_ua` left 0 (`np_mod_vns.c`), so a `tavns_sync` session arms the gate at `NP_TAVNS_DEFAULT_FREQ_MHZ` and `NP_TAVNS_DEFAULT_CURRENT_UA` (25 Hz, 0.5 mA) whatever the `vns_hrv` block authored, while the hub's own stimulator runs the authored frequency and current. Since Rev 9 that session is reached: before it, `tavns_sync` arrived as the EEG dual protocol (§1). No stimulus follows today, because the gate's enable and disable are empty (OI-HRV-01) and nothing ticks the session (OI-HRV-07). **To decide before the taVNS HAL is built:** whether the gate drives the hub's stimulator or a second path, and how the authored values reach it. A stimulus at a default is one nobody authored (`CLAUDE.md` §3). Found by `OI-CONV-10` | FW team | Before OI-HRV-01 |
 
 ## Revision history
 
@@ -361,3 +369,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-11-21 | NeurOne Quality | **§11 OI-HRV-04: note added that it must not be closed as worded, because the coherence trend and the resonance breathing rate derive from HRV, which §5.1 classes as UHDR (OI-PRIV-30, GitHub #958, NP-PRIV-ANALYSIS-004 M3). No requirement or design changed.** |
 | 7 | 2026-11-21 | NeurOne Firmware Engineering | **§7, §8.1.1, §8.2, §11: the coherence trend (30 session means and their slope) and the resonance breathing rate are reclassified UHDR; this module writes nothing to SHDR; OI-HRV-04 closed as won't-do, OI-HRV-02 re-scoped to the user's UHDR partition (OI-PRIV-30 (NP-PRIV-ANALYSIS-004), GitHub #958, M3).** |
 | 8 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 9 | 2026-12-09 | NeurOne Firmware Engineering | **§1: the protocol table names each protocol's np_hrv_protocol_t constant and .npps value, and records that the compiler wrote three of them as other protocols until this revision (NP-NPPS-REF-001 REQ-NPPS-47). §2 and §6.2 name the taVNS sync and EEG dual protocols where they said protocol 1 and protocol 2. §11: OI-HRV-08 raised, the taVNS sync is configured from the library's defaults (25 Hz, 0.5 mA), never from the protocol; no stimulus follows while the gate is a stub (OI-HRV-01, OI-HRV-07).** |

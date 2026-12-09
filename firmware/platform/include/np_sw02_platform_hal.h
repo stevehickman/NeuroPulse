@@ -276,6 +276,10 @@ extern np_hub_status_t np_mod_pbm_hal_socket_selftest_pd1(uint16_t  socket_id,
                                                           uint16_t *counts_out);
 
 /* ── PBM intranasal (np_mod_intranasal.c) ───────────────────────────────── */
+/* The HAL's `side` is one nostril, never both: not the command's np_mod_intranasal_params_t.side, which numbers
+ * bilateral, left and right differently (NP_INS_SIDE_*; NP-CONV-001 §6.1). */
+#define NP_INS_HAL_LEFT   0U
+#define NP_INS_HAL_RIGHT  1U
 extern bool            np_mod_ins_hal_auth_check(void);
 extern bool            np_mod_ins_hal_pd_contact(void);
 extern np_hub_status_t np_mod_ins_hal_pwm_set(uint8_t side,

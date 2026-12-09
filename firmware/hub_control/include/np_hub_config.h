@@ -196,6 +196,104 @@
 #define NP_VISUAL_MODE_RETINAL_PBM  2U   /* steady 808 nm, no flashing and no alternation */
 #define NP_VISUAL_MODE_COMBINED     3U   /* combined photic and EMDR: no defined light, refused (OI-FWHUB-46) */
 
+/* ── The values of the other enumerated command fields (np_hub_types.h; NP-CONV-001 §6.1, OI-CONV-10) ──────────────
+ * Code compares a field against these, never against a bare number, and a comment or a test message names the value.
+ * There is one set per field.  The same number means different things in different fields: side 0 is bilateral on
+ * the intranasal probe, left on the auricular clip and right on the cervical accessory, and ref_mode 1 is CSD on the
+ * 8-channel headset and Cz on the 21-channel cap.  So two fields share a set only when they share one encoding (the
+ * two notch fields, the two electrode_pair fields, the two target fields).  The numbers are the wire's and are
+ * unchanged; common/npps-core/src/compiler.rs writes the same numbers. */
+
+/* np_mod_pbm_smart_params_t.ch_mask: one bit per LED channel; a bit above NP_PBM_CH_ALL is refused */
+#define NP_PBM_CH_660               (1U << 0)
+#define NP_PBM_CH_808               (1U << 1)
+#define NP_PBM_CH_1064              (1U << 2)
+#define NP_PBM_CH_ALL               (NP_PBM_CH_660 | NP_PBM_CH_808 | NP_PBM_CH_1064)
+
+/* np_mod_intranasal_params_t.side */
+#define NP_INS_SIDE_BILATERAL       0U
+#define NP_INS_SIDE_LEFT            1U
+#define NP_INS_SIDE_RIGHT           2U
+
+/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter */
+#define NP_EEG_NOTCH_NONE           0U
+#define NP_EEG_NOTCH_50HZ           1U
+#define NP_EEG_NOTCH_60HZ           2U
+
+/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference.  No driver reads it yet (np_mod_eeg.c ignores the
+ * field), and the compiler writes only NP_EEG_REF_LINKED_EAR. */
+#define NP_EEG_REF_LINKED_EAR       0U   /* A1 and A2 linked */
+#define NP_EEG_REF_CSD              1U   /* current source density */
+
+/* np_mod_qeeg_21ch_params_t.ref_mode: the 21-channel cap's reference.  A different field, with its own encoding. */
+#define NP_QEEG_REF_LINKED_EAR      0U   /* A1 and A2 linked */
+#define NP_QEEG_REF_CZ              1U
+#define NP_QEEG_REF_AVERAGE         2U
+
+/* np_mod_eeg_params_t.adaptive_out: which outputs follow the EEG, one bit each */
+#define NP_EEG_ADAPT_NONE           0U
+#define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
+#define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
+
+/* np_mod_bes_tacs_params_t.electrode_pair and np_mod_tdcs_params_t.electrode_pair: the 10-20 sites of the pair */
+#define NP_TES_PAIR_F3_F4           0U
+#define NP_TES_PAIR_P3_P4           1U
+#define NP_TES_PAIR_FZ_PZ           2U
+
+/* np_mod_bes_tacs_params_t.waveform */
+#define NP_BES_WAVE_SINE            0U
+#define NP_BES_WAVE_BIPHASIC_SQUARE 1U
+
+/* np_mod_tdcs_params_t.polarity: which electrode of the pair is the anode */
+#define NP_TDCS_ANODE_AT_PAIR_A     0U
+#define NP_TDCS_CATHODE_AT_PAIR_A   1U
+
+/* np_mod_vns_hrv_params_t.side: the auricular clip */
+#define NP_VNS_SIDE_LEFT            0U
+#define NP_VNS_SIDE_RIGHT           1U
+#define NP_VNS_SIDE_BILATERAL       2U
+
+/* np_mod_vns_hrv_params_t.hrv_proto is an np_hrv_protocol_t, handed to the HRV library as it stands: its values are
+ * NP_HRV_PROTO_* (firmware/hrv_biofeedback/include/np_hrv_types.h), and no second set is defined here. */
+
+/* np_mod_visual_params_t.wl_select: the lens LEDs' wavelength */
+#define NP_VISUAL_WL_660            0U
+#define NP_VISUAL_WL_808            1U
+#define NP_VISUAL_WL_BOTH           2U
+
+/* np_mod_visual_params_t.shade_req */
+#define NP_VISUAL_SHADE_NONE        0U
+#define NP_VISUAL_SHADE_S1_OPAQUE   1U
+
+/* np_mod_cvns_params_t.side: the cervical accessory.  Not the library's electrode_config, which numbers the same
+ * three choices differently (NP_CVNS_ELECTRODES_*, np_cvns_types.h); np_mod_cvns_build_config() maps one to the other. */
+#define NP_CVNS_SIDE_RIGHT          0U
+#define NP_CVNS_SIDE_LEFT           1U
+#define NP_CVNS_SIDE_BILATERAL      2U
+
+/* np_mod_tms_params_t.protocol */
+#define NP_TMS_PROTO_RTMS           0U   /* repetitive TMS */
+#define NP_TMS_PROTO_TBS            1U   /* theta burst */
+#define NP_TMS_PROTO_ITBS           2U   /* intermittent theta burst */
+
+/* np_mod_tms_params_t.target and np_mod_hd_tdcs_params_t.target: the cortical target */
+#define NP_STIM_TARGET_DLPFC_L      0U
+#define NP_STIM_TARGET_DLPFC_R      1U
+#define NP_STIM_TARGET_VLPFC_L      2U
+#define NP_STIM_TARGET_ACC          3U
+#define NP_STIM_TARGET_MPFC         4U
+#define NP_STIM_TARGET_M1_L         5U
+#define NP_STIM_TARGET_M1_R         6U
+
+/* np_mod_clin_tacs_params_t.waveform */
+#define NP_CLIN_TACS_WAVE_SINE            0U
+#define NP_CLIN_TACS_WAVE_BIPHASIC_SQUARE 1U
+#define NP_CLIN_TACS_WAVE_TRIANGLE        2U
+
+/* np_mod_vibrotactile_params_t.sync_flags: one bit each */
+#define NP_VIBRO_SYNC_AUDIO         (1U << 0)
+#define NP_VIBRO_SYNC_VISUAL        (1U << 1)
+
 /* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
  * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
  * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
