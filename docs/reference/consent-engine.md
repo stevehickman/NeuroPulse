@@ -12,6 +12,41 @@
 >
 > The clinician use-case subscription tiers (§6.1) are in `docs/reference/commercial-model.md`.
 
+### 6.0 Two consent subjects — the warranty owner's data (detail)
+
+> Relocated verbatim from CLAUDE.md §6.0 (2026-12-09) to slim the always-loaded core. CLAUDE.md §6.0 keeps
+> the subject table, the independence of the two gates, per-helmet owner consent, the rule that the owner's data has
+> its own store and opens only at the owner's login, and per-person sealed state. The requirements are `REQ-SHDR-10`
+> (`docs/np_app_presence_001.md`, `docs/np_sw_001.md`) and `REQ-SW03-47`.
+
+- **The warranty owner's data has its own store and never travels with a user's** (the principal,
+  2026-11-20; `REQ-SHDR-10`). Helmet health data, the owner's consents and the study enrolment are
+  not related to users. Backup, restore and transfer of the owner's data are independent of any
+  user's: another place, another device, another schedule. The two may share a medium and are
+  never commingled. The app has one warranty-owner page for everything collected from the owner,
+  consents included, and it is the first page when a new helmet is registered. **Built:** the
+  store. **Not built:** the owner's backup, restore and transfer, and the page at registration
+  (`OI-PRIV-20`).
+- **A user's move has no effect on the warranty owner's data** (the principal, 2026-11-30,
+  `OI-PRIV-63`; `REQ-SHDR-10` (e) to (k)). It is sealed under the owner's own key, in no user
+  tier; only an erase or the owner's own move removes it. The owner's move carries all of it; a
+  user's move carries only that user's. An owner who is also a user may move both at once, and the
+  owner may move any subset of the device's users, all included (a family), without them present.
+- **The owner's records open only when the owner logs in** (the principal, 2026-12-01). The
+  login is the presence gate, the same for owners and users, and one login opens every role its
+  person holds. The first party at the gate with a helmet is its warranty owner by default and may
+  decline; until someone accepts, each new party is offered the role. **One exception:** if the
+  owner consented in the past, SHDR uploads on connection with the owner absent (the principal,
+  2026-12-01). **Built:** the owner's key, the records closed while the gate is locked, and the
+  upload's exception. **Not built:** the owner's move, moving some
+  users out of several, and telling parties apart at the gate (`OI-PRIV-20`, `OI-PRIV-59`,
+  `OI-PRIV-89`).
+- **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
+  `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history
+  are per person, under a key only that person's login opens (the device credential for one
+  person, a passphrase for each other), so neither a clinic's operator nor the warranty owner reads
+  them. A recovery code made with each profile lets the owner move it sealed. **Not built.**
+
 ### 6.2 A priori research consent — rationale and workflows (detail)
 
 **The four layers in full.** CLAUDE.md §6.2 carries the screen map and the binding invariants; the
