@@ -50,7 +50,8 @@
 
 /* The TEST protocol signing key's seed: 0xC0 + index, not the tier authority (0xA0 + index).  A choice, in unjustified-choices.md.
  * A scenario in which the safety MCU must accept the hub's signature programs the MCU's root with this seed too (`safety_root 0xC0`):
- * how the real protocol key and the MCU's OTP root relate is not decided (OI-FWHUB-48 part 3), so here they are one TEST key. */
+ * the real arrangement (a key per paired app, which the MCU enrols on a physical action, OI-FWHUB-48) is not built (OI-FWHUB-49),
+ * so here they are one TEST key. */
 #define PROTO_SEED_BASE 0xC0U
 
 static uint8_t g_sk[64];
