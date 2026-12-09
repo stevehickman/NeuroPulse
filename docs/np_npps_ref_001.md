@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 72
+**Revision:** 73
 
 **Date:** 2026-12-08
 
@@ -186,7 +186,7 @@
 >
 > **Rev 72 (2026-12-08) — §15, `REQ-NPPS-44` (h): the desktop scanner opens the computer's camera only while the scan view is on screen, reads at most five frames a second as brightness through the core, keeps none, closes the camera when the view leaves and reports a missing or failing camera as unavailable.**
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §15, `REQ-NPPS-44` (i): the iOS scanner asks for the camera when the view appears and never at launch, reports a refusal as such with nothing opened, copies only the brightness plane (at most five frames a second), keeps nothing and stops the camera when the view leaves.** No other requirement changed.
+> **Rev 73 (2026-12-08) — §15, `REQ-NPPS-44` (i): the iOS scanner asks for the camera when the view appears and never at launch, reports a refusal as such with nothing opened, copies only the brightness plane (at most five frames a second), keeps nothing and stops the camera when the view leaves.** No other requirement changed.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2207,3 +2207,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 70 | 2026-12-08 | NeurOne Software Engineering | **Revision notes added for Rev 65, 67 and 68, each copying its history row's number, date and text (they had a row and no note). No design content changed.** |
 | 71 | 2026-12-08 | NeurOne Software Engineering | **§4.12, §15, REQ-NPPS-45, REQ-NPPS-46: the clinical tACS channel count is the hardware profile's CLINICAL_TACS_MAX_CHANNELS, refused per version by the compiler and the validator; CVNS_ELECTRODE_COUNT is a profile constant too; constants.json names a profile constant with fromProfile and no value, filled in by the generators only while every profile agrees; the versions with a profile must be those with a socket map. No figure, wire byte or descriptor changes.** |
 | 72 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (h): the desktop scanner opens the computer's camera only while the scan view is on screen, reads at most five frames a second as brightness through the core, keeps none, closes the camera when the view leaves and reports a missing or failing camera as unavailable.** |
+| 73 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (i): the iOS scanner asks for the camera when the view appears and never at launch, reports a refusal as such with nothing opened, copies only the brightness plane (at most five frames a second), keeps nothing and stops the camera when the view leaves.** |
