@@ -47,6 +47,15 @@
 -- market's row is accepted only with the source of each figure beside it, and a period
 -- changed later only with a new source (REQ-WARR-05 (f); CLAUDE.md §18, §19).
 --
+-- The route out for an injury or a symptom (the principal's ruling of 2026-12-09 on
+-- OI-PRIV-86, docs/human-input/oi-priv-86-injury-report-route.md; REQ-WARR-11, tested
+-- live by ci/test_warranty_lifecycle.py; NP-PMS-001 §3.3):
+--   * Q2: every claim opens a complaint record, whatever it is about, and carries its
+--     key (complaint_ref): there is no flag that says a claim concerns a body;
+--   * Q3: a note that should have gone to the complaint record is withdrawn by a role
+--     of its own (np_warranty_note_withdraw); the registry keeps no trace of why.
+-- The complaint record itself is in a store of its own under the QMS, never here.
+--
 -- The functions are what the registry service calls: np_warranty_erase(token) for an
 -- erasure request, np_warranty_end(token) when the owner ends a registration and
 -- np_warranty_expire() once a day for the deletion job. Every date
@@ -152,8 +161,8 @@ CREATE TABLE warranty_claims (
     warranty_token       BYTEA        NOT NULL REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
     -- What failed, as a fixed set (REQ-WARR-02 (a)). Every value names a part or a
     -- function of the product, never an effect on a body: an injury or a symptom is not
-    -- a warranty category, and needs a route out of the registry (OI-PRIV-86). The list
-    -- itself is a placeholder (UC-229).
+    -- a warranty category. Its route is the complaint record that complaint_ref names
+    -- (OI-PRIV-86, NP-PMS-001 §3.3). The list itself is a placeholder (UC-229).
     -- claim_description (free text) was removed: it sat beside name, email and address
     -- and would have collected health statements (GDPR Art. 9).
     claim_type           VARCHAR(32)  NOT NULL CHECK (claim_type IN ('HUB_POWER_OR_CHARGING', 'CONNECTIVITY', 'PBM_MODULE', 'INTRANASAL_PROBE', 'EEG_ELECTRODE', 'STIM_ELECTRODE', 'VNS_CLIP', 'AUDIO', 'VISUAL_LENS', 'FIT_SYSTEM', 'FIRMWARE_OR_UPDATE', 'COSMETIC', 'OTHER_FAULT')),
@@ -166,7 +175,14 @@ CREATE TABLE warranty_claims (
     resolved_on          DATE,
     -- A claim in dispute, or under a duty counsel names (Q3). While set, the claim, its
     -- notes and its registration survive erasure, transfer and expiry.
-    legal_hold           BOOLEAN      NOT NULL DEFAULT FALSE
+    legal_hold           BOOLEAN      NOT NULL DEFAULT FALSE,
+    -- The key of the complaint record this claim opened (REQ-WARR-11 (a)). Every claim
+    -- has one, whatever it is about: the principal's ruling of 2026-12-09 on OI-PRIV-86
+    -- (Q2 B) opens a complaint record for every warranty claim, so that the registry
+    -- never records which claims concern a body (CLAUDE.md §5.1 rule 2). Random, so it
+    -- says nothing about the claim, the owner or the order of claims. The complaint
+    -- record lives in its own store under the QMS (NP-PMS-001 §3.2), never here.
+    complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE
 );
 
 -- Free-text notes on a claim, kept apart from identity (REQ-WARR-02 (c), (d)). The
@@ -470,11 +486,37 @@ BEGIN
 END;
 $fn$;
 
+-- Withdrawing a misfiled note (REQ-WARR-11 (b); OI-PRIV-86 Q3 D). A note that says
+-- something happened to someone's body belongs in the complaint record, not here
+-- (NP-PMS-001 §3.3). The caller copies it there first, then withdraws it: the note is
+-- deleted and the claim's complaint_ref is returned, naming the record that now holds
+-- it. Nothing in the registry records that a note was withdrawn or why: the reason is
+-- written in the complaint record, because a reason kept beside a claim would say which
+-- claims concern a body (CLAUDE.md §5.1 rule 2). Refused while the claim is under legal
+-- hold, which keeps every note of it (REQ-WARR-06 (b)); the complaint record says so,
+-- and the note is withdrawn when the hold ends. SECURITY DEFINER: the notes role may
+-- not delete, and the correction role is granted this function and nothing else.
+CREATE FUNCTION np_warranty_note_withdraw(p_note_id BIGINT) RETURNS UUID
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+DECLARE ref UUID;
+BEGIN
+    SELECT c.complaint_ref INTO ref
+      FROM warranty_claim_notes n JOIN warranty_claims c ON c.id = n.claim_id
+     WHERE n.id = p_note_id AND NOT c.legal_hold;
+    IF ref IS NULL THEN
+        RAISE EXCEPTION 'note % does not exist or its claim is under legal hold', p_note_id;
+    END IF;
+    DELETE FROM warranty_claim_notes WHERE id = p_note_id;
+    RETURN ref;
+END;
+$fn$;
+
 REVOKE ALL ON FUNCTION np_warranty_erase(BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end(BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_safety_notice_shuffle() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_expire() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_note_retain_until(BIGINT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_note_withdraw(BIGINT) FROM PUBLIC;
 
 -- The notes table's own access role (REQ-WARR-02 (d)). No other role is granted on the
 -- notes table, and this role is granted on nothing but the notes table and its sequence,
@@ -505,3 +547,16 @@ END
 $role$;
 REVOKE ALL ON warranty_safety_notice_contacts FROM PUBLIC;
 GRANT SELECT ON warranty_safety_notice_contacts TO warranty_safety_notice_broadcast;
+
+-- The correction role (REQ-WARR-11 (b)): it may withdraw a note and do nothing else. It
+-- is not the notes role, so the support staff who write notes cannot delete them, and
+-- the schema grants it to no one; who holds it (Quality, at the sample review of
+-- NP-PMS-001 §9) is an operational decision.
+DO $role$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'warranty_claim_notes_correction') THEN
+        CREATE ROLE warranty_claim_notes_correction NOLOGIN;
+    END IF;
+END
+$role$;
+GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;

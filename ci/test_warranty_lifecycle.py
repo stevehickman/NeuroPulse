@@ -2,8 +2,9 @@
 """
 Warranty registry lifecycle tests, on a live PostgreSQL — OI-PRIV-54
 Requirements: REQ-WARR-05 (retention, and the sources of its periods, OI-PRIV-85),
-REQ-WARR-06 (erasure), REQ-WARR-07 (transfer), and from OI-PRIV-101 (OI-PRIV-103):
-REQ-WARR-08 (ending a registration), REQ-WARR-09 (the safety-notice list)
+REQ-WARR-06 (erasure), REQ-WARR-07 (transfer); from OI-PRIV-101 (OI-PRIV-103):
+REQ-WARR-11 (ending a registration), REQ-WARR-09 (the safety-notice list),
+REQ-WARR-11 (the complaint route, OI-PRIV-86)
 (docs/reference/data-architecture-detail.md §5.7)
 
 The principal's ruling of 2026-11-30 on OI-PRIV-54 is carried by triggers and
@@ -37,6 +38,11 @@ checks one rule by what the tables hold afterwards.
                row shares a transaction or a physical position with the
                registration it came from; ending, transferring or erasing a
                registration leaves its row.
+  REQ-WARR-11  every claim gets its own complaint_ref without the caller giving one,
+               and none may be empty or shared; a note is withdrawn only through
+               np_warranty_note_withdraw(), only by its own role, which reads no note,
+               and never while its claim is held; the withdrawal removes that note
+               alone and returns the claim's complaint_ref.
 
 Dates that need to be in the past (a note whose period has run) are set with the
 date trigger disabled for that one statement: the test stands in for elapsed days,
@@ -54,7 +60,7 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_warranty_lifecycle.py --self-test
 CI-Self-Test-Reads-Tree: every mutant is the PRODUCTION warranty schema with one trigger, cascade, hold test or constraint broken, loaded into a live PostgreSQL, so each test is proven to fail on the file it guards
 CI-Scan-Probe: external — needs a live PostgreSQL server
-CI-Scans: the retention, erasure, transfer, ending and safety-notice-list behaviour of the warranty registration schema's triggers and functions, against a live PostgreSQL
+CI-Scans: the retention, erasure, transfer, ending, safety-notice-list and complaint-route behaviour of the warranty registration schema's triggers and functions, against a live PostgreSQL
 CI-Scan-Paths: ci/warranty/warranty_registration_schema.sql
 """
 
@@ -540,6 +546,84 @@ def test_safety_list_outlives_registration():
 
 
 # ---------------------------------------------------------------------------
+# REQ-WARR-11 — the route out for an injury or a symptom (OI-PRIV-86)
+# ---------------------------------------------------------------------------
+
+def note(db: Database, claim_id: str, text: str = "fault noted") -> str:
+    return db.one(f"INSERT INTO warranty_claim_notes (claim_id, note) VALUES ({claim_id}, '{text}') RETURNING id;")
+
+
+@contextmanager
+def plain_role(db: Database):
+    """A role granted nothing, standing for PUBLIC. Roles are cluster-wide, so it is dropped afterwards."""
+    name = "np_warranty_plain_" + uuid.uuid4().hex[:8]
+    db.run(f"CREATE ROLE {name} NOLOGIN;")
+    try:
+        yield name
+    finally:
+        db.run(f"DROP OWNED BY {name}; DROP ROLE {name};")
+
+
+# @verifies REQ-WARR-11#a
+def test_every_claim_gets_its_own_complaint_ref():
+    with fresh() as db:
+        db.run(reg(1))
+        db.run(claim(1)); db.run(claim(1, status="RESOLVED"))
+        assert count(db, "warranty_claims", "complaint_ref IS NULL") == 0, "a claim was written with no complaint_ref"
+        assert int(db.one("SELECT count(DISTINCT complaint_ref) FROM warranty_claims;")) == 2, \
+            "two claims share a complaint_ref"
+        assert db.refuses(f"INSERT INTO warranty_claims (warranty_token, claim_type, complaint_ref) "
+                          f"VALUES ({tok(1)}, 'AUDIO', NULL);"), "a claim with no complaint_ref was accepted"
+        assert db.refuses(f"INSERT INTO warranty_claims (warranty_token, claim_type, complaint_ref) "
+                          f"SELECT {tok(1)}, 'AUDIO', complaint_ref FROM warranty_claims LIMIT 1;"), \
+            "a second claim was keyed to the first claim's complaint record"
+
+
+# @verifies REQ-WARR-11#b
+def test_withdrawal_removes_only_that_note_and_names_the_complaint_record():
+    with fresh() as db:
+        db.run(reg(1))
+        c1 = db.one(claim(1))
+        c2 = db.one(claim(1))
+        n1, n2, n3 = note(db, c1), note(db, c1), note(db, c2)
+        ref = db.one(f"SET ROLE warranty_claim_notes_correction; SELECT np_warranty_note_withdraw({n1});")
+        assert ref == db.one(f"SELECT complaint_ref FROM warranty_claims WHERE id = {c1};"), \
+            "the withdrawal did not return the complaint_ref of the note's claim"
+        assert count(db, "warranty_claim_notes", f"id = {n1}") == 0, "the withdrawn note is still there"
+        assert count(db, "warranty_claim_notes", f"id IN ({n2}, {n3})") == 2, "the withdrawal removed another note"
+        assert db.refuses(f"SET ROLE warranty_claim_notes_correction; SELECT np_warranty_note_withdraw({n1});"), \
+            "a note that no longer exists was withdrawn again without complaint"
+
+
+# @verifies REQ-WARR-11#b
+def test_withdrawal_is_refused_while_the_claim_is_held():
+    with fresh() as db:
+        db.run(reg(1))
+        c1 = db.one(claim(1, hold="TRUE"))
+        n1 = note(db, c1)
+        assert db.refuses(f"SET ROLE warranty_claim_notes_correction; SELECT np_warranty_note_withdraw({n1});"), \
+            "a note on a claim under legal hold was withdrawn"
+        assert count(db, "warranty_claim_notes", f"id = {n1}") == 1, "a held note was deleted"
+
+
+# @verifies REQ-WARR-11#b
+def test_only_the_correction_role_may_withdraw_and_it_reads_no_note():
+    with fresh() as db:
+        db.run(reg(1))
+        n1 = note(db, db.one(claim(1)))
+        assert db.refuses(f"SET ROLE warranty_claim_notes_access; SELECT np_warranty_note_withdraw({n1});"), \
+            "the notes role, which writes notes, withdrew one"
+        assert db.refuses(f"SET ROLE warranty_claim_notes_access; DELETE FROM warranty_claim_notes WHERE id = {n1};"), \
+            "the notes role deleted a note directly"
+        with plain_role(db) as plain:
+            assert db.refuses(f"SET ROLE {plain}; SELECT np_warranty_note_withdraw({n1});"), \
+                "a role granted nothing (PUBLIC) withdrew a note"
+        assert db.refuses("SET ROLE warranty_claim_notes_correction; SELECT count(*) FROM warranty_claim_notes;"), \
+            "the correction role read the notes table"
+        assert count(db, "warranty_claim_notes", f"id = {n1}") == 1, "a refused withdrawal deleted the note"
+
+
+# ---------------------------------------------------------------------------
 # Self-test: each test fails on a schema with its rule broken
 # ---------------------------------------------------------------------------
 
@@ -635,6 +719,30 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
        "    DELETE FROM warranty_safety_notice_contacts WHERE contact_email IN (SELECT lower(btrim(registered_email)) "
        "FROM warranty_registrations WHERE warranty_token = p_token);\n"
        "    DELETE FROM warranty_registrations WHERE warranty_token = p_token;\n    RETURN 'erased';")]),
+    # One mutant per protection of the complaint_ref, so each is shown to be load-bearing.
+    ("test_every_claim_gets_its_own_complaint_ref",
+     [("complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE",
+       "complaint_ref        UUID         DEFAULT gen_random_uuid() UNIQUE")]),
+    ("test_every_claim_gets_its_own_complaint_ref",
+     [("complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid() UNIQUE",
+       "complaint_ref        UUID         NOT NULL DEFAULT gen_random_uuid()")]),
+    ("test_withdrawal_removes_only_that_note_and_names_the_complaint_record",
+     [("    DELETE FROM warranty_claim_notes WHERE id = p_note_id;\n    RETURN ref;",
+       "    DELETE FROM warranty_claim_notes n USING warranty_claim_notes m WHERE m.id = p_note_id AND n.claim_id = m.claim_id;\n    RETURN ref;")]),
+    ("test_withdrawal_is_refused_while_the_claim_is_held",
+     [("     WHERE n.id = p_note_id AND NOT c.legal_hold;", "     WHERE n.id = p_note_id;")]),
+    ("test_only_the_correction_role_may_withdraw_and_it_reads_no_note",
+     [("REVOKE ALL ON FUNCTION np_warranty_note_withdraw(BIGINT) FROM PUBLIC;\n", "")]),
+    ("test_only_the_correction_role_may_withdraw_and_it_reads_no_note",
+     [("GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;",
+       "GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction, warranty_claim_notes_access;")]),
+    ("test_only_the_correction_role_may_withdraw_and_it_reads_no_note",
+     [("GRANT SELECT, INSERT ON warranty_claim_notes TO warranty_claim_notes_access;",
+       "GRANT SELECT, INSERT, DELETE ON warranty_claim_notes TO warranty_claim_notes_access;")]),
+    ("test_only_the_correction_role_may_withdraw_and_it_reads_no_note",
+     [("GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;",
+       "GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;\n"
+       "GRANT SELECT ON warranty_claim_notes TO warranty_claim_notes_correction;")]),
 ]
 
 
@@ -712,7 +820,7 @@ def main() -> int:
     admin_url()  # fail now, not per test, when there is no server
     if args.self_test:
         return self_test()
-    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54, OI-PRIV-103 (REQ-WARR-05 to REQ-WARR-09)")
+    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54, OI-PRIV-103, OI-PRIV-86 (REQ-WARR-05 to REQ-WARR-09, REQ-WARR-11)")
     print(f"Schema: {SCHEMA_PATH}\n")
     all_tests = tests()
     failed = run_tests(all_tests)
