@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 135
+**Revision:** 136
 
 **Date:** 2026-12-09
 
@@ -30,7 +30,7 @@
 
 ---
 
-> **Rev {NP-FW-HUB-001 to} ({date}) — the protocol-signing keys are decided: each paired app signs with its own key, and the safety MCU trusts a key only if it was added during a physical action the MCU senses itself (§7.3; `OI-FWHUB-48`, closed; the principal, 2026-12-09).** A session protocol is signed by the app that uploads it, with an Ed25519 key kept on that device, whose public half the helmet learns when the app is paired (§2.6). NeurOne signs no protocol and holds no protocol-signing key, and signing needs no network. The hub verifies against its paired apps' keys, replacing the undefined `NP_CFG_PROTO_PUB_KEY`. The safety MCU keeps its own list in its own flash and adds a key only during a physical action at the helmet that it senses on its own input, so a hub that misbehaves cannot add one at other times. OTP keeps room for a post-quantum root, and ML-DSA verification is measured on the STM32G071 before the OTP layout is fixed. Nothing is built: `OI-FWHUB-49` builds the arrangement, `OI-FWHUB-50` binds the MCU's check to the protocol actually run, and `OI-FWHUB-51` reserves the OTP room and measures ML-DSA. No code path changes.
+> **Rev 136 (2026-12-09) — the protocol-signing keys are decided: each paired app signs with its own key, and the safety MCU trusts a key only if it was added during a physical action the MCU senses itself (§7.3; `OI-FWHUB-48`, closed; the principal, 2026-12-09).** A session protocol is signed by the app that uploads it, with an Ed25519 key kept on that device, whose public half the helmet learns when the app is paired (§2.6). NeurOne signs no protocol and holds no protocol-signing key, and signing needs no network. The hub verifies against its paired apps' keys, replacing the undefined `NP_CFG_PROTO_PUB_KEY`. The safety MCU keeps its own list in its own flash and adds a key only during a physical action at the helmet that it senses on its own input, so a hub that misbehaves cannot add one at other times. OTP keeps room for a post-quantum root, and ML-DSA verification is measured on the STM32G071 before the OTP layout is fixed. Nothing is built: `OI-FWHUB-49` builds the arrangement, `OI-FWHUB-50` binds the MCU's check to the protocol actually run, and `OI-FWHUB-51` reserves the OTP room and measures ML-DSA. No code path changes.
 >
 > **Rev 135 (2026-12-09) — an `ACTIVE_USER` write is to be accepted only from a paired app inside a secure-channel session (`REQ-FWHUB-107`, §2.5, §2.6; `OI-PRIV-29` (NP-PRIV-ANALYSIS-004); the user, 2026-12-09).** Specified, not built: the `OI-SIMFW-71` session it binds to does not exist, so until stage 3 is built the write keeps link encryption only and any central that has encrypted the link can name a tag. The rule is written now so that the channel's build carries it.
 >
