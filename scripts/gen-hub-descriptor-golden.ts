@@ -52,6 +52,9 @@ const cases: Record<string, any> = {
   nasal: def(600, mod('pbm_intranasal', { wavelength: '808nm', irradianceMWcm2: 60, frequencyHz: 40, dutyCyclePercent: 25 })),
   eegAll: def(600, mod('eeg_neurofeedback', { channels: 'all', band: 'alpha', closedLoopEnabled: true })),
   eegCustom: def(600, mod('eeg_neurofeedback', { channels: 'custom', customChannels: ['Fp1','P4'], band: 'alpha', closedLoopEnabled: false })),
+  // REQ-NPPS-50: the groups follow the 10-20 region letters, front Fp1 Fp2 F3 F4 (mask 0x0F) and central C3 C4 (0x30).
+  eegFront: def(600, mod('eeg_neurofeedback', { channels: 'front', band: 'alpha', closedLoopEnabled: true })),
+  eegCentral: def(600, mod('eeg_neurofeedback', { channels: 'central', band: 'alpha', closedLoopEnabled: true })),
   bes: def(600, mod('bes_tacs', { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' })),
   tdcs: def(600, mod('tdcs', { intensityMilliamps: 1, electrodePairs: [['P3','P4']], rampSeconds: 30 })),
   vns: def(600, mod('vns_hrv', { frequencyHz: 25, intensityMilliamps: 1.5, hrvProtocol: 'tavns_sync', resonanceBreathingRate: 6 })),

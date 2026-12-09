@@ -1044,16 +1044,33 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     ))
 }
 
+/// The 8-channel headset's electrodes in channel-mask bit order (`np_mod_eeg_params_t.channel_mask`, `np_hub_types.h`).
+const EEG_LABELS: [&str; 8] = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
+
+/// The channel-mask bits of the headset electrodes whose 10-20 region letters are one of `regions`. The groups follow the
+/// 10-20 system's region letters (Fp frontopolar, F frontal, C central, P parietal: Jasper 1958; ACNS Guideline 2, 2016),
+/// so a group reads the electrodes its name says and no others (`REQ-NPPS-50`). The letters are matched whole: `F` is not
+/// `Fp`, so the frontal group names both.
+fn eeg_region_mask(regions: &[&str]) -> u32 {
+    EEG_LABELS.iter().enumerate().fold(0, |m, (i, label)| {
+        let letters = label.trim_end_matches(|c: char| c.is_ascii_digit());
+        if regions.contains(&letters) { m | 1 << i } else { m }
+    })
+}
+
 fn encode_eeg(p: &Value) -> R<Encoded> {
     let channels = choice(p, "eeg_neurofeedback", "channels");
     let mut mask: u32 = match channels {
         "all" | "custom" => 0xFF,
-        "front" => 0x03,
-        "central" => 0x3C,
+        // Fp1 Fp2 F3 F4. Until 2026-12-09 this was Fp1 Fp2 only, and `central` was F3 F4 C3 C4: three
+        // definitions (this compiler, the reference and the first app model) disagreed and none had a source.
+        "front" => eeg_region_mask(&["Fp", "F"]),
+        // C3 C4.
+        "central" => eeg_region_mask(&["C"]),
         other => return Err(format!("EEG neurofeedback: channels '{other}' has no electrode group. The protocol is refused, not given all eight.")),
     };
     if channels == "custom" {
-        let labels = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
+        let labels = EEG_LABELS;
         // `custom` reads the electrodes custom_channels names and no others. With none named it used to read all eight.
         let list = match p["customChannels"].as_array() {
             Some(list) if !list.is_empty() => list,
