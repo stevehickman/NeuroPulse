@@ -4,7 +4,7 @@
 
 **Document:** NP-HW-AUDIO-001
 
-**Revision:** 30
+**Revision:** 31
 
 **Date:** 2026-12-08
 
@@ -1316,3 +1316,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 28 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 29 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: notes that the bone-conduction element shares the mastoid with the provisional 40 Hz vibrotactile pad, and points at NP-ACC-PRIORITY-001 OI-ACC-13. No requirement changed.** |
 | 30 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: the bone-conduction element keeps the mastoid (OI-ACC-13, closed); the vibrotactile pad moves off it. No requirement changed.** |
+| 31 | 2026-12-08 | NeurOne Hardware Engineering | **REQ-AUDIO-18 and REQ-AUDIO-30: "a binaural command" and "an isochronic command" where they said mode 0 and mode 1 (NP-CONV-001 §6.1). No requirement changes.** |

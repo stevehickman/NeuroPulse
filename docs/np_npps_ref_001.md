@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 73
+**Revision:** 74
 
 **Date:** 2026-12-08
 
@@ -188,7 +188,7 @@
 >
 > **Rev 73 (2026-12-08) — §15, `REQ-NPPS-44` (i): the iOS scanner asks for the camera when the view appears and never at launch, reports a refusal as such with nothing opened, copies only the brightness plane (at most five frames a second), keeps nothing and stops the camera when the view leaves.** No other requirement changed.
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.8, §12 and `REQ-NPPS-35`: the hub's visual modes are named, and the hub refuses the combined mode.** The notes said the hub *runs* `irlt`'s old encoding, mode 3, as combined photic + EMDR; since `NP-FW-HUB-001` Rev 128 (`REQ-FWHUB-78` (m), `OI-FWHUB-46`) it refuses that mode at load and at dispatch. The modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08); §4.8's table of the mode byte keeps its numbers, being the encoding's definition. No language, compiler or validator change.
+> **Rev 74 (2026-12-08) — §4.8, §12 and `REQ-NPPS-35`: the hub's visual modes are named, and the hub refuses the combined mode.** The notes said the hub *runs* `irlt`'s old encoding, mode 3, as combined photic + EMDR; since `NP-FW-HUB-001` Rev 128 (`REQ-FWHUB-78` (m), `OI-FWHUB-46`) it refuses that mode at load and at dispatch. The modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08); §4.8's table of the mode byte keeps its numbers, being the encoding's definition. No language, compiler or validator change.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2210,3 +2210,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 71 | 2026-12-08 | NeurOne Software Engineering | **§4.12, §15, REQ-NPPS-45, REQ-NPPS-46: the clinical tACS channel count is the hardware profile's CLINICAL_TACS_MAX_CHANNELS, refused per version by the compiler and the validator; CVNS_ELECTRODE_COUNT is a profile constant too; constants.json names a profile constant with fromProfile and no value, filled in by the generators only while every profile agrees; the versions with a profile must be those with a socket map. No figure, wire byte or descriptor changes.** |
 | 72 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (h): the desktop scanner opens the computer's camera only while the scan view is on screen, reads at most five frames a second as brightness through the core, keeps none, closes the camera when the view leaves and reports a missing or failing camera as unavailable.** |
 | 73 | 2026-12-08 | NeurOne Software Engineering | **§15, `REQ-NPPS-44` (i): the iOS scanner asks for the camera when the view appears and never at launch, reports a refusal as such with nothing opened, copies only the brightness plane (at most five frames a second), keeps nothing and stops the camera when the view leaves.** |
+| 74 | 2026-12-08 | NeurOne Software Engineering | **§4.8, §12, REQ-NPPS-35: the hub's visual modes are named, not numbered, and the notes say the hub refuses the combined photic and EMDR mode (NP-FW-HUB-001 REQ-FWHUB-78 (m), OI-FWHUB-46) rather than that it runs it. No language, compiler or validator change.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-CONV-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-06
+**Date:** 2026-12-08
 
 **Status:** ACTIVE
 
@@ -451,7 +451,7 @@ Cross-document references name the document first: `` `NP-HW-HUB-001` §7.4 ``.
 **Why append-only numbering matters.** Renumbering an open item silently breaks every cross-document
 reference to it, and those references are the only mechanism keeping this document set consistent.
 
-### 6.1 A mode is named by what it does, never by its number (BINDING, added at Rev {NP-CONV-001 to})
+### 6.1 A mode is named by what it does, never by its number (BINDING, added at Rev 13)
 
 > **A mode, or any other value of an enumerated field, is named by what it does: "the combined photic and EMDR
 > mode", not "mode 3"; "Autonomous", not "Mode 3".** This binds documents, requirements, open items, code comments,
@@ -635,3 +635,4 @@ confirm the check fails.
 | **2** | **2026-08-11** | NeurOne Systems Engineering | **Document revisions become integers (§4.1), replacing Rev 1's single-uppercase-letter rule.** Rev 1's rule is stated, then replaced with the four pieces of evidence that took it: `NP-DHF-001` had reached **Rev AA** (27th issue) which text-sorts before `B`; letters carry no magnitude; `NP-DHF-001` §5.1 was *already* numbering the design briefs 1–4 in a table whose other rows used letters; and `NP-COORD-001` had a third, dotted scheme (`Rev A.10`) that no rule described. Mapping is **positional and total** (`A`=1 … `Z`=26, `AA`=27) and published as a table, so revisions cited in git history stay resolvable; no letter was skipped in this set, so it is injective. **§4.2 states the boundary the conversion did not cross** — PCB revisions, SHDR database schema revisions and vendor/standards revisions keep letters, each with its reason; the exclusions were established by enumerating every token preceding `Rev <letter>` in the tree, not by assumption. **§4.3 forbids revision information in filenames** (`np_db_005.docx` → `np_db_005.docx`) and **§4 adds `docs/superseded/`** as the home for retired documents. Superseded documents are **not** converted — §1.1's *rename forward, never backward* applies to revision labels as it does to signal names. Raises **OI-CONV-03** (NP-COORD-001's dotted scheme mapped, not resolved; register and document also disagree on A.9 vs A.10) and **OI-CONV-04** (eleven active `.docx` retain letters internally — their revision text is split across Word runs, so partial conversion was the only mechanical option and was refused). |
 | 1 | 2026-08-11 | NeurOne Systems Engineering | Initial release. Consolidates rules previously stated inline in `NP-HW-HEXTILE-001` §7.4 and `NP-DRV-SHELL-002` §5.1.7. **Binding rule: all active-low NeurOne signals terminate with `#`** (§1.1), applied to `ALERT#`, `SEAT#` and newly to `ATTN#`. §1.2 records the five suffixes and one prefix that are unavailable for polarity, each with the evidence that took it. §1.3 introduces `SIGNAL[n]` index notation, replacing `SAFE_EN_n`. **§2 corrects the firmware mapping from `_L` to `_ACTIVE_LOW`** — `_L` already means *Left* in `NP-FW-CVNS-001` §5.1, which the original mapping missed. §3 states the Class C boundary: no firmware identifier is renamed, and OI-FMEA-01 keeps ownership of the unmarked safety-MCU enable lines. §4–§8 record document-ID, section-marking, identifier-family, revision-practice and verification conventions already in use but never written down. **Raises OI-CONV-01** — applying §1.1 exposed an inverted `SAFE_EN[n]` polarity between `NP-DRV-SHELL-002` §6 and the safety-MCU firmware, which is a safety-architecture question and is not resolved here. |
 | 12 | 2026-12-06 | NeurOne Quality | **§4: the front-matter row adds that each field starts on its own line, with a blank line between fields, so each renders on its own line (`docs/FRONT_MATTER_TEMPLATES.md` rules 6 and 7), enforced by `scripts/check-front-matter-lines.ts`. This document's own front matter is reformatted to match.** No other rule changed. |
+| 13 | 2026-12-08 | NeurOne Systems Engineering | **§6.1 added (BINDING): a mode, or any other value of an enumerated field, is named by what it does, never by its number, and code compares against a named constant (the user, 2026-12-08). Two reasons: a number says nothing about what it names, and the same number names different things in different fields ("Mode 3" was both the Autonomous operating mode and the goggles' combined mode). The encoding's own definition, a test of an unnamed value and vendor names keep their numbers. OI-CONV-10 raised for the numbered fields not yet reached.** |

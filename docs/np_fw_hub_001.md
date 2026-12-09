@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 130
+**Revision:** 131
 
-**Date:** 2026-12-09
+**Date:** 2026-12-08
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -30,7 +30,7 @@
 
 ---
 
-> **Rev {NP-FW-HUB-001 to} ({date}) — the goggles' and the audio modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08).** `REQ-FWHUB-65`, `-66` and `-78` (m), §4.6's audio note, §8.5 and §8.6 say "photic driving", "EMDR", "retinal PBM", "the combined photic and EMDR mode", "binaural" and "isochronic" where they said modes 0 to 4; the firmware compares against `NP_VISUAL_MODE_*` and `NP_AUDIO_MODE_*` (`np_hub_config.h`). `REQ-FWHUB-75` no longer lists "the photic half of combined" or "the EMDR half of a combined command": the combined mode is refused before any LED call (`REQ-FWHUB-78` (m), Rev 128) and the driver has no combined path. No behaviour, limit or wire value changes.
+> **Rev 131 (2026-12-08) — the goggles' and the audio modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08).** `REQ-FWHUB-65`, `-66` and `-78` (m), §4.6's audio note, §8.5 and §8.6 say "photic driving", "EMDR", "retinal PBM", "the combined photic and EMDR mode", "binaural" and "isochronic" where they said modes 0 to 4; the firmware compares against `NP_VISUAL_MODE_*` and `NP_AUDIO_MODE_*` (`np_hub_config.h`). `REQ-FWHUB-75` no longer lists "the photic half of combined" or "the EMDR half of a combined command": the combined mode is refused before any LED call (`REQ-FWHUB-78` (m), Rev 128) and the driver has no combined path. No behaviour, limit or wire value changes.
 
 > **Rev 128 (2026-12-08) — the goggles accept visual modes 0, 1 and 2 only: mode 3 (combined photic and EMDR) and every higher mode are refused at load and at dispatch (`REQ-FWHUB-78` (m); `OI-FWHUB-46`, closed; the principal, 2026-12-08).** Mode 3 had no defined light: the hub sent it one LED call and one EMDR call and nothing said how they combined, so the MPE check could not judge what it would emit, and nothing authors it (the compiler writes only modes 0 to 2; the one time mode 3 ran, `irlt` had been compiled to it by mistake, `NP-NPPS-REF-001` Rev 51). A mode above 3 passed every check, and the driver stopped the LEDs, then marked the session active and requested the visual enable, so a protocol naming one ran dark with no error. Both are refused by `np_cmd_limits_check()` (`NP_VISUAL_MODE_MAX`), the predicate `np_runner_load()` runs over the whole descriptor and each driver runs first, with nothing lit and no enable requested; the driver's default branch now fails closed. The photic-zone test still counts mode 3, so the zone refusal does not rest on this one.
 >
