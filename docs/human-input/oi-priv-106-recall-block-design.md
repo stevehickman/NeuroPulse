@@ -1,6 +1,6 @@
 # Design brief: OI-PRIV-106, what the recall block (`REQ-WARR-10`) needs before any of it is coded
 
-**Status:** PARTLY ANSWERED 2026-12-09 by the user, in the design session (§14): the carrier, where the block lives, what "dealt with" means, who certifies and where the certification is kept are decided, and they supersede most of §4 to §9's recommendations. Still open: whether anything is sent to NeurOne (Q6, Q7, P8, P9), what else the updated app refuses (P5), and R1 and R2. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-09 by the user, in the design session (§14): the carrier, where the block lives, what "dealt with" means, who certifies and where the certification is kept are decided, and they supersede most of §4 to §9's recommendations. So is the record to NeurOne: the app sends one once a recall is dealt with, and never waits for it. Still open: what the record carries and whether the helmet signs it (P6, P9), its path and basis (P8), what else the updated app refuses (P5), and R1 and R2. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet (to be opened for `OI-PRIV-106`).
 
@@ -590,10 +590,12 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 | Certifier | **Decided:** the warranty owner; on a helmet with no warranty owner (never registered, or its registration ended), **whoever holds it** | the block covers registered and unregistered helmets alike (`REQ-WARR-10` (c)) | — |
 | Where a certification is kept | **Decided: on the helmet**, so another updated device does not ask again; a factory reset does not erase it [P for the reset rule, which follows from keeping it on the helmet: a reset that erased it would undo the recall] | answer to the question put on 2026-12-09 | — |
 | P2, P3 Recall key, sticky recalls | **Fall away** for the block: the recall is part of the app release, which the stores and the app's own signing already cover. A recall is withdrawn by a later app release | — | a carrier other than the app is wanted again |
-| P6 Helmet key | **Falls away** for the block: nothing the helmet sends decides whether it runs. It returns only if a record is sent to NeurOne and must be shown to come from the helmet | — | Q6 or Q7 decides a record that must be authenticated |
-| P7 Fallback when NeurOne cannot be reached | **Falls away:** a helmet's use never waits on NeurOne | — | — |
+| P7 Fallback when NeurOne cannot be reached | **Falls away:** a helmet's use never waits on NeurOne; a record the app cannot send is kept and sent later | — | — |
 | P5 What else the updated app refuses | **Open.** The direction says a helmet "will not function with that control device" until fixed. The recommendation stands: the updated app refuses session start only, and still lets a person read and export their data (`CLAUDE.md` §5.1), reset the helmet and update it | — | — |
-| Q6, Q7, P8, P9 A record to NeurOne | **Open.** Asked whether NeurOne still needs to receive anything, the user set the bar for "dealt with" (above) and did not say whether a record is sent. Without one, NeurOne cannot count the helmets dealt with for the `NP-PMS-001` §5 effectiveness check | — | — |
+| Q6 A record to NeurOne | **Decided: send, don't wait.** Once a recall is dealt with, the updated app sends NeurOne a record of it when the device next has an internet connection; the helmet's use waits on neither its delivery nor any answer, so no acknowledgement key is needed | asked as a follow-up, the user chose "Send, don't wait": the record serves the `NP-PMS-001` §5 effectiveness check | — |
+| P6 Whether the helmet signs the record | **Open.** Without a helmet-held key a record can be forged, which corrupts NeurOne's count of helmets dealt with but unblocks no helmet (§7.1). The recommendation stands: a per-helmet key certified at the factory (§7.2 option A), now protecting the count only. Not signing is the cheaper choice if Regulatory accepts an unauthenticated count | — | — |
+| P8 Path and basis | **Open.** Recommended: through the relay (`NP-INFRA-001` §3.3b) with no warranty token and no consent gate, whether or not the helmet is registered. Counsel's basis for sending it without consent is asked in `OI-PRIV-85` (S7) | — | — |
+| Q7, P9 What the record carries; one record or two | **Open.** Recommended: the serial, the recall's identity, how it was dealt with (firmware confirmed, or certified) and a month; one record per recall, since "received" is now the app showing the notice, not a separate step NeurOne must count, unless Regulatory needs a notified count (R1) | — | — |
 | R1, R2 | **Open** (Regulatory; Risk, now for a check in the app rather than the hub) | — | — |
 
 **What the rulings need that does not exist** [C for each absence, in the file named]:
@@ -606,5 +608,7 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 - **The hub keeps no certification.** It needs a record per recall id, written by the app over an encrypted link, kept
   where the factory reset does not reach (the factory region, `OI-RESET-07`). It needs no signature [P]: an app that
   would forge one could as easily ignore the recall, and the block lives in the app anyway.
+- **No recall service and no gateway route** for the record (`infra/fleet/gateway/src/lib.rs` forwards only `POST /v1/shdr`), and
+  no queue in the app for a record it cannot send yet.
 - **The app's blocking reminder is not wired** (`ConsumableTracker.sessionIsBlocked` is read only by tests, §2).
 
