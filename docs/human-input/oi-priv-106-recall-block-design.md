@@ -585,6 +585,7 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 | Item | Outcome | Reason, in the user's words or as given | Reopens if |
 |---|---|---|---|
 | P1 Carrier | **Decided, differently from the recommendation:** the recall travels in an update of the app, through the app stores (§4.1 option A). The warranty owner chooses whether to install it. A helmet used autonomously, or only with a device that has not installed the update, is not reached and keeps working | `CLAUDE.md` §1: every core function works offline for ever, with no mandatory subscription | — |
+| Firmware delivery | **Direction (the user, 2026-12-09):** sending firmware to the helmet is managed by the app. The updated app checks the helmet, finds that it needs a firmware update and runs the transfer between the update server and the helmet, "or something similar". Shown the options (§14.1), the user ruled that **the existing design is sufficient**: the app fetches the image from the firmware host and pushes it (option A). The user understands another neuromodulation product to work this way; not checked | as given | — |
 | P4 Where the block lives | **Decided: the updated app only** (§6.1 option A, with its bypasses accepted on purpose). The helmet still runs autonomously and from older or offline apps; the hub enforces nothing; the safety MCU is untouched | answer to the question put on 2026-12-09 | — |
 | (d) What "dealt with" means | **Decided: the app must have proof.** A firmware remedy counts only once the helmet reports that the required firmware is running and confirmed: "Attempting an update is not the same as succeeding. Power loss or some other interruption may prevent the update from finishing." Any other remedy counts once it is certified in the updated app | as quoted | — |
 | Certifier | **Decided:** the warranty owner; on a helmet with no warranty owner (never registered, or its registration ended), **whoever holds it** | the block covers registered and unregistered helmets alike (`REQ-WARR-10` (c)) | — |
@@ -603,12 +604,44 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 - **The hub publishes no firmware version** (`NP-FW-HUB-001` §2.5, "firmware version ... not published by the hub"). The app
   needs the running version the bootloader confirmed: the rollback floor is raised only on a confirmed boot
   (`firmware/bootloader/include/np_rollback.h`), so "confirmed" means that boot.
-- **No firmware transfer path exists** (`NP-FW-HUB-001` §2.5, the OTA row): a recall whose remedy is helmet firmware
-  cannot be applied by the app until one does, encrypted (`CLAUDE.md` §23).
+- **The firmware transfer path is half built** (§14.1): the app side exists and the hub side does not.
 - **The hub keeps no certification.** It needs a record per recall id, written by the app over an encrypted link, kept
   where the factory reset does not reach (the factory region, `OI-RESET-07`). It needs no signature [P]: an app that
   would forge one could as easily ignore the recall, and the block lives in the app anyway.
 - **No recall service and no gateway route** for the record (`infra/fleet/gateway/src/lib.rs` forwards only `POST /v1/shdr`), and
   no queue in the app for a record it cannot send yet.
 - **The app's blocking reminder is not wired** (`ConsumableTracker.sessionIsBlocked` is read only by tests, §2).
+
+### 14.1 Firmware delivery through the app
+
+**What exists** [C]:
+
+- **The app side is built.** `OtaManager` (`app/NeurOneUI/shared/.../ota/OtaManager.kt`) and `FirmwareUpdate.kt`
+  (`common/core/.../ota/`) fetch a signed manifest and image from a certificate-pinned firmware host and push the image to
+  the hub in chunks (initiate, chunks, verify, commit), refusing an image whose signing-key fingerprint is not the
+  bootloader's. The manifest request carries no device id, user id or firmware version (its privacy design,
+  `NP-PRIV-REM-001`). This is the shape the direction describes: the app checks, fetches and transfers.
+- **It cannot run** (`OI-OTA-01`): the firmware host, its TLS pins and the manufacturing root key do not exist (the
+  values in `FirmwareConfig` are placeholders), and **the hub publishes neither `OTA_COMMAND` nor `OTA_STATUS`**.
+- **The bootloader side is built:** it verifies each image's Ed25519 signature and the rollback floor before any bank
+  write, and raises the floor only on a confirmed boot (`REQ-SW02-15`). Because the helmet checks every image itself,
+  neither the app nor the server needs to be trusted for the image's integrity.
+- **The transfer is not encrypted** (`NP-FW-HUB-001` §2.5, the OTA row; `CLAUDE.md` §23): BLE link encryption covers it
+  once the hub publishes the characteristics; USB-C waits on the `OI-SIMFW-71` payload layer.
+- **An image is at most about 440 KiB** (the OCRAM staging area, `firmware/bootloader/include/np_app_image.h`).
+
+**Options for how a recall's firmware reaches the helmet** [P]:
+
+| Option | What | For | Against |
+|---|---|---|---|
+| **A. Fetch, then push** (as built; **chosen**) | the updated app fetches the image from the firmware host and pushes it | built on the app side; one image serves every app version | the host sees the phone's network address (not the helmet's identity); the device needs a connection at the moment of update |
+| B. Bundled in the app release (recommended, not taken) | the recall's image travels inside the app update that carries the recall | the recall and its remedy arrive together; nothing else to fetch, so a device that installed the update can fix a helmet offline later; no server sees the device | larger app (about 440 KiB per hardware version); one app release per firmware fix |
+| C. A session between helmet and server | the app relays an end-to-end dialog in which the helmet authenticates to the server | per-helmet images or encryption to the helmet | needs a helmet-held key and a server session; buys nothing while firmware secrecy is not a requirement (the `OI-PRIV-32` DFU ruling) |
+
+**Ruled (the user, 2026-12-09): A, the existing design is sufficient**, for recall firmware as for any other. A device
+that updates the helmet therefore needs a connection at that moment, which matches the direction: a device with a
+connection is the one that receives the recall. The app must still read back the helmet's confirmed firmware version
+before it treats the recall as dealt with (§14 above), which needs the hub to publish that version, and the hub must
+publish the OTA characteristics (`OI-OTA-01` (2)). The firmware host sees the device's network address at update time,
+as in the existing design.
 
