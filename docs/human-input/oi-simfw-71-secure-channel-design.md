@@ -261,7 +261,8 @@ which the hub keeps in the admin's table entry. It signs the owner's factory-res
 
 **Addendum (2026-12-09), from another brief.** The user accepted `docs/human-input/oi-priv-106-recall-block-design.md`
 §7.2 option A: each hub makes its own Ed25519 key at the factory, certified by a factory authority of its own, to sign
-the record of a recall dealt with (`REQ-WARR-10` (e)). **This reopens Q9 for that one purpose only:** the key signs
-recall records and nothing else, and it is not used to attest the hub at pairing. Q9's deferral of attestation for
-pairing stands.
+the record of a recall dealt with (`REQ-WARR-10` (e)); the same key signs the hub's SHDR records (`OI-PRIV-105` Q3, the
+principal), each use under its own domain string, and the factory also records serial and public key in a per-serial
+list. **This reopens Q9 for signing those records only:** the key is not used to attest the hub at pairing, and Q9's
+deferral of attestation for pairing stands.
 
