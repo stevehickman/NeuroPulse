@@ -39,9 +39,9 @@ rules every tier follows. **You do not repair anything.**
 
 4. **Tell the person what happens next**, who holds the helmet, and how they will be contacted. Remind them to keep their own backup and
    recovery code, and never to give them to you.
-5. **If the person says someone was hurt or felt unwell, or the complaint is safety-relevant**, pass it to NeurOne support within **two
-   business days**, for a Home (T1) or a Pro (T2) helmet alike, separately from the helmet. Write nothing about anyone's health; tell
-   the person NeurOne will contact them. (Until 2026-12-09 this step named Pro units only.)
+5. **If the person says someone was hurt or felt unwell, or the complaint is safety-relevant**, pass it to NeurOne support on the **same
+   business day**, for a Home (T1) or a Pro (T2) helmet alike, separately from the helmet. Write nothing about anyone's health; tell
+   the person NeurOne will contact them. Do not give the helmet back to them. (Until 2026-12-09 this step named Pro units only.)
 
 Owners can swap zone modules, mount lenses on the sliding rail, and clean the hub fan themselves. If that is all the person needs, help them
 do it (see `zone-module-placement-guide.md`) instead of taking the helmet in.

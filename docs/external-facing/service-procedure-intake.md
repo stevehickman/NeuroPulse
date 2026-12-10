@@ -21,7 +21,7 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 
 | What you found | Send to |
 |----------------|---------|
-| A safety-relevant complaint, or a report that someone was hurt or felt unwell, on **any** unit (Home or Pro) | Depot, and **tell NeurOne support within two business days**, separately from the helmet (section 4) |
+| A safety-relevant complaint, or a report that someone was hurt or felt unwell, on **any** unit (Home or Pro) | Depot, and **tell NeurOne support on the same business day**, separately from the helmet (section 4) |
 | A Pro (T2) unit, or you cannot tell whether it is Home or Pro | Depot (NeurOne mail-in) |
 | Prescription clip, lens, lens fit or lens damage | Tier A |
 | Dropped or knocked (any cause) | Tier B, impact inspection |
@@ -50,7 +50,7 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 ## 4. Stop and escalate
 
 - A person asks you to read, restore or look at their data: **say no, and say why** (it is sealed under their own key and you have no way to open it).
-- A person describes harm or a safety event involving the helmet (or says someone was hurt or felt unwell), or the complaint is safety-relevant: take the helmet in, route it to the **Depot**, and tell NeurOne support within **two business days**, separately from the helmet, for a Home (T1) or a Pro (T2) unit alike (`service-network-overview.md` rule 5). **Write nothing about anyone's health**: the serial number and that a report was passed on, only. This is the working rule until the contract wording and the channel are confirmed (`OI-SVC-08`). The earlier draft's "same day" appears in no other document and is withdrawn.
+- A person describes harm or a safety event involving the helmet (or says someone was hurt or felt unwell), or the complaint is safety-relevant: take the helmet in, route it to the **Depot**, and tell NeurOne support on the **same business day**, separately from the helmet, for a Home (T1) or a Pro (T2) unit alike (`service-network-overview.md` rule 5). **Write nothing about anyone's health**: the serial number and that a report was passed on, only. Do not give the helmet back to the person. The report goes through the form in the partner app, with a phone line as the backup, and NeurOne gives you a receipt that shows in the app. This is the working rule until the contract wording is confirmed and the app form and phone number are issued (`OI-SVC-08`).
 - A person asks to convert a Home helmet to Pro: it is not done at any service point. A new Pro unit is bought, and their modules carry over by the ordinary module swap.
 
 ## 5. Not defined yet
