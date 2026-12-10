@@ -64,6 +64,7 @@ np_shdr_content_tests 124
 np_pairing_table_tests 444
 np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
+np_token_cmd_tests 1276  # measured 1317 with the local gcc 16 on 2026-12-09, which reads np_reset_cmd_tests 21 above gcc 13 (1298); 41 below until the CI runner measures it
 np_crypto_tests 700
 np_cvns_fai_tests 394
 np_cvns_fault_summary_tests 443

@@ -30,6 +30,8 @@
 
 ---
 
+> **Rev {NP-FW-HUB-001 to} ({date}) — the new-token command is specified and built, and no hub accepts one yet (§4.8; `REQ-FWHUB-110`, `REQ-FWHUB-111`; `OI-PRIV-108`, from the user's ruling of 2026-12-09 on `OI-PRIV-104` Q3).** A third blob kind on `PROTOCOL_UPLOAD`, magic `"NPHT"`, 184 bytes: the warranty owner's app names the token the warranty registry refused and signs the blob with the admin pairing's Ed25519 key; the hub verifies it in the reset blob's order (structure, encrypted BLE only, the admin key and not the protocol key, the signature, the serial, the one-time challenge), checks that the named token is the one it holds and can read, draws a new token from the TRNG and writes `wtoken.rec`, the only record written. A write that fails puts the old record back and drops the RAM copy, so the hub never reports a token its store does not hold (§4.8.5 states what the store's two copies allow). The verdict is published after the write. One new status, `TOKEN_MISMATCH` (reason 52). The warranty token's module gains a lock, because a second task now reaches it. The builder and signer is `common/npps-core` `token_blob`, and its golden vectors are read by the hub's C tests. **Not built:** the `OI-SIMFW-71` channel that fills the admin pairing entry (so step 4 refuses every blob on a device, as it does every reset blob), and the app's offer when the registry refuses.
+
 > **Rev 139 (2026-12-09) — §13: `OI-FWHUB-52` raised, the hub measures the mains for the EEG notch (`OI-NPPS-EEG-01`, closed; the principal, 2026-12-09).** The compiler now asks for the mains the helmet measures (`NP_EEG_NOTCH_MAINS`, new in `np_hub_config.h`) where it wrote 60 Hz. The driver stores it as it stores the other notch values and filters on none of them, so no behaviour changes until the measurement and the filter are built.
 >
 > **Rev 138 (2026-12-09) — the goggles have 24 drive channels, one per zone per lens per wavelength (`OI-FWHUB-35` (k); the principal, 2026-12-09).** Six zones × two lenses × 660 nm and 808–830 nm, about nine micro-LEDs a channel: the smallest grouping that realises every command the 12-bit mask and `wl_select` can express. It fills the accessory ports' row exactly, so `NP-FW-NVRAM-001`'s record does not change (`OI-NVRAM-31`). Still owed: the driver part, its output table, the micro-LEDs' drive current and the bit-to-channel map. A driver shortlist for EE is recorded in (k); every candidate must dim by current (`REQ-FWHUB-105` (a)). No code changes.
@@ -678,6 +680,7 @@ stack for one concurrent connection. "Encrypted" is all the hub is told: whether
 | BLE `SESSION_STOP` (0x000f), `SESSION_PAUSE` panic (0x001a, code 0x03) | app to hub, write | one command byte | **not encrypted, on purpose**: a stop or a panic that a failed pairing could refuse does not stop (`REQ-FWHUB-81` (c), `OI-SIMFW-73`); on an unencrypted link each answers OK whatever came of it, so its answer says nothing of the wearer's session (`REQ-FWHUB-81` (f), `OI-PRIV-72`); they stay open, and pause does not (the principal, 2026-11-23, `OI-PRIV-24` Q1) | link and payload |
 | BLE `SESSION_PAUSE` pause (0x01) and resume (0x02) | app to hub, write | one command byte; a resume **restarts stimulation**, and a pause is its pair | link encryption required, ATT 0x0F otherwise, refused before any handler and whatever holds the session (`REQ-FWHUB-81` (e), `OI-PRIV-24` (NP-PRIV-ANALYSIS-004)); the row itself stays open for panic. **Encrypted is not authenticated:** a central that pairs by Just Works can still resume (`OI-SIMFW-72`) | payload encryption; an authenticated link for a detector hold (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004)) |
 | BLE `PROTOCOL_UPLOAD` (0x0008), reset blob (§4.7) | app to hub | the warranty owner's signed factory-reset command | link encryption required, as for a descriptor; the verifier also refuses a blob the mailbox did not record as delivered over the encrypted BLE link, so a reset over USB-C CDC, or a frame mixing the two, is refused (`NP_HUB_ERR_TRANSPORT_REFUSED`, §4.7.4 step 3, `REQ-FWHUB-102` (c)) until USB-C carries payload encryption. Built; no hub accepts one yet (no admin pairing entry, §4.7.3) | payload encryption |
+| BLE `PROTOCOL_UPLOAD` (0x0008), token blob (§4.8) | app to hub | the warranty owner's signed new-token command, naming the helmet's current warranty token | link encryption required, as for a descriptor; the verifier refuses a blob the mailbox did not record as delivered over the encrypted BLE link (`NP_HUB_ERR_TRANSPORT_REFUSED`, §4.8.4 step 3, `REQ-FWHUB-110` (c)) until USB-C carries payload encryption. Built; no hub accepts one yet (no admin pairing entry, §4.7.3) | payload encryption |
 | USB-C CDC protocol upload (`np_transport_feed` from the CDC RX task) | app to hub | the same signed protocol | **none**: USB-C has no link-layer encryption, and the CDC driver is a platform seam not built in this tree. **Refused today for want of a challenge** (`REQ-FWHUB-97`): CDC has no request and response path in this tree, so an app on USB-C cannot read the one-time upload challenge, and a descriptor taken from the mailbox without it is refused (`NP_HUB_ERR_CHALLENGE`). Fail closed, and a known gap, not a conformant path: a CDC read of the challenge is owed with the CDC driver and its payload encryption (`OI-SIMFW-62`, `OI-SIMFW-71`) | link and payload: **not covered**; the challenge read over CDC |
 | Download: EDF+ and parameter logs (`EDF_REQUEST`, 0x0009) | hub to app | session recordings: user health data | **no path exists**: the hub has an EDF writer and its anonymisation gate (`firmware/edf`) and publishes no characteristic and no CDC reply for it | everything, when it is built (`OI-SIMFW-71`) |
 | OTA (`OTA_COMMAND`, `OTA_STATUS`) | app to hub | a firmware image | **no transfer path exists**: `firmware/ota` is the staging and swap record, and the bootloader verifies the image's Ed25519 signature (authenticity, not secrecy) and refuses a signed version below the rollback floor (`REQ-SW02-15`) | the transfer, link and payload (`OI-SIMFW-71`) |
@@ -715,11 +718,11 @@ The hub keeps a list of the apps paired with it, each with a role (`docs/human-i
 |---|---|---|
 | Entry | a role (admin or user), the app's X25519 static public key (32 B) and, for the admin only, an Ed25519 signing public key (32 B). The X25519 key is the only identity the hub has for an app, so it is what "the same app" means: re-pairing an app that presents the same key replaces its entry | design §4.2; §4.7.3 |
 | Capacity | `NP_PAIRING_CAPACITY` = 8 entries; a full table refuses a new app. A choice with no derivation (`UC-232`, range 4 to 16) | design §4.2, §13, §14 |
-| Admin | at most one. It is the warranty owner's pairing, and its Ed25519 key is the one a factory-reset blob's `signer_key` must equal (§4.7.4 step 4). A second admin is refused while one is paired, so replacing the admin with another app takes the admin removing itself or a physical reset | §14 Q8, addendum; §4.7.3 |
+| Admin | at most one. It is the warranty owner's pairing, and its Ed25519 key is the one a factory-reset blob's `signer_key` must equal (§4.7.4 step 4), and a new-token blob's (§4.8.4 step 4). A second admin is refused while one is paired, so replacing the admin with another app takes the admin removing itself or a physical reset | §14 Q8, addendum; §4.7.3 |
 | Re-pairing | replaces the app's entry in place: its role and, for the admin, its signing key. An admin key that was replaced no longer matches | §14 Q8; §4.7.3 |
 | Removal | the admin may remove any entry, itself included; a user only itself; an app not in the table nothing. The requester is the X25519 key of the app on the session, once the handshake exists to authenticate one | §14 Q8 |
 | Physical reset | `np_pairing_clear_all()` removes every entry and writes an empty record, over an unreadable one too (an erase is not a weakening, `CLAUDE.md` §5.1). A hold of the rear toggle calls it, and clears nothing else (`REQ-FWHUB-103`, below); **no toggle pin is named yet**, so on a device nothing calls it | §14 Q8; the user, 2026-12-01 |
-| Lookup | `np_pairing_is_admin_signing_key()` for the reset verifier (§4.7.4 step 4): true only for the admin entry's Ed25519 key in a trusted table, by a comparison with no early exit; false with no admin, an untrusted table, or a NULL or all-zero key. Also `np_pairing_get_admin()` and `np_pairing_list()` | §4.7.4 |
+| Lookup | `np_pairing_is_admin_signing_key()` for the reset verifier (§4.7.4 step 4) and the new-token verifier (§4.8.4 step 4): true only for the admin entry's Ed25519 key in a trusted table, by a comparison with no early exit; false with no admin, an untrusted table, or a NULL or all-zero key. Also `np_pairing_get_admin()` and `np_pairing_list()` | §4.7.4 |
 | Add | `np_pairing_add()`, internal: for pairing stage 2, which is not built. Only the host tests call it | design §4.2 |
 
 **Persistence and failing closed.** The table is one `REPLICATED` Config record, `NP_CFG_FILE_PAIRING` (`ra/` and
@@ -771,7 +774,7 @@ indication that the pairings were cleared; pairing stage 2, which calls `np_pair
 new pairing; the session handshake that gives a removal its authenticated requester; and the warranty-token release
 that `OI-PRIV-33` may tie to the admin role; and the binding of `ACTIVE_USER` writes to a paired app on a session
 (`REQ-FWHUB-107`), which needs the handshake to say who is writing. Every call is made from `task_protocol_rx` (not reentrant): the reset
-verifier (§4.7.4) and the physical reset; the channel's build will name its own task and, if it is another, add a lock.
+verifier (§4.7.4), the new-token verifier (§4.8.4) and the physical reset; the channel's build will name its own task and, if it is another, add a lock.
 
 ## 3. Module registry
 
@@ -1384,6 +1387,142 @@ again from stage 1, and a new challenge is needed.
 **Requirement rows (Rev 109):** `REQ-FWHUB-102` (the hub's dispatch, verification and hand-off: stages 5 and 6 as the hub sees them)
 and `REQ-FWHUB-101` (the builder and signer in the shared core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21). Stages 1 to 4
 are the owner's app and the export's wire command, which are not built and have no row.
+
+### 4.8 The new-token command: the token blob *(built, Rev {NP-FW-HUB-001 to}; `OI-PRIV-108`; `REQ-FWHUB-110`, `REQ-FWHUB-111`)*
+
+> **Rev {NP-FW-HUB-001 to} ({date}): specified and built, and no hub accepts one yet.** The ruling is the user's of 2026-12-09 on
+> `OI-PRIV-104` Q3 (`docs/human-input/oi-priv-104-warranty-registration-api.md` §11; `NP-FW-EMMC-002` §A.4a (3)). The dispatcher, the verifier
+> (steps 1 to 7 below), the replacement (steps 8 to 10) and the status are `np_token_cmd.c`, `np_warranty_token.c` and `task_protocol_rx`; the
+> builder and signer is `common/npps-core` `token_blob`, and its vectors are `common/testdata/token-blob-golden.json`, which the hub's tests read.
+> **What still stops every new token on a device:** nothing on any wire fills the admin pairing entry, because the `OI-SIMFW-71` secure channel is
+> not built, so step 4 refuses every blob (fail closed), as §4.7.3 says of the reset blob. **Not built either:** the app's offer when the registry
+> refuses, its screens and their text (`OI-PRIV-103` (1)).
+
+**Why a command exists.** The warranty registry keeps one token per registration: the token is `UNIQUE` and an ended registration is final
+(`REQ-WARR-08`). A helmet keeps its token until a factory reset (`NP-FW-EMMC-002` §A.3, §A.6), so a helmet registered again without a reset, by
+its owner after ending a registration or by a new owner, would be refused by the registry for ever. The ruling gives such a helmet a new token
+on a command signed by the admin pairing's Ed25519 key, the warranty owner's (§4.7.3). **It is the one exception to §A.3's rule that a readable
+token is never replaced, and it is never automatic:** nothing on the hub issues it, and the app sends it only on the owner's choice, after the
+registry has refused the token the command names.
+
+**It is a third blob kind on the protocol upload path, not a new characteristic,** as the reset blob is (§4.7): written to `PROTOCOL_UPLOAD`
+(0x0008) in the §2.3 framing, reassembled into the same single-slot mailbox, and answered on `UPLOAD_CHECK` (0x0018) with the blob's SHA-256 and a
+verdict. No frozen UUID is added (`REQ-SW03-01`).
+
+#### 4.8.1 Layout
+
+All fields packed, multi-byte integers little-endian, as `np_proto_header_t`. The blob is always 184 bytes.
+
+| Offset | Size | Field | Value and rule |
+|---|---|---|---|
+| 0 | 4 | `magic` | `NP_HUB_TOKEN_MAGIC` = `0x4E504854` (`"NPHT"`), encoded as `NP_HUB_PROTO_MAGIC` is. Differs from the descriptor's `"NPHP"` and the reset blob's `"NPHR"` |
+| 4 | 2 | `version` | 1. Any other value is refused (`NP_HUB_ERR_BAD_VERSION`). Versioned apart from §4.5 and §4.7.1 |
+| 6 | 1 | `request` | `0x01` = new warranty token. Every other value is refused (`NP_HUB_ERR_INVALID_ARG`): one blob kind carries one request |
+| 7 | 1 | `reserved` | 0. Any other value is refused (`NP_HUB_ERR_INVALID_ARG`), so no byte of the blob is unpinned (§4.4's reason). It holds the place of the reset blob's `entry_count`, so `device_serial`, `challenge` and `signer_key` sit at the same offsets in both admin-signed kinds |
+| 8 | 32 | `device_serial` | the helmet's serial, as in the descriptor header (§4.2) |
+| 40 | 16 | `challenge` | the one-time upload challenge of `OI-PRIV-31` (`REQ-FWHUB-97`), read from the hub on this link before the blob is signed: the same mechanism, value and 16-byte length as the reset blob's (§4.7.1 states the derivation) |
+| 56 | 32 | `signer_key` | the Ed25519 public key that signed the blob: the key the warranty owner's admin pairing holds (§4.7.3) |
+| 88 | 32 | `old_token` | the warranty token the registry refused, as the app read it from this helmet's `WARRANTY_TOKEN` (0x0010): `NP_WARRANTY_TOKEN_LEN`, 256 bits (`NP-FW-EMMC-002` §A.2) |
+| 120 | 64 | `signature` | Ed25519 (RFC 8032) over every preceding byte, by `signer_key` |
+
+- **The blob names the token it replaces** (`old_token`). Without it, the hub would replace whatever token it holds when the command arrives, and
+  that need not be the token the owner was shown refused. The case that happens: the hub accepts a command, the link drops before the app hears the
+  verdict, and the app, reading a new challenge, sends the command again. Without `old_token` the second command replaces the token the first one
+  drew, which the app may already have registered, orphaning that registration, which is the harm §A.3's rule exists to prevent. With it, the
+  second command is refused (`TOKEN_MISMATCH`), and the app reads the token and finds the first one landed.
+- **No name, no identity and nothing about a person.** The token is the helmet's pseudonym (SHDR-class, §A.3), already readable on the same
+  encrypted link, and it travels back to the helmet that holds it.
+
+#### 4.8.2 Why a type confusion is impossible by construction
+
+1. **Distinct magics, each checked first by its own verifier.** The dispatcher selects a verifier by the first four bytes: `"NPHR"` to the reset
+   verifier, `"NPHT"` to this one, anything else to the descriptor path. The descriptor path (§4.4) refuses all but `"NPHP"` as
+   `NP_HUB_ERR_BAD_MAGIC`; the reset verifier all but `"NPHR"`; this verifier all but `"NPHT"`. Selecting the wrong one only produces that refusal.
+2. **The descriptor's key is not this key.** A descriptor verifies only against the protocol public key the platform HAL reports
+   (`REQ-FWHUB-76`); a token blob only against the admin pairing's key, and this verifier refuses a `signer_key` equal to the protocol public key.
+3. **A reset and a new token share the admin key, so the magic is what separates them, and the magic is signed.** Both are signed by the same
+   Ed25519 key, so a signature does not say which kind it was made for; the bytes it covers do. The magic is in the signed region of every kind, so
+   relabelling a signed token blob as a reset, or the reverse, fails the signature. The lengths refuse it first: a reset blob is `152 + 49n`
+   bytes, and 184 is not one of them; a token blob is 184, and no reset blob is.
+4. **A token blob never reaches the runner, the safety MCU or the wipe.** It is not a session and not a reset: no command is parsed, no session
+   descriptor is populated, no session signature frame (§7.3) is sent, and `np_factory_reset_execute()` is not called. A descriptor or a reset blob
+   never reaches the token's replacement.
+
+#### 4.8.3 Replay
+
+Three fields together refuse a recorded command: `challenge` (one outstanding, consumed at the take, used once: `REQ-FWHUB-97`, step 0 and step 7)
+refuses it on this helmet after any later upload; `device_serial` (step 6) refuses it on another helmet; `old_token` (step 8) refuses it once the
+token it names has been replaced, even if a challenge were somehow reused. A command replayed on the helmet that accepted it is therefore refused
+twice over.
+
+#### 4.8.4 Verification, in order, before anything is written
+
+The hub takes the blob from the mailbox and runs these checks in this order. The first that fails refuses the blob, publishes the verdict on
+`UPLOAD_CHECK` and writes nothing. Steps 0 to 7 are the reset blob's (§4.7.4) with this kind's structure at step 2.
+
+| Step | Check | Refusal | What it stops |
+|---|---|---|---|
+| 0 | Taking any blob from the mailbox consumes the current challenge, whatever the blob's kind or outcome | — | a refused command retried with the same challenge; one challenge used by two blobs |
+| 1 | the first four bytes are `"NPHT"` | `BAD_MAGIC` | — |
+| 2 | length ≥ 184; `version` = 1; `request` = `0x01`; `reserved` = 0; length = 184 | `INVALID_ARG` / `BAD_VERSION` | a field whose length or value is not pinned (§4.4's reason) |
+| 3 | the blob arrived over BLE on an encrypted link, as the mailbox recorded it (§2.3, `REQ-FWHUB-102` (c)) | `TRANSPORT_REFUSED` | a command over USB-C CDC, which has no encryption (`CLAUDE.md` §23). Lifted when USB-C carries payload encryption (`OI-SIMFW-71`), and not before |
+| 4 | `signer_key` equals the Ed25519 key in the hub's admin pairing entry (`np_pairing_is_admin_signing_key()`, §2.6), and is not the protocol public key | `UNKNOWN_SIGNER` | a new token by any other paired app, a person's own included: the token is the warranty owner's link to the registry (§A.4a (3)) |
+| 5 | the Ed25519 signature verifies under `signer_key` | `BAD_SIGNATURE` | an altered or unsigned blob, and one signed as another kind (§4.8.2 point 3) |
+| 6 | the helmet reads its own serial, it is not all zero, and it equals `device_serial` | `WRONG_DEVICE`; `SERIAL_UNKNOWN` (`REQ-FWHUB-90`'s rule, unchanged) | a command signed for another helmet |
+| 7 | `challenge` equals the challenge consumed at step 0, and one was outstanding | `CHALLENGE` | a recorded command replayed on this helmet; one signed before the last upload |
+| 8 | the helmet's stored token can be read and passes §A.3's content checks, and equals `old_token` (a comparison with no early exit) | **token mismatch**: `NP_HUB_ERR_TOKEN_MISMATCH`, also when the helmet holds no token; a token that cannot be read: `STORE_IO` / `STORE_INTEGRITY` | replacing a token the owner was not shown refused (§4.8.1); overwriting a token that cannot be read, which §A.3 forbids and this command does not except |
+| 9 | a new token is drawn from the TRNG (`np_warranty_hal_trng_generate()`, §A.3's source and health tests, `REQ-SW02-20`): the draw succeeds, its bytes are not all the same, and it differs from the old token | `GENERIC` | a stuck or failed source handing out a token shared by many helmets (the check §A.3's first draw makes), or a "new" token the registry would refuse again |
+| 10 | the new record is written (§4.8.5) | the write's status | — |
+
+Steps 1 to 5 read nothing but the length, the fixed header and the key before the signature is checked, and nothing before step 8 reads the
+store. Steps 8 to 10 run under the token module's lock (§4.8.5). **The new status, as built:** `NP_HUB_ERR_TOKEN_MISMATCH` (-52, reason 52). A
+store failure at step 8 or 10 reaches the app as its own reason (22 or 23); the shared core names neither, so an app shows it as `other`, and the
+app's offer, when built, names what it shows. **No session lease is claimed:** a token is not session state, and nothing a session does reads or
+writes it, so a new token may land during a session; it changes only what the next `WARRANTY_TOKEN` read returns.
+
+#### 4.8.5 The replacement, and how it fails closed
+
+`np_warranty_token_replace()` (steps 8 to 10) writes one record: `NP_CFG_FILE_WARRANTY_TOKEN` (`ra/` and `rb/wtoken.rec`), the §A.2 record of
+the new token, the device session count at the draw and zero reserved bytes. **No other Config record is written.** The verdict is published on
+`UPLOAD_CHECK` after the write, so `ACCEPTED` means the new token is durable in both copies; any other verdict tells the app to read the token
+again before it registers anything.
+
+**A failed write keeps the old token wherever the store allows it, and the hub never reports a token its store does not hold.** The replicated
+write is not a transaction across its two copies (`np_cfg_store.h`): it writes copy A, then copy B, each whole or not at all, and a read keeps the
+copy with the higher generation. So:
+
+| What happened | What the store holds | What the hub does | Verdict |
+|---|---|---|---|
+| the write succeeded | the new token, in both copies | keeps the new token in RAM | `ACCEPTED` |
+| the write failed before copy A | the old token | writes the old record back once (harmless), drops the RAM copy | refused, the write's status |
+| the write failed after copy A, before copy B | the new token in A (newer), the old in B: a read would return the new token | writes the old record back once, which returns both copies to the old token; drops the RAM copy | refused, the write's status |
+| as above, and the write back failed too | whichever copy is newer, as a read resolves it | drops the RAM copy, so the next read answers from the store | refused, the write's status |
+
+In the last row the helmet may hold the new token though the verdict refused: the old one was refused by the registry anyway, and the app reads
+the token again after any refusal, so what it registers is what the helmet holds. A power loss during the write leaves the same states without a
+write back, and the next read resolves them the same way. What the hub never does is answer a read from a RAM copy the store does not hold, or
+write over a record it could not read.
+
+**Two tasks reach the token, so it has a lock.** The BLE host task reads it for `WARRANTY_TOKEN` (`np_warranty_token_get()`, which provisions it on
+a first read, §A.3), and `task_protocol_rx` replaces it here. Each holds the module's lock across its whole read, draw and write, so a read never
+sees a token half replaced and a replacement never acts on a token a first read is provisioning. It is a mutex of its own
+(`np_warranty_token_set_lock()`, bound at bring-up before the GATT service), not the Config store's, which the store takes inside every call.
+
+#### 4.8.6 The app's side, and what is not built
+
+| Stage | Where it happens | What the token blob has to do with it |
+|---|---|---|
+| 1. Refusal | The registry answers "token already registered" or "registration ended" (`NP-FW-EMMC-002` §A.4a (1), (3)) | The token it refused is the blob's `old_token` |
+| 2. Offer | On the admin pairing's session, the app offers a new token and says that the helmet's earlier reports stay under the old token until the fleet links them (`OI-PRIV-105`) | Nothing is sent unless the owner chooses it |
+| 3. Command | The app reads the challenge, builds and signs the blob with the admin key (`token_blob::build_signed`), and writes it | Steps 0 to 10 |
+| 4. Register | On `ACCEPTED`, the app reads `WARRANTY_TOKEN` and registers the new token; on any refusal it reads the token and starts again from what it finds | A registration under the new token for the same serial is a transfer (`REQ-WARR-07`) |
+
+**Not built:** the `OI-SIMFW-71` channel that fills the admin entry, without which no app can sign a blob step 4 accepts; and stages 1, 2 and 4
+in the app, with their text in the eleven locales (`OI-PRIV-103` (1)). No binding (JSON op, JNI, C ABI) exposes `token_blob` yet, for the same
+reason as `reset_blob`: the screens that would call it are not built.
+
+**Requirement rows:** `REQ-FWHUB-110` (the hub's dispatch, verification and replacement) and `REQ-FWHUB-111` (the builder and signer in the shared
+core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21).
 
 ---
 
@@ -3037,6 +3176,8 @@ this line.
 | `REQ-FWHUB-105` | **(Rev 126) The goggles' HAL makes no flicker the hub cannot see, and the MPE check judges the drive that is then commanded (§8.6; the principal, 2026-12-08, `OI-FWHUB-45`).** (a) A duty is realised as LED current, never as switching, so every drive period and every EMDR flash carries steady light at the level the duty sets (Rev 133, the principal, 2026-12-09, `OI-FWHUB-47`; switching at 1,250 Hz or more was allowed at Rev 126 and at 3,000 Hz or more at Rev 127). (b) `np_mod_visual_hal_emdr_set()` receives each flash's zone mask, wavelength and duty as the descriptor carries them, and each lens flashes the zones of the mask that are its own. (c) `cadence_dhz` is one full left-right cycle per period: each lens flashes once a cycle and the field twice. (d) `np_mod_visual_control()` builds one `np_mod_visual_drive_t` holding the whole commanded drive, passes it to `np_mod_visual_hal_mpe_check()` before any LED or EMDR call, and gives those calls its fields and nothing else; a drive the check refuses is never configured. *Fails without it:* without (a) a HAL that dimmed by switching at 1 to 65 Hz, or by switching that beat with the drive into that range, would drive the photic zone with no detector armed and unseen by `REQ-FWHUB-65`, which reads only `freq_hz` and the cadence, and a HAL that dimmed by switching at any rate tested up to 11 kHz would put a phantom array in front of the wearer's eyes; without (b) an EMDR flash's light is the HAL's choice and neither the protocol nor the MPE check knows it; without (c) `REQ-FWHUB-65` (b) would count a flash rate other than the one the field sees; without (d) the MPE check, called with no argument before the drive existed, approved a drive it had not seen. *Traced to:* `REQ-FWHUB-65` (the photic-zone hazard control while `OI-FWHUB-29` is open); the phantom-array studies (Kang et al. 2023, *Scientific Reports* 13:11576, doi:10.1038/s41598-023-38477-z; Brown et al. 2019, *Lighting Research & Technology* 52(3):371–376, doi:10.1177/1477153519852391; Roberts and Wilkins 2013, *Lighting Research & Technology* 45(1):124–132, doi:10.1177/1477153512436367; the first two read in full (Brown et al. from the accepted manuscript, Rev 137), the third as an abstract), chosen by the principal, 2026-12-09, `OI-FWHUB-47`; IEC 62471 and CLAUDE.md §3 (the MPE ceiling); the principal's decisions of 2026-12-08 (`OI-FWHUB-45`). *Built (2026-12-08):* (b) and (d) in the driver, with the signatures in `np_sw02_platform_hal.h`; (a) and (c) bind a device HAL, which does not exist (every goggle call traps in `np_platform_stub.c`), so they are untested. | `np_sw02_platform_hal.h`, `np_mod_visual.c`; `np_mod_visual_tests` |
 | `REQ-FWHUB-106` | **(Rev 134; the principal, 2026-12-09) The runner refuses at load a protocol whose tDCS command carries a pad area other than the hardware profile's, for the descriptor's version.** (a) Every tDCS command's `electrode_area_mcm2` must equal the profile's `tes_pad_area_mcm2` (`TES_PAD_AREA_CM2` in milli-cm², floored, the figure the shared core compiles in); one that differs, larger or smaller, refuses the whole protocol with `NP_HUB_ERR_HW_PROFILE_MISMATCH` (-51), reason 51 in the upload-check frame, and leaves nothing behind (no lease, no descriptor, nothing asked of the safety MCU). (b) The check runs after the profile admission (`REQ-FWHUB-104` (b)), so a version with no profile is the no-layout refusal, not a mismatch. (c) The apps name reason 51 with a cause of its own, `hw_profile_mismatch`, whose message tells the person to update the app and the helmet's software. *Fails without it:* The tDCS area is the one fixed-part figure that travels in the descriptor, and the safety MCU derives the tDCS charge budget from it. A descriptor compiled against another copy of the profile (an app and a helmet built from different profiles) would be enforced at its own figure, and a larger area is a looser budget than the pad allows, the permissive direction `NP-ART-001` §3 warns of. A smaller one is a stimulus the author did not get. Nothing in the protocol fixes it, because the area is not a protocol field (`NP-NPPS-REF-001` `REQ-NPPS-05`). *Traced to:* `OI-HWPROF-01` (1); `OI-CHARGE-04`, `OI-CHARGE-07`, `OI-ART-11`; CLAUDE.md §3 (charge ceilings). | §5.4; `np_chan_decl.c`, `np_session_runner.c`; `np_chan_decl_tests`, `np_runner_load_tests` |
 | `REQ-FWHUB-107` | **(Rev 135; the user, 2026-12-09) Once the `OI-SIMFW-71` secure channel is built, an `ACTIVE_USER` (0x0016) write is accepted only from an app in the pairing table, inside a session that app's handshake authenticated.** (a) A write that arrives inside a live session whose initiator is in a trusted pairing table, in either role (admin or user), is accepted under today's rules (4 bytes, neither reserved value, forwarded between sessions). (b) A write on a link with no such session (no session yet, a session that ended, or a table that is untrusted, `REQ-FWHUB-94`) is refused with ATT Insufficient Authentication (0x05, Bluetooth Core Specification Vol 3 Part F §3.4.1.1) and changes nothing: no tag reaches `np_hub_set_active_user()`, so the safety MCU keeps whoever it last knew. (c) There is no fallback to link encryption alone, in a release, a test mode or a bench mode, once (a) is built (protection only goes up, CLAUDE.md §23). (d) Until the session exists this requirement is not met and the write keeps link encryption only (§2.5); nothing on the wire stands in for it. *Fails without it:* any central that can encrypt the link names any tag. Naming a tag that has never been named lets a person whose cervical VNS is withheld under their own tag past that hold, with neither of the app's two warnings, which are `NP-RISK-002` hazard 25-c's control C6; and naming a person's tag reads their fault records (`CVNS_FAULT_STATUS`). The per-helmet tag (`NP-SW-FAULTMSG-001` `REQ-FAULTMSG-01`) makes a person's tag unguessable, so the second is mostly closed; the first is not, because any fresh value is unblocked. *Traced to:* `OI-PRIV-29` (NP-PRIV-ANALYSIS-004) and its Safety brief (`docs/human-input/oi-priv-29-active-user-tag-safety.md` §4, option D); `NP-RISK-002` 25-c; CLAUDE.md §5.1, §23; `OI-SIMFW-71` design §4.3 (the session). Whether 25-c holds without device-side enforcement is still Safety's question (the brief's Q1). | §2.5, §2.6; not built (waits for `OI-SIMFW-71` stage 3) |
+| `REQ-FWHUB-110` | **(Rev {NP-FW-HUB-001 to}) The new-token command: the hub replaces the warranty token only on a token blob (§4.8.1) that the admin pairing signed and that names the token the helmet holds, verified by §4.8.4 in that order, and fails closed.** (a) `task_protocol_rx` sends a blob whose first four bytes are `NP_HUB_TOKEN_MAGIC` (`"NPHT"`) to the new-token handler, a reset blob to the reset verifier and every other blob to `np_runner_load()`; each verifier refuses the others' magics as `BAD_MAGIC` first. (b) A blob shorter than 184 bytes, with a `request` other than 0x01, a non-zero `reserved` byte or a length other than 184 is `INVALID_ARG`, and a `version` other than 1 is `BAD_VERSION`; a token blob relabelled as a reset, or bytes signed as a reset relabelled as a token blob, are refused and erase or replace nothing. (c) A blob the mailbox did not record as delivered over the encrypted BLE link is `TRANSPORT_REFUSED`. (d) In this order: a `signer_key` that is not the admin pairing's Ed25519 key, or is the protocol public key, or a protocol key the helmet cannot read, is `UNKNOWN_SIGNER`; a signature that does not verify is `BAD_SIGNATURE`; the serial is checked by `REQ-FWHUB-90`'s rule; a challenge other than the one the take consumed, or none, is `CHALLENGE`, so the same blob is accepted at most once. (e) A blob whose `old_token` is not the helmet's stored token, or sent to a helmet with no token, is `TOKEN_MISMATCH` (-52, reason 52), and nothing is provisioned; a stored token that cannot be read, or that fails §A.3's content checks, refuses with the store's status (`STORE_IO`, `STORE_INTEGRITY`) and nothing is written. (f) A TRNG draw that fails, whose bytes are all the same, or that equals the old token is `GENERIC` and nothing is written; otherwise the hub writes the §A.2 record of the new token (the session count, zero reserved bytes) to `NP_CFG_FILE_WARRANTY_TOKEN` and to no other record, and every later `WARRANTY_TOKEN` read returns the new token. (g) A write that fails returns its status after writing the old record back once and dropping the RAM copy, so a write that failed after copy A landed leaves the old token when the write back succeeds, and the next read answers from the store in every case; the token's read and replacement each hold the module's lock across their whole store access. (h) The verdict is published on `UPLOAD_CHECK` after the write: `ACCEPTED` only when the new token was written, otherwise `REFUSED` with the status as its reason. *Fails without it:* (a) a token blob reaches the runner or the wipe, or a descriptor reaches the token's replacement; (b) an unpinned byte, or a signature made for one admin-signed kind accepted as the other, so an owner's new-token command erases the helmet or a reset gives it a new token; (c) a command over USB-C CDC, which has no encryption (`CLAUDE.md` §23); (d) any paired app, a person's own included, changes the warranty owner's link to the registry, or a recorded command is replayed; (e) a command whose verdict was lost and that is sent again replaces a token the app already registered, orphaning that registration, or a token that cannot be read is overwritten, the harm `NP-FW-EMMC-002` §A.3 forbids; (f) a stuck TRNG gives many helmets one token, or a command changes Config beyond the token; (g) the hub reports a token its store does not hold, so the app registers a token the helmet loses at the next boot, or a read and a replacement on two tasks interleave; (h) the app registers a token that was never written. *Traced to:* §4.8; `NP-FW-EMMC-002` §A.2, §A.3, §A.4a (3); `REQ-WARR-08`; `OI-PRIV-108`; the user's ruling of 2026-12-09 on `OI-PRIV-104` Q3. *Built ({date}):* (a) to (h); unreachable on a device until the `OI-SIMFW-71` channel fills the admin entry. | `np_token_cmd.c`, `np_warranty_token.c` (`np_warranty_token_replace`), `np_hub_control_main.c` (`task_protocol_rx`, the token's lock); `np_token_cmd_tests` |
+| `REQ-FWHUB-111` | **(Rev {NP-FW-HUB-001 to}) The token blob is built and signed once, in the shared Rust core, and checked against the hub's verifier through shared vectors.** (a) `common/npps-core` `token_blob` writes §4.8.1's 184 bytes exactly from a serial, a challenge, the signer's Ed25519 seed (or an external signer's signature over `signing_message`) and the token to replace, with `signer_key` the public key of the signing seed and the signature over every preceding byte. (b) It refuses to name a token whose bytes are all the same, which the hub never holds (`NP-FW-EMMC-002` §A.3), and to assemble a signature of the wrong length. (c) `common/testdata/token-blob-golden.json` holds one valid blob and one invalid blob per refusal of §4.8.4 that a blob alone can cause, each with the status the hub must give; the core's test regenerates and compares it, and the hub's C test reads it and checks every status. *Fails without it:* (a) each app writes its own encoder and one disagrees with the hub, so the owner's command is refused or names the wrong token (`CLAUDE.md` §22: cryptographic work once, in Rust); (b) an app signs a command the hub is sure to refuse; (c) the builder and the verifier drift apart and both their tests still pass. *Traced to:* §4.8.1, §4.7.3; `CLAUDE.md` §22; `OI-PRIV-108`. *Built ({date}):* (a) to (c); no binding (JSON op, JNI, C ABI) exposes it yet, because the app's offer that would call it is not built. | `common/npps-core/src/token_blob.rs`; `common/npps-core/tests/token_blob.rs`, `np_token_cmd_tests` |
 | `REQ-FWEEG-01` | **A lost EEG stop is reported and retried** (`OI-SIMFW-16`). (a) `np_mod_eeg_hal_stop_continuous()` returns `np_hub_status_t`, and a stop that does not return `NP_HUB_OK` is returned by `np_mod_eeg_control()` to its caller. (b) The driver clears its recording flag only on `NP_HUB_OK`; after a lost stop the flag stays set, so the next stop calls the HAL again (one attempt per call, no timer and no count), and a command received meanwhile reconfigures the channels without starting the converter a second time. (c) `np_mod_eeg_shutdown()` reports a lost stop and is retried by the next shutdown. (d) A clean start, command and stop are unchanged: a stop with nothing recording makes no HAL call. *Fails without it:* the hub reports an idle EEG front end while the converter is still sampling and the DMA still filling, and because the flag is already clear no later stop is ever sent. **Traceable to:** `CLAUDE.md` §4.2 (the hub must not leave an actuating or sampling path it cannot account for); the retry policy is `UC-130` | §8.2; `np_mod_eeg_tests` |
 
 ### 10.2 Requirements the code does NOT currently meet

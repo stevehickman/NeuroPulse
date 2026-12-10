@@ -69,6 +69,15 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
 > function, and whether that holds once H is known is part of the same item.
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the one exception to "never replaced", specified and built (`OI-PRIV-108`;
+> `NP-FW-HUB-001` §4.8; `REQ-FWHUB-110`, `REQ-FWHUB-111`).** §A.4a (3)'s new-token command is a signed blob on the protocol
+> upload path, magic `"NPHT"`, signed by the admin pairing's Ed25519 key and naming the token the registry refused. The hub
+> replaces the token only if that named token is the one it holds **and can read**: a token that cannot be read, or is
+> refused, is still never overwritten, by this command or any other path. The new token comes from the same TRNG and health
+> tests as the first, and `wtoken.rec` is the only record written. A failed write writes the old record back and drops the
+> hub's RAM copy, so the hub never reports a token its store does not hold. **No hub accepts one yet:** the `OI-SIMFW-71`
+> channel that fills the admin pairing entry is not built, so every blob is refused at its signer check.
+
 ### A.4 Warranty registration flow
 
 1. App sends the warranty token (not the device serial number, not the user's email) to the warranty registration API.

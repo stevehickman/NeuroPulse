@@ -83,6 +83,8 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_token_cmd.h"       /* REQ-FWHUB-110: the new-token command (OI-PRIV-108) */
+#include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -149,6 +151,21 @@ static bool log_in_isr(void)
  * it: its SHDR faults go through the queue, whose critical section only raises
  * BASEPRI for a few stores. */
 static SemaphoreHandle_t s_log_mutex;
+
+/* REQ-FWHUB-110 (g): the warranty token's lock (np_warranty_token.h).  Two tasks reach the token: the BLE host task
+ * reads it for WARRANTY_TOKEN, and task_protocol_rx replaces it on the new-token command.  A mutex of its own, not the
+ * Config store's, which the store takes inside every call the token module makes. */
+static SemaphoreHandle_t s_wtoken_mutex;
+
+static void wtoken_lock(void)
+{
+    (void)xSemaphoreTake(s_wtoken_mutex, portMAX_DELAY);
+}
+
+static void wtoken_unlock(void)
+{
+    (void)xSemaphoreGive(s_wtoken_mutex);
+}
 
 static void log_lock(void)
 {
@@ -415,6 +432,11 @@ static void task_protocol_rx(void *arg)
              * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
              * if it returns, the lease it holds keeps every session out until the reboot. */
             (void)np_reset_cmd_handle(blob, blob_len, &taken, src);
+        } else if (np_token_cmd_is_token(blob, blob_len)) {
+            /* REQ-FWHUB-110 (a), NP-FW-HUB-001 4.8: the new-token blob ("NPHT") has a verifier of its own and never
+             * reaches the runner.  It replaces the warranty token only on acceptance, and publishes its verdict after
+             * the write. */
+            (void)np_token_cmd_handle(blob, blob_len, &taken, src);
         } else {
             /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
             np_upload_check_result(np_runner_load(blob, blob_len, &taken));
@@ -662,6 +684,11 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-103: the physical pairing reset.  The rear toggle's pin is not named (its electrical function is not
      * established, NP-FW-HUB-001 §2.6), so the hub binds a toggle that never has a reading and nothing triggers it. */
     np_pairing_reset_init(&NP_REAR_TOGGLE_NONE);
+
+    /* REQ-FWHUB-110 (g): the token's lock goes in before the GATT service can serve a read of it. */
+    s_wtoken_mutex = xSemaphoreCreateMutex();
+    configASSERT(s_wtoken_mutex != NULL);
+    np_warranty_token_set_lock(wtoken_lock, wtoken_unlock);
 
     /* OI-WA-03 (#381): publish the GATT service.  After np_cvfs_init(), so the
      * first CVNS_FAULT_STATUS read serves the persisted summary rather than an
