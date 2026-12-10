@@ -217,6 +217,7 @@ jobs:
         scripts/check-md-tables.ts
         scripts/check-rev-callouts.ts
         scripts/check-revision-fragments.ts
+        scripts/check-open-item-ids.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
         common/npps/wavelength-rules-register.json
@@ -606,6 +607,7 @@ jobs:
           assert scope.docnaming.paths true  scripts/check-dhf-index.ts
           assert scope.docnaming.paths true  scripts/check-md-tables.ts
           assert scope.docnaming.paths true  scripts/check-rev-callouts.ts
+          assert scope.docnaming.paths true  scripts/check-open-item-ids.ts
           assert scope.docnaming.paths true  scripts/check-wavelength-register.ts
           assert scope.docnaming.paths true  common/npps/wavelength-rules-register.json
           assert scope.docnaming.paths false vitest.config.mts
@@ -1111,6 +1113,19 @@ jobs:
       - name: A pull request follows the revision scheme in force
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         run: bun scripts/check-revision-fragments.ts
+
+      # An open-item ID names one item, and every other document cites the item by it. Two reached main defined twice
+      # with nothing to stop them: OI-SVC-01 to OI-SVC-09, put on the page a second time by the fragment #1341's squash
+      # merge brought back, and OI-SVC-10, which #1340 and #1342 each raised, for different items, in their own
+      # fragments. Rule N above refuses an insertion that repeats a line, but two items with one ID differ in their text.
+      # This reads docs/status/pending-decisions.md as it will read once every pending fragment's `## OPEN` hunks are
+      # applied, in the assign-revisions workflow's order, so it runs on every event, main included. A fragment that does
+      # not apply is reported and left to rule N. Same population (docs/**), so the same job.
+      - name: Guard self-test (prove the duplicate open-item ID rule can fail)
+        run: bun scripts/check-open-item-ids.ts --self-test
+
+      - name: No open-item ID is defined twice on the open-items page, as the pending fragments leave it
+        run: bun scripts/check-open-item-ids.ts
 
       # A released set of wavelength rules is never edited, removed or reordered: a session record names the rules it ran
       # under by their windows, and a reader recognises a release by its hash in this register (NP-NPPS-REF-001 7a.1,
