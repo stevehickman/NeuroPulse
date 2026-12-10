@@ -270,10 +270,12 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   different `OI-SVC-10`): two insertions anchored on different lines both apply, so rule N passes both.
   `scripts/check-open-item-ids.ts` reads `pending-decisions.md` with every pending fragment's hunks applied and fails
   when two items carry one ID, on the PR that adds the second and on `main` (with `strict` off both can merge, and then
-  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row); a
-  sub-item that names itself after the ID (`` `OI-UI-KMP-11` M12 space ``) is a different key. The gate does not pick
-  which item keeps the number: the items' owner decides, and one is renumbered through a PR's `## OPEN` edit
-  (`--convert-open`), with its citations elsewhere.
+  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row). A
+  group label that opens with several IDs defines every one of them (`` `OI-PRES-01` to `OI-PRES-05` ``,
+  `` `OI-UPG-01`, `-02`, `-04`…`-08` ``, `OI-FAULTMSG-02…04`), so `OI-PRES-03` raised again on a line of its own
+  fails; an ID the label cites later in its text is not one of them. A sub-item that names itself after the ID
+  (`` `OI-UI-KMP-11` M12 space ``) is a different key. The gate does not pick which item keeps the number: the items'
+  owner decides, and one is renumbered through a PR's `## OPEN` edit (`--convert-open`), with its citations elsewhere.
 - **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
   added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
   PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the

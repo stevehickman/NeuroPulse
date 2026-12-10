@@ -19,7 +19,13 @@
  * `| **OI-ACC-13: the …`. A line that only cites an ID later in its text is not one. The item's key is its ID and any
  * name written after the ID and before the first `(`, `*`, `—`, `:`, `|` or backtick: `OI-UI-KMP-11` and its sub-item
  * `` `OI-UI-KMP-11` M12 space (raised 2026-11-13 …`` (closed separately, GitHub #566) are two keys, and two lines with
- * one key are two items with one ID. Lines inside fenced code are not read.
+ * one key are two items with one ID. A group label names several IDs, and its line defines every one of them, each a
+ * key of its own (with the name, if any, written after the last): `` `OI-PRES-01` to `OI-PRES-05` `` is five keys,
+ * `` `OI-UPG-01`, `-02`, `-04`…`-08` `` seven (a suffix is read against the ID before it, so `OI-UPG-03` is not one)
+ * and `OI-FAULTMSG-02…04` three (a bare number is read only after `…`). So `OI-PRES-03` raised again on a line of its
+ * own is a second item with that ID. The IDs must follow one another from the start of the label, joined by `, `,
+ * ` to ` or `…`: a label that cites another ID later in its text, even a range of them, defines only its first. Lines
+ * inside fenced code are not read.
  *
  * What it does not do. It does not choose which item keeps the ID: whoever owns the two items decides, and one is
  * renumbered through a pull request's `## OPEN` edit. A fragment whose hunks do not apply is skipped here and reported
@@ -41,14 +47,49 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { OPEN_FILE, applyOpen, git, hunksFor, lineHash, parseFragment, pendingFragments } from "./revision-lib";
 
-const ITEM = /^(?:- (?:\[[ xX]\] )?|\| *)(?:~~)?\*\*`?(OI-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+[a-z]?)`?([^(*—:|`]*)/;
+const ID = String.raw`OI-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+[a-z]?`;
+const ITEM = new RegExp(String.raw`^(?:- (?:\[[ xX]\] )?|\| *)(?:~~)?\*\*\`?(${ID})\`?`);
+/**
+ * The next ID of a group label: `, ` then an ID or a suffix (`-02`); ` to ` then the ID or suffix that ends a range;
+ * `…` then the ID, suffix or bare number that ends one (`OI-FAULTMSG-02…04`). A bare number is read only after `…`, so
+ * a label that goes on in words ("`OI-X-01` to 5 sites") names one ID. Ported from #1360, with main's ID shape.
+ */
+const NEXT = new RegExp(String.raw`^(?:, \`?(?<item>${ID}|-\d+[a-z]?)\`?| to \`?(?<to>${ID}|-\d+[a-z]?)\`?|…\`?(?<dots>${ID}|-?\d+[a-z]?)\`?)`);
+/** A sub-item's name: what follows the label's IDs, up to the first `(`, `*`, `—`, `:`, `|` or backtick. */
+const NAME = /^[^(*—:|`]*/;
 
-/** The item key a line defines (its ID, and the sub-item name after it if any), or null. */
-export function itemKey(line: string): string | null {
+/** `part` (an ID, a suffix such as `-02`, or the bare number that ends a range) read against the ID before it. */
+const resolve = (prev: string, part: string): string =>
+  part.startsWith("OI-") ? part : `${prev.slice(0, prev.lastIndexOf("-"))}-${part.replace(/^-/, "")}`;
+
+/** The IDs after `from` up to and including `to`, when both are one stem and a number; otherwise `to` alone. */
+function through(from: string, to: string): string[] {
+  const a = /^(.*-)(\d+)$/.exec(from), b = /^(.*-)(\d+)$/.exec(to);
+  if (!a || !b || a[1] !== b[1] || Number(b[2]) <= Number(a[2])) return [to];
+  const out: string[] = [];
+  for (let n = Number(a[2]) + 1; n <= Number(b[2]); n++) out.push(`${a[1]}${String(n).padStart(b[2].length, "0")}`);
+  return out;
+}
+
+/**
+ * The item keys a line defines: its ID, or every ID of a group label, each with the sub-item name written after the
+ * label's IDs if any. None for a line that defines no item.
+ */
+export function itemKeys(line: string): string[] {
   const m = ITEM.exec(line);
-  if (m === null) return null;
-  const name = m[2].trim();
-  return name === "" ? m[1] : `${m[1]} ${name}`;
+  if (m === null) return [];
+  const ids = [m[1]];
+  let rest = line.slice(m[0].length);
+  for (let g = NEXT.exec(rest); g !== null; g = NEXT.exec(rest)) {
+    const { item, to, dots } = g.groups as { item?: string; to?: string; dots?: string };
+    const prev = ids[ids.length - 1];
+    if (item !== undefined) ids.push(resolve(prev, item));
+    else ids.push(...through(prev, resolve(prev, (to ?? dots) as string)));
+    rest = rest.slice(g[0].length);
+  }
+  const name = (NAME.exec(rest)?.[0] ?? "").trim();
+  // A label that names one ID twice is still one item.
+  return [...new Set(ids)].map((id) => (name === "" ? id : `${id} ${name}`));
 }
 
 /** Each item key on the page and the 1-based lines that define it, outside fenced code. */
@@ -57,8 +98,8 @@ export function itemLines(page: string): Map<string, number[]> {
   let fence = false;
   page.split("\n").forEach((l, i) => {
     if (/^\s*(```|~~~)/.test(l)) { fence = !fence; return; }
-    const k = fence ? null : itemKey(l);
-    if (k !== null) out.set(k, [...(out.get(k) ?? []), i + 1]);
+    if (fence) return;
+    for (const k of itemKeys(l)) out.set(k, [...(out.get(k) ?? []), i + 1]);
   });
   return out;
 }
@@ -122,12 +163,26 @@ function selfTest(): void {
     } finally { rmSync(r, { recursive: true, force: true }); }
   };
 
-  check(itemKey("- [ ] **`OI-SVC-10` (raised 2026-12-10, …) — x.**") === "OI-SVC-10", "a checklist item's key is its ID");
-  check(itemKey("| **`OI-B-01`** row | act |") === "OI-B-01" && itemKey("| **OI-ACC-13: the vacuum** | x |") === "OI-ACC-13" && itemKey("| ~~**`OI-CONV-07` — retired**~~ |") === "OI-CONV-07",
+  /** `line` defines exactly the keys `want`, in that order. */
+  const defines = (line: string, ...want: string[]): boolean => JSON.stringify(itemKeys(line)) === JSON.stringify(want);
+  check(defines("- [ ] **`OI-SVC-10` (raised 2026-12-10, …) — x.**", "OI-SVC-10"), "a checklist item's key is its ID");
+  check(defines("| **`OI-B-01`** row | act |", "OI-B-01") && defines("| **OI-ACC-13: the vacuum** | x |", "OI-ACC-13") && defines("| ~~**`OI-CONV-07` — retired**~~ |", "OI-CONV-07"),
     "a table row's key is the ID that opens its first cell, with or without code marks or a strike");
-  check(itemKey("- [x] **`OI-UI-KMP-11` M12 space (raised 2026-11-13; …") === "OI-UI-KMP-11 M12 space", "a sub-item's key carries its name");
-  check(itemKey("- [ ] **Does the photodiode see 660 nm? — `OI-HEXTILE-26`**") === null && itemKey("> See `OI-A-01`.") === null && itemKey("  - **`OI-A-01`** nested") === null,
+  check(defines("- [x] **`OI-UI-KMP-11` M12 space (raised 2026-11-13; …", "OI-UI-KMP-11 M12 space"), "a sub-item's key carries its name");
+  check(defines("- [ ] **Does the photodiode see 660 nm? — `OI-HEXTILE-26`**") && defines("> See `OI-A-01`.") && defines("  - **`OI-A-01`** nested"),
     "a line that only cites an ID, a quote and a nested bullet define no item");
+  // The three group labels on the page (2026-12-10), shortened.
+  const faultmsg = "| **OI-FAULTMSG-02…04: explain offline faults when the phone connects** | **DECIDED 2026-09-22** |";
+  const upg = "- [ ] **`OI-UPG-01`, `-02`, `-04`…`-08`: follow-on work (raised 2026-09-23 as `OI-UPG-01…06`; `OI-UPG-03` CLOSED as moot)** — x.";
+  const pres = "- [ ] **`OI-PRES-01` to `OI-PRES-05` (raised 2026-10-21, principal ruling) — UHDR requires the person's presence.**";
+  check(defines(faultmsg, "OI-FAULTMSG-02", "OI-FAULTMSG-03", "OI-FAULTMSG-04"), "a table row's group label `OI-FAULTMSG-02…04` defines 02, 03 and 04: a bare number after `…` ends a range");
+  check(defines(upg, "OI-UPG-01", "OI-UPG-02", "OI-UPG-04", "OI-UPG-05", "OI-UPG-06", "OI-UPG-07", "OI-UPG-08"),
+    "a group label of suffixes and a `…` range defines each ID it names, read against the ID before it, and not the one it skips (`-03`)");
+  check(defines(pres, "OI-PRES-01", "OI-PRES-02", "OI-PRES-03", "OI-PRES-04", "OI-PRES-05"), "a group label `OI-PRES-01` to `OI-PRES-05` defines all five");
+  check(defines("- [ ] **`OI-N-01` (raised 2026-12-01) — split from `OI-N-02` to `OI-N-04`.**", "OI-N-01") && defines("- [ ] **`OI-N-01` to 5 sites**", "OI-N-01 to 5 sites"),
+    "a label that cites other IDs later in its text, even a range of them, is not a group, and nor is one that goes on in words: each defines its first ID only");
+  check(defines("- [ ] **`OI-N-01`, `-02` follow-ups (raised 2026-12-01)**", "OI-N-01 follow-ups", "OI-N-02 follow-ups") && defines("- [ ] **`OI-N-04`…`-04`: a slip**", "OI-N-04"),
+    "a name after a group label's IDs goes with each of them, and a label that names one ID twice defines it once");
 
   const clean = run(page);
   check(clean.duplicates.length === 0 && clean.items === 5, "the page passes: five items, a sub-item beside its parent, and citations not counted");
@@ -152,6 +207,21 @@ function selfTest(): void {
   const broken = run(page, [["claude-stale.md", was("- [ ] **`OI-Z-99`** gone", "- [ ] **`OI-A-01`** again")]]);
   check(broken.duplicates.length === 0 && broken.skipped.length === 1 && /claude-stale\.md: its edits do not apply/.test(broken.skipped[0]),
     "a fragment whose edits do not apply is skipped and reported, not applied (rule N of check-revision-fragments fails it)");
+
+  // Group labels on a page: faultmsg is line 5, upg 9, pres 10, and the next line added is 13.
+  const n02 = "- [ ] **`OI-N-02`** two";
+  const groups = ["# Open items", "", "| Issue | Action |", "|---|---|", faultmsg, "", "## 13.4", "", upg, pres,
+    "- [ ] **`OI-N-01` (raised 2026-12-01) — split from `OI-N-02` to `OI-N-04`.**", n02, ""].join("\n");
+  const grouped = run(groups);
+  check(grouped.duplicates.length === 0 && grouped.items === 17,
+    "a page with the three group labels passes, with every ID they name a key (3 + 7 + 5), and an item cited in a later label's range is not a duplicate");
+  const probe = run(`${groups}- [ ] **\`OI-PRES-03\`** probe item (raised 2026-12-10)\n`);
+  check(probe.duplicates.length === 1 && /^OI-PRES-03: 2 items carry this ID \(lines 10, 13 of docs\/status\/pending-decisions\.md\)\. Give all but one a new number/.test(probe.duplicates[0]),
+    "an ID inside a group label's range, raised again on its own line, fails, naming the group's line and the new one");
+  check(run(`${groups}- [ ] **\`OI-UPG-03\`** raised again (raised 2026-12-10)\n`).duplicates.length === 0, "an ID a group label skips is free");
+  const raised = run(groups, [["claude-c.md", ins(n02, ["- [ ] **`OI-FAULTMSG-03` (raised 2026-12-10) — a new item.**"])]]);
+  check(raised.duplicates.length === 1 && /^OI-FAULTMSG-03: 2 items carry this ID \(lines 5, 13 of docs\/status\/pending-decisions\.md once every pending fragment is applied; added by docs\/revisions\/pending\/claude-c\.md\)/.test(raised.duplicates[0]),
+    "a pending fragment that raises an ID a group label's range covers fails, naming the fragment");
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
   console.log("\nALL PASS");
