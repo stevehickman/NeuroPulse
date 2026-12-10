@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 48
+**Revision:** 49
 
 **Date:** 2026-12-10
 
@@ -100,7 +100,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > partner employee, never a would-be owner. (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
 > against it, and the manual override and its record (`OI-PRIV-111`).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
+> **Rev 49 (2026-12-10) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
 > (1), (2) and (5) below are `infra/warranty/registry` (`REQ-WARR-12` to `REQ-WARR-16`, tested on a live PostgreSQL),
 > its edge `infra/warranty/Caddyfile` (`REQ-WARR-17`), the end and list forms in `common/npps-core` `warranty_registry`,
 > and the ingest's side of the list (`REQ-SHDR-16`). The owner's public key is stored in the registration and removed with
@@ -1966,6 +1966,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 46 | 2026-12-10 | **§A.6 and the `OI-EMMC2-08` row: the principal's ruling on `OI-PRIV-105` (2026-12-09; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The hub writes the device serial, from the factory region, into every SHDR record, and the fleet groups a helmet's warranty tokens by it with no flow from the registry (Q1, option A); a link is made only on a record signed with the helmet's own key (Q3); the de-linking of a reset is retired for resale and `OI-EMMC2-08` keeps only pooled modules, the T1 to T2 carry-over and the mate-cycle counters (Q4); a new owner receives only the advice earlier eras feed (Q5). Not built (`OI-PRIV-103` (4)). |
 | 47 | 2026-12-10 | **§A.4a (1), (3), (6): the registration call carries the purchase transaction ID and no typed purchase date; every helmet shipped to an end user has an ID on its shipping documents, money or not; the registry takes the date from NeurOne's sale record (its own shipments and resellers' reported sales; no date stands in for the ID), keeps the date and never the ID, and the sale record learns no owner; the ID proves the first registration only, so a new token's registration and every later one come by transfer (`OI-SVC-10`) or a manual override authorized only by a NeurOne or partner employee, never a would-be owner, and recorded naming that employee (`OI-PRIV-111`); a spent or unmatched ID is refused (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10). Not built; the sale record is not designed.** |
 | 48 | 2026-12-10 | **§A.3: a note that §A.4a (3)'s new-token command is specified (`NP-FW-HUB-001` §4.8) and built, that a token which cannot be read is still never overwritten, and that no hub accepts the command until the `OI-SIMFW-71` channel exists (`OI-PRIV-108`).** |
+| 49 | 2026-12-10 | **§A.4a: the registry service, its edge and its live-token list built (`OI-PRIV-109`; `REQ-WARR-12` to `REQ-WARR-17`): the owner's public key stored and removed with the identity, an end refused unless its signature verifies, a receipt so a resent end is recognised, the email link kept as a digest and live to the end of the next day (`UC-273`). Not built: the mail sender, the carriage of the list between the projects, the Privacy Lead's sign-off.** |
 
 Open items created by this document:
 
