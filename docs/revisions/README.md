@@ -154,9 +154,10 @@ text: - [ ] **`OI-PRIV-42`** …
   repair to a stuck one, keeps its place in the queue): a hunk written
   against an older page, because another PR changed the same item, fails on the PR, which then merges `main`, runs
   `--expand-open`, redoes the edit and converts again. With `main` requiring a branch to be up to date, N runs again
-  whenever another PR's edit lands first. In the merge queue (`NP-SW-CI-001` §6.19) N also runs on the merge-group
-  commit, after the fragments of the pull requests queued ahead, provided the queue merges by `MERGE`. With `strict`
-  off (`NP-SW-CI-001` §6.20) N does not re-run when another PR lands first: two PRs that edit the same item can both
+  whenever another PR's edit lands first. N also fails a hunk that applies but leaves a table row on its page with the
+  wrong cell count (`check-md-tables`), so a row short a `|` fails on the PR, not in `assign-revisions` on `main`.
+  In the merge queue (`NP-SW-CI-001` §6.19) N also runs on the merge-group commit, after the fragments of the pull
+  requests queued ahead, provided the queue merges by `MERGE`. With `strict` off (`NP-SW-CI-001` §6.20) N does not re-run when another PR lands first: two PRs that edit the same item can both
   merge, the second's hunk then fails in `assign-revisions` on `main`, which emails the owner, and it is fixed by hand.
 - A revision token in a hunk's `text:` lines (`Rev {NP-FW-EMMC-002 to}`) is resolved at merge, after the hunk's
   `was:` / `after:` / `before:` lines are matched, so the page gets the number and the hash still matches. Before
@@ -235,7 +236,9 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   cause and run it again (Actions → Assign revisions → Run workflow, or any change to the workflow file or the policy);
   nothing is lost. A "Re-run" of the failed run uses the workflow file as it was then, so it cannot pick up a fix. `main` shows new content under the old revision until then.
 - **`check-dhf-index` or `check-md-tables` fails after an assignment:** the script stops before committing, so nothing is
-  pushed, the fragment stays, and the log shows the failure.
+  pushed, the fragment stays, and the log shows the failure. Every fragment behind it waits too. Fix the fragment's
+  text on `main` by a PR (a pull request that changes the fragment or the workflow's scripts starts the workflow
+  again). The 2026-12-09 case: an `## INPUT` row one `|` short of the table, which rule N now refuses before merge.
 - **A fragment names a document that does not exist:** the run stops with nothing changed.
 - **A document's `**Revision:**` is behind its own history** (two hand-numbered changes once set the same line and each added a
   row): the assigner takes the newest history row as the current revision, so the next number is never one the history

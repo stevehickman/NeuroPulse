@@ -38,7 +38,9 @@
  *      its lines are gone, but an insertion applied twice adds its items twice. #1341, stacked on #1338's branch,
  *      brought #1338's applied and deleted fragment back to `main` in its squash merge, and nothing caught it; this job
  *      checks out two commits, so the rule reads the page, not git history. Lines with no letter or digit (blank, `>`,
- *      `|---|`) are layout and exempt;
+ *      `|---|`) are layout and exempt. N also fails a hunk that leaves a table on its page with a row of the wrong cell
+ *      count (check-md-tables.ts): such a hunk applies cleanly and then stops assign-revisions on `main` (an OI-SVC-08
+ *      INPUT row one `|` short stopped it for six merges, 2026-12-09);
  *   O. a PR adds no revision callout with a hand-written number to an existing controlled document: a new callout is
  *      written `> **Rev {SERIAL to} (date) …**` and the workflow writes the number at merge. A number written by hand
  *      guesses what the merge will assign, and a guess that loses the race names another change's revision: two callouts
@@ -73,7 +75,7 @@
  *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-revision-fragments.ts --self-test
- * CI-Self-Test-Reads-Tree: imports scripts/revision-lib.ts, shared with assign-revisions.ts, which a lone copy of this file does not have; every fixture is built in a temporary repository
+ * CI-Self-Test-Reads-Tree: imports scripts/revision-lib.ts, shared with assign-revisions.ts, and scripts/check-md-tables.ts for its table scan (rule N), which a lone copy of this file does not have; every fixture is built in a temporary repository
  * CI-Scans: every controlled document under docs/ and every fragment under docs/revisions/pending/
  * CI-Scan-Paths: docs/**
  */
@@ -87,6 +89,7 @@ import {
   ReappliedHunk, applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
   controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
+import { scan as scanTables } from "./check-md-tables";
 
 const INDEX_REV = new RegExp(String.raw`^\| (${SERIAL})(?: \([^)]*\))? \|.*\| (\d+) \| ${DATE} \| \[`);
 
@@ -281,14 +284,25 @@ export function evaluate(root: string, base: string | null): Verdict {
     }
     if (!existsSync(join(root, file))) continue;
     let page = readFileSync(join(root, file), "utf8");
+    // A table row a hunk writes with the wrong cell count applies cleanly, and then assign-revisions stops on `main`
+    // when check-md-tables.ts fails after it (OI-SVC-08's INPUT row, short its Status `|`, stopped six merges). The
+    // rows already wrong on the page are not this rule's; a row is keyed by its text, since hunks move line numbers.
+    const rowText = (x: string): string => x.replace(/^\d+: /, "");
+    const known = new Set(scanTables(page).map(rowText));
     for (const p of order) {
       const hs = hunksFor(byPath.get(p)?.open ?? [], file);
       if (hs.length === 0) continue;
+      const theirs = addedFrags.includes(p) ? "" : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)";
       try { page = applyOpen(page, hs, p); } catch (e) {
-        const theirs = e instanceof ReappliedHunk
+        const why = theirs === "" ? "" : e instanceof ReappliedHunk
           ? " (a fragment already on main: delete it there, or merge main once a PR that deletes it has landed)"
-          : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)";
-        v.push(`N: ${(e as Error).message}${addedFrags.includes(p) ? "" : theirs}`);
+          : theirs;
+        v.push(`N: ${(e as Error).message}${why}`);
+        break;
+      }
+      const bad = scanTables(page).filter((x) => !known.has(rowText(x)));
+      if (bad.length > 0) {
+        v.push(`N: ${p} leaves a table in ${file} with a row of the wrong cell count (check-md-tables.ts), at ${bad.join("; ")}${theirs}`);
         break;
       }
     }
@@ -578,6 +592,22 @@ function selfTest(): void {
     "it fails once main changed the same row (N)");
   check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, inputHunk(index, answered).replace("## INPUT", "## OPEN")); })).includes("N"),
     "an index edit filed under OPEN is applied to pending-decisions.md, where its lines are not, and fails (N)");
+  // A row that applies cleanly but has the wrong cell count: the OI-SVC-08 INPUT row, its Status `|` missing, passed N
+  // and then stopped assign-revisions on `main` at check-md-tables.ts.
+  const addRow = (row: string): string => {
+    const h = (t: string): string => createHash("sha256").update(t).digest("hex").slice(0, 16);
+    return `## INPUT OI-B-01\nafter: ${h("| `OI-A-01` | `a.md` | Q | DRAFT |")} 1\ntext: ${row}\n`;
+  };
+  check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT, not sent |")); })) === "",
+    "an INPUT row with the table's cell count passes");
+  check(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q. DRAFT, not sent |")); }).violations.some((x) => /^N: .*x\.md leaves a table .*3 cells, header has 4/.test(x)),
+    "an INPUT row one `|` short fails (N), as the OI-SVC-08 row would have");
+  check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT | extra |")); })).includes("N"),
+    "an INPUT row with a cell past the header fails (N)");
+  check(inputScenario(A, () => { /* this PR adds nothing */ }, (w) => { w(`${PENDING_DIR}/y.md`, addRow("| `OI-B-01` | `b.md` | Q. DRAFT |")); }).violations.some((x) => /^N: .*y\.md leaves a table .*another PR's fragment/.test(x)),
+    "a short row waiting in another PR's merged fragment fails this PR too, naming that fragment (N)");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT |")); }, undefined, (w) => { w(INPUT_FILE, index + "| `OI-Z-01` | `z.md` | already short |\n"); })) === "",
+    "a row already wrong on the page is not the hunk's and does not fail it");
   check(codes(inputScenario("hand", (w) => { w(INPUT_FILE, answered); })) === "", "in mode hand a direct edit of the human-input index passes");
   check(codes(claudeScenario("hand", (w) => { w("CLAUDE.md", "# C\n**Revision:** 10 (current)  \n\nnew body\n"); })) === "", "in mode hand a hand-numbered CLAUDE.md change passes");
   check(codes(scenario("hand", (w) => { w("docs/np_sw_001.md", doc(3, "new body")); })) === "", "in mode hand a hand-numbered change passes");
