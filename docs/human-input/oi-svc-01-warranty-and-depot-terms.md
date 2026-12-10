@@ -1,6 +1,6 @@
 # Principal and counsel question for review: OI-SVC-01, the warranty terms, the partner-app record and the Depot's shipping, turnaround and loaner terms
 
-**Status:** DRAFT, not sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`. Nothing in the repo acts as if any answer here has been given.
+**Status:** PARTLY ANSWERED 2026-12-10 by the principal (the service owner). **Ruled:** A1, A4, A6, B1 to B5, C1 to C5 (section 0). **Ruled as a rule, not yet as a figure:** A2 (one rule for every configuration; the period is not set, section 0a). **Open:** A3 (the principal asked for recommendations; they are in section 0b and nothing in the repo acts on them), A5 (the ruling on B1 answers it in effect; one point to confirm), the period itself (A2), each market's statutory minimum (counsel), and the new questions the rulings raise (section 0c, `OI-SVC-10`). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326)
 
@@ -11,6 +11,72 @@
 **Response needed:** for each question, the option chosen or your own, a short rationale (`CLAUDE.md` §18), conditions that would reopen it, and the reviewer's name, role and date.
 
 **Why now:** a retail desk (tier C) can take a helmet in and route it, and then it has nothing to say. It cannot give a warranty decision, a time or a shipping instruction, because the tier C and Depot documents say those "have not yet been issued", and the drafts must not invent them. The intake form and the shape of the hand-off are written now (`service-procedure-intake.md` §3 and §5). This file asks for what they cannot supply.
+
+## 0. Rulings (the principal, 2026-12-10)
+
+Recorded as given. The questions below this section are kept as the trail.
+
+| Q | Ruling |
+|---|--------|
+| **A1** | **A, only the warranty owner.** A transfer of ownership includes a transfer of the warranty, so a **transfer process** is needed. It must verify with the prior warranty owner that the new owner is in fact the helmet's new owner. (The process is not designed: `OI-SVC-10`.) |
+| **A2** | **One rule for every configuration.** The principal will consider an argument that subscribers to the predictive maintenance service get a better warranty. If a market has a statutory minimum, ours is at least that. A period estimated from materials, manufacturing method and expected use is to be analysed and proposed (section 0a). Once predictive maintenance gives experience data, the period is adjusted. |
+| **A3** | Recommendations asked for (section 0b). |
+| **A4** | **A, the Depot only**, at least initially. It may change with experience. |
+| **A5** | Not ruled separately. The ruling on B1 covers it: the partner can verify whether a helmet is, or has ever been, registered. See section 0c, point 2. |
+| **A6** | **Agreed:** counsel per market writes the terms. |
+| **B1** | **C: the warranty owner's registered contact is used; the desk records none.** Warranty registration necessarily requires contact information. A helmet that is not registered is registered when it is presented for warranty work. A partner can verify whether a helmet is, or ever has been, registered. |
+| **B2** | **Held by NeurOne, displayed in the partner app.** |
+| **B3** | Because NeurOne holds the records and shows them in the partner app, they can always be looked up by serial number. When a helmet arrives at a location, entering its serial number in the partner app brings up its service history. The partner app also shows a receiving partner what to expect to receive. |
+| **B4** | As recommended: tiers A, B and C see their own cases; the Depot sees all; no one else. Retention is set per market by counsel. |
+| **B5** | **Agreed:** the safety report is a flag on the form, not a field. |
+| **C1** | **C:** a partner consolidates and ships. |
+| **C2** | Helmets are shipped back **in bulk to partners**. Each helmet's warranty record includes its **state when returned**. |
+| **C3** | **No turnaround time is promised initially.** It may change with experience. |
+| **C4** | **No loaner program.** A helmet under warranty is **swapped for an equivalent** (T1 for T1, T2 for T2); the person backs up the old helmet and restores onto the new one. **The warranty period always runs from the original purchase and does not reset on a swap.** A helmet not under warranty gets no swap and no free loaner. **A contract on a helmet counts as a warranty for swap-out purposes.** |
+| **C5** | The helmet is **held unopened until NeurOne authorizes action**. At a minimum, NeurOne records a detailed account from the warranty owner. |
+
+### 0a. A2: what can be derived now, and what cannot
+
+The principal asked for an estimate from materials, manufacturing method and expected use. **None can be made from what the repository holds**, and a figure written here would be a default with no derivation (`CLAUDE.md` §18).
+
+- **No hardware is committed** (`CLAUDE.md`, status line), so there is no bill of materials, no supplier part, no manufacturing method and no test result.
+- **What exists are design allowances, each a target for one part:** the zone-module connectors rated for 1,000 insertion cycles, the eMMC at 30,000+ program and erase cycles, the potting at 1,800+ thermal cycles, the supercapacitor allowed 50% degradation over 5 years, the aluminium audio bayonet "for device lifetime" (`docs/reference/durability-maintenance.md`). None is a measured life, none states a use rate, and none is a period for the whole helmet. The shortest-lived part sets the helmet's, and which one that is has not been measured.
+- **Expected use** is the missing term: sessions per week and minutes per session are protocol-dependent and not stated as a design figure in any document I read.
+
+**Method that would give a derived period once there is data** (for the principal to accept or change):
+1. List the wear-out parts (connector cycles, gasket compression set, eMMC write endurance, supercapacitor, optical output, fit-system parts).
+2. For each, a life in the units it is rated in, and a use rate in the same units (insertions per year, writes per day, thermal cycles per session). Divide.
+3. The warranty period is the **smaller of** the shortest part life with its margin and the point where the early-failure rate has been measured to be low. The early-failure rate comes from first-article and reliability testing (`np_fai_001`) and then from predictive maintenance data, as the principal said.
+4. **A statutory minimum is a floor** that counsel states per market. Whatever the derivation gives, the period is at least the highest floor among the four launch markets, or the terms differ by market (a decision the principal has not made; the ruling is one rule for every configuration, so one rule for every market is the plain reading).
+
+**Until step 3 has data, a period is a choice with no derivation.** If the principal sets one before that, it is recorded in `docs/status/unjustified-choices.md` (`CLAUDE.md` §19) with its reason and the cost of changing it (§18, an economic bound). **Home Premium's "2yr warranty"** in `docs/reference/commercial-model.md` is a retail listing, not a decision, and now sits beside a ruling of one rule for every configuration: either that figure becomes the rule, or the listing changes. That is the principal's call and no document is edited for it here.
+
+**The better warranty for predictive maintenance subscribers** needs care before it is argued. Registering a helmet is already the owner's contract for predictive maintenance, and its price is the SHDR (`CLAUDE.md` §5.1, `OI-PRIV-101`), so every registered helmet reports. A second tier would be a benefit for a narrower opt-in, which is the characterisation cohort, and that cohort is bound by non-coercion (CHAR-4): participation buys earlier and better maintenance prediction, never baseline safety (`docs/reference/data-architecture-detail.md` §5.2). A longer warranty for participants is a benefit of a different kind. Whether it counts as the inducement CHAR-4 guards against is the Privacy Lead's and the principal's question, and it is not answered here.
+
+### 0b. A3: recommendations (not ruled; nothing acts on them)
+
+Each is a proposal for counsel to word per market. "Case by case at the Depot" follows A4: only the Depot decides.
+
+| Item | Recommendation | Reason |
+|------|----------------|--------|
+| (a) Damage from a drop or knock | **Decided case by case at the Depot**, after the impact inspection. Not excluded by a blanket rule. | Every drop is already routed to an inspection and no partner may call a helmet safe (`OI-SVC-04`); a blanket exclusion would be decided before anyone knows the cause. |
+| (b) Consumables (sleeves, tips, pads, foam) | **Wear is excluded; a defect present on arrival or before its measured replacement point is covered.** | Consumables are replaced on a measurement (`CLAUDE.md` §2.3), so wear is expected; a part failing before its trigger is a defect. |
+| (c) Parts an owner swaps alone (zone module, lens, hub fan) | **Covered for defect.** Damage caused in swapping is decided at the Depot like any other damage. | Owners do these without a visit by design, so a defect in the part is not the owner's. |
+| (d) Opened or repaired outside the network | **Excluded, with counsel to say whether any market limits that exclusion.** | The network exists so that repairs follow a procedure; I have not checked what consumer law allows and this is for counsel. |
+| (e) A module or accessory from another configuration | **Covered if it is a NeurOne module or accessory** (modules carry over by design, `REQ-UPG-03`); **a non-NeurOne accessory is excluded.** | A module that fits any unit of its tier is the design. |
+| (f) Pro (T2) with and without a contract | **Per C4: a contract counts as a warranty for the swap.** Out of warranty and without a contract: no swap and no loaner. | The principal's ruling. |
+
+### 0c. New questions the rulings raise
+
+These are not asked of anyone yet; they are `OI-SVC-10` (`docs/status/pending-decisions.md`).
+
+1. **The warranty-transfer process** (A1). Verifying with the prior owner needs a channel to a person who may not respond. Ending a registration erases the record tying the serial to its owner (`OI-PRIV-101`), so a transfer must happen before the old owner ends theirs or the link is already gone. What the new owner sees of the old one, and what happens if the prior owner is a clinic that no longer exists, are open.
+2. **"Ever been registered"** (B1). A partner learning that a helmet *was* registered needs NeurOne to keep that fact after a registration ends, but ending it erases the owner link by decision. Whether a one-bit "was registered" survives that is a retention question for the Privacy Lead and counsel (`OI-PRIV-85`, `OI-PRIV-105`). The partner should see registered or not, never a name.
+3. **Registering at the desk** (B1). Registration is the owner's act and their consent for the helmet (`REQ-SHDR-08`, `CLAUDE.md` §6.0). A desk registering a helmet for a person who has not consented to SHDR upload would put a partner in the owner's place. The ruling says it "needs to be registered when presented"; how, without the desk consenting for them, is not designed.
+4. **Looking up any serial** (B3). If any partner can bring up any helmet's service history by its serial, the history of a helmet the partner has never seen is readable. The history holds equipment facts and a complaint about the equipment, no health data, but a serial is printed on the outside of every helmet. Who may look up, whether each look-up is logged, and whether a history shows only after a helmet is scanned in, are open (Security, Privacy Lead).
+5. **The owner's detailed account** (C5). Where a person describes harm, the account is information about the person. The defining test puts it in UHDR, which NeurOne never accesses, "not for support, engineering, research, or regulatory submission" (`CLAUDE.md` §5.1). The safety-report ruling (`OI-SVC-08`, 2026-12-10) has the partner app take a form with a receipt and NeurOne take the details from the person. **Where that account is kept and who reads it is a conflict with §5.1** that only the principal can settle; it is not made as a detail, and nothing here assumes it. The partner still writes nothing about anyone's health.
+6. **The swap** (C4). The new helmet has its own serial and the warranty follows the *original* purchase, so the registration, the owner's consent per helmet and the SHDR link must move to the new serial (`OI-PRIV-105`). A helmet that will not start cannot be backed up at the swap, so the restore relies on the nightly backup the person already has (`CLAUDE.md` §5.1). What is done with the old unit (repaired and resold? with whose warranty?) and whether the person erases it first are open. The reference documents still list a same-day loaner (`docs/reference/commercial-model.md` §2.3, `docs/reference/service-network.md`); the T2 contract's benefits are the principal's commercial decision and are not edited here.
+7. **A swap is an "equivalent"** (T1 for T1, T2 for T2). What equivalent means for a configuration (a Home Standard owner who has added modules) needs a rule; modules carry over by the ordinary swap.
 
 ## 1. What is already settled, and what is only stated
 

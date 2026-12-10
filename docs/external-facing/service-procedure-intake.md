@@ -12,7 +12,8 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 
 1. **Greet and say what you will and will not do.** "I can take the helmet in and send it to the right place. I can't repair it, and I never need your recovery code, passphrase, backup or any health information. Please keep them."
 2. **Check whether they need a visit at all.** Owners do these themselves: swapping a zone module, mounting a lens on the sliding rail, the hub fan, cleaning. If that is the whole need, help them do it (`zone-module-placement-guide.md`) and stop.
-3. **Take the serial number** from the helmet (and the hub, if it comes too). Check it matches, and note whether the unit is Home (T1) or Pro (T2). If you cannot tell, say so on the record.
+3. **Take the serial number** from the helmet (and the hub, if it comes too). Check it matches, and note whether the unit is Home (T1) or Pro (T2). If you cannot tell, say so on the record. **Enter the serial in the partner app.** It shows whether the helmet is registered, or ever has been, and its service history (equipment facts only). It does not show who the owner is. *(Ruled 2026-12-10, not built: `OI-SVC-01`.)*
+   - **Not registered:** the helmet has to be registered when it is presented for warranty work. Registration is the owner's own act and consent, and the desk never registers a helmet on the person's behalf. How a person does it at a desk is not defined yet (`OI-SVC-10`): until then, tell the person it must be done, and route the helmet as in step 8.
 4. **Take the problem in the person's words, about the equipment only.** Ask what the helmet or the app did: did not start, would not update, a module not recognised, a crack, a rattle, a lens that does not fit. **If the person volunteers anything about their health, their sessions or their settings, do not write it down** and do not ask for more.
 5. **Ask once: was it dropped or knocked?** Yes goes to tier B for an impact inspection, whatever else is wrong, **unless it is a Pro (T2) unit or the complaint is safety-relevant: those go to the Depot** (step 8). Do not ask whether it was being worn or whether anyone was hurt; if the person says so, follow section 4.
 6. **Look at the outside only.** Note visible damage (cracked shell or lens, loose or missing parts, a damaged cable) in plain words. Do not power it on to test it, do not connect it to your equipment and do not open anything.
@@ -50,7 +51,7 @@ The form holds **equipment facts only**. Each field is filled from what you read
 | Sent to | Tier A, tier B (and "impact inspection" if dropped), or Depot, and by what means | From the routing table in section 2 |
 | A report was made to NeurOne | yes (date) or no | A flag only; see below |
 
-**Never record** anything about the person's health, sessions, settings or data, and no name, contact detail or other fact about the person that the form does not ask for. The form has no field for a warranty decision, a cost or a time: those are NeurOne's to give (section 5). **How NeurOne reaches the person is not on the form yet** (`OI-SVC-01`, `docs/human-input/oi-svc-01-warranty-and-depot-terms.md` B1); until it is decided, tell the person what you were told to say and take no contact detail.
+**Never record** anything about the person's health, sessions, settings or data, and no name, contact detail or other fact about the person that the form does not ask for. The form has no field for a warranty decision, a cost or a time: those are NeurOne's to give (section 5). **The desk records no contact detail.** NeurOne reaches the person through the warranty owner's registered contact (ruled 2026-12-10), so the form has none. 
 
 **A safety report is a flag on the form, never text.** If you passed a report to NeurOne (section 4), write only that you did and the date. The report itself goes to NeurOne separately from the helmet and the form (`service-network-overview.md` rule 5).
 
@@ -62,16 +63,24 @@ The form holds **equipment facts only**. Each field is filled from what you read
 
 ## 5. The hand-off, and what is not defined yet
 
-**What the partner app records:** the fields of section 3, and nothing else.
+**What the partner app records:** the fields of section 3, and nothing else. NeurOne holds the record; the partner app shows it (ruled 2026-12-10).
 
-**What it hands on, and to whom:** the same record, to the place the helmet is sent (tier A, tier B or the Depot), keyed by the serial. The helmet itself carries the serial on its outside and **no note** (step 9). The receiving place sees the record, adds what it did and found, and hands the helmet and its record on again if it cannot finish. **Nothing in the record may be added to by the person or about the person.**
+**What it hands on, and to whom:** because NeurOne holds the record and shows it in the partner app, the next place finds it by **entering the helmet's serial number**: the service history comes up, and the app shows what that place should expect to receive. The helmet itself carries the serial on its outside and **no note** (step 9). The receiving place adds what it did and found. Tiers A and B see their own cases and the Depot sees all; no one else does.
 
 **What does not travel with it:** a health fact, a session, a setting, a backup, a recovery code, a passphrase, or a copy of any of them; a warranty decision made at a desk.
 
-**Not defined yet** (`OI-SVC-01`; the questions are in `docs/human-input/oi-svc-01-warranty-and-depot-terms.md`). Until NeurOne issues them, say so and do not invent them:
+**Ruled (the principal, 2026-12-10; the drafts follow it, nothing is built):**
 
-- The warranty terms: who may claim, for how long, what is covered, who decides, and what proves a purchase. Do not give a warranty decision. Say "NeurOne decides this once it has the helmet" only if NeurOne has told you that is the rule; otherwise say you do not know.
-- How the record is carried to the next place and who can read it, and how long it is kept.
-- The Depot's shipping instructions, turnaround and the Pro (T2) loaner terms (`service-depot.md`).
+- Only the warranty owner may claim. A change of owner transfers the warranty through a process that verifies the new owner with the prior one (not designed yet: `OI-SVC-10`).
+- **The Depot alone decides a warranty claim**, at least initially. A tier A, B or C place reports what it saw and never says whether the warranty applies.
+- **No turnaround time is promised** initially. Do not give one.
+- **A helmet under warranty is swapped for an equivalent one** (Home for Home, Pro for Pro), not lent. The person backs up the old helmet and restores onto the new one. The warranty period runs from the **original purchase** and does not restart. A helmet out of warranty gets no swap and no loan. **A contract on a helmet counts as a warranty for the swap.**
+- A helmet reporting harm is **held unopened until NeurOne authorizes action** (`OI-SVC-08`).
+
+**Not defined yet** (`OI-SVC-01`, `OI-SVC-10`; the questions are in `docs/human-input/oi-svc-01-warranty-and-depot-terms.md`). Until NeurOne issues them, say so and do not invent them:
+
+- The **warranty period** and what the warranty covers and excludes (recommendations are drafted and not ruled; counsel states each market's minimum). Do not tell a person how long a warranty lasts or what it covers.
+- How a helmet is registered at a desk, and how a warranty is transferred.
+- How the helmet reaches the Depot and comes back (a partner consolidates and ships, and helmets return to partners in bulk, each record showing its state when returned; the carrier, packaging and cost are not defined).
 
 Ask NeurOne for them. They are written into `service-tier-c-retail-triage.md` and `service-depot.md`, and this section is replaced by them, when `OI-SVC-01` closes.
