@@ -1,7 +1,7 @@
 # Question for the principal: OI-PRIV-105, how the fleet knows one helmet across warranty tokens
 
-**Status:** Q1 ANSWERED 2026-12-09 by the principal: **A**, the helmet reports its serial number (§9); Q2 is moot under A.
-Q3 to Q5 DRAFT, not answered. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 by the principal: Q1 **A**, the helmet reports its serial number; Q2 moot under A; Q3 to Q5
+as recommended (§9). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1345](https://github.com/stevehickman/NeuroPulse/issues/1345). The ruling this follows, `OI-PRIV-101`, was made in chat
 and carried by PR #1313; PR #1318 raised this item.
@@ -256,13 +256,32 @@ from the registry (§5.1). This is §6's recommendation.
 
 **Q2:** moot. It decided only whether C was open.
 
-**Recorded:** `NP-FW-EMMC-002` §A.6 (a callout); `docs/reference/data-architecture-detail.md` §5.1 (the field ruling: the
-helmet serial number is SHDR, as the device ID `CLAUDE.md` §5.1 permits) and §5.2; `OI-PRIV-105` in
-`docs/status/pending-decisions.md`; the decisions log.
+**Q3 to Q5 (the principal, 2026-12-09, "Accept Q3–Q5 as recommended"):**
 
-**Still open:** Q3 (a link only on a record signed with the helmet's own key), Q4 (`OI-EMMC2-08` narrowed, and the
-de-linking retired in the schema's text) and Q5 (what a new owner sees of earlier eras). Until Q3 is answered, nothing
-decides whether an unsigned serial may make a link, so `OI-PRIV-103` (4) is not built yet. **What would reopen Q1:** counsel
+- **Q3: yes.** The fleet makes a link only on an SHDR record signed with the helmet's own key, the key `REQ-WARR-10` (d)
+  needs for the recall record (`OI-PRIV-106` (2)). A record whose serial is unsigned, or whose signature fails, is not used
+  to join eras: its rows stay under their token alone. The ingest verifies against the helmet's public key from a list kept
+  by serial at manufacture. So the build of the link (`OI-PRIV-103` (4)) waits on that key, and the key gains a second use
+  that `OI-PRIV-106` has to provide for.
+- **Q4: yes.** The de-linking of a reset is retired for resale. When the link is built, the fleet schema's text says so:
+  `devices.device_transferred` is redefined as "this token's era has ended" (or retired), and the Rev D and `OI-EMMC2-08`
+  comment blocks stop calling the re-link a defect. `OI-EMMC2-08` keeps only what this ruling did not address: a clinic's
+  pooled modules joining its helmets to each other, and a module carried from a T1 to its owner's T2, plus the mate-cycle
+  counters it already names.
+- **Q5: advice only.** A new owner receives what earlier eras feed into (the reminders and advice predictive maintenance
+  computes for the helmet), never the earlier eras' records or counts, because those describe how an earlier owner used the
+  helmet.
+
+**Recorded:** `NP-FW-EMMC-002` §A.6 (a callout) and its `OI-EMMC2-08` row; `docs/reference/data-architecture-detail.md`
+§5.1 (the field ruling: the helmet serial number is SHDR, as the device ID `CLAUDE.md` §5.1 permits, linked only when
+signed) and §5.2; `OI-PRIV-105` closed and `OI-PRIV-103` (4) restated in `docs/status/pending-decisions.md`; the decisions
+log.
+
+**The finding of §7** (a helmet that is not reset could not be registered again) was answered the same day by `OI-PRIV-104`
+Q3 (option A: the helmet takes a new token on an owner-signed command, without a reset). The fleet links that token to the
+helmet's history by its serial, as it does after a reset.
+
+**What would reopen Q1:** counsel
 finding under `OI-PRIV-102` that a serial in the fleet keeps the SHDR personal data after a registration ends. C is then the
 alternative (§6), and it costs nothing while the record format (`OI-FLEET-02`) and the factory region (`OI-RESET-07`) are
 still unwritten.
