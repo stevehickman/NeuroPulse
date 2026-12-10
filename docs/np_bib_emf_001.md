@@ -317,8 +317,9 @@ butt-joints. `NP-HELMET-GEOM-001` §89 routes L2 around the TMS window. `NP-THER
 **(d) IEC 61000-4-8 may require it.** IEC 60601-1-2 incorporates power-frequency magnetic immunity
 (typically 30 A/m ≈ 37.7 µT — far above §4.2's 0.1 µT ambient). That is **device immunity**, not user
 protection, and with fluxgates and a µV front end inside the envelope it is plausibly load-bearing.
-`regulatory-strategy.md` §8 **omits IEC 60601-1-2 entirely**. L2 must not be deleted against a standards
-list that does not yet name the standard that may require it. **`OI-BIBEMF-04` gates any L2 removal.**
+`regulatory-strategy.md` §8 **omitted IEC 60601-1-2 entirely** until {date}, when `OI-BIBEMF-04`'s first
+half added it. L2 must not be deleted while it is unknown whether that standard's IEC 61000-4-8 test depends
+on it. **`OI-BIBEMF-04` gates any L2 removal.**
 
 **(e) The claim arithmetic moves.** L2 supplies 15–25 dB of the combined 35–45 dB ELF figure; removing
 it leaves the ELF half resting on an active loop that `OI-PWRTH-05` already records as off for most of a
@@ -541,7 +542,7 @@ re-magnetises the liner shifts the fluxgate DC offset with no recalibration trig
 | **OI-BIBEMF-01** | *"Only consumer brain wearable with measured shielding"* — resolve against research-grade dry-EEG products that ship Faraday shielding (§3). Both *"only consumer"* and *"measured"* need substantiation before publication | Marketing + Regulatory | Gates the §176 copy line |
 | **OI-BIBEMF-02** | EE to check §4.3's induction estimate. If ambient ELF coupling into the EEG loop is ~150× below `SH2-DRC-16`, record it — it is the quantitative basis for §7.2 | EE Lead | No |
 | **OI-BIBEMF-03** | No shielded-vs-unshielded outcome comparison exists in the literature for any modality. Decide whether NeurOne intends to generate one, or whether the claim stays permanently C1-only | Clinical + Principal | No |
-| **OI-BIBEMF-04** | **Add IEC 60601-1-2 to `regulatory-strategy.md` §8's required-standards list** and determine whether IEC 61000-4-8 magnetic immunity depends on Layer 2 | Regulatory + EE | **Gates any L2 removal** |
+| **OI-BIBEMF-04** | ~~**Add IEC 60601-1-2 to `regulatory-strategy.md` §8's required-standards list**~~ **First half done {date}: the T1 required-standards line names IEC 60601-1-2.** Still open: determine whether IEC 61000-4-8 magnetic immunity depends on Layer 2 | Regulatory + EE | **Gates any L2 removal** |
 | **OI-BIBEMF-05** | Principal question: is the active-cancellation subsystem (L2 + fluxgates + Helmholtz + `REQ-EMI-10`) earning its architectural cost, given it gates `OI-SINK-01`? §7.7 | Principal | No — interacts with a BLOCKING item |
 | **OI-BIBEMF-06** | No degaussing or remanence-drift procedure for the mu-metal liner; impact events do not trigger `REQ-EMI-11` recalibration. §7.8 | EE + ME | No |
 | **OI-BIBEMF-07** | **The shielding stack has no BOM line in `NP-COST-001`** — not mu-metal, palladium, absorber, filters, fluxgates or Helmholtz. The cost side of the standing principle is unevaluable for the whole stack. §7.0 | Systems + Cost | **Gates the per-layer audit** |
