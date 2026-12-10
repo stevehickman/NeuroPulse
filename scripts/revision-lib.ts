@@ -79,9 +79,29 @@ export const hunksFor = (hunks: Hunk[], file: string): Hunk[] => hunks.filter((h
 export interface Anchor { hash: string; n: number }
 export interface Hunk { label: string; file?: string; was?: Anchor; after?: Anchor; before?: Anchor; lines: string[] }
 export const END_ANCHOR = "end";
+/** The error applyOpen throws for an insertion whose line is already on the page (a fragment applied a second time). */
+export class ReappliedHunk extends Error {}
 export const lineHash = (t: string): string => createHash("sha256").update(t).digest("hex").slice(0, 16);
 
-/** Apply `hunks` to `text` in order, or throw naming the hunk that does not apply (nothing is half-applied: the input is not mutated). */
+/**
+ * A line an insertion may repeat: one with no letter or digit (a blank line, a bare `>`, a table's `|---|` row, a
+ * `---` rule) is layout, not an item, and the pages repeat such lines legitimately (pending-decisions.md holds 197
+ * blank lines, some two dozen bare `>` and several identical delimiter rows). Every other line names something, so a second copy
+ * of it is a duplicated item.
+ */
+const layoutOnly = (l: string): boolean => !/[\p{L}\p{N}]/u.test(l);
+
+/**
+ * Apply `hunks` to `text` in order, or throw naming the hunk that does not apply (nothing is half-applied: the input is not mutated).
+ *
+ * An insertion (`after:` / `before:`) is refused when one of its lines with content is already on the page. A
+ * replacement matches lines that must still be there, so a fragment applied twice fails on its own; an insertion has
+ * no such check, and applied twice it adds its items twice. That happened: #1341 was stacked on #1338's branch and
+ * its squash merge (748f5af4) brought back #1338's fragment, which the workflow had applied and deleted (6bae6b70),
+ * so the next run would have put OI-SVC-01 to OI-SVC-09 on the page a second time. (Moving an item up the page, an
+ * insertion above the deletion of the same line, was refused before this check: the deletion's `was:` then matches
+ * twice. A move down deletes first and passes.)
+ */
 export function applyOpen(text: string, hunks: Hunk[], where: string): string {
   const lines = text.split("\n");
   for (const h of hunks) {
@@ -100,6 +120,11 @@ export function applyOpen(text: string, hunks: Hunk[], where: string): string {
       if (at.length !== 1) fail(at.length === 0 ? "replaces lines that are no longer there" : `replaces lines that occur ${at.length} times`);
       lines.splice(at[0], h.was.n, ...h.lines);
     } else {
+      const again = h.lines.find((l) => !layoutOnly(l) && lines.includes(l));
+      if (again !== undefined) {
+        const f = h.file ?? OPEN_FILE;
+        throw new ReappliedHunk(`${where}: the ${f} edit "${h.label}" inserts a line that is already on the page ("${again.length > 80 ? `${again.slice(0, 80)}…` : again}"). An insertion that repeats a line is most likely a fragment applied before and brought back by the merge or squash of a stacked branch (#1341 brought back #1338's): delete the fragment. If the edit really repeats the line, reword one copy`);
+      }
       const after = h.after ? find(h.after) : [], before = h.before ? find(h.before) : [];
       if (after.length === 1) lines.splice(after[0] + (h.after as Anchor).n, 0, ...h.lines);
       else if (before.length === 1) lines.splice(before[0], 0, ...h.lines);

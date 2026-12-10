@@ -242,6 +242,14 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
 - **An `## OPEN` or `## INPUT` hunk does not apply on `main`** (rule N passed, but something changed the page between the check and
   the merge): the run stops with nothing changed. Expand that edit by hand from the fragment on `main`, or revert the
   fragment, and run it again.
+- **A fragment comes back after it was applied** (a PR stacked on another's branch squash-merges, and its diff still
+  holds the first PR's fragment, which the workflow has already applied and deleted): its `was:` hunks fail on their
+  own, but its insertions still find their anchors and would add their items a second time. So an insertion (`after:` /
+  `before:`) one of whose lines is already on the page is refused, by rule N on every pull request and by the workflow
+  on `main`; lines with no letter or digit (blank, `>`, `|---|`) are layout and may repeat. Delete the fragment.
+  *Why:* #1341, stacked on #1338, brought back #1338's fragment raising `OI-SVC-01` to `OI-SVC-09` (applied and
+  deleted in `6bae6b70`) in its squash merge `748f5af4`, and nothing caught it; the CI job checks out two commits,
+  so the check reads the page, not git history.
 - **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
   added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
   PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the
