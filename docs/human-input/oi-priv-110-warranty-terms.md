@@ -4,9 +4,11 @@
 `docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0: Q1's structure and Q3 are answered there, and Q2, Q4 and Q5
 shrink (§0 below). **Q3′ answered 2026-12-10** by the principal (§7a): the period runs from the original purchase date,
 which NeurOne knows when it ships the helmet, and the first registration proves the registrant is the warranty owner by the
-purchase transaction ID on the receipt, gift receipts included. **Q3″ answered 2026-12-10** by the user (§7b): all three
-sources of the sale record, the registry keeps no transaction ID, the ID works once, a recorded manual override (whose
-record is raised as `OI-PRIV-111`), and the ID on every receipt. **Still open here:** Q2′ (the registry's key), Q4′ (a module bought later) and Q5′ (a service contract and the expiry date); the period itself
+purchase transaction ID on the receipt, gift receipts included. **Q3″ answered 2026-12-10** by the user, and clarified the same day (§7b):
+every helmet shipped to an end user has a transaction ID on its shipping documents, money or not, and the sale record
+holds NeurOne's own shipments and resellers' reported sales; the registry keeps no transaction ID; the ID works once; a
+manual override is authorized only by a NeurOne or partner employee, never by a would-be owner, and is recorded naming
+that employee (the record is raised as `OI-PRIV-111`); and the ID is on every receipt. **Still open here:** Q2′ (the registry's key), Q4′ (a module bought later) and Q5′ (a service contract and the expiry date); the period itself
 is asked once, under `OI-SVC-01` A2, not again here. §10 (C1 to C7) is for privacy and consumer-law counsel, in the same pass as `OI-PRIV-85`. Not a
 controlled document; see `docs/human-input/README.md`.
 
@@ -265,35 +267,44 @@ where proof can be checked; and holding no receipt keeps the registry as small a
 > verify that the party registering is the party who made the purchase. However this is done, we keep a record that it
 > was a manual override and who authorized it.; (e) correct"
 >
-> How each is read:
-> - **(a) "all".** As written, R-1 to R-3 were alternatives: R-1 said NeurOne sells *every* helmet. "All" is read as all
->   three working together:
->   - NeurOne's own sales hold the date and the ID (R-1, as one channel among others);
->   - resellers report each sale under contract (R-2);
->   - where no sale was reported for a helmet a reseller sold, its period runs from NeurOne's shipping date to that
->     reseller (R-3).
+> **Clarified the same day by the user**, on (a) and (d): "(a) even if there is no money exchanged, shipping out a helmet
+> to an end user requires a transaction ID - that transaction ID goes on the shipping documents. Date isn't a good
+> substitute because we might ship multiples in a day. (d) the party doing an override will be either a NeurOne or
+> partner employee, not a warranty owner. Warranty owners can never authorize an override on a helmet they want to be the
+> warranty owner of."
 >
->   If the user meant something else, this is the line to correct. **Consequence:** under R-3, NeurOne does not hold the
->   transaction ID on the reseller's receipt, so that helmet's first registration cannot be proved by it. It goes by
->   (d). Whether R-3 is lawful is still counsel's (C1, C2).
+> How each is read:
+> - **(a) Every helmet shipped to an end user has a transaction ID, whether or not money changes hands, and the ID is
+>   printed on the shipping documents.** A date is not a substitute, because several helmets can ship on one day.
+>   - **R-3 is withdrawn.** It would have run a reseller-sold helmet's period from NeurOne's shipping date to the reseller.
+>   - **NeurOne's own sales and shipments (R-1) and resellers' reports (R-2) both feed the sale record.** NeurOne ships
+>     a reseller's stock to the reseller, not to an end user, so a reseller-sold helmet's ID is the reseller's and reaches
+>     the sale record by the reseller's report **[assumed]**, which is how "all" is read.
+>   - **A helmet whose sale was never reported** has no ID in the sale record, so its first registration goes by (d).
+>   - **Consequence [assumed]:** a helmet shipped as a swap-out replacement is shipped to an end user, so it gets an ID
+>     too. Its period still runs from the original purchase (`OI-SVC-01` C4), so its sale record must carry that purchase's
+>     date, not the replacement's shipping date.
 > - **(b)** The recommendation, as stated below. The sale side answers only whether the ID matches the serial, and the
 >   date. The registry keeps no transaction ID, and the sale side learns nothing about who registered.
 > - **(c) T-2.** The ID proves the first registration once, and is then spent. **A later registration** has two routes:
 >   transfer (`OI-SVC-10`) or the override in (d). That covers the same owner coming back after an end too. The
 >   `OI-PRIV-104` Q3 path (a new token on an admin-signed command) gives a new token. It proves no owner: the end
 >   removed the owner key with the identity (`NP-FW-EMMC-002` §A.4a (2)) **[checked]**.
-> - **(d) A manual override.** A clerk may verify that the person registering is the person who made the purchase. **The
->   way it is done is left open, and every override is recorded as an override, with who authorized it.** Where that
->   record lives, what it may hold and how long it is kept are **not decided**. They are `OI-PRIV-111`, together with the
->   points below, which the ruling does not settle:
->   - a clerk who checks the registrant against the purchaser sees both identities together, which is the join (b) keeps
->     apart;
+> - **(d) A manual override, authorized only by a NeurOne or service-partner employee**, never by a warranty owner. **A
+>   person can never authorize an override on a helmet they want to own.** The employee may verify that the person
+>   registering is the person who made the purchase. **The way it is done is left open, and every override is recorded as
+>   an override, naming the employee who authorized it.** Where that record lives, what else it may hold and how long it
+>   is kept are **not decided**. They are `OI-PRIV-111`, together with these points the ruling does not settle:
+>   - an employee who checks the registrant against the purchaser sees both identities together, which is the join (b)
+>     keeps apart;
 >   - a gift recipient with no receipt is not the purchaser, so that check cannot pass for them;
->   - who counts as a clerk: the Depot, NeurOne support, or a tier C desk;
+>   - which partners' employees may override (the Depot, tier A and B service partners, a tier C desk), and how the
+>     employee is identified in the record;
 >   - whether the record outlives the registration it authorized, since an end erases the owner's identity at once
 >     (`REQ-WARR-08`) **[checked]**;
 >   - that nothing in it reaches the SHDR or the fleet (`CLAUDE.md` §5.1, §6.0).
-> - **(e)** Confirmed: every receipt shows the transaction ID, gift receipts included.
+> - **(e)** Confirmed: every receipt shows the transaction ID, gift receipts included, and so do the shipping documents
+>   ((a)).
 >
 > The options below are the trail.
 
@@ -310,7 +321,7 @@ retail partners only as service desks (`service-tier-c-retail-triage.md`) and sa
 |---|---|---|
 | **R-1** | NeurOne sells every helmet itself | The question does not arise. It fixes the sales channel, which is a commercial choice beyond this item |
 | **R-2** | Resellers report each sale to NeurOne under contract: serial, date and their transaction ID | A data feed and a contract term per reseller. The reseller's receipt must show an ID that NeurOne holds |
-| **R-3** | A reseller-sold helmet's period runs from NeurOne's shipping date to the reseller | No feed. The owner's warranty is shortened by however long the helmet sat in stock. Whether that is lawful is counsel's (C1, C2) |
+| ~~**R-3**~~ (withdrawn, §7b) | A reseller-sold helmet's period runs from NeurOne's shipping date to the reseller | No feed. The owner's warranty is shortened by however long the helmet sat in stock. Whether that is lawful is counsel's (C1, C2) |
 
 No recommendation: this is the sales model.
 
@@ -439,7 +450,7 @@ the UK and Canada, both tiers (`OI-PRIV-85` P1, P2) **[checked]**.
 | | For counsel | Background (unconfirmed) |
 |---|---|---|
 | **C1** | In each market, does any law set a minimum length for a **manufacturer's** written warranty or commercial guarantee? *The same question as `OI-SVC-01` A2's floor ("if a market has a statutory minimum, ours is at least that"): send it once, for both.* | **US:** the Magnuson-Moss Warranty Act (15 U.S.C. §2301 ff.) appears to set no minimum length, but requires a written warranty to be designated "full" or "limited". **EU:** Directive (EU) 2019/771 Art. 10 makes the *seller* liable for two years from delivery; Art. 17 binds a commercial guarantor on its own terms, and a producer's guarantee of durability makes the producer directly liable for its period. **UK:** the Consumer Rights Act 2015 rights run against the trader; s.30 makes a guarantee binding. **Canada:** provincial; Québec's Consumer Protection Act has a legal warranty that goods last a reasonable time. |
-| **C2** | If NeurOne also sells directly (its own store), it is the seller too (`OI-PRIV-85` §8). Which seller duties then apply, and does any of them set the floor the registry's term must carry? If a reseller sells the helmet, may its period run from NeurOne's shipping date to the reseller (§7b, R-3)? | `OI-PRIV-85` §4 lists the limitation periods (UK six years, Scotland five; EU national) |
+| **C2** | If NeurOne also sells directly (its own store), it is the seller too (`OI-PRIV-85` §8). Which seller duties then apply, and does any of them set the floor the registry's term must carry? ~~If a reseller sells the helmet, may its period run from NeurOne's shipping date to the reseller (§7b, R-3)?~~ (moot: R-3 withdrawn, §7b.) | `OI-PRIV-85` §4 lists the limitation periods (UK six years, Scotland five; EU national) |
 | **C3** | ~~May a term start at registration rather than purchase or delivery?~~ (moot: it runs from purchase, `OI-SVC-01` C4.) May warranty **work** require registering (`OI-SVC-01` B1), now that registering means sending the helmet's reports (`OI-PRIV-101`)? | **US:** the FTC's rule on warranty registration cards (16 CFR §700.7) appears to bar requiring a returned card as a condition of a *full* warranty, and to require a *limited* warranty that does so to say so clearly. Ties to `OI-PRIV-85` S3 and S5. |
 | **C4** | **US:** does the length of the written term limit how long implied warranties last, and does that differ by state? | Magnuson-Moss appears to let a *limited* warranty limit implied warranties to its own duration, if reasonable; some states vary this (California's Song-Beverly Act is often cited) |
 | **C5** | Do the answers differ for **T2**, which is often bought by a clinic, a business buyer that consumer law may not reach (`CLAUDE.md` §6.0)? | — |
@@ -469,9 +480,9 @@ the UK and Canada, both tiers (`OI-PRIV-85` P1, P2) **[checked]**.
 - **The Q3′ and Q3″ rulings change the registration call** (`NP-FW-EMMC-002` §A.4a (1), `REQ-SW03-23` (c)). It carries
   the purchase transaction ID, the owner no longer types a date, the registry checks the ID against the sale record once
   and keeps the date, not the ID, and a spent or unmatched ID is refused with the two ways on (transfer, or a recorded
-  override). **Written there in the same pull request as the Q3″ answer** (2026-12-10). The rulings also need a sale
-  record fed by NeurOne's own sales and by resellers' reports, with NeurOne's shipping date where none is reported, and
-  receipts that show the ID (Q3″ (a), (e)). Neither is designed, and the sale record is part of this item's close
+  override by a NeurOne or partner employee). **Written there in the same pull request as the Q3″ answer** (2026-12-10).
+  The rulings also need a sale record fed by NeurOne's own shipments and by resellers' reports, and receipts and shipping
+  documents that show the ID (Q3″ (a), (e)). Neither is designed, and the sale record is part of this item's close
   condition below. The override's record is `OI-PRIV-111`.
 - The Home Premium row of `commercial-model.md` §2.1 is changed if the one rule makes its "2yr warranty" line wrong.
 - The term part of `OI-SVC-01` and this item close together. The tier C and Depot documents take the terms when the

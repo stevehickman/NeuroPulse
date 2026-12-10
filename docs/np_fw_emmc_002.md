@@ -87,23 +87,27 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > **Rev {NP-FW-EMMC-002 to} ({date}) — the purchase date comes from NeurOne's sale record, and the first registration is
 > proved by the purchase transaction ID (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10;
 > `docs/human-input/oi-priv-110-warranty-terms.md` §7a, §7b).** (1) drops the typed purchase date and carries the ID;
-> (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
+> Every helmet shipped to an end user carries an ID, money or not; an override is authorized only by a NeurOne or
+> partner employee, never a would-be owner. (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
 > against it, and the manual override and its record (`OI-PRIV-111`).
 
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
    token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
-   (address optional), the market, the **purchase transaction ID** printed on the receipt (a gift receipt shows it too) and
-   the retailer (optional), the support-contact choice (unticked by default, `REQ-WARR-01`), and the owner's public key
+   (address optional), the market, the **purchase transaction ID** printed on the receipt and the shipping documents (a gift
+   receipt shows it too; every helmet shipped to an end user has one, whether or not money changes hands) and the retailer
+   (optional), the support-contact choice (unticked by default, `REQ-WARR-01`), and the owner's public key
    ((2) below). **The owner gives no purchase date** (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`,
    2026-12-10). The registry asks NeurOne's sale record whether the ID belongs to the serial; the answer is a match or
    not, and the purchase date. The registry stores that date as `purchase_date` and **never stores the ID**, and the sale
-   record marks the ID spent and learns nothing about who registered. The sale record holds NeurOne's own sales and the
-   sales resellers report; for a reseller's helmet whose sale was not reported, the date is NeurOne's shipping date to that
-   reseller, and no ID is held, so that helmet's first registration comes by the override below. **The ID proves the
+   record marks the ID spent and learns nothing about who registered. The sale record holds NeurOne's own sales and shipments and the
+   sales resellers report. No date stands in for the ID, since several helmets can ship on one day; a helmet whose sale
+   was never reported has no ID in the sale record, so its first registration comes by the override below. **The ID proves the
    first registration only.** A later registration comes by transfer from the registered owner (`OI-SVC-10`) or by a
-   **manual override**: a clerk verifies the registrant (for example as the person who made the purchase) and the
-   registry records that the registration was an override and who authorized it. How the override is done, and where
+   **manual override**, authorized only by a NeurOne or service-partner employee and never by a warranty owner: no one
+   authorizes an override on a helmet they want to own. The employee verifies the registrant (for example as the person
+   who made the purchase), and the registry records that the registration was an override and names the employee who
+   authorized it. How the override is done, and where
    its record lives and what it holds, are `OI-PRIV-111`. The path is **HTTPS, TLS 1.3, with the registry's
    certificate pinned** as the fleet relay's is (`NP-INFRA-001` §3.5), to an edge that writes **no client address and no
    request header** in any log (`NP-INFRA-001` §3.3e). Oblivious HTTP is not used: the body names its owner, so hiding
