@@ -32,7 +32,12 @@
  *      edited neighbouring items or index rows conflicted, because git refuses adjacent changed lines;
  *   N. every pending fragment's hunks apply to their page, the others' first in the order the workflow takes them and
  *      this PR's last, so an edit written against an older page fails here and not on `main`. With `main` requiring a
- *      branch to be up to date, this runs again whenever another PR's edit lands first;
+ *      branch to be up to date, this runs again whenever another PR's edit lands first. An insertion hunk (`after:` /
+ *      `before:`) whose line with content is already on the page fails too: a replacement applied twice fails because
+ *      its lines are gone, but an insertion applied twice adds its items twice. #1341, stacked on #1338's branch,
+ *      brought #1338's applied and deleted fragment back to `main` in its squash merge, and nothing caught it; this job
+ *      checks out two commits, so the rule reads the page, not git history. Lines with no letter or digit (blank, `>`,
+ *      `|---|`) are layout and exempt;
  *   O. a PR adds no revision callout with a hand-written number to an existing controlled document: a new callout is
  *      written `> **Rev {SERIAL to} (date) …**` and the workflow writes the number at merge. A number written by hand
  *      guesses what the merge will assign, and a guess that loses the race names another change's revision: two callouts
@@ -78,7 +83,7 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, DECISIONS_FILE, DHF_FILE, IN_PLACE_PAGES, INPUT_FILE, OPEN_FILE,
-  applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
+  ReappliedHunk, applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
   controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
 
@@ -275,7 +280,10 @@ export function evaluate(root: string, base: string | null): Verdict {
       const hs = hunksFor(byPath.get(p)?.open ?? [], file);
       if (hs.length === 0) continue;
       try { page = applyOpen(page, hs, p); } catch (e) {
-        v.push(`N: ${(e as Error).message}${addedFrags.includes(p) ? "" : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)"}`);
+        const theirs = e instanceof ReappliedHunk
+          ? " (a fragment already on main: delete it there, or merge main once a PR that deletes it has landed)"
+          : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)";
+        v.push(`N: ${(e as Error).message}${addedFrags.includes(p) ? "" : theirs}`);
         break;
       }
     }
@@ -522,6 +530,24 @@ function selfTest(): void {
     "it fails once main changed the same item (N), instead of overwriting that change at merge");
   check(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, hunkFor(page, closed2)); }, (w) => { w(`${PENDING_DIR}/y.md`, hunkFor(page, page.replace("two", "two, by a PR merged first"))); }).violations.some((x) => /^N: .*another PR's fragment/.test(x) || /^N: docs\/revisions\/pending\/x\.md/.test(x)),
     "an OPEN edit to the same item still waiting in another PR's merged fragment fails it too (N)");
+  // An insertion fragment applied and deleted by the workflow, then brought back by the squash of a stacked branch
+  // (#1341, 748f5af4, restored #1338's OI-SVC-01 to OI-SVC-09 fragment): its anchor still matches, so before this rule it
+  // dry-ran clean and the workflow would have added every item a second time.
+  const insHunk = (afterLine: string, text: string[]): string =>
+    `## OPEN e\nafter: ${createHash("sha256").update(afterLine).digest("hex").slice(0, 16)} 1\n${text.map((l) => `text: ${l}\n`).join("")}`;
+  const raised = page.replace("- [ ] **`OI-A-02`** two\n", "- [ ] **`OI-A-02`** two\n- [ ] **`OI-A-09`** nine\n");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, insHunk("- [ ] **`OI-A-02`** two", ["- [ ] **`OI-A-09`** nine"])); })) === "",
+    "a normal insertion hunk passes (N)");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, insHunk("- [ ] **`OI-A-02`** two", ["", ">", "|---|---|", "- [ ] **`OI-A-09`** nine"])); })) === "",
+    "an insertion that repeats only lines with no letter or digit (blank, >, |---|) passes (N)");
+  const resurrected = openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, hunkFor(raised, raised.replace("- [ ] **`OI-A-01`** one", "- [x] **`OI-A-01`** one"))); },
+    undefined, (w) => { w(OPEN_FILE, raised); w(`${PENDING_DIR}/old.md`, insHunk("- [ ] **`OI-A-02`** two", ["- [ ] **`OI-A-09`** nine"])); });
+  check(resurrected.violations.some((x) => /^N: docs\/revisions\/pending\/old\.md: the docs\/status\/pending-decisions\.md edit "e" inserts a line that is already on the page \("- \[ \] \*\*`OI-A-09`\*\* nine"\).*delete the fragment.*\(a fragment already on main: delete it there/.test(x)),
+    "a brought-back insertion fragment already on main, whose line the page already holds, fails every PR (N), saying to delete it");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, insHunk("- [ ] **`OI-A-02`** two", ["- [ ] **`OI-A-01`** one"])); })).includes("N"),
+    "a PR's own insertion that repeats an item already on the page fails (N)");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, `## OPEN e\nwas: ${createHash("sha256").update("- [ ] **`OI-A-02`** two").digest("hex").slice(0, 16)} 1\ntext: - [ ] **\`OI-A-01\`** one\n`); })) === "",
+    "a replacement (was:) is not checked for repeated lines (N)");
   check(codes(openScenario("hand", (w) => { w(OPEN_FILE, closed2); })) === "", "in mode hand a direct edit of pending-decisions.md passes");
   const index = "# Human-input requests\n\n| Item | Document | Asks | Status |\n|---|---|---|---|\n| `OI-A-01` | `a.md` | Q | DRAFT |\n";
   const inputScenario = (mode: string, f: (w: (p: string, t: string) => void) => void, onMain?: (w: (p: string, t: string) => void) => void): Verdict =>

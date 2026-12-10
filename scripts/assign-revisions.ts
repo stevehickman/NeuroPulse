@@ -24,7 +24,8 @@
  * `## OPEN` sections are edits of docs/status/pending-decisions.md, and `## INPUT` sections edits of
  * docs/human-input/README.md (IN_PLACE_PAGES), applied in place: each replaces the lines whose hash it names
  * (`was: <hash> <n>`) or inserts after or before the lines it names (`after:` / `before: <hash> <n>`; it falls back to
- * the second if another PR changed the first), with its `text:` lines.
+ * the second if another PR changed the first), with its `text:` lines. An insertion one of whose lines with content is
+ * already on the page is refused (applyOpen): it is a fragment applied before and brought back by a merge (#1341).
  * Nobody writes them by hand: edit the pages as usual, then `--convert-open` turns the edits into hunks in this branch's
  * fragment and puts the pages back as the branch found them; `--expand-open` reverses that, to edit again.
  *
@@ -77,7 +78,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, CLAUDE_TARGET,
   DATE, DATE_LINE, DATE_TOKEN, DECISIONS_FILE, DHF_FILE, DHF_SERIAL, HISTORY_ROW, IN_PLACE_PAGES, IN_PLACE_HEAD, INPUT_FILE, OPEN_FILE, PENDING_DIR, REV_LINE, SERIAL,
-  END_ANCHOR, applyOpen, controlledDocs, git, hasTokens, hunksFor, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
+  END_ANCHOR, ReappliedHunk, applyOpen, controlledDocs, git, hasTokens, hunksFor, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
   type Fragment, type Hunk,
 } from "./revision-lib";
 
@@ -829,6 +830,55 @@ function selfTest(): void {
       "an append at the end of a page lands after a last line another PR changed");
     check(applyOpen(applyOpen(t, openHunks("", t, "a\nb\nc\n"), "1"), openHunks("", t, "a\nb\nd\n"), "2") === "a\nb\nd\nc\n",
       "two PRs that both append at the end both apply");
+  }
+  // A fragment applied, deleted, and brought back by the squash of a stacked branch: #1341 (748f5af4) restored #1338's
+  // fragment of OI-SVC-01 to OI-SVC-09 insertions after the workflow had applied and deleted it (6bae6b70). Applied
+  // again, an insertion found its anchor and added every item a second time.
+  {
+    const page = "# Open\n\n- [ ] **`OI-A-01`** one\n- [ ] **`OI-A-02`** two\n\n## 13.3\n\n- [ ] **`OI-C-01`** last\n";
+    const raised = page.replace("- [ ] **`OI-A-02`** two\n", "- [ ] **`OI-A-02`** two\n- [ ] **`OI-A-03`** three\n- [ ] **`OI-A-04`** four\n");
+    const ins = openHunks("", page, raised);
+    check(ins.length === 1 && !ins[0].was && applyOpen(page, ins, "f.md") === raised, "a normal insertion applies");
+    let msg = "", kind = false;
+    try { applyOpen(applyOpen(page, ins, "f.md"), ins, "frag-again.md"); } catch (e) { msg = (e as Error).message; kind = e instanceof ReappliedHunk; }
+    check(kind && /^frag-again\.md: the docs\/status\/pending-decisions\.md edit "[^"]*" inserts a line that is already on the page \("- \[ \] \*\*`OI-A-03`\*\* three"\)\..*brought back by the merge or squash of a stacked branch.*delete the fragment/.test(msg),
+      "the same insertion applied a second time is refused, naming the fragment, the page, the item and the line, not added twice");
+    const once = applyOpen(page, ins, "f.md");
+    const later = once.replace("- [ ] **`OI-A-03`** three", "- [x] **`OI-A-03`** three, closed");
+    msg = "";
+    try { applyOpen(later, ins, "frag-again.md"); } catch (e) { msg = (e as Error).message; }
+    check(/inserts a line that is already on the page \("- \[ \] \*\*`OI-A-04`\*\* four"\)/.test(msg),
+      "and it is refused when only one of its lines is still on the page as written (another item closed since)");
+    const closed = page.replace("- [ ] **`OI-A-02`** two", "- [x] **`OI-A-02`** two, closed");
+    const rep = openHunks("", page, closed);
+    check(rep.length === 1 && rep[0].was !== undefined && applyOpen(page, rep, "f.md") === closed, "a replacement (was:) applies as before");
+    msg = "";
+    try { applyOpen(closed, rep, "frag-again.md"); } catch (e) { msg = (e as Error).message; kind = e instanceof ReappliedHunk; }
+    check(!kind && /replaces lines that are no longer there/.test(msg), "a replacement applied a second time still fails on its own anchor, as before (not as a repeated line)");
+    const dupText: Hunk[] = [{ label: "OI-A-01", was: { hash: lineHash("- [ ] **`OI-A-01`** one"), n: 1 }, lines: ["- [ ] **`OI-C-01`** last"] }];
+    check(applyOpen(page, dupText, "f.md") === page.replace("- [ ] **`OI-A-01`** one", "- [ ] **`OI-C-01`** last"), "a replacement whose text repeats a line elsewhere is not checked for repeats");
+    const layout = page.replace("## 13.3\n", "## 13.3\n\n>\n\n| A | B |\n|---|---|\n| `OI-D-01` | new |\n\n---\n");
+    let lok = false;
+    try { lok = applyOpen(page, openHunks("", page, layout), "f.md") === layout; } catch (e) { console.error(String(e)); }
+    check(lok, "an insertion may repeat a line with no letter or digit (blank, >, |---|, ---): layout, not an item");
+    const moved = "# Open\n\n- [ ] **`OI-A-02`** two\n\n## 13.3\n\n- [ ] **`OI-C-01`** last\n- [ ] **`OI-A-01`** one\n";
+    let mok = false;
+    try { mok = applyOpen(page, openHunks("", page, moved), "f.md") === moved; } catch (e) { console.error(String(e)); }
+    check(mok, "moving an item down (its deletion above, its insertion below, in one fragment) still applies");
+    // At merge: the workflow stops on the brought-back fragment with nothing changed and the fragment kept.
+    const rv = mk();
+    try {
+      mkdirSync(join(rv, "docs/status"), { recursive: true });
+      writeFileSync(join(rv, OPEN_FILE), once);
+      writeFileSync(join(rv, DECISIONS_FILE), "# Log\n");
+      const body = ins.map((h) => `## OPEN ${h.label}\n` + (["after", "before"] as const).filter((k) => h[k]).map((k) => `${k}: ${(h[k] as { hash: string }).hash} ${(h[k] as { n: number }).n}\n`).join("") + h.lines.map((l) => `text: ${l}\n`).join("")).join("");
+      frag(rv, "claude-service-open-items.md", body);
+      commit(rv, "brought back by a squash");
+      let stop = "";
+      try { assignNext(rv, false); } catch (e) { stop = (e as Error).message; }
+      check(/claude-service-open-items\.md: .*inserts a line that is already on the page/.test(stop) && read(rv, OPEN_FILE) === once && existsSync(join(rv, PENDING_DIR, "claude-service-open-items.md")),
+        "at merge a brought-back insertion fragment stops the run with the page unchanged and the fragment kept");
+    } finally { rmSync(rv, { recursive: true, force: true }); }
   }
 
   // The parser refuses what would write a bad row.
