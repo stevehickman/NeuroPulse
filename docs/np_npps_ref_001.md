@@ -191,6 +191,8 @@
 > **Rev 74 (2026-12-08) — §4.8, §12 and `REQ-NPPS-35`: the hub's visual modes are named, and the hub refuses the combined mode.** The notes said the hub *runs* `irlt`'s old encoding, mode 3, as combined photic + EMDR; since `NP-FW-HUB-001` Rev 128 (`REQ-FWHUB-78` (m), `OI-FWHUB-46`) it refuses that mode at load and at dispatch. The modes are named by what they do, not by number (`NP-CONV-001` §6.1; the user, 2026-12-08); §4.8's table of the mode byte keeps its numbers, being the encoding's definition. No language, compiler or validator change.
 >
 > **Rev 75 (2026-12-09) — §4.3, §4.6, §4.14, §7, §12 and `REQ-NPPS-47` (new): the HRV protocol reaches the helmet as the HRV library numbers it, and the enumerated values are named (`OI-CONV-10`).** The compiler wrote `combined_pbm`, `tavns_sync` and `eeg_biofeedback` as numbers the library reads as three other protocols; it now writes the library's own and refuses an unknown name, which it used to write as `standalone`. The fourth protocol is spelled `combined_pbm` here too, as every runtime spells it (§4.6 and §7 said `pbm_combined`). §4.14 says no field chooses the cervical side and the compiler writes the right side, as the unwritten byte always meant (`OI-CVNS-16`); §4.3 says what the compiler writes for the EEG notch, reference and gain (`OI-NPPS-EEG-01`). The language is unchanged.
+>
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §4, §4.3, §4.4, §4.9, §4.10, §4.12, §4.13, §12, `REQ-NPPS-48`, `REQ-NPPS-49` and `REQ-NPPS-50` (all new): the helmet chooses the mains notch, the author chooses the reference (`OI-NPPS-EEG-01`, closed; the principal, {date}), an enumerated value is run as authored or refused, and the EEG electrode groups follow the 10-20 region letters (the principal, {date}).** Every `eeg_neurofeedback` and `qeeg_21ch` block now asks the helmet to notch the mains it measures where it is used (`NP_EEG_NOTCH_MAINS`), where the compiler wrote 60 Hz, which is wrong where the mains are 50 Hz. A protocol does not know where it will run, and the helmet runs with no device connected (`CLAUDE.md` §4.6), so neither a protocol field nor an app setting could be right everywhere. The measurement is not built (`NP-FW-HUB-001` `OI-FWHUB-52`), and no driver filters on any notch value yet. `eeg_neurofeedback` gains `reference` (`linked_ear`, the default, or `csd`), because the reference changes the signal fed back; an unknown reference is refused on both blocks, where `qeeg_21ch` wrote one as linked ear. A protocol that names no reference compiles to the bytes it did, apart from the notch. **Enumerated values (§4, `REQ-NPPS-49`).** Every field whose values are words now refuses a word it does not list, when the text is parsed and again in the compiler, and the compiler maps each listed word explicitly. Five catch-alls go: an unknown EEG channel group read all eight electrodes, and an unknown TMS target, TMS protocol, clinical tACS waveform or HD-tDCS montage became `DLPFC_L`, rTMS, a triangle or the 4×1 ring. Three reshapes go with them: BES `triangular` ran as a sine and is refused (§4.4), an absent clinical tACS waveform was a triangle and is now the documented sine (§4.12), and `channels: custom` with no electrodes, or with one the headset lacks, read all eight or dropped it and is refused (§4.3). `rear`, listed for `channels`, matched no electrode group and is refused. The app model (Android, desktop and web) defaulted an unknown value itself and dropped `vns_hrv` `side`, `pulse_width`, `trigger` and `burst`; it now refuses what it cannot hold and carries all four, so a `trigger: movement_cue` reaches the compiler and is refused instead of running continuously. **Electrode groups (§4.3, `REQ-NPPS-50`).** `front` reads Fp1 Fp2 F3 F4, where the compiler read Fp1 Fp2, and `central` reads C3 C4, where it read F3 F4 C3 C4. The compiler, this reference and the first app model had each said something different, and none had a source; the 10-20 system's region letters now decide. `08-adhd-focus` uses `front`, so its feedback also reads F3 and F4.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -566,6 +568,19 @@ The following short names are accepted anywhere and map to the canonical name:
 
 The `intensity` alias is context-dependent: it maps to `intensity_milliamps` for electrical modalities (`bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`, `tms`). **It is refused on the optical modalities** (`pbm_transcranial`, `pbm_intranasal`, `visual_stimulation`): their intensity is `irradiance` (§4.1b), and `visual_stimulation` has no percentage intensity and, so far, no absolute one. For `pbm_deep_1170nm` use `intensity_mw_cm2:` directly; for `vibrotactile_40hz` use `intensity_g:` directly.
 
+### Enumerated values are refused, never defaulted *(Rev {NP-NPPS-REF-001 to})*
+
+A field whose Values cell lists words takes one of those words, spelled as listed, or the protocol is refused when the text
+is parsed, with a message naming the value and the words it may be (`REQ-NPPS-49`). A field the block leaves out takes the
+default its row names, and only then. The compiler refuses again any other value that reaches it as JSON from an app's model,
+and writes each listed value as the helmet delivers it, or refuses it when the helmet cannot: no value falls through to
+another. Until Rev {NP-NPPS-REF-001 to} the parser carried an unknown word through and the compiler gave it whatever its last
+branch wrote, so `channels: rear` read all eight electrodes, BES `waveform: triangular` ran as a sine, a TMS target the
+compiler did not know became `DLPFC_L`, and an unknown TMS protocol, clinical tACS waveform or HD-tDCS montage became rTMS, a
+triangle or the 4×1 ring. The Android, desktop and web app model went further and gave an unknown value its own default
+before the compiler saw it, and dropped the `vns_hrv` `side`, `pulse_width`, `trigger` and `burst` it had no field for. The
+words are listed once, as `values` in `common/npps/fields.json`, which every runtime reads.
+
 ---
 
 ### 4.1 PBM Transcranial
@@ -741,9 +756,10 @@ Closed-loop neurofeedback via the EEG electrode array.
 | Field | Canonical | Type | Values |
 |-------|-----------|------|--------|
 | `band` | `band` | string | `delta` `theta` `alpha` `beta` `gamma` `alpha_theta` `gamma_theta` |
-| `channels` | `channels` | string | `all` `front` `central` `rear` |
-| `custom_channels` | `custom_channels` | string array | electrode labels, e.g. `["Cz", "Pz"]` |
+| `channels` | `channels` | string | `all` (the default when absent, all eight) `front` (Fp1 Fp2 F3 F4) `central` (C3 C4) `custom` (the electrodes `custom_channels` names; the only way to read P3 and P4 alone). The groups follow the 10-20 system's region letters (`REQ-NPPS-50`). `rear` was listed until Rev {NP-NPPS-REF-001 to}; no electrode group ever matched it, so it read all eight electrodes, and it is now refused (`REQ-NPPS-49`) |
+| `custom_channels` | `custom_channels` | string array | The electrodes `channels: custom` reads, from the headset's eight: `Fp1` `Fp2` `F3` `F4` `C3` `C4` `P3` `P4`, e.g. `["Fp1", "P4"]`. The compiler refuses any other label, and refuses `custom` with none named, where it read all eight |
 | `closed_loop` | `closed_loop_enabled` | bool | `true` `false` |
+| `reference` | `reference` | string | `linked_ear` (the default when absent) `csd`; any other value is refused by the compiler (`REQ-NPPS-48`) |
 
 ```
 eeg_neurofeedback {
@@ -753,10 +769,29 @@ eeg_neurofeedback {
 }
 ```
 
-**What no field sets** *(Rev 75)*. The compiler writes the mains notch as 60 Hz, the reference as linked
-ear and the amplifier gain as 24× (the ADS1299's own code 6) for every block, and `qeeg_21ch` takes the same notch.
-The notch has no derivation and is wrong where the mains are 50 Hz (`OI-NPPS-EEG-01`, `UC-270`). The hub's driver
-stores the notch and the reference and does not yet configure the converter from them (`NP-SIM-FW-001` §14).
+**What the helmet sets, not the protocol** *(Rev {NP-NPPS-REF-001 to})*. No field sets the mains notch. The compiler asks the
+helmet to notch the mains it measures where it is used (`NP_EEG_NOTCH_MAINS`), for this block and for `qeeg_21ch`: the helmet
+measures the line frequency at the session's start and notches 50 Hz or 60 Hz, or neither when neither shows (the principal,
+{date}, `OI-NPPS-EEG-01`). A protocol does not know where it will run, and the helmet runs with no device connected
+(`CLAUDE.md` §4.6), so a field or an app setting would be wrong after the helmet travels. The measurement is not built
+(`NP-FW-HUB-001` `OI-FWHUB-52`); the hub's driver stores the notch and the reference and does not yet configure the converter
+from them (`NP-SIM-FW-001` §14). The amplifier gain is 24× (the ADS1299's own code 6) for every block.
+
+**`reference`** *(Rev {NP-NPPS-REF-001 to})*. Linked ear (A1 and A2) unless the block says `csd`, current source density, a
+spatial filter that changes what the feedback measures, which is why it is the author's. It is not `qeeg_21ch`'s field: `cz`
+and `average` are the cap's and are refused here, as `csd` is refused there.
+
+**The electrode groups** *(Rev {NP-NPPS-REF-001 to})*. A group reads the electrodes whose 10-20 region letters its name
+says, and no others (`REQ-NPPS-50`; the principal, {date}): `front` the frontopolar and frontal sites (Fp1 Fp2 F3 F4),
+`central` the central sites (C3 C4). The letters are the 10-20 system's own (Fp frontopolar, F frontal, C central, P
+parietal: H. H. Jasper, "The ten-twenty electrode system of the International Federation", *Electroencephalography and
+Clinical Neurophysiology* 10 (1958) 371–375; American Clinical Neurophysiology Society Guideline 2, "Guidelines for
+Standard Electrode Position Nomenclature", *J. Clin. Neurophysiol.* 33 (2016) 308–311). Until Rev {NP-NPPS-REF-001 to}
+three definitions disagreed and none had a source: the compiler read Fp1 Fp2 for `front` and F3 F4 C3 C4 for `central`,
+this reference said C3 C4 for `central`, and the first app model said Fp1 Fp2 F3 F4 and C3 C4 P3 P4. A protocol written
+with `front` before this revision, `08-adhd-focus` among them, now reads F3 and F4 as well; one written with `central`
+no longer reads them. The order in which the hub's converter digitises the eight sites is not yet documented
+(`NP-FW-HUB-001` `OI-FWHUB-34`); the groups name sites, and the channel mask's bit order is `np_hub_types.h`'s.
 
 ---
 
@@ -768,7 +803,7 @@ Brainwave Entrainment Stimulation (consumer name) / transcranial alternating cur
 |-------|-----------|------|--------|
 | `intensity` | `intensity_milliamps` | number | 0–1 (T1), 0–4 (T2 clinical) |
 | `frequency` | `frequency_hz` | number | 0.5–40 |
-| `waveform` | `waveform` | string | `sinusoidal` `square` `triangular` |
+| `waveform` | `waveform` | string | `sinusoidal` (the default when absent) `square` `triangular`. **`triangular` is refused by the compiler:** the hub's BES driver has a sine and a biphasic square only, and a triangle was run as a sine until Rev {NP-NPPS-REF-001 to} (`REQ-NPPS-49`) |
 
 ```
 bes_tacs {
@@ -1004,7 +1039,7 @@ T2 only. 21-channel wet-gel cap with source localisation.
 |-------|-----------|------|--------|
 | `montage` | `montage` | string | `standard_1020` `custom` |
 | `sloreta_enabled` | `sloreta_enabled` | bool | Enable sLORETA source imaging |
-| `reference` | `reference` | string | `linked_ear` `cz` `average` |
+| `reference` | `reference` | string | `linked_ear` (the default when absent) `cz` `average`; any other value is refused by the compiler (`REQ-NPPS-48`) |
 
 ```
 qeeg_21ch {
@@ -1013,6 +1048,8 @@ qeeg_21ch {
     reference: linked_ear
 }
 ```
+
+The mains notch is the helmet's measurement, as for `eeg_neurofeedback` (§4.3).
 
 ---
 
@@ -1023,10 +1060,10 @@ T2 only. Focal figure-8 coil, rTMS and TBS.
 | Field | Canonical | Type | Values |
 |-------|-----------|------|--------|
 | `intensity` | `intensity_milliamps` | number | 0.1–0.5 T (expressed as % MT in app) |
-| `tms_protocol` | `tms_protocol` | string | `rTMS` `TBS` `iTBS` |
+| `tms_protocol` | `tms_protocol` | string | `rTMS` (the default when absent) `TBS` `iTBS`; any other value is refused (`REQ-NPPS-49`) |
 | `frequency` | `frequency_hz` | number | Above 0 (the former 1–50 was a default with no source, `UC-082`); the descriptor carries up to 4,294,967.295 Hz and an rTMS period must fit 65,535 ms |
 | `intensity_percent_mt` | `intensity_percent_mt` | number | % motor threshold, 80–120 typical |
-| `target` | `target` | string | `DLPFC_L` `DLPFC_R` `VLPFC_L` `ACC` `MPFC` `M1_L` `M1_R` |
+| `target` | `target` | string | `DLPFC_L` (the default when absent) `DLPFC_R` `VLPFC_L` `ACC` `MPFC` `M1_L` `M1_R`; any other value is refused, where it became `DLPFC_L` (`REQ-NPPS-49`) |
 | `pulse_count` | `pulse_count` | int | total pulses per session. A whole number, at most 4294967295 (the 32-bit descriptor field, widened from 65535 by `OI-UINT16-01`); above it, or not whole, the compiler refuses. The frequency travels as mHz in 16 bits (at most 65.535 Hz), and an `rTMS` frequency under 0.016 Hz gives an inter-train interval the field cannot carry and is refused (`REQ-NPPS-33` (a)) |
 
 ```
@@ -1074,7 +1111,7 @@ refuse a `channel_count` outside 1 to that figure, for the version they compile 
 | `intensity` | `intensity_milliamps` | number | ≤4 |
 | `frequency` | `frequency_hz` | number | Above 0 (the former 0.5–100 was a default with no source, `UC-082`); the descriptor carries up to 4,294,967.295 Hz |
 | `channel_count` | `channel_count` | int | 1–21 |
-| `waveform` | `waveform` | string | `sinusoidal` `square` `triangular` |
+| `waveform` | `waveform` | string | `sinusoidal` (the default when absent) `square` `triangular`; any other value is refused. Until Rev {NP-NPPS-REF-001 to} an absent or unknown waveform was compiled as a triangle (`REQ-NPPS-49`) |
 
 `channel_count` is validated, not clamped: a value outside 1–21 is a hardware-source error in
 every runtime. It read 1–16 until Rev 15 — not because the driver was 16-channel but because the
@@ -1098,8 +1135,8 @@ T2 only. sLORETA-guided high-definition tDCS (4×1 ring montage).
 | Field | Canonical | Type | Values |
 |-------|-----------|------|--------|
 | `intensity` | `intensity_milliamps` | number | ≤2 per electrode |
-| `target` | `target` | string | `DLPFC_L` `DLPFC_R` `VLPFC_L` `ACC` `MPFC` `M1_L` `M1_R` |
-| `montage` | `montage` | string | `ring_4x1` `bilateral_4x1` `standard_2_electrode` |
+| `target` | `target` | string | `DLPFC_L` (the default when absent) `DLPFC_R` `VLPFC_L` `ACC` `MPFC` `M1_L` `M1_R`; any other value is refused, where it became `DLPFC_L` (`REQ-NPPS-49`) |
+| `montage` | `montage` | string | `ring_4x1` (the default when absent) `bilateral_4x1` `standard_2_electrode`; any other value is refused, where it became `ring_4x1` (`REQ-NPPS-49`) |
 
 ```
 hd_tdcs {
@@ -1906,7 +1943,7 @@ Reading the table:
 | `breathing_rate` | Modality field (alias) | `vns_hrv` | Alias of `resonance_breathing_rate` — pacer rate in breaths/min, 4.5–7.0. |
 | `brown` | Enum value | `audio_entrainment` → `noise` | Brown (red) noise bed. |
 | `carrier_hz` | Modality field | `audio_entrainment` | Carrier tone frequency in Hz that the binaural beat is constructed on. |
-| `central` | Enum value | `eeg_neurofeedback` → `channels` | The central electrode group (C3/C4). |
+| `central` | Enum value | `eeg_neurofeedback` → `channels` | The central electrode group, C3 and C4: the sites whose 10-20 letter is C (§4.3, `REQ-NPPS-50`). Until Rev {NP-NPPS-REF-001 to} the compiler read F3 and F4 as well. |
 | `cervical_vns` | Modality block | `protocol`, `limits` | T2 accessory — cervical vagus trunk stimulation via neck gel electrodes (§4.14). |
 | `channel` | Wavelength-rules block | `wavelength_rules` | *(Rev 17)* One emitter channel's acceptance window: `channel "led_808" { … }`. The name is `"led_660"`, `"led_808"` or `"led_1064"` (§7a). |
 | `channel_count` | Modality field | `clinical_tacs` | Number of independent tACS channels used, 1–21 — one per T2 cap electrode. Validated in every runtime; out of range is an error, not a clamp (§4.12). |
@@ -1921,7 +1958,8 @@ Reading the table:
 | `condition` | Top-level block | file | Pairs a standard medical condition name with a link to an external definition (§9). Populates the namespace; referenced by a protocol's `conditions`. |
 | `conditions` | Metadata field | `protocol`, `composite` | String array of conditions under which the app may suggest this protocol; not a claim of effect (§3). Each entry MUST resolve to a loaded `condition` block name (§1.6). |
 | `conflict_resolution` | Metadata field | `composite` | How overlapping layers combine: `merge`, `sequential` or `override`. |
-| `custom` | Enum value | `qeeg_21ch` → `montage` | A non-standard electrode placement, recorded as-is. **Unrelated** to `pbm_transcranial`'s retired `custom` zone selector, which no longer parses (§4.1). |
+| `csd` | Enum value | `eeg_neurofeedback` → `reference` | Current source density: a spatial filter on the 8-channel headset. Not a `qeeg_21ch` reference. |
+| `custom` | Enum value | `eeg_neurofeedback` → `channels`; `qeeg_21ch` → `montage` | Under `channels`, the electrodes `custom_channels` names, and no others (§4.3). Under `montage`, a non-standard electrode placement, recorded as-is. **Unrelated** to `pbm_transcranial`'s retired `custom` zone selector, which no longer parses (§4.1). |
 | `custom_channels` | Modality field | `eeg_neurofeedback` | String array of explicit 10-20 electrode labels, e.g. `["Cz", "Pz"]`. |
 | `cz` | Enum value | `qeeg_21ch` → `reference` | Reference all channels to the Cz electrode. |
 | `delta` | Enum value | `eeg_neurofeedback` → `band`; `limits` → `allowed_bands` | Delta band (~0.5–4 Hz). |
@@ -1947,7 +1985,7 @@ Reading the table:
 | `false` | Boolean literal | any bool field | Boolean false. |
 | `frequency` | Modality field (alias) | most modalities | Alias of `frequency_hz`. On PBM modalities `0` (or `0Hz`) selects continuous-wave. |
 | `frequency_hz` | Modality field (canonical) | most modalities | Canonical name behind `frequency`. |
-| `front` | Enum value | `eeg_neurofeedback` → `channels` | The frontal electrode group. **Not** a `pbm_transcranial` zone selector — retired and rejected (§4.1). |
+| `front` | Enum value | `eeg_neurofeedback` → `channels` | The frontal electrode group, Fp1 Fp2 F3 F4: the sites whose 10-20 letters are Fp or F (§4.3, `REQ-NPPS-50`). Until Rev {NP-NPPS-REF-001 to} the compiler read Fp1 and Fp2 only. **Not** a `pbm_transcranial` zone selector — retired and rejected (§4.1). |
 | `gamma` | Enum value | `eeg_neurofeedback` → `band`; `limits` → `allowed_bands` | Gamma band (~30–100 Hz). |
 | `gamma_theta` | Enum value | `eeg_neurofeedback` → `band`; `limits` → `allowed_bands` | Coupled gamma/theta training band. |
 | `global` | Enum value | `limits` → `level`; `wavelength_rules` → `level` | Fleet-wide default limits — the base of the global → helmet → individual hierarchy. For `wavelength_rules`, the shipped defaults (§7a). |
@@ -1984,7 +2022,7 @@ Reading the table:
 | `level` | Limits field; wavelength-rules field | `limits`; `wavelength_rules` | Which tier of the limits hierarchy this block sits in: `global`, `helmet` or `individual`. For `wavelength_rules`: `global` (shipped) or `user` (§7a). |
 | `limits` | Top-level block | file | Per-modality safety constraints (§7). Extracted separately by `parseNPPSLimits()`; the name string is optional. |
 | `link` | Condition field | `condition` | **Required.** URL to an external definition of the condition, opened in an external browser. |
-| `linked_ear` | Enum value | `qeeg_21ch` → `reference` | Linked-ear (A1/A2) normative reference — the A1/A2 contacts sit on the VNS clips. |
+| `linked_ear` | Enum value | `eeg_neurofeedback`, `qeeg_21ch` → `reference` | Linked-ear (A1/A2) normative reference — the A1/A2 contacts sit on the VNS clips. |
 | `m` | Unit suffix | any number | Minutes. On duration fields the value is converted to seconds automatically (`20m` → 1200). |
 | `M1_L` | Enum value | `tms` / `hd_tdcs` → `target` | Left primary motor cortex. Surface-class target. |
 | `M1_R` | Enum value | `tms` / `hd_tdcs` → `target` | Right primary motor cortex. Surface-class target. |
@@ -2017,7 +2055,7 @@ Reading the table:
 | `noise` | Modality field (alias) | `audio_entrainment` | Alias of `noise_type` — background noise bed. Optional; `none` is equivalent to omitting it. |
 | `noise_type` | Modality field (canonical) | `audio_entrainment` | Canonical name behind `noise`. |
 | `nominal_nm` | Wavelength-rules field | `wavelength_rules` → `channel` | *(Rev 17)* The channel's nominal emission, nm. Only breaks a tie between two accepting channels (§7a). |
-| `none` | Enum value | `audio_entrainment` → `noise` | No noise bed. Same effect as omitting the field. |
+| `none` | Enum value | `audio_entrainment` → `noise` | No noise bed. Same effect as omitting the field: the app's model holds both as no noise, never as pink. |
 | `ntc` | Element type | `zone` → `types` | NTC thermistor element (per-zone 42 °C thermal interlock). |
 | `override` | Enum value | `composite` → `conflict_resolution` | Later (higher-`start`) layers replace earlier ones for shared modality types. |
 | `pbm_deep_1170nm` | Modality block | `protocol`, `limits` | T2 only — 1170 nm laser diodes for 35–40 mm subcortical depth (§4.11). |
@@ -2032,8 +2070,8 @@ Reading the table:
 | `ramp` | Modality field (alias) | `tdcs` | Alias of `ramp_seconds` — current ramp up/down time. Default 30 s; also hardware-enforced. |
 | `ramp_seconds` | Modality field (canonical) | `tdcs` | Canonical name behind `ramp`. |
 | `readonly` | Metadata field | `protocol`, `composite` | Bool. Prevents editing or deletion of the entry in the app. |
-| `rear` | Enum value | `eeg_neurofeedback` → `channels` | The posterior electrode group. **Not** a `pbm_transcranial` zone selector — retired and rejected (§4.1). |
-| `reference` | Modality field | `qeeg_21ch` | EEG reference scheme: `linked_ear`, `cz` or `average`. |
+| `rear` | Retired enum value | — | **Refused** (Rev {NP-NPPS-REF-001 to}, `REQ-NPPS-49`). Was listed for `eeg_neurofeedback` → `channels`, but the 8-channel headset has no posterior group and it read all eight electrodes. Nor is it a `pbm_transcranial` zone selector — retired and rejected (§4.1). |
+| `reference` | Modality field | `eeg_neurofeedback`, `qeeg_21ch` | EEG reference scheme: `linked_ear` or `csd` on the 8-channel headset; `linked_ear`, `cz` or `average` on the 21-channel cap. |
 | `references` | Metadata field | `protocol`, `composite` | Reference array — evidence and applicability links. Each entry is a bare URL/path string or a `[label, url]` pair (§2). |
 | `repeat` | Interval field | any modality block | Interval cycle count — an integer, or `until_end` to cycle for the whole session (§5). |
 | `require_closed_loop` | Limits field | `limits` → `eeg_neurofeedback` | Bool. `true` forces `closed_loop` on for any protocol under these limits. |
@@ -2062,7 +2100,7 @@ Reading the table:
 | `theta` | Enum value | `eeg_neurofeedback` → `band`; `limits` → `allowed_bands` | Theta band (~4–8 Hz). |
 | `tms` | Modality block | `protocol`, `limits` | T2 only — focal figure-8 coil, rTMS and TBS (§4.10). |
 | `tms_protocol` | Modality field | `tms` | Pulse pattern: `rTMS`, `TBS` or `iTBS`. |
-| `triangular` | Enum value | `bes_tacs` / `clinical_tacs` → `waveform` | Triangular wave stimulation. |
+| `triangular` | Enum value | `bes_tacs` / `clinical_tacs` → `waveform` | Triangular wave stimulation. Delivered on `clinical_tacs`; refused on `bes_tacs`, whose driver has no triangle (§4.4). |
 | `true` | Boolean literal | any bool field | Boolean true. |
 | `types` | Zone field | `zone` | Optional element-type array restricting the zone to certain element types within the listed sockets. Mirrors firmware `np_elem_type_t`. |
 | `until_end` | Enum value | any modality block → `repeat` | Cycle the interval for the remainder of the session. |
@@ -2179,6 +2217,9 @@ Where a row lists (a), (b), (c), a test claims a part with `@verifies REQ-NPPS-N
 | **`REQ-NPPS-45`** | **A clinical tACS `channel_count` is refused outside 1 to the hardware profile's `CLINICAL_TACS_MAX_CHANNELS`, for the version compiled or checked for.** The compiler and the validator take the figure from the profile of the target helmet's hardware version (`hardware/profiles/hw-v<N>.json`), never from a copy of their own, and no profile may give more channels than the hub wire's 24-bit mask carries | The channel count is the driver's, a part of the helmet: a mask compiled for more channels than the target version's driver has addresses channels it does not have, and one compiled from a copy of the figure is right only for the version the copy was taken from. The mask is three bytes (`np_mod_clin_tacs_params_t`), so a larger count would lose its top channels on the wire | §4.12, Rev 15, `OI-TACS-01`, `OI-HWPROF-01` (3); `NP-HW-TCAP-001` §3; `SWR-HV-08` | Test |
 | **`REQ-NPPS-46`** | **A hardware design constant lives in the hardware profiles, and a target that reads it as one value gets it only while every profile agrees.** (a) A profile constant that `common/npps/constants.json` also names does so with `"fromProfile": true` and no value; `scripts/sync-constants.ts` and `build.rs` fill the value in from the profiles and refuse to generate once two profiles give it different values, or when the entry states a value, names a constant no profile defines, or a profile constant has a value of its own there; (b) the hardware versions with a profile are exactly those with a socket map (`hardware/np_socket_map_v<N>.json`) | (a) An array size, a wire frame, a control's maximum and a decoder's mask width cannot ask which version they serve: a second version with a different figure would be given the first version's silently, and a copy kept beside the profile is a second home for one figure (the principal, `OI-HWPROF-01`: "the entire set of constants for a particular hardware version"). (b) A helmet runs only with both (`np_layout_admit`, `np_chan_decl_admit`), so a version with one and not the other can be compiled for and never loaded, or the reverse | Rev 61, `OI-HWPROF-01` (3); `SWR-HV-08`; the principal, 2026-11-02 (one socket map per version) | Analysis (CI gate: `bun scripts/sync-constants.ts --self-test`) |
 | **`REQ-NPPS-47`** | **The compiler writes each enumerated parameter value as the helmet reads it, and refuses a `vns_hrv` protocol it cannot name.** (a) `hrv_protocol` is written as the HRV library's `np_hrv_protocol_t`, which the hub hands to the library unchanged: `standalone` as `NP_HRV_PROTO_STANDALONE`, `tavns_sync` as `NP_HRV_PROTO_TAVNS_SYNC`, `eeg_biofeedback` as `NP_HRV_PROTO_EEG_DUAL` and `combined_pbm` as `NP_HRV_PROTO_PBM`; an absent value is `standalone`, the field's default. (b) Any other `hrv_protocol` is refused, with a message that names it, and is never written as `standalone`. (c) Every value the compiler writes into an enumerated parameter field is a named constant equal to the firmware's constant of the same name (`np_hub_config.h`, or `np_hrv_types.h` for the HRV protocols), checked mechanically on both sides | (a) Until Rev 75 the compiler wrote `combined_pbm` as 1, `tavns_sync` as 2 and `eeg_biofeedback` as 3, which the library runs as taVNS sync, EEG dual and PBM, so three of the four protocols reached the library as another one; each side was internally consistent and nothing compared them (`OI-CONV-10`). (b) An unknown name written as `standalone` is a protocol nobody authored, as the visual mode was (`REQ-NPPS-35` (b)). (c) A number agreed by inspection drifts silently; the side byte alone has three encodings on three modules | `NP-CONV-001` §6.1 and §8 (agreement by mechanical diff); `NP-FW-HUB-001` `REQ-FWHUB-08`; `NP-FW-HRV-001` §1; `CLAUDE.md` §3 (a stimulus is delivered as authored or refused) | Test: `common/npps-core/tests/enumerated_values.rs` ((a), (b)); analysis (CI gate: `bun scripts/check-hub-wire-format.ts`, section F, with `--self-test`) ((c)) |
+| **`REQ-NPPS-48`** | **The helmet chooses the EEG mains notch, and the protocol's author chooses the reference.** (a) Every `eeg_neurofeedback` and `qeeg_21ch` block is compiled with the notch `NP_EEG_NOTCH_MAINS`, which asks the helmet to notch the mains it measures where it is used; no field sets the notch, and the compiler writes no fixed frequency. (b) `eeg_neurofeedback` `reference` is written as `NP_EEG_REF_LINKED_EAR` (`linked_ear`, and when absent) or `NP_EEG_REF_CSD` (`csd`); `qeeg_21ch` `reference` as `NP_QEEG_REF_LINKED_EAR` (`linked_ear`, and when absent), `NP_QEEG_REF_CZ` (`cz`) or `NP_QEEG_REF_AVERAGE` (`average`). (c) Any other reference is refused, with a message that names it, and is never written as linked ear | (a) Until Rev {NP-NPPS-REF-001 to} the compiler wrote 60 Hz for every block, which leaves the 50 Hz line in the signal in the EU/EEA and the UK (`UC-270`); a fixed value in a protocol, or a setting in the app, is wrong once the helmet runs Autonomous somewhere else (`CLAUDE.md` §4.6). (b) The reference changes the signal fed back, so a block that cannot state it gets one nobody chose. (c) An unknown name written as linked ear is a protocol nobody authored, as the HRV protocol was (`REQ-NPPS-47` (b)) | The principal, {date} (`OI-NPPS-EEG-01`); `CLAUDE.md` §1 (the EU/EEA and UK markets), §3 (a stimulus or measurement is delivered as authored or refused) and §4.6; `NP-FW-HUB-001` `OI-FWHUB-52` (the measurement) | Test: `common/npps-core/tests/eeg_notch_reference.rs` ((a), (b), (c)) |
+| **`REQ-NPPS-49`** | **An enumerated field is run as authored or refused, never given a default.** (a) A field whose values are words (the `values` of `common/npps/fields.json`) takes one of those words or is refused when the text is parsed, with a message naming the value and the words it may be; a field left out takes its row's default. (b) The compiler refuses any other value that reaches it as JSON, with the same message. (c) The compiler writes each listed word as the helmet delivers it, or refuses it when the helmet cannot (BES `triangular`; `channels: custom` naming no headset electrode, or one the headset lacks); no word falls through to another. (d) An app's protocol model holds every word the core accepts, refuses one it has no value for, gives a default only to an absent field, and carries every field the protocol sets | A word nobody listed, given whatever the last branch wrote, runs a protocol nobody authored: until Rev {NP-NPPS-REF-001 to} `channels: rear` read all eight electrodes, a TMS target the compiler did not know became `DLPFC_L`, and BES `triangular` ran as a sine. (d) A model that defaults or drops a field changes the protocol before the compiler can refuse it: the app model dropped `trigger: movement_cue`, which the hub cannot deliver, and the protocol ran continuously | The principal, {date} ("the core refuses all"); `CLAUDE.md` §3 (a protocol outside what can be delivered is refused, never reshaped); `REQ-NPPS-47` (b) and `REQ-NPPS-48` (c), the same rule for one field each | Test: `common/npps-core/tests/enumerated_fields.rs` ((a), (b), (c)); `common/core/src/jvmTest/kotlin/life/neurone/core/protocol/NPPSEnumeratedFieldTests.kt` ((d)) |
+| **`REQ-NPPS-50`** | **An 8-channel EEG electrode group reads the sites its name says, by the 10-20 region letters, and no others.** (a) `front` reads the frontopolar and frontal sites, Fp1 Fp2 F3 F4. (b) `central` reads the central sites, C3 C4. (c) No site is in both groups, and `all` reads all eight; P3 and P4 are read only by `all` or by `custom` naming them | A group that reads sites its name does not say feeds back a signal the author did not choose: until Rev {NP-NPPS-REF-001 to} `central` read the frontal F3 and F4, and `front` left them out. Three definitions (the compiler, this reference, the first app model) disagreed, so the same protocol meant different electrodes depending on which one a reader trusted | The principal, {date}; the 10-20 region letters: H. H. Jasper, *Electroencephalogr. Clin. Neurophysiol.* 10 (1958) 371–375, and ACNS Guideline 2, *J. Clin. Neurophysiol.* 33 (2016) 308–311; `CLAUDE.md` §3 (a protocol is delivered as authored) | Test: `common/npps-core/tests/eeg_channel_groups.rs` ((a), (b), (c)) |
 
 ## Revision history
 

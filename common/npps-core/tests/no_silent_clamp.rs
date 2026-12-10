@@ -212,7 +212,7 @@ fn a_pbm_frequency_the_code_byte_cannot_carry_is_refused_not_wrapped() {
 // @verifies REQ-NPPS-33#b
 #[test]
 fn a_time_the_millisecond_field_cannot_carry_is_refused_not_wrapped() {
-    let bes = json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sine" });
+    let bes = json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sinusoidal" });
     // These sessions are longer than the long-session level, so each carries that acknowledgement (`SWR-SS-02`); the test is
     // about the width of the field, not about the gate.
     let run = |interval: Value, seconds: f64| {
@@ -323,7 +323,7 @@ const SHARED_H: &str = "common/include/np_shared_constants.h";
 fn a_value_at_each_hub_limit_compiles_to_a_register_the_hub_admits_and_one_step_over_is_refused() {
     // BES / tACS amplitude: np_cmd_limits_check refuses amplitude_ua > STIM_MAX_AMP_BES_UA.
     let bes_max = hub_const(LIMITS_H, "STIM_MAX_AMP_BES_UA");
-    let bes = |ua: u32| json!({ "frequencyHz": 10, "intensityMilliamps": f64::from(ua) / 1000.0, "waveform": "sine" });
+    let bes = |ua: u32| json!({ "frequencyHz": 10, "intensityMilliamps": f64::from(ua) / 1000.0, "waveform": "sinusoidal" });
     assert_eq!(u32::from(u16_at(&ok("bes_tacs", bes(bes_max)), 3)), bes_max);
     refused(compile("bes_tacs", bes(bes_max + 1)), &["BES/tACS", "intensityMilliamps"]);
 
@@ -432,5 +432,5 @@ fn irlt_is_refused_not_sent_as_another_mode() {
 fn a_missing_or_unknown_visual_mode_is_refused_not_sent_as_photic() {
     // Both used to be written as mode 0, photic driving.
     refused(compile("visual_stimulation", visual_mode(Value::Null, false)), &["Visual", "mode \"\"", "not given a mode"]);
-    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode \"combined\"", "binocular, emdr or retinal_pbm"]);
+    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode 'combined'", "binocular, emdr, retinal_pbm or irlt"]);
 }

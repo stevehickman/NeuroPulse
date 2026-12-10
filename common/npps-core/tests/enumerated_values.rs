@@ -76,6 +76,6 @@ fn each_hrv_protocol_is_written_as_the_library_numbers_it() {
 fn an_unknown_hrv_protocol_is_refused_not_sent_as_standalone() {
     for name in ["pbm_combined", "rsa_sync", ""] {
         let e = compile(vns(Some(name))).expect_err("an unknown HRV protocol must be refused");
-        assert!(e.contains(&format!("hrv_protocol '{name}'")) && e.contains("not given a protocol"), "{e:?}");
+        assert!(e.contains(&format!("hrv_protocol '{name}'")) && e.contains("refused"), "{e:?}");
     }
 }

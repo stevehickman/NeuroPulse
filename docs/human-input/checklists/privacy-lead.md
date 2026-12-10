@@ -18,6 +18,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table; §2a (the `OI-PRIV-101` ruling) added 2026-12-08.*
   - **Asked of you:** with the principal, Q1 to Q8 and the field-by-field table (§5).
   - **With:** the principal (lead); Quality or Regulatory for Q9.
+- [x] **`OI-PRIV-105`**, how the fleet knows one helmet across warranty tokens: [oi-priv-105-fleet-helmet-link.md](../oi-priv-105-fleet-helmet-link.md). *ANSWERED 2026-12-09 by the principal: Q1 A, the helmet reports its serial number; Q2 moot; Q3 to Q5 as recommended (GitHub #1345).* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** with the principal, Q3 (a link only on a record signed with the helmet's key), Q4 (`OI-EMMC2-08` narrowed once resale is linked by design) and Q5 (a new owner sees only the advice computed from earlier eras).
+  - **With:** the principal (lead); Firmware on the costs.
 - [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** with the principal, Q2 (who may see the guest list) and Q4 (unclaimed guest logs at a factory reset and in the owner's backup).
   - **With:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); Clinical and Regulatory (Q5).
@@ -26,6 +29,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Lead:** the principal.
 - [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** with the principal (lead), Q2 (the install's role record, read before any login, shows which random profile id holds the role for which salted helmet hash) and Q3 (a hand-over carries every owner decision; giving the role up forgets them).
+- [x] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *ANSWERED 2026-12-09 by the user: every recommendation accepted (Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A); recorded in `NP-FW-EMMC-002` §A.4a, `REQ-SW03-23` (c) and `NP-INFRA-001` §3.3e. Left: building it (`OI-PRIV-103` (1), `OI-PRIV-108`, `OI-PRIV-109`), the Privacy Lead's sign-off on the token export (`OI-PRIV-109` (7)), and the warranty terms (`OI-PRIV-110`).* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** with Software Engineering, Q1 (what the registration sends and the edge's no-log rule) and Q4 (what the app keeps while the registry is unreachable); Q5's one-way token export between the registry and fleet projects needs your sign-off under `NP-FW-EMMC-002` §A.5 as reworded.
+  - **With:** the principal (lead on Q2, Q3, Q5).
 
 ## Noted, not counted
 

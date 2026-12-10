@@ -215,13 +215,19 @@
 #define NP_INS_SIDE_LEFT            1U
 #define NP_INS_SIDE_RIGHT           2U
 
-/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter */
+/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter.  NP_EEG_NOTCH_MAINS asks the
+ * helmet to notch the mains where it is used: it measures the line frequency at the session's start and notches 50 Hz
+ * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
+ * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
+ * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
+ * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench. */
 #define NP_EEG_NOTCH_NONE           0U
 #define NP_EEG_NOTCH_50HZ           1U
 #define NP_EEG_NOTCH_60HZ           2U
+#define NP_EEG_NOTCH_MAINS          3U   /* measured by the helmet at the session's start */
 
-/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference.  No driver reads it yet (np_mod_eeg.c ignores the
- * field), and the compiler writes only NP_EEG_REF_LINKED_EAR. */
+/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference, as the protocol authored it (.npps
+ * eeg_neurofeedback `reference`, linked ear unless stated).  No driver reads it yet (np_mod_eeg.c ignores the field). */
 #define NP_EEG_REF_LINKED_EAR       0U   /* A1 and A2 linked */
 #define NP_EEG_REF_CSD              1U   /* current source density */
 
