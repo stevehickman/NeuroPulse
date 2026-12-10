@@ -274,7 +274,7 @@ export function evaluate(root: string, base: string | null): Verdict {
   // workflow still takes it oldest first. A repair to a stuck fragment (#1353's, and the OI-SVC-01 fragment's deletion
   // of the OI-SVC-01 to OI-SVC-09 second copy) was otherwise dry-run behind the fragments queued after it, and failed.
   const queued = (p: string): boolean => show(root, base, p) !== null;
-  const order = [...pendingFragments(root).filter((p) => !addedFrags.includes(p) || queued(p)), ...addedFrags.filter((p) => !queued(p))];
+  const order = [...pendingFragments(root, base).filter((p) => !addedFrags.includes(p) || queued(p)), ...addedFrags.filter((p) => !queued(p))];
   for (const { key, file } of IN_PLACE_PAGES) {
     if (changed.includes(file) && show(root, base, file) !== (existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : null)) {
       v.push(`M: ${file} is edited directly; run \`bun scripts/assign-revisions.ts --convert-open\` to move the edit into the fragment as "## ${key}" hunks, which the workflow applies at merge`);
