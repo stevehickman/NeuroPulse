@@ -1,6 +1,6 @@
 # Design brief: OI-PRIV-106, what the recall block (`REQ-WARR-10`) needs before any of it is coded
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-09 by the user, in the design session (§14): the carrier, where the block lives, what "dealt with" means, who certifies and where the certification is kept are decided, and they supersede most of §4 to §9's recommendations. Still open: whether anything is sent to NeurOne (Q6, Q7, P8, P9), what else the updated app refuses (P5), and R1 and R2. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet (to be opened for `OI-PRIV-106`).
 
@@ -512,6 +512,9 @@ need no time finer than a month on any serial [P].
 
 ## 11. Who decides what
 
+> **Answered in part on 2026-12-09 (§14).** The table is the question set as sent; §14 says which rows are decided, which
+> fell away and which are still open.
+
 | # | Question | Who | Recommendation |
 |---|---|---|---|
 | P1 | Carrier (§4.4) | **Principal** | C: a standalone signed recall list, bundled and fetched, kept by the hub |
@@ -560,3 +563,48 @@ Nothing is built by this brief. When it is answered, the work waits on, in order
 The rulings go into `REQ-WARR-10` (`docs/reference/data-architecture-detail.md` §5.7), `NP-FW-HUB-001` (a new
 subsection beside §4.7 for the list and the acknowledgement, and §5.2 for the refusal), `NP-INFRA-001` §3.3b (the
 route), and the decision log; `OI-PRIV-106` closes when (1) to (6) are specified there.
+
+---
+
+## 14. Direction and rulings (2026-12-09)
+
+The user gave a direction in the design session on 2026-12-09, then answered four questions put to them. In their
+words: helmets can run for ever offline with no mandatory subscription, so an offline helmet does not get recall
+updates; a helmet can be used autonomously, or with a phone or computer that has no internet connection, and is then
+managed by whatever software that device has; where the device has a connection, the app stores show the recall update,
+and "Warranty owners will still have a choice about whether to install that new version of software". Once it is
+installed, a software-only recall is applied at once, and where it changes the helmet's firmware the updated app will
+not work with a helmet until the update is applied; any other recall needs the warranty owner to certify that the action
+was taken (which may include a service visit) before the helmet works with the updated app.
+
+**Supersedes:** the principal's ruling of 2026-12-08 in `REQ-WARR-10` (d), that a recall is dealt with only when
+NeurOne's service receives a signed record from the helmet, and the proposal (e), that the block lifts only on NeurOne's
+acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture-detail.md` §5.2, and in
+`NP-PRIV-NOTICE-001` §2. Reviewer: the user (name and role not given to the design session).
+
+| Item | Outcome | Reason, in the user's words or as given | Reopens if |
+|---|---|---|---|
+| P1 Carrier | **Decided, differently from the recommendation:** the recall travels in an update of the app, through the app stores (§4.1 option A). The warranty owner chooses whether to install it. A helmet used autonomously, or only with a device that has not installed the update, is not reached and keeps working | `CLAUDE.md` §1: every core function works offline for ever, with no mandatory subscription | — |
+| P4 Where the block lives | **Decided: the updated app only** (§6.1 option A, with its bypasses accepted on purpose). The helmet still runs autonomously and from older or offline apps; the hub enforces nothing; the safety MCU is untouched | answer to the question put on 2026-12-09 | — |
+| (d) What "dealt with" means | **Decided: the app must have proof.** A firmware remedy counts only once the helmet reports that the required firmware is running and confirmed: "Attempting an update is not the same as succeeding. Power loss or some other interruption may prevent the update from finishing." Any other remedy counts once it is certified in the updated app | as quoted | — |
+| Certifier | **Decided:** the warranty owner; on a helmet with no warranty owner (never registered, or its registration ended), **whoever holds it** | the block covers registered and unregistered helmets alike (`REQ-WARR-10` (c)) | — |
+| Where a certification is kept | **Decided: on the helmet**, so another updated device does not ask again; a factory reset does not erase it [P for the reset rule, which follows from keeping it on the helmet: a reset that erased it would undo the recall] | answer to the question put on 2026-12-09 | — |
+| P2, P3 Recall key, sticky recalls | **Fall away** for the block: the recall is part of the app release, which the stores and the app's own signing already cover. A recall is withdrawn by a later app release | — | a carrier other than the app is wanted again |
+| P6 Helmet key | **Falls away** for the block: nothing the helmet sends decides whether it runs. It returns only if a record is sent to NeurOne and must be shown to come from the helmet | — | Q6 or Q7 decides a record that must be authenticated |
+| P7 Fallback when NeurOne cannot be reached | **Falls away:** a helmet's use never waits on NeurOne | — | — |
+| P5 What else the updated app refuses | **Open.** The direction says a helmet "will not function with that control device" until fixed. The recommendation stands: the updated app refuses session start only, and still lets a person read and export their data (`CLAUDE.md` §5.1), reset the helmet and update it | — | — |
+| Q6, Q7, P8, P9 A record to NeurOne | **Open.** Asked whether NeurOne still needs to receive anything, the user set the bar for "dealt with" (above) and did not say whether a record is sent. Without one, NeurOne cannot count the helmets dealt with for the `NP-PMS-001` §5 effectiveness check | — | — |
+| R1, R2 | **Open** (Regulatory; Risk, now for a check in the app rather than the hub) | — | — |
+
+**What the rulings need that does not exist** [C for each absence, in the file named]:
+
+- **The hub publishes no firmware version** (`NP-FW-HUB-001` §2.5, "firmware version ... not published by the hub"). The app
+  needs the running version the bootloader confirmed: the rollback floor is raised only on a confirmed boot
+  (`firmware/bootloader/include/np_rollback.h`), so "confirmed" means that boot.
+- **No firmware transfer path exists** (`NP-FW-HUB-001` §2.5, the OTA row): a recall whose remedy is helmet firmware
+  cannot be applied by the app until one does, encrypted (`CLAUDE.md` §23).
+- **The hub keeps no certification.** It needs a record per recall id, written by the app over an encrypted link, kept
+  where the factory reset does not reach (the factory region, `OI-RESET-07`). It needs no signature [P]: an app that
+  would forge one could as easily ignore the recall, and the block lives in the app anyway.
+- **The app's blocking reminder is not wired** (`ConsumableTracker.sessionIsBlocked` is read only by tests, §2).
+
