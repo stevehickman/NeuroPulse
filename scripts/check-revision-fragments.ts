@@ -31,7 +31,8 @@
  *      (`bun scripts/assign-revisions.ts --convert-open` writes both), and the workflow applies them at merge. PRs that
  *      edited neighbouring items or index rows conflicted, because git refuses adjacent changed lines;
  *   N. every pending fragment's hunks apply to their page, the others' first in the order the workflow takes them and
- *      this PR's last, so an edit written against an older page fails here and not on `main`. With `main` requiring a
+ *      this PR's last (a fragment already queued on the base that this PR edits, such as a repair to a stuck one, keeps
+ *      its place in that order), so an edit written against an older page fails here and not on `main`. With `main` requiring a
  *      branch to be up to date, this runs again whenever another PR's edit lands first. An insertion hunk (`after:` /
  *      `before:`) whose line with content is already on the page fails too: a replacement applied twice fails because
  *      its lines are gone, but an insertion applied twice adds its items twice. #1341, stacked on #1338's branch,
@@ -269,7 +270,11 @@ export function evaluate(root: string, base: string | null): Verdict {
     if (added.length > 0) v.push(`L: ${CLAUDE_HISTORY} adds Rev ${added.join(", ")} by hand; write the entry in the fragment's "## ${CLAUDE_FILE}" section ("**Rev {CLAUDE.md to} ({date}) — …")`);
   }
   const byPath = new Map(frags.map((f) => [f.path, f]));
-  const order = [...pendingFragments(root).filter((p) => !addedFrags.includes(p)), ...addedFrags];
+  // A fragment this PR adds goes last. One already queued on the base keeps its place even when this PR edits it: the
+  // workflow still takes it oldest first. A repair to a stuck fragment (#1353's, and the OI-SVC-01 fragment's deletion
+  // of the OI-SVC-01 to OI-SVC-09 second copy) was otherwise dry-run behind the fragments queued after it, and failed.
+  const queued = (p: string): boolean => show(root, base, p) !== null;
+  const order = [...pendingFragments(root).filter((p) => !addedFrags.includes(p) || queued(p)), ...addedFrags.filter((p) => !queued(p))];
   for (const { key, file } of IN_PLACE_PAGES) {
     if (changed.includes(file) && show(root, base, file) !== (existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : null)) {
       v.push(`M: ${file} is edited directly; run \`bun scripts/assign-revisions.ts --convert-open\` to move the edit into the fragment as "## ${key}" hunks, which the workflow applies at merge`);
@@ -544,6 +549,19 @@ function selfTest(): void {
     undefined, (w) => { w(OPEN_FILE, raised); w(`${PENDING_DIR}/old.md`, insHunk("- [ ] **`OI-A-02`** two", ["- [ ] **`OI-A-09`** nine"])); });
   check(resurrected.violations.some((x) => /^N: docs\/revisions\/pending\/old\.md: the docs\/status\/pending-decisions\.md edit "e" inserts a line that is already on the page \("- \[ \] \*\*`OI-A-09`\*\* nine"\).*delete the fragment.*\(a fragment already on main: delete it there/.test(x)),
     "a brought-back insertion fragment already on main, whose line the page already holds, fails every PR (N), saying to delete it");
+  // A PR that repairs a fragment already queued on main (here: deletes a doubled item before the edits queued behind it)
+  // is dry-run in the workflow's order, not with its edited fragment last.
+  const doubled = `${page}- [ ] **\`OI-A-02\`** two\n`;
+  const sha = (t: string): string => createHash("sha256").update(t).digest("hex").slice(0, 16);
+  const q2 = `## OPEN e\nwas: ${sha("- [ ] **`OI-A-02`** two")} 1\ntext: - [x] **\`OI-A-02\`** two\n`;
+  const q1 = `## OPEN e\nwas: ${sha("- [ ] **`OI-A-01`** one")} 1\ntext: - [x] **\`OI-A-01\`** one\n`;
+  const queuedPair = (w: (p: string, t: string) => void): void => { w(OPEN_FILE, doubled); w(`${PENDING_DIR}/q1.md`, q1); w(`${PENDING_DIR}/q2.md`, q2); };
+  check(codes(openScenario(A, () => {}, undefined, queuedPair)).includes("N"), "an edit queued behind a doubled item fails (N)");
+  const dedupe = `## OPEN dup\nwas: ${sha("- [ ] **`OI-A-02`** two\n- [ ] **`OI-A-02`** two")} 2\ntext: - [ ] **\`OI-A-02\`** two\n`;
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/q1.md`, dedupe + q1); }, undefined, queuedPair)) === "",
+    "a PR that edits the older queued fragment to remove the copy passes: that fragment keeps its place in the queue (N)");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/z.md`, dedupe); }, undefined, queuedPair)).includes("N"),
+    "the same removal in a fragment this PR adds runs last, after the queued edit it should have unblocked (N)");
   check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, insHunk("- [ ] **`OI-A-02`** two", ["- [ ] **`OI-A-01`** one"])); })).includes("N"),
     "a PR's own insertion that repeats an item already on the page fails (N)");
   check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, `## OPEN e\nwas: ${createHash("sha256").update("- [ ] **`OI-A-02`** two").digest("hex").slice(0, 16)} 1\ntext: - [ ] **\`OI-A-01\`** one\n`); })) === "",
