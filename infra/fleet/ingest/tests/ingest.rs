@@ -452,3 +452,26 @@ fn the_gone_answer_reaches_the_gateway_over_http() {
     // Control: a listed token reaches the parser, which cannot read records yet (OI-FLEET-02).
     assert!(post(&token(1)).starts_with("HTTP/1.1 503"));
 }
+
+// @verifies REQ-SHDR-16#d
+#[test]
+fn the_service_refuses_to_start_without_the_live_token_list_configured() {
+    let dir = std::env::temp_dir().join(format!("np-ingest-nolist-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_neurone-fleet-ingest"));
+        c.env_clear().env("NP_INGEST_KEY_DIR", &dir).env("NP_PG_HOST", dir.join("no-server").to_str().unwrap());
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        c.output().unwrap()
+    };
+    let out = run(&[]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_FILE is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_KEY_HEX is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent"), ("NP_LIVE_TOKENS_KEY_HEX", "abcd")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not 32 bytes"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

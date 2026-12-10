@@ -26,7 +26,6 @@ CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and break
 CI-Scans: the warranty registry reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address, TLS 1.3, the routes and the unanswered request (W1-W8)
 CI-Scan-Paths: infra/warranty/Caddyfile
 """
-# @verifies-file REQ-WARR-17 REQ-WARR-15#b
 import pathlib
 import re
 import sys
@@ -152,6 +151,18 @@ def self_test():
     return failures
 
 
+# @verifies REQ-WARR-17#a,b,c,d,e,f REQ-WARR-15#b
+def test_the_reference_edge_holds_w1_to_w8():
+    problems = check(CADDYFILE.read_text())
+    assert not problems, "; ".join(problems)
+
+
+# @verifies-none the gate's own self-check: each check goes red on a copy broken in its way (NP-CONV-001 §4.0.1a).
+def test_each_check_goes_red_on_its_mutant():
+    failures = self_test()
+    assert not failures, "; ".join(failures)
+
+
 def main(argv):
     if "--self-test" in argv:
         failures = self_test()
@@ -162,6 +173,9 @@ def main(argv):
     problems = check(CADDYFILE.read_text())
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
+    # The same check, as the test unit req-trace names (CLAUDE.md §21).
+    if not problems:
+        test_the_reference_edge_holds_w1_to_w8()
     print("scanned: 1 file (infra/warranty/Caddyfile)")
     print("warranty registry edge: " + (f"{len(problems)} problem(s)" if problems else "W1-W8 hold"))
     return 1 if problems else 0
