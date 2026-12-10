@@ -30,6 +30,10 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
   - **Lead:** the principal.
 
+- [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *DRAFT, not sent.* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** R1 (§10): whether a serial, a month and counts per reporting date meet a recall's effectiveness check and status reports in each market, whether a notified count is needed (it decides P9, one record or two), and whether 21 CFR Parts 7 and 806 reach T1.
+  - **Lead:** the principal.
+
 - [ ] **`OI-PRIV-99`**, NeurOne's HIPAA role when the T2 cloud holds only ciphertext: [oi-priv-99-baa-role-ciphertext-cloud.md](../oi-priv-99-baa-role-ciphertext-cloud.md). *DRAFT, not sent; recommends A on Q1.* Added 2026-12-08, after the snapshot.
   - **Asked of you (counsel):** Q1, the clinic as covered entity and NeurOne its no-view business associate (A), a conduit (B) or something else (C); Q2, is the sealed data secured PHI; Q3, is the queue metadata PHI, and the audit log's retention; Q4, what `NP-LEGAL-BAA-001` §3.5 to §3.7 should say for a business associate with no key.
   - **With:** the principal.
