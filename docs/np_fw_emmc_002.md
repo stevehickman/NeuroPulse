@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 47
+**Revision:** 48
 
 **Date:** 2026-12-10
 
@@ -68,6 +68,15 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > (`UC-250`). **Still open (`OI-RESET-06`):** no SP 800-90B entropy assessment of this source exists, which is what
 > the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
 > function, and whether that holds once H is known is part of the same item.
+
+> **Rev 48 (2026-12-10) — the one exception to "never replaced", specified and built (`OI-PRIV-108`;
+> `NP-FW-HUB-001` §4.8; `REQ-FWHUB-110`, `REQ-FWHUB-111`).** §A.4a (3)'s new-token command is a signed blob on the protocol
+> upload path, magic `"NPHT"`, signed by the admin pairing's Ed25519 key and naming the token the registry refused. The hub
+> replaces the token only if that named token is the one it holds **and can read**: a token that cannot be read, or is
+> refused, is still never overwritten, by this command or any other path. The new token comes from the same TRNG and health
+> tests as the first, and `wtoken.rec` is the only record written. A failed write writes the old record back and drops the
+> hub's RAM copy, so the hub never reports a token its store does not hold. **No hub accepts one yet:** the `OI-SIMFW-71`
+> channel that fills the admin pairing entry is not built, so every blob is refused at its signer check.
 
 ### A.4 Warranty registration flow
 
@@ -1956,6 +1965,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 45 | 2026-12-10 | **§A.4a (new): the warranty registration API (the user's ruling on `OI-PRIV-104`): a registry service in the warranty project by pinned HTTPS; an Ed25519 owner key in the warranty owner's store signs an end, the registered email recovers, and nothing is answered to a token alone; a new token on an admin-signed command, the one exception to §A.3's never-replace rule; registering online only and ending queued; the registry's live tokens exported one way to the ingest. Not built (`OI-PRIV-108`, `OI-PRIV-109`, `OI-PRIV-103` (1)); warranty terms open (`OI-PRIV-110`).** |
 | 46 | 2026-12-10 | **§A.6 and the `OI-EMMC2-08` row: the principal's ruling on `OI-PRIV-105` (2026-12-09; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The hub writes the device serial, from the factory region, into every SHDR record, and the fleet groups a helmet's warranty tokens by it with no flow from the registry (Q1, option A); a link is made only on a record signed with the helmet's own key (Q3); the de-linking of a reset is retired for resale and `OI-EMMC2-08` keeps only pooled modules, the T1 to T2 carry-over and the mate-cycle counters (Q4); a new owner receives only the advice earlier eras feed (Q5). Not built (`OI-PRIV-103` (4)). |
 | 47 | 2026-12-10 | **§A.4a (1), (3), (6): the registration call carries the purchase transaction ID and no typed purchase date; every helmet shipped to an end user has an ID on its shipping documents, money or not; the registry takes the date from NeurOne's sale record (its own shipments and resellers' reported sales; no date stands in for the ID), keeps the date and never the ID, and the sale record learns no owner; the ID proves the first registration only, so a new token's registration and every later one come by transfer (`OI-SVC-10`) or a manual override authorized only by a NeurOne or partner employee, never a would-be owner, and recorded naming that employee (`OI-PRIV-111`); a spent or unmatched ID is refused (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10). Not built; the sale record is not designed.** |
+| 48 | 2026-12-10 | **§A.3: a note that §A.4a (3)'s new-token command is specified (`NP-FW-HUB-001` §4.8) and built, that a token which cannot be read is still never overwritten, and that no hub accepts the command until the `OI-SIMFW-71` channel exists (`OI-PRIV-108`).** |
 
 Open items created by this document:
 
