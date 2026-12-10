@@ -1,6 +1,6 @@
 # OI-SVC-08 — what a service partner must report, how fast, and through which channel
 
-**Status:** DRAFT, not sent. Nothing in this file is a decision, and nothing in the repository may act as if one has been made.
+**Status:** PARTLY ANSWERED 2026-12-10 by the principal. **Q1, Q6 and Q8 are answered** (below). **Q5 is open:** the principal asked whether the form can sit in the partner app, and §5 Q5 now says it can. **Q2, Q3, Q4 and Q7 are still open** (counsel, with the principal on Q4 and Q7). Where a question carries no recorded answer, nothing in the repository may act as if one has been made.
 
 **From:** Software (Claude Code session, 2026-12-09), from the open item `OI-SVC-08` (fragment `docs/revisions/pending/claude-service-open-items.md`, PR #1338).
 
@@ -75,7 +75,7 @@ Documents this changes if it is adopted: `service-network-overview.md` rule 5 (a
 | **C** | **A limit set by counsel**, per tier and market, once Q2 and Q3 are answered; until then, the same business day as a holding rule | Waits on counsel; a holding rule that is safe either way |
 | **D** | **Two business days for T2 and a shorter or the same limit for T1** | No document supports a difference by tier: the hazard reaching the person is the same, and `NP-PMS-001` §3.3 deliberately treats the tiers alike |
 
-**Recommendation: C, with B as the holding rule.** A report that a person was hurt is a Critical complaint the same business day once NeurOne has it (`NP-PMS-001` §3.3), so a slower partner leg is the only slack in the chain, and it has no source. Counsel can raise it later with a reason, and a limit that is loosened is cheaper than one that must be tightened after an incident.
+**ANSWERED 2026-12-10, the principal: the recommendation is accepted** (C, with B, the same business day, as the holding rule until counsel sets a limit with a source). Recorded in `docs/status/completed-decisions.md`; the partner documents still say two business days and are not yet changed (see the end of this file). **Recommendation (accepted): C, with B as the holding rule.** A report that a person was hurt is a Critical complaint the same business day once NeurOne has it (`NP-PMS-001` §3.3), so a slower partner leg is the only slack in the chain, and it has no source. Counsel can raise it later with a reason, and a limit that is loosened is cheaper than one that must be tightened after an incident.
 
 ### Q2. Does a partner's knowledge count as NeurOne's, and does any reporting clock run from the partner's knowledge? (counsel)
 
@@ -91,18 +91,27 @@ The partner records no health data and passes the serial number only (rule 5). I
 
 ### Q5. Which channel does a partner use? (principal, with Software)
 
+**The principal asked (2026-12-10): what is the difference between the partner app and a web form, and can the form be in the partner app?** Answer: **none that matters, and yes.** The earlier option C ("the partner app records it") was rejected for a weak reason, and it is withdrawn. What the rejected option really described was a free-text report written in the app, and that is the thing to avoid. A fixed-field form in the app is option B in another place. Where it sits changes four things:
+
+- **What it depends on.** The partner app is not built, and what it records and hands on is itself open (`OI-SVC-01`). A form in it waits on that build. A stand-alone web form waits on a partner login, which is not specified either. Neither is ready, so the phone line carries the duty until one is.
+- **Who can reach it.** The guidance says tier C works "in the partner app only" (`service-tier-c-retail-triage.md`). No document says tiers A and B and the Depot use the same app. If they do, one form serves all four. If not, the others need the web form or the phone.
+- **Whether it works with no signal or no login.** A phone line does. An app or a web form does not.
+- **What it may hold.** In either place it has fixed fields only (serial number, date, which of (a) or (b)) and no free-text field, which is what keeps health data out (`CLAUDE.md` §5). The partner app is not a place a person's health record may be written, and it holds none of UHDR.
+
 | | Option | Cost |
 |---|---|---|
-| **A** | **A dedicated partner safety address and phone line**, answered in business hours, with an emailed or logged receipt | Cheapest; works for a counter with no login. Needs a monitored inbox and a rule for out-of-hours, and an email carries free text, which invites health data (a form field set is safer) |
-| **B** | **A web form for partners** with fixed fields (serial number, date, which of (a) or (b)), no free-text field and a receipt number | Prevents health data by construction. It must be built, behind a partner login that is not yet specified |
-| **C** | **The partner app records it** | Rejected: the app is not a NeurOne channel for health data and is not built (`OI-SVC-01`) |
-| **D** | **A form (B) with a phone line (A) as the fallback** | Two channels to keep alive; covers a counter with no network |
+| **A** | **A dedicated partner safety address and phone line**, answered in business hours, with an emailed or logged receipt | Cheapest; works for a counter with no login or signal. Needs a monitored inbox and a rule for out-of-hours, and an email carries free text, which invites health data |
+| **B** | **A fixed-field report form in the partner app**, with no free-text field and a receipt number | Prevents health data by construction, and puts the report where the partner already records the intake. Waits on the partner app and its hand-off design (`OI-SVC-01`) |
+| **B2** | **The same form as a stand-alone web page** behind a partner login | Needed only for a partner who does not use the app (tiers A, B, the Depot, if they do not). Another thing to build and keep |
+| **D** | **B (or B2) with the phone line (A) as the fallback** | Two channels to keep alive; covers a counter with no network |
 
-**Recommendation: D**, once the complaint store (`OI-PMS-02`) exists, with a phone line alone until then. The form's fixed fields are the control that keeps health data out. It opens a complaint record the same business day (`NP-PMS-001` §3.3), and the receipt carries the complaint number.
+**Recommendation (revised): D with B**: the form in the partner app, and the phone line as the fallback, with the phone line alone until the app and the complaint store (`OI-PMS-02`) exist. B2 only if a tier does not use the app. The form opens a complaint record the same business day (`NP-PMS-001` §3.3), and the receipt carries the complaint number. **Still to answer: B, B2 or D, and whether tiers A and B and the Depot use the partner app.**
 
 ### Q6. What does a partner do with the helmet? (principal, Quality)
 
 The intake procedure sends it to the Depot. Which of these does the contract require: **A** the helmet is held as received, not powered, until NeurOne says where to send it; **B** it is shipped to the Depot within a stated time; **C** the partner's tier decides. And does the contract forbid the partner from returning the helmet to the person once a report is made? (A hurt person's helmet, returned, may be used again. This is a question for Quality, because it is a risk-control step.)
+
+**ANSWERED 2026-12-10, the principal: B**, the helmet is shipped to the Depot within a stated time. **Not yet stated:** the time, and the second question (may the partner return the helmet to the person once a report is made?). Both go to Quality; until they are answered, the partner holds the helmet and returns it to no one.
 
 ### Q7. What does the partner keep, and what is the consequence of not reporting? (principal, counsel)
 
@@ -111,6 +120,8 @@ The record of each report the partner passed on (serial number, time, receipt): 
 ### Q8. Is the training and the guidance changed with it? (principal, Quality)
 
 Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 also decides whether the partner **training** per tier teaches "if you are not sure, it counts", with an example of each kind of report, and whether a partner has a test. The guidance is not issued until the service owner reviews it (`OI-SVC-09`).
+
+**ANSWERED 2026-12-10, the principal: yes.** Partner training and guidance teach "if you are not sure, it counts", with an example of each kind of report. Not stated: whether a partner is tested on it.
 
 ## 6. What is assumed, and not checked
 
@@ -128,3 +139,9 @@ Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 
 - Name, role and date.
 
 **What the answer changes.** The partner contract clause of §4 is written and signed into the first partner agreement (`OI-PMS-04`). The partner guidance of §4's list is changed, `NP-PMS-001` §3.1 and §10 and `OI-PMS-04` are updated, `UC-272` moves to "Justified or retired" if a source is found, and the answer is logged in `docs/status/completed-decisions.md`. `OI-SVC-08` closes when the clause is written into the partner contract and the tier documents.
+
+## 8. Recorded 2026-12-10, and what follows
+
+- **Answered by the principal:** Q1 (counsel-set limit, the same business day meanwhile), Q6 (B, within a stated time), Q8 (yes).
+- **Open:** Q5 (revised above), the time under Q6 and its return question, whether a partner is tested under Q8, and Q2, Q3, Q4 and Q7 for counsel.
+- **Not yet changed:** the partner guidance (`service-network-overview.md` rule 5 and the four tier documents), `service-procedure-intake.md` §4 and `NP-PMS-001` §3.1, §3.3 and §10 still say **two business days**. The accepted holding rule is the same business day. That edit, with `OI-PMS-04`, follows as its own change: it touches a controlled document and is not made here. Until it is, the figure the partners are given is the old one.
