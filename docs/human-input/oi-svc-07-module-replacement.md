@@ -54,5 +54,5 @@ Per question: the option, a short rationale, conditions that would reopen it, an
 ## 5. Not decided here
 
 - **Whether tier B may open the bowls.** The clamp is reached only with the bowls open, so R1 now says to open them. Wearers do the same (the placement guide), and the scope of what a tier B shop may open is `OI-SVC-04`.
-- **The corrected §7.1 table.** `docs/reference/durability-maintenance.md` §7.1 is a locked table; correcting its three stale rows is a locked-decision change for its owner, raised as `OI-SVC-10` and not edited here.
+- **The corrected §7.1 table.** `docs/reference/durability-maintenance.md` §7.1 is a locked table; correcting its three stale rows is a locked-decision change for its owner, raised as `OI-SVC-11` (first numbered `OI-SVC-10`, a number #1340 also took for another item; renumbered 2026-12-10) and not edited here.
 - **A register row.** No figure was chosen, so no row is added (`CLAUDE.md` §19). The missing release-force figure is carried by `OI-SHELL2-03(b)` and `OI-RISK4-03`, and the gasket section by `OI-HEXTILE-01`.
