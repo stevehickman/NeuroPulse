@@ -280,3 +280,11 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   number by hand after the first is assigned.
 - **One fragment that cannot be assigned stops the ones behind it** (the numbers are a counter and the order matters): fix
   the cause and run it again.
+- **A PR that repairs a fragment already on `main`** edits it, and needs no fragment of its own for that edit. The
+  fragment stays the other PR's: the workflow takes it by the commit that added it, `check-revision-fragments` rule N
+  dry-runs it in that place and not last (#1363), and rule G counts only the fragments a PR adds, so one PR can repair
+  several, or repair one and carry its own. A document the repairing PR changes is named by a fragment it adds (rule J),
+  never by the one it edits. *Why:* counted as the repairing PR's own, a repair to #1340's fragment that carried a
+  second repair failed G (2026-12-10). In the CI job's two-commit checkout the commits that added the fragments on
+  `main` are not fetched, so N takes those fragments in name order, the workflow's order only while their names sort in
+  the order they were added.
