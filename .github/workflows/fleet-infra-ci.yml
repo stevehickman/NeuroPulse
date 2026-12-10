@@ -48,6 +48,8 @@ jobs:
     env:
       NP_SCOPE_PATHS: |
         infra/fleet/**
+        # The ingest's PostgreSQL client, shared with the warranty registry (OI-PRIV-109).
+        infra/pg/**
         # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76).
         ci/shdr/shdr_fleet_schema.sql
         ci/test_fleet_ingest_config.py

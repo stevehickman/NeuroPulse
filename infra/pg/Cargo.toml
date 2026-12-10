@@ -1,0 +1,12 @@
+[package]
+name = "neurone-infra-pg"
+version = "0.1.0"
+edition = "2021"
+description = "A small PostgreSQL client over the local socket with peer authentication, for NeurOne's server services (NP-INFRA-001 §3.4)."
+publish = false
+
+# No dependencies: the standard library alone (src/lib.rs says why no driver crate).
+[dependencies]
+
+# Its own workspace root, like the services that use it: the fleet ingest and the warranty registry.
+[workspace]

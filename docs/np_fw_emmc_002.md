@@ -100,6 +100,19 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > partner employee, never a would-be owner. (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
 > against it, and the manual override and its record (`OI-PRIV-111`).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
+> (1), (2) and (5) below are `infra/warranty/registry` (`REQ-WARR-12` to `REQ-WARR-16`, tested on a live PostgreSQL),
+> its edge `infra/warranty/Caddyfile` (`REQ-WARR-17`), the end and list forms in `common/npps-core` `warranty_registry`,
+> and the ingest's side of the list (`REQ-SHDR-16`). The owner's public key is stored in the registration and removed with
+> the identity; an accepted end leaves the SHA-256 of its signature, so the app's resend of a queued end (4) is
+> recognised once the key has gone. The email link (2) is kept as a digest and works until the end of the day after it
+> was issued (`UC-273`). **Not built:** the mail sender and the page the link opens (a seam: the service answers recovery
+> `503` until one exists), the carriage of the list between the projects, and the Privacy Lead's sign-off on the export
+> (`OI-PRIV-109` (7)). With no warranty term for any configuration (6), the deployed service refuses every registration.
+> **Behind (1) as Rev 47 rewrote it:** the service still takes the owner's typed purchase date; the purchase transaction
+> ID, its check against NeurOne's sale record and the manual override are not built, and the sale record and the override
+> are not designed (`OI-PRIV-111`).
+
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
    token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
@@ -131,7 +144,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    registration and removed with the identity when the registration ends or transfers. **An end request is signed by the
    owner key, and the registry refuses an end it cannot verify.** If the store is lost, the owner asks for an end by the
    **registered email**: the registry sends a one-time link there, and the end happens when it is followed. The link's
-   expiry is chosen when the registry is built and registered then (`CLAUDE.md` §19). **The registry answers nothing to
+   expiry is chosen when the registry is built and registered then (`CLAUDE.md` §19; registered as `UC-273`). **The registry answers nothing to
    a request that carries only a token:** no end, no read-back, no change and no claim. This is `OI-PRIV-33` Q3 answered
    "never" for this API; who the hub releases the token to (that item's Q1) is still open. Ending needs neither the token
    nor the helmet, so an owner who sold or lost it can still end.

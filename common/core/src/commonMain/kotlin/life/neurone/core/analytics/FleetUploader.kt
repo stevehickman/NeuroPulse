@@ -184,46 +184,51 @@ class FleetUploader(
 
     /**
      * Upload the SHDR record staged for [hub], by default the connected helmet; true only when the fleet service itself took it, and
-     * then that helmet's staged record is deleted. The helmet is read once and that one value names the consent asked for, the
+     * then that helmet's staged record is deleted. It is deleted too, and false returned, when the fleet service answers that the
+     * helmet's warranty registration is not live (`REQ-SHDR-16` (e); [FleetOhttp.NOT_LIVE_STATUS]): the owner ended or transferred
+     * it, perhaps on another phone, and the record will never be taken. After any other answer it is kept and sent again. The helmet is read once and that one value names the consent asked for, the
      * token sent and the record read (`REQ-SHDR-08` (f)), so a reconnect to another helmet midway cannot mix them. Nothing is read
      * unless that helmet's warranty owner has consented.
      */
     suspend fun uploadStaged(hub: String? = hubIdentifier): Boolean {
         if (hub == null) return false
         val record = warrantyGate.stagedRecord(hub) ?: return false
-        return uploadFor(hub, record).also { if (it) warrantyGate.clearStaged(hub) }
+        val outcome = uploadFor(hub, record)
+        if (outcome != FleetOhttp.Outcome.KEEP) warrantyGate.clearStaged(hub)
+        return outcome == FleetOhttp.Outcome.ACCEPTED
     }
 
     /**
      * Upload [shdrPayload] for the connected helmet, read once. For the tests of the sealed transport only: a payload handed in is
      * bound to no helmet, so production sends only through [uploadStaged].
      */
-    internal suspend fun upload(shdrPayload: ByteArray): Boolean = uploadFor(hubIdentifier, shdrPayload)
+    internal suspend fun upload(shdrPayload: ByteArray): Boolean = uploadFor(hubIdentifier, shdrPayload) == FleetOhttp.Outcome.ACCEPTED
 
     /**
-     * Upload an SHDR payload for [hub]; true only when the fleet service itself took it. No-ops (false) unless that helmet's warranty
+     * Upload an SHDR payload for [hub]; [FleetOhttp.Outcome.ACCEPTED] only when the fleet service itself took it, [FleetOhttp.Outcome.DROP]
+     * when it answered that the token's registration is not live. Nothing is sent, and the answer is KEEP, unless that helmet's warranty
      * owner has consented, a helmet is named and a gateway key is set. The payload is device telemetry only: the SHDR schema contains
      * no user biology by construction (`CLAUDE.md` §5.1), and this class does not inspect it.
      */
-    private suspend fun uploadFor(hub: String?, shdrPayload: ByteArray): Boolean {
+    private suspend fun uploadFor(hub: String?, shdrPayload: ByteArray): FleetOhttp.Outcome {
         // The consent asked for is this helmet's and no other's (`REQ-SHDR-08`); with none connected it is closed.
-        if (hub == null || !warrantyGate.isOpen(hub)) return false
+        if (hub == null || !warrantyGate.isOpen(hub)) return FleetOhttp.Outcome.KEEP
         storeHeldToken(hub)
         val token = tokenFor(hub)
-        if (gatewayKeyConfigHex.isEmpty()) return false
+        if (gatewayKeyConfigHex.isEmpty()) return FleetOhttp.Outcome.KEEP
         val sealed = try {
             FleetOhttp.seal(
                 gatewayKeyConfigHex, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, token, shdrPayload,
                 entropy = randomBytes(32),
             )
         } catch (e: IllegalArgumentException) {
-            return false
+            return FleetOhttp.Outcome.KEEP
         }
         // The response secret is in the core until the answer is opened. If the post throws or is cancelled there is no
         // answer, so the secret is released here; after `accepted` it is already gone and this does nothing.
         try {
             val answer = transport.post(HttpRequest(relayUrl, mapOf("Content-Type" to FleetOhttp.REQUEST_MEDIA_TYPE), sealed.request))
-            return FleetOhttp.accepted(sealed, relayOk = answer != null && answer.status in 200..299, answer?.header("Content-Type"), answer?.body)
+            return FleetOhttp.outcome(sealed, relayOk = answer != null && answer.status in 200..299, answer?.header("Content-Type"), answer?.body)
         } finally {
             sealed.close()
         }

@@ -3,14 +3,19 @@
 //!
 //! **Why not a driver crate.** A full driver brings an async runtime and its own SCRAM, MD5 and TLS code: cryptography
 //! taken from a third-party library, which `CLAUDE.md` §22 does not allow, and dozens of crates for the SOUP record
-//! (`NP-SOUP-RUST-001`). The ingest needs none of it. It runs on the database's host and connects over the local Unix
-//! socket with peer authentication (`NP-INFRA-001` §3.4), so no password exists and nothing crosses a network; this
-//! client therefore accepts only `AuthenticationOk` and refuses every request for a password, by design.
+//! (`NP-SOUP-RUST-001`). Its users need none of it. The fleet ingest (`infra/fleet/ingest`) and the warranty registry
+//! (`infra/warranty/registry`) each run on their own database's host and connect over the local Unix socket with peer
+//! authentication (`NP-INFRA-001` §3.4, §3.3e), so no password exists and nothing crosses a network; this client
+//! therefore accepts only `AuthenticationOk` and refuses every request for a password, by design.
+//!
+//! It was the ingest's `pg` module, moved here unchanged when the registry needed the same client (`OI-PRIV-109`), so
+//! the two services share one copy; the ingest re-exports it as `neurone_fleet_ingest::pg`. A dependency on this crate
+//! shares code only: no host, project, role or database (`NP-FW-EMMC-002` §A.5 as reworded).
 //!
 //! **What it does not do:** TLS, any password method, COPY, notifications, binary values, cancellation. Every query is
 //! one statement with its values bound as parameters (never spliced into the text), so the statement text the server
 //! might log holds no data. Only an error's SQLSTATE and primary message are kept: the DETAIL field can quote the row
-//! that failed, which holds a device token.
+//! that failed, which holds a device token (in the fleet) or a name and an email (in the registry).
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -113,7 +118,12 @@ impl Pg {
         };
         let mut pg = Pg { stream, broken: false };
         let mut body = 196_608i32.to_be_bytes().to_vec(); // protocol 3.0
-        for (k, v) in [("user", cfg.user.as_str()), ("database", cfg.dbname.as_str()), ("application_name", "neurone-fleet-ingest"), ("client_encoding", "UTF8")] {
+        // The running program's name (neurone-fleet-ingest, neurone-warranty-registry), as the server's activity view shows it.
+        let app_name = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| "neurone-infra-pg".into());
+        for (k, v) in [("user", cfg.user.as_str()), ("database", cfg.dbname.as_str()), ("application_name", app_name.as_str()), ("client_encoding", "UTF8")] {
             cstr(&mut body, k);
             cstr(&mut body, v);
         }
@@ -128,7 +138,7 @@ impl Pg {
                     let code = i32::from_be_bytes(payload.get(..4).ok_or_else(|| local("short authentication message"))?.try_into().unwrap());
                     if code != 0 {
                         return Err(local(
-                            "the server asked for a password; the ingest connects over the local socket with peer \
+                            "the server asked for a password; this service connects over the local socket with peer \
                              authentication and holds no password (NP-INFRA-001 §3.4)",
                         ));
                     }

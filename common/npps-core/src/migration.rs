@@ -771,6 +771,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::qr::op(other, req))
                 .or_else(|| crate::primitives::op(other, req))
                 .or_else(|| crate::current_device::op(other, req))
+                .or_else(|| crate::warranty_registry::op(other, req))
                 .unwrap_or_else(|| Err(format!("unknown migration operation '{other}'")))
         }
     })

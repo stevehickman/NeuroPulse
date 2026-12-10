@@ -57,6 +57,19 @@ jobs:
         ci/test_warranty_nojoin.py
         ci/test_warranty_schema.py
         ci/test_warranty_lifecycle.py
+        # The warranty registry service, its edge and its live-token list (OI-PRIV-109, REQ-WARR-12 to REQ-WARR-17):
+        # the service crate, its shared PostgreSQL client, the edge and its check. The service builds the NPPS core
+        # as a path dependency (infra/warranty/registry/Cargo.toml), as fleet-infra-ci.yml's crates do.
+        infra/warranty/**
+        infra/pg/**
+        ci/test_warranty_registry_config.py
+        common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
+        common/npps/**
+        !common/npps/bounds.json
+        hardware/np_socket_map_v1.json
+        hardware/profiles/**
         scripts/ci-changed-scope.sh
         .github/workflows/warranty-nojoin-ci.yml
         .github/toolchain.json
@@ -196,10 +209,54 @@ jobs:
   # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
   # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
   # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  warranty-registry-edge:
+    name: Warranty registry edge logs keep no address and no header (REQ-WARR-17)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+      - name: Set up Python
+        uses: ./.github/actions/setup-toolchain
+        with:
+          python: 'true'
+      - name: Edge gate self-test (prove each check can fail)
+        run: python3 ci/test_warranty_registry_config.py --self-test
+      - name: Reference Caddyfile invariants
+        run: python3 ci/test_warranty_registry_config.py
+      - name: Caddyfile is valid Caddy
+        run: |
+          mkdir -p "$RUNNER_TEMP/tls"
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$RUNNER_TEMP/tls/key.pem" -out "$RUNNER_TEMP/tls/cert.pem" 2>/dev/null
+          docker run --rm -e REGISTRY_HOST=localhost -e REGISTRY_UPSTREAM=registry:8090 \
+            -e REGISTRY_TLS_CERT=/tls/cert.pem -e REGISTRY_TLS_KEY=/tls/key.pem \
+            -v "$RUNNER_TEMP/tls:/tls:ro" \
+            -v "$PWD/infra/warranty/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  warranty-registry-service:
+    name: Warranty registry service registers, ends and exports (REQ-WARR-12 to REQ-WARR-16)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+      # Each test starts its own throwaway cluster from the PostgreSQL binaries under /usr/lib/postgresql, as the fleet
+      # ingest's tests do (fleet-infra-ci.yml), and loads ci/warranty/warranty_registration_schema.sql.
+      - name: Registry against a real PostgreSQL
+        run: cargo test --locked --manifest-path infra/warranty/registry/Cargo.toml
+
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, warranty-nojoin-gate]
+    needs: [changes, warranty-nojoin-gate, warranty-registry-edge, warranty-registry-service]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read
