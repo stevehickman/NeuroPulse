@@ -12,7 +12,7 @@
 | Recovery after a failed firmware update (USB recovery, "DFU") | The helmet has two firmware banks and a USB recovery path |
 | Storage (eMMC) recovery | **Without ever reading user data.** See below |
 | Impact inspection | After a drop or knock |
-| Magnetometer (fluxgate) calibration | Needed every three to five years; uses a test coil |
+| Magnetometer (fluxgate) calibration | Expected every three to five years, triggered by the app's measurement and not by the calendar; uses a test coil |
 
 ## What you do **not** do
 
@@ -43,7 +43,7 @@ Draft step-by-step procedures are in `service-procedure-repair.md` and `service-
 ## When to hand on
 
 - A Pro (T2) unit, or anything that is not on this page: **the Depot**.
-- A safety-relevant report on a Pro unit: **to NeurOne within two business days.**
+- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support within two business days**, separately from the helmet (`service-network-overview.md` rule 5).
 - An optical or prescription task: **tier A.**
 
 ## Records

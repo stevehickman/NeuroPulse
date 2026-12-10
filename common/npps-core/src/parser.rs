@@ -734,6 +734,13 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
         let json_name = f["json"].as_str().unwrap_or("");
         let default_owned = f.get("default").cloned().map(norm);
         let default = default_owned.as_ref();
+        // An enumerated field holds one of its listed values or the block is refused; it is never given its default in
+        // place of a value that was written (REQ-NPPS-49).
+        if let Some(v) = raw.get(key) {
+            if let Some(msg) = table().enum_refusal(type_name, f, v) {
+                return Err(ParseError::at(msg, line));
+            }
+        }
         match f["kind"].as_str().unwrap_or("") {
             "number" => {
                 // A required number is authored, never defaulted. The default stays in the table for the

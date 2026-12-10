@@ -79,8 +79,11 @@ const FLAG_AUTONOMOUS: u8 = 1 << 1;
 // right on the cervical accessory). Bit values are written as literals, which the gate reads.
 const PBM_CH_1064: u8 = 0x04;
 const INS_SIDE_BILATERAL: u8 = 0;
-const EEG_NOTCH_60HZ: u8 = 2;
+// The notch the compiler writes is always the mains the helmet measures where it is used: a protocol does not know where
+// it will run, and the helmet runs with no device connected (the principal, 2026-12-09, OI-NPPS-EEG-01).
+const EEG_NOTCH_MAINS: u8 = 3;
 const EEG_REF_LINKED_EAR: u8 = 0;
+const EEG_REF_CSD: u8 = 1;
 const EEG_ADAPT_NONE: u8 = 0;
 const EEG_ADAPT_PBM_FREQ: u8 = 0x01;
 const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
@@ -244,6 +247,20 @@ struct Encoded {
 fn f(v: &Value, k: &str) -> f64 {
     v[k].as_f64().unwrap_or(f64::NAN)
 }
+/// An enumerated field's value, or the field table's default when the JSON leaves it out (an absent field takes its
+/// default, as the parser gives it; REQ-NPPS-49). The value itself was checked against the table's list in `encode`.
+fn choice<'a>(v: &'a Value, ty: &str, k: &str) -> &'a str {
+    if let Some(x) = v.get(k).and_then(Value::as_str) {
+        return x;
+    }
+    crate::table::table()
+        .modality(ty)
+        .and_then(|m| m["fields"].as_array())
+        .and_then(|fs| fs.iter().find(|f| f["json"] == k))
+        .and_then(|f| f["default"].as_str())
+        .unwrap_or("")
+}
+
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
 }
@@ -936,16 +953,21 @@ fn slot(mod_type: u8, slot: u32, params: Vec<u8>) -> Encoded {
 }
 
 fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
+    // A protocol reaches the compiler as JSON as well as through the parser (the apps build it from their models), so the
+    // enumerated fields are checked here too, against the same list (REQ-NPPS-49 (b)).
+    if let Some(msg) = crate::table::table().enum_refusal_in(ty, p) {
+        return Err(msg);
+    }
     match ty {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
-        "eeg_neurofeedback" => Ok(encode_eeg(p)),
+        "eeg_neurofeedback" => encode_eeg(p),
         "bes_tacs" => encode_bes(p),
         "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
-        "qeeg_21ch" => Ok(encode_qeeg(p)),
+        "qeeg_21ch" => encode_qeeg(p),
         "tms" => encode_tms(p),
         "pbm_deep_1170nm" => encode_deep(p),
         "clinical_tacs" => encode_clinical_tacs(p, profile(opts)?),
@@ -1022,33 +1044,87 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     ))
 }
 
-fn encode_eeg(p: &Value) -> Encoded {
-    let mut mask: u32 = match s(p, "channels") {
-        "front" => 0x03,
-        "central" => 0x3C,
-        _ => 0xFF,
+/// The 8-channel headset's electrodes in channel-mask bit order (`np_mod_eeg_params_t.channel_mask`, `np_hub_types.h`).
+const EEG_LABELS: [&str; 8] = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
+
+/// The channel-mask bits of the headset electrodes whose 10-20 region letters are one of `regions`. The groups follow the
+/// 10-20 system's region letters (Fp frontopolar, F frontal, C central, P parietal: Jasper 1958; ACNS Guideline 2, 2016),
+/// so a group reads the electrodes its name says and no others (`REQ-NPPS-50`). The letters are matched whole: `F` is not
+/// `Fp`, so the frontal group names both.
+fn eeg_region_mask(regions: &[&str]) -> u32 {
+    EEG_LABELS.iter().enumerate().fold(0, |m, (i, label)| {
+        let letters = label.trim_end_matches(|c: char| c.is_ascii_digit());
+        if regions.contains(&letters) { m | 1 << i } else { m }
+    })
+}
+
+fn encode_eeg(p: &Value) -> R<Encoded> {
+    let channels = choice(p, "eeg_neurofeedback", "channels");
+    let mut mask: u32 = match channels {
+        "all" | "custom" => 0xFF,
+        // Fp1 Fp2 F3 F4. Until 2026-12-09 this was Fp1 Fp2 only, and `central` was F3 F4 C3 C4: three
+        // definitions (this compiler, the reference and the first app model) disagreed and none had a source.
+        "front" => eeg_region_mask(&["Fp", "F"]),
+        // C3 C4.
+        "central" => eeg_region_mask(&["C"]),
+        other => return Err(format!("EEG neurofeedback: channels '{other}' has no electrode group. The protocol is refused, not given all eight.")),
     };
-    if s(p, "channels") == "custom" {
-        if let Some(list) = p["customChannels"].as_array() {
-            let labels = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
-            mask = list.iter().fold(0u32, |m, ch| {
-                match labels.iter().position(|l| Some(*l) == ch.as_str()) {
-                    Some(i) => m | (1 << i),
-                    None => m,
+    if channels == "custom" {
+        let labels = EEG_LABELS;
+        // `custom` reads the electrodes custom_channels names and no others. With none named it used to read all eight.
+        let list = match p["customChannels"].as_array() {
+            Some(list) if !list.is_empty() => list,
+            _ => {
+                return Err(format!(
+                    "EEG neurofeedback: channels 'custom' names no electrodes: give custom_channels from {}. The protocol is refused, not given all eight.",
+                    labels.join(", ")
+                ))
+            }
+        };
+        let mut m = 0u32;
+        // A label the 8-channel headset does not have is refused; it used to be dropped from the mask without a word.
+        for ch in list {
+            match labels.iter().position(|l| Some(*l) == ch.as_str()) {
+                Some(i) => m |= 1 << i,
+                None => {
+                    return Err(format!(
+                        "EEG neurofeedback: custom channel {ch} is not one of the headset's electrodes ({}). The protocol is refused, not run without it.",
+                        labels.join(", ")
+                    ))
                 }
-            });
+            }
         }
+        mask = m;
     }
     let adaptive = if b(p, "closedLoopEnabled") { EEG_ADAPT_PBM_FREQ | EEG_ADAPT_AUDIO_FREQ } else { EEG_ADAPT_NONE };
-    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number). The notch is always
-    // 60 Hz and the reference always linked ear: the grammar has no field for either.
-    slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_60HZ, EEG_REF_LINKED_EAR, adaptive])
+    // The reference changes the signal fed back, so it is the author's (absent is linked ear); a name the hub has no value
+    // for is refused, never given one.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => EEG_REF_LINKED_EAR,
+        Some("csd") => EEG_REF_CSD,
+        Some(other) => {
+            return Err(format!(
+                "EEG neurofeedback: reference '{other}' is not linked_ear or csd. The protocol is refused, not given a reference."
+            ))
+        }
+    };
+    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number).
+    Ok(slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_MAINS, reference, adaptive]))
 }
 
 fn encode_bes(p: &Value) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
-    let wf = if s(p, "waveform") == "square" { BES_WAVE_BIPHASIC_SQUARE } else { BES_WAVE_SINE };
+    let wf = match choice(p, "bes_tacs", "waveform") {
+        "sinusoidal" => BES_WAVE_SINE,
+        "square" => BES_WAVE_BIPHASIC_SQUARE,
+        // The language has a triangular waveform and the BES driver does not: it used to be written as a sine.
+        other => {
+            return Err(format!(
+                "BES/tACS: waveform '{other}' cannot be delivered: the hub's BES driver has a sine and a biphasic square only. The protocol is refused, not run as a sine."
+            ))
+        }
+    };
     let mut buf = vec![0u8; 7];
     put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
     put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
@@ -1295,23 +1371,29 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, VISUAL_WL_BOTH, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
-fn encode_qeeg(p: &Value) -> Encoded {
-    let reference = match s(p, "reference") {
-        "cz" => QEEG_REF_CZ,
-        "average" => QEEG_REF_AVERAGE,
-        _ => QEEG_REF_LINKED_EAR,
+fn encode_qeeg(p: &Value) -> R<Encoded> {
+    // Absent is linked ear; a name the hub has no value for is refused, where it used to become linked ear.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => QEEG_REF_LINKED_EAR,
+        Some("cz") => QEEG_REF_CZ,
+        Some("average") => QEEG_REF_AVERAGE,
+        Some(other) => {
+            return Err(format!(
+                "qEEG: reference '{other}' is not linked_ear, cz or average. The protocol is refused, not given a reference."
+            ))
+        }
     };
     let mut buf = vec![0u8; 8];
     buf[0..4].copy_from_slice(&0x1F_FFFFu32.to_le_bytes());
     buf[4] = 6; // the ADS1299 PGA code for 24x, a vendor register value
-    buf[5] = EEG_NOTCH_60HZ;
+    buf[5] = EEG_NOTCH_MAINS;
     buf[6] = reference;
     buf[7] = b(p, "sloretaEnabled") as u8;
-    slot(MOD_QEEG_21CH, SLOT_QEEG, buf)
+    Ok(slot(MOD_QEEG_21CH, SLOT_QEEG, buf))
 }
 
-fn target_index(t: &str) -> u8 {
-    match t {
+fn target_index(ty: &str, t: &str) -> R<u8> {
+    Ok(match t {
         "DLPFC_L" => STIM_TARGET_DLPFC_L,
         "DLPFC_R" => STIM_TARGET_DLPFC_R,
         "VLPFC_L" => STIM_TARGET_VLPFC_L,
@@ -1319,15 +1401,17 @@ fn target_index(t: &str) -> u8 {
         "MPFC" => STIM_TARGET_MPFC,
         "M1_L" => STIM_TARGET_M1_L,
         "M1_R" => STIM_TARGET_M1_R,
-        _ => STIM_TARGET_DLPFC_L,
-    }
+        // Every listed target is above; anything else was refused in `encode`. It used to be written as DLPFC_L.
+        other => return Err(format!("{ty}: target '{other}' has no stimulation target. The protocol is refused, not given DLPFC_L.")),
+    })
 }
 
 fn encode_tms(p: &Value) -> R<Encoded> {
-    let proto = match s(p, "tmsProtocol") {
+    let proto = match choice(p, "tms", "tmsProtocol") {
+        "rTMS" => TMS_PROTO_RTMS,
         "TBS" => TMS_PROTO_TBS,
         "iTBS" => TMS_PROTO_ITBS,
-        _ => TMS_PROTO_RTMS,
+        other => return Err(format!("TMS: tms_protocol '{other}' is not rTMS, TBS or iTBS. The protocol is refused, not run as rTMS.")),
     };
     // The frequency, pulse count and inter-train interval travel as authored. Each used to be capped at 65535 (so a
     // missing frequency or pulse count became 65535), and a frequency under 0.1 Hz was raised to 0.1 Hz for the
@@ -1359,7 +1443,7 @@ fn encode_tms(p: &Value) -> R<Encoded> {
     // pulse_count is 32 bits (OI-UINT16-01), so the inter-train interval and the burst frequency follow it.
     let mut buf = vec![0u8; 14];
     buf[0] = proto;
-    buf[1] = target_index(s(p, "target"));
+    buf[1] = target_index("tms", choice(p, "tms", "target"))?;
     put32(&mut buf, 2, freq_mhz, "TMS frequencyHz")?;
     buf[6] = intensity as u8;
     put32(&mut buf, 7, pulses, "TMS pulseCount")?;
@@ -1383,10 +1467,12 @@ fn encode_deep(p: &Value) -> R<Encoded> {
 fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Clinical tACS", 1000.0, u32::MAX as f64, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Clinical tACS", 1000.0, 4000.0, "mA")?;
-    let wf = match s(p, "waveform") {
+    let wf = match choice(p, "clinical_tacs", "waveform") {
         "sinusoidal" => CLIN_TACS_WAVE_SINE,
         "square" => CLIN_TACS_WAVE_BIPHASIC_SQUARE,
-        _ => CLIN_TACS_WAVE_TRIANGLE,
+        "triangular" => CLIN_TACS_WAVE_TRIANGLE,
+        // Anything else, absence included, used to be written as a triangle.
+        other => return Err(format!("Clinical tACS: waveform '{other}' is not sinusoidal, square or triangular. The protocol is refused, not run as a triangle.")),
     };
     let n = required(p, "channelCount", "Clinical tACS")?;
     let n = js_round(n);
@@ -1412,14 +1498,15 @@ fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
 }
 
 fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
-    let montage = match s(p, "montage") {
+    let montage = match choice(p, "hd_tdcs", "montage") {
+        "ring_4x1" => HD_MONTAGE_RING_4X1,
         "bilateral_4x1" => HD_MONTAGE_BILATERAL_4X1,
         "standard_2_electrode" => HD_MONTAGE_STANDARD_2EL,
-        _ => HD_MONTAGE_RING_4X1,
+        other => return Err(format!("HD-tDCS: montage '{other}' is not ring_4x1, bilateral_4x1 or standard_2_electrode. The protocol is refused, not run as a 4x1 ring.")),
     };
     let cur = scaled(p, "intensityMilliamps", "HD-tDCS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 6];
-    buf[0] = target_index(s(p, "target"));
+    buf[0] = target_index("hd_tdcs", choice(p, "hd_tdcs", "target"))?;
     buf[1] = montage;
     put16(&mut buf, 2, cur, "HD-tDCS intensityMilliamps")?;
     put16(&mut buf, 4, 30.0, "HD-tDCS ramp")?;
