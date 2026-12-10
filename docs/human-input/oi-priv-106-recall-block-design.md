@@ -585,7 +585,7 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 | Item | Outcome | Reason, in the user's words or as given | Reopens if |
 |---|---|---|---|
 | P1 Carrier | **Decided, differently from the recommendation:** the recall travels in an update of the app, through the app stores (§4.1 option A). The warranty owner chooses whether to install it. A helmet used autonomously, or only with a device that has not installed the update, is not reached and keeps working | `CLAUDE.md` §1: every core function works offline for ever, with no mandatory subscription | — |
-| Firmware delivery | **Direction (the user, 2026-12-09):** sending firmware to the helmet is managed by the app. The updated app checks the helmet, finds that it needs a firmware update and runs the transfer between the update server and the helmet, "or something similar". Shown the options (§14.1), the user ruled that **the existing design is sufficient**: the app fetches the image from the firmware host and pushes it (option A). The user understands another neuromodulation product to work this way; not checked | as given | — |
+| Firmware delivery | **Direction (the user, 2026-12-09):** sending firmware to the helmet is managed by the app. The updated app checks the helmet, finds that it needs a firmware update and runs the transfer between the update server and the helmet, "or something similar". Shown the options (§14.1), the user first kept the existing design (option A, fetch then push), then **changed it the same day: firmware updates travel inside the app update** (option B), so the app stores, not NeurOne's servers, carry every download. The user understands another neuromodulation product to work this way; not checked | as given | — |
 | P4 Where the block lives | **Decided: the updated app only** (§6.1 option A, with its bypasses accepted on purpose). The helmet still runs autonomously and from older or offline apps; the hub enforces nothing; the safety MCU is untouched | answer to the question put on 2026-12-09 | — |
 | (d) What "dealt with" means | **Decided: the app must have proof.** A firmware remedy counts only once the helmet reports that the required firmware is running and confirmed: "Attempting an update is not the same as succeeding. Power loss or some other interruption may prevent the update from finishing." Any other remedy counts once it is certified in the updated app | as quoted | — |
 | Certifier | **Decided:** the warranty owner; on a helmet with no warranty owner (never registered, or its registration ended), **whoever holds it** | the block covers registered and unregistered helmets alike (`REQ-WARR-10` (c)) | — |
@@ -634,14 +634,29 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
 
 | Option | What | For | Against |
 |---|---|---|---|
-| **A. Fetch, then push** (as built; **chosen**) | the updated app fetches the image from the firmware host and pushes it | built on the app side; one image serves every app version | the host sees the phone's network address (not the helmet's identity); the device needs a connection at the moment of update |
-| B. Bundled in the app release (recommended, not taken) | the recall's image travels inside the app update that carries the recall | the recall and its remedy arrive together; nothing else to fetch, so a device that installed the update can fix a helmet offline later; no server sees the device | larger app (about 440 KiB per hardware version); one app release per firmware fix |
+| A. Fetch, then push (as built; chosen, then replaced by B the same day) | the updated app fetches the image from the firmware host and pushes it | built on the app side; one image serves every app version | the host sees the phone's network address (not the helmet's identity); the device needs a connection at the moment of update |
+| **B. Bundled in the app release** (recommended; **chosen**) | the recall's image travels inside the app update that carries the recall | the recall and its remedy arrive together; nothing else to fetch, so a device that installed the update can fix a helmet offline later; no server sees the device | larger app (about 440 KiB per hardware version); one app release per firmware fix |
 | C. A session between helmet and server | the app relays an end-to-end dialog in which the helmet authenticates to the server | per-helmet images or encryption to the helmet | needs a helmet-held key and a server session; buys nothing while firmware secrecy is not a requirement (the `OI-PRIV-32` DFU ruling) |
 
-**Ruled (the user, 2026-12-09): A, the existing design is sufficient**, for recall firmware as for any other. A device
-that updates the helmet therefore needs a connection at that moment, which matches the direction: a device with a
-connection is the one that receives the recall. The app must still read back the helmet's confirmed firmware version
-before it treats the recall as dealt with (§14 above), which needs the hub to publish that version, and the hub must
-publish the OTA characteristics (`OI-OTA-01` (2)). The firmware host sees the device's network address at update time,
-as in the existing design.
+**Ruled (the user, 2026-12-09), first: A, the existing design is sufficient. Replaced the same day: B, firmware updates
+are embedded in the app update**, which the app distributes to the helmet after the warranty owner downloads it. The
+user's reason: the app is uploaded to the app stores once per release, where fetch-then-push has NeurOne's servers
+serve the image again for every helmet that updates. Reviewed with the user before it was recorded:
+
+- **The reason holds, and is the weakest of several.** An image is at most about 440 KiB, so serving it from a
+  content-delivery network would cost little. Stronger reasons point the same way: a device that has installed the update
+  can fix a helmet later with no connection; no firmware host, pins or manifest (`OI-OTA-01` (1)) has to be built and
+  kept running for the life of the fleet; no NeurOne server sees the device's network address at update time; and the
+  app carries the exact firmware the recall requires, so the version it checks and the image it installs cannot drift.
+- **What it costs:** every firmware fix needs an app release and app-store review, which sits on the critical path of an
+  urgent safety fix (the stores offer expedited review; their terms are not checked here); the app grows by about
+  440 KiB per hardware version it carries an image for; and an app not distributed through an app store (the React web
+  app, possibly the Windows app) still has its bytes, firmware included, served by NeurOne, though once per app download
+  rather than once per helmet update [A: whether the web app can update a helmet is not checked]. Both stores are assumed
+  to allow an app to carry accessory firmware, since it is data sent to hardware and not code run on the phone [A: to be
+  confirmed against their review guidelines].
+
+Unchanged by the switch: the helmet's bootloader checks each image's signature and the rollback floor whatever carried
+it; the app must read back the helmet's confirmed firmware version before it treats the recall as dealt with (§14
+above), which needs the hub to publish that version; and the hub must publish the OTA characteristics (`OI-OTA-01` (2)).
 
