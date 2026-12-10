@@ -258,3 +258,10 @@ Choices adopted without a derivation (the 3 to 5 min window, the failure counter
 §13 Q9 (option A) and Q10 (yes), which add to Q8 and to §4.2: **the admin pairing is the warranty owner's**, and at
 pairing the admin app also sends **an Ed25519 public key** inside the SPAKE2-authenticated channel, with its X25519 key,
 which the hub keeps in the admin's table entry. It signs the owner's factory-reset blob (`NP-FW-HUB-001` §4.7.3).
+
+**Addendum (2026-12-09), from another brief.** The user accepted `docs/human-input/oi-priv-106-recall-block-design.md`
+§7.2 option A: each hub makes its own Ed25519 key at the factory, certified by a factory authority of its own, to sign
+the record of a recall dealt with (`REQ-WARR-10` (e)). **This reopens Q9 for that one purpose only:** the key signs
+recall records and nothing else, and it is not used to attest the hub at pairing. Q9's deferral of attestation for
+pairing stands.
+
