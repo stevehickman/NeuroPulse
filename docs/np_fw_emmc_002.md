@@ -84,15 +84,32 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > `REQ-WARR-08`). §A.4 (1) to (3) stand. **Nothing here is built:** the registry service and its edge (`OI-PRIV-109`),
 > the hub's new-token command (`OI-PRIV-108`) and the app's screens (`OI-PRIV-103` (1)) are each owed.
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the purchase date comes from NeurOne's sale record, and the first registration is
+> proved by the purchase transaction ID (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10;
+> `docs/human-input/oi-priv-110-warranty-terms.md` §7a, §7b).** (1) drops the typed purchase date and carries the ID;
+> (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
+> against it, and the manual override and its record (`OI-PRIV-111`).
+
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
    token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
-   (address optional), the market, the purchase date and retailer (optional), the support-contact choice (unticked by
-   default, `REQ-WARR-01`), and the owner's public key ((2) below). The path is **HTTPS, TLS 1.3, with the registry's
+   (address optional), the market, the **purchase transaction ID** printed on the receipt (a gift receipt shows it too) and
+   the retailer (optional), the support-contact choice (unticked by default, `REQ-WARR-01`), and the owner's public key
+   ((2) below). **The owner gives no purchase date** (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`,
+   2026-12-10). The registry asks NeurOne's sale record whether the ID belongs to the serial; the answer is a match or
+   not, and the purchase date. The registry stores that date as `purchase_date` and **never stores the ID**, and the sale
+   record marks the ID spent and learns nothing about who registered. The sale record holds NeurOne's own sales and the
+   sales resellers report; for a reseller's helmet whose sale was not reported, the date is NeurOne's shipping date to that
+   reseller, and no ID is held, so that helmet's first registration comes by the override below. **The ID proves the
+   first registration only.** A later registration comes by transfer from the registered owner (`OI-SVC-10`) or by a
+   **manual override**: a clerk verifies the registrant (for example as the person who made the purchase) and the
+   registry records that the registration was an override and who authorized it. How the override is done, and where
+   its record lives and what it holds, are `OI-PRIV-111`. The path is **HTTPS, TLS 1.3, with the registry's
    certificate pinned** as the fleet relay's is (`NP-INFRA-001` §3.5), to an edge that writes **no client address and no
    request header** in any log (`NP-INFRA-001` §3.3e). Oblivious HTTP is not used: the body names its owner, so hiding
    the network address adds little. The answer is `registered`, or a refusal the app can explain: the token is already
-   registered, the token's registration has ended, the market has no retention period (`REQ-WARR-05` (b)), or a field is
+   registered, the token's registration has ended, the transaction ID does not match the serial or has already been used
+   (the app then names transfer and the override), the market has no retention period (`REQ-WARR-05` (b)), or a field is
    malformed. `CLAUDE.md` §23 governs the hub-to-phone reads of the token and serial (`NP-FW-HUB-001` §2.5), not this
    phone-to-registry call.
 2. **Proving the owner when ending (Q2).** At registration the owner's app makes an **Ed25519 owner key** (in
@@ -111,7 +128,8 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    the helmet's earlier reports stay under the old token until the fleet links them (`OI-PRIV-105`), and on the owner's
    choice sends a **new-token command signed by the admin pairing's Ed25519 key**. The hub draws a new token from the TRNG
    (§A.3) and changes no other record. This is the one exception to §A.3's rule that a readable token is never replaced:
-   an explicit, admin-signed command, never an automatic one. The app then registers the new token; a new registration for
+   an explicit, admin-signed command, never an automatic one. The app then registers the new token. The transaction ID is spent by then ((1)), so that registration comes by
+   transfer or by the override, never by the ID again. A new registration for
    the same serial under a new token is a transfer (`REQ-WARR-07`), so a previous owner's identity leaves the registry with
    no new registry code. The command's format and verification are `OI-PRIV-108`; it needs the `OI-SIMFW-71` channel.
    Until then a second registration under the same token stays refused.
@@ -128,7 +146,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    Lead's sign-off on the deployed export is owed with it.
 6. **Not settled here.** `warranty_expires` is required by the registry and only Home Premium has a written warranty
    term (`docs/reference/commercial-model.md` §2.1), so the registry cannot compute it for the other configurations
-   (`OI-PRIV-110`).
+   (`OI-PRIV-110`). The purchase date it is counted from comes from the sale record ((1)), which is not yet designed.
 
 ### A.5 No-join production rule
 

@@ -4,8 +4,9 @@
 `docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0: Q1's structure and Q3 are answered there, and Q2, Q4 and Q5
 shrink (§0 below). **Q3′ answered 2026-12-10** by the principal (§7a): the period runs from the original purchase date,
 which NeurOne knows when it ships the helmet, and the first registration proves the registrant is the warranty owner by the
-purchase transaction ID on the receipt, gift receipts included. **Still open here:** Q2′ (the registry's key), Q3″ (what
-that ruling needs, §7b), Q4′ (a module bought later) and Q5′ (a service contract and the expiry date); the period itself
+purchase transaction ID on the receipt, gift receipts included. **Q3″ answered 2026-12-10** by the user (§7b): all three
+sources of the sale record, the registry keeps no transaction ID, the ID works once, a recorded manual override (whose
+record is raised as `OI-PRIV-111`), and the ID on every receipt. **Still open here:** Q2′ (the registry's key), Q4′ (a module bought later) and Q5′ (a service contract and the expiry date); the period itself
 is asked once, under `OI-SVC-01` A2, not again here. §10 (C1 to C7) is for privacy and consumer-law counsel, in the same pass as `OI-PRIV-85`. Not a
 controlled document; see `docs/human-input/README.md`.
 
@@ -14,7 +15,7 @@ controlled document; see `docs/human-input/README.md`.
 **From:** NeurOne Software Engineering (Claude Code session, 2026-12-09), from `OI-PRIV-110` in
 `docs/status/pending-decisions.md` (raised 2026-12-09 while writing the `OI-PRIV-104` brief).
 
-**To:** the principal (commercial) for Q2′, Q3″, Q4′ and Q5′ (§0). **Counsel** for §10: the privacy and consumer-law counsel the principal
+**To:** the principal (commercial) for Q2′, Q4′ and Q5′ (§0). **Counsel** for §10: the privacy and consumer-law counsel the principal
 chose for `OI-PRIV-85` (its P3, answered 2026-12-08), not yet named or engaged. **Product** with the principal on Q4′,
 because what a T1 owner buys when they add to a helmet is Product's (`OI-UPG-04`). **Finance** is told, not asked: the
 term enters the cost model through `OI-COST-05` (§4.3).
@@ -31,9 +32,9 @@ kept as the trail, each with a note saying what still stands.
 
 | Here | The ruling under `OI-SVC-01` | What is left |
 |---|---|---|
-| **Q1** the term of each configuration | **A2: one rule for every configuration.** Where a market has a statutory minimum, the rule is at least that. The period is to be estimated from materials, manufacturing method and expected use, and adjusted once predictive-maintenance data exists. A better warranty for predictive-maintenance subscribers is under consideration | **The period**, still unset: `OI-SVC-01` A2 asks for it, and its §0a says none can be derived yet. This item takes that answer and does not ask again. **Home Premium's "2yr warranty"** now sits beside a one-rule ruling: either it becomes the rule or the listing changes (`OI-SVC-01` §0a; `UC-273`) |
+| **Q1** the term of each configuration | **A2: one rule for every configuration.** Where a market has a statutory minimum, the rule is at least that. The period is to be estimated from materials, manufacturing method and expected use, and adjusted once predictive-maintenance data exists. A better warranty for predictive-maintenance subscribers is under consideration | **The period**, still unset: `OI-SVC-01` A2 asks for it, and its §0a says none can be derived yet. This item takes that answer and does not ask again. **Home Premium's "2yr warranty"** now sits beside a one-rule ruling: either it becomes the rule or the listing changes (`OI-SVC-01` §0a; `UC-276`) |
 | **Q2** the mapping to `warranty_tier` | Follows from A2: with one rule, the configuration no longer chooses the term | **Q2′**, §6a: what keys the term in the registry, and what becomes of `warranty_tier` and its default |
-| **Q3** purchase or registration | **C4: "The warranty period always runs from the original purchase and does not reset on a swap."** S-A is ruled | **Q3′**, §7a: `purchase_date` is nullable, so a registration without one has no expiry. *Answered 2026-12-10 (§7a): the date is NeurOne's, from the sale, and the first registration is proved by the purchase transaction ID. Its follow-ons are **Q3″**, §7b* |
+| **Q3** purchase or registration | **C4: "The warranty period always runs from the original purchase and does not reset on a swap."** S-A is ruled | **Q3′**, §7a: `purchase_date` is nullable, so a registration without one has no expiry. *Answered 2026-12-10 (§7a): the date is NeurOne's, from the sale, and the first registration is proved by the purchase transaction ID. Its follow-ons, **Q3″** (§7b), were answered the same day; the override's record is `OI-PRIV-111`* |
 | **Q3 (b)** a helmet never registered | **B1: a helmet that is not registered "is registered when it is presented for warranty work."** It has a warranty from purchase | Whether warranty work may require registration, which is the SHDR contract (`OI-PRIV-101`), stays with counsel (C3) and `OI-SVC-10` point 3 |
 | **Q4** an upgrade within a tier | Follows from A2: with one rule, an upgrade does not change the helmet's term, so U-A and U-B give the same answer. C4: a swap does not reset it either | **Q4′**, §8a: whether a module bought later has a period of its own, from its own purchase |
 | **Q5** the T2 service contract | **C4: "A contract on a helmet counts as a warranty for swap-out purposes."** | **Q5′**, §9a: whether the contract moves `warranty_expires`, which sets the retention date, or stays a separate entitlement |
@@ -132,7 +133,7 @@ asked here; it is `OI-SVC-01`'s.
 > here. The options below are the trail.
 
 The length of each term is yours. The record supports no figure for any configuration but Home Premium, and Home Premium's
-two years has no source either (`UC-273`, added with this brief). **One inference:** Home Premium's "2yr warranty" is a
+two years has no source either (`UC-276`, added with this brief). **One inference:** Home Premium's "2yr warranty" is a
 differentiator only if the term of the other T1 configurations is shorter than two years **[assumed]**, read from the §2.1
 row. If you set the base T1 term at two years or more, that line of the Home Premium row should change or go, which is
 Product's with you.
@@ -186,7 +187,7 @@ you; it needs an answer before the registration screen is built (`OI-PRIV-103` (
 ## 6a. Q2′: what keys the term in the registry (open)
 
 With one rule, `warranty_tier` no longer chooses a term, but the schema still writes one of four values at every
-registration, `STANDARD` by default (`UC-274`) **[checked]**. A better warranty for predictive-maintenance subscribers, if
+registration, `STANDARD` by default (`UC-277`) **[checked]**. A better warranty for predictive-maintenance subscribers, if
 adopted (A2), would key on a fact about the registration, not the configuration.
 
 | | Option | Cost |
@@ -257,7 +258,44 @@ example the month of manufacture) shortens the warranty; a late one lengthens th
 **Recommendation:** ~~D-1.~~ (Not taken: the ruling makes the date NeurOne's.) C4 needs a date for every expiry; A4 already puts every claim decision at the Depot, which is
 where proof can be checked; and holding no receipt keeps the registry as small as `REQ-WARR-01` to `-04` make it.
 
-## 7b. Q3″: what the purchase transaction ID needs (open; follow-ons of the Q3′ ruling)
+## 7b. Q3″: what the purchase transaction ID needs (answered 2026-12-10; the override's record is `OI-PRIV-111`)
+
+> **Answered 2026-12-10 by the user**, relayed by the session that raised this item, in these words: "(a) all; (b)
+> recommendation accepted; (c) only works once ; (d) we need some way to manually override the system. The clerk might
+> verify that the party registering is the party who made the purchase. However this is done, we keep a record that it
+> was a manual override and who authorized it.; (e) correct"
+>
+> How each is read:
+> - **(a) "all".** As written, R-1 to R-3 were alternatives: R-1 said NeurOne sells *every* helmet. "All" is read as all
+>   three working together:
+>   - NeurOne's own sales hold the date and the ID (R-1, as one channel among others);
+>   - resellers report each sale under contract (R-2);
+>   - where no sale was reported for a helmet a reseller sold, its period runs from NeurOne's shipping date to that
+>     reseller (R-3).
+>
+>   If the user meant something else, this is the line to correct. **Consequence:** under R-3, NeurOne does not hold the
+>   transaction ID on the reseller's receipt, so that helmet's first registration cannot be proved by it. It goes by
+>   (d). Whether R-3 is lawful is still counsel's (C1, C2).
+> - **(b)** The recommendation, as stated below. The sale side answers only whether the ID matches the serial, and the
+>   date. The registry keeps no transaction ID, and the sale side learns nothing about who registered.
+> - **(c) T-2.** The ID proves the first registration once, and is then spent. **A later registration** has two routes:
+>   transfer (`OI-SVC-10`) or the override in (d). That covers the same owner coming back after an end too. The
+>   `OI-PRIV-104` Q3 path (a new token on an admin-signed command) gives a new token. It proves no owner: the end
+>   removed the owner key with the identity (`NP-FW-EMMC-002` §A.4a (2)) **[checked]**.
+> - **(d) A manual override.** A clerk may verify that the person registering is the person who made the purchase. **The
+>   way it is done is left open, and every override is recorded as an override, with who authorized it.** Where that
+>   record lives, what it may hold and how long it is kept are **not decided**. They are `OI-PRIV-111`, together with the
+>   points below, which the ruling does not settle:
+>   - a clerk who checks the registrant against the purchaser sees both identities together, which is the join (b) keeps
+>     apart;
+>   - a gift recipient with no receipt is not the purchaser, so that check cannot pass for them;
+>   - who counts as a clerk: the Depot, NeurOne support, or a tier C desk;
+>   - whether the record outlives the registration it authorized, since an end erases the owner's identity at once
+>     (`REQ-WARR-08`) **[checked]**;
+>   - that nothing in it reaches the SHDR or the fleet (`CLAUDE.md` §5.1, §6.0).
+> - **(e)** Confirmed: every receipt shows the transaction ID, gift receipts included.
+>
+> The options below are the trail.
 
 The document set has no purchase transaction ID, no sales system, and no receipt format. The only "transaction IDs" in it
 are PostgreSQL's row `xmin` (`REQ-SHDR-14`), a different thing **[checked]**. The ruling therefore needs five things.
@@ -317,7 +355,7 @@ under R-2, each reseller's. It goes with the sales system in (a).
 
 The registration call changes with the ruling. It carries the transaction ID, and the date comes from the sale record, not
 from the owner. That call is the one the user ruled on under `OI-PRIV-104` (`NP-FW-EMMC-002` §A.4a, `REQ-SW03-23`)
-**[checked]**, so the change lands there once (b) and (c) are answered (§12).
+**[checked]**. With (b) and (c) answered, the change is made there in the same pull request as this answer (§12).
 
 ## 8. Q4: an upgrade within a tier
 
@@ -422,22 +460,24 @@ the UK and Canada, both tiers (`OI-PRIV-85` P1, P2) **[checked]**.
 
 - **The period** comes from `OI-SVC-01` A2. When it is set, it is written with its source beside the schema: in the terms
   table if Q2′ is K-1 or K-2, otherwise in the registry service. A period set without a source takes a row in
-  `docs/status/unjustified-choices.md` (`CLAUDE.md` §19). `UC-273` (Home Premium's two years) moves to the "Justified or
-  retired" table once the listing is reconciled with the one rule, and `UC-274` (the tier values and the default) once
+  `docs/status/unjustified-choices.md` (`CLAUDE.md` §19). `UC-276` (Home Premium's two years) moves to the "Justified or
+  retired" table once the listing is reconciled with the one rule, and `UC-277` (the tier values and the default) once
   Q2′ is answered.
 - **Q2′, Q3′ and Q5′ change the schema** (a terms table, `purchase_date NOT NULL` and set from the sale record, never by
   the owner, no `STANDARD` default, possibly a contract end date). Each is built and tested like `REQ-WARR-05`, probably
   as new `REQ-WARR` rows, before the first registration is stored (§5).
-- **The Q3′ ruling changes the registration call** (`NP-FW-EMMC-002` §A.4a, `REQ-SW03-23`). It carries the purchase
-  transaction ID, the owner no longer types a date, and the registry checks the ID against the sale record. The change
-  is written there once Q3″ (b) and (c) are answered. The ruling also needs a sale record and receipts that show the ID
-  (Q3″ (a), (e)); neither is designed, and both go to whoever designs the sales system.
+- **The Q3′ and Q3″ rulings change the registration call** (`NP-FW-EMMC-002` §A.4a (1), `REQ-SW03-23` (c)). It carries
+  the purchase transaction ID, the owner no longer types a date, the registry checks the ID against the sale record once
+  and keeps the date, not the ID, and a spent or unmatched ID is refused with the two ways on (transfer, or a recorded
+  override). **Written there in the same pull request as the Q3″ answer** (2026-12-10). The rulings also need a sale
+  record fed by NeurOne's own sales and by resellers' reports, with NeurOne's shipping date where none is reported, and
+  receipts that show the ID (Q3″ (a), (e)). Neither is designed, and the sale record is part of this item's close
+  condition below. The override's record is `OI-PRIV-111`.
 - The Home Premium row of `commercial-model.md` §2.1 is changed if the one rule makes its "2yr warranty" line wrong.
 - The term part of `OI-SVC-01` and this item close together. The tier C and Depot documents take the terms when the
   service owner issues them.
 - `OI-PRIV-85` R5's notice wording can then state the whole rule: one period from purchase, plus counsel's period.
 - **`OI-PRIV-110` closes** when the registry can compute every registration's expiry: the period with its source, the key
-  Q2′ chooses, a purchase date on every registration taken from NeurOne's sale record (Q3′ ruled; Q3″ (a) decides where
-  that record comes from for every helmet sold), and the contract's effect on the expiry decided (Q5′), all written
-  beside the schema. Q3″ (b) to (e) are about proving ownership, not about the expiry. They move to the registration
-  call's own item if they are still open when the rest closes.
+  Q2′ chooses, a purchase date on every registration taken from NeurOne's sale record (Q3′ and Q3″ ruled; the sale record
+  and the reseller reports that feed it specified), and the contract's effect on the expiry decided (Q5′), all written
+  beside the schema. Proving ownership (the override and its record) is `OI-PRIV-111`'s and does not hold this item open.
