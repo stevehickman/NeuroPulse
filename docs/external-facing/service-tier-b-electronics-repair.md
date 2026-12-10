@@ -8,7 +8,7 @@
 
 | Task | Notes |
 |------|-------|
-| Zone module replacement (flexible-circuit connector swap) | The module connects through a lever-actuated connector rated for repeated swaps |
+| Zone module replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. Replacement modules come from NeurOne through the Depot |
 | Recovery after a failed firmware update (USB recovery, "DFU") | The helmet has two firmware banks and a USB recovery path |
 | Storage (eMMC) recovery | **Without ever reading user data.** See below |
 | Impact inspection | After a drop or knock |

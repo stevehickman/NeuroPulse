@@ -14,17 +14,19 @@
 2. **Re-seat first.** Open the helmet's bowls (the four corner latches): the cluster clamps are reached only that way, and no session can run while they are open. Release the module's cluster clamp. This loosens the whole cluster (three to seven modules), and each module lifts on its own spring; lift out the one you want. **A module that does not come free once the clamp is released stops here: do not pry, and send it to the Depot.** Look at the module's contact pads and its gasket for dirt or damage, and seat it again. A module fits **one way round**: if it will not seat, turn it, never push.
 3. Close the module's cluster clamp. A module counts as seated only when its cluster's clamp is closed.
 4. Wait for the app to report the module **identified**. If it is, go to step 7.
-5. **Swap in a module of the same type**, as the person's protocol or the app names it. (The raised type marks, one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only, are **designed and not built or in tooling** (`zone-module-placement-guide.md`), so do not rely on them; if you cannot tell the type, stop and send the helmet to the Depot.) Seat it as above. Where the spare module comes from, and whether the helmet accepts one it has not met, is not defined.
+5. **Swap in a module of the same type**, as the person's protocol or the app names it. (The raised type marks, one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only, are **designed and not built or in tooling** (`zone-module-placement-guide.md`), so do not rely on them; if you cannot tell the type, stop and send the helmet to the Depot.) Seat it as above. A replacement module comes **only from NeurOne, through the Depot**, in the same type as the one removed (the service owner, 2026-12-10). Whether the helmet accepts one it has not met is not defined.
 6. If the replacement is identified and the original is not, the original is faulty: tag it and keep it for NeurOne's findings report. If neither is identified in this socket, **stop: the fault is not shown to be in the module.** Send it to the Depot.
 7. **Check:** the app lists the module as identified and the sockets-filled count is right. **Do not start a protocol to test the placement check:** a start that is not blocked delivers stimulation. Tell the person that the helmet checks placement itself when they start a protocol, and that a blocked start naming this module should come back to you. (How a technician can see the placement check without starting a protocol is not defined: `OI-SVC-09` review.)
 8. Report what you did and saw. Do not say the helmet is safe to use.
 
 **Stop and send to the Depot:** contact pads or a gasket that are damaged, a gasket that is torn, cut, flattened or lifting, a socket that does not accept any module, a module that is cracked or whose lens is damaged, a module that does not come free once its clamp is released, or **any Pro (T2) unit** (`service-tier-b-electronics-repair.md` and the intake procedure route every Pro unit to the Depot, so a Pro unit should not reach you).
 
-**Not defined yet.** Each is undecided, and this procedure supplies none:
-- **A release or extraction force.** The earlier per-module lever and its force limit were retired with that design, and the clamp that replaced it has no stated one-handed effort. Until NeurOne states one, the only rule is *stop, do not pry*.
-- **How a worn gasket is judged.** The gasket is moulded onto the module and is not a separate part. You look; you do not measure; you do not clear a gasket as good.
-- **Replacement part numbers and where modules come from.** No module part number exists yet. Ask NeurOne.
+**Decided by the service owner (2026-12-10):**
+- **No release or extraction force is stated.** The earlier per-module lever and its force limit were retired with that design. The rule is *release the clamp, lift the module, and stop without prying if it does not come free*.
+- **A gasket is judged by looking only.** The gasket is moulded onto the module and is not a separate part, so a worn gasket means a new module. You do not measure it and you never clear a gasket as good: any tear, cut, embedded debris, flattening or lifted edge sends the helmet to the Depot.
+- **Replacement modules come from NeurOne through the Depot only**, in the same type as the one removed.
+
+**Not defined yet:** the replacement part numbers. None exists until the module tooling is committed. Ask NeurOne.
 
 The module's connection to the helmet is a set of spring contact pads, not a connector, and its cycle rating has not yet been tested.
 

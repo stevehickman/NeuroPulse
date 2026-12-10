@@ -1,6 +1,8 @@
 # Question for the principal: OI-SVC-07, what the zone-module replacement procedure may say about release effort, the gasket and the parts
 
-**Status:** DRAFT, not sent. From NeurOne Hardware (the work on `OI-SVC-07`, 2026-12-09), to the principal as service owner, with Mechanical Engineering and Quality for Q2. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-10 by the principal: **Q1 A, Q2 A, Q3 A** (the recommended options). Recorded in `docs/external-facing/service-procedure-repair.md` R1, `docs/external-facing/service-tier-b-electronics-repair.md`, `OI-SVC-07` and `docs/status/completed-decisions.md`. Asked by NeurOne Hardware (the work on `OI-SVC-07`, 2026-12-09), to the principal as service owner, with Mechanical Engineering and Quality for Q2. Not a controlled document; see `docs/human-input/README.md`.
+
+> **Answer, 2026-12-10 (the principal):** accept the recommendation on each question. **Q1 A:** R1 states no release or extraction force; release the cluster clamp, lift the module on its spring, and stop without prying if it does not come free. **Q2 A:** a technician looks only and sends the helmet to the Depot on any tear, cut, embedded debris, flattening, lifted edge or contact-pad damage; no measurement, and a gasket is never cleared as good. **Q3 A:** a replacement module is supplied by NeurOne through the Depot only, in the same type as the one removed, and R1 names no part number until the tile tooling is committed. No figure was set, so no register row is added. **Reopens:** Q1 if `OI-SHELL2-03(b)` or the HFE formative produces a stated clamp effort; Q2 if `FAI-IPX-02` is run and shows a field-measurable criterion predicts leakage; Q3 when the tile tooling is committed (part numbers) or the supply route changes.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326)
 
