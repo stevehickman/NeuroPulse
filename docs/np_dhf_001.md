@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 627
+**Revision:** 628
 
 **Date:** 2026-12-10
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 627 | 2026-12-10 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 628 | 2026-12-10 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 271 | 2026-12-10 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -309,7 +309,7 @@ These thirteen documents are the design-study output of the helmet layer-geometr
 | NP-ENV-OPRANGE-001 | NP-ENV-OPRANGE-001 — Per-Modality Operating-Range Working Spec | 1 | 2026-07-21 | [np_env_oprange_001.md](./np_env_oprange_001.md) | DRAFT | REQ |
 | NP-FW-POE-001 | NP-FW-POE-001 — Protocol Operating-Envelope Encoding | 1 | 2026-07-21 | [np_fw_poe_001.md](./np_fw_poe_001.md) | DRAFT | SPEC-FW |
 | NP-FW-M09-ARCH-001 | NP-FW-M09-ARCH-001 — Architecture Decision: Operating-Envelope Gate as a new SW-01 module (SW01-M11) vs. extending SW01-M04 | 1 | 2026-07-21 | [np_fw_m09_arch_001.md](./np_fw_m09_arch_001.md) | DRAFT | SPEC-FW |
-| NP-EMC-CAV-001 | Enclosure Cavity Resonance — Source, Band, and the Layer 4 Requirement | 26 | 2026-12-06 | [np_emc_cav_001.md](./np_emc_cav_001.md) | ACTIVE | SPEC-HW |
+| NP-EMC-CAV-001 | Enclosure Cavity Resonance — Source, Band, and the Layer 4 Requirement | 27 | 2026-12-10 | [np_emc_cav_001.md](./np_emc_cav_001.md) | ACTIVE | SPEC-HW |
 
 ---
 
@@ -321,7 +321,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 |---|---|---|---|---|---|---|
 | NP-ACC-PRIORITY-001 | Accessory and Companion-Software Priority Set | 12 | 2026-12-08 | [np_acc_priority_001.md](./np_acc_priority_001.md) | DRAFT | COORD |
 | NP-ANALYTICS-001 | NeurOne PostHog Analytics — Self-Hosted Configuration Reference | 25 | 2026-12-06 | [np_analytics_001.md](./np_analytics_001.md) | ACTIVE | APP |
-| NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 7 | 2026-12-06 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
+| NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 8 | 2026-12-10 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
 | NP-COND-LINK-001 | NP-COND-LINK-001 — Condition external-link UI | 5 | 2026-12-06 | [np_cond_link_001.md](./np_cond_link_001.md) | ACTIVE | CLIN |
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 14 | 2026-12-09 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 11 | 2026-12-06 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
