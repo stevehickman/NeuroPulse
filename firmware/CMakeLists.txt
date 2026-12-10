@@ -628,6 +628,10 @@ if(NP_BUILD_TESTS)
     add_test(NAME np_reset_cmd_tests
         COMMAND np_reset_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
+    add_test(NAME np_token_cmd_tests
+        COMMAND np_token_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
         COMMAND np_zone_notify_tests

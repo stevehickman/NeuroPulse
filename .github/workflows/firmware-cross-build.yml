@@ -269,7 +269,8 @@ env:
   # 78 → 79: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
   # 79 → 80: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
   # 80 → 81: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
-  NP_CLASS_B_TEST_COUNT: '81'
+  # 81 → 82: np_token_cmd_tests (NP-FW-HUB-001 §4.8, OI-PRIV-108, REQ-FWHUB-110, REQ-FWHUB-111).
+  NP_CLASS_B_TEST_COUNT: '82'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.

@@ -14,6 +14,10 @@
  * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
  * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
 #define NP_HUB_RESET_MAGIC          0x4E504852UL
+/* "NPHT" — the new-token blob, the third blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.8.1, REQ-FWHUB-110; OI-PRIV-108).
+ * Encoded as the other two are, and differs from each in the last letter; each verifier refuses the others' blobs as
+ * BAD_MAGIC first (4.8.2).  Its layout and version are np_token_cmd.h's. */
+#define NP_HUB_TOKEN_MAGIC          0x4E504854UL
 /* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
