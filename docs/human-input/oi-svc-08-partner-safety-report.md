@@ -1,6 +1,6 @@
 # OI-SVC-08 — what a service partner must report, how fast, and through which channel
 
-**Status:** PARTLY ANSWERED 2026-12-10 by the principal. **Q1, Q6 and Q8 are answered** (below). **Q5 is open:** the principal asked whether the form can sit in the partner app, and §5 Q5 now says it can. **Q2, Q3, Q4 and Q7 are still open** (counsel, with the principal on Q4 and Q7). Where a question carries no recorded answer, nothing in the repository may act as if one has been made.
+**Status:** PARTLY ANSWERED 2026-12-10 by the principal. **Q1, Q5, Q6 and Q8 are answered** (below). **Q2, Q3, Q4 and Q7 are still open** (counsel, with the principal on Q4 and Q7). Where a question carries no recorded answer, nothing in the repository may act as if one has been made.
 
 **From:** Software (Claude Code session, 2026-12-09), from the open item `OI-SVC-08` (fragment `docs/revisions/pending/claude-service-open-items.md`, PR #1338).
 
@@ -105,13 +105,13 @@ The partner records no health data and passes the serial number only (rule 5). I
 | **B2** | **The same form as a stand-alone web page** behind a partner login | Needed only for a partner who does not use the app (tiers A, B, the Depot, if they do not). Another thing to build and keep |
 | **D** | **B (or B2) with the phone line (A) as the fallback** | Two channels to keep alive; covers a counter with no network |
 
-**Recommendation (revised): D with B**: the form in the partner app, and the phone line as the fallback, with the phone line alone until the app and the complaint store (`OI-PMS-02`) exist. B2 only if a tier does not use the app. The form opens a complaint record the same business day (`NP-PMS-001` §3.3), and the receipt carries the complaint number. **Still to answer: B, B2 or D, and whether tiers A and B and the Depot use the partner app.**
+**Recommendation (revised): D with B**: the form in the partner app, and the phone line as the fallback, with the phone line alone until the app and the complaint store (`OI-PMS-02`) exist. B2 only if a tier does not use the app. The form opens a complaint record the same business day (`NP-PMS-001` §3.3), and the receipt carries the complaint number. **ANSWERED 2026-12-10, the principal: the form in the partner app (the app may be web based), with a phone line as the backup.** That is D with B. Tiers A and B and the Depot all use the partner app, so one form serves every tier and B2 is not needed. The phone line's number, hours and the receipt are not yet stated. The app and its hand-off design are still open (`OI-SVC-01`), so until they exist the phone line carries the duty alone.
 
 ### Q6. What does a partner do with the helmet? (principal, Quality)
 
 The intake procedure sends it to the Depot. Which of these does the contract require: **A** the helmet is held as received, not powered, until NeurOne says where to send it; **B** it is shipped to the Depot within a stated time; **C** the partner's tier decides. And does the contract forbid the partner from returning the helmet to the person once a report is made? (A hurt person's helmet, returned, may be used again. This is a question for Quality, because it is a risk-control step.)
 
-**ANSWERED 2026-12-10, the principal: B**, the helmet is shipped to the Depot within a stated time. **Not yet stated:** the time, and the second question (may the partner return the helmet to the person once a report is made?). Both go to Quality; until they are answered, the partner holds the helmet and returns it to no one.
+**ANSWERED 2026-12-10, the principal, in two steps. First: B (shipped to the Depot within a stated time). Then changed to C: the partner's tier decides what is done with the helmet.** C replaces B. **And: the partner may not return the helmet to the person once a report is made (a safety rule).** The partner keeps the helmet and does what its tier's procedure says. Not yet stated: what each tier's procedure is (for tier C, the Depot is the only place the helmet can go), and any time limit. Both go to Quality and are written into the tier documents.
 
 ### Q7. What does the partner keep, and what is the consequence of not reporting? (principal, counsel)
 
@@ -121,7 +121,7 @@ The record of each report the partner passed on (serial number, time, receipt): 
 
 Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 also decides whether the partner **training** per tier teaches "if you are not sure, it counts", with an example of each kind of report, and whether a partner has a test. The guidance is not issued until the service owner reviews it (`OI-SVC-09`).
 
-**ANSWERED 2026-12-10, the principal: yes.** Partner training and guidance teach "if you are not sure, it counts", with an example of each kind of report. Not stated: whether a partner is tested on it.
+**ANSWERED 2026-12-10, the principal: yes.** Partner training and guidance teach "if you are not sure, it counts", with an example of each kind of report. **Partners are tested on it** (the principal, 2026-12-10). Not stated: the test, its pass mark and how often it is repeated.
 
 ## 6. What is assumed, and not checked
 
@@ -142,6 +142,6 @@ Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 
 
 ## 8. Recorded 2026-12-10, and what follows
 
-- **Answered by the principal:** Q1 (counsel-set limit, the same business day meanwhile), Q6 (B, within a stated time), Q8 (yes).
-- **Open:** Q5 (revised above), the time under Q6 and its return question, whether a partner is tested under Q8, and Q2, Q3, Q4 and Q7 for counsel.
-- **Not yet changed:** the partner guidance (`service-network-overview.md` rule 5 and the four tier documents), `service-procedure-intake.md` §4 and `NP-PMS-001` §3.1, §3.3 and §10 still say **two business days**. The accepted holding rule is the same business day. That edit, with `OI-PMS-04`, follows as its own change: it touches a controlled document and is not made here. Until it is, the figure the partners are given is the old one.
+- **Answered by the principal:** Q1 (counsel-set limit, the same business day meanwhile), Q5 (the form in the partner app, which may be web based, with a phone line as the backup; tiers A and B and the Depot use the app), Q6 (the tier decides what is done with the helmet, and a partner never returns it to the person), Q8 (taught, and partners are tested).
+- **Open:** counsel's Q2, Q3, Q4 and Q7; and what Quality and Software still have to write: each tier's helmet handling and any time limit (Q6), the test (Q8), the phone line's number, hours and receipt (Q5), and the form's fields and receipt in the app design (`OI-SVC-01`).
+- **Not yet changed:** the partner guidance (`service-network-overview.md` rule 5 and the four tier documents), `service-procedure-intake.md` §4 and `NP-PMS-001` §3.1, §3.3 and §10 still say **two business days**, and the tier documents do not yet say a partner may not return the helmet. The accepted holding rule is the same business day. That edit, with `OI-PMS-04`, follows as its own change: it touches a controlled document and is not made here. Until it is, the figure the partners are given is the old one.
