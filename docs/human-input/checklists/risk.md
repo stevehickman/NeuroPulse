@@ -51,9 +51,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Left for you (the risk owner, `NP-RM-001`):** with the principal (lead) and a clinical reviewer, should the refusal reach 65 Hz rather than 60 (A keep 60, B raise to 65 now, C keep 60 until the 2005 review is read, recommended)?
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Regulatory, confirm or correct Tables A and B and question Q-C.
-- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
-  - **Left for you (the risk owner):** your view on Q1 and Q2, which the request asked for beside the principal's and which change the analysis of `NP-RISK-002` hazard 25-c, and the re-scoring of 25-c after Q1's Class C change.
-  - **With:** the embedded safety team and the Quality Lead. **Others:** Clinical (the screening list) and counsel (Q5).
+- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-04, replacing 2026-12-03.*
+  - **Left for you (the risk owner):** your view on Q1 and Q2, which the request asked for beside the principal's and which change the analysis of `NP-RISK-002` hazard 25-c; the re-scoring of 25-c after Q1's Class C change; and, under Q2 B, the `NP-RISK-002` risk control for the residual risk that an unscreened person attaches the cervical accessory and runs the stored protocol with no app (left to the IFU).
+  - **With:** the embedded safety team and the Quality Lead.
 - [ ] **`OI-SIMFW-27`**, the interruption policy: [oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md). *PARTLY ANSWERED 2026-11-10 (Q1 to Q8, by the principal).*
   - **Left for you:** Q9 option A rewords `DI-SAFE-02` and `DI-SAFE-09` to the policy, a design-input change the safety MCU owner and Risk approve; and the review of Q1 to Q8 alongside the owner.
 

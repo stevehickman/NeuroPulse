@@ -834,13 +834,11 @@ that; it is in the reviewer's scope (brief §3).
   name only to an app that has opened a profile on this helmet in the current connection, so an app with no profile
   open, and a warranty owner who is not a user of the helmet, sees none of it. How much that protects depends on
   `OI-PRIV-59`: while an install holds one history for all its profiles, every profile in it sees the same list. **What a guest log
-  records about the person** (the user, 2026-12-03, `OI-PRIV-83` (1) Q5): the contraindication acknowledgement, the age
-  declaration and the biometric (EEG) release are each recorded as **unknown**, and become known only when a user claims
-  the session, from that user's own answers; whether the raw EEG of a guest may be kept before anyone has given a release
-  is counsel's open question (`OI-PRIV-83` (1b)). **Dose totals the helmet keeps** (Q3): an absolute dose limit is
-  checked against the last known user's totals plus every guest session since, so the helmet keeps those running totals
-  with no app present. They describe a person, so they are UHDR-class and written with no one present, the same key
-  question as the guest log (`OI-PRIV-83` (1d)). **Not built:** today a session with no profile open writes no UHDR at
+  keeps** (the user, 2026-12-04, `OI-PRIV-83` (1) Q5 B, replacing the answer of 2026-12-03): no raw EEG. The closed loop
+  may use live EEG during the session, but the log keeps only the start time, the protocol name, the duration and the
+  stimulation actually delivered, so a claimed log has no EEG record. No protocol signed under an individual limit set
+  is stored for repeat or Autonomous use (Q3 C); the running dose totals of the 2026-12-03 answer are no longer required.
+  **Not built:** today a session with no profile open writes no UHDR at
   all (`np_log_backend.h`: UHDR is first opened after an unlock).
 - **`guest` is a holder, not a profile** (the user, 2026-12-08, `OI-PRIV-83` (2), Q3 A). It takes none of the
   `NP_UHDR_PROFILE_MAX` slots and has none of a profile's parts: no credential and no wrap 1, no recovery code and no

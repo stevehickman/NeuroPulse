@@ -49,8 +49,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.*
   - **Left for you:** Q1, with the embedded safety team: does hazard 25-c still hold when any encrypted central can name an active-user tag and so get round a person's cardiac hold?
-- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
-  - **Left for you (the Quality Lead):** with the embedded safety team, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c and which the request asked for beside the principal's; and the re-scoring of 25-c.
+- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-04, replacing 2026-12-03.*
+  - **Left for you (the Quality Lead):** with the embedded safety team, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c and which the request asked for beside the principal's; the re-scoring of 25-c; and Q2 B's risk control for app-less cervical VNS.
 - [ ] **`OI-SIMFW-05`** (a), the twin's temporary file: [oi-simfw-05-temporary-file.md](../oi-simfw-05-temporary-file.md). *Q1 and Q2 answered 2026-11-11.*
   - **Left for you:** Q5, what a saved file may be evidence for.
 - [ ] **`OI-SIMFW-05`** (b), the saved file: [oi-simfw-05-saved-file.md](../oi-simfw-05-saved-file.md). *PARTLY ANSWERED 2026-11-11.*

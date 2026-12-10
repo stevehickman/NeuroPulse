@@ -54,9 +54,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Left for you:** with Clinical (lead) and Risk, item 2 (the rates) and item 3 (the source of the zone's bounds; the principal has since sourced the zone and moved it to 1 to 65 Hz, `OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`).
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.* **Embedded safety team.**
   - **Left for you:** Q1, with the Quality Lead: does hazard 25-c still hold when any encrypted central can name an active-user tag? If the answer reopens the per-user scope decision of 2026-09-22, the principal is asked too.
-- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.* **Embedded safety team.**
-  - **Left for you:** with the Quality Lead, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c. Q1's ruling (the hub tells the safety MCU "no user" at power-on and when the app link drops) is a Class C change.
-  - **Others:** Clinical (the screening list) and counsel (Q5).
+- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-04, replacing 2026-12-03.* **Embedded safety team.**
+  - **Left for you:** with the Quality Lead, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c. Q1's ruling (the hub tells the safety MCU "no user" at power-on and when the app link drops) is a Class C change. Under Q2 B, app-less sessions keep cervical VNS and TMS never runs app-less.
 - [ ] **`OI-SIMFW-27`**, the interruption policy: [oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md). *PARTLY ANSWERED 2026-11-10 (Q1 to Q8, by the principal).* **Safety MCU owner.**
   - **Left for you:** review the principal's answers to Q1 to Q8 (not yet sent to you; you may still object), the parameter values, and Q9: how `DI-SAFE-02` and `DI-SAFE-09` read once the policy is accepted (recommends A, amend them).
   - **With:** Risk.
