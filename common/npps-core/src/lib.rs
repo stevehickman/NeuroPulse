@@ -50,6 +50,7 @@ pub mod shape_trust;
 pub mod table;
 pub mod tier_record;
 pub mod validate;
+pub mod warranty_registry;
 pub mod wavelength;
 pub mod wipe_alloc;
 pub mod wavelength_version;

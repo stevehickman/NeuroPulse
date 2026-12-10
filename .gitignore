@@ -103,6 +103,8 @@ simulator/js/generated/
 .kotlin/
 infra/fleet/gateway/target/
 infra/fleet/ingest/target/
+infra/warranty/registry/target/
+infra/pg/target/
 
 # Your Apple Team ID and analytics settings for the shared iOS host (copy the .example next to it).
 app/NeurOneUI/iosApp/Signing.local.xcconfig
