@@ -41,5 +41,5 @@ Depot procedures are internal, and they are controlled under NeurOne's quality s
 ## For a partner who is routing a helmet here
 
 Say what you did and what you saw, in words. Do not send any health data, and do not open the helmet beyond your tier's scope. A
-safety-relevant report, or a report that someone was hurt or felt unwell, goes to NeurOne support within two business days, separately
+safety-relevant report, or a report that someone was hurt or felt unwell, goes to NeurOne support on the same business day it is learned, separately
 from the helmet, for a Home (T1) or a Pro (T2) unit alike. Write nothing about anyone's health on the helmet's paperwork.

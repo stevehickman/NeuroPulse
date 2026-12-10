@@ -39,10 +39,10 @@ document with the procedures that tier follows.
 5. **Report safety-relevant findings, and anyone being hurt, for every helmet.** For a Home (T1) or a Pro (T2) helmet alike, a partner
    passes a safety-relevant finding, and any report that a person was hurt or felt unwell while or after using the helmet (a burn, heat, a
    rash, pain, a headache, dizziness, a seizure, a change in vision or hearing, a shock or tingling, or anything like these), to NeurOne
-   support within **two business days**, separately from the helmet. **Record nothing about anyone's health**: not on the intake form, a
+   support on the **same business day you learn of it**, separately from the helmet, through the report form in the partner app (the phone line is the backup). NeurOne gives you a **receipt**, a reference number that shows in the app: keep it with the serial number. Do not give the helmet back to the person once a report is made. **Record nothing about anyone's health**: not on the intake form, a
    ticket, a label or an email. Note only the serial number and that a report was passed on, and let NeurOne take the details from the
    person. If you are not sure whether it counts, it counts. (The contract wording that requires this is still to be confirmed, so treat
-   it as the working rule. Until 2026-12-09 this rule named Pro helmets only.)
+   it as the working rule. The same business day is the working limit until counsel sets one: it was two business days until 2026-12-10. The app form and the phone number are not yet issued.)
 6. **Training is per tier.** You work on a helmet only after the initial training for your tier, and keep your annual refresher current.
 
 ## The procedures are still being written

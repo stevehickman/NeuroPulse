@@ -40,7 +40,7 @@ The calibration procedure is drafted in `service-procedure-calibration.md` (it d
 
 - A helmet with a module, hub, storage or impact problem: **tier B**.
 - Anything you cannot complete, any safety concern, or a Pro (T2) unit: **the Depot**.
-- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support within two business days**, separately from the helmet (`service-network-overview.md` rule 5).
+- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support on the same business day**, separately from the helmet; do not give the helmet back to the person (`service-network-overview.md` rule 5).
 
 ## Records
 
