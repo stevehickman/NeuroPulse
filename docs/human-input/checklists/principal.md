@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (24)
+## Not yet answered (25)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -70,6 +70,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-110`**, when a helmet's warranty expires in the registry: [oi-priv-110-warranty-terms.md](../oi-priv-110-warranty-terms.md). *DRAFT, not sent; proposes no term. Narrowed 2026-12-10 by your `OI-SVC-01` rulings (A2, B1, C4); Q3′ and Q3″ answered 2026-12-10; the override's record raised as `OI-PRIV-111`.* Added 2026-12-09, after the snapshot.
   - **Asked of you:** Q2′, what keys the term in the registry now that one rule covers every configuration (a terms table with each figure's source and no `STANDARD` default, recommended); ~~Q3′~~ (answered 2026-12-10: the date is NeurOne's, from the sale, and the first registration is proved by the purchase transaction ID); ~~Q3″~~ (answered and clarified 2026-12-10: an ID on every helmet shipped to an end user, money or not, and resellers' reports; a match and the date only; the ID works once; an override only by a NeurOne or partner employee, recorded naming them; the ID on every receipt); Q4′, a module bought later; Q5′, whether a service contract moves the expiry date or sits beside it, and whether it covers Pro Entry. The period itself is `OI-SVC-01` A2's, not asked again. Also: send §10 to the `OI-PRIV-85` counsel in the same pass (recommended).
   - **With:** Product on Q4′; counsel on C1 to C7 (the market floors, sent once with `OI-SVC-01` A2, and whether warranty work may require registering).
+- [ ] **`OI-PRIV-111`**, the manual override of a warranty registration and its record: [oi-priv-111-override-record.md](../oi-priv-111-override-record.md). *DRAFT, not sent.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q1, the mechanism (an override code, recommended), who authorizes and what is checked; Q2, whether the employee sees the sale record's purchaser; Q3, a gift recipient with no receipt; Q5, whether a partner-directory staff ID names the employee.
+  - **With:** the Privacy Lead (Q4 to Q6, the close condition) and the service owner (Q1, which tiers).
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1 (D-12), should the charger policy of `CLAUDE.md` §2.2 change from "configuration" to a configuration floor plus a protocol-set choice; Q2 (D-6, with Safety), is the arbitration-in-hardware decision taken; Q3 (D-9), is the device-bound signed entitlement decided.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*
