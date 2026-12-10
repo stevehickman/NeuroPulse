@@ -9,7 +9,3 @@ text: - [ ] **`OI-SVC-10` (raised 2026-12-09, from `OI-SVC-07` (GitHub #1326); o
 after: b4086b79ed132a17 1
 before: 23ec227b00b2eb21 1
 text: | `OI-SVC-07` | `oi-svc-07-module-replacement.md` | Principal, with Mechanical Engineering and Quality (Q2): what the zone-module replacement may say about release effort (the per-module eject lever was retired; the cluster clamp has no stated effort), how a worn co-moulded gasket is judged, and how replacement modules are identified and supplied. Q1 A state no force, B wait for the clamp study; Q2 A look only, B adopt `FAI-IPX-03`, C Depot; Q3 A Depot-only supply, numbers later, B wait. | DRAFT, not sent |
-## INPUT OI-SVC-09
-after: c21481529c396092 1
-before: end 1
-text: | `OI-SVC-09` | `oi-svc-09-issue-checklist.md` | Principal (service owner), with Firmware, Hardware, Quality, Legal and Regulatory: the review of the three draft service procedures, what was changed, what each needs before issue (blocked by `OI-SVC-01` to `OI-SVC-08`) and twelve gaps no open item tracks (G1 to G12). Does not close or issue anything. | DRAFT, not sent |
