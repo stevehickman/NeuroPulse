@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 270
+**Revision:** 271
 
 **Date:** 2026-12-10
 
@@ -1025,3 +1025,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 268 | 2026-12-09 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-47` added (the user, 2026-12-09, `OI-PRIV-59`).** An install holds several people: consent, treatment consent, the biometric release, the age declaration, the history and the other per-person state are kept per profile, sealed under a key only that person's credential opens (the device credential for one profile, a passphrase for each other), with a recovery-code wrap so the warranty owner can move a profile sealed; the upgrade applies every withdrawal to every profile and asks afresh for the rest. Not built. |
 | 269 | 2026-12-09 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-48` added (the user, 2026-12-09, `OI-PRIV-89` Q1 to Q3).** The owner role is held by a profile, with or without the user role; a company's profile holds the owner role only, its agents open it with the warranty owner credentials, and it is never a user of the helmet; the helmet's admin pairing names the install and the install's role record names the profile; the offer, a decline, a hand-over and giving the role up. Not built. |
 | 270 | 2026-12-10 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-23` (c): the registry the dialogs call (the user's ruling on `OI-PRIV-104`; `NP-FW-EMMC-002` §A.4a): registering online only; *End warranty registration* offered only to the logged-in owner and signed by the owner key; offline, an end stops this install's reports at once, is resent until confirmed and the dialog says the record will be erased when NeurOne receives it; a refused registration offers a new token. Not built.** |
+| 271 | 2026-12-10 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-23` (c): the registration asks for the purchase transaction ID on the receipt, a gift receipt included, never a purchase date; a refused ID (not matching the helmet, or already used) names the two ways on, a transfer from the registered owner or a manual override by a NeurOne or partner employee, recorded naming them, and a new token is registered by one of them (`OI-PRIV-110` Q3′ and Q3″, 2026-12-10; `NP-FW-EMMC-002` §A.4a (1); `OI-PRIV-111`). Not built.** |

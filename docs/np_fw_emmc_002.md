@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 46
+**Revision:** 47
 
 **Date:** 2026-12-10
 
@@ -84,7 +84,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > `REQ-WARR-08`). §A.4 (1) to (3) stand. **Nothing here is built:** the registry service and its edge (`OI-PRIV-109`),
 > the hub's new-token command (`OI-PRIV-108`) and the app's screens (`OI-PRIV-103` (1)) are each owed.
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the purchase date comes from NeurOne's sale record, and the first registration is
+> **Rev 47 (2026-12-10) — the purchase date comes from NeurOne's sale record, and the first registration is
 > proved by the purchase transaction ID (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10;
 > `docs/human-input/oi-priv-110-warranty-terms.md` §7a, §7b).** (1) drops the typed purchase date and carries the ID;
 > Every helmet shipped to an end user carries an ID, money or not; an override is authorized only by a NeurOne or
@@ -1942,6 +1942,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
 | 45 | 2026-12-10 | **§A.4a (new): the warranty registration API (the user's ruling on `OI-PRIV-104`): a registry service in the warranty project by pinned HTTPS; an Ed25519 owner key in the warranty owner's store signs an end, the registered email recovers, and nothing is answered to a token alone; a new token on an admin-signed command, the one exception to §A.3's never-replace rule; registering online only and ending queued; the registry's live tokens exported one way to the ingest. Not built (`OI-PRIV-108`, `OI-PRIV-109`, `OI-PRIV-103` (1)); warranty terms open (`OI-PRIV-110`).** |
 | 46 | 2026-12-10 | **§A.6 and the `OI-EMMC2-08` row: the principal's ruling on `OI-PRIV-105` (2026-12-09; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The hub writes the device serial, from the factory region, into every SHDR record, and the fleet groups a helmet's warranty tokens by it with no flow from the registry (Q1, option A); a link is made only on a record signed with the helmet's own key (Q3); the de-linking of a reset is retired for resale and `OI-EMMC2-08` keeps only pooled modules, the T1 to T2 carry-over and the mate-cycle counters (Q4); a new owner receives only the advice earlier eras feed (Q5). Not built (`OI-PRIV-103` (4)). |
+| 47 | 2026-12-10 | **§A.4a (1), (3), (6): the registration call carries the purchase transaction ID and no typed purchase date; every helmet shipped to an end user has an ID on its shipping documents, money or not; the registry takes the date from NeurOne's sale record (its own shipments and resellers' reported sales; no date stands in for the ID), keeps the date and never the ID, and the sale record learns no owner; the ID proves the first registration only, so a new token's registration and every later one come by transfer (`OI-SVC-10`) or a manual override authorized only by a NeurOne or partner employee, never a would-be owner, and recorded naming that employee (`OI-PRIV-111`); a spent or unmatched ID is refused (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10). Not built; the sale record is not designed.** |
 
 Open items created by this document:
 
