@@ -9,7 +9,7 @@ rules every tier follows.
 
 | Task | Role | Notes |
 |------|------|-------|
-| Prescription (Rx) clip: make and fit | **Primary** | This is the work you already do. This is the work you already do in your practice |
+| Prescription (Rx) clip: make and fit | **Primary** | This is the work you already do in your practice |
 | Lens replacement, standard and electrochromic (EC) | Yes | The lens mounts on a sliding rail |
 | Calibration (the reference measurement) | Secondary | Done with a reference unit that NeurOne lends you |
 
@@ -32,7 +32,7 @@ rules every tier follows.
 |------|------------------------------|----------------------|
 | Rx clip making and fitting | **Not yet** | Follow your normal optical practice for the prescription; do not alter the helmet itself. Ask NeurOne for the clip specification |
 | Lens replacement (standard, EC) | **Not yet** | Hand the lens to the owner for self-install on the sliding rail, or contact NeurOne. |
-| Calibration reference measurement | **Not yet** | Do not carry out an uncalibrated measurement; send the helmet to the Depot |
+| Calibration reference measurement | **Not yet** | Do not take a measurement; send the helmet to the Depot |
 
 The calibration procedure is drafted in `service-procedure-calibration.md` (it does not yet define a measurement, so it sends the helmet to the Depot). When a written procedure is issued, it replaces this table row. Follow the issued procedure exactly and record any deviation.
 
@@ -40,7 +40,7 @@ The calibration procedure is drafted in `service-procedure-calibration.md` (it d
 
 - A helmet with a module, hub, storage or impact problem: **tier B**.
 - Anything you cannot complete, any safety concern, or a Pro (T2) unit: **the Depot**.
-- A safety-relevant report on a Pro unit: **to NeurOne within two business days.**
+- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support within two business days**, separately from the helmet (`service-network-overview.md` rule 5).
 
 ## Records
 

@@ -23,7 +23,7 @@ document with the procedures that tier follows.
 | The helmet was dropped, or took an impact | B |
 | The magnetometers need calibrating | B (or the Depot) |
 | You are not sure, or you are at a retail desk | C, which routes you |
-| Anything A or B could not finish, or any **Pro** (T2) problem a partner cannot handle | Depot |
+| Anything A or B could not finish, or any **Pro** (T2) problem | Depot |
 
 ## Rules that hold in every tier
 
