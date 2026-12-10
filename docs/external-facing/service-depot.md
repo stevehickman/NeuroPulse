@@ -13,7 +13,7 @@ The Depot does every task in the network and is the place of last resort.
 |------|-------|
 | Everything tiers A, B and C do | Done in-house |
 | Precision magnetometer (fluxgate) calibration | Not done by partners |
-| Same-day loaner for a Pro (T2) unit | So a clinic is not left without a helmet |
+| Swap for a helmet under warranty or contract | An equivalent unit (Home for Home, Pro for Pro). There is **no loaner program** (ruled 2026-12-10). The warranty period runs from the original purchase and does not restart |
 | Anything a partner could not finish | Including all unresolved safety questions |
 | Pro (T2) work that needs a hub swap inside the same device family | If a Pro configuration needs a hub variant |
 
@@ -26,13 +26,15 @@ The Depot does every task in the network and is the place of last resort.
 
 ## How to send a helmet
 
-1. Contact NeurOne support (a partner can do this on the owner's behalf) and give the **serial number** and what is wrong.
+1. Contact NeurOne support (a partner can do this on the owner's behalf) and give the **equipment facts**: the **serial number** (and the hub's, if it comes too), whether it is Home (T1) or Pro (T2), what the helmet or the app did, whether it was dropped or knocked, and what you can see on the outside. A partner sends the same fields as its intake record (`service-procedure-intake.md` section 3).
 2. **Keep your own backup and your recovery code or passphrase.** Do not send them with the helmet and do not read them to anyone.
 3. Pack the helmet in its hard case, with the hub and its cables, and mark the outside with the serial number only.
 4. Do not enclose a note that contains health information.
+5. Say nothing about anyone's health in the request. If someone was hurt or felt unwell, say only that a report is to be made; NeurOne takes the details from the person.
 
-NeurOne tells you how to ship it, where it goes and how you will be contacted. The Depot's shipping instructions, turnaround and
-loaner terms **have not yet been issued to this document**: ask support for them.
+**Ruled 2026-12-10 (not built):** a partner consolidates helmets and ships them to the Depot, and helmets come back to partners in bulk, each with its record showing its state when returned. **The Depot promises no turnaround time**, and a desk repeats none. A helmet under warranty, or under a contract, is swapped for an equivalent unit: back up the old helmet, restore onto the new one. A helmet out of warranty gets no swap and no free loan. A helmet with a harm report is **held unopened** until NeurOne authorizes action.
+
+NeurOne tells you where to ship and how you will be contacted. The shipping method and carrier, packaging, cost, the warranty period and what it covers **have not yet been issued to this document** (`OI-SVC-01`): ask support for them, and do not assume any. A warranty transfer and registering a helmet at a desk are not defined either (`OI-SVC-10`).
 
 ## Procedures
 
