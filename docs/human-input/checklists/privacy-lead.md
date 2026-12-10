@@ -29,6 +29,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Lead:** the principal.
 - [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** with the principal (lead), Q2 (the install's role record, read before any login, shows which random profile id holds the role for which salted helmet hash) and Q3 (a hand-over carries every owner decision; giving the role up forgets them).
+- [x] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *ANSWERED 2026-12-09 by the user: every recommendation accepted (Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A); recorded in `NP-FW-EMMC-002` §A.4a, `REQ-SW03-23` (c) and `NP-INFRA-001` §3.3e. Left: building it (`OI-PRIV-103` (1), `OI-PRIV-108`, `OI-PRIV-109`), the Privacy Lead's sign-off on the token export (`OI-PRIV-109` (7)), and the warranty terms (`OI-PRIV-110`).* Added 2026-12-09, after the snapshot.
+  - **Asked of you:** with Software Engineering, Q1 (what the registration sends and the edge's no-log rule) and Q4 (what the app keeps while the registry is unreachable); Q5's one-way token export between the registry and fleet projects needs your sign-off under `NP-FW-EMMC-002` §A.5 as reworded.
+  - **With:** the principal (lead on Q2, Q3, Q5).
 
 ## Noted, not counted
 

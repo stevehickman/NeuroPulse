@@ -1,0 +1,130 @@
+# OI-SVC-08 — what a service partner must report, how fast, and through which channel
+
+**Status:** DRAFT, not sent. Nothing in this file is a decision, and nothing in the repository may act as if one has been made.
+
+**From:** Software (Claude Code session, 2026-12-09), from the open item `OI-SVC-08` (fragment `docs/revisions/pending/claude-service-open-items.md`, PR #1338).
+
+**To:** the principal (service owner), with the Quality Lead (interim: the principal, `NP-QMS-001`), and **counsel** under the existing RISK-03 engagement (GitHub #5) for every question marked *Counsel*. The Regulatory Lead role is unfilled. The Privacy Lead (interim: the principal) is consulted on Q4.
+
+**GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326) (the three draft service procedures). No issue of its own yet.
+
+**What is asked.** The partner guidance tells a service partner to pass a safety-relevant finding, or any report that a person was hurt, to NeurOne support "within two business days". It says the contract wording that requires this "is still to be confirmed" and names no channel. This file says where the figure came from (nowhere checkable), what the regulatory documents already say, what a partner would use to report, and what the contract clause has to say. It asks eight questions. **The regulatory readings below are an engineering reading of the repository's own documents, not legal advice. No legal reporting deadline is stated as fact here: where a document in the repository does not cite a source for a clock, the clock is a question for counsel.**
+
+## 1. Where "two business days" came from
+
+| Finding | Evidence |
+|---|---|
+| **It has no cited source and no derivation.** No document gives a regulation, a standard, a hazard analysis or a measurement for it. | `grep` of `docs/` for "business day" finds it only in the partner guidance and in `NP-PMS-001`, each time as a bare figure |
+| **It first appears in the repository on 2026-12-08, in the draft service guidance, for Pro (T2) units only.** The wording was "a safety-relevant report on a Pro (T2) unit goes to NeurOne within two business days, separately from the helmet", with "the contract wording … is still to be confirmed". | `git log -S"two business days"`: the first commit is `c2ef1f0c` (2026-12-08, #1306), which carried the external-facing service documents in with it |
+| **On 2026-12-09 it was extended to Home (T1) and to any report that a person was hurt**, as finding F5 of `oi-priv-86-injury-report-route.md`, and written into `NP-PMS-001` §3.1, §3.3 and §10. The figure itself was never one of that request's questions (Q1 to Q4). It rode in on the §6 draft instruction, which the principal adopted whole. | `4108aead` (#1321); `oi-priv-86-injury-report-route.md` §1 row "Partner guidance", F5 and §6 |
+| **`NP-PMS-001` already carries the contract item, as `OI-PMS-04`**: "confirm service-network contract language includes the 2-business-day safety-report obligation in §3.1, for T1 and T2 alike", due before the first partner contract is signed. `OI-SVC-08` and `OI-PMS-04` are the same gap raised twice. | `docs/np_pms_001.md` §11 |
+| **It is not in `docs/status/unjustified-choices.md`**, though `CLAUDE.md` §19 says a figure with no derivation has a row there. A row is added with this file (`UC-272`). | `grep` of the register for "business day" and "partner" |
+| **Three clocks in the repository sit near it and are different things.** Support escalates a true complaint to Quality within **1 business day** (`NP-PMS-001` §3.1). Support hands an injury report to the Quality Lead the **same business day** (§3.3 step 4). The intake procedure tells a counter to tell NeurOne **the same day** (`service-procedure-intake.md` §4), which no contract requires and which disagrees with the two business days of the overview. | `np_pms_001.md` §3.1, §3.3; `service-procedure-intake.md` §4; `service-network-overview.md` rule 5 |
+
+**So the two business days is a working rule NeurOne chose.** The nearest figures in the repository, which it must not be mistaken for, are the US Part 803 clocks (30 days, or 5 days where remedial action is needed; `NP-PMS-001` §5, citing 21 CFR §803.50 and §803.53) and the T2 internal clocks above. The repository does not say when any such clock starts or whether a partner's knowledge is NeurOne's (Q2).
+
+## 2. What the regulatory documents already say
+
+| Subject | What the documents say | Source in the repository |
+|---|---|---|
+| **Complaint intake from a partner** | A service-network partner report is a listed complaint channel for T1 and T2: partners are "contractually required to route safety-relevant reports, and every report that a person was hurt or felt unwell, to NeurOne within 2 business days … recording nothing about anyone's health". The "contractually required" is the unwritten part. | `NP-PMS-001` §3.1 (row "Service-network partner reports") |
+| **What NeurOne does on receipt** | Support opens a complaint record, hands it to the Quality Lead the same business day, classified Critical until Quality says otherwise; Quality decides reportability and the Regulatory Lead files. | `NP-PMS-001` §3.3; `NP-QMS-CAPA-001` §5 |
+| **Reporting clocks, T2, US** | Part 803 after 510(k) clearance: 30 days, or 5 days where remedial action is needed. Before clearance, and always for T1, no MDR filing. | `NP-PMS-001` §5 and §2 |
+| **Reporting clocks, T1, US** | **None under FDA's general wellness policy while T1 stays within it.** CPSA §15(b) was never checked: whether it reaches T1 is open, and `oi-priv-86` §2 says that if it does, its clock "is far shorter than any complaint process here assumes". The repository states no figure for it. | `oi-priv-86-injury-report-route.md` §2 row "T1, US, consumer product law"; `OI-PMS-06` |
+| **Reporting clocks, EU/EEA, UK, Canada** | **Not specified.** EU MDR Art. 87 to 92 (vigilance) bind T2 once placed on the market, and T1 if Annex XVI covers it; the GPSR (EU) 2023/988 Art. 20(1) says "without undue delay" in the repository's reading, with the article unconfirmed. UK and Canadian duties are named, not read. No clock is stated in any of them. | `NP-PMS-001` §8, `OI-PMS-05`; `regulatory-strategy.md` §8; `oi-priv-86` §2 |
+| **Who is the manufacturer's agent** | **No document considers it.** `NP-PMS-001` §8 and `regulatory-strategy.md` name an EU authorised representative and a UK Responsible Person for the manufacturer, not partners; the service network is a separate structure (`docs/reference/service-network.md`). Nothing says whether a partner is NeurOne's agent, a distributor or an independent business for reporting purposes. | `np_pms_001.md` §8; `regulatory-strategy.md`; `service-network.md` |
+| **The health statement itself** | Consumer health data and GDPR Art. 9 special-category data; counsel to confirm. This is why the guidance says a partner records nothing about anyone's health. | `oi-priv-86` §2; `REQ-WARR-02` |
+| **Home (T1) specifically** | The rule applies to T1 by NeurOne's choice (`NP-PMS-001` §2), and because the EU may bind T1 anyway. For T1 there is **no figure from any regulation in the repository**. | `NP-PMS-001` §2, §8 |
+
+## 3. What channel a partner has
+
+**None is named.** The documents give three different pointers and no mechanism:
+
+- `service-network-overview.md` rule 5 says "to NeurOne support" and nothing more.
+- `service-procedure-intake.md` §4 says "by the channel it has given you", and no document gives one.
+- `NP-PMS-001` §3.1 lists "Service-network partner reports" as a channel owned by the service-network partner tier, with no address, form or tool. The complaint store behind it is not chosen (`OI-PMS-02`), and no support tool exists.
+
+A report needs a channel that can carry, with no health data, **a serial number and a flag that a report was passed on** (rule 5), and that gives the partner a **receipt**, so a late report can be told from a lost one. It must work for a counter with no NeurOne login, outside NeurOne's business hours, and it must not be the helmet or the partner app, which hold no health data and are not a NeurOne channel (`CLAUDE.md` §5).
+
+## 4. The contract wording requirement (draft, not in force)
+
+The partner agreement is to say, in plain words, at least this. The brackets are the questions below.
+
+> **Safety reports.** The partner passes the following to NeurOne support through [the channel, Q5] **within [the limit, Q1 and Q3] of learning of it**, for a Home (T1) helmet and for a Pro (T2) helmet alike:
+> (a) a finding that a helmet may be unsafe (a burn mark, heat, a cracked housing, a fault in a safety function, an exposed contact); and
+> (b) any statement by anyone that a person was hurt or felt unwell while or after using the helmet, however slight, and including a statement made at the counter for another reason. If the partner is unsure whether it counts, it counts.
+>
+> The report gives **the helmet's serial number, the date the partner learned of it, and that a report was made**. The partner does not write down anything about anyone's health, on an intake form, a ticket, a label, an email or any other record, and does not ask the person for it. NeurOne takes the details from the person.
+>
+> The partner takes the helmet in and routes it to the Depot (not repaired, not cleared as safe). It keeps the helmet as received until NeurOne says otherwise [Q6]. It does not tell the person the helmet is safe. It does not decide whether a report is reportable to a regulator: NeurOne does.
+>
+> The partner keeps a record of each report it passed on (the serial number, the date and time, the receipt) for [period, Q7]. NeurOne audits this record. A partner that fails to report [consequence, Q7].
+>
+> [If counsel says a partner is NeurOne's agent for reporting, Q2: the clause says so, and says what notice the partner gives when it first learns of a report.]
+
+Documents this changes if it is adopted: `service-network-overview.md` rule 5 (and its "to be confirmed" note), `service-procedure-intake.md` §4 (drop "the same day", name the channel and the limit), `service-tier-c-retail-triage.md`, `service-depot.md`, `service-tier-a-optical-centers.md` and `service-tier-b-electronics-repair.md` where they repeat it, `NP-PMS-001` §3.1, §10 and `OI-PMS-04`. The figure also gets its `UC-272` row moved to "Justified or retired" if Q1 gives it a source.
+
+## 5. The questions
+
+### Q1. What is the limit for a partner's report, and where does it come from? (principal, with Quality)
+
+| | Option | Cost |
+|---|---|---|
+| **A** | **Keep two business days for both tiers, as a NeurOne choice**, written down as such with its cost of change (`CLAUDE.md` §18: an economic or operational bound has its reason beside it) | Simple, and already in every document. It is an unsupported figure; if counsel finds a clock that starts when the partner learns of it (Q2), two business days may already be too slow |
+| **B** | **Shorten it to the same business day for both tiers**, matching §3.3 step 4 (support to Quality the same business day) and the intake procedure's "same day" | Partners carry a tighter duty, and a small partner may fail it. It leaves less room if counsel finds a clock that runs from the partner's knowledge |
+| **C** | **A limit set by counsel**, per tier and market, once Q2 and Q3 are answered; until then, the same business day as a holding rule | Waits on counsel; a holding rule that is safe either way |
+| **D** | **Two business days for T2 and a shorter or the same limit for T1** | No document supports a difference by tier: the hazard reaching the person is the same, and `NP-PMS-001` §3.3 deliberately treats the tiers alike |
+
+**Recommendation: C, with B as the holding rule.** A report that a person was hurt is a Critical complaint the same business day once NeurOne has it (`NP-PMS-001` §3.3), so a slower partner leg is the only slack in the chain, and it has no source. Counsel can raise it later with a reason, and a limit that is loosened is cheaper than one that must be tightened after an incident.
+
+### Q2. Does a partner's knowledge count as NeurOne's, and does any reporting clock run from the partner's knowledge? (counsel)
+
+*Counsel.* For each of: **21 CFR Part 803** (T2, US, after clearance), **EU MDR Art. 87 to 92** and the **GPSR Art. 20**, the **UK** regime and the **Canadian** regime, and **CPSA §15(b)** (T1, US): from what moment does a manufacturer's clock run, and does a service partner (an independent shop, a retail desk, the Depot, and a clinic) count as the manufacturer's agent or as someone whose knowledge the manufacturer has? Is the Depot different, as a NeurOne service unit? **The repository states no answer and this file does not assume one.** The answer decides whether two business days is a delay that causes a missed report.
+
+### Q3. Does any regulation set a time for NeurOne to be told, for T1? (counsel)
+
+*Counsel.* The repository says T1 has no US Part 803 duty while it stays within the general wellness policy, and that T1 may be inside the EU MDR through Annex XVI or the GPSR (`OI-PMS-05`, `OI-PMS-06`). Which clocks apply to **T1** in the US, the EU/EEA, the UK and Canada, and what are they, with their source? The `NP-PMS-001` answer to `OI-PMS-06` is the same question; it should be answered once, with this.
+
+### Q4. Is passing a serial number and "a report was made" to NeurOne enough, and may a partner pass less than the person said? (principal, Privacy Lead, counsel)
+
+The partner records no health data and passes the serial number only (rule 5). Is that enough for NeurOne to act, or must the partner pass the person's contact so NeurOne can take the details? Passing contact details is personal data of a person who is not the warranty owner. *Counsel:* does a partner passing a name and contact to NeurOne, for the purpose of a safety follow-up, need a basis of its own (GDPR, the Washington My Health My Data Act and its peers)? Options: **A** serial number only, and NeurOne contacts the warranty owner through the registry (recommended: no health data and no new personal data travels); **B** serial number and the contact the person offers; **C** the person is given NeurOne's number and reports themselves, and the partner passes only the serial number.
+
+### Q5. Which channel does a partner use? (principal, with Software)
+
+| | Option | Cost |
+|---|---|---|
+| **A** | **A dedicated partner safety address and phone line**, answered in business hours, with an emailed or logged receipt | Cheapest; works for a counter with no login. Needs a monitored inbox and a rule for out-of-hours, and an email carries free text, which invites health data (a form field set is safer) |
+| **B** | **A web form for partners** with fixed fields (serial number, date, which of (a) or (b)), no free-text field and a receipt number | Prevents health data by construction. It must be built, behind a partner login that is not yet specified |
+| **C** | **The partner app records it** | Rejected: the app is not a NeurOne channel for health data and is not built (`OI-SVC-01`) |
+| **D** | **A form (B) with a phone line (A) as the fallback** | Two channels to keep alive; covers a counter with no network |
+
+**Recommendation: D**, once the complaint store (`OI-PMS-02`) exists, with a phone line alone until then. The form's fixed fields are the control that keeps health data out. It opens a complaint record the same business day (`NP-PMS-001` §3.3), and the receipt carries the complaint number.
+
+### Q6. What does a partner do with the helmet? (principal, Quality)
+
+The intake procedure sends it to the Depot. Which of these does the contract require: **A** the helmet is held as received, not powered, until NeurOne says where to send it; **B** it is shipped to the Depot within a stated time; **C** the partner's tier decides. And does the contract forbid the partner from returning the helmet to the person once a report is made? (A hurt person's helmet, returned, may be used again. This is a question for Quality, because it is a risk-control step.)
+
+### Q7. What does the partner keep, and what is the consequence of not reporting? (principal, counsel)
+
+The record of each report the partner passed on (serial number, time, receipt): kept for how long, with what source, and audited how? A period with no source is a row in `docs/status/unjustified-choices.md` (`CLAUDE.md` §19). What does the contract do about a partner that fails to report: a notice, a cure period, suspension from the network, or termination? *Counsel:* does a partner that fails to report create a liability for NeurOne, and is a contract term enough or is the duty to be a condition of training and certification (`service-network-overview.md` rule 6)?
+
+### Q8. Is the training and the guidance changed with it? (principal, Quality)
+
+Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 also decides whether the partner **training** per tier teaches "if you are not sure, it counts", with an example of each kind of report, and whether a partner has a test. The guidance is not issued until the service owner reviews it (`OI-SVC-09`).
+
+## 6. What is assumed, and not checked
+
+- That `NP-PMS-001` §3.3 (adopted 2026-12-09 by the principal) stands: a partner passes a report to NeurOne support, and NeurOne's own clock starts at Quality the same business day.
+- That every partner (tiers A, B, C, the Depot) is bound by one clause. If the Depot, as a NeurOne unit, is not a partner but part of NeurOne, Q2 and Q7 differ for it.
+- That no regulation was read for this file. Every regulatory statement is as `NP-PMS-001`, `regulatory-strategy.md` and `oi-priv-86-injury-report-route.md` have it, and where they cite no figure, none is given here.
+- That a partner in the EU, UK or Canada is bound by the same clause until counsel says another is needed.
+
+## 7. What to send back
+
+- For each of Q1 to Q8, the option chosen (or another), with a short rationale (`CLAUDE.md` §18).
+- Counsel's answers to Q2, Q3, Q4 (the basis) and Q7 (the liability), **per market and tier, each with its source**. A figure with no source stays a working rule and a row in the register.
+- The channel, its address or form, and who answers it.
+- Conditions that would reopen it (for example, T1 found outside the general wellness policy, or a partner found to be NeurOne's agent).
+- Name, role and date.
+
+**What the answer changes.** The partner contract clause of §4 is written and signed into the first partner agreement (`OI-PMS-04`). The partner guidance of §4's list is changed, `NP-PMS-001` §3.1 and §10 and `OI-PMS-04` are updated, `UC-272` moves to "Justified or retired" if a source is found, and the answer is logged in `docs/status/completed-decisions.md`. `OI-SVC-08` closes when the clause is written into the partner contract and the tier documents.

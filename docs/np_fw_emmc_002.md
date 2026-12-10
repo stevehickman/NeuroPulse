@@ -76,6 +76,60 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 3. The warranty registration database and the SHDR fleet database are **separate database instances with no cross-database foreign keys**. The warranty_token is present in both, but joining them is prohibited in production.
 4. A database-level constraint (enforced in the SHDR fleet DB schema) ensures the SHDR fleet DB contains no columns of types `VARCHAR(name)`, `VARCHAR(email)`, `VARCHAR(address)`, or any column whose name contains the strings `name`, `email`, `address`, `phone`, or `postal` (enforced at schema creation and validated in CI).
 
+### A.4a The warranty registration API (ruled 2026-12-09; specified, not built)
+
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the user's ruling on `OI-PRIV-104`, accepting every recommendation of
+> `docs/human-input/oi-priv-104-warranty-registration-api.md` (§11 there).** This section is the API that registering and
+> ending a registration call, so that registration and reports are one choice (`OI-PRIV-101`; `REQ-SW03-23` (c);
+> `REQ-WARR-08`). §A.4 (1) to (3) stand. **Nothing here is built:** the registry service and its edge (`OI-PRIV-109`),
+> the hub's new-token command (`OI-PRIV-108`) and the app's screens (`OI-PRIV-103` (1)) are each owed.
+
+1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
+   fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
+   token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
+   (address optional), the market, the purchase date and retailer (optional), the support-contact choice (unticked by
+   default, `REQ-WARR-01`), and the owner's public key ((2) below). The path is **HTTPS, TLS 1.3, with the registry's
+   certificate pinned** as the fleet relay's is (`NP-INFRA-001` §3.5), to an edge that writes **no client address and no
+   request header** in any log (`NP-INFRA-001` §3.3e). Oblivious HTTP is not used: the body names its owner, so hiding
+   the network address adds little. The answer is `registered`, or a refusal the app can explain: the token is already
+   registered, the token's registration has ended, the market has no retention period (`REQ-WARR-05` (b)), or a field is
+   malformed. `CLAUDE.md` §23 governs the hub-to-phone reads of the token and serial (`NP-FW-HUB-001` §2.5), not this
+   phone-to-registry call.
+2. **Proving the owner when ending (Q2).** At registration the owner's app makes an **Ed25519 owner key** (in
+   `common/npps-core`, `CLAUDE.md` §22). Its private half is kept in the warranty owner's store (`REQ-SHDR-10`), sealed
+   under the owner's key and opened only at the owner's login (`CLAUDE.md` §6.0); its public half is stored in the
+   registration and removed with the identity when the registration ends or transfers. **An end request is signed by the
+   owner key, and the registry refuses an end it cannot verify.** If the store is lost, the owner asks for an end by the
+   **registered email**: the registry sends a one-time link there, and the end happens when it is followed. The link's
+   expiry is chosen when the registry is built and registered then (`CLAUDE.md` §19). **The registry answers nothing to
+   a request that carries only a token:** no end, no read-back, no change and no claim. This is `OI-PRIV-33` Q3 answered
+   "never" for this API; who the hub releases the token to (that item's Q1) is still open. Ending needs neither the token
+   nor the helmet, so an owner who sold or lost it can still end.
+3. **Registering again without a factory reset (Q3).** The registry keeps **one token per registration**: the token stays
+   `UNIQUE` and an end stays final (`REQ-WARR-08`). When the registry answers "token already registered" or "registration
+   ended", the app, on the admin pairing's session (`NP-FW-HUB-001` §2.6), offers to give the helmet a new token, says that
+   the helmet's earlier reports stay under the old token until the fleet links them (`OI-PRIV-105`), and on the owner's
+   choice sends a **new-token command signed by the admin pairing's Ed25519 key**. The hub draws a new token from the TRNG
+   (§A.3) and changes no other record. This is the one exception to §A.3's rule that a readable token is never replaced:
+   an explicit, admin-signed command, never an automatic one. The app then registers the new token; a new registration for
+   the same serial under a new token is a transfer (`REQ-WARR-07`), so a previous owner's identity leaves the registry with
+   no new registry code. The command's format and verification are `OI-PRIV-108`; it needs the `OI-SIMFW-71` channel.
+   Until then a second registration under the same token stays refused.
+4. **The registry unreachable (Q4).** **Registering is online only:** reports turn on only when the registry answers
+   `registered`. If it cannot be reached, the app keeps nothing, leaves reports off, and says that nothing was registered.
+   **Ending is not held up:** the app stops this install's reports at once, keeps the signed end request in the owner's
+   store and sends it again until the registry answers. Until then the screen says the end is pending, and the dialog says
+   the owner's record will be erased as soon as NeurOne receives the request, not that it has been (`REQ-SW03-23` (c)).
+5. **What stops the reports on every install (Q5).** The gate is per install (`REQ-SHDR-08`), so ending on the owner's
+   phone stops only that phone. **The registry publishes the set of live tokens, one way, to the fleet ingest,** which
+   refuses an upload under any token not in it with an answer that tells the phone to drop the record rather than keep it.
+   Tokens cross; no identity does. This is the stated-purpose flow between the two projects that §A.5 (as reworded)
+   admits, and it gives `NP-INFRA-001` §3.4 item 4 its mechanism (`NP-INFRA-001` §3.3e; `OI-PRIV-109`). The Privacy
+   Lead's sign-off on the deployed export is owed with it.
+6. **Not settled here.** `warranty_expires` is required by the registry and only Home Premium has a written warranty
+   term (`docs/reference/commercial-model.md` §2.1), so the registry cannot compute it for the other configurations
+   (`OI-PRIV-110`).
+
 ### A.5 No-join production rule
 
 Production application code must not JOIN the warranty registration database and the SHDR fleet database in a single query. This is enforced by:
