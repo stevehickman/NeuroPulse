@@ -27,7 +27,7 @@ fn refused(r: Result<Vec<u8>, String>, needle: &str) {
 // @verifies REQ-NPPS-01
 #[test]
 fn a_missing_intensity_is_refused_not_compiled_to_the_ceiling() {
-    refused(compile("bes_tacs", json!({ "frequencyHz": 10, "waveform": "sine" })), "intensityMilliamps is required");
+    refused(compile("bes_tacs", json!({ "frequencyHz": 10, "waveform": "sinusoidal" })), "intensityMilliamps is required");
     refused(compile("tdcs", json!({ "electrodePairs": [["F3", "F4"]] })), "intensityMilliamps is required");
     refused(compile("pbm_deep_1170nm", json!({ "frequencyHz": 10, "dutyCyclePercent": 50 })), "intensityMWcm2 is required");
     refused(compile("vibrotactile_40hz", json!({})), "intensityG is required");
@@ -52,7 +52,7 @@ fn an_out_of_range_value_is_refused_not_clamped() {
 // @verifies REQ-NPPS-04
 #[test]
 fn an_in_range_value_still_compiles() {
-    let b = compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sine" })).unwrap();
+    let b = compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sinusoidal" })).unwrap();
     // params follow the 14-byte command header after the 123-byte descriptor header (68 + the 39-byte rules stamp + the 16-byte upload challenge): [0, freq mHz (LE), amp µA (LE), waveform].
     assert_eq!(&b[123 + 14..123 + 14 + 5], &[0, 0x10, 0x27, 0xE8, 0x03]);
 }
@@ -97,7 +97,7 @@ fn compile_timed(timing: Value, interval: Value) -> Result<Vec<u8>, String> {
 fn compile_timed_acknowledging(timing: Value, interval: Value, acknowledged: &[String]) -> Result<Vec<u8>, String> {
     let req = json!({
         "def": { "timingMode": timing,
-                 "modalities": [{ "type": "bes_tacs", "params": { "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sine" }, "interval": interval }] },
+                 "modalities": [{ "type": "bes_tacs", "params": { "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sinusoidal" }, "interval": interval }] },
         "nowUnix": 1, "sessionUuidHex": UUID, "acknowledgedCautions": acknowledged,
     });
     compile_json(&req.to_string())

@@ -203,6 +203,8 @@ export interface EEGNeurofeedbackParams {
   customChannels?: string[];
   band: 'delta' | 'theta' | 'alpha' | 'beta' | 'gamma' | 'alpha_theta' | 'gamma_theta';
   closedLoopEnabled: boolean;
+  /** The 8-channel headset's reference (NP-NPPS-REF-001 §4.3); absent is linked ear. */
+  reference?: 'linked_ear' | 'csd';
 }
 
 export interface BESTacsParams {
@@ -358,6 +360,7 @@ export function defaultParams<T extends NPModalityTypeId>(type: T): ModalityPara
       channels: 'all',
       band: 'alpha',
       closedLoopEnabled: true,
+      reference: 'linked_ear',
     },
     bes_tacs: {
       frequencyHz: 40,

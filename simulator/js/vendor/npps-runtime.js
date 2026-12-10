@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: 534b9164beeaf91218fa7b0d76329af38aa7e78bad30f35836b9e320f4f8d412
+// sources-sha256: a6dcf2243d549e383b8fc00fc2a45974a431a2c4960abaf6e647346db8f2f7c9
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,
@@ -286,7 +286,7 @@ function channelLabel(wl) {
   return el ? el.replace("led_", "") + "nm" : null;
 }
 function findParam(modalities, type) {
-  const m = modalities.find((m2) => m2.modalityParams.type === type);
+  const m = modalities.find((m) => m.modalityParams.type === type);
   return m ? m.modalityParams.params : undefined;
 }
 function deriveTier(def) {
@@ -471,11 +471,11 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   }
 }
 export {
-  loadLibrary,
-  buildModalities,
-  buildLibrary,
-  ZONES,
-  PROTOCOL_IDS,
+  LOAD_REPORT,
   PROTOCOLS,
-  LOAD_REPORT
+  PROTOCOL_IDS,
+  ZONES,
+  buildLibrary,
+  buildModalities,
+  loadLibrary
 };

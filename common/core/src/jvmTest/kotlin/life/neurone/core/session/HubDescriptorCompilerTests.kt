@@ -129,6 +129,10 @@ class HubDescriptorCompilerTests {
         check("eegAll", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams()))))
         check("eegCustom", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
             channels = NPEEGNeurofeedbackParams.ChannelSelection.CUSTOM, customChannels = listOf("Fp1", "P4"), closedLoopEnabled = false)))))
+        check("eegFront", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
+            channels = NPEEGNeurofeedbackParams.ChannelSelection.FRONT)))))
+        check("eegCentral", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
+            channels = NPEEGNeurofeedbackParams.ChannelSelection.CENTRAL)))))
         check("bes", def(600, mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8)))))
         check("tdcs", def(600, mod(NPModalityParams.Tdcs(NPTDCSParams(
             intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")))))))

@@ -593,7 +593,7 @@
      }
     ]
    },
-   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000405000000000000000005000000ff0602000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000405000000000000000005000000ff0603000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   },
   "eegCustom": {
    "def": {
@@ -621,7 +621,55 @@
      }
     ]
    },
-   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000405000000000000000005000000810602000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000405000000000000000005000000810603000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "eegFront": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "eeg_neurofeedback",
+      "enabled": true,
+      "params": {
+       "channels": "front",
+       "band": "alpha",
+       "closedLoopEnabled": true
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a3000000000000000000000000000000000004050000000000000000050000000f0603000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "eegCentral": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "eeg_neurofeedback",
+      "enabled": true,
+      "params": {
+       "channels": "central",
+       "band": "alpha",
+       "closedLoopEnabled": true
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "hex": "5048504e04000001abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000405000000000000000005000000300603000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   },
   "bes": {
    "def": {
@@ -800,7 +848,7 @@
      }
     ]
    },
-   "hex": "5048504e04000101abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000b0b000000000000000008000000ffff1f000602020100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   "hex": "5048504e04000101abababababababababababababababab00f153650000000000000000000000000000000000000000000000000000000000000000c02709000100000001010040b56400a02e630080c26700804a7b00e0c37900802c8000805aa200e0d3a00020e1a300000000000000000000000000000000000b0b000000000000000008000000ffff1f000603020100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   },
   "tms": {
    "def": {
@@ -1925,6 +1973,137 @@
    },
    "noClinicianSockets": false,
    "message": "Protocol exceeds maximum command count (64). Reduce interval repeats or the number of enabled modalities."
+  },
+  "besTriangular": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "bes_tacs",
+      "enabled": true,
+      "params": {
+       "frequencyHz": 10,
+       "intensityMilliamps": 0.8,
+       "waveform": "triangular"
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "noClinicianSockets": false,
+   "message": "BES/tACS: waveform 'triangular' cannot be delivered: the hub's BES driver has a sine and a biphasic square only. The protocol is refused, not run as a sine."
+  },
+  "eegCustomChannelUnknown": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "eeg_neurofeedback",
+      "enabled": true,
+      "params": {
+       "channels": "custom",
+       "customChannels": [
+        "Fp1",
+        "Cz"
+       ],
+       "band": "alpha",
+       "closedLoopEnabled": true
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "noClinicianSockets": false,
+   "message": "EEG neurofeedback: custom channel \"Cz\" is not one of the headset's electrodes (Fp1, Fp2, F3, F4, C3, C4, P3, P4). The protocol is refused, not run without it."
+  },
+  "eegCustomNoChannels": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "eeg_neurofeedback",
+      "enabled": true,
+      "params": {
+       "channels": "custom",
+       "band": "alpha",
+       "closedLoopEnabled": true
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "noClinicianSockets": false,
+   "message": "EEG neurofeedback: channels 'custom' names no electrodes: give custom_channels from Fp1, Fp2, F3, F4, C3, C4, P3, P4. The protocol is refused, not given all eight."
+  },
+  "tmsTargetUnknown": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "tms",
+      "enabled": true,
+      "params": {
+       "tmsProtocol": "rTMS",
+       "frequencyHz": 10,
+       "intensityPercentMT": 80,
+       "target": "V1",
+       "pulseCount": 600
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "noClinicianSockets": false,
+   "message": "tms: target 'V1' is not DLPFC_L, DLPFC_R, VLPFC_L, ACC, MPFC, M1_L or M1_R. The protocol is refused, not given a default."
+  },
+  "hdMontageUnknown": {
+   "def": {
+    "timingMode": {
+     "type": "duration",
+     "seconds": 600
+    },
+    "modalities": [
+     {
+      "type": "hd_tdcs",
+      "enabled": true,
+      "params": {
+       "target": "DLPFC_L",
+       "montage": "ring_8x1",
+       "intensityMilliamps": 1.5
+      },
+      "interval": {
+       "intervalOnSeconds": 0,
+       "intervalOffSeconds": 0
+      }
+     }
+    ]
+   },
+   "noClinicianSockets": false,
+   "message": "hd_tdcs: montage 'ring_8x1' is not ring_4x1, bilateral_4x1 or standard_2_electrode. The protocol is refused, not given a default."
   },
   "clinicianSelectedWithoutSockets": {
    "def": {
