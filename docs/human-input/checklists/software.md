@@ -8,7 +8,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (2)
+## Not yet answered (1)
 
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and FW Hub, Part 1 (how a refused upload says which limit) and Part 2 (what a protocol language with no embedded limits would mean).
@@ -19,7 +19,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Others:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q4); Clinical and Regulatory (Q5).
 - [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** the App Lead, with the principal (lead), Q1 to Q5: profiles as parties, the role record and the offer, a hand-over, the owner key and its wraps, and the interim limit.
-- [ ] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *DRAFT, not sent; recommends Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A.* Added 2026-12-09, after the snapshot.
+- [x] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *ANSWERED 2026-12-09 by the user: every recommendation accepted (Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A); recorded in `NP-FW-EMMC-002` §A.4a, `REQ-SW03-23` (c) and `NP-INFRA-001` §3.3e. Left: building it (`OI-PRIV-103` (1), `OI-PRIV-108`, `OI-PRIV-109`), the Privacy Lead's sign-off on the token export (`OI-PRIV-109` (7)), and the warranty terms (`OI-PRIV-110`).* Added 2026-12-09, after the snapshot.
   - **Asked of you:** own Q1 (the registration call, its service and path) and Q4 (the app while the registry is unreachable) within the principal's answers to Q2, Q3 and Q5, then write the API into a controlled document so `OI-PRIV-103` (1) can be built.
   - **With:** the principal (lead on Q2, Q3, Q5), the Privacy Lead, and Firmware for Q3 option A's cost.
 

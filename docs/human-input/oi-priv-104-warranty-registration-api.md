@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-104, the warranty registration API that registering and ending a registration call
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 by the user: every recommendation accepted (Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A); §11. Recorded in `NP-FW-EMMC-002` §A.4a, `NP-SW-001` `REQ-SW03-23` (c) and `NP-INFRA-001` §3.3e; follow-ups `OI-PRIV-108` to `OI-PRIV-110`. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
 
@@ -159,3 +159,17 @@ Registration and reports are one choice, so reports must not start before the re
 ## 10. What happens on an answer
 
 Software Engineering writes the API into a controlled document (`NP-SW-001` §5.3.1 beside `REQ-SW03-23`, or a new registry specification), with requirement rows to `CLAUDE.md` §18's standard. Then `OI-PRIV-103` (1) is built against it: the one-step registration, the *End warranty registration* dialog, and the removal of `REQ-SW03-23` (b)'s switch. `OI-PRIV-104` closes when that document exists (its own close condition).
+
+## 11. Answers received (the user, 2026-12-09)
+
+The user replied "recommendations accepted" to this brief as written. Every recommendation of §4 to §8 is taken. No condition was attached and no rationale beyond the brief's own was given.
+
+| Question | Answer | Recorded in |
+|---|---|---|
+| Q1, the registration call | **P1.** A registry service in the warranty project, never the fleet's, reached by HTTPS (TLS 1.3) with its certificate pinned. Its edge logs no address and no request header. The app sends the fields of §4.1. | `NP-FW-EMMC-002` §A.4a (1); `NP-INFRA-001` §3.3e |
+| Q2, proving the owner at an end | **A with B.** An Ed25519 owner key made at registration, its private half kept in the warranty owner's store and its public half in the registration, removed with the identity. An end is signed by it. If the key is lost, the registered email recovers: the end happens when the emailed link is followed. **No end, read-back, change or claim by token alone** (this answers `OI-PRIV-33` Q3 "never" for this API; that item's Q1 stays open). | `NP-FW-EMMC-002` §A.4a (2) |
+| Q3, registering again without a factory reset | **A.** The helmet takes a new token on a command signed by the admin pairing, offered when the registry answers "token ended" or "token already registered". The registry keeps one token per registration. | `NP-FW-EMMC-002` §A.4a (3); the hub's command is `OI-PRIV-108` |
+| Q4, the registry unreachable | **R-A and E-A.** Registering is online only, and nothing is kept if it fails. Ending stops this install's reports at once, keeps the signed end in the owner's store and sends it until the registry answers, with wording that says the record is erased when NeurOne receives it. | `NP-FW-EMMC-002` §A.4a (4); `REQ-SW03-23` (c) |
+| Q5, other installs after an end | **S-A.** The registry publishes the set of live tokens one way to the fleet ingest, which refuses an upload under any other token with an answer that tells the phone to drop the record. This is the stated-purpose flow between the two projects that `NP-FW-EMMC-002` §A.5 (as reworded) admits; the Privacy Lead's sign-off on the deployed export is still owed. | `NP-FW-EMMC-002` §A.4a (5); `NP-INFRA-001` §3.3e; `OI-PRIV-109` |
+
+**Not decided by this answer:** the warranty term for the five configurations that have none (§4.1), raised as `OI-PRIV-110`. The email link's expiry is set when the registry is built and is registered then (`CLAUDE.md` §19).
