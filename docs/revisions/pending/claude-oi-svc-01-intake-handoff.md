@@ -1,3 +1,5 @@
+## OPEN OI-SVC-01 to OI-SVC-09 second copy (5595c4fd re-applied #1338 fragment)
+was: f0563937e426e74e 9
 ## INPUT OI-SVC-01
 after: c21481529c396092 1
 before: c17d6809a5fadfb9 1
