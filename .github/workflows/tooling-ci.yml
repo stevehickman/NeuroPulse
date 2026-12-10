@@ -217,6 +217,7 @@ jobs:
         scripts/check-md-tables.ts
         scripts/check-rev-callouts.ts
         scripts/check-revision-fragments.ts
+        scripts/check-open-item-ids.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
         common/npps/wavelength-rules-register.json
@@ -1111,6 +1112,17 @@ jobs:
       - name: A pull request follows the revision scheme in force
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         run: bun scripts/check-revision-fragments.ts
+
+      # An open item is cited by its ID, so two items with one ID make every citation ambiguous. #1340 and #1342 each
+      # raised a different OI-SVC-10 as an `## OPEN` insertion and both merged, and the workflow's second application of
+      # #1338's fragment (5595c4fd) left OI-SVC-01 to OI-SVC-09 on the page twice; nothing read the page. The page is read
+      # with every pending fragment's hunks applied, so the PR that adds the second ID fails, and it runs on `main` too:
+      # with `strict` off (NP-SW-CI-001 §6.20) the two can both merge, and then every run is red until one is renumbered.
+      - name: Guard self-test (prove the duplicate open-item ID rule can fail)
+        run: bun scripts/check-open-item-ids.ts --self-test
+
+      - name: No two open items carry one ID, with every pending fragment applied
+        run: bun scripts/check-open-item-ids.ts
 
       # A released set of wavelength rules is never edited, removed or reordered: a session record names the rules it ran
       # under by their windows, and a reader recognises a release by its hash in this register (NP-NPPS-REF-001 7a.1,

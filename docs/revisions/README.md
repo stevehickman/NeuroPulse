@@ -250,6 +250,26 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   *Why:* #1341, stacked on #1338, brought back #1338's fragment raising `OI-SVC-01` to `OI-SVC-09` (applied and
   deleted in `6bae6b70`) in its squash merge `748f5af4`, and nothing caught it; the CI job checks out two commits,
   so the check reads the page, not git history.
+
+  That guard covers only the insertions. A brought-back fragment's other sections would apply a second time too: its
+  documents bumped again, its `## LOG` entries appended to the decision log again, its `## CLAUDE.md` entry numbered
+  again. So on `main`, where the workflow has the whole history, `assign-revisions.ts --peek` and `--next` refuse a
+  fragment whose text, at that path, an earlier commit already deleted, name that commit, and change nothing; the
+  workflow goes red. Delete the fragment on `main` (`git rm docs/revisions/pending/<slug>.md` in a PR) and run the
+  workflow again. *Why the text and not the path:* a worktree branch names its fragment after itself and opens one PR
+  after another, so the same path is added, assigned and added again with new text (35 times across 11 paths by
+  2026-12-10; one path 9 times). Only `748f5af4` ever re-added text a commit had deleted, and the workflow applied it
+  (`5595c4fd`) 71 s before #1357's guard merged. A brought-back fragment whose text was edited after the stacked branch
+  was cut does not match and is not refused here; its insertions are still caught by the guard above. Self-test: "a
+  whole fragment applied, deleted, and brought back" in `assign-revisions.ts --self-test`.
+- **Two open items carry one ID** (two PRs in flight each raised the next free number, as #1340 and #1342 each raised a
+  different `OI-SVC-10`): two insertions anchored on different lines both apply, so rule N passes both.
+  `scripts/check-open-item-ids.ts` reads `pending-decisions.md` with every pending fragment's hunks applied and fails
+  when two items carry one ID, on the PR that adds the second and on `main` (with `strict` off both can merge, and then
+  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row); a
+  sub-item that names itself after the ID (`` `OI-UI-KMP-11` M12 space ``) is a different key. The gate does not pick
+  which item keeps the number: the items' owner decides, and one is renumbered through a PR's `## OPEN` edit
+  (`--convert-open`), with its citations elsewhere.
 - **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
   added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
   PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the
