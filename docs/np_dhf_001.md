@@ -4,9 +4,9 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 623
+**Revision:** 624
 
-**Date:** 2026-12-09
+**Date:** 2026-12-10
 
 **Status:** ACTIVE
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 623 | 2026-12-09 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 624 | 2026-12-10 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 270 | 2026-12-10 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -281,7 +281,7 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | NP-LEGAL-BAA-001 | Business Associate Agreement Template | 3 | 2026-12-08 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
 | NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 2 | 2026-12-06 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 10 | 2026-12-09 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
-| NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 7 | 2026-12-09 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
+| NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 8 | 2026-12-10 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
 | NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 3 | 2026-12-07 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |
 
 Also privacy-relevant, indexed once in their own subsection: NP-APP-TELEMETRY-001 (§5.5) and NP-FW-EMMC-002 (§5.4).
