@@ -157,6 +157,26 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 
 **Waiting on the principal** (`docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md`): which fleet fields stay now that a record can be read beside a name (the brief's §5); whether this process reads only a table of predictions rather than the fleet tables, and what a message may say (Q8: the recommendation is the part and the predicted fault, never how much or when the helmet was used, because the owner may not be the one who used it); and whether a field safety notice or recall is outside the opt-in (Q9).
 
+### 3.3e The warranty registry's edge and the live-token list (ruled 2026-12-09, not built; `OI-PRIV-104`, `OI-PRIV-109`)
+
+> **Rev {NP-INFRA-001 to} ({date}) — the user's ruling on `OI-PRIV-104`** (`docs/human-input/oi-priv-104-warranty-registration-api.md`
+> §11; the API itself is `NP-FW-EMMC-002` §A.4a). Nothing in this section is built or deployed.
+
+1. **The registry's edge.** The app registers and ends a registration by HTTPS (TLS 1.3) to a registry service in the
+   warranty project, its certificate pinned in the apps as §3.5 pins the relay's. Its edge writes **no client address and
+   no request header** in any log, for the same reason §3.3a (1) gives: the address beside a token, or beside a name, adds
+   a network location nothing needs. It is not routed through the relay and gateway of §3.3b, which serve the fleet only,
+   and it shares no host, project or role with the fleet (`NP-FW-EMMC-002` §A.5 as reworded).
+2. **The live-token list.** Ending a registration must stop the helmet's reports from every install, not only the owner's
+   (`OI-PRIV-101`; `REQ-SHDR-08` is per install). The registry therefore publishes the set of tokens whose registration is
+   live (neither ended nor transferred), one way, to the ingest. It carries tokens only, never a name, email, address,
+   serial or date. The ingest refuses an upload under a token not in the set, with an answer distinct from `400` that tells
+   the phone to drop the staged record rather than keep and resend it (§3.3 keeps a record after any non-`2xx`). This is
+   the mechanism §3.4 item 4 asks for. It is a flow between the two projects for a stated purpose, which
+   `NP-FW-EMMC-002` §A.5 (as reworded) admits with the Privacy Lead's sign-off; that sign-off on the deployed export is
+   owed. How the set is carried, how often, and how stale the ingest may let it get are `OI-PRIV-109`'s to design; any
+   interval chosen without a derivation is registered then (`CLAUDE.md` §19).
+
 ### 3.4 Infrastructure setup
 
 1. **Private DNS:** add an A/CNAME record for `fleet.neurone.internal` in your private DNS zone pointing to the fleet service host. The `.internal` TLD is not publicly routable — this is intentional.
@@ -165,7 +185,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 
 3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random UUID (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
 
-4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection.
+4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09, not built, `OI-PRIV-109`).**
 
 5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run SQL reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
    - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the WAL. The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
