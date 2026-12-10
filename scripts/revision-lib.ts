@@ -345,12 +345,17 @@ export const hasTokens = (text: string): boolean => new RegExp(TOKEN.source).tes
 /** The `- ` list items of the decision log, one per entry (an entry is one line). */
 export const logEntries = (t: string | null): string[] => (t ?? "").split("\n").filter((l) => l.startsWith("- "));
 
-/** The fragments waiting under docs/revisions/pending/, oldest first by the commit that added each (ties by name). */
-export function pendingFragments(root: string): string[] {
+/**
+ * The fragments waiting under docs/revisions/pending/, oldest first by the commit that added each (ties by name).
+ * `rev` dates them from that commit's history instead of HEAD's. check-revision-fragments passes the base, so a queued
+ * fragment the PR edits is dated as the workflow will date it: in CI's depth-2 checkout of the merge commit, git log
+ * otherwise follows that fragment into the PR's grafted tip and gives it the tip's time, behind fragments queued after it.
+ */
+export function pendingFragments(root: string, rev?: string): string[] {
   const dir = join(root, PENDING_DIR);
   if (!existsSync(dir)) return [];
   const added = (f: string): number => {
-    try { return Number(git(root, "log", "-1", "--diff-filter=A", "--format=%ct", "--", f).trim()) || 0; } catch { return 0; }
+    try { return Number(git(root, "log", "-1", "--diff-filter=A", "--format=%ct", ...(rev ? [rev] : []), "--", f).trim()) || 0; } catch { return 0; }
   };
   return readdirSync(dir)
     .filter((f) => f.endsWith(".md") && f.toLowerCase() !== "readme.md")
