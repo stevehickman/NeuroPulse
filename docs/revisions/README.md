@@ -150,7 +150,8 @@ text: - [ ] **`OI-PRIV-42`** …
 - A hunk is found by the text of the lines it replaces, never by line number or by its neighbours, so a PR that changes
   the next item does not disturb it. A hunk's lines are widened only when they would not occur exactly once.
 - At merge the workflow applies the hunks in place. `check-revision-fragments` rule M fails a PR that edits the page
-  directly, and rule N dry-runs every pending fragment's hunks (other PRs' first, this one's last): a hunk written
+  directly, and rule N dry-runs every pending fragment's hunks (other PRs' first, this one's last; a queued fragment this PR edits, such as a
+  repair to a stuck one, keeps its place in the queue): a hunk written
   against an older page, because another PR changed the same item, fails on the PR, which then merges `main`, runs
   `--expand-open`, redoes the edit and converts again. With `main` requiring a branch to be up to date, N runs again
   whenever another PR's edit lands first. In the merge queue (`NP-SW-CI-001` §6.19) N also runs on the merge-group
