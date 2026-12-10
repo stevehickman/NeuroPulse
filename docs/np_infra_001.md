@@ -4,9 +4,9 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-06
+**Date:** 2026-12-10
 
 **Status:** ACTIVE
 
@@ -159,7 +159,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 
 ### 3.3e The warranty registry's edge and the live-token list (ruled 2026-12-09, not built; `OI-PRIV-104`, `OI-PRIV-109`)
 
-> **Rev {NP-INFRA-001 to} ({date}) — the user's ruling on `OI-PRIV-104`** (`docs/human-input/oi-priv-104-warranty-registration-api.md`
+> **Rev 13 (2026-12-10) — the user's ruling on `OI-PRIV-104`** (`docs/human-input/oi-priv-104-warranty-registration-api.md`
 > §11; the API itself is `NP-FW-EMMC-002` §A.4a). Nothing in this section is built or deployed.
 
 1. **The registry's edge.** The app registers and ends a registration by HTTPS (TLS 1.3) to a registry service in the
@@ -499,3 +499,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3.3: the error answers now say 400 for a refused record, 415 and 503, and that the app keeps its record after any answer that is not 2xx. §3.4 item 5 (new): the ingest stages each upload sealed under a month key held outside the database and destroyed after the month's batch, writes each closed calendar month in one transaction in random order, merges by each device's own counters, and checks the server's settings and access at every connection (log_error_verbosity = terse among them); the key directory stays out of backups; what the ingest cannot check is listed. Item 3 points at item 5 (REQ-SHDR-14, REQ-SHDR-15, OI-PRIV-76, OI-FLEET-02).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |
+| 13 | 2026-12-10 | NeurOne Software Engineering | **§3.3e (new): the warranty registry's edge (pinned HTTPS, no address or header logged, outside the fleet relay) and the live-token list the registry exports one way to the ingest, which refuses any other token with an answer that tells the phone to drop the record; §3.4 item 4 now names it (the user's ruling on `OI-PRIV-104`). Not built (`OI-PRIV-109`).** |

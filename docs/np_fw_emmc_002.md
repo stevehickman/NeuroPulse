@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 44
+**Revision:** 45
 
-**Date:** 2026-12-09
+**Date:** 2026-12-10
 
 **Status:** ACTIVE
 
@@ -78,7 +78,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 
 ### A.4a The warranty registration API (ruled 2026-12-09; specified, not built)
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the user's ruling on `OI-PRIV-104`, accepting every recommendation of
+> **Rev 45 (2026-12-10) — the user's ruling on `OI-PRIV-104`, accepting every recommendation of
 > `docs/human-input/oi-priv-104-warranty-registration-api.md` (§11 there).** This section is the API that registering and
 > ending a registration call, so that registration and reports are one choice (`OI-PRIV-101`; `REQ-SW03-23` (c);
 > `REQ-WARR-08`). §A.4 (1) to (3) stand. **Nothing here is built:** the registry service and its edge (`OI-PRIV-109`),
@@ -1918,6 +1918,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
 | 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
+| 45 | 2026-12-10 | **§A.4a (new): the warranty registration API (the user's ruling on `OI-PRIV-104`): a registry service in the warranty project by pinned HTTPS; an Ed25519 owner key in the warranty owner's store signs an end, the registered email recovers, and nothing is answered to a token alone; a new token on an admin-signed command, the one exception to §A.3's never-replace rule; registering online only and ending queued; the registry's live tokens exported one way to the ingest. Not built (`OI-PRIV-108`, `OI-PRIV-109`, `OI-PRIV-103` (1)); warranty terms open (`OI-PRIV-110`).** |
 
 Open items created by this document:
 
