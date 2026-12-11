@@ -1,0 +1,131 @@
+{
+ "note": "UHDR session files as the hub's session logger writes them (np_session_log.c, NP-FW-HUB-001 section 6.1), for the app's reader (common/core Map2SessionFile.kt, REQ-SW03-80, OI-NVRAM-29). A session file holds no record lengths, so the reader steps from record to record by the length the logger writes for each tag. np_log_backend_tests runs each case's session through the real logger and must produce its hex exactly; the reader's tests walk the same hex and must find what expect says, which is stated from what the test wrote, not from the reader. A logger change fails the firmware test first; rewrite the hex from the GOLDEN line it prints, and the reader's tests then say whether it still walks the file (NP-CONV-001 section 8). Written on the host: the adaptation event (0x18) is a whole C struct whose size follows the compiler, which is why the reader stops at it.",
+ "cases": [
+  {
+   "name": "every_record",
+   "note": "Start, fitting, a socket command and a slot command, zone-slot PBM, EEG impedance and band, VNS, stimulation, visual, a round of socket records, a pause and a resume, an EEG sample block, a second round, the HRV session record, the end.",
+   "hex": "10a0a1a2a3a4a5a6a7a8a9aaabacadaeaf00a05067000000001c0201010100434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465660301000119000000000201ff0104001122334420020000000000000000000000000000190a000000060012010300a1a2a313f401000001000000000000003e0000000000000000000000000000204117580200000000a0400000c0400000e0400000004100001041000020410000304100004041125802000002000020c1000010c1000000c10000e0c00000c0c014bc0200000000284200006040000074425c12000015200300001200007a440c00000000009040168403000001001ae80300000502870000fc41000001420000803f000000400000003f0000a0410000a8410000b0411ae80300000901830000fc41000001420000803e0000403f000000000000a0410000a841000000001ddc0500000100001ddc050000000000ee000006400002000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f1ad00700000502870000fc410000014200000040000080400000803f0000a0410000a8410000b0411ad00700000901830000fc41000001420000003f0000c03f000000000000a0410000a841000000001b0058020000010000b040000010400000003f0000d84000002842210301007700020011a0a1a2a3a4a5a6a7a8a9aaabacadaeaf030000000006000000",
+   "expect": {
+    "started": true,
+    "ended": true,
+    "stop": null,
+    "socket_records": 4,
+    "last": [
+     {
+      "socket": 5,
+      "tile": "SMART",
+      "measured": [
+       true,
+       true,
+       true
+      ],
+      "dose": [
+       2,
+       4,
+       1
+      ]
+     },
+     {
+      "socket": 9,
+      "tile": "BASE",
+      "measured": [
+       true,
+       true,
+       false
+      ],
+      "dose": [
+       0.5,
+       1.5,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "adaptation_event",
+   "note": "Start, a round of socket records, an adaptation event, a second round, the end. The reader stops at the event: the second round and the end are not read.",
+   "hex": "10a0a1a2a3a4a5a6a7a8a9aaabacadaeaf00a05067000000001ae80300000502870000fc41000001420000803f000000400000003f0000a0410000a8410000b0411ae80300000901830000fc41000001420000803e0000403f000000000000a0410000a8410000000018b00400000e00000002000000010000006400000050000000ff0000001ad00700000502870000fc410000014200000040000080400000803f0000a0410000a8410000b0411ad00700000901830000fc41000001420000003f0000c03f000000000000a0410000a8410000000011a0a1a2a3a4a5a6a7a8a9aaabacadaeaf030000000006000000",
+   "expect": {
+    "started": true,
+    "ended": false,
+    "stop": {
+     "offset": 105,
+     "reason": "UNDECLARED_LENGTH"
+    },
+    "socket_records": 2,
+    "last": [
+     {
+      "socket": 5,
+      "tile": "SMART",
+      "measured": [
+       true,
+       true,
+       true
+      ],
+      "dose": [
+       1,
+       2,
+       0.5
+      ]
+     },
+     {
+      "socket": 9,
+      "tile": "BASE",
+      "measured": [
+       true,
+       true,
+       false
+      ],
+      "dose": [
+       0.25,
+       0.75,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "unclean_end",
+   "note": "Start and a round of socket records, then the power went: no session-end record.",
+   "hex": "10a0a1a2a3a4a5a6a7a8a9aaabacadaeaf00a05067000000001ae80300000502870000fc41000001420000803f000000400000003f0000a0410000a8410000b0411ae80300000901830000fc41000001420000803e0000403f000000000000a0410000a84100000000",
+   "expect": {
+    "started": true,
+    "ended": false,
+    "stop": null,
+    "socket_records": 2,
+    "last": [
+     {
+      "socket": 5,
+      "tile": "SMART",
+      "measured": [
+       true,
+       true,
+       true
+      ],
+      "dose": [
+       1,
+       2,
+       0.5
+      ]
+     },
+     {
+      "socket": 9,
+      "tile": "BASE",
+      "measured": [
+       true,
+       true,
+       false
+      ],
+      "dose": [
+       0.25,
+       0.75,
+       0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

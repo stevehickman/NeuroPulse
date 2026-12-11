@@ -1856,6 +1856,38 @@ queue** (Rev 5). `np_log_eeg_sample_block()` first drains the adaptation ring, t
 down with an append and no sync. Every UHDR record logged before a block therefore precedes it in the
 session file (§6.5).
 
+**The session file as a reader walks it** *(Rev {NP-FW-HUB-001 to}, `OI-NVRAM-29`; NP-SW-001 `REQ-SW03-80`).* A session
+file holds no record lengths, so a reader steps from one record to the next by the length this logger writes for each tag.
+The table declares those lengths as `np_session_log.c` writes them today; it changes no byte the hub writes. Fields are
+little-endian, as the Cortex-M7 stores them, and floats are IEEE 754 single precision, except the EEG block's header.
+`common/testdata/session-file-golden.json` holds the logger and the app's reader (`Map2SessionFile`, `common/core`) to this
+layout: `np_log_backend_tests` runs three sessions through the logger and must write their bytes exactly, and the
+reader's tests walk the same bytes (`NP-CONV-001` §8). A change to any record below fails that test first.
+
+| Tag | Record | Bytes, with the tag | Fields after the tag |
+|---|---|---|---|
+| `0x10` | session start | 25 | session uuid (16), start time (4), active modality mask (4); always the first record of a file |
+| `0x11` | session end | 26 | session uuid (16), duration (4), abort reason (1), active modality mask (4); always the last |
+| `0x12` | EEG band | 26 | `session_ms` (4), dominant band (1), five band powers (20) |
+| `0x13` | zone-slot PBM dose | 30 | `session_ms` (4), slot (1), a dose per zone slot (5 × 4), irradiance (4) |
+| `0x14` | VNS/HRV | 21 | `session_ms` (4), RMSSD (4), coherence (4), heart rate (4), impedance (4) |
+| `0x15` | stimulation | 18 | `session_ms` (4), slot (1), current (4), charge (4), impedance (4) |
+| `0x16` | visual | 7 | `session_ms` (4), eye open (1), photoparoxysmal halt (1) |
+| `0x17` | EEG impedance | 37 | `session_ms` (4), an impedance per channel (8 × 4) |
+| `0x18` | adaptation event | **not declared** | the whole `np_adaptation_event_t`, padding included, so its size is the compiler's: 28 on the host build |
+| `0x19` | command | 11 + n, + 16 when socket-addressed | `session_ms` (4), modality, target kind, slot, accepted (1 each), n (2, at most `NP_HUB_PROTO_PARAMS_MAX`), the n parameter bytes, then the socket mask (16) when the target kind is `NP_PROTO_TARGET_SOCKET_MASK` |
+| `0x1A` | PBM socket | 40 | §6.8 (`np_log_pbm_socket()`) |
+| `0x1B` | HRV session | 35 | `NP-FW-HRV-001` §8.1.1 |
+| `0x1C` | fitting | 43 + n | the fitting frame (`np_session_fitting.h`): format (1, value 2), hardware version (1), rules stamp (39), n (1, 1 to 128), n module bytes |
+| `0x1D` | pause | 8 | `session_ms` (4), paused or resumed (1), sockets not restored (2) |
+| `0xEE` | EEG sample block | 7 + 24 × n | `session_ms` (4) and n (2), both **big-endian**, then n samples × 8 channels × 3 bytes |
+
+**The adaptation event is the one record a reader cannot step over.** `np_log_adapt_event()` writes the struct whole, so
+its length depends on the compiler's enumeration size and alignment, which no build flag fixes: the host build writes 28
+bytes after the tag. The app's reader stops at the first one and says so (`REQ-SW03-80` (b)), so a closed-loop session's
+dose after its first adaptation is not read. **Owed (Firmware, `OI-NVRAM-29`):** write it field by field with a declared
+length, as the HRV session record was (`OI-UINT16-01`), and add its row here.
+
 ### 6.2 The routing rule
 
 Routing follows `NP-FW-EMMC-001` Rev 2 §12, and the rule this section enforces is CLAUDE.md §5's:
