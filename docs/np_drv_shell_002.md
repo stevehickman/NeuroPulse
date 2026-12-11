@@ -119,6 +119,14 @@
 > rather than advisory, and the clamp-plate load — despite two more contacts — lands *below* Rev 1's,
 > because the 18-cluster partition caps a plate at 6 tiles rather than 7 (§5.1.6).
 
+> **P-1 and P-6 (the principal, 2026-09-23, `NP-FW-MMSOCK-001` §7.2; written in by `OI-MMSOCK-12`)
+> change the electrode half of this document.** The count is now **20**: the T1-B carries two
+> electrodes, and the second, recording-only one is `ELEC_REC`, under the shared `ELEC_SHLD`
+> (§5.1.4). The per-cluster electrode mux takes two inputs per socket (§3.5). T1 tES through the
+> lattice is tACS only, on `ELEC`, where its pod fits the per-phase ceiling; T1 tDCS runs on pads
+> outside the lattice (P-1). The change lands on both tiers (`REQ-UPG-03`). The 20th pad's position
+> (SH2-DRC-05a) and the clamp force at 20 (`OI-SHELL2-03` (b)) are open.
+
 ---
 
 > **⚠ DRAFT — NOT A TOOLING BASELINE.** The socket lattice this document routes to is itself
@@ -344,12 +352,12 @@ with one **STM32G071 in UFQFPN32** per board.
 | Function | Part class | Qty per controller | Note |
 |---|---|---|---|
 | **Cluster MCU** | **STM32G071, UFQFPN32** | **1** | **NEW in Rev 2.** I2C slave to the hub, I2C master to the PCA9548A, 12-bit ADC, timers. Rationale §3.2a; part choice HUB-001 §8.3 |
-| Socket contacts | spring-contact array | ≤8 × **19** (§5.1) | Seated by the §5.4a clamp plunger. **19, not 18** — two staggered rows, REQ-SKT-01 |
+| Socket contacts | spring-contact array | ≤8 × **20** (§5.1) | Seated by the §5.4a clamp plunger. **20** (19 until P-6, `OI-MMSOCK-12`) — two staggered rows, REQ-SKT-01 |
 | I2C segment switch | **PCA9548A** 8-channel | 1 | Exact fit at capacity 8. Per-socket isolation — resolves the shared-0x30 collision |
 | **PD current mux** | **16:1 (2 × TMUX1308 class)** | **1 set** | PD1 + PD2 of ≤8 sockets into one TIA. Rev 1 said "mux" without sizing it |
 | PD front end | **one shared switched-gain TIA (DG2788A + zero-drift op-amp)** | 1 | Per-*cluster*, per-sample gain — not per socket (§3.3) |
 | **NTC mux + ADC** | **8:1 mux → cluster-MCU ADC** | **1** | Rev 1 folded this into "TIA + mux + ADC"; it is a separate chain |
-| Electrode mux | low-leakage analog mux | 1 | Record/stim path select (§3.5) |
+| Electrode mux | low-leakage analog mux | 1 (part count open) | **Two inputs per socket since P-6, ≤16:** record/stim path select on the `ELEC` inputs, record only on the `ELEC_REC` inputs (§3.5) |
 | Cluster power gate | high-side load switch, **24 V-rated** | 1 | Gated by `SAFE_EN[n]` AND `PBM_CRANIAL_PERMIT` AND the filtered `ALL_SEATED` (§6, §6.2). Part class changed by the rail decision (§5.4) |
 | **All-seated gate** *(2026-12-09, §6.2)* | 8-input NOR class (74HC4078 class) + 3-input AND class; `SEAT#` pull-ups; RC + bypass diode | 1 + 1; 8 pull-ups; 1 RC | REQ-SKT-02 to REQ-SKT-04. Values and parts open (`OI-SHELL2-15`) |
 | **Gate self-test** *(2026-12-09, §6.2)* | series diodes, one per `SEAT#` input | 8 | Test output and read-back on 2 cluster MCU pins (REQ-SKT-05) |
@@ -386,7 +394,7 @@ with one **STM32G071 in UFQFPN32** per board.
 >
 > | | Why the PAN-facing edge |
 > |---|---|
-> | **Plate structure** — the reason it was asked | §5.4a caps the cluster at 7 tiles because an 8th raises **plate-mode deflection ×3.07**, *"the one that matters"*, against a plate already carrying **34.2–57.0 N** over 19 contacts (§5.1.5). At the **edge** the bending moment is minimal, so `PLATE-1`'s pocket costs nearly nothing; at the centroid it costs the most. **Where the board falls into the inter-tile gap, no pocket is needed at all.** |
+> | **Plate structure** — the reason it was asked | §5.4a caps the cluster at 7 tiles because an 8th raises **plate-mode deflection ×3.07**, *"the one that matters"*, against a plate already carrying **34.2–57.0 N** over 19 contacts (§5.1.5; 36.0–60.0 N at P-6's 20, §5.1.6). At the **edge** the bending moment is minimal, so `PLATE-1`'s pocket costs nearly nothing; at the centroid it costs the most. **Where the board falls into the inter-tile gap, no pocket is needed at all.** |
 > | **Tail length** | All **18** tails converge on the PAN at the occiput centreline (§4.2). PAN-facing siting is the **shortest run for every cluster** — less rigid-flex, lower cost, fewer bend-radius constraints (§8.3). |
 > | **Loop area — `REQ-EMI-06`** | N1 is a **tree from the PAN** (§3.1, never a ring per `REQ-EMI-09`), and §9.3 computes loop area **over a 200 mm cluster feed**. Loop area is **linear in feed length**, so shortening the feed shortens the loop by the same fraction. That is margin on the **≤25 mm²** limit §9.5 calls mandatory rather than a refinement — and margin on the self-field §9.5 must subtract. |
 > | **`SYM-1`** | Siting on **the cluster's own mirror axis** keeps the six self-symmetric midline clusters self-symmetric and lets the six lateral mirror pairs mirror by construction. `SYM-1` is preserved **without an exception clause**. |
@@ -576,6 +584,25 @@ lanes run on L1's scalp-facing face under a DRL-driven guard to the ADS1299 bank
 preserves the ADS1299 choice locked in CLAUDE.md §3 modality 3 and keeps electrode analog off the
 parting plane entirely.
 
+**Mux width: two electrode inputs per socket since P-6** (the principal, 2026-09-23,
+`NP-FW-MMSOCK-001` §3.8, §7.2; written in by `OI-MMSOCK-12`). Each T1-B carries `ELEC` (dual-rated)
+and `ELEC_REC` (recording-only), so each cluster's electrode mux takes **two inputs per socket: up
+to 16 on the controller's 8 contact sites (§3.2), 12 at the 18-cluster partition's 6-tile maximum**.
+The two inputs are not alike:
+
+| Input | Per cluster | Routes to | Gated by |
+|---|---|---|---|
+| `ELEC` (§5.1.4 contact 13) | ≤8 | an ADS1299 lane **or** a tES driver channel: the record/stim path select. At T1 the tES is tACS only, where the pod fits the per-phase ceiling (P-1) | `SAFE_EN[n]` and the all-seated gate on the stim path (§6, §6.1) |
+| `ELEC_REC` (contact 16) | ≤8 | an ADS1299 lane, **and nothing else** | nothing: recording delivers nothing |
+
+**`ELEC_REC` has no path to a tES driver at all, not a path that is switched off.** That is what
+P-6's "recording-only" means. It is also why the second electrode adds no charge-monitor channel to
+the safety MCU and no Class C frame change (`NP-FW-MMSOCK-001` §3.8). **The lane count does not
+change.** It is set by the montage's channel count (8 T1, ~21 T2). A second electrode per socket adds
+mux inputs, not simultaneously active channels. Not chosen here: the mux part, its part count, and
+its Ron and leakage, which SH2-DRC-27 still bounds. §10.1's BOM row is not re-priced (EE Lead,
+`OI-SHELL2-05`).
+
 ---
 
 ## 4. Physical routing
@@ -746,10 +773,11 @@ pinout revision on a pre-tooling interface, which is what §1.3 already scopes.
 | 10 | `PD2_K` | 1 | N3 | Survives |
 | 11 | `NTC` | 1 | N3 | Survives. 42 °C/62 °C interlock chain |
 | 12 | `AGND` | 1 | N3 | Sense return — **separate from `PGND`**, star-referenced at the controller |
-| 13 | `ELEC` | 1 | N4 | Agreed. Dual-rated: EEG record **and** tES drive |
-| 14 | `ELEC_SHLD` | 1 | N4 | DRL-driven shield for contact 13. **Renamed from Rev 1's `GUARD` — §5.1.7** |
+| 13 | `ELEC` | 1 | N4 | Agreed. Dual-rated: EEG record **and** tES drive. At T1 the tES is tACS only, where the pod fits the per-phase ceiling; T1 tDCS runs on pads outside the lattice (P-1) |
+| 14 | `ELEC_SHLD` | 1 | N4 | DRL-driven shield for contacts 13 **and 16**, shared (P-6). **Renamed from Rev 1's `GUARD` — §5.1.7** |
 | 15 | `SEAT#` | **1** | — | **Adopted from D-5** — §5.1.3(a). Last to mate |
-| | **Total** | **19** | | |
+| 16 | `ELEC_REC` | **1** | N4 | **P-6** (the principal, 2026-09-23; written in by `OI-MMSOCK-12`). The T1-B's recording-only second electrode; routed to an ADS1299 lane and nothing else (§3.5). Pad position open — SH2-DRC-05a, `NP-HW-HEXTILE-001` HT-DRC-22 |
+| | **Total** | **20** *(19 until P-6)* | | |
 
 > **19 is the closed count.** Rev 1's 18, HEXTILE D-5's 16, and `NP-HW-HUB-001` §7.5.2's 14–15 are
 > all superseded. **`NP-HW-HEXTILE-001` §7.1–7.2 has been co-revised — Rev 3 (2026-08-11) adopts
@@ -758,6 +786,14 @@ pinout revision on a pre-tooling interface, which is what §1.3 already scopes.
 > ≤50 mΩ / ≥500-cycle specs and §7.3 mating sequence all carried over unchanged, with `DGND` promoted
 > into the first mating group and the N3 sense lines added to the third. HEXTILE **HT-DRC-23** exists
 > to keep the two in step. **OI-SHELL2-09(i) closes.**
+
+> **P-6 reopened the count once, by one: 20** (the principal, 2026-09-23, `NP-FW-MMSOCK-001` §7.2;
+> written in by `OI-MMSOCK-12`). Contact 16, `ELEC_REC`, is the T1-B's recording-only electrode. It
+> shares contact 14's shield, so P-6 costs one contact, not two. `NP-HW-HEXTILE-001` §7.2 numbers it
+> pin 20, which keeps `SEAT#` at pin 19, and the two tables still agree pin for pin and name for name
+> (HT-DRC-23, SH2-DRC-05b). It lands on both tiers (`NP-REG-UPG-001` `REQ-UPG-03`). **Open:** the
+> 20th pad's position (SH2-DRC-05a, `NP-HW-HEXTILE-001` HT-DRC-22) and the clamp force at 20
+> (`OI-SHELL2-03` (b)). After socket tooling (`OI-SHELL2-09(i)`) the count is permanent.
 
 **No `ZONE_ID` contact.** SMART-1 retired the resistor ladder; identity is a UID read over I2C.
 
@@ -803,7 +839,8 @@ current *imbalance* sensitivity, which 2-way does not.
 **Cons of 4+4:** eight contacts on power alone out of a ~19-contact interface, on a mechanism whose
 accessibility requirement is stated and whose electrical requirement is met at 2.
 
-**Decision: 3+3, giving a 19-contact interface.** Three preserves ~2× derating *under
+**Decision: 3+3, giving a 19-contact interface** *(20 since P-6 added `ELEC_REC`, §5.1.4; the
+`VLED+` rule below is unaffected)*. Three preserves ~2× derating *under
 single-contact loss* — the failure case that decides this — at half the contact cost of going to
 four. It is not a compromise for its own sake: **the binding quantity is the degraded-case margin,
 and 3 is the smallest count that keeps it.** Stated as a rule so it survives future trimming:
@@ -840,7 +877,8 @@ realistic single-contact fault, the rule — not the number — is what governs 
 > | 16 (D-5) | 4.8–8.0 N | 28.8–48.0 N | *33.6–56.0 N* |
 > | 17 (2+2 variant) | 5.1–8.5 N | 30.6–51.0 N | *35.7–59.5 N* |
 > | 18 (Rev A) | 5.4–9.0 N | 32.4–54.0 N | *37.8–63.0 N* |
-> | **19 ★ ADOPTED (3+3)** | **5.7–9.5 N** | **34.2–57.0 N** | *39.9–66.5 N* |
+> | 19 (3+3, adopted until P-6) | 5.7–9.5 N | 34.2–57.0 N | *39.9–66.5 N* |
+> | **20 ★ P-6 (3+3 + `ELEC_REC`)** | **6.0–10.0 N** | **36.0–60.0 N** | *42.0–70.0 N* |
 >
 > **Two things this table makes visible, and they pull in opposite directions.**
 >
@@ -856,9 +894,13 @@ realistic single-contact fault, the rule — not the number — is what governs 
 > by the partition correction — net, the clamp actuator sees *less* load than Rev 1 specified, not
 > more.
 >
+> **(3) P-6's 20 (`OI-MMSOCK-12`) adds 0.3–0.5 N per module and 1.8–3.0 N per 6-tile plate.** At
+> 36.0–60.0 N it is still below Rev 1's 37.8–63.0 N, so (2) still holds. Whether it is
+> one-handed-achievable is the open question below, now asked at 20 (`OI-SHELL2-03` (b)).
+>
 > **OI-SHELL2-03's target must still be restated.** Its "dropping 18 → 12 would cut plate load by a
 > third" was written against a 7-tile plate and a count that is now 19. The residual accessibility
-> question is unchanged in kind — whether 34–57 N is one-handed-achievable through the §5.4a
+> question is unchanged in kind — whether 34–57 N (36–60 N at P-6's 20) is one-handed-achievable through the §5.4a
 > over-centre actuator for a user at Parkinson's H&Y II–III — and it belongs to MECH-2 and the HFE
 > formative, not to contact arithmetic.
 
@@ -868,11 +910,15 @@ notes `16 × 2.0 = 32 mm across a 40 mm tile; fits with margin`. **At 19 the sin
 tapers into the hex corners exactly where §7.1's ±0.4 mm lateral blind-mate tolerance is hardest to
 hold over a doubly-curved cluster.
 
-> **REQ-SKT-01 (new): the 19-contact pad array is laid out as two staggered rows**, nominally
-> 9 + 10 at 2.00 mm pitch (~18 mm span), not a single row. This keeps the array inside the tile
-> inradius rather than the circumradius, leaves room for §7.1's required mis-key asymmetry, and
-> keeps `SEAT#` at a genuine mechanical extreme so §7.3's last-to-mate sequencing is real. Verified
-> by **SH2-DRC-05a**.
+> **REQ-SKT-01 (new): the socket's pad array is laid out as two staggered rows**, nominally
+> 9 + 10 at 2.00 mm pitch (~18 mm span) for the 19 contacts it was written for, not a single row.
+> This keeps the array inside the tile inradius rather than the circumradius, leaves room for §7.1's
+> required mis-key asymmetry, and keeps `SEAT#` at a genuine mechanical extreme so §7.3's
+> last-to-mate sequencing is real. Verified by **SH2-DRC-05a**. **At P-6's 20 contacts
+> (`OI-MMSOCK-12`) the rows stay two, and the split (10 + 10 or 9 + 11) and the 20th pad's position
+> are open in CAD** (`NP-HW-HEXTILE-001` HT-DRC-22). A 10 + 10 staggered array centred on the tile is
+> symmetric under a 180° rotation, so it would have to take its mis-key asymmetry from the pad
+> pattern or an off-centre array (`NP-HW-HEXTILE-001` §7.1).
 >
 > **★ `CURV-1` (principal direction, 2026-09-21, `NP-HEX-ZM-001` §3.1) — the array's datum is
 > CURVED, at the module's own compromise radius `R_m ≈ 87 mm`.** The module is a **median-curved**
@@ -1007,6 +1053,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > | **Intolerant → give them the CENTRE** | `PD1_K`, `PD2_K`, `AGND` | 14–72 µA photocurrent across a spring contact; drift is a **dose-metering error term**, the cost §7.2 accepted when `OI-HUB-C17c` kept the TIA on the cluster controller. `SH2-DRC-09`'s wear mode lands here |
 > | | `NTC` | 42 °C / 62 °C interlock chain (R-9) |
 > | | `ELEC`, `ELEC_SHLD` | µV EEG recording **and** tES current on one conductor; keep the shield adjacent |
+> | | `ELEC_REC` *(P-6)* | µV EEG recording only. Its exact position, and whether `ELEC_SHLD` sits between it and `ELEC`, is open (`NP-HW-HEXTILE-001` HT-DRC-22) |
 > | **Fixed by function** | `SEAT#` | An extreme, by §5.1.3(a) — that is the whole mechanism |
 >
 > **Rule of record: position by tolerance to contact-resistance drift, not by pin number.** The
@@ -1732,7 +1779,7 @@ the same **$114.12** that `NP-HW-HEXTILE-001`'s Rev 2 banner records — the two
 |---|---|---|---|---|
 | Low-leakage electrode mux (N4) | 18 | $0.60–1.20 | $11–22 | Record/stim select |
 | High-side load switch, **24 V-rated** | 18 | $0.35–0.50 | $6–9 | Part class changed by §5.4 |
-| Socket spring-contact array | 80 | $0.40–0.80 | $32–64 | **19 contacts each**, two staggered rows (§5.1, REQ-SKT-01) |
+| Socket spring-contact array | 80 | $0.40–0.80 | $32–64 | **19 contacts each when priced**; 20 since P-6 (§5.1.4), **not re-priced here** (EE Lead, `OI-SHELL2-05`); two staggered rows (§5.1, REQ-SKT-01) |
 | Cluster tail flex + PAN | 1 set | $8–14 | $8–14 | Laminated into L1, 18 tails |
 | Blind-mate boss contact set | 1 | $3–6 | $3–6 | 20 tail groups, segregated returns |
 | Hub-side: 4 × PCA9548A + PCA9615 pair | 1 set | — | $4.60 | D-7 tree + differential link |
@@ -1817,7 +1864,7 @@ pass/fail with supporting evidence.
 | SH2-DRC-04 | Cluster tail static bend radius at every formed bend | CAD measurement | ≥12.5 mm (REQ-BR2-01) | ME |
 | SH2-DRC-05 | No bend within 5 mm of any rigid-flex transition, stiffener, boss or carrier edge | CAD | REQ-BR2-03 | ME |
 | SH2-DRC-05b | Socket pin table matches `NP-HW-HEXTILE-001` §7.2 pin for pin **and name for name** | Mechanical diff of the two tables, not a review | Identical; zero signals differing only in spelling (§5.1.7) | EE |
-| SH2-DRC-05a | **19-contact pad array is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`) mid-array, `VLED`/`PGND` broadside pairs contiguous | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position | ME/EE |
+| SH2-DRC-05a | **20-contact pad array** *(19 until P-6, `OI-MMSOCK-12`)* **is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). The row split and the 20th pad's position are chosen here, in CAD, and are open. **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`, `ELEC_REC`) mid-array, `VLED`/`PGND` broadside pairs contiguous | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position | ME/EE |
 | SH2-DRC-06 | No formed bend under a clamp plate footprint or a socket | CAD | REQ-BR2-05 | ME |
 | SH2-DRC-07 | Zero dynamic-flex paths in the module interconnect | Design review | Set is empty (REQ-BR2-02) | ME |
 | SH2-DRC-08 | Socket contact force, wipe distance, **usable working deflection** and mating cycle rating. **Run on a CURVED pair per `CURV-1`** — flat coupons do not test this interface | Bench | ≥1,000 cycles, wipe ≥0.3 mm; **working deflection range REPORTED, not assumed** — it is the quantity a height error actually spends, and no document states it (`OI-SHELL2-12`) | ME/EE |
@@ -1857,7 +1904,7 @@ pass/fail with supporting evidence.
 |---|---|---|---|
 | ~~OI-SHELL2-01~~ | **✅ CLOSED 2026-08-11 — N1 bus rail is 24 V.** Rev 1 assumed 12 V as an explicit estimate against this item. `OI-HUB-C17b` **ADOPTED** `NP-HW-HEXTILE-001` **D-6**, derived twice (contact current 1.04 A/tile; series-string length keeping linear overhead ≤7 %) plus a third argument from `NP-HW-HUB-001` §7.5.5 that Rev 1's own 2-contact `VLED+` budget had **zero derating at 12 V and ~2× at 24 V** — i.e. Rev 1's contact count and its rail were mutually inconsistent. **20 V PD-native was considered and rejected**: Autonomous runs from any PD source and Standard T1 from 15 V, so the rail must be regulated independently of what PD negotiated, which puts a conversion stage back regardless. Propagated at §5.4, §5.1.5, §7.1, §9.3, §10.1. **Residual, tracked as OI-HUB-C19, not here:** sizing and siting the 15–20 V → 24 V boost (provisionally the Hub PCB) and verifying HUB-REQ-C04 | — (closed) | — |
 | OI-SHELL2-02 | **Boss contact-group segregation and independent returns** (§4.3). Cheap now, expensive after MECH-1 tools the posterior boss. **Rev 2 changed the input, not the requirement: the boss now carries 20 tail groups rather than 16** (§7.1), and if §7.1a's broadcast enable is adopted the {N2/N5} group loses its per-cluster star leg and becomes a trunk — **which changes the segregation layout, not just its size**. Still time-boxed, and now additionally **gated on OI-HUB-C07** for the group structure | EE + ME Lead | **MECH-1 — time-boxed;** input from OI-HUB-C07 |
-| OI-SHELL2-03 | Close the contact-count ↔ clamp-input-force coupling (§5.1) jointly with MECH-2 and the §5.4a HFE formative. **Rev 2 re-based it, and the count half is now CLOSED.** (a) **The socket contact count is 19 and is decided** (§5.1.4): `SEAT#` adopted from D-5, `SYNC`/`DGND` retained, 2 reserved dropped, N3 retained, and **`VLED+`/`PGND` = 3+3 by principal decision 2026-08-11** under §5.1.5's rule — *loss of any one contact must still leave ≥2× derating*. Rev 1's 18, D-5's 16 and **`NP-HW-HUB-001` §7.5.2's 14–15 (void — they assumed D-4 deletes N3, and §3.3a keeps N3)** are all superseded. (b) **What remains is the force question only**, and it is a human-factors one: is **34.2–57.0 N** on a 6-tile plate one-handed-achievable through the §5.4a over-centre actuator at Parkinson's H&Y II–III? Note the count increase is **more than paid for by the partition correction** — 19 contacts on a 6-tile plate is *below* Rev 1's 18 on a 7-tile plate (§5.1.6). (c) OI-SHELL2-03's original target ("18 → 12 cuts plate load by a third") was written against a 7-tile plate and must be restated. (d) **REQ-SKT-01 is now binding, not conditional** — a 19-contact single row spans 38 mm and is not viable at 2.00 mm pitch on a 40 mm hex; two staggered rows, verified by **SH2-DRC-05a**. **SH2-DRC-10a is re-pointed** from selecting 2/3/4 to verifying that 3 delivers the asserted margin | ME + HFE + EE | MECH-2; RISK-22 accessibility; **SH2-DRC-05a**, **SH2-DRC-10a** |
+| OI-SHELL2-03 | **P-6 (the principal, 2026-09-23; written in by `OI-MMSOCK-12`) moved the count to 20, so (a) now reads 20 and (b) asks about 36.0–60.0 N on a 6-tile plate. (b) stays OPEN for ME and HFE.** `ELEC_REC`, the T1-B's recording-only electrode, shares contact 14's shield (§5.1.4). (d)'s two-row array stands at 20, with the split and the 20th pad's position open (SH2-DRC-05a). Close the contact-count ↔ clamp-input-force coupling (§5.1) jointly with MECH-2 and the §5.4a HFE formative. **Rev 2 re-based it, and the count half is now CLOSED.** (a) **The socket contact count is 19 and is decided** (§5.1.4): `SEAT#` adopted from D-5, `SYNC`/`DGND` retained, 2 reserved dropped, N3 retained, and **`VLED+`/`PGND` = 3+3 by principal decision 2026-08-11** under §5.1.5's rule — *loss of any one contact must still leave ≥2× derating*. Rev 1's 18, D-5's 16 and **`NP-HW-HUB-001` §7.5.2's 14–15 (void — they assumed D-4 deletes N3, and §3.3a keeps N3)** are all superseded. (b) **What remains is the force question only**, and it is a human-factors one: is **34.2–57.0 N** on a 6-tile plate one-handed-achievable through the §5.4a over-centre actuator at Parkinson's H&Y II–III? Note the count increase is **more than paid for by the partition correction** — 19 contacts on a 6-tile plate is *below* Rev 1's 18 on a 7-tile plate (§5.1.6). (c) OI-SHELL2-03's original target ("18 → 12 cuts plate load by a third") was written against a 7-tile plate and must be restated. (d) **REQ-SKT-01 is now binding, not conditional** — a 19-contact single row spans 38 mm and is not viable at 2.00 mm pitch on a 40 mm hex; two staggered rows, verified by **SH2-DRC-05a**. **SH2-DRC-10a is re-pointed** from selecting 2/3/4 to verifying that 3 delivers the asserted margin | ME + HFE + EE | MECH-2; RISK-22 accessibility; **SH2-DRC-05a**, **SH2-DRC-10a** |
 | OI-SHELL2-04 | Add a rigid-flex-into-molded-carrier supplier category to NP-PROC-SUP-001. **Rev 2 widened the scope:** the board is no longer passive, so the category must cover MCU placement, firmware load, board-level functional test and IEC 62304 Class B software traceability on an assembly laminated into a molded part (§10.2) | Procurement + Quality | L1 sourcing; SW item registration |
 | OI-SHELL2-05 | Confirm §10.1 BOM estimates against quotations. **Also reconcile the per-tile power allocation**: this document's ≤3 W sustained share vs `NP-HW-HEXTILE-001` §9.2's 6.25 W duty-cycled average (25.0 W instantaneous). They answer different questions and are nowhere reconciled; N1 conductor sizing depends on which binds (§5.4) | EE Lead | Costed BOM; N1 conductor sizing |
 | OI-SHELL2-06 | Bus dwell-time budget: worst-case addressed-read sweep of all sockets vs closed-loop adaptation cadence | FW | Session timing |
