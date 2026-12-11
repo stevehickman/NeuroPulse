@@ -383,7 +383,7 @@ a 30-contact array is ~4.5 % of the tile face (§1.7.2 of that document).
 | **Socket contacts → clamp force** — the binding constraint | each electrode adds `ELEC`, plus `ELEC_SHLD` if shields are per-electrode: 19 → 20–21 contacts at two electrodes, 22–25 at four; plate load 34.2–57.0 N → 36.0–63.0 N (two) or 39.6–75.0 N (four). 34.2–57.0 N is **already** unanswered against one-handed operation (`OI-SHELL2-03(b)`, `RISK-22`) | `NP-HW-EEGNET-001` §1.7.2, `OI-EEGNET-20` |
 | **The socket has no spare positions** | closed at 19 with the two reserved positions dropped; after socket tooling (`OI-SHELL2-09(i)`) the count is permanent at every socket | `NP-DRV-SHELL-002` §5.1.4 |
 | ADC channels | T1 records 8; more electrodes record nothing more without a second ADS1299 | `NP-HW-HUB-001` §5 |
-| **Safety MCU** | a recording-only pad costs it **nothing**. Each independently **stimulating** electrode is a charge-monitor channel, and the 38-byte heartbeat has zero spare bytes — a Class C wire-format change (`NP-HW-HEXTILE-001` §8.4.2) | `NP-HW-HUB-001` §7.2 |
+| **Safety MCU** | a recording-only pad costs it **nothing**. Each independently **stimulating** electrode is a charge-monitor channel, and the 66-byte heartbeat (38 bytes until `OI-UINT16-01` widened it) has zero spare bytes — a Class C wire-format change (`NP-HW-HEXTILE-001` §8.4.2) | `NP-HW-HUB-001` §7.2 |
 | N4 mux width, socket BOM | per-cluster electrode inputs double at two electrodes; +$3–7 per headset at 21 contacts | `NP-DRV-SHELL-002` §3.5, §10.1 |
 
 **Against this document's verdicts:**
