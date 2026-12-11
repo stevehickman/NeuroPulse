@@ -4,7 +4,7 @@
 
 **Document:** NP-ANALYTICS-001
 
-**Revision:** 26
+**Revision:** 27
 
 **Date:** 2026-12-11
 
@@ -734,3 +734,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-12-02 | NeurOne Software Engineering | **§7.3, §7.6: PostHog's query archive is stopped (the principal, 2026-12-02, option B): stop_query_archive.py drops every view that copies system.query_log and empties the archive's tables, and its check reads no archive row; the upgrade procedure re-checks it; the 3-day row TTL stays as the backstop (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 26 | 2026-12-11 | NeurOne Software Engineering | **§7.7: the CNIL 2021-122 (§8, six months to one year; §16 to §21, a documented justification for longer) and UK NCSC (at least 6 months for the most important logs) citations checked against their text, and the 12-month retention stands on them; the 3-year bound on the Privacy Lead's review records has no external source, because the CNIL's three years (§19) is a ceiling for keeping logs that serve internal control, not for review records (UC-390). §7.8: CI checks infra/read-log-aws with terraform fmt -check, init -backend=false and validate (posthog-infra-ci.yml, read-log-terraform); the NIST SP 800-63B-4 citations checked (two distinct factors at AAL2; Password Verifiers: at least eight characters for a password used only with a second factor, no composition rules) (OI-PRIV-47).** |
+| 27 | 2026-12-11 | NeurOne Software Engineering | **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).** |

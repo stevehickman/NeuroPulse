@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-TELEMETRY-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -314,3 +314,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-11-21 | NeurOne Software Engineering | **§4.1 (the floor): the analytics proxy removes every header a proxy can carry the address in, before PostHog or the erasure relay, and neither log keeps any request header (`OI-PRIV-51`).** |
 | 9 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the Change Summary's §4.1 entry is Rev 7 and its §3 entry Rev 6 (both were 5), and "How the terms are applied in code" is Rev 6 (was 5), as the history rows record. Resolved by another fragment's assignment (#1165).** |
 | 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 11 | 2026-12-11 | NeurOne Software Engineering | **§3: `onboarding_step` is removed with its two consent-flow values (`OI-PRIV-05` (f)); §3.2: a withdrawal clears the launch count with the ID (`OI-PRIV-05` (g)); §3.3: `onboarding_step_completed` names no step; §4.1: the first call to `track` now waits on a check, not only on there being none (`REQ-SW03-63`); §5: captures in flight are cancelled and waited for before the relay is asked (`REQ-SW03-19` (i)); §7: the call-site rule is `scripts/check-analytics-track-callers.ts`, not a SwiftLint or Android Lint rule (`OI-PRIV-05` (e)).** |

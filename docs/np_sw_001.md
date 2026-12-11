@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 278
+**Revision:** 279
 
 **Date:** 2026-12-11
 
@@ -1042,3 +1042,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 276 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-48` records what is built (`OI-PRIV-89`): the role record (`OwnerRoleRecord`) with (a), the install's half of (c), and (d) to (g), tested; not built, the login per profile that makes the offer, the owner-only profile, the admin pairing's half and the hand-over's re-wrap.** |
 | 277 | 2026-12-11 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-30` (c) adds the OneDrive quota-only call and (d) the sealed pending revocation and when it is asked again; new (h), nothing below the adapters sends plain `http`, and new (i), the Google Cloud Storage and Azure cards say their sign-in reaches the whole account and name the route to one bucket or container. `SWR-MG-25` (a) and `SWR-MG-19` (h) take `127.0.0.1` only, not `localhost` (`OI-PRIV-15` (ii), (vi) to (x)).** |
 | 278 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-77` to `REQ-SW03-79` (new): the app's study request channel (`OI-PRIV-68`, `NP-SW-PORTAL-API-001` §6a): it fetches only on a wake, pages to the wake's sequence numbers, catches up through the core's `supersededCatchUp` and extracts for no one until it has reached them; it sends a superseded notice the core signed; every call is sealed to the service's key and posted to the relay, carrying only the call's fields. Built and tested; no host calls it.** |
+| 279 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-19` (i) (new), a withdrawal or an erase cancels the analytics captures in flight before the ID is queued and asks the relay only once each has ended (`OI-ANALYTICS-01` (6)); `REQ-SW03-25` (f) (new), a withdrawal clears the launch count behind `engagement_tier` (`OI-PRIV-05` (g)); `REQ-SW03-07` adds that no property names a step of the consent flow (`OI-PRIV-05` (f)); `REQ-SW03-63` (new), no call to the analytics `track` outside the tests before the relay is built and the Privacy Lead has reviewed the lists, and no §7 term at a call site, verified by `scripts/check-analytics-track-callers.ts` (`OI-PRIV-05` (c), (e)).** |
