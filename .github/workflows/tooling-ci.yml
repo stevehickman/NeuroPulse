@@ -292,6 +292,8 @@ jobs:
         firmware/hub_control/include/**
         # Section F diffs the compiler's HRV protocol values against the library's np_hrv_protocol_t.
         firmware/hrv_biofeedback/include/np_hrv_types.h
+        # Section E holds the compiler's cervical ramps to the cervical library's (REQ-NPPS-61).
+        firmware/cervical_vns/include/np_cvns_config.h
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-core/**

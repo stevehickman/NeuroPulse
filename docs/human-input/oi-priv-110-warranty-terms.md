@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-110, the warranty term of each configuration
 
-**Status:** DRAFT, not sent. **Narrowed 2026-12-10** by the principal's rulings on `OI-SVC-01` (A2, B1, C4), recorded in
+**Status:** PARTLY ANSWERED 2026-12-10 (Q3′ and Q3″, below); what is still open is DRAFT, not sent. **Narrowed 2026-12-10** by the principal's rulings on `OI-SVC-01` (A2, B1, C4), recorded in
 `docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0: Q1's structure and Q3 are answered there, and Q2, Q4 and Q5
 shrink (§0 below). **Q3′ answered 2026-12-10** by the principal (§7a): the period runs from the original purchase date,
 which NeurOne knows when it ships the helmet, and the first registration proves the registrant is the warranty owner by the

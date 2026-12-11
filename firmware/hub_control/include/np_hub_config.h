@@ -224,7 +224,8 @@
  * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
  * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
  * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
- * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench. */
+ * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench.  Any
+ * value above NP_EEG_NOTCH_MAINS is not one the wire names, and is refused at load and at dispatch (REQ-FWHUB-120). */
 #define NP_EEG_NOTCH_NONE           0U
 #define NP_EEG_NOTCH_50HZ           1U
 #define NP_EEG_NOTCH_60HZ           2U

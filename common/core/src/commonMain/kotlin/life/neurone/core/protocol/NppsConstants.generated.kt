@@ -86,6 +86,17 @@ object NPHardwareLimits {
     // The upper end of the range above: the predicate's fixed 25 Hz. Same reason, same cost of change (see
     // CERVICAL_VNS_MIN_HZ).
     const val CERVICAL_VNS_MAX_HZ: Double = 25.0
+    // The cervical VNS library's ramp-up, seconds: every cervical block ramps the current up for this long
+    // (NP_CVNS_RAMP_UP_S, firmware/cervical_vns/include/np_cvns_config.h; NP-FW-CVNS-001 section 3). FIXED
+    // because the library fixes it: no protocol field states a ramp, and the descriptor's ramp field is
+    // not read (np_hub_types.h). Held equal to the firmware's by scripts/check-hub-wire-format.ts. It is
+    // here so the compiler can refuse, before signing, the cervical block the hub refuses at upload for
+    // being no longer than the two ramps (cervical_vns_ramps_s; REQ-FWHUB-78 (k), OI-NPPS-CLAMP-01 (h)).
+    // NO DERIVATION: the library gives only 'comfort and vagal adaptation' (register row UC-057).
+    const val CERVICAL_VNS_RAMP_UP_SECONDS: Int = 10
+    // The cervical VNS library's ramp-down, seconds (NP_CVNS_RAMP_DOWN_S, np_cvns_config.h). Same
+    // standing, same gate and same use as CERVICAL_VNS_RAMP_UP_SECONDS; no derivation (UC-057).
+    const val CERVICAL_VNS_RAMP_DOWN_SECONDS: Int = 5
     // Authored auricular VNS pulse width, µs. ASSUMED (UC-071): the range the published taVNS studies span
     // (Matsuoka 2025 Table 3b, 50–500 µs), not a derived or standard limit. The charge ceiling (40 µC/cm²
     // per phase) is what bounds the dose; this bounds the encoding to what has been studied. 0 on the wire
