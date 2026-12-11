@@ -49,7 +49,12 @@
   clinic's helmet. A hand-over within the install carries every owner decision; giving the role up
   ends that helmet's custody. The owner's records move to a key wrapped under the holder's own
   credential and recovery code, with only the upload's fields under a key the device releases.
-  **Not built.**
+  **Built (2026-12-10):** the owner's records are two values, the consent the upload opens and the
+  owner's other decisions, which the upload's view never opens (`REQ-SHDR-10` (l)); and the role
+  record with its offer, decline, take-up, hand-over and give-up rules, in the shared core
+  (`OwnerRoleRecord`). **Not built:** the offer at a profile's login and its screens (no login per
+  profile yet, `REQ-SW03-47`), reading and removing the helmet's admin pairing (`OI-SIMFW-71`), and
+  the owner key with its two wraps (`OI-PRIV-89` (3), `OI-EMMC2-02`).
 - **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
   `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history
   are per person, under a key only that person's login opens (the device credential for one
