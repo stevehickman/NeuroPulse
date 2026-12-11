@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "../include/np_hub_types.h"
+#include "../include/np_log_backend.h"
 #include "../include/np_ramp_plan.h"
 #include "np_cvns_types.h"
 #include "np_cvns_session.h"
@@ -149,20 +150,28 @@ static uint32_t g_now_ms;
 static uint32_t g_now_unix = 1000000000U;
 
 bool     np_cvns_hal_accessory_present(void) { return g_accessory_present; }
-/* Offline-fault summary (NP-SW-FAULTMSG-001 §9.6) and device session count. */
+/* Offline-fault summary (NP-SW-FAULTMSG-001 §9.6) and the session's UHDR ID (REQ-FWHUB-122). */
 static uint32_t               g_session_count = 100U;
+static bool                   g_session_named = true;
+static uint8_t                g_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
 static int                    g_cvfs_calls;
-static uint32_t               g_cvfs_counter;
+static uint8_t                g_cvfs_id[NP_LOG_UHDR_SESSION_ID_LEN];
 static np_cvns_fault_reason_t g_cvfs_kind;
 static uint8_t                g_cvfs_sides;
-/* OI-LFS-12: the module records the logger's current-session count. */
 uint32_t np_log_session_count(void) { return g_session_count; }
-np_hub_status_t np_cvfs_record_fault(uint32_t session_counter,
+/* REQ-FWHUB-122: the module records the logger's current session by its UHDR ID, never by the count. */
+bool np_log_session_uhdr_id(uint8_t out[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    if (!g_session_named) { return false; }
+    memcpy(out, g_session_id, NP_LOG_UHDR_SESSION_ID_LEN);
+    return true;
+}
+np_hub_status_t np_cvfs_record_fault(const uint8_t *session_id,
                                      np_cvns_fault_reason_t kind,
                                      uint8_t side_mask)
 {
     g_cvfs_calls++;
-    g_cvfs_counter = session_counter;
+    memcpy(g_cvfs_id, session_id, NP_LOG_UHDR_SESSION_ID_LEN);
     g_cvfs_kind    = kind;
     g_cvfs_sides   = side_mask;
     return NP_HUB_OK;
@@ -746,21 +755,33 @@ static void test_uhdr_record_distinguishes_fault_kind(void)
 }
 
 /* NP-SW-FAULTMSG-001 §9.6: a session that stops on a fault is added to the
- * offline-fault summary with its real kind and the device session counter. */
-/* @verifies REQ-FWHUB-55 */
+ * offline-fault summary with its real kind, named by its UHDR session ID and
+ * never by the device session count (REQ-FWHUB-122, OI-PRIV-41 Q1). */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#a */
 static void test_fault_reaches_offline_summary(void)
 {
+    for (unsigned i = 0U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) { g_session_id[i] = (uint8_t)(0x91U + 3U * i); }
+    g_session_named = true;
     g_cvfs_calls = 0;
     g_session_count = 4242U;
+    memset(g_cvfs_id, 0, sizeof g_cvfs_id);
     run_to_interlock_fault(NP_CVNS_FAULT_HR_CHANGE);
     check(g_cvfs_calls == 1 && g_cvfs_kind == NP_CVNS_FAULT_HR_CHANGE &&
-          g_cvfs_counter == 4242U && g_cvfs_sides == 0U,
-          "summary: a cardiac cutoff is recorded once, with the session counter and no side");
+          memcmp(g_cvfs_id, g_session_id, sizeof g_cvfs_id) == 0 && g_cvfs_sides == 0U,
+          "summary: a cardiac cutoff is recorded once, named by the session's UHDR ID, with no side");
 
     g_cvfs_calls = 0;
     run_to_interlock_fault(NP_CVNS_FAULT_DATA_LOSS);
     check(g_cvfs_calls == 1 && g_cvfs_kind == NP_CVNS_FAULT_DATA_LOSS,
           "summary: R-peak data loss is recorded as data loss, not a cardiac cutoff");
+
+    /* A session whose ID could not be drawn has no UHDR file and names nothing: no record, rather than one named by
+     * the count or by nothing. */
+    g_session_named = false;
+    g_cvfs_calls = 0;
+    run_to_interlock_fault(NP_CVNS_FAULT_HR_CHANGE);
+    check(g_cvfs_calls == 0, "summary: a session with no UHDR ID adds no record");
+    g_session_named = true;
 }
 
 /* ── OI-CVNS-HUB-08: unified heartbeat → library SPI responses ───────────────── */

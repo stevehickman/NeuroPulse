@@ -22,6 +22,7 @@
 #define NP_SESSION_LOG_H
 
 #include "np_hub_types.h"
+#include "np_log_backend.h"      /* NP_LOG_UHDR_SESSION_ID_LEN (REQ-FWHUB-121) */
 #include "np_adaptation_log.h"
 #include "np_pbm_socket_telem.h"
 
@@ -66,15 +67,20 @@ void np_log_init(uint32_t device_session_count);
  * execution, after np_uhdr_key_unlock() has mounted UHDR.
  *
  * The device session count (seeded by np_log_init()) is incremented here —
- * EMMC-SHDR-09 — COMMITTED through the hook set by np_log_set_count_commit()
- * (np_session_count_commit(), OI-LFS-12), and only then used to name the file
- * (/uhdr/sessions/<count>, EMMC-UHDR-12).  Commit-before-create means no file
- * can exist whose count was not persisted first, so a reboot seeded from the
- * persisted count never collides.  If a file with the count exists anyway (the
- * persisted record was lost), the count advances to the next unused value, up
- * to NP_LOG_SESSION_PROBE_MAX tries, committing each: never reopened, never
- * overwritten, unique and monotonic (OI-LFS-11).  Past the bound this
- * session's UHDR log fails closed.  A failed commit does not stop the session.
+ * EMMC-SHDR-09 — and COMMITTED through the hook set by np_log_set_count_commit()
+ * (np_session_count_commit(), OI-LFS-12).  It is SHDR only: it no longer names
+ * the UHDR file (REQ-FWHUB-121; OI-PRIV-41 Q1, the principal, 2026-11-23).  A
+ * failed commit does not stop the session.
+ *
+ * The UHDR file is named by a random 128-bit ID drawn from the TRNG here
+ * (np_warranty_hal_trng_generate(), the hub's one TRNG seam), as
+ * /uhdr/sessions/<32 lowercase hex digits> (REQ-FWHUB-121).  It joins to nothing
+ * and collides with no other helmet's.  If a file with the ID exists anyway, a
+ * new ID is drawn, up to NP_LOG_SESSION_PROBE_MAX tries: never reopened, never
+ * overwritten (OI-LFS-11).  A draw that fails, or whose bytes are all the same
+ * (a stuck source), names no file: this session's UHDR log fails closed, as for
+ * any file that cannot be created, and no other name is ever used in its place.
+ * The ID is kept until the next session starts (np_log_session_uhdr_id()).
  *
  * DIRTY-SESSION MARKER (OI-FMEA-09).  An SHDR SESSION_OPEN record carrying the
  * count is written here, and it and the UHDR start record are made durable
@@ -91,8 +97,16 @@ void np_log_init(uint32_t device_session_count);
 
 void np_log_session_start(const np_session_uhdr_record_t *rec);
 
-/* The device session count in force — the current session's once started. */
+/* The device session count in force — the current session's once started.  SHDR only (REQ-FWHUB-121). */
 uint32_t np_log_session_count(void);
+
+/*
+ * np_log_session_uhdr_id — copy the random ID that names the current (or, after its end, the last) session's UHDR
+ * file to `out`.  False, with `out` untouched, when no session has started since boot or the last one's ID could not
+ * be drawn: there is then no UHDR session to name.  UHDR-class: it names the person's session file, and is never
+ * written to SHDR.
+ */
+bool np_log_session_uhdr_id(uint8_t out[NP_LOG_UHDR_SESSION_ID_LEN]);
 
 /* Where np_log_session_start() persists each new count before using it
  * (OI-LFS-12).  NULL (the default) persists nothing. */

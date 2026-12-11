@@ -234,19 +234,28 @@
  */
 #define NP_GATT_SESSION_PROGRESS_LEN 22U
 /*
- * Byte 0 of the frame. Version 2 adds FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004);
- * version 1, where a flags byte of 0 could mean either 'nothing outstanding' or 'no valid report', was
- * never deployed and is refused.
+ * Byte 0 of the frame. Version 3 names each record's session by the random 128-bit ID of its UHDR
+ * file, where version 2 carried the device session counter, which joined a disclosed record to the
+ * helmet's SHDR history (OI-PRIV-41 Q1, the principal, 2026-11-23; REQ-FWHUB-122). Version 2 added
+ * FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004). Neither 1 nor 2 was deployed, and
+ * both are refused.
  */
-#define NP_CVFS_WIRE_VERSION 2U
+#define NP_CVFS_WIRE_VERSION 3U
 /*
  * Header bytes before the first record.
  */
 #define NP_CVFS_HEADER_LEN 4U
 /*
- * Bytes in one fault record.
+ * Bytes in one fault record: the session ID (SESSION_ID_LEN), the fault kind, the pad side mask and
+ * two reserved bytes.
  */
-#define NP_CVFS_RECORD_LEN 8U
+#define NP_CVFS_RECORD_LEN 20U
+/*
+ * Bytes of the session ID that opens each record: the random 128-bit name the helmet draws for the
+ * session's UHDR file (REQ-FWHUB-121). It joins to nothing; the app numbers the person's sessions
+ * itself (REQ-SW03-83).
+ */
+#define NP_CVFS_SESSION_ID_LEN 16U
 /*
  * Most records one frame carries.
  */

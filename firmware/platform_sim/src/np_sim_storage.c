@@ -151,9 +151,10 @@ static np_hub_status_t log_up(np_log_part_t part)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     if (part != NP_LOG_PART_UHDR && part != NP_LOG_PART_SHDR) { return NP_HUB_ERR_INVALID_ARG; }
+    if (part == NP_LOG_PART_UHDR && uhdr_session_id == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     np_hub_status_t rc = log_up(part);
     if (rc != NP_HUB_OK) { return rc; }
     sim_log_t *l = &g_log[part];
@@ -166,9 +167,11 @@ np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
     int flags;
     char path[96];
     if (part == NP_LOG_PART_UHDR) {           /* an exclusive create of one file per session; an existing one is never reopened */
-        (void)snprintf(path, sizeof path, "%s/%020llu", UHDR_SESS, (unsigned long long)segment);
+        char name[NP_LOG_UHDR_SESSION_NAME_LEN];
+        np_log_uhdr_session_name(uhdr_session_id, name);   /* REQ-FWHUB-121: the session's random ID, never the count */
+        (void)snprintf(path, sizeof path, "%s/%s", UHDR_SESS, name);
         flags = LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL;
-    } else {                                  /* the partition's one append-mode file; the segment is ignored */
+    } else {                                  /* the partition's one append-mode file; no ID */
         (void)snprintf(path, sizeof path, "%s", SHDR_FILE);
         flags = LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND;
     }
@@ -219,7 +222,23 @@ bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out)
     return fd_info(l->dev.fd, out);
 }
 
-unsigned np_sim_storage_uhdr_sessions(uint64_t *counters, uint32_t *sizes, unsigned max)
+/* A session file's name back to its ID: 32 hex digits, nothing else.  False (and `id` zeroed) for any other name. */
+static bool session_id_of(const char *name, uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN);
+    for (unsigned i = 0U; i < 2U * NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        const char c = name[i];
+        unsigned v;
+        if (c >= '0' && c <= '9')      { v = (unsigned)(c - '0'); }
+        else if (c >= 'a' && c <= 'f') { v = (unsigned)(c - 'a') + 10U; }
+        else { memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN); return false; }
+        id[i / 2U] = (uint8_t)((id[i / 2U] << 4) | v);
+    }
+    if (name[2U * NP_LOG_UHDR_SESSION_ID_LEN] != '\0') { memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN); return false; }
+    return true;
+}
+
+unsigned np_sim_storage_uhdr_sessions(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], uint32_t *sizes, unsigned max)
 {
     sim_log_t *l = &g_log[NP_LOG_PART_UHDR];
     if (!l->up) { return 0U; }
@@ -230,7 +249,7 @@ unsigned np_sim_storage_uhdr_sessions(uint64_t *counters, uint32_t *sizes, unsig
     while (lfs_dir_read(&l->lfs, &dir, &info) > 0) {
         if (info.type != LFS_TYPE_REG) { continue; }
         if (n < max) {
-            if (counters != NULL) { counters[n] = strtoull(info.name, NULL, 10); }
+            if (ids != NULL) { (void)session_id_of(info.name, ids[n]); }
             if (sizes != NULL)    { sizes[n] = (uint32_t)info.size; }
         }
         n++;
@@ -248,12 +267,14 @@ bool np_sim_storage_shdr_size(uint32_t *size)
     return true;
 }
 
-bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_t len, uint32_t *got)
+bool np_sim_storage_uhdr_read(const uint8_t *id, uint32_t off, void *buf, uint32_t len, uint32_t *got)
 {
     sim_log_t *l = &g_log[NP_LOG_PART_UHDR];
-    if (!l->up || buf == NULL || got == NULL) { return false; }
+    if (!l->up || id == NULL || buf == NULL || got == NULL) { return false; }
+    char name[NP_LOG_UHDR_SESSION_NAME_LEN];
+    np_log_uhdr_session_name(id, name);
     char path[96];
-    (void)snprintf(path, sizeof path, "%s/%020llu", UHDR_SESS, (unsigned long long)counter);
+    (void)snprintf(path, sizeof path, "%s/%s", UHDR_SESS, name);
     static uint8_t rbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
     static struct lfs_file_config rcfg;
     memset(&rcfg, 0, sizeof rcfg);

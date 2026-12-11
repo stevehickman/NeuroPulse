@@ -37,12 +37,14 @@
  * littlefs caps a file at file_max = 2 GiB − 1 — under a third of the 6,903 MiB
  * UHDR partition.  The layout is now what NP-FW-EMMC-001 already specified:
  *
- *   UHDR  one file per SESSION — EMMC-UHDR-12 / -13: /uhdr/sessions/<counter>,
- *         the session counter zero-padded to 20 digits.  Opened by
- *         np_log_backend_session_begin() and closed by _session_end(); created
+ *   UHDR  one file per SESSION — EMMC-UHDR-12 / -13: /uhdr/sessions/<id>,
+ *         the session's random 128-bit ID as 32 lowercase hex digits
+ *         (REQ-FWHUB-121; OI-PRIV-41 Q1: it was the device session counter,
+ *         which joined every UHDR session to the helmet's SHDR history).  Opened
+ *         by np_log_backend_session_begin() and closed by _session_end(); created
  *         EXCLUSIVELY, so an existing session file is never appended to or
- *         overwritten — a reused counter fails closed and loses that session's
- *         log, never an earlier one's.  Nothing is written to UHDR outside a
+ *         overwritten — a reused ID fails closed and loses that session's log,
+ *         never an earlier one's.  Nothing is written to UHDR outside a
  *         session (NP_HUB_ERR_NO_SESSION), which also means UHDR is first opened
  *         after np_uhdr_key_unlock() has mounted it, not at boot.
  *   SHDR  one append file for the partition, as before.  It cannot reach
@@ -58,6 +60,10 @@
 #define NP_LOG_BACKEND_H
 
 #include "np_hub_types.h"
+
+/* The random name of a UHDR session (REQ-FWHUB-121; OI-PRIV-41 Q1, the principal, 2026-11-23): 128 bits from the
+ * TRNG, drawn by np_log_session_start(). */
+#define NP_LOG_UHDR_SESSION_ID_LEN 16U
 
 /* Coalescing granularity — one eMMC/LittleFS program block. */
 #define NP_LOG_STAGE_BYTES 512U
@@ -107,14 +113,16 @@ bool np_log_backend_admits_sessions(void);
 
 /*
  * np_log_backend_session_begin — end any open UHDR session file (flushing its
- * tail into IT, not into the new one) and create the file for
- * `session_counter`.  Clears a UHDR fault left by the previous session.
- * Returns the open error if the file could not be created —
- * NP_HUB_ERR_LOG_EXISTS when it already exists — and UHDR appends then fail
- * until the next session_begin.  After np_log_backend_refuse() it opens
- * nothing and returns NP_HUB_ERR_STORE_IO.
+ * tail into IT, not into the new one) and create the file named by
+ * `uhdr_session_id` (NP_LOG_UHDR_SESSION_ID_LEN bytes, REQ-FWHUB-121).  Clears a
+ * UHDR fault left by the previous session.  Returns the open error if the file
+ * could not be created — NP_HUB_ERR_LOG_EXISTS when it already exists — and UHDR
+ * appends then fail until the next session_begin.  A NULL ID (the logger could
+ * not draw one) ends the previous file, opens nothing, latches UHDR faulted and
+ * returns NP_HUB_ERR_GENERIC: no other name stands in for the random one.  After
+ * np_log_backend_refuse() it opens nothing and returns NP_HUB_ERR_STORE_IO.
  */
-np_hub_status_t np_log_backend_session_begin(uint64_t session_counter);
+np_hub_status_t np_log_backend_session_begin(const uint8_t *uhdr_session_id);
 
 /*
  * np_log_backend_session_end — flush the UHDR tail, sync and close the session
@@ -149,12 +157,27 @@ np_hub_status_t np_log_hal_shdr_flush(void);                            /* OI-LO
  */
 
 /* OI-LOG-05: open the append-mode log file on `part`.
- *   UHDR: CREATE /uhdr/sessions/<segment, %020llu> — exclusively; an existing
- *         file returns NP_HUB_ERR_LOG_EXISTS and is never reopened
- *         (EMMC-UHDR-12/-13, OI-LFS-11).
- *   SHDR: open (create if absent) the partition's single log file; `segment`
- *         is ignored and is passed as 0.                                       */
-extern np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment);
+ *   UHDR: CREATE /uhdr/sessions/<uhdr_session_id as 32 lowercase hex digits> —
+ *         exclusively; an existing file returns NP_HUB_ERR_LOG_EXISTS and is
+ *         never reopened (EMMC-UHDR-12/-13, OI-LFS-11; REQ-FWHUB-121).  The ID
+ *         is NP_LOG_UHDR_SESSION_ID_LEN bytes and never NULL here.
+ *   SHDR: open (create if absent) the partition's single log file;
+ *         `uhdr_session_id` is ignored and is passed as NULL.                  */
+extern np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id);
+
+/* The file name a UHDR session ID gives (REQ-FWHUB-121): 32 lowercase hex digits and a NUL, written to `out`, which
+ * holds at least NP_LOG_UHDR_SESSION_NAME_LEN bytes.  One definition, so the device's glue, the simulator and the
+ * host model cannot name a session differently. */
+#define NP_LOG_UHDR_SESSION_NAME_LEN ((2U * NP_LOG_UHDR_SESSION_ID_LEN) + 1U)
+static inline void np_log_uhdr_session_name(const uint8_t *uhdr_session_id, char *out)
+{
+    static const char hex[] = "0123456789abcdef";
+    for (unsigned i = 0U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        out[2U * i]      = hex[(uhdr_session_id[i] >> 4) & 0x0FU];
+        out[2U * i + 1U] = hex[uhdr_session_id[i] & 0x0FU];
+    }
+    out[2U * NP_LOG_UHDR_SESSION_ID_LEN] = '\0';
+}
 
 /* OI-LOG-06: append `len` bytes to the open log file on `part` (lfs_file_write).*/
 extern np_hub_status_t np_log_hal_part_append(np_log_part_t part,
@@ -182,7 +205,8 @@ void        np_log_test_set_capacity(np_log_part_t part, uint64_t bytes);
 void        np_log_test_set_segment_cap(np_log_part_t part, uint64_t bytes);
 unsigned    np_log_test_open_count(np_log_part_t part);   /* HAL opens        */
 unsigned    np_log_test_close_count(np_log_part_t part);  /* HAL closes       */
-uint64_t    np_log_test_last_segment(np_log_part_t part); /* last opened id   */
+/* The ID of the file opened last on `part` (NP_LOG_UHDR_SESSION_ID_LEN bytes; all zero for SHDR), or NULL. */
+const uint8_t *np_log_test_last_segment(np_log_part_t part);
 /* Bytes captured into the file opened `nth` (0-based) on `part`. */
 size_t      np_log_test_segment_len(np_log_part_t part, unsigned nth);
 /* OI-FWHUB-19: called before every medium append (sync = false) and every

@@ -852,10 +852,10 @@ np_reset_status_t np_factory_reset_hal_write_config_defaults(
  * Session-log partition backing (OI-LOG-05..07) — np_log_backend.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     (void)part;
-    (void)segment;
+    (void)uhdr_session_id;
     NP_PLATFORM_TRAP();
 }
 
