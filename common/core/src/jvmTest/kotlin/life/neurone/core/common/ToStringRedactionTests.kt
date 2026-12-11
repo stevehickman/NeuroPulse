@@ -2,6 +2,7 @@ package life.neurone.core.common
 
 import kotlinx.datetime.LocalDate
 import life.neurone.core.migration.PairingOffer
+import life.neurone.core.models.CervicalFaultLedger
 import life.neurone.core.models.CervicalFaultRecord
 import life.neurone.core.models.CervicalFaultStatus
 import life.neurone.core.models.CervicalPadStatus
@@ -124,17 +125,19 @@ class ToStringRedactionTests {
     @Test
     fun theCervicalStatusesAndTheResearchSuggestionPrintNothingOfThePerson() {
         val pads = CervicalPadStatus(listOf(CervicalPadStatus.NeckSide.LEFT), CervicalPadStatus.Check.MID_SESSION)
-        val record = CervicalFaultRecord(sessionCounter = 987_654L, kind = CervicalFaultRecord.Kind.entries.first())
+        val record = CervicalFaultRecord(sessionId = "9f1c4e07d28831b56ae0137c5502fb4d", kind = CervicalFaultRecord.Kind.entries.first())
         val faults = CervicalFaultStatus(CervicalFaultStatus.ReenableState.LOCKOUT, listOf(record), userBlocked = true, outstanding = true, reportValid = true)
+        val ledger = CervicalFaultLedger().acknowledge(listOf(record))
         val suggestion = ResearchSuggestion(title = "Sleep and breathing", body = "A body of text", categories = ResearchCategory.entries.take(1), submittedAtDay = "2026-03-09", authorDeviceToken = "tok", pledgeAmount = 25)
-        for (v in listOf<Any>(pads, record, faults, suggestion)) {
+        for (v in listOf<Any>(pads, record, faults, ledger, ledger.sessions.single(), suggestion)) {
             for (text in listOf(v.toString(), listOf(v).toString())) {
-                for (leak in listOf("LEFT", "987654", "LOCKOUT", "true", "Sleep and breathing", "A body of text", "2026-03-09", "25")) {
+                for (leak in listOf("LEFT", "9f1c4e07", "LOCKOUT", "true", "Sleep and breathing", "A body of text", "2026-03-09", "25")) {
                     assertFalse(text.contains(leak), "'$leak' is printed: $text")
                 }
             }
         }
         assertEquals("CervicalFaultStatus(<redacted>)", faults.toString())
-        assertEquals(987_654L, faults.records.first().sessionCounter)
+        assertEquals("CervicalFaultLedger(<redacted>)", ledger.toString())
+        assertEquals("9f1c4e07d28831b56ae0137c5502fb4d", faults.records.first().sessionId)
     }
 }

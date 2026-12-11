@@ -9,6 +9,7 @@ import life.neurone.core.consumable.ConsumableResetQueue
 import life.neurone.core.consumable.ConsumableTracker
 import life.neurone.core.models.CervicalFaultLedger
 import life.neurone.core.models.CervicalFaultLedgerStore
+import life.neurone.core.models.CervicalFaultRecord
 import life.neurone.core.protocol.NPLimitsSet
 import life.neurone.core.protocol.NPLimitsStore
 import life.neurone.core.protocol.NPModalityType
@@ -23,6 +24,8 @@ import life.neurone.core.protocol.NPTDCSLimits
 import life.neurone.core.protocol.NPWavelengthChannelRule
 import life.neurone.core.protocol.NPWavelengthRulesStore
 import life.neurone.core.protocol.PersistedKeys
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,16 +110,25 @@ class HeldChangesStoresTests {
         }
     }
 
-    // @verifies REQ-PRES-12#a
+    // @verifies REQ-PRES-12#a REQ-SW03-83#a
     @Test fun a_cardiac_fault_acknowledged_while_locked_survives_the_process() {
         val install = install()
+        val first = CervicalFaultRecord("0123456789abcdeffedcba9876543210", CervicalFaultRecord.Kind.HEART_RATE_CHANGE)
+        val second = CervicalFaultRecord("c35a00ff11223344807f01fe10ef9966", CervicalFaultRecord.Kind.HEART_RATE_CHANGE)
         install.start().let { (run, held) ->
-            CervicalFaultLedgerStore(run.kv, run.lock, heldChanges = held).set(7L, CervicalFaultLedger(lastAcknowledgedSession = 12))
+            val ledgers = CervicalFaultLedgerStore(run.kv, run.lock, heldChanges = held)
+            ledgers.number("p7", listOf(first, second))
+            ledgers.acknowledge("p7", listOf(first))
+            // What a build before OI-PRIV-41 Q1 held: a device count, which names no session now.
+            held.hold(CervicalFaultLedgerStore.HELD_STORE, "set", buildJsonObject { put("name", "7"); put("session", 12) })
         }
         install.start().let { (run, held) ->
             val ledgers = CervicalFaultLedgerStore(run.kv, run.lock, heldChanges = held)
             run.unlock()
-            assertEquals(12L, ledgers.ledgerFor(7L).lastAcknowledgedSession)
+            val p7 = ledgers.ledgerFor("p7")
+            assertEquals(listOf(1L, 2L), listOf(first, second).map { p7.numberOf(it) }, "numbered in the order they reached the app")
+            assertEquals(listOf(second), p7.unacknowledged(listOf(first, second)), "the read made while locked survived the process")
+            assertEquals(CervicalFaultLedger(), ledgers.ledgerFor("7"), "a held count is dropped, not made a ledger")
         }
     }
 
