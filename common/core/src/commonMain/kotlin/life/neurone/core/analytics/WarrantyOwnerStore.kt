@@ -157,17 +157,19 @@ class WarrantyOwnerStore(
      * Change this helmet's record, starting from one that grants nothing when there is none.
      *
      * The consent is written first: a write that stops between the two values has already stopped the uploads a revoke stops
-     * (`REQ-SHDR-08`), and the worst it can leave is an answer that reads as "never asked", so the owner is asked again. It never leaves an
-     * upload running that the owner refused.
+     * (`REQ-SHDR-08`), and leaves the owner's other decisions as they were before the change, or as never asked for a helmet that had no
+     * record, so the owner's page shows them unchanged. It never leaves an upload running that the owner refused.
      */
     fun update(hub: String, change: (WarrantyOwnerRecord) -> WarrantyOwnerRecord) {
         splitEarlierLines()
         val before = table.load(hub)
+        // A decisions line that an ended custody left under this helmet's key (`REQ-SHDR-09` (d)) goes before a new consent line gives it a
+        // helmet again: the key is the same, so a write stopping between the two values would hand the new owner the old owner's decisions.
+        if (before == null) writeDecisions(emptyMap())
         val next = change(record(hub) ?: WarrantyOwnerRecord())
         val consent = OwnerRecordLines.encodeConsent(next)
         if (before != consent) table.save(hub, consent)
         val key = table.keyOf(hub) ?: return
-        // A decisions line left under this key by an ended custody is replaced here, not read: `next` started from no record.
         writeDecisions(mapOf(key to OwnerRecordLines.encodeDecisions(next)))
     }
 

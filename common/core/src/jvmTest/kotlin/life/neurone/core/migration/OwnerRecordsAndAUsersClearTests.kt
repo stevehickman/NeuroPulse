@@ -351,6 +351,38 @@ class OwnerRecordsAndAUsersClearTests {
         folder.deleteRecursively()
     }
 
+    // @verifies REQ-SHDR-09#d
+    // @verifies REQ-SHDR-10#l
+    @Test
+    fun aNewOwnersFirstWriteThatStopsHalfWayNeverHandsThemTheEndedCustodysDecisions() {
+        val install = GatedInstall()
+        val storage = install.open()
+        install.logIn()
+        val screens = WarrantyOwnerStore(storage.store)
+        WarrantyAnalyticsGate(screens).grant(hub)
+        screens.update(hub) { it.copy(stealthForbidden = true) }
+        screens.setOffered(hub, "gamma", offered = false)
+        install.lock.lock()
+        // The upload ends the custody with the owner logged out: the consent line goes, and the decisions line stays, unread.
+        FleetUploadRecords(storage.fleetUploadStore).forget(hub)
+        install.logIn()
+
+        // The new owner's first write stops after the consent value and before the decisions value. The helmet's line keeps its key
+        // (the salt stays), so the ended custody's decisions line would be read as the new owner's if it were still there.
+        val stopping = object : KeyValueStore by storage.store {
+            override fun putString(key: String, value: String) {
+                if (key == WarrantyOwnerStore.DECISIONS_KEY) throw IllegalStateException("the write stopped here")
+                storage.store.putString(key, value)
+            }
+        }
+        assertFailsWith<IllegalStateException> { WarrantyOwnerStore(stopping).update(hub) { it.copy(fleetDecided = true) } }
+
+        val fresh = assertNotNull(screens.record(hub), "the consent value was written")
+        assertFalse(fresh.fleetConsent, "granting nothing")
+        assertFalse(fresh.stealthForbidden, "the old owner's stealth lock does not come back")
+        assertTrue(fresh.withdrawnFamilies.isEmpty(), "nor the families the old owner withdrew")
+    }
+
     // @verifies REQ-SHDR-10#l
     @Test
     fun aRecordAnEarlierVersionKeptInOneValueReadsInFullAndIsSplitAtTheOwnersFirstWrite() {
