@@ -72,7 +72,7 @@ Intel Macs are not built (retired, `OI-UI-KMP-02`).
 **Local.** `cd app/android && gradle :desktop:packageDmg` on an Apple Silicon Mac.
 
 The DMG is neither Developer-ID-signed nor notarised (installing it: `docs/external-facing/install-guide.md`). Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
-Developer account holder)** and are not set up (`OI-UI-KMP-02`).
+Developer account holder)** and are not set up (`OI-UI-KMP-12`).
 
 ## Windows
 
