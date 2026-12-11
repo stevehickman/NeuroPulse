@@ -125,7 +125,7 @@ Every row was read on 2026-10-27 unless marked otherwise. Page dates are the pag
 | Provider (storage) | Conditional create | Consistency | Grade |
 |--------------------|--------------------|-------------|-------|
 | **AWS** S3 | `If-None-Match: *` on PutObject, CopyObject and CompleteMultipartUpload; needs `s3:PutObject`. No object of that key: 200. An existing object: **412 Precondition Failed**. Of several conditional writes to one key, the first to finish succeeds and the rest get 412. **409 Conflict** is also possible if a concurrent delete completes before the conditional write (a PutObject may be retried; a CompleteMultipartUpload must restart from CreateMultipartUpload). In a versioned bucket only the current version counts, and a delete marker counts as absent. `If-Match` (ETag) gives compare-and-swap. Page: "Conditional writes" (page date not shown in the text). | "Strong read-after-write consistency for PUT and DELETE requests of objects … in all AWS Regions", for new objects, overwrites and deletes; updates to a single key are atomic. LIST consistency is **Excerpt** only (the 2020-12-01 announcement), not on the pages read. The pages do not say in so many words that conditional writes are covered. | Read |
-| **Azure** Blob Storage | "Conditional headers" page (last updated 2025-11-25): `If-None-Match` takes an ETag or the wildcard `*`; "Specify the wildcard character (*) to perform the operation only if the resource doesn't exist, and fail the operation if it does exist." Failure is **412 Precondition Failed**. The Put Blob page (last updated 2026-01-20) says Put Blob supports conditional headers. The page also lists conditions on the blob for "version 2025-11-05 and later". | **Not found** on the pages read. The redundancy page notes that with geo-replication the secondary region "is typically behind the primary", so reads must be pinned to the primary. The Put Blob, error-code, versioning and OAuth pages (read 2026-10-27, Put Blob last updated 2026-01-20) add: a successful Put Blob is **201**; the error `BlobAlreadyExists` is **409 Conflict**, while the conditional-headers page says a failed condition is **412**, and **the documentation does not say which status `If-None-Match: *` on an existing blob returns** (the adapter reads both); OAuth needs the resource `https://storage.azure.com/` and a service version of 2017-11-09 or later; a single Put Blob is at most 5,000 MiB in recent versions (413 above that). | Read |
+| **Azure** Blob Storage | "Conditional headers" page (last updated 2025-11-25): `If-None-Match` takes an ETag or the wildcard `*`; "Specify the wildcard character (*) to perform the operation only if the resource doesn't exist, and fail the operation if it does exist." Failure is **412 Precondition Failed**. The Put Blob page (last updated 2026-01-20) says Put Blob supports conditional headers. The page also lists conditions on the blob for "version 2025-11-05 and later". | **Not found** on the pages read. The redundancy page notes that with geo-replication the secondary region "is typically behind the primary", so reads must be pinned to the primary. The Put Blob, error-code, versioning and OAuth pages (read 2026-10-27, Put Blob last updated 2026-01-20) add: a successful Put Blob is **201**; the error `BlobAlreadyExists` is **409 Conflict**, while the conditional-headers page says a failed condition is **412**, and **the documentation does not say which status `If-None-Match: *` on an existing blob returns** (the adapter reads both); OAuth needs the resource `https://storage.azure.com/` (or the storage account's own, which reaches that account only, §4c.20) and a service version of 2017-11-09 or later; a single Put Blob is at most 5,000 MiB in recent versions (413 above that). | Read |
 | **Google Cloud** Storage | "Request preconditions" page (last updated 2026-10-22): `ifGenerationMatch=0` "only proceeds if no object with the specified name exists in the bucket or if there are only noncurrent versions"; "if there is a live version … the request fails with a status code of 412 Precondition Failed". The 0 value is for writing object data only. | "Strong global consistency" for object read-after-write, read-after-delete and object listing; a written object is "immediately available for reading … as soon as you receive a success response" (consistency page, last updated 2026-10-22). | Read |
 | **Oracle Cloud** Object Storage | The Python SDK reference for `put_object`: `if_none_match` "The only valid value is '*', which indicates that the request should fail if the resource already exists". `if_match` also exists. **The failure status code and the behaviour under concurrent writers are not stated** on the page read. The OCI API reference page itself is a script-built page and could not be read as text. | "STRONG CONSISTENCY: When a read request is made, Object Storage always serves the most recent copy of the data that was written to the system" (service overview). | Read (SDK reference, not the API reference) |
 | **Apple** CloudKit | **Native:** `ifServerRecordUnchanged` compares the record change tag; if the server record has a newer tag the save is not made and an error is reported (Apple documentation page, 2026 copyright). That a new record whose ID is already in use is refused is **not stated** on that page. **CloudKit Web Services** (Documentation Archive): operation type `create` is documented as "Create a new record. This operation fails if a record with the same record name already exists", the only documented create-if-absent in the CloudKit pages read. `forceUpdate`, `forceReplace` and `forceDelete` ignore conflicts. | **Not found.** | Read; native create-if-absent **Unverified** |
@@ -386,8 +386,8 @@ POST paths behave as before. **These two transport edits are not covered by a te
   test suite run against each provider" (`SWR-MG-11`); that part, declared as `SWR-MG-11#contract`, has **no test**.
 - **No run against Azure.** `FakeAzureBlob` is written from Microsoft's REST reference (Put Blob 201, Get Blob 404, Delete
   Blob 202, List Blobs XML with `NextMarker`); it is not Azure. Not covered: which of 412 and 409 a real account answers
-  for `If-None-Match: *` on an existing blob (both are read as "exists"), Entra token acquisition for the resource
-  `https://storage.azure.com/`, Shared Key and SAS, and blobs larger than the documented single-call maximum of 5,000 MiB
+  for `If-None-Match: *` on an existing blob (both are read as "exists"), Entra token acquisition for the storage account's own
+  resource (`https://<account>.blob.core.windows.net`, §4c.20; `https://storage.azure.com/` until 2026-12-11), Shared Key and SAS, and blobs larger than the documented single-call maximum of 5,000 MiB
   (a larger body is a 413, which the adapter throws; this is Gap 1 for Azure).
 - **No run against S3.** `FakeS3` is written from Amazon's API reference (PutObject 200, `If-None-Match: *` on an existing key 412,
   GetObject 404, DeleteObject 204, ListObjectsV2 XML with a continuation token); it checks that the condition and every `x-amz-*`
@@ -415,7 +415,7 @@ POST paths behave as before. **These two transport edits are not covered by a te
 | Provider | Sign-in | What is kept | Refresh | Sign-out |
 |----------|---------|--------------|---------|----------|
 | Google (Drive, Cloud Storage) | Authorization code + PKCE (S256), system browser; one grant per service (installed apps have no incremental grant); no identity scope is requested. Drive asks for its app folder only (`drive.appdata`). **Cloud Storage asks for `devstorage.read_write`, which reaches every bucket in every project the Google account can reach, an employer's included: Google has no scope for one bucket** (§4c.19) | Access token and expiry, refresh token | Refresh-token grant; refusal (`invalid_grant`) means sign in again | Delete, then the revoke call; one with no answer is kept sealed and asked again (§4c.19) |
-| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`, the app folder only), `organizations` for Azure (`https://storage.azure.com/user_impersonation offline_access`). **Azure's scope reaches every storage account the person's Azure roles reach: there is no scope for one container** (§4c.19) | Same | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
+| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`, the app folder only), `organizations` for Azure. **Azure asks for one storage account, which the person names before the browser opens** (`https://<account>.blob.core.windows.net/user_impersonation offline_access`): its tokens are for that account only, and within it reach every container the person's Azure roles allow; there is no scope for one container (§4c.20). Until 2026-12-11 it asked for `https://storage.azure.com/`, which reaches every storage account (§4c.19) | Same; for Azure, the storage account's name too | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
 | Apple (CloudKit Web Services) | The container's sign-in page, reached through the 421 reply's `redirectURL`; the callback carries `ckWebAuthToken`, and no `state` or PKCE: a sign-in runs only where the callback is bound to its request (§4c.17) | The token, as received (a `+` stays a `+`) | A token serves one round trip; the service returns a new one and `cloudKitTokenSink` stores it | Delete only |
 | AWS (S3) | None: `addAwsKeys` takes the person's keys, checked for blanks, whitespace and control characters | Key id, secret, optional session token and expiry | Temporary keys expire; no refresh | Delete only |
 
@@ -522,9 +522,9 @@ On the last row a credential document found in the clear in the host's store is 
 
 ### 4c.10 Bucket and container backup places
 
-**What is added.** Amazon S3, Google Cloud Storage and Azure Blob are chosen on the same row as the others (§4c.9). Choosing one opens a form: S3 asks for a bucket and a region, Google Cloud Storage for a bucket, Azure for a storage account and a container. Nothing is chosen until Save, and Save is enabled only when every field has text. `CloudBackupModel.choose(accountId, values)` returns false, and changes nothing, for an account that is gone, one whose sign-in was ended, or a name `CloudStores.target` refuses.
+**What is added.** Amazon S3, Google Cloud Storage and Azure Blob are chosen on the same row as the others (§4c.9). Choosing one opens a form: S3 asks for a bucket and a region, Google Cloud Storage for a bucket, Azure for a container (the sign-in names its storage account, §4c.20; an access signature's place asks for both, §4c.14). Nothing is chosen until Save, and Save is enabled only when every field has text. `CloudBackupModel.choose(accountId, values)` returns false, and changes nothing, for an account that is gone, one whose sign-in was ended, or a name `CloudStores.target` refuses.
 
-**Why the names are checked.** A storage account becomes part of a host name (`<account>.blob.core.windows.net`), an S3 bucket usually does too, and a bucket or container goes into a path. A name with a dot, a slash, a question mark or an at-sign would change where a signed request goes. `TargetField` holds one pattern per kind (S3 bucket 3 to 63 of lowercase letters, digits, dots and hyphens; Google bucket up to 222 with underscores; S3 region such as `eu-west-2`; Azure account 3 to 24 lowercase letters and digits; Azure container 3 to 63 of lowercase letters, digits and single hyphens), and `storeFor` re-checks them, so a target built by hand is refused too. The patterns are this code's reading of the providers' rules, **not re-read against their pages**; the provider refuses a name that matches and does not exist.
+**Why the names are checked.** A storage account becomes part of a host name (`<account>.blob.core.windows.net`), an S3 bucket usually does too, and a bucket or container goes into a path. A name with a dot, a slash, a question mark or an at-sign would change where a signed request goes. `TargetField` holds one pattern per kind (S3 bucket 3 to 63 of lowercase letters, digits, dots and hyphens; Google bucket up to 222 with underscores; S3 region such as `eu-west-2`; Azure account 3 to 24 lowercase letters and digits; Azure container 3 to 63 of lowercase letters, digits and single hyphens), and `storeFor` re-checks them, so a target built by hand is refused too. The patterns are this code's reading of the providers' rules, **not re-read against their pages**, except the Azure storage account's, which Microsoft's *Storage account overview* confirms (3 to 24 characters, numbers and lowercase letters only; read 2026-12-11, §4c.20); the provider refuses a name that matches and does not exist.
 
 **What is built.** `GcsObjectStore`, `AzureBlobObjectStore` and `S3ObjectStore` for the named place, with the account's lazy token (or its AWS keys, signed by the Rust core through `NppsAwsSigV4`, the time from the host clock). A dotted S3 bucket is addressed by path because its name does not match the virtual-hosted TLS name. The name is kept as a JSON object of field to value under `np.backup.cloud-target`, per install, never moved in a migration, sealed with the other keys. If it is lost or unreadable the choice is dropped and the backup returns to this device.
 
@@ -534,7 +534,7 @@ On the last row a credential document found in the clear in the host's store is 
 
 **Tests.** `CloudStoresTests` (6): the fields and the names refused, each store going to the named bucket or container with the right credential and the S3 signature, a dotted bucket, a store refused without a valid target. `CloudBackupTest` (7): the choice made only with a valid name and remembered, a lost name dropping the choice, the S3 place. `CloudBackupRowTest` (4): the form, Save disabled until typed, a refused name shown, a valid one chosen. One test found a real defect while writing it: the name was read before its decoder was initialised, so a remembered name always came back empty.
 
-**Not done.** No adapter has run against a real account. Only S3 can be signed in to today, because no OAuth provider is registered. The patterns are not checked against the providers. Amazon's China regions use another host and are not supported. S3-compatible stores (another endpoint) are not offered. Nothing ran on a device.
+**Not done.** No adapter has run against a real account. Only S3 can be signed in to today, because no OAuth provider is registered. The patterns, except the Azure storage account's, are not checked against the providers. Amazon's China regions use another host and are not supported. S3-compatible stores (another endpoint) are not offered. Nothing ran on a device.
 
 ### 4c.11 Dropbox
 
@@ -780,13 +780,11 @@ there before and is unchanged.
   tested against Google (`OI-PRIV-15` (iv)).
 - On a run that holds the credentials in memory (`LOCKED`, §4c.1), a pending revocation made during the run goes when the app closes.
 - Microsoft's page also names each storage account's own resource (`https://<account-name>.blob.core.windows.net`) besides
-  `https://storage.azure.com/`. A sign-in for that resource might reach one storage account only; the page read does not say whether
-  `user_impersonation` applies to it, the app would need the account's name before the sign-in, and nothing was tried. It is a question
-  for the principal, not a change made here.
+  `https://storage.azure.com/`. This was left as a question for the principal, who chose on 2026-12-11 to pursue it: the Azure sign-in now
+  asks for one storage account (§4c.20).
 - Apple's App Transport Security pages are drawn by a script and could not be read, so whether iOS refuses plain `http` to an IP literal
-  by default is not established; `IosHttpTransport` has no `https`-only check of its own. Finding (ix) named three places, all in
-  computer or shared code. Android refuses plain `http` by default from target API 28 (Android's network security configuration page), and
-  the app targets 35; that is the platform's rule, not tested here.
+  by default is not established, and Android's refusal from target API 28 is the platform's rule. The principal asked on 2026-12-11 for a
+  check of their own: `IosHttpTransport` and `OkHttpTransport` now send `https` only whatever their system allows (§4c.20).
 - The iOS check sees the standard output and error, not the system's unified log.
 - Two new strings are English in all eleven locales until translated.
 
@@ -795,6 +793,78 @@ changed in `LoopbackAuthorizationLauncherTests`, one of which now sends an over-
 left bytes unread, and the reset that closing then sends could drop the 431 before it was read, on macOS). `:cloudstore`: one in
 `OneDriveObjectStoreTests`. `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2). `:shared`: `PendingRevocationWiringTest` (2), one in
 `CloudAccountsModelTest`, two in `CloudAccountsScreenTest`, and `IosHttpTransportTest` (1, iOS simulator).
+
+### 4c.20 Azure Blob for one storage account, and `https` only in every app transport (`OI-PRIV-15` (vii), (ix); 2026-12-11)
+
+The pull request for §4c.19 asked the principal two questions, and the principal answered both on 2026-12-11: pursue the narrower
+Azure sign-in, and give the iOS and Android transports their own `https`-only check. `SWR-MG-30` gains part (j), and its parts (h) and (i)
+change. **No provider was contacted**, and the pages below were read on 2026-12-11 (dates in brackets are the pages' own).
+
+**What Microsoft's pages say about one storage account.**
+
+| Page | What it says | What it decides here |
+|---|---|---|
+| [Authorize access to blobs using Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory) (2026-05-09) | A token may be asked for one of two resources. `https://<account-name>.blob.core.windows.net` gives a token "for authorizing requests to the specified account and service only". `https://storage.azure.com/` gives one for any storage account. | The sign-in asks for the first. |
+| [BlobAudience](https://learn.microsoft.com/en-us/dotnet/api/azure.storage.blobs.models.blobaudience) (2026-11-23) | Microsoft's own client library has the same two audiences: the default, `https://storage.azure.com`, for any storage account, and an account audience for one account and service only. | The two resources are the ones Microsoft's own library uses. |
+| [Scopes and permissions](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc) (2026-12-05) | A scope is the resource's identifier with the permission appended to it. A `/.default` scope cannot be combined with named permissions in one request. | The scope is `https://<account>.blob.core.windows.net/user_impersonation`, with `offline_access` beside it as before. |
+| [Storage account overview](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview) (2026-10-16) | A name is 3 to 24 characters, numbers and lowercase letters only; the Blob endpoint is `https://<storage-account>.blob.core.windows.net`. | The existing pattern (`TargetField.STORAGE_ACCOUNT`) is now read on the page. |
+| [Refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens) (2026-12-10) | A refresh token is bound to the user and the client, and is not tied to a resource; it can get access tokens for any resource the client is permitted. | **The narrowing covers the access tokens, not the refresh token** (below). |
+
+**What is built.**
+
+- **The person names the storage account before the browser opens.** The Azure card's Sign in opens a field for it, and its own Sign in
+  is enabled only for a name of Microsoft's form. A name is never changed to fit: one in capitals is refused, not lowered. `CloudAuth.signIn`
+  checks the name again and refuses anything else, and a name given for any other service, before it opens anything or sends anything.
+- **The sign-in, its token exchange and every refresh ask for that account only**
+  (`CloudAuth.azureScope`): `https://<account>.blob.core.windows.net/user_impersonation offline_access`. Nothing asks for
+  `https://storage.azure.com/` any more.
+- **The name is kept with the account,** sealed in `np.cloud.accounts` like the rest (`perInstall`, never moved in a migration), and shown on
+  the card. Signing in again starts from it, and the person may give another.
+- **The backup place asks for the container only,** and the store goes to the sign-in's account whatever a kept place names. A place kept
+  from before also names a storage account; that name is not read.
+- **A sign-in kept from before names no account, and is never used.** It reads as needing sign-in, and its token is neither sent nor
+  refreshed. The backup row says the account must be signed in again, and signing in again asks for the name. So does a stored name that
+  is not one. Microsoft has no revoke call used here, so, as for any Microsoft sign-in replaced, the person is told the earlier one may still
+  work (`SWR-MG-30` (d)).
+
+**What is not established.**
+
+- **The scope string has not been tried against Azure.** No page read shows `https://<account>.blob.core.windows.net/user_impersonation`.
+  It is the documented scope format applied to the documented resource. Whether Microsoft Entra issues a token for it to this public client,
+  and what the consent page shows, is known only when a sign-in runs against a real tenant. If Entra refuses it, the sign-in fails and the
+  person is told it did not finish. **It never falls back to the scope that reaches every storage account.**
+- **No page read says Azure Storage refuses a token issued for another account.** That is what holds the narrowing in place. It is the
+  documented meaning of "the specified account and service only", not something measured.
+- **The refresh token is not narrowed.** It is bound to the person and the app, not to a resource, so the one kept could get a token for any
+  storage account the person can reach. The app asks for no other, and the refresh token stays sealed at rest (`SWR-MG-16`). Anyone who took
+  it from the vault would not be limited to one account.
+- **Within the account, every container the person's roles allow.** One container only is still an access signature (§4c.14), which is
+  why the card still names that route.
+
+**`https` only in the iOS and Android transports.** `OkHttpTransport` (Android) and `IosHttpTransport` (iOS) now refuse any scheme but
+`https`, as `JdkHttpTransport` does (§4c.19 (ix)). The refusal comes before they connect or look up a name, so a refused request is
+null and nothing is sent. What the system would allow no longer decides it: not Android's cleartext refusal from target API 28, and not
+App Transport Security, which an `Info.plist` key or a network security configuration can change.
+
+- Android's transport has the same internal test variant as the computer's: plain `http` to a loopback literal only. The test for "is it a
+  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by both transports. It is stricter than the
+  computer's former copy: it also refuses `127.1`, `127.0.0.01` and other spellings some parsers read as a loopback address and others as a
+  name to look up. iOS has no variant; its contract check needs no plain listener.
+- Both JVM transports run one set of checks, `HttpsOnlyChecks` (`common/cloudstore` tests, beside `HttpTransportChecks`). A plain listener on
+  127.0.0.1 counts what reaches it, so a refusal is shown by nothing arriving. The iOS test uses a socket listener on 127.0.0.1. Its
+  control, the same request over `https`, does connect, so a plain request that had been sent would have been seen.
+- **Each test fails without its check.** With the check taken out for one run on 2026-12-11, the Android test's plain requests were
+  answered. On an iOS 27.2 simulator all three plain requests reached the listener (`http://127.0.0.1`, the same in capitals, and
+  `http://localhost`). Nothing else in the test process refused them. That process is not the app and has none of its App Transport
+  Security settings, so this shows the test can fail. It does not show what App Transport Security does for the app.
+
+**Register (§19): no new constant, so no row.** The storage account rule is Microsoft's, cited above, and the scope's format is
+Microsoft's.
+
+**Tests.** `:cloudauth`: `AzureOneAccountSignInTests` (5), with one test each in `CloudAuthTests` and `CloudStoresTests` changed to
+name the account. `:cloudstore`: `LoopbackLiteralTests` (1). `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2, now the shared checks).
+`:app`: `OkHttpTransportHttpsOnlyTest` (2). `:shared`: one new test each in `CloudAccountsModelTest`, `CloudAccountsScreenTest` and
+`IosHttpTransportTest` (iOS simulator). Three new strings and one changed are English in all eleven locales until translated.
 
 ## 5. To close #566
 

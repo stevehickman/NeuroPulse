@@ -18,8 +18,13 @@ enum class CloudService(val family: AccountFamily, val scope: String?) {
     /** The app folder only, and a refresh token (`offline_access`). A personal Microsoft account. */
     ONEDRIVE(AccountFamily.MICROSOFT, "Files.ReadWrite.AppFolder offline_access"),
 
-    /** Azure Storage's one delegation scope, and a refresh token. Needs a work or school account: a personal account has no Azure subscription. */
-    AZURE_BLOB(AccountFamily.MICROSOFT, "https://storage.azure.com/user_impersonation offline_access"),
+    /**
+     * Azure Storage's one delegation permission, `user_impersonation`, for **one storage account**, and a refresh token. Needs a work or school
+     * account: a personal account has no Azure subscription. The scope names the account, so it has no fixed value here: `CloudAuth.azureScope`
+     * builds it from the name the person gives at sign-in (`SWR-MG-30` (j)). Until 2026-12-11 it was `https://storage.azure.com/user_impersonation`,
+     * whose tokens reach every storage account the person can reach.
+     */
+    AZURE_BLOB(AccountFamily.MICROSOFT, null),
 
     /** CloudKit Web Services. No scope: the container's API token and the person's web authentication token. */
     ICLOUD_CLOUDKIT(AccountFamily.APPLE, null),
@@ -218,7 +223,10 @@ class CloudAccount(
     val id: String,
     val service: CloudService,
     val createdAtEpochSeconds: Long,
-    /** True once the provider refused the stored credential: the person must sign in again ([CloudAuth.signIn] with `replacing`). */
+    /**
+     * True once the provider refused the stored credential, or for an Azure Blob sign-in that names no storage account (one made before
+     * 2026-12-11, `SWR-MG-30` (j)): the person must sign in again ([CloudAuth.signIn] with `replacing`).
+     */
     val needsSignIn: Boolean,
     /**
      * Set only on the account a sign-in or an add **returned**, and only when it took the place of an earlier credential: what was done about
@@ -226,6 +234,8 @@ class CloudAccount(
      * (SWR-MG-30 (d)). Null when nothing was replaced.
      */
     val replaced: Revocation? = null,
+    /** The one storage account an Azure Blob sign-in is for (`SWR-MG-30` (j)); null for every other service. Its name, never a credential. */
+    val storageAccount: String? = null,
 )
 
 /** What signing out did at the provider. */

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class CloudAccountsScreenTest {
     private var shown = 0
+    private val opened = mutableListOf<String>()
 
     private fun app(config: CloudAuthConfig, withCloud: Boolean = true, phone: Boolean = false) = AppServices(
         platform = object : PlatformServices {
@@ -56,6 +58,7 @@ class CloudAccountsScreenTest {
             override val authorizationLauncher: AuthorizationLauncher? = if (!withCloud) null else object : AuthorizationLauncher {
                 override suspend fun authorize(authorizationUrl: String, redirectUri: String): String {
                     shown++
+                    opened += authorizationUrl
                     return "$redirectUri?code=c&state=${Regex("[?&]state=([^&]+)").find(authorizationUrl)!!.groupValues[1]}"
                 }
             }
@@ -139,11 +142,45 @@ class CloudAccountsScreenTest {
     }
 
     // @verifies SWR-MG-30#i
-    @Test fun the_azure_card_says_its_sign_in_reaches_every_storage_account_and_names_the_route_to_one_container() = runComposeUiTest {
+    @Test fun the_azure_card_says_its_sign_in_reaches_the_named_storage_account_and_names_the_route_to_one_container() = runComposeUiTest {
         val config = CloudAuthConfig(microsoft = life.neurone.core.cloudauth.MicrosoftClientConfig("m", "app.test.oauth:/redirect"))
         val (storage, azure) = scopeNotes(config)
         assertEquals(1, azure, "on the Azure Blob Storage card only (OneDrive's scope is its app folder)")
         assertEquals(0, storage)
+    }
+
+    // @verifies SWR-MG-30#j
+    @Test fun the_azure_card_asks_for_one_storage_account_before_the_browser_opens_and_shows_it_once_signed_in() = runComposeUiTest {
+        var signIn = ""
+        var signedIn = ""
+        var named = ""
+        setContent {
+            signIn = stringResource(Res.string.cloud_button_sign_in)
+            signedIn = stringResource(Res.string.cloud_notice_signed_in, stringResource(Res.string.cloud_service_azure_blob))
+            named = stringResource(Res.string.cloud_azure_account_signed_in, "myaccount")
+            CloudAccountsScreen(app(CloudAuthConfig(microsoft = life.neurone.core.cloudauth.MicrosoftClientConfig("m", "app.test.oauth:/redirect"))), onDone = {})
+        }
+        waitForIdle()
+        assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size, "OneDrive, then Azure Blob Storage")
+        onAllNodesWithText(signIn)[1].performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(0, shown, "the card asks for the name first: no browser yet")
+        val field = onAllNodes(hasSetTextAction())
+        assertEquals(1, field.fetchSemanticsNodes().size, "one field, the storage account")
+        assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size, "the form's Sign in takes the place of the card's")
+        val formSignIn = onAllNodesWithText(signIn)[1]
+        formSignIn.performScrollTo().assertIsNotEnabled()
+        field[0].performScrollTo().performTextInput("MyAccount")
+        formSignIn.performScrollTo().assertIsNotEnabled() // capitals are refused, not lowered
+        field[0].performTextClearance()
+        field[0].performTextInput("myaccount")
+        formSignIn.performScrollTo().assertIsEnabled().performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedIn).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, shown)
+        val scope = java.net.URLDecoder.decode(Regex("[?&]scope=([^&]+)").find(opened.single())!!.groupValues[1], Charsets.UTF_8)
+        assertEquals("https://myaccount.blob.core.windows.net/user_impersonation offline_access", scope)
+        onNodeWithText(named).performScrollTo().assertExists()
+        assertTrue(onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty(), "the form is gone")
     }
 
     // @verifies SWR-MG-20#b
