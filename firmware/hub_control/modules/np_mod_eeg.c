@@ -130,7 +130,8 @@ np_hub_status_t np_mod_eeg_control(uint8_t slot, const void *params, uint16_t le
     const np_mod_eeg_params_t *p = (const np_mod_eeg_params_t *)params;
 
     /* REQ-FWHUB-78 (h): a gain code outside the wire definition's 0..6 is refused before any state or register
-     * changes.  It used to be masked into the 3-bit field, so code 8 was recorded as 1x. */
+     * changes.  It used to be masked into the 3-bit field, so code 8 was recorded as 1x.  REQ-FWHUB-120: so is a
+     * notch value the wire does not name (above NP_EEG_NOTCH_MAINS); it used to be stored as authored. */
     if (np_cmd_limits_check(NP_MOD_EEG, params, len) != NP_HUB_OK) {
         return NP_HUB_ERR_INVALID_ARG;
     }
