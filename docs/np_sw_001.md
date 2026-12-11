@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 276
+**Revision:** 277
 
 **Date:** 2026-12-11
 
@@ -1036,3 +1036,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 274 | 2026-12-11 | NeurOne Software Engineering | **§6.3.2: `SWR-HV-09` to `SWR-HV-12` added for what `OI-WRV-01` still needs, each not built: the app compares rule sets by the 36 window bytes, never by release number (`-09`); the out-of-date notice on a stored descriptor, offering a new upload and never uploading on its own (`-10`); how a release, an owner set, an unknown release, a mismatched stamp and a missing stamp are shown (`-11`); the staged handling of a descriptor with no stamp, Q6 (`-12`). `SWR-HV-03`'s status points at them.** |
 | 275 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1, §10.1: new `REQ-SW03-74`, firmware carried in the app release (the user's ruling B, 2026-12-10, `docs/human-input/oi-priv-106-recall-block-design.md` §14.1; `OI-OTA-01`, narrowed).** On Android and iOS, `BundledFirmwareSource` reads `firmware/manifest.json` and `firmware/main-<version>.npfw` from the app's own bundle and fetches nothing: a release with no firmware shows updates as unavailable, a version that does not parse is refused before any name is built from it, an image of the wrong size is refused, and an image is read and sent only when its manifest names a trusted key. The firmware host, its pins and the network source are removed. §10.1 step 3 says the image travels in the app release; the desktop and the browser have no source until their delivery is settled. Unit-tested only: no firmware image or root key exists. |
 | 276 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-48` records what is built (`OI-PRIV-89`): the role record (`OwnerRoleRecord`) with (a), the install's half of (c), and (d) to (g), tested; not built, the login per profile that makes the offer, the owner-only profile, the admin pairing's half and the hand-over's re-wrap.** |
+| 277 | 2026-12-11 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-30` (c) adds the OneDrive quota-only call and (d) the sealed pending revocation and when it is asked again; new (h), nothing below the adapters sends plain `http`, and new (i), the Google Cloud Storage and Azure cards say their sign-in reaches the whole account and name the route to one bucket or container. `SWR-MG-25` (a) and `SWR-MG-19` (h) take `127.0.0.1` only, not `localhost` (`OI-PRIV-15` (ii), (vi) to (x)).** |
