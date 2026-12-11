@@ -1935,7 +1935,7 @@ upload, and the hub side of the fleet upload is not built (`NP-FW-HUB-001` §2.5
 | Mate cycles | Running total | As above | The total (the table above) |
 | Delivered dose (was `dose_accum`) | **Nothing** since Rev 25: the sum is removed from Config (D-3, D-41). The per-socket, per-wavelength dose stays where it already was, in the UHDR session file (0x1A, F2) | One total per wavelength, built by the app from the person's own UHDR session files, never from Map 3 (D-41; not built, `OI-NVRAM-29`) | **Never** (the principal, 2026-11-26; Rev 18 to Rev 19 said "only under the opt-in") |
 | `throttle_count` | Running total | As above | The total, **only from helmets opted in to `NP-MOD-ID-001` §7's characterisation, within its window, until the §7.4 review gate sets what general SHDR consent covers** (D-39; Rev 16 to Rev 19 said only under the opt-in, which stands; an "either consent" reading the same day was replaced) |
-| On-time and sessions per emitter channel, tiles and accessory ports *(built Rev 25, §3.3.1.7; the goggles' channels wait on `OI-NVRAM-31`)*; time in 5 °F bands *(Rev 21, specified, not built)* | Running totals (the bands: one record per helmet, specified in §8.5.1, not built) | As above | The totals, **only from helmets opted in to `NP-MOD-ID-001` §7's characterisation, within its window, until the §7.4 review gate sets what general SHDR consent covers**; never a user's consent (the principal, 2026-11-26, D-39) |
+| On-time and sessions per emitter channel, tiles and accessory ports *(built Rev 25, §3.3.1.7; the goggles' channels wait on `OI-NVRAM-31`)*; time in 5 °F bands *(specified Rev 21; built Rev 30 with its gate shut, `OI-NVRAM-24`)* | Running totals (the bands: one record per helmet, specified in §8.5.1, built with its gate shut, so before the demonstration nothing is kept but RAM) | As above | The totals, **only from helmets opted in to `NP-MOD-ID-001` §7's characterisation, within its window, until the §7.4 review gate sets what general SHDR consent covers**; never a user's consent (the principal, 2026-11-26, D-39) |
 | `detail_lost` | Sticky boolean | As above | The boolean (§8.1) |
 | `fault_flags` bit 0 | Sticky bit | Yes, for reconciliation (§6.5.1) | **Never** (§8.1, D-29) |
 | A difference between two snapshots | Never computed | Yes | **Never** (D-18) |
@@ -1986,7 +1986,9 @@ that file's §7, verbatim. The rulings, as recorded:
 
 *The shape is unchanged:* running totals, no per-session row, no ordinal, no clock, differences computed by the app
 between downloads, and no per-window value in the fleet (D-18). *Specified, not built:* the fields do not fit the
-row's room as it stands (§3.3.1.6). Building them is `OI-NVRAM-23` and `OI-NVRAM-24`. D-38.
+row's room as it stands (§3.3.1.6). Building them is `OI-NVRAM-23` and `OI-NVRAM-24`. D-38. *(Rev {NP-FW-NVRAM-001 to}:
+since built, the per-channel totals at Rev 25 (below) and the 5 °F bands at Rev 30 with their gate shut, so nothing of
+the bands is kept but RAM before the demonstration (§8.1; `NP-FW-HUB-001` `REQ-FWHUB-100`).)*
 
 **Built, Rev 25 (`OI-NVRAM-23` closed).** The per-channel on-time and session totals are in Map 3,
 which is now one record per key kind so that they have room (§3.3.1.7, D-40). Delivered dose is out of Config. The
@@ -2019,7 +2021,9 @@ uncalibrated proxy per side, not per wavelength), and where the totals are kept 
 #### 8.5.1 The working-environment record, specified — added at Rev 23 (`OI-NVRAM-24`)
 
 Ruling 5 above asks for time in 5 °F bands. This section specifies the record as far as it can be settled without a
-sensor. **Not built: no sensor that measures the environment may feed SHDR today.** The range is derived, and two
+sensor. **~~Not built:~~ No sensor that measures the environment may feed SHDR today.** *(Rev {NP-FW-NVRAM-001 to}: the
+record's writer is built, Rev 30 with its gate shut (`NP-FW-HUB-001` `REQ-FWHUB-100`). No sensor is fitted and the
+release gate keeps every count in RAM, so nothing is stored or reported.)* The range is derived, and two
 choices that are not derived have register rows (UC-218, UC-219).
 
 > **Rev 26 (the principal, 2026-11-29): the sensor, the time base and the range are ruled.** The
@@ -2073,7 +2077,9 @@ choices that are not derived have register rows (UC-218, UC-219).
   (3) The hub NTC keeps its own job (the 62 °C cutoff and supercapacitor ageing), stays a candidate for a separate
   hub-wear band record, and is not the room. Tile and sense-domain NTCs stay excluded. The sensor does not serve the
   ambient safety gate: `OI-ENV-05` decides that input on its own. **The record is not built until the sensor is on the
-  hub PCB.**
+  hub PCB.** *(Rev {NP-FW-NVRAM-001 to}: the record's writer was built at Rev 30 with its release gate shut
+  (`NP-FW-HUB-001` `REQ-FWHUB-100`), so while no sensor is fitted no record is stored or reported. The ruling is
+  unchanged.)*
 - **Open, found while recording the ruling: where counts made before the demonstration are kept.** Condition (2)
   lets counting start before the demonstration and makes the readings UHDR until it passes. The record's home below is
   Config, and Config bars UHDR-class data because NeurOne can re-derive its key (§3.2, D-3). So the record as specified
