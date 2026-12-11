@@ -23,8 +23,23 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** Q1 to Q3: nine shipped CW protocols no longer compile with a duty above 25 % (leave refused, withdraw or re-author); is rounding to a whole Hz or register step acceptable; an audio beat of 66 to 100 Hz validates and cannot be carried.
   - **Note:** no clinical or regulatory addressee is named; the file says Q1 may need one.
 - [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *DRAFT, ready to send; leans to "no" on Q3.*
-  - **Asked of you:** Q1 to Q7: padding the bundle and the recordings, the object names, removing the claim and confirmation after a move, what leaves the clear header, showing a new phone which backup it was given, restoring an older bundle on purpose.
+  - **Asked of you:** Q1 to Q7: padding the bundle and the recordings, the object names, removing the claim and confirmation after a move, what leaves the clear header, showing a new phone which backup it was given, restoring an older bundle on purpose. Q8 (added 2026-12-10, `OI-BACKUP-01` (3)), whether a deletion reaches the backup, is answered once, with `OI-PRIV-80` (2) below.
   - **With:** the Privacy Lead.
+- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *DRAFT, not sent; recommends B.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** one option: the device only, as built, with the screens corrected (A); every folder backup the app can open (B); ask each time (C); or mirror the device (D, not recommended). It also answers `OI-PRIV-09` Q8.
+  - **With:** a BIPA legal view (counsel, on the Regulatory list), the Privacy Lead and Software (the App Lead).
+- [ ] **`OI-PRIV-64`** (a) and (b), a commit made while the research record is unreadable, and what is kept after a decision: [oi-priv-64-quarantined-commit-and-retention.md](../oi-priv-64-quarantined-commit-and-retention.md). *DRAFT, not sent; recommends (a) A, (b) agree.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q1, whether a commit with blanket consent off and categories ticked, made while the record cannot be read, is "saying stop"; Q2, agreement to reducing a closed invitation to study id, posture, decision and day, and to keeping a decided expansion while its grant's record is kept.
+  - **With:** the Privacy Lead and Software (the App Lead).
+- [ ] **`OI-CONSENT-07`**, the study-review signing key, and two elements an extract may carry: [oi-consent-07-study-signing-key-and-extract-elements.md](../oi-consent-07-study-signing-key-and-extract-elements.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A, Q4 B.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q1, who holds the key; Q2, how it is changed; Q3, where the build takes the pinned key from; Q4, whether per-zone PBM dose logs and sequences of session times may leave in an extract (finding M7).
+  - **With:** the App Lead and Security (Q1 to Q3); a privacy adviser (Q4).
+- [ ] **`OI-BACKUP-02`**, Android backup folders that show when each backup ran: [oi-backup-02-android-folder-file-times.md](../oi-backup-02-android-folder-file-times.md). *DRAFT, not sent; recommends A.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** accept it and say so on the backup screen (A); write to a place the app controls and have the person move the file (B); or rewrite every file at each run (C).
+  - **With:** the Privacy Lead, and Software, which owns the item.
+- [ ] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q1, what Documents holds; Q2, whether the app seals the recordings it keeps, on every host, writing plain EDF+ only on export; Q3, their protection class.
+  - **With:** the Privacy Lead and Software (the App Lead).
 - [ ] **`OI-PRIV-25`**, the safety MCU's cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent; recommends Q1 A, Q2 yes, Q3 A.*
   - **Asked of you:** Q1, what a factory reset does to the cutoff log; Q2, must production set RDP; Q3, do option B as well.
   - **With:** Safety (the RISK-25 owner) and the Quality Lead (the re-score).
