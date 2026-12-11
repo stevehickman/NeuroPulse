@@ -136,12 +136,14 @@ Of the 20 carried, **three remain OPEN or unmitigated at the new numbers**: RISK
 ## 4. Risks with no artifact register
 
 Two carried risks have no per-artifact register because their artifact has no specification document
-(`NP-ART-001` OI-ART-04). They remain in the risk file and are held here until one exists:
+(`NP-ART-001` OI-ART-04). They remain in the risk file and are held here until one exists, with any hazard entered
+for such an artifact after the re-baseline, under an artifact-prefixed ID (`NP-RM-001` §8.1; Rev {NP-RISK-002 to}):
 
 | ID | Hazard | Held for | Blocking |
 |---|---|---|---|
 | RISK-25 | Cervical VNS cardiac reflex | A14 cervical VNS accessory | `NP-ART-001` OI-ART-04, OI-ART-05 |
 | — | Intranasal probe, audio cup and auricular clip hazards are **not assessed at all**. `NP-RISK-001` never covered them, and their absence was invisible while the file was zone-module-shaped. | A11, A12, A13 | `NP-ART-001` OI-ART-04 |
+| `RISK-VIBPAD-01` | Low-frequency head vibration from the pad reaching the vestibular system: dizziness, nystagmus, headache. **Unscored** (§4.5) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`); the rating is open (`OI-ACC-12` (a)) |
 
 > **This is a gap in the ISO 14971 file, not merely in the documentation.** Three shipping T1
 > modalities — intranasal PBM, neural audio entrainment, auricular VNS/HRV — have had no hazard
@@ -466,6 +468,40 @@ rare, deliberate act past two warnings. A frequent false cutoff gives a user a r
 stays S5 × P2 = ALARP, **provisional on OI-CVNS-13's measured nuisance rate**. If that rate makes
 profile switching a likely response, 25-c is re-scored, and the device-wide lockout rejected in
 §4.3.4 has to be weighed again.
+
+### 4.5 A19 vibrotactile pad: the vestibular hazard, entered unscored (Rev {NP-RISK-002 to}, {date}, `OI-ACC-12` (a))
+
+**Why it is here.** A19, the 40 Hz vibrotactile pad (`NP-ART-001`), has no specification and no risk register, so its
+hazard is held in this file under §4, as RISK-25 is. `OI-ACC-12` (a) asked for it in `NP-RM-001`, whose §8.1 names
+this file, with `NP-RISK-003` and `NP-RISK-004`, as the risk file of record. The entry is half of the pad's second
+release gate (`NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`, closed 2026-12-07); the other half is the pad's limits
+(`OI-HLIM-15`, open).
+
+| ID | Hazard | Sequence of events | Harm reported |
+|---|---|---|---|
+| `RISK-VIBPAD-01` | Low-frequency vibration of the head reaching the vestibular system | The pad drives 40 Hz vibration into the skull at its site, the temple region of the temporal wing (since 2026-12-08: `NP-ACC-PRIORITY-001` `OI-ACC-13`; the coordinate is open, `NP-TOOL-SHELL-002` `OI-TSHELL2-09`), and the skull carries it to the labyrinth | Dizziness, nystagmus and headache |
+
+**The evidence, as `NP-ACC-PRIORITY-001` §8 cites it** (the sources were not re-read for this entry):
+- Vibration at the mastoid is the clinical stimulus for vibration-induced nystagmus. The mastoid is the most effective
+  site, and the forehead is considerably less efficient where measured (Dumas et al., *Front Neurol* 2017;8:41).
+  Skull vibration anywhere can reach the labyrinth.
+- Dizziness and headache were reported with head-worn 40 Hz vibration, in 2 of 30 (Bae et al. 2025).
+
+**The move off the mastoid is not counted as a control.** It was made for a reason of its own (the audio cup's bone
+element keeps the mastoid, `OI-ACC-13`), no source measures the pad's site, and skull vibration anywhere can reach the
+labyrinth.
+
+| Control or verification | State |
+|---|---|
+| Limits for the pad: session length, cumulative exposure, per day | None set (`OI-HLIM-15`, open); only an acceleration range is stated |
+| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)): Clinical writes n, pass criteria, sites and cost into the protocol |
+
+**Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
+rating are separate acts (§4.1; `NP-RM-001` §8.2). The rating is Clinical and Safety's (`OI-ACC-12`), approved by the
+Quality Lead (`NP-RM-001` §8.2 item 3). Until it is rated, nothing here supports the pad's release.
+
+**Not entered.** Skin effects at the pad's contact, which the study in `OI-ACC-12` (b) measures, are a separate hazard
+that (a) did not ask for, and are left to the risk owner.
 
 ## 5. Risks the architecture change created
 

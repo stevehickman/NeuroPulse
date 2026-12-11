@@ -20,18 +20,22 @@ meaning it states was already written in `np_hub_types.h`. Nothing else changed.
 `np_sw02_platform_hal.h` declares `np_mod_stim_hal_read_charge()` and `np_mod_stim_hal_read_current()` with no statement
 of what they return, so a DAC driver or a simulator answers by guesswork. Two things need an owner's answer.
 
-**Q1. What does `np_mod_stim_hal_read_charge(pair)` total?** `np_mod_stim.c` says "uint16_t µC (session total)".
+**Q1. What does `np_mod_stim_hal_read_charge(pair)` total?** `np_mod_stim.c` said "uint16_t µC (session total)" when this was drafted; since `OI-UINT16-01` (2026-11-12) it says "uint32_t µC (session total)".
 
 | Option | What it means | Cost |
 |---|---|---|
-| **A. DC only; a charge-balanced waveform reads 0** | The integral of the delivered current's magnitude since the DC command began. BES/tACS reads 0, because a session integral of a charge-balanced waveform is not a dose (CLAUDE.md §3: never compare a per-phase limit with a session integral). This is what the simulator does today | A comment. The type problem below remains |
+| **A. DC only; a charge-balanced waveform reads 0** | The integral of the delivered current's magnitude since the DC command began. BES/tACS reads 0, because a session integral of a charge-balanced waveform is not a dose (CLAUDE.md §3: never compare a per-phase limit with a session integral). This is what the simulator does today | A comment. ~~The type problem below remains~~ (resolved, below) |
 | **B. The integral of the magnitude for every waveform** | One rule, and the AC figure is a number someone will compare with the 150 mC/cm² DC ceiling | Invites exactly the comparison §3 forbids |
 | **C. Remove the seam** | The value is logged to UHDR (`charge_uC`) and read by nothing else. The safety MCU's ceiling uses the commanded current and never this read (`np_charge_monitor.c`) | A UHDR record layout change (`np_session_log.c`), which the EDF and app readers follow |
 
-**Whatever is chosen, the type cannot hold a session.** 16 bits of µC saturates at 65.5 mC: a 2 mA tDCS command reaches
+~~**Whatever is chosen, the type cannot hold a session.** 16 bits of µC saturates at 65.5 mC: a 2 mA tDCS command reaches
 that in about 33 s, and the §3 ceiling for a 25 cm² pad is 3.75 C. So today's "session total" stops being one half a
 minute into a session at the maximum current. Widening it changes the seam and the `charge_uC` field of the UHDR
-stimulation record, so it is a decision and not a detail.
+stimulation record, so it is a decision and not a detail.~~
+
+**Resolved 2026-11-12, before this request was sent:** the principal widened the seam's return and `charge_uC` to 32
+bits (`OI-UINT16-01`, register row `UC-185`; `np_sw02_platform_hal.h`, `np_hub_types.h`), so a session total at the §3
+ceiling fits with room to spare, and Q1 asks only what the total means.
 
 **Q2. What sign does `np_mod_stim_hal_read_current(pair)` carry for DC?**
 
