@@ -4,9 +4,9 @@
 
 **Document:** NP-ANALYTICS-001
 
-**Revision:** 25
+**Revision:** 27
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -287,13 +287,13 @@ Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the lis
 | Event name | When fired | Permitted properties |
 |------------|-----------|---------------------|
 | `app_opened` | App foreground | Any of `NP-APP-TELEMETRY-001` §3 |
-| `onboarding_step_completed` | Each onboarding screen | `onboarding_step` and any other of §3 |
+| `onboarding_step_completed` | Each onboarding screen | Any of §3. No property names the step |
 | `screen_viewed` | One of the four screens of §3.1 | `screen_name` and any other of §3 |
 | `feature_used` | Feature tap (non-health) | Any of §3. No property names the feature |
 | `error_reported` | One of the app failures of §3.4 | `error_code` and any other of §3 |
 | `app_crashed` | On next launch after crash | Any of §3 (no stack trace — crash traces are local-only) |
 
-**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
+**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. **Nor is `onboarding_step` any longer:** its values named the steps of the research consent flow, and it was removed with them (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).
 
 **Prohibited in all events:** any property in the NP-APP-TELEMETRY-001 prohibited list. The iOS SDK's `PostHogSDK.shared.capture()` must never be called with these properties. The server-side Property Filter (§4) is a backstop, not the primary control.
 
@@ -504,12 +504,12 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 - Off the analytics host, in write-once storage with a deletion lock (S3 Object Lock, GCS bucket lock or Azure immutable blob), owned by the **Privacy Lead**. The Analytics Lead and the CEO can neither edit nor delete it.
 - In an EU region wherever EU users are in scope (§6.3).
-- **Kept for 12 months, rolling, from each entry's creation, then deleted.** The lock is set to 12 months and a deletion rule follows it, so write-once does not become kept-forever. Source: CNIL recommendation 2021-122 on logging measures (14 October 2021), which recommends a rolling 6 months to 1 year and asks for a documented justification beyond it; the UK NCSC's *10 Steps: logging and monitoring* advises at least 6 months, because incidents can take months to detect. Checking these two citations against their text is tracked by `OI-PRIV-47`.
+- **Kept for 12 months, rolling, from each entry's creation, then deleted.** The lock is set to 12 months and a deletion rule follows it, so write-once does not become kept-forever. Sources, both checked against their text on 2026-12-10 (`OI-PRIV-47`): CNIL deliberation 2021-122 of 14 October 2021, its recommendation on logging measures, recommends keeping logs for between six months and one year, which it judges enough in most cases (§8), and asks for a precise, documented justification for a longer period (§16 to §17 where the log serves internal control, §20 to §21 otherwise; read from the deliberation published on cnil.fr). The UK NCSC's *10 Steps to Cyber Security: logging and monitoring* recommends storing the most important logs for at least 6 months, because incidents can take months to detect. 12 months is the top of the CNIL's range and above the NCSC's floor. "Rolling" is this document's word for counting from each entry's creation, not the CNIL's.
 
 **Review.**
 
 - The **Privacy Lead** reviews the log **at least quarterly**, and whenever an alert fires. The quarterly minimum is the principal's choice, with no external source (`UC-209`). What raises an alert is listed below.
-- **The Privacy Lead's review records are a separate record from the log.** They say what was reviewed, when, and what was found, and they hold no analytics data. They are kept for **no more than 3 years**, the usual maximum for internal-control records in the same CNIL recommendation. **They are kept in a restricted folder in the company's document system** (decided by the principal 2026-11-24): only the Privacy Lead can write there and the CEO can read, version history stays on so an edit to a record shows, and a retention label deletes each record 3 years after it is created. They are kept out of this repository, whose readers are too many and whose history cannot delete at 3 years.
+- **The Privacy Lead's review records are a separate record from the log.** They say what was reviewed, when, and what was found, and they hold no analytics data. They are kept for **no more than 3 years** (the principal, 2026-11-24). **No external source states that figure for these records** (`UC-390`). It was credited to the same CNIL recommendation as the usual maximum for internal-control records, but read against the deliberation's text (2026-12-10, `OI-PRIV-47`), its three years is the longest it judges justifiable, in the most common cases, for keeping the **logs themselves** where logging serves internal control (§19), and only where the controller shows a risk of misuse and has documented investigation procedures (§17). It sets no period for records of reviewing a log. **They are kept in a restricted folder in the company's document system** (decided by the principal 2026-11-24): only the Privacy Lead can write there and the CEO can read, version history stays on so an edit to a record shows, and a retention label deletes each record 3 years after it is created. They are kept out of this repository, whose readers are too many and whose history cannot delete at 3 years.
 
 **Alerts** (decided by the principal 2026-11-24). Each trigger below is something that should never happen, so every occurrence raises an alert and none needs a threshold:
 
@@ -553,13 +553,13 @@ The analytics store holds each installation's event timeline under its pseudonym
 - **The forwarder's one third-party dependency**, boto3, is installed at start from a pin that names every file by its sha256 (`read-log-forwarder.requirements.txt`), so a changed package is refused.
 - **Not confirmed:** the `oauth2-proxy` flag names (the release's documentation could not be read when this was written; an unknown flag stops it from starting, and then no page is served), and which claim it returns as `X-Auth-Request-User` (the approved list must name exactly that value, or every read raises A1). Both are checked on the running stack before it is relied on.
 
-**Not done yet.** Nothing is applied or deployed, nothing has run against a live stack, and `terraform validate` has not been run.
+**Not done yet.** Nothing is applied or deployed, and nothing has run against a live stack. **Terraform checks the AWS side in CI** (since 2026-12-10, `OI-PRIV-47`): the `read-log-terraform` job of `posthog-infra-ci.yml` runs `terraform fmt -check`, `terraform init -backend=false` and `terraform validate` on `infra/read-log-aws/` whenever it changes, at the version pinned in `.github/toolchain.json`, with no backend and no AWS credentials. `terraform plan` needs the account, so it is still the first apply's step.
 
 **Working assumption: AWS, with Amazon Cognito as the identity provider (the user, 2026-11-27), and email to role addresses as the alert channel (the user, 2026-11-29).** The company has no cloud or identity provider yet, so nothing else decided either. It may be revisited before anything is deployed. What it means for the build:
 
 - **The locked bucket** is S3 with Object Lock in compliance mode, a default retention of 12 months, and a lifecycle rule that expires each object after it. It sits in an EU region (Frankfurt or Ireland) wherever EU users are in scope (§6.3). It lives in its own AWS account under an AWS Organization, separate from any account that runs the analytics host, and the Privacy Lead is that account's only administrator.
 - **A9** reads CloudTrail for that account. It needs management events, which cover changes to the lock, retention, lifecycle or bucket policy. It also needs S3 data events for deletes and retention changes on objects; these must be switched on and cost extra.
-- **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over OIDC. It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: NIST SP 800-63B requires two distinct authentication factors for its assurance level 2. Checking that citation against the text is tracked by `OI-PRIV-47`, as the CNIL and NCSC ones are. Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
+- **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over OIDC. It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: NIST SP 800-63B-4 (August 2025, which supersedes the 2017 revision) requires proof of possession and control of two distinct authentication factors at its assurance level 2 (section 2, *Authentication Assurance Level 2* and its *Permitted Authenticator Types*), as the 2017 revision did (§4.2). The pool's password rule follows the same document's *Password Verifiers*: a password used only with a second factor may be shorter than the 15 characters a single-factor password needs, but at least eight, and no composition rule is imposed. Checked against the text on 2026-12-10 (`OI-PRIV-47`). Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
 - **The alert channel is email to role addresses** (the user, 2026-11-29): Amazon SNS in the same account, with three topics. *Immediate* and *week* go to the Privacy Lead's role address, and *CEO* goes to the CEO's. A role address, not a person's own, survives a change of person. An email address receives nothing until it confirms its subscription.
 
 **One entry** is one JSON object on one line:
@@ -607,7 +607,7 @@ step_name                onboarding step identifier (string enum)
 feature_name             non-health feature name (string enum)
 ```
 
-**This list is out of date and is not the authority** (Rev 6): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
+**This list is out of date and is not the authority** (Rev 6): the permitted properties are the eight of `NP-APP-TELEMETRY-001` §3 (nine until `onboarding_step` was removed, `OI-PRIV-05` (f)), which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
 
 `engagement_tier` is the only property permitted to describe app usage intensity. It is defined as:
 - `"new"` — 1–5 app launches
@@ -733,3 +733,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 23 | 2026-12-02 | NeurOne Software Engineering | **§7.6, §7.7: apply_erase_view.py runs as np_access_admin; each operator is a ClickHouse user of their own with the role np_operator, and the self-check user is given INSERT only; the per-operator users leave §7.7's To-build list (OI-PRIV-47, REQ-SW03-45).** |
 | 24 | 2026-12-02 | NeurOne Software Engineering | **§7.3, §7.6: PostHog's query archive is stopped (the principal, 2026-12-02, option B): stop_query_archive.py drops every view that copies system.query_log and empties the archive's tables, and its check reads no archive row; the upgrade procedure re-checks it; the 3-day row TTL stays as the backstop (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 26 | 2026-12-11 | NeurOne Software Engineering | **§7.7: the CNIL 2021-122 (§8, six months to one year; §16 to §21, a documented justification for longer) and UK NCSC (at least 6 months for the most important logs) citations checked against their text, and the 12-month retention stands on them; the 3-year bound on the Privacy Lead's review records has no external source, because the CNIL's three years (§19) is a ceiling for keeping logs that serve internal control, not for review records (UC-390). §7.8: CI checks infra/read-log-aws with terraform fmt -check, init -backend=false and validate (posthog-infra-ci.yml, read-log-terraform); the NIST SP 800-63B-4 citations checked (two distinct factors at AAL2; Password Verifiers: at least eight characters for a password used only with a second factor, no composition rules) (OI-PRIV-47).** |
+| 27 | 2026-12-11 | NeurOne Software Engineering | **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).** |

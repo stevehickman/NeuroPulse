@@ -288,6 +288,7 @@ jobs:
         android-ci.yml
         firmware-cross-build.yml
         fleet-infra-ci.yml
+        portal-infra-ci.yml
         posthog-infra-ci.yml
         safety-mcu-ci.yml
         shdr-schema-ci.yml

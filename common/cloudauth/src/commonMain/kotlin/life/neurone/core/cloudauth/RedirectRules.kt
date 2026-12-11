@@ -8,7 +8,7 @@ enum class RedirectProblem {
     /** No scheme, or not an address at all. */
     MALFORMED,
 
-    /** A computer's launcher listens on the loopback address (`http://127.0.0.1:<port>`), so that is the only redirect it can receive. */
+    /** A computer's launcher listens on the loopback address (`http://127.0.0.1:<port>`, never `localhost`), so that is the only redirect it can receive. */
     NEEDS_LOOPBACK,
 
     /** iOS's browser session catches a custom scheme and refuses `http` and `https` ([WebSessionRules.callbackScheme]). */
@@ -49,12 +49,19 @@ object RedirectRules {
         }
     }
 
-    /** `http://127.0.0.1:<port>` or `http://localhost:<port>`, the form [LoopbackAuthorizationLauncher] can bind. */
+    /**
+     * `http://127.0.0.1:<port>`, the one form [LoopbackAuthorizationLauncher] binds. **Not `localhost`** (`SWR-MG-25` (a), `OI-PRIV-15` (x)): RFC 8252
+     * section 8.3 says "the use of localhost is NOT RECOMMENDED", because the literal address avoids listening on another interface, and the name is
+     * resolved by the host, which may map it elsewhere, while the listener binds IPv4 only.
+     */
     internal fun isLoopback(redirectUri: String): Boolean {
         if (!redirectUri.startsWith("http://")) return false
         val authority = redirectUri.removePrefix("http://").substringBefore('/').substringBefore('?').substringBefore('#')
         val host = authority.substringBeforeLast(':', "")
         val port = authority.substringAfterLast(':', "").toIntOrNull() ?: return false
-        return (host == "127.0.0.1" || host.equals("localhost", ignoreCase = true)) && port in 1..65535
+        return host == LOOPBACK_LITERAL && port in 1..65535
     }
+
+    /** The IPv4 loopback address as RFC 8252 section 7.3 writes a loopback redirect, and the address the desktop listener binds. */
+    internal const val LOOPBACK_LITERAL = "127.0.0.1"
 }
