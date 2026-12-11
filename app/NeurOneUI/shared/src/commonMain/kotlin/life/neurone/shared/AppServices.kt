@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import life.neurone.core.analytics.EngagementTier
 import life.neurone.core.analytics.FleetConfig
+import life.neurone.core.analytics.FleetUploadGate
+import life.neurone.core.analytics.FleetUploadRecords
 import life.neurone.core.analytics.FleetUploadWiring
 import life.neurone.core.analytics.FleetUploader
 import life.neurone.core.analytics.SealedDeviceTokenStore
@@ -264,11 +266,13 @@ class AppServices(
     val fleetUploader: FleetUploader? =
         platform.fleetTransport(FleetConfig.RELAY_HOST, FleetConfig.PINNED_SPKI_HASHES)?.let {
             // The upload's own view of the owner's records: a past consent uploads on connection even when the owner has not logged in
-            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). The screens keep [warrantyOwnerStore], which the login closes.
+            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). It opens the owner's consent, the hub token and the staged records, and
+            // nothing else of the owner's (the user, 2026-12-09, `OI-PRIV-89` Q4 A). The screens keep [warrantyOwnerStore], which the
+            // login closes.
             val uploadStore = protectedStorage.fleetUploadStore
             FleetUploader(
                 SealedDeviceTokenStore(uploadStore),
-                WarrantyAnalyticsGate(WarrantyOwnerStore(uploadStore, staging = platform.shdrStaging)),
+                FleetUploadGate(FleetUploadRecords(uploadStore, staging = platform.shdrStaging)),
                 it,
             )
         }
@@ -607,6 +611,9 @@ class AppServices(
                     syncLoginItem()
                     syncBackgroundSchedule()
                 }
+                // The cloud credentials are sealed with the rest, so a launch while locked could not read a sign-out the provider did not
+                // answer: it is asked again now (SWR-MG-30 (d)), in its own coroutine so nothing above can hold it up.
+                scope.launch { cloudAuth?.retryPendingRevocations() }
             }
         }
         if (presenceLock == null || presenceLock.isUnlocked) migrateLegacyFaultLedgers()
@@ -619,6 +626,9 @@ class AppServices(
         researchAnalyticsGate.configure()
         // A withdrawal made offline, or one the relay could not take, is retried at launch (REQ-SW03-19).
         scope.launch { analyticsErasureQueue.drain() }
+        // So is a cloud sign-out the provider did not answer (SWR-MG-30 (d)). On a locked launch the sealed record cannot be read and
+        // nothing is sent; the unlock asks instead.
+        scope.launch { cloudAuth?.retryPendingRevocations() }
         scope.launch {
             while (true) {
                 scheduledBackup.runIfDue()

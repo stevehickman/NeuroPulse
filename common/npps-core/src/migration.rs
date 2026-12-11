@@ -1521,12 +1521,17 @@ mod tests {
     }
 
     // @verifies REQ-SHDR-10#e
+    // @verifies REQ-SW03-48#c
     #[test]
     fn the_warranty_owners_keys_are_in_no_user_list_no_user_tier_and_no_users_clear() {
         let m = ask(json!({"op":"itemKeys"}));
         let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
         let owner = list("warrantyOwner");
-        assert_eq!(owner, ["np.shdr.device-token", "np.warranty-owner.records"], "the owner's records and the token kept under the owner's consent");
+        assert_eq!(
+            owner,
+            ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+            "the owner's consent and other decisions, the token kept under the owner's consent, and the install's role record (OI-PRIV-89)"
+        );
         for k in &owner {
             assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");
             assert!(erase_keys().contains(k), "{k}: an erase forgets everything the app keeps (SWR-MG-17)");

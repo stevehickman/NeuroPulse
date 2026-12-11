@@ -12,21 +12,31 @@ import java.time.Duration
 
 /**
  * The desktop [HttpTransport]: the JDK's own client, with no cookie handler, no cache and no redirects. A request that is not
- * answered (no network, a timeout, a certificate that did not verify) gives null, and so does a URL that is not `https` when
- * [httpsOnly] is set.
+ * answered (no network, a timeout, a certificate that did not verify) gives null.
+ *
+ * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). A URL of any other scheme, plain `http` included, gives null and nothing is
+ * sent: no connection is opened and no name is looked up. Every caller on the desktop speaks `https` (the cloud adapters, the analytics host,
+ * which `AnalyticsHost` builds as `https`, the fleet relay), and the JDK client, unlike Android's and iOS's, refuses nothing in the clear by
+ * itself, so this is the one place below the adapters where a credential or a health-data bundle could otherwise leave in the clear. A
+ * transport made with [pinnedHttpClient] is `https` for a second reason: a plain request has no certificate for a pin to cover
+ * (`REQ-SHDR-04`). Since 2026-12-10 there is no switch that turns this off; before then `httpsOnly` defaulted to false.
  */
-class JdkHttpTransport(
-    private val client: HttpClient = HttpClient.newBuilder()
-        .followRedirects(HttpClient.Redirect.NEVER)
-        .connectTimeout(Duration.ofSeconds(15))
-        .build(),
-    private val httpsOnly: Boolean = false,
+class JdkHttpTransport internal constructor(
+    private val client: HttpClient,
+    /**
+     * For the shared transport checks only, whose server is a plain-HTTP listener on this machine: plain `http` to a loopback **literal**
+     * (`127.x.y.z`, `::1`; no name, which the host may resolve elsewhere) and to no other host, the rule every test transport keeps
+     * (`SWR-MG-30` (f)). Internal, so nothing outside this module can make one, and nothing in the app does.
+     */
+    private val plainHttpToLoopback: Boolean,
 ) : HttpTransport {
+
+    /** The transport the app uses: [client] as given, `https` only. */
+    constructor(client: HttpClient = defaultClient()) : this(client, plainHttpToLoopback = false)
 
     override suspend fun post(request: HttpRequest): HttpResponse? = try {
         val uri = URI.create(request.url)
-        // A plain-HTTP request has no certificate for a pin to cover and would go out in the clear (REQ-SHDR-04).
-        if (httpsOnly && !uri.scheme.equals("https", ignoreCase = true)) throw IllegalArgumentException("not an https URL")
+        if (!sendable(uri)) throw IllegalArgumentException("not an https URL")
         val builder = JdkRequest.newBuilder(uri)
             .timeout(Duration.ofSeconds(request.timeoutSeconds.toLong()))
         // Any method the caller names (the cloud object stores need DELETE and others); a GET or HEAD carries no body.
@@ -42,6 +52,27 @@ class JdkHttpTransport(
     } catch (e: java.util.concurrent.CompletionException) {
         null
     }
+
+    /** `https`; or, for the tests' variant only, plain `http` to a loopback literal. The scheme is compared without regard to case (RFC 3986 §3.1). */
+    private fun sendable(uri: URI): Boolean = when (uri.scheme?.lowercase()) {
+        "https" -> true
+        "http" -> plainHttpToLoopback && isLoopbackLiteral(uri.host)
+        else -> false
+    }
+
+    internal companion object {
+        /** No cookies, no cache, no redirects: a redirect is answered with the 3xx, so an `https` request is never carried on to a plain one. */
+        fun defaultClient(): HttpClient = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(Duration.ofSeconds(15))
+            .build()
+
+        /** `127.x.y.z` or `::1` as written, with no name resolved. */
+        fun isLoopbackLiteral(host: String?): Boolean {
+            val h = host?.removePrefix("[")?.removeSuffix("]") ?: return false
+            return h == "::1" || Regex("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}").matches(h)
+        }
+    }
 }
 
 /**
@@ -55,7 +86,7 @@ fun pinnedFleetTransport(pins: List<String>): HttpTransport = pinnedFleetTranspo
  * loopback relay passes them (`PinnedTransportChecks`): no system root signs for 127.0.0.1.
  */
 internal fun pinnedFleetTransport(pins: List<String>, anchors: java.security.KeyStore?): HttpTransport =
-    JdkHttpTransport(pinnedHttpClient(pins, anchors), httpsOnly = true)
+    JdkHttpTransport(pinnedHttpClient(pins, anchors))
 
 /**
  * A client that accepts a server only if its certificate chain verifies as usual (against [anchors], or the system's roots when

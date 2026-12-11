@@ -1,0 +1,154 @@
+name: Portal Infra CI (study request delivery, OI-PRIV-68)
+
+# The study request delivery service (NP-SW-PORTAL-API-001 §6a, NP-INFRA-001 §3.3f): subscribe, publish, the fetch by
+# cursor and supersede, every device call sealed through Oblivious HTTP, notices verified by the core before they are
+# kept (REQ-CONSENT-40 to REQ-CONSENT-42). This runs when the service, the shared core it builds on, or this file change.
+on:
+  # Push only validates the default branch after a merge. A PR branch is covered by
+  # pull_request, so it no longer triggers two runs of the same commit.
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
+
+# Least privilege: checks out the repo and runs tests; nothing reads GITHUB_TOKEN or publishes.
+permissions:
+  contents: read
+
+# Cancel superseded runs when new commits land on the same PR. Only pull_request
+# runs are cancelled: a run on the default branch is never cancelled by a later merge.
+concurrency:
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Per-commit relevance (NP-SW-CI-001 §6.7): diffs from the last green run of this workflow on the branch, so a
+  # commit that cannot affect the service skips it. A job skipped by `if:` reports `skipped`.
+  changes:
+    name: Relevance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      relevant: ${{ steps.scope.outputs.relevant }}
+    env:
+      NP_SCOPE_PATHS: |
+        infra/portal/**
+        # The service builds the NPPS core as a path dependency (infra/portal/delivery/Cargo.toml): its sources and
+        # build.rs, which reads common/npps/constants.json, the socket map and the hardware profiles. A dependency's
+        # tests are not built, and bounds.json is not read by the Rust core (NP-SW-CI-001 §6.22).
+        common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
+        common/npps/**
+        !common/npps/bounds.json
+        hardware/np_socket_map_v1.json
+        hardware/profiles/**
+        .github/workflows/portal-infra-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
+        scripts/ci-changed-scope.sh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Write the relevance list
+        run: printf '%s\n' "$NP_SCOPE_PATHS" > scope.paths
+
+      - name: Every relevance pattern still resolves in the tree
+        run: scripts/ci-changed-scope.sh --check-tree scope.paths
+
+      - name: Changed files
+        id: diff
+        env:
+          NP_EVENT: ${{ github.event_name }}
+          NP_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          NP_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          NP_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          NP_REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+          NP_REPO: ${{ github.repository }}
+          NP_HEAD_BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          NP_HEAD_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          set -euo pipefail
+          if ! merge_base=$(scripts/ci-changed-scope.sh --diff-base \
+                 "$NP_EVENT" "${NP_BASE:-}" "$NP_HEAD" "$NP_DEFAULT_BRANCH" "$NP_REF") \
+             || [ -z "$merge_base" ]; then
+            echo "::notice::no usable base revision (event=$NP_EVENT, ref=$NP_REF, base='${NP_BASE:-}') — treating as in scope"
+            echo "unknown_base=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base=$(scripts/ci-changed-scope.sh --resolve-base portal-infra-ci.yml "$merge_base" \
+                   "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
+          git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
+          echo "unknown_base=false" >> "$GITHUB_OUTPUT"
+          echo "--- changed files (base ${base}) ---"
+          cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
+
+      - name: Relevance
+        id: scope
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
+            relevant=true
+          else
+            relevant=$(scripts/ci-changed-scope.sh --relevant scope.paths changed.txt branch.txt)
+            echo "--- in-scope files ---"
+            scripts/ci-changed-scope.sh --match scope.paths changed.txt
+          fi
+          echo "relevant=${relevant}" | tee -a "$GITHUB_OUTPUT"
+
+  portal-delivery:
+    name: Study request delivery publishes to all, fetches by cursor, keeps verified notices (REQ-CONSENT-40 to REQ-CONSENT-42)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+      # Every device call in the tests is sealed and opened by the core's Oblivious HTTP, and the push service is a fake
+      # that records what it was asked to send. Each test keeps its store in a directory of its own.
+      - name: Delivery service against a fake push service
+        run: cargo test --locked --manifest-path infra/portal/delivery/Cargo.toml
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, portal-delivery]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/portal-infra-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

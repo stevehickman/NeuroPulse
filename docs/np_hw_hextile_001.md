@@ -4,7 +4,7 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 33
+**Revision:** 34
 
 **Date:** 2026-12-11
 
@@ -1385,7 +1385,7 @@ There is no fourth case. **Per-cluster policy is needed only when Class B is unt
 |---|---|---|---|
 | **Collapse `ZONE_0..4` → one `CRANIAL` bit, leaving bits 1–4 as holes** | 10 of 16 used | **Free.** Nothing above bit 4 moves; `current_ua[]` semantics, `NP_SAFETY_MAX_CHANNELS` and `s_charge_nc[]` all untouched | **Take it.** Worth doing regardless of how OI-HUB-C07 resolves — and it does not depend on the no-SHDR-records finding at all |
 | **Compact the word — actually recycle bits 1–4** | 10 of 16, contiguous | **Not free.** Every modality bit shifts down 4, so `NP_SAFETY_CH_CLIN_STIM` 13 → 9 and every `current_ua[i]` slot changes meaning. Touches `s_charge_nc[]`, the hub-side packing in `np_hub_config.h`, and the charge-monitor tests | Only if a positive reason appears. Cosmetic tidiness is not one |
-| **Widen for per-cluster policy (18 cluster + 9 modality = 27 bits)** | 27 — does not fit 16 | **Substantial.** `uint16_t` → `uint32_t`; frame must **grow** (zero spare bytes), moving `NP_SAFETY_RX_EXT_FRAME_LEN`, both checksum spans, the compile-time size assertion and eight `offsetof` assertions. If the bit ≡ channel identity is preserved, 27 bits implies `current_ua[27]` = 54 bytes, taking the 200 ms heartbeat from 38 to ~64 bytes | A real cost, on top of §8.4.1's Class C map objection |
+| **Widen for per-cluster policy (18 cluster + 9 modality = 27 bits)** | 27 — does not fit 16 | **Substantial.** `uint16_t` → `uint32_t`; frame must **grow** (zero spare bytes), moving `NP_SAFETY_RX_EXT_FRAME_LEN`, both checksum spans, the compile-time size assertion and eight `offsetof` assertions. If the bit ≡ channel identity is preserved, 27 bits implies `current_ua[27]` = 108 bytes at 4 bytes a channel, taking the 200 ms heartbeat from 66 to ~120 bytes (13 more channels at 4 bytes is 118, and a 32-bit enable word adds 2; Rev 34: this read 54 bytes and 38 to ~64, at the 16-bit current `OI-UINT16-01` replaced) | A real cost, on top of §8.4.1's Class C map objection |
 
 **One escape, if per-cluster policy is ever adopted:** PBM clusters plausibly need no charge monitoring at all — charge density is a tES concept (BES/tDCS/CVNS), and `NP_SAFETY_CH_CLIN_STIM` is the only channel index the tree names explicitly. Breaking the bit ≡ channel identity would decouple enable width from `current_ua[]` width and remove most of the frame-growth cost. **That must be a deliberate Class C decision, not a side effect of a re-layout.**
 
@@ -1595,3 +1595,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 31 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 32 | 2026-12-11 | NeurOne Systems Engineering | **§11: `OI-HEXTILE-18` and `OI-HEXTILE-19` restored, as they stood at Rev 5; Rev 6 (GitHub #279) dropped both rows in error while §8.1.1, the Rev 4 note and `UC-021` still cite them. `-18` notes that `OI-HEXTILE-24` (c) now carries the dropout half; the figures stay with the EE Lead. §8.1.1: the paragraph under the string table no longer says the last two rows are the only datasheet reads (Rev 20 added the GH CSSRM5.24, SFH 4718A and L1IZ-0850 rows; the last is a bracket). `OI-HEXTILE-09`: the SH2-DRC-02b half is marked done.** |
 | 33 | 2026-12-11 | NeurOne Systems Engineering | **§7: 20-position socket (P-6, OI-MMSOCK-12). Pin 20 ELEC_REC, the T1-B's recording-only electrode, under the shared ELEC_SHLD, numbered so SEAT# stays pin 19; pin 17 scoped by P-1; ELEC_REC joins mating group 3; contact force 6.0–10.0 N per module. A 10 + 10 staggered array centred on the tile is symmetric under a 180° rotation, so the row split and pad position (HT-DRC-22, CAD) carry the mis-key check. §4.5, D-5, HT-DRC-09, HT-DRC-22 and HT-DRC-23 follow. Both tiers (REQ-UPG-03).** |
+| 34 | 2026-12-11 | NeurOne Firmware Engineering | **§8.4.2: per-cluster policy at 27 channels would take the heartbeat from 66 to about 120 bytes (13 more channels at 4 bytes each, and 2 more for a 32-bit enable word); it read 38 to about 64, at the 16-bit current that `OI-UINT16-01` replaced.** |

@@ -48,6 +48,14 @@ import life.neurone.core.platform.toHex
  * sign-in replaces an earlier one ([signIn] with `replacing`; the earlier grant is revoked **before** the browser opens, because Google's page says a
  * revocation ends every token of the project's grant, so revoking afterwards could end the new one), and at [signOutAll] for an erase. Where
  * there is no call (Microsoft, Apple, and every credential the person typed), or it fails, the result says so and the host tells the person.
+ *
+ * **A revocation that got no answer is asked again** (`SWR-MG-30` (d), `OI-PRIV-15` (viii)). What the call needs is kept, sealed with the accounts,
+ * as a [PendingRevocation] written in the same save that lets the credential go, so a run that ends before the provider answers loses nothing;
+ * it is dropped when the provider confirms or refuses the token, and kept on no answer, a 408, a 429 or a server error, which another try could
+ * change. [retryPendingRevocations] asks about every kept one; so do [signOut], after its own call, and a browser sign-in, before the browser
+ * opens. A kept Google revocation waits while this install holds a live Google grant, unless the call is itself ending one: Google's page says a
+ * revocation "removes all OAuth 2.0 scopes previously granted to a project", which may include a grant made since for the same Google account.
+ * An erase asks about every kept one once, with the rest, and keeps none, because it removes everything here.
  */
 class CloudAuth(
     private val transport: HttpTransport,
@@ -66,6 +74,12 @@ class CloudAuth(
     private val redirectPlatform: RedirectPlatform? = null,
 ) {
     private val lock = Mutex()
+
+    /**
+     * Held by every step that asks a provider to end a grant, so a pending one is never asked about twice at once and its record is settled by the
+     * pass that asked. Taken before [lock] and never while holding it; [lock] is held only to read and write the vault, never across a revocation.
+     */
+    private val revocations = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The accounts on this install. */
@@ -76,7 +90,7 @@ class CloudAuth(
     fun isConfigured(service: CloudService): Boolean = when (service.family) {
         AccountFamily.GOOGLE -> config.google != null && redirectWorks(AccountFamily.GOOGLE, config.google.redirectUri)
         AccountFamily.MICROSOFT -> config.microsoft != null && redirectWorks(AccountFamily.MICROSOFT, config.microsoft.redirectUri)
-        AccountFamily.APPLE -> config.cloudKit != null && cloudKitCallbackIsBound(config.cloudKit)
+        AccountFamily.APPLE -> cloudKitConfig?.let { cloudKitCallbackIsBound(it) } == true
         AccountFamily.AWS -> true
         AccountFamily.DROPBOX -> config.dropbox != null && redirectWorks(AccountFamily.DROPBOX, config.dropbox.redirectUri)
         AccountFamily.WEBDAV -> true
@@ -86,8 +100,12 @@ class CloudAuth(
     private fun redirectWorks(family: AccountFamily, redirectUri: String): Boolean =
         redirectPlatform == null || RedirectRules.problem(redirectPlatform, family, redirectUri) == null
 
-    /** The CloudKit container this build is registered with, or null; an adapter needs its name, environment and address. */
-    val cloudKitConfig: CloudKitConfig? get() = config.cloudKit
+    /**
+     * The CloudKit container this build is registered with, or null; an adapter needs its name, environment and address. Null too when its address
+     * is not `https` ([CloudKitConfig.baseUrlIsHttps], `SWR-MG-30` (h)): the tokens go in every request's query, so nothing here hands out an
+     * address that would send them in the clear.
+     */
+    val cloudKitConfig: CloudKitConfig? get() = config.cloudKit?.takeIf { it.baseUrlIsHttps }
 
     suspend fun accounts(): List<CloudAccount> = lock.withLock { credentials.load().accounts.map { it.view() } }
 
@@ -102,7 +120,10 @@ class CloudAuth(
         return when (service.family) {
             AccountFamily.GOOGLE, AccountFamily.MICROSOFT, AccountFamily.DROPBOX -> {
                 endpoints(service) // a provider that is not set up fails here, before the earlier grant is touched
-                oauthSignIn(service, replacing, replacing?.let { endReplacedGrant(it) })
+                val replaced = replacing?.let { endReplacedGrant(it) }
+                // Before the browser opens, so a kept revocation cannot end the grant about to be made (Google's wording, see the class).
+                revocations.withLock { retryPending(googleGrantEnding = replacing != null && service.family == AccountFamily.GOOGLE) }
+                oauthSignIn(service, replacing, replaced)
             }
             AccountFamily.APPLE -> cloudKitSignIn(replacing)
             AccountFamily.AWS -> throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "AWS has no browser sign-in; the person's access key is added with addAwsKeys")
@@ -165,23 +186,24 @@ class CloudAuth(
     /**
      * Ask the provider to end the grant the account [id] holds, before a new sign-in takes its place. When the provider confirms, the dead tokens
      * are dropped and the account reads as needing sign-in, so a browser the person then closes leaves no credential that looks alive. When it
-     * has no call or the call failed, the record is left as it is: the grant may stand, and a later sign-out can still try to end it.
+     * has no call or the call failed, the record is left as it is: the grant may stand, and a later sign-out can still try to end it. If the new
+     * sign-in completes over a call that got no answer, [store] keeps the earlier grant as a [PendingRevocation], so it is still asked again.
      */
-    private suspend fun endReplacedGrant(id: String): Revocation {
-        val old = lock.withLock { credentials.load().accounts.firstOrNull { it.id == id } } ?: return Revocation.NOT_AVAILABLE
-        val result = revokeGrant(old)
-        if (result == Revocation.REVOKED) {
+    private suspend fun endReplacedGrant(id: String): Attempt = revocations.withLock {
+        val old = lock.withLock { credentials.load().accounts.firstOrNull { it.id == id } }
+        val attempt = old?.let { PendingRevocation.of(it) }?.let { revoke(it) } ?: Attempt.NOT_AVAILABLE
+        if (attempt == Attempt.REVOKED) {
             lock.withLock {
                 val vault = credentials.load()
                 credentials.save(
-                    Vault(vault.version, vault.accounts.map { if (it.id == id) it.copyWith(needsSignIn = true, accessToken = null, accessTokenExpiresAt = 0, refreshToken = null) else it }),
+                    vault.withAccounts(vault.accounts.map { if (it.id == id) it.copyWith(needsSignIn = true, accessToken = null, accessTokenExpiresAt = 0, refreshToken = null) else it }),
                 )
             }
         }
-        return result
+        attempt
     }
 
-    private suspend fun oauthSignIn(service: CloudService, replacing: String?, replaced: Revocation?): CloudAccount {
+    private suspend fun oauthSignIn(service: CloudService, replacing: String?, replaced: Attempt?): CloudAccount {
         val e = endpoints(service)
         val pkce = Pkce.create(random, sha256)
         val state = Base64Url.encode(random.nextBytes(16))
@@ -255,7 +277,7 @@ class CloudAuth(
     private fun cloudKitCallbackIsBound(c: CloudKitConfig): Boolean = launcher is ConfinedCallbackLauncher || cloudKitNonceParameter(c) != null
 
     private suspend fun cloudKitSignIn(replacing: String?): CloudAccount {
-        val c = config.cloudKit ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, "no CloudKit container is configured")
+        val c = cloudKitConfig ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, NO_CLOUDKIT)
         // Before anything is sent. The callback's token is the credential itself: accepted unbound, anything that can deliver an address to the
         // callback attaches an iCloud account of its own and the backup goes there.
         if (!cloudKitCallbackIsBound(c)) {
@@ -292,7 +314,7 @@ class CloudAuth(
         // Not verified here: Apple says a token serves one round trip and the next comes in the reply, so a probe would spend it. The first
         // adapter call is the check, and a refusal comes back as status 421 (needsSignIn).
         // Apple's pages name no call that ends a web authentication token, so an earlier one is only forgotten here.
-        return store(CloudService.ICLOUD_CLOUDKIT, replacing, replacing?.let { Revocation.NOT_AVAILABLE }) { id, created ->
+        return store(CloudService.ICLOUD_CLOUDKIT, replacing, replacing?.let { Attempt.NOT_AVAILABLE }) { id, created ->
             StoredAccount(id, CloudService.ICLOUD_CLOUDKIT, created, false, webAuthToken = token)
         }
     }
@@ -367,29 +389,40 @@ class CloudAuth(
         }
     }
 
-    /** The login of a WebDAV account for `WebDavObjectStore`, read at every call. A login the server refused (flagged) asks the person to sign in again. */
+    /**
+     * The login of a WebDAV account for `WebDavObjectStore`, read at every call. A login the server refused (flagged) asks the person to sign in again.
+     * The stored address is checked again by [WebDavAddress.parse] at every call, by the rules in force now (`SWR-MG-30` (h), `OI-PRIV-15` (ix)), as
+     * an Azure signature is: the password goes with every request, so an address that is not `https`, or that the rules no longer take, is never
+     * used, and the person is asked to enter the login again.
+     */
     fun webDavLogin(accountId: String): WebDavLoginProvider = WebDavLoginProvider {
         lock.withLock {
             val acc = credentials.load().accounts.firstOrNull { it.id == accountId } ?: throw CloudAuthException(CloudAuthProblem.UNKNOWN_ACCOUNT, "no such account")
             if (acc.service != CloudService.WEBDAV) throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "${acc.service.name} is not a WebDAV account")
-            if (acc.needsSignIn) throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "the person must enter the login again")
-            WebDavLogin(acc.webdavUrl!!, WebDavAddress.basic(acc.webdavUser!!, acc.webdavPassword!!))
+            val address = acc.webdavUrl?.let { WebDavAddress.parse(it) }
+            if (acc.needsSignIn || address == null) {
+                throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "the person must enter the login again: it was refused, or its address is not one a login may be sent to")
+            }
+            WebDavLogin(address, WebDavAddress.basic(acc.webdavUser!!, acc.webdavPassword!!))
         }
     }
 
     /**
      * Keep the account [make] builds, in place of [replacing] when given. [replaced] is what was done at the provider about the credential it takes
      * the place of. With [typed] (a key, login or signature the person typed) that is worked out here: nothing can end such a credential from this
-     * app, so replacing one with a different one is [Revocation.NOT_AVAILABLE], and typing the same one again replaces nothing.
+     * app, so replacing one with a different one is [Revocation.NOT_AVAILABLE], and typing the same one again replaces nothing. When the earlier
+     * grant's revocation got no answer ([Attempt.NO_VERDICT]), what ending it needs is kept as a [PendingRevocation] in the same save that
+     * overwrites its tokens, so the new sign-in does not drop a grant that is still live.
      */
-    private suspend fun store(service: CloudService, replacing: String?, replaced: Revocation? = null, typed: Boolean = false, make: (String, Long) -> StoredAccount): CloudAccount =
+    private suspend fun store(service: CloudService, replacing: String?, replaced: Attempt? = null, typed: Boolean = false, make: (String, Long) -> StoredAccount): CloudAccount =
         lock.withLock {
             val vault = credentials.load()
             val old = replacing?.let { id -> vault.accounts.firstOrNull { it.id == id } }
             val id = old?.id ?: random.nextBytes(16).toHex()
             val made = make(id, old?.createdAtEpochSeconds ?: now())
-            credentials.save(Vault(vault.version, vault.accounts.filter { it.id != id } + made))
-            val outcome = if (typed) (if (old != null && !old.sameTypedCredential(made)) Revocation.NOT_AVAILABLE else null) else replaced
+            val stillLive = if (replaced == Attempt.NO_VERDICT) old?.let { PendingRevocation.of(it) } else null
+            credentials.save(Vault(vault.version, vault.accounts.filter { it.id != id } + made, vault.pendingRevocations.plusOnce(stillLive)))
+            val outcome = if (typed) (if (old != null && !old.sameTypedCredential(made)) Revocation.NOT_AVAILABLE else null) else replaced?.result
             CloudAccount(made.id, made.service, made.createdAtEpochSeconds, made.needsSignIn, outcome)
         }
 
@@ -425,7 +458,7 @@ class CloudAuth(
             )
         } catch (x: CloudAuthException) {
             if (x.problem == CloudAuthProblem.SIGN_IN_REQUIRED) {
-                credentials.save(Vault(vault.version, vault.accounts.map { if (it.id == accountId) it.copyWith(needsSignIn = true) else it }))
+                credentials.save(vault.withAccounts(vault.accounts.map { if (it.id == accountId) it.copyWith(needsSignIn = true) else it }))
             }
             throw x
         }
@@ -434,7 +467,7 @@ class CloudAuth(
         // Microsoft returns a new refresh token with each refresh and says to replace the old one; Google usually returns none.
         val newRefresh = reply["refresh_token"]?.jsonPrimitive?.contentOrNull ?: refresh
         credentials.save(
-            Vault(vault.version, vault.accounts.map { if (it.id == accountId) it.copyWith(accessToken = access, accessTokenExpiresAt = expires, refreshToken = newRefresh) else it }),
+            vault.withAccounts(vault.accounts.map { if (it.id == accountId) it.copyWith(accessToken = access, accessTokenExpiresAt = expires, refreshToken = newRefresh) else it }),
         )
         access
     }
@@ -451,7 +484,7 @@ class CloudAuth(
 
     /** The container's API token and the person's web token for `CloudKitObjectStore`. Pair it with [cloudKitTokenSink]. */
     fun cloudKitCredentials(accountId: String): CloudKitCredentials = CloudKitCredentials {
-        val c = config.cloudKit ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, "no CloudKit container is configured")
+        val c = cloudKitConfig ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, NO_CLOUDKIT)
         lock.withLock {
             val acc = credentials.load().accounts.firstOrNull { it.id == accountId } ?: throw CloudAuthException(CloudAuthProblem.UNKNOWN_ACCOUNT, "no such account")
             if (acc.service != CloudService.ICLOUD_CLOUDKIT) throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "${acc.service.name} is not a CloudKit account")
@@ -465,7 +498,7 @@ class CloudAuth(
         lock.withLock {
             val vault = credentials.load()
             if (vault.accounts.any { it.id == accountId }) {
-                credentials.save(Vault(vault.version, vault.accounts.map { if (it.id == accountId) it.copyWith(webAuthToken = token) else it }))
+                credentials.save(vault.withAccounts(vault.accounts.map { if (it.id == accountId) it.copyWith(webAuthToken = token) else it }))
             }
         }
     }
@@ -474,7 +507,7 @@ class CloudAuth(
     suspend fun markNeedsSignIn(accountId: String) {
         lock.withLock {
             val vault = credentials.load()
-            credentials.save(Vault(vault.version, vault.accounts.map { if (it.id == accountId) it.copyWith(needsSignIn = true) else it }))
+            credentials.save(vault.withAccounts(vault.accounts.map { if (it.id == accountId) it.copyWith(needsSignIn = true) else it }))
         }
     }
 
@@ -482,67 +515,151 @@ class CloudAuth(
 
     /**
      * Forget the account and its credential here, then ask the provider to revoke the grant where it has a call for it (Google and Dropbox do; the
-     * result says so). The local credential is deleted whatever the provider answers.
+     * result says so). The local credential is deleted whatever the provider answers. What the revocation needs is kept as a [PendingRevocation] in
+     * the same save that removes the account and dropped once the provider has answered for it, so a call that got no answer is asked again
+     * ([retryPendingRevocations]). The grants other sign-outs left pending are asked about after this one's own call.
      */
-    suspend fun signOut(accountId: String): Revocation {
-        val removed = lock.withLock {
+    suspend fun signOut(accountId: String): Revocation = revocations.withLock {
+        val (removed, pending) = lock.withLock {
             val vault = credentials.load()
             val acc = vault.accounts.firstOrNull { it.id == accountId } ?: throw CloudAuthException(CloudAuthProblem.UNKNOWN_ACCOUNT, "no such account")
-            credentials.save(Vault(vault.version, vault.accounts.filter { it.id != accountId }))
-            acc
+            val p = PendingRevocation.of(acc)
+            credentials.save(Vault(vault.version, vault.accounts.filter { it.id != accountId }, vault.pendingRevocations.plusOnce(p)))
+            acc to p
         }
-        return revokeGrant(removed)
+        val attempt = pending?.let { p -> revoke(p).also { settle(p, it) } } ?: Attempt.NOT_AVAILABLE
+        retryPending(googleGrantEnding = removed.service.family == AccountFamily.GOOGLE, skip = pending)
+        attempt.result
     }
 
     /**
      * Forget **every** account and credential here, then ask each provider to end its grant: what an erase of this install calls (SWR-MG-17), so
      * that a refresh token is not left working at a provider after the device that held it was wiped. The credentials are deleted first and
-     * whatever the providers answer; the result is one entry per account that was held, for the host to tell the person what may remain.
+     * whatever the providers answer; the result is one entry per account that was held, then one per grant an earlier sign-out left pending (each
+     * asked once more here, whatever its service), for the host to tell the person what may remain. **Nothing is kept to ask again**: the erase
+     * removes every key on the install (`SWR-MG-17` (a)), and a credential kept past it would outlive the erase it was asked to survive.
      * Credentials that cannot be read ([CloudAuthProblem.STORE_UNREADABLE]) are not deleted here and the call throws: nothing in them can be sent.
      */
-    suspend fun signOutAll(): List<Pair<CloudService, Revocation>> {
+    suspend fun signOutAll(): List<Pair<CloudService, Revocation>> = revocations.withLock {
         val held = lock.withLock {
-            val accounts = credentials.load().accounts
+            val vault = credentials.load()
             credentials.clear()
-            accounts
+            vault
         }
-        return held.map { it.service to revokeGrant(it) }
+        held.accounts.map { acc -> acc.service to (PendingRevocation.of(acc)?.let { revoke(it).result } ?: Revocation.NOT_AVAILABLE) } +
+            held.pendingRevocations.map { it.service to revoke(it).result }
     }
 
     /**
-     * Ask the provider to end the grant [acc] holds, from the record alone: nothing is read from or written to the store, so it works on an account
-     * that has just been removed. It never throws; a call that could not be made or was not confirmed is [Revocation.FAILED].
+     * Ask again about every grant a sign-out, or a sign-in in place of an account, left pending (`SWR-MG-30` (d)): what the host calls at launch, when
+     * the person unlocks, and when the cloud accounts screen opens. It never throws, and it sends nothing when none is pending or when the stored
+     * accounts cannot be read now (the presence lock is closed, or the document cannot be read). One pass runs at a time and a second waits for it.
+     * A kept Google revocation is not asked about while this install holds a live Google grant (the class says why).
      */
-    private suspend fun revokeGrant(acc: StoredAccount): Revocation = try {
-        when (acc.service.family) {
+    suspend fun retryPendingRevocations() {
+        revocations.withLock { retryPending(googleGrantEnding = false) }
+    }
+
+    /** One pass over the pending grants that may be asked about now ([mayAsk]), [skip] apart. Called with [revocations] held. */
+    private suspend fun retryPending(googleGrantEnding: Boolean, skip: PendingRevocation? = null) {
+        val due = try {
+            lock.withLock { credentials.load().let { vault -> vault.pendingRevocations.filter { it != skip && mayAsk(it, vault, googleGrantEnding) } } }
+        } catch (e: CloudAuthException) {
+            return // the stored accounts cannot be read now: nothing is sent, and what is kept stays for a later pass
+        }
+        for (p in due) settle(p, revoke(p))
+    }
+
+    /**
+     * Whether [p] may be asked about now. A Dropbox revocation ends the token it is made with and that token's refresh token, and nothing else
+     * (`auth.stone`), so it may always be asked. A Google one "removes all OAuth 2.0 scopes previously granted to a project" (Google's installed-app
+     * page), which may include a grant this install holds now for the same Google account, so it is asked only while this install holds no live
+     * Google grant, or when the call is itself ending one ([googleGrantEnding]: a sign-out of a Google account, or a sign-in in its place).
+     */
+    private fun mayAsk(p: PendingRevocation, vault: Vault, googleGrantEnding: Boolean): Boolean = when (p.service.family) {
+        AccountFamily.GOOGLE -> googleGrantEnding || vault.accounts.none { it.service.family == AccountFamily.GOOGLE && !it.needsSignIn }
+        else -> true
+    }
+
+    /** Drop [p] once its provider has answered for it; on [Attempt.NO_VERDICT] it stays. A store that cannot be read now keeps it for a later pass. */
+    private suspend fun settle(p: PendingRevocation, attempt: Attempt) {
+        if (attempt == Attempt.NO_VERDICT) return
+        try {
+            lock.withLock {
+                val vault = credentials.load()
+                if (p in vault.pendingRevocations) credentials.save(vault.withPending(vault.pendingRevocations.filter { it != p }))
+            }
+        } catch (e: CloudAuthException) {
+            // Locked or unreadable since the call: the record stays, and the next pass gets a refusal for the ended token, which drops it.
+        }
+    }
+
+    /** This list with [p] at its end, unless [p] is null or already in it: one record per grant. */
+    private fun List<PendingRevocation>.plusOnce(p: PendingRevocation?): List<PendingRevocation> = if (p == null || p in this) this else this + p
+
+    /** What one revocation came to, and so whether its record is dropped or kept ([NO_VERDICT]). [result] is what a caller is told. */
+    private enum class Attempt(val result: Revocation) {
+        REVOKED(Revocation.REVOKED),
+
+        /** The provider has no call for it ([revoke] says which). */
+        NOT_AVAILABLE(Revocation.NOT_AVAILABLE),
+
+        /** The provider answered and did not take the token (a 4xx other than 408 and 429, or a refresh it refused): asked again, it answers the same. */
+        REFUSED(Revocation.FAILED),
+
+        /** No answer, or one another try could change (408, 429, a 5xx, anything else that is not 200): the record is kept and asked about again. */
+        NO_VERDICT(Revocation.FAILED),
+    }
+
+    /**
+     * Ask the provider to end the grant [p] describes, from the record alone: nothing is read from or written to the store, so it works for an account
+     * that has just been removed. It never throws.
+     */
+    private suspend fun revoke(p: PendingRevocation): Attempt = try {
+        when (p.service.family) {
             AccountFamily.DROPBOX -> {
                 // `auth/token/revoke` takes no argument: "Disables the access token used to authenticate the call" and its refresh token (Dropbox API
                 // spec, auth.stone). So a current access token is needed: the kept one, or one refreshed for this call and not stored.
-                val cached = acc.accessToken?.takeIf { acc.accessTokenExpiresAt - expirySkewSeconds > now() }
-                val token = cached ?: acc.refreshToken?.let { refresh ->
-                    val e = endpoints(acc.service)
+                val cached = p.accessToken?.takeIf { p.accessTokenExpiresAt - expirySkewSeconds > now() }
+                val token = cached ?: p.refreshToken?.let { refresh ->
+                    val e = endpoints(p.service)
                     tokenReply(postForm(e.token, listOf("client_id" to e.clientId, "grant_type" to "refresh_token", "refresh_token" to refresh)), refreshing = true)["access_token"]!!.jsonPrimitive.content
                 }
-                if (token == null) {
-                    Revocation.FAILED
-                } else {
-                    val r = transport.post(HttpRequest(DROPBOX_REVOKE, mapOf("Authorization" to "Bearer $token"), ByteArray(0), "POST", timeoutSeconds))
-                    if (r != null && r.status == 200) Revocation.REVOKED else Revocation.FAILED
-                }
+                // No current access token and no refresh token to get one: there is nothing to send, now or later.
+                if (token == null) Attempt.REFUSED
+                else verdict(transport.post(HttpRequest(DROPBOX_REVOKE, mapOf("Authorization" to "Bearer $token"), ByteArray(0), "POST", timeoutSeconds)))
             }
             AccountFamily.GOOGLE -> {
-                val token = acc.refreshToken ?: acc.accessToken
-                val revoke = endpoints(acc.service).revoke
-                if (token == null || revoke == null) Revocation.NOT_AVAILABLE
-                else if (postForm(revoke, listOf("token" to token)).status == 200) Revocation.REVOKED else Revocation.FAILED
+                val token = p.refreshToken ?: p.accessToken
+                val revokeUrl = endpoints(p.service).revoke
+                if (token == null || revokeUrl == null) Attempt.NOT_AVAILABLE else verdict(transport.post(formRequest(revokeUrl, listOf("token" to token))))
             }
             // Microsoft's identity platform pages (read 2026-11-18) document no call by which a public client ends a refresh token; Apple's name none
             // for a web authentication token; a key, login or signature the person typed is theirs to rotate at the service.
-            else -> Revocation.NOT_AVAILABLE
+            else -> Attempt.NOT_AVAILABLE
         }
+    } catch (e: CloudAuthException) {
+        // The refresh for Dropbox's call: refused means the refresh token, and so the grant, has ended; no answer, or no registration, may change.
+        val refused = e.problem == CloudAuthProblem.SIGN_IN_REQUIRED || e.problem == CloudAuthProblem.DENIED ||
+            (e.problem == CloudAuthProblem.PROVIDER && refusesTheToken(e.status))
+        if (refused) Attempt.REFUSED else Attempt.NO_VERDICT
     } catch (e: CloudStoreException) {
-        Revocation.FAILED
+        Attempt.NO_VERDICT
     }
+
+    /** A provider's answer to a revocation call: 200 confirms it, a refusal of the token is final, and anything else, or no answer, may change. */
+    private fun verdict(r: HttpResponse?): Attempt = when {
+        r == null -> Attempt.NO_VERDICT
+        r.status == 200 -> Attempt.REVOKED
+        refusesTheToken(r.status) -> Attempt.REFUSED
+        else -> Attempt.NO_VERDICT
+    }
+
+    /**
+     * A 4xx other than 408 (Request Timeout, RFC 9110 section 15.5.9) and 429 (Too Many Requests, RFC 6585 section 4): the request, and so the token,
+     * was refused, and the same request gets the same answer. The two are the client errors a later try can change, as `REQ-SW03-19` (b) reads them.
+     */
+    private fun refusesTheToken(status: Int?): Boolean = status != null && status in 400..499 && status != 408 && status != 429
 
     // ── Wire ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -550,14 +667,14 @@ class CloudAuth(
 
     private fun form(params: List<Pair<String, String>>): String = params.joinToString("&") { "${percentEncode(it.first)}=${percentEncode(it.second)}" }
 
+    private fun formRequest(url: String, params: List<Pair<String, String>>): HttpRequest = HttpRequest(
+        url,
+        mapOf("Content-Type" to "application/x-www-form-urlencoded", "Accept" to "application/json"),
+        form(params).encodeToByteArray(), "POST", timeoutSeconds,
+    )
+
     private suspend fun postForm(url: String, params: List<Pair<String, String>>): HttpResponse =
-        transport.post(
-            HttpRequest(
-                url,
-                mapOf("Content-Type" to "application/x-www-form-urlencoded", "Accept" to "application/json"),
-                form(params).encodeToByteArray(), "POST", timeoutSeconds,
-            ),
-        ) ?: throw CloudAuthException(CloudAuthProblem.NETWORK, "no answer from the provider")
+        transport.post(formRequest(url, params)) ?: throw CloudAuthException(CloudAuthProblem.NETWORK, "no answer from the provider")
 
     private fun parseObject(r: HttpResponse): JsonObject? = try {
         json.parseToJsonElement(r.body.decodeToString()).jsonObject
@@ -581,6 +698,7 @@ class CloudAuth(
     companion object {
         private const val DROPBOX_REVOKE = "https://api.dropboxapi.com/2/auth/token/revoke"
         private const val CK_TOKEN = "ckWebAuthToken"
+        private const val NO_CLOUDKIT = "no CloudKit container is configured with an https address"
 
         /** OAuth errors on a refresh that mean the person must sign in again (RFC 6749 `invalid_grant`; Microsoft's `interaction_required` and kin). */
         private val SIGN_IN_ERRORS = setOf("invalid_grant", "interaction_required", "consent_required", "login_required")
