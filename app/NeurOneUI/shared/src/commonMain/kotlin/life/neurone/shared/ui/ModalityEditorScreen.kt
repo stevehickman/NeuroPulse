@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPBESTacsParams
 import life.neurone.core.protocol.NPEEGNeurofeedbackParams
+import life.neurone.core.protocol.NPHardwareLimits
 import life.neurone.core.protocol.NPPBMTarget
 import life.neurone.core.protocol.NPModalityParams
 import life.neurone.core.protocol.NPModalityType
@@ -276,6 +277,28 @@ private fun Vns(p: NPVNSHRVParams, on: (NPVNSHRVParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_intensity_ma), p.intensityMilliamps) { on(p.copy(intensityMilliamps = it)) }
     EnumDropdown(stringResource(Res.string.and_modality_hrv_protocol), p.hrvProtocol, NPVNSHRVParams.HRVProtocol.entries, { it.rawValue }) { on(p.copy(hrvProtocol = it)) }
     NumField(stringResource(Res.string.and_modality_breathing_rate_breaths_min), p.resonanceBreathingRate) { on(p.copy(resonanceBreathingRate = it)) }
+    OptionalPulseWidth(p.pulseWidthUs) { on(p.copy(pulseWidthUs = it)) }
+}
+
+/** The pulse width the helmet runs when a `vns_hrv` block states none, in µs (`VNS_DEFAULT_PULSE_WIDTH_SECONDS`). */
+internal const val VNS_DEFAULT_PULSE_WIDTH_US: Double = NPHardwareLimits.VNS_DEFAULT_PULSE_WIDTH_SECONDS * 1_000_000.0
+
+/**
+ * The pulse width a `vns_hrv` block holds once its switch is set: none (null, the protocol states no width and the helmet
+ * runs its default) when off, and the helmet's default when switched on, so stating the width changes nothing until it is
+ * edited (`NP-NPPS-REF-001` §4.6 `pulse_width_us`; `OI-NPPS-VNS-01` (c)).
+ */
+internal fun pulseWidthWhenSwitched(on: Boolean): Double? = if (on) VNS_DEFAULT_PULSE_WIDTH_US else null
+
+/**
+ * The auricular pulse width: absent, or a typed width in µs. Absent and a stated width are different protocols, so the
+ * switch is the only way to say "none", as for a tone ([OptionalTone]). The typed width is stored as typed and never held
+ * to a range here: the core's validator refuses one outside 50–500 µs (`VNS_MIN_PULSE_WIDTH_US`, `UC-071`).
+ */
+@Composable
+private fun OptionalPulseWidth(widthUs: Double?, onChange: (Double?) -> Unit) {
+    ToggleRow(stringResource(Res.string.validate_param_pulse_width), widthUs != null) { on -> onChange(pulseWidthWhenSwitched(on)) }
+    if (widthUs != null) NumField(stringResource(Res.string.and_modality_pulse_width_us), widthUs) { onChange(it) }
 }
 
 @Composable

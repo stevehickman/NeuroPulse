@@ -132,18 +132,17 @@ fn fmt_hz(hz: f64) -> String {
     format!("{} Hz", num_string(hz))
 }
 
-fn is_continuous(interval: &Value) -> bool {
-    interval["intervalOnSeconds"].as_f64().unwrap_or(0.0) == 0.0 && interval["intervalOffSeconds"].as_f64().unwrap_or(0.0) == 0.0
-}
-
-/// A configured `maxSessionDurationSeconds` against one on-interval (a continuous block has no interval to
-/// exceed). `message` is the modality's own key, which names the modality in its wording.
-fn session_duration(out: &mut Issues, kind: &str, l: &Value, interval: &Value, message: &str) {
-    let Some(max) = lim(l, "maxSessionDurationSeconds") else { return };
-    let on = interval["intervalOnSeconds"].as_f64().unwrap_or(0.0);
-    if !is_continuous(interval) && on > max {
-        out.push(Sev::Error, Some(kind), "sessionDuration", "VALIDATE_PARAM_SESSION_DURATION", s(fmt_seconds(on)), s(fmt_seconds(max)),
-            "@maxSessionDurationSeconds", msg(message, vec![s(fmt_seconds(on)), s(fmt_seconds(max))]));
+/// A configured `maxSessionDurationSeconds` against the run time of the whole session the compiler would sign
+/// (`compiler::session_run_ms`: a duration protocol's length, or an interval-count protocol's computed end). It was compared
+/// with one on-interval, so a continuous block was never checked and a block of short bursts passed in a session of any
+/// length (`OI-HLIM-16` (1), `REQ-NPPS-62`). Exactly at the limit is inside it. Not checked when the session has no finite
+/// length (`session_s` is `None`); the compiler refuses that with its own message. `message` is the modality's own key, which
+/// names the modality in its wording.
+fn session_duration(out: &mut Issues, kind: &str, l: &Value, session_s: Option<f64>, message: &str) {
+    let (Some(max), Some(t)) = (lim(l, "maxSessionDurationSeconds"), session_s) else { return };
+    if t > max {
+        out.push(Sev::Error, Some(kind), "sessionDuration", "VALIDATE_PARAM_SESSION_DURATION", s(fmt_seconds(t)), s(fmt_seconds(max)),
+            "@maxSessionDurationSeconds", msg(message, vec![s(fmt_seconds(t)), s(fmt_seconds(max))]));
     }
 }
 
@@ -215,7 +214,7 @@ fn required_parameters(kind: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
+fn modality(kind: &str, p: &Value, session_s: Option<f64>, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
     use Sev::{Error, Warning};
     let k = Some(kind);
     for (key, name) in required_parameters(kind) {
@@ -285,7 +284,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "irradianceMWcm2", "VALIDATE_PARAM_IRRADIANCE", s(format!("{} mW/cm²", num_string(irr))),
                     s(format!("{} mW/cm²", num_string(m))), "@maxIrradianceMWcm2", msg("VALIDATE_MSG_PBM_INTRANASAL_IRRADIANCE", vec![n(irr), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_8");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_8");
         }
         "eeg_neurofeedback" => {
             let l = &limits["eegNeurofeedback"];
@@ -330,7 +329,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", s(format!("{} Hz", num_string(freq))),
                     s(format!("≥{} Hz", num_string(m))), "@minFrequencyHz", msg("VALIDATE_MSG_BES_TACS_FREQUENCYHZ_3", vec![n(freq), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_7");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_7");
         }
         "tdcs" => {
             let l = &limits["tdcs"];
@@ -363,7 +362,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_TDCS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_6");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_6");
         }
         "vns_hrv" => {
             let l = &limits["vnsHrv"];
@@ -389,7 +388,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", s(format!("{} Hz", num_string(freq))),
                     s(format!("{} Hz", num_string(m))), "@maxFrequencyHz", msg("VALIDATE_MSG_VNS_HRV_FREQUENCYHZ_2", vec![n(freq), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_5");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_5");
             let proto = p["hrvProtocol"].as_str().unwrap_or("");
             if l["allowedProtocols"].is_array() && !includes(&l["allowedProtocols"], proto) {
                 out.push(Error, k, "hrvProtocol", "VALIDATE_PARAM_HRV_PROTOCOL", s(proto), s(join(&l["allowedProtocols"], "/")), "@allowedProtocols",
@@ -572,7 +571,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}%", num_string(hw::PBM_DUTY_CYCLE_MAX_PERCENT))), "hardware",
                     msg("VALIDATE_MSG_PBM_DEEP_1170NM_DUTYCYCLEPERCENT", vec![n(duty), n(hw::PBM_DUTY_CYCLE_MAX_PERCENT)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_4");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_4");
         }
         "clinical_tacs" => {
             let l = &limits["clinicalTacs"];
@@ -595,7 +594,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_CLINICAL_TACS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_3");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_3");
         }
         "hd_tdcs" => {
             let l = &limits["hdTdcs"];
@@ -609,7 +608,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_HD_TDCS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_2");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_2");
             let montage = p["montage"].as_str().unwrap_or("");
             if l["allowedMontages"].is_array() && !includes(&l["allowedMontages"], montage) {
                 out.push(Error, k, "montage", "VALIDATE_PARAM_MONTAGE", s(montage), s(join(&l["allowedMontages"], "/")), "@allowedMontages",
@@ -635,7 +634,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}–{}", fmt_hz(hw::CERVICAL_VNS_MIN_HZ), fmt_hz(hw::CERVICAL_VNS_MAX_HZ))), "hardware",
                     msg("VALIDATE_MSG_GENERAL_FREQUENCYHZ_2", vec![s(fmt_hz(freq)), n(hw::CERVICAL_VNS_MIN_HZ), n(hw::CERVICAL_VNS_MAX_HZ)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION");
             // Always say so: the interlock is the safety MCU's and no limit set can lift it.
             out.push(Warning, k, "cardiacInterlock", "VALIDATE_PARAM_CARDIAC_INTERLOCK", msg("VALIDATE_ACTUAL_ALWAYS_ON", vec![]),
                 msg("VALIDATE_LIMIT_NON_OVERRIDABLE", vec![]), "hardware", msg("VALIDATE_MSG_GENERAL_CARDIACINTERLOCK", vec![]));
@@ -756,6 +755,8 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
 
     let timing = &def["timingMode"];
     let duration = if timing["type"] == "duration" { timing["seconds"].as_f64() } else { None };
+    // The run time of the whole session, as the compiler will carry it (interval-count sessions included).
+    let session_s = crate::compiler::session_run_ms(def).map(|ms| ms / 1000.0);
     if let Some(dur) = duration {
         if dur <= 0.0 {
             // A zero or negative duration is nonsensical (ISC-47): an error, where a short one is only a warning.
@@ -883,7 +884,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         if kind == "audio_entrainment" {
             pulse_shape_reference(&mut out, &kind, &m["params"], ctx.pulse_shapes);
         }
-        modality(&kind, &m["params"], &m["interval"], duration, limits, ctx.profile, &mut out);
+        modality(&kind, &m["params"], session_s, duration, limits, ctx.profile, &mut out);
     }
     // A configured limit is attributed to a tier now that the modality it belongs to is known.
     for i in &mut out.0 {
