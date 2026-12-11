@@ -4,7 +4,7 @@
 
 **Document:** NP-ANALYTICS-001
 
-**Revision:** 26
+**Revision:** 27
 
 **Date:** 2026-12-11
 
@@ -287,13 +287,13 @@ Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the lis
 | Event name | When fired | Permitted properties |
 |------------|-----------|---------------------|
 | `app_opened` | App foreground | Any of `NP-APP-TELEMETRY-001` §3 |
-| `onboarding_step_completed` | Each onboarding screen | `onboarding_step` and any other of §3 |
+| `onboarding_step_completed` | Each onboarding screen | Any of §3. No property names the step |
 | `screen_viewed` | One of the four screens of §3.1 | `screen_name` and any other of §3 |
 | `feature_used` | Feature tap (non-health) | Any of §3. No property names the feature |
 | `error_reported` | One of the app failures of §3.4 | `error_code` and any other of §3 |
 | `app_crashed` | On next launch after crash | Any of §3 (no stack trace — crash traces are local-only) |
 
-**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
+**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. **Nor is `onboarding_step` any longer:** its values named the steps of the research consent flow, and it was removed with them (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).
 
 **Prohibited in all events:** any property in the NP-APP-TELEMETRY-001 prohibited list. The iOS SDK's `PostHogSDK.shared.capture()` must never be called with these properties. The server-side Property Filter (§4) is a backstop, not the primary control.
 
@@ -607,7 +607,7 @@ step_name                onboarding step identifier (string enum)
 feature_name             non-health feature name (string enum)
 ```
 
-**This list is out of date and is not the authority** (Rev 6): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
+**This list is out of date and is not the authority** (Rev 6): the permitted properties are the eight of `NP-APP-TELEMETRY-001` §3 (nine until `onboarding_step` was removed, `OI-PRIV-05` (f)), which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
 
 `engagement_tier` is the only property permitted to describe app usage intensity. It is defined as:
 - `"new"` — 1–5 app launches
@@ -734,3 +734,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-12-02 | NeurOne Software Engineering | **§7.3, §7.6: PostHog's query archive is stopped (the principal, 2026-12-02, option B): stop_query_archive.py drops every view that copies system.query_log and empties the archive's tables, and its check reads no archive row; the upgrade procedure re-checks it; the 3-day row TTL stays as the backstop (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 26 | 2026-12-11 | NeurOne Software Engineering | **§7.7: the CNIL 2021-122 (§8, six months to one year; §16 to §21, a documented justification for longer) and UK NCSC (at least 6 months for the most important logs) citations checked against their text, and the 12-month retention stands on them; the 3-year bound on the Privacy Lead's review records has no external source, because the CNIL's three years (§19) is a ceiling for keeping logs that serve internal control, not for review records (UC-390). §7.8: CI checks infra/read-log-aws with terraform fmt -check, init -backend=false and validate (posthog-infra-ci.yml, read-log-terraform); the NIST SP 800-63B-4 citations checked (two distinct factors at AAL2; Password Verifiers: at least eight characters for a password used only with a second factor, no composition rules) (OI-PRIV-47).** |
+| 27 | 2026-12-11 | NeurOne Software Engineering | **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).** |
