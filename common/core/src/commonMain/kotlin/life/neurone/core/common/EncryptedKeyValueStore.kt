@@ -43,6 +43,22 @@ interface SecretKeyStore {
     fun destroy()
 }
 
+/**
+ * Wraps a secret the app keeps (the installation's protocol-signing seed, `OI-UI-KMP-07`) under the data key of the store that holds its
+ * record, and opens it again, the secret crossing the shared core's boundary as bytes the caller clears, never as text (`SWR-MG-32`).
+ * A record wrapped under a key that is later destroyed (the clear, the erase) no longer opens.
+ */
+interface SecretWrapper {
+    /** [secret] wrapped under the data key. Throws [SecretKeyUnavailableException] when the keystore cannot be asked. */
+    fun wrapSecret(name: String, secret: ByteArray): String
+
+    /**
+     * The secret [wrapped] holds, a fresh array the caller fills with zeros, or null when it opens under no key this store holds. Throws
+     * [SecretKeyUnavailableException] when the keystore cannot be asked, which is not "does not open".
+     */
+    fun unwrapSecret(name: String, wrapped: String): ByteArray?
+}
+
 /** The keystore could not be asked for the data key, or what it answered cannot be read. The key may well exist: it is not "no key". */
 class SecretKeyUnavailableException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
@@ -73,7 +89,7 @@ class EncryptedKeyValueStore(
      * [secrets] is tried under it, so a value not yet moved still reads; [resealFromLegacy] moves them. Never written to.
      */
     private val legacy: SecretKeyStore? = null,
-) : KeyValueStore, KeptKeySealer {
+) : KeyValueStore, KeptKeySealer, SecretWrapper {
     private var cached: ByteArray? = null
 
     /** The data key, or null if the keystore says there is none. Throws [SecretKeyUnavailableException] if it could not be asked. */
@@ -139,6 +155,51 @@ class EncryptedKeyValueStore(
         }.getOrNull()
         val k = (try { key() } catch (ignored: SecretKeyUnavailableException) { null })
         return k?.let(::under) ?: legacyKey()?.let { old -> try { under(old) } finally { old.fill(0) } }
+    }
+
+    /**
+     * [secret] wrapped by the core under this store's data key (`wrapKey`), the secret crossing the core's boundary as bytes and never as
+     * text (`SWR-MG-32` (a), (d)). A key is made only when the keystore answered that there is none, as for a value.
+     *
+     * @throws SecretKeyUnavailableException when the keystore cannot be asked; nothing is made or stored.
+     */
+    override fun wrapSecret(name: String, secret: ByteArray): String {
+        val nonce = random.nextBytes(NONCE_BYTES)
+        require(nonce.size == NONCE_BYTES) { "The random source gave ${nonce.size} bytes, not $NONCE_BYTES" }
+        val answer = NppsCore.migrationSecret(
+            buildJsonObject {
+                put("op", "wrapKey"); put("key", NppsCore.secretRef(0)); put("nonce", nonce.toHex()); put("name", name)
+                put("data", NppsCore.secretRef(1))
+            },
+            listOf(ensureKey(), secret),
+        ).answer
+        return answer["sealed"]!!.jsonPrimitive.content
+    }
+
+    /**
+     * The secret [wrapped] holds (`unwrapKey`), tried under the earlier key too, as a value is, so one wrapped before the presence gate was
+     * turned on still opens. **A fresh array the caller fills with zeros when it is done.** Null when it opens under neither key: the key it
+     * was wrapped under is gone, or the record was changed.
+     *
+     * @throws SecretKeyUnavailableException when the keystore cannot be asked: the record may well open later, so it is not "does not open".
+     */
+    override fun unwrapSecret(name: String, wrapped: String): ByteArray? {
+        fun under(k: ByteArray): ByteArray? {
+            val r = NppsCore.migrationSecret(
+                buildJsonObject { put("op", "unwrapKey"); put("key", NppsCore.secretRef(0)); put("name", name); put("sealed", wrapped) },
+                listOf(k),
+            )
+            try {
+                if (r.answer["ok"]?.jsonPrimitive?.boolean != true) return null
+                return NppsCore.secretAt(r, "key")?.copyOf()
+            } finally {
+                r.clear()
+            }
+        }
+        val current = key()
+        current?.let(::under)?.let { return it }
+        val old = legacy?.load() ?: return null
+        return try { under(old) } finally { old.fill(0) }
     }
 
     /**

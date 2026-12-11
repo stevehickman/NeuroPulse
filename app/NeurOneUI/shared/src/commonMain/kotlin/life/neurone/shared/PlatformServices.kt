@@ -43,9 +43,10 @@ interface PlatformServices {
     val simulatedHub: Boolean get() = false
 
     /**
-     * Signs the session descriptor the hub will run (Ed25519 over its signed region, NP-FW-HUB-001 §4.4). The hub
-     * rejects an unsigned or corrupted protocol, so a host must supply one: the JDK's on the JVM targets, and the common
-     * `Ed25519ProtocolSigner` on iOS and the browser, where no synchronous platform signer exists.
+     * The signer of a run that cannot keep the installation's protocol-signing key: every run on a host with no [secretKeyStore] (the
+     * browser), and a run whose keystore cannot be used. Where the run's storage is sealed, the app signs with the installation's own
+     * key instead (`AppServices.protocolSigner`, `NP-FW-HUB-001` §7.3 item 1). Every host passes `Ed25519ProtocolSigner`, a key drawn
+     * once per process and never kept; the arithmetic is the Rust core's.
      */
     val protocolSigner: ProtocolSigner
 
