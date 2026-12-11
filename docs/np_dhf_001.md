@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 636
+**Revision:** 637
 
 **Date:** 2026-12-11
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 636 | 2026-12-11 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 637 | 2026-12-11 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 274 | 2026-12-11 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -113,7 +113,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-DB-003 | Design Brief | 3 | 2026-05-04 | [np_db_003.docx](./superseded/np_db_003.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-004 | Design Brief | 4 | 2026-05-07 | [np_db_004.docx](./superseded/np_db_004.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-005 | Master Design Brief | 6 | 2026-08-11 | [np_db_005.docx](./np_db_005.docx) | DRAFT — PENDING APPROVAL | REQ |
-| NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 11 | 2026-12-06 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
+| NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 12 | 2026-12-11 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
 | — | CLAUDE.md — Project Design Memory | 106 | 2026-12-09 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
 
 **Note on CLAUDE.md:** CLAUDE.md serves as the living design authority document capturing all locked design decisions and pending items. It is under git version control and constitutes a design record for DHF purposes. Each revision (tracked by git commit) is a controlled design change. Rev 24 (2026-06-09) adds: OTA firmware update locked decision entry to §13.5 (opcode wire values, SPKI pinning, fingerprint-first ordering, 27 iOS + 21 firmware tests); OTA document entry in §14 document register; ISA progress updated to 36/164.
@@ -125,7 +125,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-HW-FPC-001 | FPC Zone Module Specification (base module, ZM-01–ZM-05) | 4 (written as Rev D) | 2026-05-09 | [np_hw_fpc_001.docx](./superseded/np_hw_fpc_001.docx) | SUPERSEDED 2026-07-28 by NP-HEX-ZM-001 | SPEC-HW |
 | NP-HW-FPC-001 (variant) | 1064nm Smart Zone Module FPC Layout Variant | 5 | 2026-05-13 | [np_hw_fpc_001.md](./superseded/np_hw_fpc_001.md) | SUPERSEDED 2026-07-28 — see in-doc note | SPEC-HW |
 | NP-HW-HUB-001 | Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End | 12 | 2026-12-06 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
-| NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification (T1-A, T1-C) | 32 | 2026-12-11 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
+| NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification (T1-A, T1-C) | 33 | 2026-12-11 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TCAP-001 | T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment | 3 | 2026-12-06 | [np_hw_tcap_001.md](./np_hw_tcap_001.md) | DRAFT | SPEC-HW |
 | NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 31 | 2026-12-08 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
 | NP-HW-NASAL-001 | Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification | 6 | 2026-12-06 | [np_hw_nasal_001.md](./np_hw_nasal_001.md) | DRAFT | SPEC-HW |
@@ -156,7 +156,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 52 | 2026-12-11 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
 | NP-FW-ANON-001 | Research Anonymisation Engine Firmware Specification | 5 | 2026-12-06 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | SPEC-FW |
 | NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 141 | 2026-12-11 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
-| NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 5 | 2026-12-06 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
+| NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 6 | 2026-12-11 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HRV-001 | HRV Biofeedback Protocol Firmware Specification | 9 | 2026-12-09 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
 | NP-FW-ZA-001 | Zone Module Bone Conduction Announcement Firmware | 1 | 2026-05-11 | [np_fw_za_001.md](./superseded/np_fw_za_001.md) | SUPERSEDED | SPEC-FW |
 | NP-FW-HD-001 | sLORETA-Guided HD-tDCS Firmware Specification | 10 | 2026-12-06 | [np_fw_hd_001.md](./np_fw_hd_001.md) | BASELINED | SPEC-FW |
@@ -238,7 +238,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-COORD-001** | Engineering Gate Definitions and Coordination Item Register | 13 | 2026-12-06 | [np_coord_001.md](./np_coord_001.md) | ACTIVE | COORD |
 | NP-COORD-001 (Rev 11) | Zone Module FPC Engineering Coordination Checklist | 11 (written as Rev A.10; this row read `A.8` until 2026-09-25, and `document-register.md` read `Rev 1.9` — the `.docx` itself was right) | 2026-07-14 | [np_coord_001.docx](./superseded/np_coord_001.docx) | SUPERSEDED 2026-09-25 by NP-COORD-001 Rev 12 | COORD |
 | NP-DRV-SHELL-001 | Shell FPC Routing Review | 2 (written as Rev B) | 2026-05-10 | [np_drv_shell_001.docx](./superseded/np_drv_shell_001.docx) | SUPERSEDED 2026-08-11 by NP-DRV-SHELL-002 and NP-REV-SHELL-001 | COORD |
-| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 10 | 2026-12-11 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
+| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 11 | 2026-12-11 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
 | **NP-REV-SHELL-001** | Shell Interconnect Design Review Record | 3 | 2026-12-06 | [np_rev_shell_001.md](./np_rev_shell_001.md) | DRAFT | COORD |
 
 **Note on NP-COORD-001:** ~~Rev 1.9 is required to add gate item G3-09 (NP-INT-FHIR-001 FHIR ImplementationGuide approved before first T2 EHR integration pilot), per NP-PRIV-REM-001 STEP-14.~~ **Done at Rev 12 (2026-09-25), §5.** The note stood from 2026-06-03 while Rev 11 was issued without G3-09, and `NP-INT-FHIR-001` cited the item as its gate throughout.
@@ -324,7 +324,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 8 | 2026-12-10 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
 | NP-COND-LINK-001 | NP-COND-LINK-001 — Condition external-link UI | 5 | 2026-12-06 | [np_cond_link_001.md](./np_cond_link_001.md) | ACTIVE | CLIN |
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 14 | 2026-12-09 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
-| NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 11 | 2026-12-06 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
+| NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 12 | 2026-12-11 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 4 | 2026-12-06 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
 | NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 14 | 2026-12-10 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
 | NP-MAN-OPS-001 | NeurOne Operations Manual | 11 | 2026-12-06 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |

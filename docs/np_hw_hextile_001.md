@@ -4,7 +4,7 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 32
+**Revision:** 33
 
 **Date:** 2026-12-11
 
@@ -1594,3 +1594,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 30 | 2026-11-21 | NeurOne Firmware Engineering | **§8.4.2 frame capacity: the safety heartbeat is 66 bytes, with a 32-bit `current_ua[]` and no zero tail (`OI-UINT16-01`, the principal, 2026-11-20); still no reserved byte.** |
 | 31 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 32 | 2026-12-11 | NeurOne Systems Engineering | **§11: `OI-HEXTILE-18` and `OI-HEXTILE-19` restored, as they stood at Rev 5; Rev 6 (GitHub #279) dropped both rows in error while §8.1.1, the Rev 4 note and `UC-021` still cite them. `-18` notes that `OI-HEXTILE-24` (c) now carries the dropout half; the figures stay with the EE Lead. §8.1.1: the paragraph under the string table no longer says the last two rows are the only datasheet reads (Rev 20 added the GH CSSRM5.24, SFH 4718A and L1IZ-0850 rows; the last is a bracket). `OI-HEXTILE-09`: the SH2-DRC-02b half is marked done.** |
+| 33 | 2026-12-11 | NeurOne Systems Engineering | **§7: 20-position socket (P-6, OI-MMSOCK-12). Pin 20 ELEC_REC, the T1-B's recording-only electrode, under the shared ELEC_SHLD, numbered so SEAT# stays pin 19; pin 17 scoped by P-1; ELEC_REC joins mating group 3; contact force 6.0–10.0 N per module. A 10 + 10 staggered array centred on the tile is symmetric under a 180° rotation, so the row split and pad position (HT-DRC-22, CAD) carry the mis-key check. §4.5, D-5, HT-DRC-09, HT-DRC-22 and HT-DRC-23 follow. Both tiers (REQ-UPG-03).** |
