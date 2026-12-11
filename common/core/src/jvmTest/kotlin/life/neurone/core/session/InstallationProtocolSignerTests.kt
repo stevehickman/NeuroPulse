@@ -1,5 +1,8 @@
 package life.neurone.core.session
 
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
@@ -99,6 +102,20 @@ class InstallationProtocolSignerTests {
         val signed = run(host, InMemorySecretKeyStore(), readable = { false }, fallback = fallback).sign(message)
         assertEquals(fallback.sign(message).publicKeyFingerprint, signed.publicKeyFingerprint)
         assertNull(host.getString(key), "nothing is written while the person is not present")
+    }
+
+    // @verifies REQ-SW03-73#c
+    @Test
+    fun theKeyIsPerInstallSealedAndInNoBundleItemOrUnlockedTier() {
+        val keys = life.neurone.core.npps.NppsCore.migration(
+            kotlinx.serialization.json.buildJsonObject { put("op", kotlinx.serialization.json.JsonPrimitive("itemKeys")) },
+        )
+        fun list(name: String) = keys[name]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertTrue(key in list("perInstall"), "the key is the installation's, not a user's data")
+        val carried = keys["carried"]!!.jsonObject.values.flatMap { item -> item.jsonArray.map { it.jsonPrimitive.content } }
+        assertFalse(key in carried, "a migration bundle carries only the carried items' keys")
+        assertTrue(key in list("sealedAtRest"), "its record is sealed at rest")
+        assertFalse(key in list("deviceTier"), "it is in no tier readable while the app is locked")
     }
 
     // @verifies REQ-SW03-73#a
