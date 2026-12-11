@@ -168,6 +168,8 @@
   "CLOUD_NOTICE_SIGNED_OUT": "Signed out of {0}.",
   "CLOUD_NOTICE_SIGNED_OUT_NOT_REVOKED": "Signed out of {0} on this device. {0} could not be asked to end this app's access, so you may also remove it in your {0} account settings.",
   "CLOUD_NOTICE_UNREADABLE": "The sign-ins kept on this device could not be read, so nothing was changed.",
+  "CLOUD_SCOPE_NOTE_AZURE_BLOB": "Signing in here lets this app reach every storage account your work or school account can reach: Azure has no narrower permission for a sign-in. To let it reach one container only, use {0} instead.",
+  "CLOUD_SCOPE_NOTE_GOOGLE_CLOUD_STORAGE": "Signing in here lets this app reach every bucket in every project your Google account can reach, an employer's included: Google has no narrower permission for a sign-in. To let it reach one bucket only, make an HMAC key for a service account that can reach only that bucket, add it under {0}, and give storage.googleapis.com as the endpoint.",
   "CLOUD_SERVICE_AWS_S3": "Amazon S3",
   "CLOUD_SERVICE_AZURE_BLOB": "Azure Blob Storage",
   "CLOUD_SERVICE_AZURE_BLOB_SAS": "Azure Blob (access signature)",

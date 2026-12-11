@@ -32,10 +32,12 @@ class CloudAccountsModelTest {
     private class Fakes {
         val posts = mutableListOf<String>()
         var tokenAnswer: HttpResponse? = HttpResponse(200, emptyMap(), """{"access_token":"access-token-1","refresh_token":"refresh-token-1","expires_in":3600}""".encodeToByteArray())
+        /** What a revocation endpoint answers; null is no answer at all. */
+        var revokeAnswer: HttpResponse? = HttpResponse(200, emptyMap(), ByteArray(0))
         val transport = object : HttpTransport {
             override suspend fun post(request: HttpRequest): HttpResponse? {
                 posts += request.url
-                return if ("revoke" in request.url) HttpResponse(200, emptyMap(), ByteArray(0)) else tokenAnswer
+                return if ("revoke" in request.url) revokeAnswer else tokenAnswer
             }
         }
         var launch: suspend (String, String) -> String = { url, redirect ->
@@ -150,6 +152,27 @@ class CloudAccountsModelTest {
         m.signOut(CloudService.ONEDRIVE)
         assertEquals(CloudNoticeKind.SIGNED_OUT_NOT_REVOKED, m.notice.value?.kind, "Microsoft has none used here")
         assertNull(m.rows.value.first { it.service == CloudService.ONEDRIVE }.account, "the local sign-in is gone either way")
+    }
+
+    // @verifies SWR-MG-30#d
+    @Test fun a_sign_out_the_provider_did_not_answer_is_asked_again_by_the_screen_and_forgotten_once_ended() = runTest {
+        val f = Fakes()
+        val m = model(f)
+        m.refresh()
+        m.signIn(CloudService.GOOGLE_DRIVE)
+        f.revokeAnswer = null
+        m.signOut(CloudService.GOOGLE_DRIVE)
+        assertEquals(CloudNoticeKind.SIGNED_OUT_NOT_REVOKED, m.notice.value?.kind, "no answer: the grant may still work")
+        assertNull(m.rows.value.first { it.service == CloudService.GOOGLE_DRIVE }.account, "the account is gone from the screen at once")
+        val asked = f.posts.count { "revoke" in it }
+
+        m.retryPendingRevocations()
+        assertEquals(asked + 1, f.posts.count { "revoke" in it }, "still no answer: asked again, and kept")
+        f.revokeAnswer = HttpResponse(200, emptyMap(), ByteArray(0))
+        m.retryPendingRevocations()
+        assertEquals(asked + 2, f.posts.count { "revoke" in it }, "ended")
+        m.retryPendingRevocations()
+        assertEquals(asked + 2, f.posts.count { "revoke" in it }, "and, once ended, never asked about again")
     }
 
     // @verifies SWR-MG-20#d

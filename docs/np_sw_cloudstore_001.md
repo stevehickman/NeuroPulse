@@ -414,8 +414,8 @@ POST paths behave as before. **These two transport edits are not covered by a te
 
 | Provider | Sign-in | What is kept | Refresh | Sign-out |
 |----------|---------|--------------|---------|----------|
-| Google (Drive, Cloud Storage) | Authorization code + PKCE (S256), system browser; one grant per service (installed apps have no incremental grant); no identity scope is requested | Access token and expiry, refresh token | Refresh-token grant; refusal (`invalid_grant`) means sign in again | Revoke call, then delete |
-| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`), `organizations` for Azure (`https://storage.azure.com/user_impersonation offline_access`) | Same | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
+| Google (Drive, Cloud Storage) | Authorization code + PKCE (S256), system browser; one grant per service (installed apps have no incremental grant); no identity scope is requested. Drive asks for its app folder only (`drive.appdata`). **Cloud Storage asks for `devstorage.read_write`, which reaches every bucket in every project the Google account can reach, an employer's included: Google has no scope for one bucket** (§4c.19) | Access token and expiry, refresh token | Refresh-token grant; refusal (`invalid_grant`) means sign in again | Delete, then the revoke call; one with no answer is kept sealed and asked again (§4c.19) |
+| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`, the app folder only), `organizations` for Azure (`https://storage.azure.com/user_impersonation offline_access`). **Azure's scope reaches every storage account the person's Azure roles reach: there is no scope for one container** (§4c.19) | Same | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
 | Apple (CloudKit Web Services) | The container's sign-in page, reached through the 421 reply's `redirectURL`; the callback carries `ckWebAuthToken`, and no `state` or PKCE: a sign-in runs only where the callback is bound to its request (§4c.17) | The token, as received (a `+` stays a `+`) | A token serves one round trip; the service returns a new one and `cloudKitTokenSink` stores it | Delete only |
 | AWS (S3) | None: `addAwsKeys` takes the person's keys, checked for blanks, whitespace and control characters | Key id, secret, optional session token and expiry | Temporary keys expire; no refresh | Delete only |
 
@@ -724,7 +724,7 @@ the person to choose a short expiry and that the signature cannot be cancelled f
 
 - No provider was contacted, so every "refused" above is this code's refusal of a stand-in's reply.
 - `se` is read in the forms Microsoft's "Formatting DateTime values" page lists (a date alone, or a date and time with or without seconds, with `Z`, an offset or nothing); anything else is refused, not misread.
-- `OkHttpTransportTest` was written with no Android SDK in the session and not run then; **it ran on 2026-11-19** (CI job "Gradle unit tests (:core + :app)", `:app:testDebugUnitTest`, passed on the head of #891). The iOS transport (`IosHttpTransport`) has no test of the contract line: it answers a malformed address with no answer and writes no log, by reading. The web app has no transport.
+- `OkHttpTransportTest` was written with no Android SDK in the session and not run then; **it ran on 2026-11-19** (CI job "Gradle unit tests (:core + :app)", `:app:testDebugUnitTest`, passed on the head of #891). The iOS transport (`IosHttpTransport`) has no test of the contract line: it answers a malformed address with no answer and writes no log, by reading. **Since §4c.19 (2026-12-11) it has one** (`IosHttpTransportTest`). The web app has no transport.
 - The transport check sees the console and `java.util.logging`. It cannot see another logging library or a file.
 - An erase in a **locked** run works on the raw store and cannot read the credentials, so it revokes nothing and has nothing to tell the person.
 - Google's wording suggests that revoking one grant ends the others of the same Google account and project (a person signed in to both Google Drive and Google Cloud Storage). That account would then ask for sign-in again. Not tested against Google.
@@ -732,6 +732,69 @@ the person to choose a short expiry and that the signature cannot be cancelled f
 - Three new strings and two reworded ones are English in all eleven locales until translated.
 
 **Tests.** `:cloudauth`: `AzureSasAuthTests` (2 new, 1 rewritten), `CloudRevocationTests` (8), `PlainHttpTransportTests` (1). `:cloudstore`: `ServerUrlTests` (6), `LiveEndpointsTests` (2), `LiveJdkTransportTests` (1), one in `DropboxObjectStoreTests`. `:desktop` and `:app`: one each in the transport tests. `:shared`: two in `CloudAccountsModelTest`, one in `EraseDeviceTest`.
+
+### 4c.19 The rest of `OI-PRIV-15`: findings L1 to L5 and the iOS transport (2026-12-11)
+
+`NP-PRIV-ANALYSIS-007` (2026-11-21) added five findings, L1 to L5, to `OI-PRIV-15` as its points (vi) to (x), and point (ii) asked for a
+test of the iOS transport. Each finding was checked against the code first, and all five were as reported. `SWR-MG-30` gains parts (h) and
+(i), its parts (c) and (d) say more, and `SWR-MG-25` (a) and `SWR-MG-19` (h) now name `127.0.0.1` only. **No provider was contacted:** the
+tests run against stand-ins, and the pages below were read on 2026-12-10.
+
+| # | Finding, as verified in the code | What the page says (read 2026-12-10) | What changed |
+|---|---|---|---|
+| (vi) L1 | `OneDriveObjectStore.freeSpace` fetched `/me/drive` with no `$select`, and the reply carries the drive's `owner` (a display name and an id). **Confirmed.** | Graph *Get drive* (2026-05-06): "These methods support the `$select` query parameter to shape the response"; its sample reply holds `id`, `driveType`, `owner` and `quota`. The *drive* resource (2026-04-18): `owner` is "The user account that owns the drive". | The call asks for `$select=quota` only. The stand-in answers a request with no `$select` with the whole resource, owner included, and the test fails if one is made. |
+| (vii) L2 | Google Cloud Storage asks for `devstorage.read_write` and Azure for `https://storage.azure.com/user_impersonation`, and neither the document nor the screen said how far they reach. **Confirmed.** | Google's Cloud Storage OAuth scopes page (undated): the read-write scope "Allows access to read and change data", and every scope listed is for the account, none for one bucket. Microsoft's *Authorize access to blobs using Microsoft Entra ID* (2026-05-09): what a signed-in person reaches is decided by their Azure roles, assigned anywhere from one container up to a management group. | Stated in §4c.1 and on the two cards, before the person signs in and while they are signed in: the sign-in reaches every bucket in every project the Google account can reach (an employer's included), or every storage account the work or school account can reach. Each card names the route that reaches one only: an HMAC key of a service account that can reach one bucket, typed in as Amazon S3 keys with the endpoint `storage.googleapis.com` (§4c.15), or a container's access signature (§4c.14). Two new strings, English in all eleven locales until translated. |
+| (viii) L3 | `signOut` and `signOutAll` deleted the credential and then asked the provider once, so a revocation that got no answer was never asked again and the grant stayed live. **Confirmed.** | Google's installed-app page: a revocation answers 200, and "Revocation removes all OAuth 2.0 scopes previously granted to a project". Dropbox `auth.stone`: `token/revoke` is authorized by the access token it ends. RFC 9110 §15.5.9 (408) and RFC 6585 §4 (429) are answers that say to try again. | A **pending revocation**, described below. |
+| (ix) L4 | `JdkHttpTransport` defaulted to `httpsOnly = false` and sent `http`; `CloudKitConfig.baseUrl` was never checked, and the CloudKit calls carry `ckAPIToken` in their query; `webDavLogin` used the stored address without checking it again. **Confirmed.** | Not a provider question (`CLAUDE.md` §23). | `JdkHttpTransport` sends `https` only and has no switch; the shared contract check runs against an internal variant that also reaches a literal loopback address (`127.x.y.z`, `::1`), never a name, for tests only (`SWR-MG-30` (f)). A CloudKit container whose address is not `https://` and a host reads as not set up and sends nothing, and the build fails when its configuration names one. `webDavLogin` runs `WebDavAddress.parse` again at every call; a stored address that fails reads as needing sign-in, and the failure names neither the address nor the password. |
+| (x) L5 | A `localhost` redirect was accepted by `RedirectRules` and by the listener, which binds the IPv4 loopback address only. **Confirmed.** | RFC 8252 §7.3 writes loopback redirects with the IP literal (`http://127.0.0.1:{port}/{path}`); §8.3: "the use of localhost is NOT RECOMMENDED". | Only `http://127.0.0.1:<port>` is a computer's redirect: `localhost`, `[::1]` and every other `127.x` address are refused, and so is a request whose `Host` is not `127.0.0.1:<port>`. The build's check of the Google desktop registration takes the same address only. |
+| (ii) | `IosHttpTransport` had no test of the contract line (`SWR-MG-30` (e)). | Not a provider question. | `IosHttpTransportTest` (`iosTest`; `kotlin-ios-ci` runs it on a simulator, and it passed on an iOS 27.2 simulator here on 2026-12-11): an address `NSURL` refuses, a scheme the session has no protocol for, and a loopback port nothing listens on (over `https` and over `http`) are each no answer and no exception, and nothing written to the standard output or error holds the address or the header that carried a marker. |
+
+**The pending revocation** (`SWR-MG-30` (d)). It holds what a revocation needs and nothing else: for Google the refresh token, or the
+access token and its expiry when there is no refresh token; for Dropbox all three, because its revoke call is authorized by an access
+token, refreshed when the kept one has expired. Microsoft and Apple have no revoke call used here, and typed keys (Amazon, WebDAV, an
+Azure signature) have nothing at a provider to end, so they keep none.
+
+- **Sealed, and never lost between two saves.** It is a list in the same document as the credentials (`np.cloud.accounts`), written in the
+  same save that removes the account or replaces its tokens, so no crash can leave the account gone and the grant unrecorded. Every other
+  save of the document keeps it.
+- **Asked again** after a sign-out's own attempt, before any OAuth sign-in opens the browser, at every launch, at the unlock on an install
+  with the presence gate on (a locked launch cannot read the sealed document, so it sends nothing), and when the accounts screen opens.
+  The triggers are events, not a clock: no retry interval and no attempt limit is set, because neither would have a derivation (§19).
+- **Dropped** on 200, or on a refusal: any 4xx but 408 and 429, which says the token is already dead. **Kept** on no answer, 408, 429, a
+  5xx, or any other status. Dropbox's refresh refused is a refusal; a refresh that got no answer keeps the record.
+- **A Google record waits while a Google grant is live.** Google's revocation "removes all OAuth 2.0 scopes previously granted to a
+  project", so asking about an old Google Drive grant could end the person's current Google Cloud Storage grant, or the new grant that
+  replaced it. It goes with the next Google sign-out, or once no live Google grant is held. A Dropbox record never waits.
+- **An erase asks once about every pending record and keeps none,** whatever the answers (`SWR-MG-17`: an erase leaves nothing the app
+  kept). The person is told, as before, when access may remain.
+- **One pass at a time.** A sign-out, a replacing sign-in, an erase and a retry take the same lock, so no record is asked about twice at
+  once, and an unreadable store sends nothing and is not replaced.
+
+**Register (§19): no new constant, so no row.** The statuses are the RFCs'; the 15-second connect timeout of the computer's transport was
+there before and is unchanged.
+
+**What a pass does not show, and what is left** (`OI-PRIV-15`):
+
+- No provider was contacted, so every answer above is a stand-in's.
+- The Google wait rule rests on Google's wording; whether a revocation of one Google grant ends another of the same account is still not
+  tested against Google (`OI-PRIV-15` (iv)).
+- On a run that holds the credentials in memory (`LOCKED`, §4c.1), a pending revocation made during the run goes when the app closes.
+- Microsoft's page also names each storage account's own resource (`https://<account-name>.blob.core.windows.net`) besides
+  `https://storage.azure.com/`. A sign-in for that resource might reach one storage account only; the page read does not say whether
+  `user_impersonation` applies to it, the app would need the account's name before the sign-in, and nothing was tried. It is a question
+  for the principal, not a change made here.
+- Apple's App Transport Security pages are drawn by a script and could not be read, so whether iOS refuses plain `http` to an IP literal
+  by default is not established; `IosHttpTransport` has no `https`-only check of its own. Finding (ix) named three places, all in
+  computer or shared code. Android refuses plain `http` by default from target API 28 (Android's network security configuration page), and
+  the app targets 35; that is the platform's rule, not tested here.
+- The iOS check sees the standard output and error, not the system's unified log.
+- Two new strings are English in all eleven locales until translated.
+
+**Tests.** `:cloudauth`: `PendingRevocationTests` (10), `PlainHttpBelowTheAdaptersTests` (2), one new in `RedirectRulesTests`, and three
+changed in `LoopbackAuthorizationLauncherTests`, one of which now sends an over-long request of exactly the listener's limit (a longer one
+left bytes unread, and the reset that closing then sends could drop the 431 before it was read, on macOS). `:cloudstore`: one in
+`OneDriveObjectStoreTests`. `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2). `:shared`: `PendingRevocationWiringTest` (2), one in
+`CloudAccountsModelTest`, two in `CloudAccountsScreenTest`, and `IosHttpTransportTest` (1, iOS simulator).
 
 ## 5. To close #566
 

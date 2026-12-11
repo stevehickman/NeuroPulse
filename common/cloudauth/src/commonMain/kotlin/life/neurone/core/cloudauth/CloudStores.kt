@@ -80,7 +80,7 @@ object CloudStores {
             CloudService.GOOGLE_DRIVE -> GoogleDriveObjectStore(transport, auth.accessToken(account.id), CALL_TIMEOUT_SECONDS)
             CloudService.ONEDRIVE -> OneDriveObjectStore(transport, auth.accessToken(account.id), CALL_TIMEOUT_SECONDS)
             CloudService.ICLOUD_CLOUDKIT -> {
-                val c = auth.cloudKitConfig ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, "no CloudKit container is configured")
+                val c = auth.cloudKitConfig ?: throw CloudAuthException(CloudAuthProblem.NOT_CONFIGURED, "no CloudKit container is configured with an https address")
                 CloudKitObjectStore(
                     transport, c.container, auth.cloudKitCredentials(account.id), CALL_TIMEOUT_SECONDS,
                     environment = c.environment, baseUrl = c.baseUrl, onWebAuthToken = auth.cloudKitTokenSink(account.id),
