@@ -404,6 +404,30 @@ class OwnerRecordsAndAUsersClearTests {
         assertFalse(OwnerRoleRecord.ROLE_KEY in EncryptedKeyValueStore.uhdrKeys() || OwnerRoleRecord.ROLE_KEY in EncryptedKeyValueStore.deviceTierKeys(), "in no user tier")
     }
 
+    // @verifies REQ-SW03-48#g
+    @Test
+    fun givingTheRoleUpEndsTheCustodyThroughTheUploadsViewWhichTheLoginNeverCloses() {
+        val install = GatedInstall()
+        val storage = install.open()
+        install.logIn()
+        val screens = WarrantyOwnerStore(storage.store)
+        WarrantyAnalyticsGate(screens).grant(hub)
+        screens.update(hub) { it.copy(stealthForbidden = true) }
+        SealedDeviceTokenStore(storage.store).saveHubToken(hub, "ab".repeat(32))
+        val roles = OwnerRoleRecord(storage.store)
+        assertTrue(roles.accept(hub, holder, AdminPairing.NONE))
+        install.lock.lock()
+
+        // Through the upload's view the custody ends whether or not the owner's records are open, so the role is never released with
+        // the old owner's consent still in place.
+        val upload = storage.fleetUploadStore
+        assertTrue(roles.giveUp(hub, holder, FleetUploadGate(FleetUploadRecords(upload)), SealedDeviceTokenStore(upload)))
+        assertNull(roles.holder(hub), "the role is open again")
+        install.logIn()
+        assertNull(screens.record(hub), "the custody ended: no consent and no stealth lock for the next holder to inherit")
+        assertNull(SealedDeviceTokenStore(storage.store).load(hub), "nor the hub token")
+    }
+
     /** A transport the tests above never reach: a change of custody posts nothing. */
     private val noRequests = object : HttpTransport {
         override suspend fun post(request: HttpRequest): HttpResponse? = error("a request was made")

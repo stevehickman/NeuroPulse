@@ -150,17 +150,21 @@ class OwnerRoleRecord(
     }
 
     /**
-     * The holder, [profile], gives the role up ((g)): that ends the helmet's custody on this install (`REQ-SHDR-09` (d)). The owner's record
-     * and the staged SHDR record for it are forgotten through [records], the owner's store as the screens open it, so it needs the owner's
-     * login like every other change there; then the role is open again. Refused (false) unless [profile] holds the role. The install's
+     * The holder, [profile], gives the role up ((g)): that ends the helmet's custody on this install as a change of custody does
+     * (`REQ-SHDR-09` (d)), and then the role is open again. The owner's record and its staged SHDR record are forgotten through [custody],
+     * and the hub token kept for the helmet through [tokens], which is kept only while the owner consents (`REQ-SHDR-08` (e)). Pass the
+     * SHDR upload's own gate and token store ([FleetUploadGate] and [SealedDeviceTokenStore] over
+     * [life.neurone.core.common.ProtectedStorage.fleetUploadStore]): the login never closes that view, so the custody always ends, whereas a
+     * view the login has closed reads nothing and so would forget nothing. Refused (false) unless [profile] holds the role. The install's
      * admin pairing is not yet removed from the hub (`OI-SIMFW-71`).
      */
-    fun giveUp(hub: String?, profile: String, records: WarrantyOwnerStore): Boolean {
+    fun giveUp(hub: String?, profile: String, custody: FleetConsentView, tokens: DeviceTokenStore): Boolean {
         if (hub == null) return false
         val r = role(hub)
         if (!r.readable || r.holder != profile) return false
-        // The custody first: if the owner's records cannot be forgotten now, the role is not given up either.
-        records.forget(hub)
+        // The custody first: if it cannot be ended now (a write refused), the role is not given up either, so no next holder inherits it.
+        custody.endCustody(hub)
+        tokens.forget(hub)
         save(hub, r.copy(holder = null, handedTo = null))
         return true
     }

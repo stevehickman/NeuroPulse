@@ -115,7 +115,8 @@ class ProtectedStorage private constructor(
      * Route the owner's tier, [keys] held in [ownerStore], into the two views. The screens' view ([store]) closes every owner key at the
      * owner's login except the role record, which is read before any login (`REQ-SW03-48` (c)). The upload's view opens only the
      * consent and the hub token, logged in or not, and closes everything else of the owner's (`REQ-SHDR-10` (l)). A key added to the tier
-     * later is closed in both until it is named here: the default is shut, never open.
+     * later is closed to the upload, and closed at the owner's login in the screens' view, until it is named here: the default is shut,
+     * never open. (With no gate there is no login, and the screens' view opens the whole tier, as it opens every other value.)
      */
     private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean): ProtectedStorage {
         val beforeLogin = keys intersect OWNER_BEFORE_LOGIN_KEYS

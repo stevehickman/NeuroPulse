@@ -169,11 +169,15 @@ class OwnerRoleRecordTests {
         owner.update(helmet) { it.copy(stealthForbidden = true) }
         assertTrue(owner.stage(helmet, byteArrayOf(1, 2)))
         WarrantyAnalyticsGate(owner).grant(otherHelmet)
+        val tokens = SealedDeviceTokenStore(r.kv)
+        tokens.saveHubToken(helmet, "ab".repeat(32))
+        val custody = FleetUploadGate(FleetUploadRecords(r.kv, staging = staging))
 
-        assertFalse(r.roles.giveUp(helmet, patient, owner), "only the holder gives it up")
-        assertTrue(r.roles.giveUp(helmet, clinician, owner))
+        assertFalse(r.roles.giveUp(helmet, patient, custody, tokens), "only the holder gives it up")
+        assertTrue(r.roles.giveUp(helmet, clinician, custody, tokens))
         assertNull(owner.record(helmet), "the owner's record for it is forgotten: the next holder inherits no consent it never gave")
         assertNull(owner.staged(helmet), "and its staged record")
+        assertNull(tokens.load(helmet), "and the hub token kept under that consent")
         assertTrue(owner.record(otherHelmet)!!.fleetConsent, "every other helmet's record stays")
         assertNull(r.roles.holder(helmet))
         assertTrue(r.roles.isOffered(helmet, parent, AdminPairing.THIS_INSTALL), "the role is open again")
