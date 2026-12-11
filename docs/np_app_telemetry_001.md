@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-TELEMETRY-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -99,7 +99,7 @@ Analytics events may include only the following properties. Any event that requi
 
 **This list is enforced in code, and the code is the shared core's, once** (Rev 3): `common/npps/analytics-properties.json` states each permitted event name (§3.3), each property and the form of its value, and `checkAnalyticsEvent` in `common/npps-core/src/analytics.rs` drops the whole event if its name is not one of the listed names, exactly, if a property is not named here, or if a value is not of its form. Both apps ask that one rule. A name, a property or a value is added by changing this section and that file together, after the Privacy Lead's review; the bounds the table leaves open (the digit counts, the platform prefixes of `os_version`) are `docs/status/unjustified-choices.md` UC-094.
 
-**Every part of an event is a listed literal, apart from the numbers of a version and of an onboarding step.** A rule that says what a name or a value must not contain passes whatever nobody thought of, so there is none at run time.
+**Every part of an event is a listed literal, apart from the numbers of a version.** A rule that says what a name or a value must not contain passes whatever nobody thought of, so there is none at run time.
 
 | Property | Description | Format |
 |---|---|---|
@@ -109,9 +109,10 @@ Analytics events may include only the following properties. Any event that requi
 | `screen_name` | Current app screen | Coarsened enum — see §3.1 |
 | `engagement_tier` | Coarsened app-launch engagement bucket — replaces raw session counter (see §3.2) | Enum: `"new"` (1–5 app launches), `"active"` (6–50 app launches), `"established"` (51+ app launches). Computed on-device from local counter. Counts app launches, not stimulation sessions. Resets on uninstall. Never transmitted as a raw integer. |
 | `app_start_type` | How the app was launched | Enum: "cold_start", "warm_start", "background_resume" |
-| `onboarding_step` | Which onboarding step was reached or completed | Enum: "consent_flow_step_1" through "consent_flow_complete" — no health context in name |
 | `error_code` | Non-health error code | One of the codes of §3.4 — no free text, and never a helmet fault code |
 | `connectivity_type` | Network connectivity when performing an action | Enum: "wifi", "cellular", "none" |
+
+**No property names an onboarding step** (`OI-PRIV-05` (f)). `onboarding_step` allowed "consent_flow_step_1" onwards and "consent_flow_complete". Under the installation's stable ID each recorded the person passing through, or returning to, the research consent flow, the timeline §3.1 removed from `screen_name`. Both values are dropped, and with none left the property is removed.
 
 ### 3.1 Permitted screen name values
 
@@ -147,6 +148,7 @@ Implementation requirements:
 - The counter is **never** transmitted to the analytics vendor as a raw integer — only the derived tier enum is sent
 - The tier is computed at the time the analytics event fires: `new` = count 1–5, `active` = 6–50, `established` = 51+
 - On uninstall and reinstall, the counter resets to 0 (acceptable — tier computation is stateless from the analytics vendor's perspective)
+- **When research analytics is withdrawn, the counter is cleared with the pseudonymous ID** (`OI-PRIV-05` (g), `REQ-SW03-25` (f)). A person who consents again starts at `new` under a new ID. Kept, the count would carry the old ID's tier onto the new one, a link between the two.
 - **Ruled to stay (`OI-PRIV-05` (4), 2026-11-16).** The tier is derived from a count of app launches, not of sessions, and it tells the holder of the events nothing the events do not: every event already arrives under the installation's ID, so the holder can count launches itself, more finely than three buckets. Removing the tier would remove nothing the holder has. With the session screens gone (§3.1) no event separates a launch that led to a session from one that did not. What a launch history under a stable ID shows is a question about the ID and the network address, not about this property (`OI-PRIV-05` (5)). The ruling is reopened if the ID stops being stable across launches, because the tier would then be the only thing joining them.
 - The analytics vendor must not be able to infer the raw count from the tier sequence over time. If the vendor's SDK supports it, disable any automatic session-count tracking in the vendor SDK configuration.
 
@@ -157,7 +159,7 @@ An event is sent only if its name is one of these, exactly (`events` in `common/
 | Event name | When |
 |---|---|
 | `app_opened` | The app comes to the foreground |
-| `onboarding_step_completed` | An onboarding step is completed (`onboarding_step`) |
+| `onboarding_step_completed` | An onboarding step is completed. No property names the step (§3) |
 | `screen_viewed` | One of the four screens of §3.1 is shown (`screen_name`) |
 | `feature_used` | A non-health feature is used. No property names the feature; one needs a new permitted property first |
 | `error_reported` | One of the app failures of §3.4 happened (`error_code`) |
@@ -208,7 +210,7 @@ The following properties must **never** appear in any analytics event, regardles
 
 An event is held under the installation's stable pseudonymous ID, and a connection shows the server the sender's network address. An address beside that ID places the installation on a household, a clinic or an employer network. Two things follow, and they are not the same strength:
 
-1. **The protection: analytics events go through an Oblivious HTTP relay, as the SHDR upload does** (RFC 9458; `common/npps-core/src/ohttp.rs`, `NP-INFRA-001` §3.3b). The app seals each event to a gateway's key and sends it to a relay run by another party: the relay sees the address and a ciphertext, the analytics host sees the event and never the address. **This is decided and not built.** It protects only while the relay and the gateway are run by different parties and the relay keeps no log, which no code can check. **Analytics may share the fleet path's relay operator and gateway** (the principal, 2026-11-20). Sharing the infrastructure does not join the two consent subjects (`CLAUDE.md` §6.0): the two gates stay independent in the app, and the design of the shared path has to show that the gateway cannot pair a device token with an analytics ID, by timing or otherwise. That showing is design work still to do, not something the decision settles. **No analytics event ships before the relay is built** (the principal, 2026-11-20): the floor below is not a basis for sending events. Nothing calls the event-tracking function today, and the first call waits for the relay.
+1. **The protection: analytics events go through an Oblivious HTTP relay, as the SHDR upload does** (RFC 9458; `common/npps-core/src/ohttp.rs`, `NP-INFRA-001` §3.3b). The app seals each event to a gateway's key and sends it to a relay run by another party: the relay sees the address and a ciphertext, the analytics host sees the event and never the address. **This is decided and not built.** It protects only while the relay and the gateway are run by different parties and the relay keeps no log, which no code can check. **Analytics may share the fleet path's relay operator and gateway** (the principal, 2026-11-20). Sharing the infrastructure does not join the two consent subjects (`CLAUDE.md` §6.0): the two gates stay independent in the app, and the design of the shared path has to show that the gateway cannot pair a device token with an analytics ID, by timing or otherwise. That showing is design work still to do, not something the decision settles. **No analytics event ships before the relay is built** (the principal, 2026-11-20): the floor below is not a basis for sending events. Nothing calls the event-tracking function today, and the first call waits for the relay: `scripts/check-analytics-track-callers.ts` fails any call outside the tests until the relay is built and the Privacy Lead has reviewed the lists of §3.3 and §3.4 (`REQ-SW03-63` (a)).
 2. **The floor: NeurOne's edge writes the address nowhere and hands it to nothing.** It is a backstop for anything that reaches the host before the relay exists (a test build, the erasure request, a mistake), not permission to send events. The proxy in front of the analytics host removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before the request reaches PostHog or the erasure relay, and neither of its logs (the access log and the default logger, which carries error entries) keeps the client's address, its port or any request header (`infra/posthog/caddy/Caddyfile`; `ci/test_posthog_infra.py` P6, P8, P9; `OI-PRIV-51`). The project setting that masks addresses (`docs/np_analytics_001.md` §3.4) is a second layer and is unverified on a real instance (`OI-ANALYTICS-02`).
 
 **The floor is a promise about NeurOne's own server, not a property the person can rely on:** the address still reaches the edge, and a misconfiguration, a breach of the edge or a legal demand served on NeurOne reaches it. It is not to be described to a user as the address being hidden. The floor is not removed when the relay is built (`CLAUDE.md` §23: protection only goes up).
@@ -241,7 +243,7 @@ func consentCompleted() {
 }
 ```
 
-**Research consent withdrawal:** If a user withdraws blanket research consent (L3), the research analytics SDK must be de-initialised and all locally cached events must be deleted immediately. The user's pseudonymous analytics identifier must be deleted from the vendor's servers within 30 days (enforce via vendor deletion API call at withdrawal time). **The identifier is read before the SDK resets it** (the reset makes a new one, so the old one would otherwise be lost) **and kept in a durable on-device queue, which asks the erasure relay at withdrawal and at every launch until the relay has accepted it; a refusal never drops it, and a device erase asks the relay before it wipes the queue** (`REQ-SW03-19`). The relay holds the vendor's private key, which is never in the app, and is specified in `docs/np_analytics_001.md` §7.6. Partial withdrawals (specific study or category) do not revoke research analytics. Warranty consent withdrawal (SHDR fleet telemetry) is independent and handled by `WarrantyAnalyticsGate`.
+**Research consent withdrawal:** If a user withdraws blanket research consent (L3), the research analytics SDK must be de-initialised and all locally cached events must be deleted immediately. The user's pseudonymous analytics identifier must be deleted from the vendor's servers within 30 days (enforce via vendor deletion API call at withdrawal time). **The identifier is read before the SDK resets it** (the reset makes a new one, so the old one would otherwise be lost) **and kept in a durable on-device queue, which asks the erasure relay at withdrawal and at every launch until the relay has accepted it; a refusal never drops it, and a device erase asks the relay before it wipes the queue** (`REQ-SW03-19`). **An event still being sent at the withdrawal is cancelled before the identifier is queued, and the relay is asked only once every such send has ended** (`REQ-SW03-19` (i)), so none reaches the vendor after the deletion. The relay holds the vendor's private key, which is never in the app, and is specified in `docs/np_analytics_001.md` §7.6. Partial withdrawals (specific study or category) do not revoke research analytics. Warranty consent withdrawal (SHDR fleet telemetry) is independent and handled by `WarrantyAnalyticsGate`.
 
 **Apple PrivacyInfo.xcprivacy requirement:** The PrivacyInfo.xcprivacy manifest must accurately declare all APIs used by the analytics and crash reporting SDKs, including any use of `NSPrivacyAccessedAPICategoryUserDefaults`, `NSPrivacyAccessedAPICategoryFileTimestamp`, `NSPrivacyAccessedAPICategorySystemBootTime`, or `NSPrivacyAccessedAPICategoryDiskSpace`. These declarations must be completed at vendor selection.
 
@@ -270,7 +272,7 @@ The crash reporter must be configured with the following settings before the fir
 
 ## 7. Linting Rule: Prohibited Event Properties
 
-The following custom linting rule must be added to the SwiftLint / Android Lint configuration before any analytics events are implemented:
+The following rule on call sites must be in force before any analytics events are implemented. It is a repository check, `scripts/check-analytics-track-callers.ts`, which CI runs on every change to the apps or the shared code (`REQ-SW03-63` (b)). It was first written as a SwiftLint and Android Lint rule; the SwiftUI app is retired, and one check now reads the Kotlin, Swift and script sources alike.
 
 **Pattern to flag:** Any call to the analytics event tracking function where the event name or any property value contains any of the following strings (case-insensitive):
 
@@ -283,9 +285,9 @@ hrv, eeg, coherence, impedance, session_type, protocol_name,
 email, name, token, uid, device_id, serial
 ```
 
-Any flagged call must be reviewed by the Privacy Lead before it is merged. This rule does not replace human review but catches the most common accidental violations.
+Any flagged call must be reviewed by the Privacy Lead before it is merged. The check fails a flagged call, so it is not merged as written: the allowlist (§3) would drop it anyway, because every listed name and value is held to the same terms, and an event that needs a term is a change to this policy. The check reads the event name and each property value written as a text literal at the call; a property name such as `screen_name` is not a value, and a name or value built at run time is left to the allowlist. This rule does not replace human review but catches the most common accidental violations.
 
-**How the terms are applied in code** (Rev 6). Every event name and every property value, apart from version and step numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The lint rule above, on call sites, is still not written.
+**How the terms are applied in code** (Rev 6). Every event name and every property value, apart from version numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The rule above, on call sites, is the check it names (`OI-PRIV-05` (e)).
 
 ---
 
@@ -312,3 +314,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-11-21 | NeurOne Software Engineering | **§4.1 (the floor): the analytics proxy removes every header a proxy can carry the address in, before PostHog or the erasure relay, and neither log keeps any request header (`OI-PRIV-51`).** |
 | 9 | 2026-12-01 | NeurOne Software Engineering | **Revision references corrected, no content change: the Change Summary's §4.1 entry is Rev 7 and its §3 entry Rev 6 (both were 5), and "How the terms are applied in code" is Rev 6 (was 5), as the history rows record. Resolved by another fragment's assignment (#1165).** |
 | 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 11 | 2026-12-11 | NeurOne Software Engineering | **§3: `onboarding_step` is removed with its two consent-flow values (`OI-PRIV-05` (f)); §3.2: a withdrawal clears the launch count with the ID (`OI-PRIV-05` (g)); §3.3: `onboarding_step_completed` names no step; §4.1: the first call to `track` now waits on a check, not only on there being none (`REQ-SW03-63`); §5: captures in flight are cancelled and waited for before the relay is asked (`REQ-SW03-19` (i)); §7: the call-site rule is `scripts/check-analytics-track-callers.ts`, not a SwiftLint or Android Lint rule (`OI-PRIV-05` (e)).** |

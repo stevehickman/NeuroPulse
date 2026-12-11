@@ -1,0 +1,15 @@
+[package]
+name = "neurone-portal-delivery"
+version = "0.1.0"
+edition = "2021"
+description = "Delivery of study requests by subscription: subscribe, publish, fetch by cursor and supersede, behind Oblivious HTTP (NP-SW-PORTAL-API-001 §6a, OI-PRIV-68, OI-PRIV-69)."
+publish = false
+
+[dependencies]
+# Oblivious HTTP, the superseded notice's check and SHA-256: every cryptographic step is the shared core's (CLAUDE.md §22).
+neurone-npps-core = { path = "../../../common/npps-core" }
+serde_json = "1"
+
+# Its own workspace root: server infrastructure, built and shipped on its own, never a member of the apps' workspace, the
+# fleet's or the warranty project's (its store is kept apart from all three, NP-SW-PORTAL-API-001 §6a).
+[workspace]

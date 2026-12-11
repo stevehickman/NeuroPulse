@@ -8,8 +8,11 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (13)
+## Not yet answered (14)
 
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Consulted on Q5.**
+  - **Asked of you:** Q5, does the effect chosen need a hazard row? Under B, tDCS and every other modality stop at once mid-protocol; under A, current continues for up to the ramp time after the margin, under the hub's control. No row in `NP-RM-001` or `NP-RISK-002` to `-004` names either effect. Yes, with severity and probability left to you, or no, with the reason.
+  - **Lead:** the safety MCU owner, with the Quality Lead.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.*
   - **Asked of you (lead):** does the app's Stop or Pause need a latency bound, and from which hazard: no bound, recording the timing (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
   - **With:** Clinical/HFE and the safety MCU owner.

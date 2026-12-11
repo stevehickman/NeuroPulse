@@ -1,6 +1,6 @@
 # Principal decision for review: OI-UI-KMP-10 (H3), a versioning scheme for the wavelength rules
 
-**Status:** ANSWERED 2026-11-13 by the principal, in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Not built. *Was:* DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-13 by the principal, in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Slices 1 to 5 are built (2026-11-13 and -14, #876, `dd6395165`); the app notice, the `SWR-HV-03` requirement rows and the move of `np.wavelength-rules.user` to the owner profile's migration remain (`OI-WRV-01`). *Was:* DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#564](https://github.com/stevehickman/NeuroPulse/issues/564)
 

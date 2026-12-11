@@ -14,6 +14,11 @@ name: Dependency scan (OSV)
 # The Swift package (PostHog) and the NuGet references have no lock file and are not covered
 # (NP-SOUP-NATIVE-001 §4). Runs on a change to a dependency declaration and weekly, because an advisory is published
 # against a version that did not change.
+#
+# The sbom job writes the software bill of materials: CycloneDX 1.6 JSON carrying the NTIA minimum elements, which
+# scripts/gen-sbom.ts builds from the committed lock files (Cargo, Gradle, bun, Yarn, pip requirements) and the vendored
+# libraries' own SOUP records, kept with the run as the neurone-sbom artifact. It reads only the tree and downloads nothing.
+# What it cannot see is stated in the BOM itself: :app has no committed lock, and no lock file records a supplier.
 
 on:
   push:
@@ -33,6 +38,15 @@ on:
       - '.github/workflows/dependency-scan.yml'
       - '.github/toolchain.json'
       - '.github/actions/setup-toolchain/**'
+      # What the sbom job reads (scripts/gen-sbom.ts): every lock file and vendored-library record, and the SOUP inventories.
+      - 'scripts/gen-sbom.ts'
+      - '**/Cargo.lock'
+      - '**/bun.lock'
+      - '**/yarn.lock'
+      - '**/*requirements*.txt'
+      - 'firmware/**/VERSION'
+      - 'simulator/vendor/VENDOR.md'
+      - 'docs/np_soup_*.md'
   pull_request:
     paths: *paths
   schedule:
@@ -155,3 +169,31 @@ jobs:
         run: |
           test -s app/gradle.lockfile
           ./osv-scanner --lockfile app/gradle.lockfile
+
+  # The software bill of materials. The generator refuses to write a BOM that misses an NTIA element (a component with no
+  # name, version or identifier, a dependency on an unlisted component, a component nothing includes), so a red step here
+  # is a BOM that would have been incomplete. Its notes (a SOUP record that disagrees with a lock file) are printed, not failed.
+  sbom:
+    name: Software bill of materials (CycloneDX)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Check the generator against its fixtures
+        run: bun scripts/gen-sbom.ts --self-test
+
+      - name: Generate the SBOM
+        run: bun scripts/gen-sbom.ts --out "$RUNNER_TEMP/neurone-sbom.cdx.json"
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: neurone-sbom
+          path: ${{ runner.temp }}/neurone-sbom.cdx.json
+          if-no-files-found: error

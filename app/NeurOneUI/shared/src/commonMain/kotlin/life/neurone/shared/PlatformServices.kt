@@ -84,11 +84,18 @@ interface PlatformServices {
 
     /**
      * An [HttpTransport][life.neurone.core.net.HttpTransport] that refuses any connection to [relayHost] whose leaf public key
-     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`) and, with the
-     * firmware host's name and pins, for the firmware update (`DI-PERF-21`). Null where a
+     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`). Null where a
      * host cannot pin (the browser) or has no fleet upload; the uploader is then not built.
      */
     fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport? = null
+
+    /**
+     * The firmware this app release carries (`REQ-SW03-74`; the user's ruling B, 2026-12-10, `OI-OTA-01`): on Android and iOS, which
+     * are distributed through app stores, a [life.neurone.core.ota.BundledFirmwareSource] over the app's own bundle, so an update
+     * fetches nothing. Null on the desktop and in the browser, whose delivery is not settled; the update screen then says updates are
+     * unavailable, never "up to date".
+     */
+    val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? get() = null
 
     /** Where the hub leaves the SHDR record to upload, or null on a host with no hub USB path. */
     val shdrStaging: life.neurone.core.analytics.ShdrStaging? get() = null

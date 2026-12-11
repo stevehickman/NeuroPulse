@@ -678,7 +678,9 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         }
         blob[28..28 + serial.len()].copy_from_slice(serial);
     }
-    blob[60..64].copy_from_slice(&wire_ms(session_len_ms, "The session length")?.to_le_bytes());
+    let session_wire_ms = wire_ms(session_len_ms, "The session length")?;
+    cvns_block_lengths(&cmds, &times, session_wire_ms)?;
+    blob[60..64].copy_from_slice(&session_wire_ms.to_le_bytes());
     // The helmet hardware version, then three reserved bytes that stay zero (SWR-HV-08, NP-FW-HUB-001 §4.2).
     blob[64] = opts.hardware_version;
     // The wavelength-rules stamp, inside the signed region, and not in the protocol's content hash (`SWR-HV-01`).
@@ -704,6 +706,51 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         off += c.params.len();
     }
     Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp })
+}
+
+/// The time the cervical VNS library's two ramps take, in seconds: every cervical block ramps up and then down
+/// (`NP_CVNS_RAMP_UP_S`, `NP_CVNS_RAMP_DOWN_S`), so a block whose whole seconds are no more than this never holds the
+/// authored level, and the hub refuses it at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT`, `REQ-FWHUB-78` (k)). A function of
+/// the two ramps, never a figure written beside them (`CLAUDE.md` §18): it moves when either ramp moves. The ramps are fixed
+/// because the library fixes them (`CERVICAL_VNS_RAMP_UP_SECONDS` in `common/npps/constants.json`).
+pub fn cervical_vns_ramps_s(ramp_up_s: f64, ramp_down_s: f64) -> f64 {
+    ramp_up_s + ramp_down_s
+}
+
+/// The longest cervical VNS block the library can represent, in seconds: its length field is 16 bits
+/// (`np_cvns_session_config_t.duration_s`), so a longer block is refused at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_LONG`,
+/// `REQ-FWHUB-78` (k)). The width of a field, not a limit.
+const CVNS_BLOCK_MAX_S: u64 = u16::MAX as u64;
+
+/// Each cervical VNS block's length as the hub measures it at upload (`np_cmd_limits_admit`), from the times the descriptor
+/// carries: the command's own duration, or, when that is 0, the rest of the session (`np_cmd_authored_ms`), in whole seconds
+/// rounded up (`np_cvns_block_s`). A block the cervical library cannot represent is refused here, before signing, never
+/// lengthened or cut to fit (`OI-NPPS-CLAMP-01` (h), `REQ-NPPS-61`).
+fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<()> {
+    let (up, down) = (hw::CERVICAL_VNS_RAMP_UP_SECONDS, hw::CERVICAL_VNS_RAMP_DOWN_SECONDS);
+    let ramps_s = cervical_vns_ramps_s(up, down);
+    for (c, &(start, duration)) in cmds.iter().zip(times) {
+        if c.mod_type != MOD_CVNS || c.params.is_empty() {
+            continue;
+        }
+        let authored_ms = if duration != 0 { duration } else { session_ms.saturating_sub(start) };
+        let block_s = u64::from(authored_ms).div_ceil(1000);
+        let n = c.block + 1;
+        if block_s as f64 <= ramps_s {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, and the cervical VNS library ramps up for {} s and down for {} s in every block, so a block must be longer than {} s to reach the authored level. The protocol is refused, not lengthened to fit; the helmet would refuse it at upload (cervical_block_too_short).",
+                num_string(up),
+                num_string(down),
+                num_string(ramps_s)
+            ));
+        }
+        if block_s > CVNS_BLOCK_MAX_S {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, longer than the {CVNS_BLOCK_MAX_S} s the cervical VNS library's 16-bit length field carries. The protocol is refused, not cut to fit; the helmet would refuse it at upload (cervical_block_too_long)."
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Compile a composite (`OI-NPPS-COMP-01`): its layers are laid on one timeline by `composite::plan`, and the descriptor
@@ -896,14 +943,7 @@ fn build_commands(ty: &str, p: &Value, interval: &Value, session_ms: f64, defaul
 
 fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, default_repeats: Option<f64>, opts: &CompileOptions) -> R<Vec<Cmd>> {
     let enc = encode(ty, p, opts)?;
-    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
-    if session_ms > 0.0 && offset_ms >= session_ms {
-        return Err(format!(
-            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
-            num_string(offset_ms / 1000.0),
-            num_string(session_ms / 1000.0)
-        ));
-    }
+    let windows = block_windows(interval, session_ms, default_repeats)?;
     let mk = |start: f64, dur: f64, params: Vec<u8>| Cmd {
         block: 0,
         mod_type: enc.mod_type,
@@ -912,9 +952,36 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         duration_ms: dur,
         params,
     };
+    let mut out = Vec::new();
+    for (start, dur) in windows {
+        out.push(mk(start, dur, enc.params.clone()));
+        if dur == 0.0 {
+            continue; // no interval: the block runs until the session ends, and has no stop of its own
+        }
+        let stop = start + dur;
+        if session_ms == 0.0 || stop < session_ms {
+            out.push(mk(stop, 0.0, vec![]));
+        }
+    }
+    Ok(out)
+}
+
+/// One block's drive windows on the session clock, `(start, duration)` in ms, before any composite cut: one per on-interval,
+/// or a single window of duration 0 (run until the session ends) for a block with no interval. `session_ms` 0 is an
+/// interval-count session, which has no end of its own. The compiler builds its commands from these, and `session_run_ms`
+/// measures a session from them, so the validator and the compiler cannot disagree on how long a session runs.
+fn block_windows(interval: &Value, session_ms: f64, default_repeats: Option<f64>) -> R<Vec<(f64, f64)>> {
+    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
+    if session_ms > 0.0 && offset_ms >= session_ms {
+        return Err(format!(
+            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
+            num_string(offset_ms / 1000.0),
+            num_string(session_ms / 1000.0)
+        ));
+    }
     let on_s = f(interval, "intervalOnSeconds");
     if on_s == 0.0 {
-        return Ok(vec![mk(offset_ms, 0.0, enc.params.clone())]);
+        return Ok(vec![(offset_ms, 0.0)]);
     }
     let on_ms = on_s * 1000.0;
     let off_ms = f(interval, "intervalOffSeconds") * 1000.0;
@@ -932,18 +999,42 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         if session_ms > 0.0 && start >= session_ms {
             break;
         }
-        out.push(mk(start, on_ms, enc.params.clone()));
-        let stop = start + on_ms;
-        if session_ms == 0.0 || stop < session_ms {
-            out.push(mk(stop, 0.0, vec![]));
-        }
-        if out.len() > CMD_MAX + 2 {
-            // The caller refuses past CMD_MAX; stop expanding so an unbounded repeat cannot run away.
+        out.push((start, on_ms));
+        if out.len() > CMD_MAX {
+            // Each window is at least one command and the caller refuses past CMD_MAX; stop expanding so an unbounded
+            // repeat cannot run away.
             break;
         }
         i += 1.0;
     }
     Ok(out)
+}
+
+/// How long a protocol's session runs, in ms, as the descriptor will carry it: a duration protocol's stated length, or, for
+/// an `interval_count` protocol, the end of its last command (as `compile_protocol` computes it). `None` when the compiler
+/// would sign no finite length: a duration of zero or less, a count that is not a whole number of 1 or more, a block start
+/// it refuses, or an enabled block that never stops; it refuses each of those with its own message. A composite is not
+/// measured here: its layers are checked one by one.
+pub fn session_run_ms(proto: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let ms = f(timing, "seconds") * 1000.0;
+        return (ms > 0.0).then_some(ms);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let mut end = 0.0_f64;
+    for m in proto["modalities"].as_array()?.iter().filter(|m| m["enabled"] != false) {
+        for (start, dur) in block_windows(&m["interval"], 0.0, Some(n)).ok()? {
+            if dur == 0.0 {
+                return None;
+            }
+            end = end.max(start + dur);
+        }
+    }
+    (end > 0.0).then_some(end)
 }
 
 // ── parameter encoding ───────────────────────────────────────────────────────
@@ -1514,9 +1605,20 @@ fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
 }
 
 fn encode_cvns(p: &Value) -> R<Encoded> {
-    // 25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
-    // higher frequency would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
-    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, 25000.0, "Hz")?;
+    // 1–25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
+    // frequency outside it would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
+    // The floor is refused here by name and not left to the validator: a definition built in an editor never passes the
+    // validator, and the hub refuses below it at upload, after signing (np_cmd_limits_check, NP_CVNS_FREQ_HZ_MIN;
+    // OI-NPPS-CLAMP-01 (e), REQ-NPPS-60).
+    let hz = required(p, "frequencyHz", "Cervical VNS")?;
+    if hz < hw::CERVICAL_VNS_MIN_HZ {
+        return Err(format!(
+            "Cervical VNS: frequencyHz {} Hz is below the {} Hz minimum (CERVICAL_VNS_MIN_HZ). The protocol is refused, not raised to fit.",
+            num_string(hz),
+            num_string(hw::CERVICAL_VNS_MIN_HZ)
+        ));
+    }
+    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, hw::CERVICAL_VNS_MAX_HZ * 1000.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Cervical VNS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 10];
     // The grammar has no side field, so every cervical block runs on the right alone (OI-CVNS-16).

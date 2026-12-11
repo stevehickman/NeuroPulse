@@ -360,6 +360,26 @@ class EncryptedKeyValueStore(
         const val SHDR_DEVICE_TOKEN_KEY = "np.shdr.device-token"
 
         /**
+         * The warranty owner's consent, per helmet (`REQ-SHDR-10` (l); the user, 2026-12-09, `OI-PRIV-89` Q4 A): the fleet consent and what
+         * the upload acts on it with. The SHDR upload opens it with the owner absent ([ProtectedStorage.fleetUploadStore]); every screen
+         * opens it only at the owner's login. Its salt names each helmet's staged SHDR file (`REQ-SHDR-08` (f)).
+         */
+        const val OWNER_RECORDS_KEY = "np.warranty-owner.records"
+
+        /**
+         * The warranty owner's other decisions, per helmet (`REQ-SHDR-10` (l), (n); `OI-PRIV-89` Q4 A): the stealth lock, the offered
+         * families and shapes, whether the owner has answered the reports question and which prompts were put. They open only at the
+         * owner's login, and the SHDR upload never opens them.
+         */
+        const val OWNER_DECISIONS_KEY = "np.warranty-owner.decisions"
+
+        /**
+         * The install's role record (`NP-SW-001` `REQ-SW03-48` (c); the user, 2026-12-09, `OI-PRIV-89` Q2 A): for each helmet, the
+         * profile that holds the warranty owner role or nobody, and the profiles that declined it. Read before any login.
+         */
+        const val OWNER_ROLE_KEY = "np.warranty-owner.role"
+
+        /**
          * The keys whose values are sealed at rest (SWR-MG-06, SWR-MG-16), from the core's one list (`itemKeys`, `sealedAtRest`):
          * every key the apps store, which is UHDR until shown not to be (`CLAUDE.md` §5.1): every key of every item a migration
          * carries, the consent keys, the keys not yet sorted, and the per-install keys. Those name a device or an install, but
@@ -376,9 +396,10 @@ class EncryptedKeyValueStore(
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["deviceTier"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
 
         /**
-         * The warranty owner's keys (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`): the owner's records and the hub token kept
-         * under the owner's consent. They are in neither user tier: [ProtectedStorage.withOwnerTier] seals them under the owner's own key,
-         * which a user's clear does not destroy, so a user's move off the phone has no effect on them. An erase destroys that key too.
+         * The warranty owner's keys (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`): the owner's records (the consent, the other
+         * decisions), the hub token kept under the owner's consent and the install's role record (`REQ-SW03-48` (c)). They are in neither
+         * user tier: [ProtectedStorage.withOwnerTier] seals them under the owner's own key, which a user's clear does not destroy, so a
+         * user's move off the phone has no effect on them. An erase destroys that key too.
          */
         fun warrantyOwnerKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["warrantyOwner"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
