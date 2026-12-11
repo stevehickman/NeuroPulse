@@ -34,6 +34,7 @@ import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.platform.toHex
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -333,7 +334,7 @@ class OwnerRecordsAndAUsersClearTests {
 
         // A different hub token over the kept one (a factory reset or a new owner), with the owner logged out.
         val uploadStore = storage.fleetUploadStore
-        val uploader = FleetUploader(SealedDeviceTokenStore(uploadStore), FleetUploadGate(FleetUploadRecords(uploadStore, staging = staging)), noRequests)
+        val uploader = FleetUploader(SealedDeviceTokenStore(uploadStore), FleetUploadGate(FleetUploadRecords(uploadStore, staging = staging)), noRequests, storeContext = EmptyCoroutineContext)
         uploader.upgradeDeviceToken(ByteArray(32) { 0xCD.toByte() }, hub)
 
         install.logIn()

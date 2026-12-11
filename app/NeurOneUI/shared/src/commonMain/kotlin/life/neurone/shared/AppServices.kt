@@ -274,6 +274,9 @@ class AppServices(
                 SealedDeviceTokenStore(uploadStore),
                 FleetUploadGate(FleetUploadRecords(uploadStore, staging = platform.shdrStaging)),
                 it,
+                // Where the screens and the token's collector write the owner's store, the main thread: the upload's own steps on that
+                // store run there too, so none of them interleaves with a custody end or a revoke (`REQ-SHDR-08`, `REQ-SHDR-09` (d)).
+                storeContext = FleetUploadWiring.storeContext(scope),
             )
         }
     val consentStore: ConsentStore = ConsentStore(
@@ -685,7 +688,8 @@ class AppServices(
         scope.launch {
             // One attempt per notification of 0x01 (a repeat is a retry the hub asked for); attempts never overlap, as this collects in turn.
             gattManager.shdrUploadSignal.collect {
-                // One reading of the helmet names the consent, the token and the staged record (`REQ-SHDR-08` (f)).
+                // One reading of the helmet names the consent, the token and the staged record (`REQ-SHDR-08` (f)). The sealing and the
+                // post run on a background thread; the upload's steps on the owner's store come back to this scope's thread.
                 val hub = gattManager.hubIdentifier.value
                 kotlinx.coroutines.withContext(Dispatchers.Default) { uploader.uploadStaged(hub) }
             }
