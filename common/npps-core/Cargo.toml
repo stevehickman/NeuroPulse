@@ -19,6 +19,8 @@ hmac = "0.12"
 hkdf = "0.12"
 ed25519-dalek = { version = "2", default-features = false, features = ["alloc", "zeroize"] }
 hpke = { version = "0.13", default-features = false, features = ["alloc", "x25519"] }
+# The bare RFC 7748 function only (hub_pairing.rs): the version hpke already brings, with no feature of its own (OI-SIMFW-71).
+x25519-dalek = { version = "2", default-features = false }
 rand_core09 = { package = "rand_core", version = "0.9" }
 qrcodegen = "1.8.0"
 rqrr = { version = "0.11", default-features = false }

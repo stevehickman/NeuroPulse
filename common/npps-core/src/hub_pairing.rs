@@ -7,31 +7,43 @@
 //! RFC 9382 implementation; both ends here use it. The code is never sent or hashed in the open: a wrong guess gives an
 //! attacker one guess per attempt and nothing to test offline. Each side proves it holds the shared key with a MAC over the
 //! transcript, and **the app checks the hub's proof first**, so a wrong code is found on the phone the person is holding.
-//! **The code's tries are kept on the hub** (the principal, 2026-11-11): an attempt counts as a failure from the moment the hub
-//! answers it until the app's proof checks, in a count the hub keeps across power cycles ([`HubGuard`]), and at
-//! [`FAILURE_LIMIT`] the hub refuses pairing until the physical action reopens it. The hub answers only while its pairing
-//! window is open; the window and the action that opens it are the hub's (§14 Q3, conditional on what the rear toggle does)
-//! and are not built here: the caller says whether the window is open. Neither side takes a trivial code (every digit the
-//! same, `12345678` or `87654321`): HomeKit's ADK refuses the same codes (design §2.1 row 3, §4.1), and no hub is given one.
+//! Neither side takes a trivial code (every digit the same, `12345678` or `87654321`): HomeKit's ADK refuses the same codes
+//! (design §2.1 row 3, §4.1), and no hub is given one.
+//!
+//! **The guess limit is kept on the hub** (the principal, 2026-11-11), in an [`AttemptStore`] the hub provides and keeps
+//! across power cycles. An attempt counts as a failure from the hub's reply until the app proves the code, and at
+//! [`FAILURE_LIMIT`] the hub refuses every attempt. **The module changes the count only from the value stored at the time,
+//! within one call, and the reply exists only once its count is stored**: no count read in one call is written back in
+//! another, so attempts that overlap (one held open over USB-C while others run over BLE) cannot wind it back, and a power
+//! loss between the reply and the store cannot lose a counted attempt. What resets the count after a lockout is not chosen
+//! (NP-SIM-FW-001 §38.2), so the module offers no reset. The hub answers only while its pairing window is open; the window
+//! and the action that opens it are the hub's (§14 Q3, conditional on what the rear toggle does): the caller says whether
+//! the window is open.
 //!
 //! **Stage 2, the key exchange (§4.2, the addendum of 2026-11-26).** Inside the channel SPAKE2 authenticated, the hub sends its
 //! X25519 static public key, and the app sends its role, its X25519 static public key and, for the admin (the warranty owner's
-//! pairing), its Ed25519 signing public key. The hub turns a message whose proof and seal check into a [`TableEntry`], exactly
-//! as the app sent it, for its pairing table (`np_pairing_table.h`, `REQ-FWHUB-94` to `REQ-FWHUB-96`), and answers with the
-//! status the table gave it, sealed. **Every rule of an entry is the table's** (the roles, the signing key only for the admin,
-//! no all-zero key, at most one admin, at most eight entries): `np_pairing_add` applies them, and this module decides none of
-//! them, so they have one home.
+//! pairing), its Ed25519 signing public key. **Each side proves it holds the private key of the X25519 key it sends**: both
+//! compute their static-static X25519 secret, and each sends a MAC under a key made from it, over the transcript and the
+//! entry. Without that, anyone holding the code could send another app's public key (it is not secret) and take over its
+//! entry: replace the admin's signing key with their own, or demote the admin. HomeKit's pairing has the controller sign its
+//! long-term key for the same reason. Neither side takes a key whose exchange gives all zero (a low-order point; RFC 7748
+//! §6.1) or uses an all-zero secret of its own. The hub then hands its table the entry exactly as sent (a [`TableEntry`];
+//! `np_pairing_table.h`, `REQ-FWHUB-94` to `REQ-FWHUB-96`), and the status the table gives it goes back sealed with the
+//! hub's own proof. **Every rule of an entry is the table's** (the roles, the signing key only for the admin, at most one
+//! admin, at most eight entries): `np_pairing_add` applies them, and this module decides none of them.
 //!
 //! **Not here, and not built:** the session handshake of stage 3 (Noise IK; the crate question, §14 Q6, is recorded in
 //! NP-SIM-FW-001 §38.4) and the record layer; the hub's own build of this module (`no_std` Rust on the main processor, the
-//! change design §8 describes) with its call into the C table, its persisted guard and its window; the app's flow and its
-//! keystore; the factory's code; the twin's byte relay. Nothing on any wire runs this yet, so no payload is encrypted by it.
+//! change design §8 describes) with its store, its call into the C table, its window and its key pair; the app's flow and
+//! its keystore; the factory's code; the twin's byte relay. Nothing on any wire runs this yet, so no payload is encrypted by
+//! it.
 //!
-//! **Prototype grade (§14 Q4).** `spake2` 0.4 and the other RustCrypto crates this uses have no independent review (only
-//! `aes-gcm` has a stated audit); the principal ruled unreviewed crates acceptable for a prototype only, with an independent
-//! review before the first shipped release. Nothing here may ship before that review. **Secret erasure:** this module's keys
-//! are `Zeroizing`, but the `spake2` crate keeps the code and its secret scalar in a struct it does not wipe; in the apps the
-//! binding crates' allocator clears every released block (`wipe_alloc.rs`), and the hub's build will need the same.
+//! **Prototype grade (§14 Q4).** `spake2` 0.4 and the other crates this uses have no independent review (only `aes-gcm` has
+//! a stated audit); the principal ruled unreviewed crates acceptable for a prototype only, with an independent review before
+//! the first shipped release. Nothing here may ship before that review. **Secret erasure:** the keys and secrets this module
+//! holds are `Zeroizing`. What it cannot wipe: `spake2`'s copy of the code and its secret scalar (the crate wipes neither),
+//! and what lives on the stack: the HKDF and HMAC states, and the copies of an X25519 secret the bare function takes by value. In the apps the binding crates' allocator clears every heap block
+//! it releases (`wipe_alloc.rs`), which reaches `spake2`'s copies but not the stack; the hub's build will need the same.
 //!
 //! # Wire, version 1
 //! Each message starts with its kind and the version. Lengths are fixed; a message of any other length is refused.
@@ -40,15 +52,17 @@
 //! |---------|---------|----------------------------|
 //! | `START` (1) | app | the app's SPAKE2 message (33 bytes) |
 //! | `REPLY` (2) | hub | the hub's SPAKE2 message (33), the hub's proof (32), the hub's X25519 key sealed (32 + 16) |
-//! | `KEYS` (3) | app | the app's proof (32), its role (1), X25519 key (32) and Ed25519 key (32, zero for a user) sealed (65 + 16) |
-//! | `RESULT` (4) | hub | the table's status sealed (1 + 16): `np_pairing_status_t`, 0 when the app was paired |
+//! | `KEYS` (3) | app | the app's proof (32); sealed (97 + 16): its role (1), X25519 key (32), Ed25519 key (32, zero for a user), its hold proof (32) |
+//! | `RESULT` (4) | hub | sealed (33 + 16): the table's status (`np_pairing_status_t`, 0 when the app was paired) and the hub's hold proof (32) |
 //!
 //! # Keys
 //! SPAKE2 gives both sides a shared key `K`. The transcript `T` is SHA-256 of the label `np-hub-pair-v1` and the two SPAKE2
 //! messages. HKDF-SHA256 over `K`, salted with `T`, makes three keys: the proof key, the app-to-hub key and the hub-to-app
 //! key. A proof is HMAC-SHA256 under the proof key over its side's label and `T`. A seal is AES-256-GCM under its direction's
 //! key, with the count of that direction's sealed messages as the nonce and the version, the message's kind and `T` as
-//! associated data, so a seal cannot be moved to another message or another pairing. Every key is wiped when it is dropped.
+//! associated data, so a seal cannot be moved to another message or another pairing. The hold key is HKDF-SHA256 over the
+//! static-static X25519 secret, salted with `T`; a hold proof is HMAC-SHA256 under it over its side's label, `T` and the
+//! entry (role, the app's X25519 key, the Ed25519 key).
 //!
 //! The module takes no JSON and no operating-system randomness (the caller supplies the random source), the shape design §8
 //! asks of the hub's side. It compiles for the hub's target (`thumbv7em-none-eabihf`, `no_std` with `alloc`; NP-SIM-FW-001
@@ -61,6 +75,7 @@ use hmac::{Hmac, Mac};
 use rand_core::{CryptoRng, RngCore};
 use sha2::{Digest, Sha256};
 use spake2::{Ed25519Group, Identity, Password, Spake2};
+use x25519_dalek::{x25519, X25519_BASEPOINT_BYTES};
 use zeroize::Zeroizing;
 
 /// The code's length: 8 decimal digits (26.6 bits), as HomeKit's setup code (`HAPAccessorySetup.c`) and Matter's passcode
@@ -68,12 +83,12 @@ use zeroize::Zeroizing;
 /// limit, not the entropy, is the defence (§4.1).
 pub const CODE_DIGITS: usize = 8;
 
-/// NOT DERIVED: failed attempts before the hub refuses pairing until the physical action reopens it; the design's [choice]
-/// is 3 to 100 (§4.1: HomeKit allows 100, the phone link 3; at 10 an online attacker's chance against a random 8-digit code
-/// is about 1 in 10,000,000). Adopted when built, as the rulings require (§14). `UC-349`.
+/// NOT DERIVED: failed attempts before the hub refuses pairing; the design's [choice] is 3 to 100 (§4.1: HomeKit allows 100,
+/// the phone link 3; at 10 an online attacker's chance against a random 8-digit code is about 1 in 10,000,000). Adopted when
+/// built, as the rulings require (§14). `UC-349`.
 pub const FAILURE_LIMIT: u32 = 10;
 
-/// The length of an X25519 or Ed25519 public key (RFC 7748, RFC 8032), and of the table's key fields.
+/// The length of an X25519 or Ed25519 key (RFC 7748, RFC 8032), and of the table's key fields.
 pub const KEY_LEN: usize = 32;
 
 /// The wire's version, and each message's kind.
@@ -85,6 +100,7 @@ pub const KIND_RESULT: u8 = 4;
 
 /// The length of a SPAKE2 message over Ed25519 in the `spake2` crate: a side byte and a compressed point.
 pub const SPAKE_MSG_LEN: usize = 33;
+/// A proof's length, and a hold proof's: one HMAC-SHA256.
 const PROOF_LEN: usize = 32;
 const TAG_LEN: usize = 16;
 const ENTRY_LEN: usize = 1 + 2 * KEY_LEN;
@@ -92,8 +108,8 @@ const ENTRY_LEN: usize = 1 + 2 * KEY_LEN;
 /// Each message's whole length.
 pub const START_LEN: usize = 2 + SPAKE_MSG_LEN;
 pub const REPLY_LEN: usize = 2 + SPAKE_MSG_LEN + PROOF_LEN + KEY_LEN + TAG_LEN;
-pub const KEYS_LEN: usize = 2 + PROOF_LEN + ENTRY_LEN + TAG_LEN;
-pub const RESULT_LEN: usize = 2 + 1 + TAG_LEN;
+pub const KEYS_LEN: usize = 2 + PROOF_LEN + ENTRY_LEN + PROOF_LEN + TAG_LEN;
+pub const RESULT_LEN: usize = 2 + 1 + PROOF_LEN + TAG_LEN;
 
 const APP_ID: &[u8] = b"np-hub-pair-app";
 const HUB_ID: &[u8] = b"np-hub-pair-hub";
@@ -108,38 +124,37 @@ pub const ROLE_ADMIN: u8 = 2;
 pub enum Refusal {
     /// The hub's pairing window is not open: no physical action has opened it.
     WindowClosed,
-    /// The hub's failed attempts have reached [`FAILURE_LIMIT`]: pairing is refused until the physical action reopens it.
+    /// The hub's failed attempts have reached [`FAILURE_LIMIT`].
     LimitReached,
+    /// The hub could not store the count, so it sends no reply.
+    StoreFailed,
     /// A message of the wrong kind, version or length, or a SPAKE2 message from the wrong side or not on the curve.
     Malformed,
-    /// The other side's proof did not check: the two codes differ, or the proof was altered.
+    /// The other side's proof of the code did not check: the two codes differ, or the proof was altered.
     WrongCode,
     /// A seal did not open although the proof checked: the message was altered after it was sealed.
     Tampered,
+    /// The other side's hold proof did not check: it does not hold the private key of the X25519 key it sent.
+    NotHolder,
     /// A code that is not [`CODE_DIGITS`] decimal digits, or is trivial.
     BadCode,
-    /// The hub was given an all-zero X25519 key to offer: an unset buffer, never a key (no clamped X25519 private key has an
-    /// all-zero public key), and every exchange with it gives zero.
+    /// An all-zero X25519 secret of one's own (an unset buffer, never a key), or a peer key whose exchange gives all zero
+    /// (a low-order point, RFC 7748 §6.1).
     ZeroKey,
 }
 
-/// What the hub keeps across power cycles for the code's guess limit. The hub persists the guard each step returns **before**
-/// it sends that step's message, so a power cycle between the two never loses a counted attempt.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct HubGuard {
-    pub failures: u32,
-}
+/// The hub's store failed to keep a count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoreError;
 
-impl HubGuard {
-    /// What the physical action that reopens pairing leaves: no failures counted.
-    pub fn reopened() -> HubGuard {
-        HubGuard { failures: 0 }
-    }
-
-    /// Whether the hub will answer an attempt.
-    pub fn allows_attempt(&self) -> bool {
-        self.failures < FAILURE_LIMIT
-    }
+/// Where the hub keeps its count of failed attempts: on the hub, across power cycles (`REQ-SIMFW-41` (e); the hub's Config
+/// store, not built). The module reads it and writes it within one call, never across calls, so the hub must not run two
+/// calls of this module at once: it runs them in one task, or locks around each, as `np_pairing_table.h` asks of the table.
+pub trait AttemptStore {
+    /// The failed attempts, as stored now.
+    fn failures(&self) -> u32;
+    /// Store `failures`, durably, before returning. `Err` when it could not be stored.
+    fn set_failures(&mut self, failures: u32) -> Result<(), StoreError>;
 }
 
 /// An entry for the hub's pairing table (`np_pairing_entry_t`): what the app sends in stage 2, and what the hub hands its
@@ -164,6 +179,31 @@ impl TableEntry {
             Some(&self.ed25519_pub)
         }
     }
+
+    fn bytes(&self) -> [u8; ENTRY_LEN] {
+        let mut b = [0u8; ENTRY_LEN];
+        b[0] = self.role;
+        b[1..1 + KEY_LEN].copy_from_slice(&self.x25519_pub);
+        b[1 + KEY_LEN..].copy_from_slice(&self.ed25519_pub);
+        b
+    }
+
+    fn from_bytes(b: &[u8]) -> TableEntry {
+        TableEntry { role: b[0], x25519_pub: key_at(b, 1), ed25519_pub: key_at(b, 1 + KEY_LEN) }
+    }
+}
+
+/// What the app holds once the hub has answered: the status the hub's table gave its entry (`np_pairing_status_t`; 0 when
+/// it was paired) and the hub's X25519 public key, whose private key the hub has proved it holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Paired {
+    pub status: u8,
+    pub hub_x25519_pub: [u8; KEY_LEN],
+}
+
+/// The X25519 public key of a static secret (RFC 7748 §6.1): what each side sends.
+pub fn x25519_public(secret: &[u8; KEY_LEN]) -> [u8; KEY_LEN] {
+    x25519(*secret, X25519_BASEPOINT_BYTES)
 }
 
 // ─── the code ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -214,20 +254,46 @@ fn derive(shared: &[u8], app_msg: &[u8], hub_msg: &[u8]) -> Keys {
     Keys { proof, a2h, h2a, transcript: t }
 }
 
-fn proof_mac(key: &[u8; 32], side: &[u8], t: &[u8; 32]) -> Hmac<Sha256> {
+fn mac(key: &[u8; 32], parts: &[&[u8]]) -> Hmac<Sha256> {
     let mut m = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC takes a key of any length");
-    m.update(side);
-    m.update(t);
+    for part in parts {
+        m.update(part);
+    }
     m
 }
 
 fn proof(key: &[u8; 32], side: &[u8], t: &[u8; 32]) -> [u8; PROOF_LEN] {
-    proof_mac(key, side, t).finalize().into_bytes().into()
+    mac(key, &[side, t]).finalize().into_bytes().into()
 }
 
 /// Constant time, by the MAC's own verification.
 fn proof_ok(key: &[u8; 32], side: &[u8], t: &[u8; 32], given: &[u8]) -> bool {
-    proof_mac(key, side, t).verify_slice(given).is_ok()
+    mac(key, &[side, t]).verify_slice(given).is_ok()
+}
+
+/// The static-static X25519 secret, refused when it is all zero (RFC 7748 §6.1: a low-order peer key). The check reads
+/// every byte, so its time does not depend on where a byte is set.
+fn static_shared(secret: &[u8; KEY_LEN], peer: &[u8; KEY_LEN]) -> Result<Zeroizing<[u8; KEY_LEN]>, Refusal> {
+    let shared = Zeroizing::new(x25519(*secret, *peer));
+    if shared.iter().fold(0u8, |acc, b| acc | b) == 0 {
+        Err(Refusal::ZeroKey)
+    } else {
+        Ok(shared)
+    }
+}
+
+fn hold_key(shared: &[u8; KEY_LEN], t: &[u8; 32]) -> Zeroizing<[u8; 32]> {
+    let mut k = Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(Some(t), shared).expand(b"np-hub-pair-hold", &mut *k).expect("32 bytes is a valid HKDF length");
+    k
+}
+
+fn hold_proof(key: &[u8; 32], side: &[u8], t: &[u8; 32], entry: &[u8; ENTRY_LEN]) -> [u8; PROOF_LEN] {
+    mac(key, &[side, t, entry]).finalize().into_bytes().into()
+}
+
+fn hold_ok(key: &[u8; 32], side: &[u8], t: &[u8; 32], entry: &[u8; ENTRY_LEN], given: &[u8]) -> bool {
+    mac(key, &[side, t, entry]).verify_slice(given).is_ok()
 }
 
 fn nonce(count: u64) -> [u8; 12] {
@@ -280,39 +346,46 @@ fn key_at(bytes: &[u8], at: usize) -> [u8; KEY_LEN] {
     k
 }
 
+fn all_zero(key: &[u8; KEY_LEN]) -> bool {
+    key.iter().fold(0u8, |acc, b| acc | b) == 0
+}
+
 // ─── the hub ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The hub between its reply and the app's keys: the keys, and nothing of the code.
+/// The hub between its reply and the app's keys: the keys and the hub's secret, and nothing of the code.
 pub struct HubAwaitingKeys {
     keys: Keys,
+    hub_secret: Zeroizing<[u8; KEY_LEN]>,
 }
 
 /// The hub after it took the app's entry, until it answers with the status its table gave it.
 pub struct HubAnswer {
     h2a: Zeroizing<[u8; 32]>,
     transcript: [u8; 32],
+    hub_hold: [u8; PROOF_LEN],
 }
 
-/// Stage 1 on the hub: answer an app's `START`. `code` is the hub's own code; `window_open` says whether the physical action
-/// has opened the pairing window. Returns the guard to persist before `REPLY` is sent (it counts this attempt), the state
-/// that waits for the app's keys, and `REPLY`, which carries the hub's proof and its X25519 key sealed. A refusal returns no
-/// guard: the count the hub holds stands.
-pub fn hub_reply<R: RngCore + CryptoRng>(
+/// Stage 1 on the hub: answer an app's `START`. `code` is the hub's own code, `window_open` says whether the physical action
+/// has opened the pairing window, and `hub_secret` is the hub's X25519 static private key. The attempt is counted in
+/// `store` before this returns, and a count that cannot be stored refuses it, so `REPLY` exists only once its count is
+/// stored. A refusal changes nothing in the store.
+pub fn hub_reply<S: AttemptStore + ?Sized, R: RngCore + CryptoRng>(
     code: &str,
-    guard: HubGuard,
+    store: &mut S,
     window_open: bool,
     start: &[u8],
-    hub_x25519_pub: &[u8; KEY_LEN],
+    hub_secret: &[u8; KEY_LEN],
     rng: &mut R,
-) -> Result<(HubGuard, HubAwaitingKeys, Vec<u8>), Refusal> {
+) -> Result<(HubAwaitingKeys, Vec<u8>), Refusal> {
     if !window_open {
         return Err(Refusal::WindowClosed);
     }
-    if !guard.allows_attempt() {
+    let failures = store.failures();
+    if failures >= FAILURE_LIMIT {
         return Err(Refusal::LimitReached);
     }
     let code = parse_code(code)?;
-    if hub_x25519_pub.iter().all(|b| *b == 0) {
+    if all_zero(hub_secret) {
         return Err(Refusal::ZeroKey);
     }
     let app_msg = body(start, KIND_START, START_LEN)?;
@@ -327,65 +400,86 @@ pub fn hub_reply<R: RngCore + CryptoRng>(
     let mut reply = header(KIND_REPLY, REPLY_LEN);
     reply.extend_from_slice(&hub_msg);
     reply.extend_from_slice(&proof(&keys.proof, b"hub", &keys.transcript));
-    reply.extend_from_slice(&seal(&keys.h2a, 0, KIND_REPLY, &keys.transcript, hub_x25519_pub));
+    reply.extend_from_slice(&seal(&keys.h2a, 0, KIND_REPLY, &keys.transcript, &x25519_public(hub_secret)));
     debug_assert_eq!(reply.len(), REPLY_LEN);
-    // The attempt counts from here: the reply lets its sender test one guess.
-    let counted = HubGuard { failures: guard.failures.saturating_add(1) };
-    Ok((counted, HubAwaitingKeys { keys }, reply))
+    // The attempt counts from here, because the reply lets its sender test one guess; it is stored before the reply leaves.
+    store.set_failures(failures.saturating_add(1)).map_err(|_| Refusal::StoreFailed)?;
+    Ok((HubAwaitingKeys { keys, hub_secret: Zeroizing::new(*hub_secret) }, reply))
 }
 
-/// Stage 2 on the hub: take the app's `KEYS`. `guard` is the guard the hub holds now, which counts this attempt since
-/// [`hub_reply`]. Returns the guard to persist (one failure fewer once the app's proof checks: the attempt proved the code)
-/// and, when the proof and the seal check, the entry the app sent, for the table, and the state that answers. A proof that
-/// does not check, or a message too malformed to test, leaves the attempt counted. The hub runs one attempt at a time.
-pub fn hub_take_keys(
+/// Stage 2 on the hub: take the app's `KEYS`. Once the app's proof of the code checks, the attempt is taken off the count
+/// as stored now (it proved the code, so it was no guess; a count that cannot be stored stays one higher, which only refuses
+/// sooner). Then the seal must open and the app's hold proof must check, and the hub returns the entry the app sent, for
+/// its table, and the state that answers. A proof that does not check, or a message too malformed to test, leaves the
+/// attempt counted.
+pub fn hub_take_keys<S: AttemptStore + ?Sized>(
     awaiting: HubAwaitingKeys,
-    guard: HubGuard,
+    store: &mut S,
     keys_msg: &[u8],
-) -> (HubGuard, Result<(TableEntry, HubAnswer), Refusal>) {
-    let k = awaiting.keys;
-    let rest = match body(keys_msg, KIND_KEYS, KEYS_LEN) {
-        Ok(r) => r,
-        Err(e) => return (guard, Err(e)),
-    };
+) -> Result<(TableEntry, HubAnswer), Refusal> {
+    let HubAwaitingKeys { keys: k, hub_secret } = awaiting;
+    let rest = body(keys_msg, KIND_KEYS, KEYS_LEN)?;
     let (given_proof, sealed) = rest.split_at(PROOF_LEN);
     if !proof_ok(&k.proof, b"app", &k.transcript, given_proof) {
-        return (guard, Err(Refusal::WrongCode));
+        return Err(Refusal::WrongCode);
     }
-    let proved = HubGuard { failures: guard.failures.saturating_sub(1) };
-    let plain = match open(&k.a2h, 0, KIND_KEYS, &k.transcript, sealed) {
-        Ok(p) => p,
-        Err(e) => return (proved, Err(e)),
-    };
-    let entry = TableEntry { role: plain[0], x25519_pub: key_at(&plain, 1), ed25519_pub: key_at(&plain, 1 + KEY_LEN) };
-    (proved, Ok((entry, HubAnswer { h2a: k.h2a, transcript: k.transcript })))
+    let _ = store.set_failures(store.failures().saturating_sub(1));
+    let plain = open(&k.a2h, 0, KIND_KEYS, &k.transcript, sealed)?;
+    let entry = TableEntry::from_bytes(&plain[..ENTRY_LEN]);
+    let bytes = entry.bytes();
+    let hold = hold_key(&*static_shared(&hub_secret, &entry.x25519_pub)?, &k.transcript);
+    if !hold_ok(&hold, b"app", &k.transcript, &bytes, &plain[ENTRY_LEN..]) {
+        return Err(Refusal::NotHolder);
+    }
+    let hub_hold = hold_proof(&hold, b"hub", &k.transcript, &bytes);
+    Ok((entry, HubAnswer { h2a: k.h2a, transcript: k.transcript, hub_hold }))
 }
 
-/// The hub's answer: `RESULT`, carrying the status its table gave the entry (`np_pairing_status_t`; 0 when it was taken).
+/// The hub's answer: `RESULT`, carrying the status its table gave the entry (`np_pairing_status_t`; 0 when it was taken) and
+/// the hub's hold proof.
 pub fn hub_result(answer: HubAnswer, status: u8) -> Vec<u8> {
+    let mut plain = [0u8; 1 + PROOF_LEN];
+    plain[0] = status;
+    plain[1..].copy_from_slice(&answer.hub_hold);
     let mut m = header(KIND_RESULT, RESULT_LEN);
-    m.extend_from_slice(&seal(&answer.h2a, 1, KIND_RESULT, &answer.transcript, &[status]));
+    m.extend_from_slice(&seal(&answer.h2a, 1, KIND_RESULT, &answer.transcript, &plain));
     debug_assert_eq!(m.len(), RESULT_LEN);
     m
 }
 
 // ─── the app ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The app between its `START` and the hub's `REPLY`.
+/// The app between its `START` and the hub's `REPLY`: its SPAKE2 state and the entry it will send.
 pub struct AppStart {
     spake: Spake2<Ed25519Group>,
     msg: Vec<u8>,
+    secret: Zeroizing<[u8; KEY_LEN]>,
+    entry: TableEntry,
 }
 
 /// The app after its `KEYS`, until the hub's `RESULT`.
 pub struct AppAwaitingResult {
     h2a: Zeroizing<[u8; 32]>,
     transcript: [u8; 32],
+    hold: Zeroizing<[u8; 32]>,
+    entry: [u8; ENTRY_LEN],
+    hub_pub: [u8; KEY_LEN],
 }
 
-/// Stage 1 on the app: start with the code the person typed. Returns the state and `START`.
-pub fn app_start<R: RngCore + CryptoRng>(code: &str, rng: &mut R) -> Result<(AppStart, Vec<u8>), Refusal> {
+/// Stage 1 on the app: start with the code the person typed and the app's identity: its role, its X25519 static private key
+/// (its public key is made from it) and, for the admin, its Ed25519 signing public key (all zero for a user). Returns the
+/// state and `START`.
+pub fn app_start<R: RngCore + CryptoRng>(
+    code: &str,
+    role: u8,
+    x25519_secret: &[u8; KEY_LEN],
+    ed25519_pub: &[u8; KEY_LEN],
+    rng: &mut R,
+) -> Result<(AppStart, Vec<u8>), Refusal> {
     let code = parse_code(code)?;
+    if all_zero(x25519_secret) {
+        return Err(Refusal::ZeroKey);
+    }
     let (spake, msg) = Spake2::<Ed25519Group>::start_a_with_rng(
         &Password::new(&code[..]),
         &Identity::new(APP_ID),
@@ -395,35 +489,48 @@ pub fn app_start<R: RngCore + CryptoRng>(code: &str, rng: &mut R) -> Result<(App
     let mut start = header(KIND_START, START_LEN);
     start.extend_from_slice(&msg);
     debug_assert_eq!(start.len(), START_LEN);
-    Ok((AppStart { spake, msg }, start))
+    let entry = TableEntry { role, x25519_pub: x25519_public(x25519_secret), ed25519_pub: *ed25519_pub };
+    Ok((AppStart { spake, msg, secret: Zeroizing::new(*x25519_secret), entry }, start))
 }
 
-/// Stages 1 and 2 on the app: read the hub's `REPLY`, check the hub's proof first, and send the app's entry. Returns the
-/// hub's X25519 public key, the state that waits for the hub's answer, and `KEYS`.
-pub fn app_reply(start: AppStart, reply: &[u8], mine: &TableEntry) -> Result<([u8; KEY_LEN], AppAwaitingResult, Vec<u8>), Refusal> {
+/// Stages 1 and 2 on the app: read the hub's `REPLY`, check the hub's proof of the code first, and send the app's entry
+/// with its hold proof. Returns the state that waits for the hub's answer, and `KEYS`.
+pub fn app_reply(start: AppStart, reply: &[u8]) -> Result<(AppAwaitingResult, Vec<u8>), Refusal> {
+    let AppStart { spake, msg, secret, entry } = start;
     let rest = body(reply, KIND_REPLY, REPLY_LEN)?;
     let (hub_msg, rest) = rest.split_at(SPAKE_MSG_LEN);
     let (hub_proof, sealed) = rest.split_at(PROOF_LEN);
-    let shared = Zeroizing::new(start.spake.finish(hub_msg).map_err(|_| Refusal::Malformed)?);
-    let k = derive(&shared, &start.msg, hub_msg);
+    let shared = Zeroizing::new(spake.finish(hub_msg).map_err(|_| Refusal::Malformed)?);
+    let k = derive(&shared, &msg, hub_msg);
     if !proof_ok(&k.proof, b"hub", &k.transcript, hub_proof) {
         return Err(Refusal::WrongCode);
     }
-    let hub_key = key_at(&open(&k.h2a, 0, KIND_REPLY, &k.transcript, sealed)?, 0);
-    let mut entry = Zeroizing::new([0u8; ENTRY_LEN]);
-    entry[0] = mine.role;
-    entry[1..1 + KEY_LEN].copy_from_slice(&mine.x25519_pub);
-    entry[1 + KEY_LEN..].copy_from_slice(&mine.ed25519_pub);
+    let hub_pub = key_at(&open(&k.h2a, 0, KIND_REPLY, &k.transcript, sealed)?, 0);
+    let hold = hold_key(&*static_shared(&secret, &hub_pub)?, &k.transcript);
+    let bytes = entry.bytes();
+    let mut plain = Zeroizing::new([0u8; ENTRY_LEN + PROOF_LEN]);
+    plain[..ENTRY_LEN].copy_from_slice(&bytes);
+    plain[ENTRY_LEN..].copy_from_slice(&hold_proof(&hold, b"app", &k.transcript, &bytes));
     let mut keys_msg = header(KIND_KEYS, KEYS_LEN);
     keys_msg.extend_from_slice(&proof(&k.proof, b"app", &k.transcript));
-    keys_msg.extend_from_slice(&seal(&k.a2h, 0, KIND_KEYS, &k.transcript, &entry[..]));
+    keys_msg.extend_from_slice(&seal(&k.a2h, 0, KIND_KEYS, &k.transcript, &plain[..]));
     debug_assert_eq!(keys_msg.len(), KEYS_LEN);
-    Ok((hub_key, AppAwaitingResult { h2a: k.h2a, transcript: k.transcript }, keys_msg))
+    Ok((AppAwaitingResult { h2a: k.h2a, transcript: k.transcript, hold, entry: bytes, hub_pub }, keys_msg))
 }
 
-/// The end on the app: the status the hub's table gave its entry (`np_pairing_status_t`; 0 when it was paired).
-pub fn app_result(awaiting: AppAwaitingResult, result: &[u8]) -> Result<u8, Refusal> {
+/// The end on the app: the hub's answer opens, and its hold proof checks, before the app learns the status or keeps the
+/// hub's key.
+pub fn app_result(awaiting: AppAwaitingResult, result: &[u8]) -> Result<Paired, Refusal> {
     let sealed = body(result, KIND_RESULT, RESULT_LEN)?;
     let plain = open(&awaiting.h2a, 1, KIND_RESULT, &awaiting.transcript, sealed)?;
-    Ok(plain[0])
+    if !hold_ok(&awaiting.hold, b"hub", &awaiting.transcript, &awaiting.entry, &plain[1..]) {
+        return Err(Refusal::NotHolder);
+    }
+    Ok(Paired { status: plain[0], hub_x25519_pub: awaiting.hub_pub })
 }
+
+// ─── tests that need the module's own parts: a peer that does not follow it ──────────────────────────────────────────────
+
+#[cfg(test)]
+#[path = "tests/hub_pairing.rs"]
+mod tests;
