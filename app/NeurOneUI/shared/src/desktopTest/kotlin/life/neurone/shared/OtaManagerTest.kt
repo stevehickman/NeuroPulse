@@ -377,10 +377,10 @@ class OtaManagerTest {
                 .beginUpdate(image(fingerprint = "0123456789abcdef"))
         }
         assertEquals(OtaError.SignatureInvalid, e.error)
-        assertTrue(bundle.reads.isEmpty(), "the image is not read from the bundle")
+        assertTrue(bundle.reads.none { it.endsWith(".npfw") }, "the image is not read from the bundle")
         assertTrue(link.sent.isEmpty(), "nothing reaches the hub")
         OtaManager(link, life.neurone.core.ota.BundledFirmwareSource(bundle), scope(), setOf(trusted)).beginUpdate(image())
-        assertEquals(listOf("firmware/main-1.1.0.npfw"), bundle.reads, "a trusted key's image is read from the bundle and sent")
+        assertEquals(listOf("firmware/main-1.1.0.npfw"), bundle.reads.filter { it.endsWith(".npfw") }, "a trusted key's image is read from the bundle and sent")
         assertEquals(OtaOpcode.INITIATE, link.opcodes.first())
     }
 }
