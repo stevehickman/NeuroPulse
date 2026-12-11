@@ -270,6 +270,9 @@ class AppServices(
                 SealedDeviceTokenStore(uploadStore),
                 WarrantyAnalyticsGate(WarrantyOwnerStore(uploadStore, staging = platform.shdrStaging)),
                 it,
+                // The gateway's signed key list, fetched through the relay on the same pinned transport and kept in the install's
+                // own store, not the owner's (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`).
+                keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
             )
         }
     val consentStore: ConsentStore = ConsentStore(

@@ -105,7 +105,8 @@ interface ShdrStaging {
  * advertising identifier. Replaced by the hub-provisioned TRNG warranty token when the hub delivers it (`OI-BLE-01`).
  *
  * Transport: Oblivious HTTP ([FleetOhttp]). The record is sealed to the gateway's key and posted to the relay over [transport],
- * which the host builds with the relay's certificate pins. An empty gateway key uploads nothing (fail closed).
+ * which the host builds with the relay's certificate pins. An empty gateway key uploads nothing (fail closed). Which key: the
+ * signed key list's, through [keyList], or the one the build carries (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`).
  */
 class FleetUploader(
     private val tokenStore: DeviceTokenStore,
@@ -114,6 +115,8 @@ class FleetUploader(
     private val gatewayKeyConfigHex: String = FleetConfig.GATEWAY_KEY_CONFIG_HEX,
     private val relayUrl: String = FleetConfig.RELAY_URL,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
+    /** The signed key list, fetched through the relay; `null` seals every upload to [gatewayKeyConfigHex]. */
+    private val keyList: FleetKeyList? = null,
 ) {
     // Which helmet the link is to, `null` when not connected (privacy review Finding 6, REQ-SHDR-05).
     @Volatile
@@ -215,10 +218,12 @@ class FleetUploader(
         if (hub == null || !warrantyGate.isOpen(hub)) return FleetOhttp.Outcome.KEEP
         storeHeldToken(hub)
         val token = tokenFor(hub)
-        if (gatewayKeyConfigHex.isEmpty()) return FleetOhttp.Outcome.KEEP
+        // The gateway's key: the signed list's while it holds a good one, otherwise the build's (`REQ-SHDR-20` (c)).
+        val keyConfig = keyList?.keyConfig(gatewayKeyConfigHex) ?: gatewayKeyConfigHex
+        if (keyConfig.isEmpty()) return FleetOhttp.Outcome.KEEP
         val sealed = try {
             FleetOhttp.seal(
-                gatewayKeyConfigHex, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, token, shdrPayload,
+                keyConfig, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, token, shdrPayload,
                 entropy = randomBytes(32),
             )
         } catch (e: IllegalArgumentException) {
