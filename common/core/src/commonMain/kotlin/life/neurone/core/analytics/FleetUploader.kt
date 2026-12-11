@@ -111,7 +111,8 @@ interface ShdrStaging {
  * advertising identifier. Replaced by the hub-provisioned TRNG warranty token when the hub delivers it (`OI-BLE-01`).
  *
  * Transport: Oblivious HTTP ([FleetOhttp]). The record is sealed to the gateway's key and posted to the relay over [transport],
- * which the host builds with the relay's certificate pins. An empty gateway key uploads nothing (fail closed).
+ * which the host builds with the relay's certificate pins. An empty gateway key uploads nothing (fail closed). Which key: the
+ * signed key list's, through [keyList], or the one the build carries (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`).
  *
  * One context for the owner's store ([storeContext]). The upload runs on a background thread, and every other writer of the owner's
  * store runs on the app's main thread: the screens' grant and revoke, and [upgradeDeviceToken], which can end a custody. Each of them
@@ -119,7 +120,8 @@ interface ShdrStaging {
  * [storeContext], the main thread in the app, as one step with no suspension inside it. A change of custody or a revoke then falls
  * wholly before an upload's decision or wholly after it. **Once a custody has ended or the owner has revoked, no upload reads a
  * staged record, or makes or stores a token, on the strength of the consent that ended** (`REQ-SHDR-08` (a), (e); `REQ-SHDR-09`
- * (d)). No writer loses another's change to the token value. The sealing and the post run outside that context. **A send whose
+ * (d)). No writer loses another's change to the token value. The choice of key (which can fetch the key list through the relay),
+ * the sealing and the post run outside that context, and none of them touches the owner's store. **A send whose
  * decision came before the end or the revoke can still complete**, under the token and with the record that decision read.
  */
 class FleetUploader(
@@ -136,6 +138,11 @@ class FleetUploader(
      * back the races it closes, with nothing failing. A caller already on that context, as a test is, passes [EmptyCoroutineContext].
      */
     private val storeContext: CoroutineContext,
+    /**
+     * The signed key list, fetched through the relay; `null` seals every upload to [gatewayKeyConfigHex]. It is read, and
+     * refreshed, in the send, off [storeContext]: it keeps its list in the install's own store, never the owner's.
+     */
+    private val keyList: FleetKeyList? = null,
 ) {
     // Which helmet the link is to, `null` when not connected (privacy review Finding 6, REQ-SHDR-05).
     @Volatile
@@ -254,15 +261,18 @@ class FleetUploader(
     /**
      * Seal [ready] and post it. Returns [FleetOhttp.Outcome.ACCEPTED] only when the fleet service itself took it, and
      * [FleetOhttp.Outcome.DROP] when the service answered that the token's registration is not live. With no gateway key set,
-     * nothing is sent and the answer is KEEP. This runs on the caller's context and touches nothing of the owner's store.
+     * nothing is sent and the answer is KEEP. This runs on the caller's context and touches nothing of the owner's store: the key
+     * list it reads, and may fetch through the relay, is kept in the install's own store ([keyList]).
      * The payload is device telemetry only: the SHDR schema contains no user biology by construction (`CLAUDE.md` §5.1), and
      * this class does not inspect it.
      */
     private suspend fun send(ready: Ready): FleetOhttp.Outcome {
-        if (gatewayKeyConfigHex.isEmpty()) return FleetOhttp.Outcome.KEEP
+        // The gateway's key: the signed list's while it holds a good one, otherwise the build's (`REQ-SHDR-20` (c)).
+        val keyConfig = keyList?.keyConfig(gatewayKeyConfigHex) ?: gatewayKeyConfigHex
+        if (keyConfig.isEmpty()) return FleetOhttp.Outcome.KEEP
         val sealed = try {
             FleetOhttp.seal(
-                gatewayKeyConfigHex, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, ready.token, ready.payload,
+                keyConfig, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, ready.token, ready.payload,
                 entropy = randomBytes(32),
             )
         } catch (e: IllegalArgumentException) {
