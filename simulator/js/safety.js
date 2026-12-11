@@ -260,9 +260,8 @@ const INS_SIDE = Object.freeze({ BILATERAL: 0, LEFT: 1, RIGHT: 2 });
 const VNS_SIDE = Object.freeze({ LEFT: 0, RIGHT: 1, BILATERAL: 2 });
 const CVNS_SIDE = Object.freeze({ RIGHT: 0, LEFT: 1, BILATERAL: 2 });
 const HRV_PROTO = Object.freeze({ STANDALONE: 0, TAVNS_SYNC: 1, EEG_DUAL: 2, PBM: 3 });
-const TES_PAIR = Object.freeze({ F3_F4: 0, P3_P4: 1, FZ_PZ: 2 });
 const BES_WAVE = Object.freeze({ SINE: 0, BIPHASIC_SQUARE: 1 });
-const TDCS_POLARITY = Object.freeze({ ANODE_AT_PAIR_A: 0, CATHODE_AT_PAIR_A: 1 });
+
 
 // What each module needs to be placed, driven and stopped.  Values are the scenarios' own (UC-128); the visual command is EMDR because the
 // goggles refuse photic driving at 1-65 Hz until the detector exists (REQ-FWHUB-65).  Modules are keyed as the registry keys them.
@@ -316,10 +315,13 @@ export const SCRIPTS = {
       default: return null;
     }
   },
-  /** The hub's own command for a stimulation pair, as a modality driver would send it (the page plays a controller). */
-  hubStim: (channel) => channel === 'tdcs'
-    ? [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('tdcs', { pair: TES_PAIR.F3_F4, current_ua: 1000, polarity: TDCS_POLARITY.ANODE_AT_PAIR_A, ramp_s: 30, area_mcm2: 25000 }), fw('status')]
-    : [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } }, fw('bes', { pair: TES_PAIR.F3_F4, waveform: BES_WAVE.SINE, freq_mhz: 10000, amp_ua: 500 }), fw('status')],
+  /**
+   * The hub's own command for a stimulation pair, as a modality driver would send it (the page plays a controller).  `sites` is the
+   * pair of pads, two codes of the helmet's tES site list (TES_SITES); for tDCS the first is the anode (NP-FW-HUB-001 REQ-FWHUB-133).
+   */
+  hubStim: (channel, sites) => channel === 'tdcs'
+    ? [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [...sites] } }, fw('tdcs', { anode: sites[0], cathode: sites[1], current_ua: 1000, ramp_s: 30, area_mcm2: 25000 }), fw('status')]
+    : [{ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [...sites] } }, fw('bes', { sites: [...sites], waveform: BES_WAVE.SINE, freq_mhz: 10000, amp_ua: 500 }), fw('status')],
   /**
    * The hub's own commands for every other module, as a controller or the app would send them (NP-SIM-FW-001 §23, OI-SIMFW-28).  `place`
    * is the user putting the part on the helmet (the simulated hardware); `on` and `off` are the driver commands.  A PBM drive is refused

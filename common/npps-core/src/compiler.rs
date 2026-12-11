@@ -95,7 +95,7 @@ const BES_WAVE_BIPHASIC_SQUARE: u8 = 1;
 /// The two sites BES/tACS is delivered between. The language gives a `bes_tacs` block no site field, so every BES block
 /// has had one montage: F3 and F4, the sites the three-pair code's 0 named, which the compiler always wrote. The wire now
 /// names the two sites (`REQ-FWHUB-133`), and the compiler writes these, unchanged (`REQ-NPPS-69`). A way for a block
-/// to choose its sites is `OI-NPPS-TES-03`.
+/// to choose its sites is `OI-NPPS-TES-03`. Nothing derives the montage (`UC-396`).
 const BES_SITES: (&str, &str) = ("F3", "F4");
 const VNS_SIDE_LEFT: u8 = 0;
 const VNS_SIDE_RIGHT: u8 = 1;
