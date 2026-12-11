@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-89, who holds the warranty owner role on a shared install, and which key opens the owner's records
 
-**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 answered with a change (a profile may hold the owner role without the user role, and a company's profile never holds it), Q2 A, Q3 as drawn, Q4 A, Q5 A. One reading of Q1 is offered back for confirmation (§8), and Q4's constructions remain the cryptography reviewer's (`OI-EMMC2-02`); nothing is built. Drafted 2026-12-09 as a DRAFT recommending Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 answered with a change (a profile may hold the owner role without the user role, and a company's profile never holds it), Q2 A, Q3 as drawn, Q4 A, Q5 A. One reading of Q1 is offered back for confirmation (§8), and Q4's constructions remain the cryptography reviewer's (`OI-EMMC2-02`). **Partly built 2026-12-10 (§6):** the owner's records split so the upload opens the consent alone, and the role record with its rules in the shared core; the offer at a profile's login, the admin pairing and the owner key are not. Drafted 2026-12-09 as a DRAFT recommending Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
@@ -201,7 +201,18 @@ The limit is that after a user's clear removes the gate, the owner's records on 
   owner's login (i), while the upload still runs logged out (l).
 - **Q5 A** spends nothing on an interim lock that Q4 A replaces.
 
-## 6. What follows a ruling (not started)
+## 6. What follows a ruling (partly built 2026-12-10)
+
+**Where each item stands (2026-12-10).** (1) Done with the ruling (`REQ-SW03-48`, `REQ-SHDR-10` (n), `NP-APP-PRESENCE-001` Rev 31).
+(2) The role record and its rules are built in the shared core (`OwnerRoleRecord`; `REQ-SW03-48` (a), the install's half of (c), (d)
+to (g)); the offer, decline and hand-over screens and their locale keys are not, because there is no login per profile to show them at
+(`REQ-SW03-47` (c)), and the helmet's half waits on the `OI-SIMFW-71` pairing. (3) The split is built: the consent (the fleet consent,
+the content level it covers and the characterisation enrolment) stays in `np.warranty-owner.records`, every other field moves to
+`np.warranty-owner.decisions`, and `fleetUploadStore` opens the consent and the hub token only; the two keys and their wraps are not
+built (the constructions are the cryptography reviewer's, and the wraps need the holder's profile credential and recovery code). (4) Tests
+with `@verifies` tags, `:core:jvmTest`. (5) The open item is narrowed; `CLAUDE.md` §6.0 has no "not built" list to update.
+
+The list as drafted:
 
 1. **Requirement rows first** (`CLAUDE.md` §18, §21).
    - **Q1 to Q3:** a row in `NP-SW-001` beside `REQ-SW03-47`. *What fails without it:* a patient opens a clinic's

@@ -44,10 +44,12 @@ class ProtectedStorage private constructor(
 ) {
     /**
      * The store the SHDR fleet upload reads and writes through (`REQ-SHDR-10` (l); the principal, 2026-12-01, `OI-PRIV-63`): [store], except
-     * that the warranty owner's keys are not closed by the owner's login. **If the owner consented in the past, SHDR uploads on connection
-     * even when the owner is not present**, so the upload reads the owner's consent, the hub token and the staged record while the gate is
-     * locked. Only the upload pipeline is given it ([life.neurone.core.analytics.FleetUploader], its token store and its own
-     * [life.neurone.core.analytics.WarrantyAnalyticsGate]); every screen reads the owner's records through [store], which the login closes.
+     * for the warranty owner's keys. **If the owner consented in the past, SHDR uploads on connection even when the owner is not present**,
+     * so the owner's consent ([EncryptedKeyValueStore.OWNER_RECORDS_KEY]) and the hub token are not closed by the owner's login here. **Nothing
+     * else of the owner's opens through it** ((l); the user, 2026-12-09, `OI-PRIV-89` Q4 A): every other key of the owner's tier (the owner's
+     * other decisions, the role record, and any key added to the tier later) reads as absent and refuses a write or a removal, logged in or
+     * not. Only the upload pipeline is given it ([life.neurone.core.analytics.FleetUploader], its token store and its
+     * [life.neurone.core.analytics.FleetUploadGate]); every screen reads the owner's records through [store], which the login closes.
      */
     val fleetUploadStore: KeyValueStore get() = uploadView ?: store
 
@@ -77,6 +79,8 @@ class ProtectedStorage private constructor(
      * user's move off the phone has no effect on them; an erase destroys it with the rest (`SWR-MG-17`). **They open only when the owner
      * has logged in** (`REQ-SHDR-10` (i); the principal, 2026-12-01): on a run with the presence gate, which is the owner's login until the
      * app has one per person (`OI-PRIV-89`), they read as absent and refuse writes while the gate is locked ([OwnerLoginGateKeyValueStore]).
+     * Two exceptions, each to one view only: the role record is read before any login ([OWNER_BEFORE_LOGIN_KEYS], `REQ-SW03-48` (c)), and
+     * the SHDR upload's own view opens the consent and the hub token and nothing else ([fleetUploadStore], `REQ-SHDR-10` (l)).
      *
      * Values this install sealed earlier under the data key ([legacy]: the device key on a gated install, the one key on an ungated one) are
      * read under it and sealed again under [owner]. A value an earlier gated install sealed under the presence key reads as absent, and that
@@ -107,19 +111,60 @@ class ProtectedStorage private constructor(
         }
     }
 
-    private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean): ProtectedStorage =
-        ProtectedStorage(
-            KeyRoutingKeyValueStore(store, presenceLock?.let { OwnerLoginGateKeyValueStore(ownerStore, it) } ?: ownerStore, keys),
+    /**
+     * Route the owner's tier, [keys] held in [ownerStore], into the two views. The screens' view ([store]) closes every owner key at the
+     * owner's login except the role record, which is read before any login (`REQ-SW03-48` (c)). The upload's view opens only the
+     * consent and the hub token, logged in or not, and closes everything else of the owner's (`REQ-SHDR-10` (l)). A key added to the tier
+     * later is closed in both until it is named here: the default is shut, never open.
+     */
+    private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean): ProtectedStorage {
+        val beforeLogin = keys intersect OWNER_BEFORE_LOGIN_KEYS
+        val screens = presenceLock?.let { KeyRoutingKeyValueStore(OwnerLoginGateKeyValueStore(ownerStore, it), ownerStore, beforeLogin) } ?: ownerStore
+        val upload = KeyRoutingKeyValueStore(ClosedToTheUpload, ownerStore, keys intersect OWNER_UPLOAD_KEYS)
+        return ProtectedStorage(
+            KeyRoutingKeyValueStore(store, screens, keys),
             state,
             sealing,
             this.keptFromTheClear,
             presenceLock,
             ownerKeys = keys,
             ownerKeysKept = keptFromTheClear,
-            uploadView = KeyRoutingKeyValueStore(store, ownerStore, keys),
+            uploadView = KeyRoutingKeyValueStore(store, upload, keys),
         )
+    }
+
+    /**
+     * What the SHDR upload's view answers for an owner's key it does not open (`REQ-SHDR-10` (l)): absent (a default for a number or a
+     * flag), and a write or a removal refused with [SecretKeyUnavailableException], so the upload can neither read the owner's other
+     * decisions nor replace or delete them.
+     */
+    private object ClosedToTheUpload : KeyValueStore {
+        private fun refuse(): Nothing = throw SecretKeyUnavailableException("the SHDR upload opens only the warranty owner's consent and the hub token")
+
+        override fun getString(key: String): String? = null
+        override fun putString(key: String, value: String) = refuse()
+        override fun getInt(key: String, default: Int): Int = default
+        override fun putInt(key: String, value: Int) = refuse()
+        override fun getBoolean(key: String, default: Boolean): Boolean = default
+        override fun putBoolean(key: String, value: Boolean) = refuse()
+        override fun remove(key: String) = refuse()
+    }
 
     companion object {
+        /**
+         * The warranty owner's keys the SHDR upload opens with the owner absent (`REQ-SHDR-10` (l); the principal, 2026-12-01; the user,
+         * 2026-12-09, `OI-PRIV-89` Q4 A): the consent and what the upload acts on it with, and the hub token. The staged records are
+         * files, named by the consent value's salt.
+         */
+        val OWNER_UPLOAD_KEYS: Set<String> = setOf(EncryptedKeyValueStore.OWNER_RECORDS_KEY, EncryptedKeyValueStore.SHDR_DEVICE_TOKEN_KEY)
+
+        /**
+         * The warranty owner's keys read before any login (`NP-SW-001` `REQ-SW03-48` (c); `OI-PRIV-89` Q2 A): the role record, which the
+         * gate reads to know whether to offer the role and whose login opens the owner's records. It names profiles against salted
+         * helmet hashes and says nothing about anyone's health.
+         */
+        val OWNER_BEFORE_LOGIN_KEYS: Set<String> = setOf(EncryptedKeyValueStore.OWNER_ROLE_KEY)
+
         /** The gate's own records (`REQ-PRES-11` (a)): never sealed by the tiers, whatever list a caller passes. Empty only when the core cannot be asked. */
         private fun hostPlain(): Set<String> = runCatching { EncryptedKeyValueStore.hostPlainKeys() }.getOrDefault(emptySet())
 

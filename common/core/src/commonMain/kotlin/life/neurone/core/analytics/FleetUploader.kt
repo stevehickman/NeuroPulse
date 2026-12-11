@@ -98,7 +98,8 @@ interface ShdrStaging {
 /**
  * The SHDR fleet telemetry uploader, written once for every host (privacy review Finding 6; `REQ-SHDR-01`, `-02`, `-05`, `-07`).
  *
- * Consent subject: the WARRANTY OWNER (may be a clinic, `CLAUDE.md` §6.0). Gated exclusively by [WarrantyAnalyticsGate]; this class
+ * Consent subject: the WARRANTY OWNER (may be a clinic, `CLAUDE.md` §6.0). Gated exclusively by the owner's consent ([FleetConsentView]:
+ * in the app a [FleetUploadGate], which opens the owner's consent and nothing else of the owner's, `REQ-SHDR-10` (l)); this class
  * never references `ConsentStore` or `ResearchAnalyticsGate` (the two consent subjects stay structurally independent).
  *
  * Device identity: an opaque locally generated 32-byte CSPRNG token, kept per helmet in the sealed store; never a hardware or
@@ -109,7 +110,7 @@ interface ShdrStaging {
  */
 class FleetUploader(
     private val tokenStore: DeviceTokenStore,
-    private val warrantyGate: WarrantyAnalyticsGate,
+    private val warrantyGate: FleetConsentView,
     private val transport: HttpTransport,
     private val gatewayKeyConfigHex: String = FleetConfig.GATEWAY_KEY_CONFIG_HEX,
     private val relayUrl: String = FleetConfig.RELAY_URL,
@@ -145,7 +146,7 @@ class FleetUploader(
      *
      * A hub token different from the hub token already stored for this helmet is what a factory reset or a change of owner produces
      * (`NP-FW-EMMC-002` §A.6), so it is a change of custody (`REQ-SHDR-09` (d)): the previous owner's consent, enrolment, epoch and
-     * the helmet's staged record are forgotten ([WarrantyAnalyticsGate.endCustody]) first, with the previous owner's token, so a
+     * the helmet's staged record are forgotten ([FleetConsentView.endCustody]) first, with the previous owner's token, so a
      * later delivery of the new token is not taken for another change of custody. The same token again changes nothing,
      * and a hub token over an interim one is the ordinary upgrade.
      *

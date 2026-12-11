@@ -1,0 +1,208 @@
+package life.neurone.core.analytics
+
+import life.neurone.core.common.EncryptedKeyValueStore
+import life.neurone.core.common.KeyValueStore
+import life.neurone.core.platform.Digests
+import life.neurone.core.platform.secureRandomBytes
+import life.neurone.core.platform.toHex
+
+/**
+ * Whose a helmet's one admin pairing is (`NP-FW-HUB-001` §2.6, §4.7.3; the principal, 2026-11-26, `OI-PRIV-27` Q10). The hub keeps at
+ * most one admin pairing and it is the warranty owner's install's; a second admin is refused while one is paired. The app cannot read the
+ * pairing table yet (no wire path adds or reports an entry, `OI-SIMFW-71`), so whoever asks [OwnerRoleRecord] says which it is.
+ */
+enum class AdminPairing {
+    /** The helmet has no admin pairing. */
+    NONE,
+
+    /** The helmet's admin pairing is this install's. */
+    THIS_INSTALL,
+
+    /** Another install holds the helmet's admin pairing: the hub would refuse this install as its admin. */
+    ANOTHER_INSTALL,
+}
+
+/** Who holds the warranty owner role for one helmet on this install (`NP-SW-001` `REQ-SW03-48` (c)). */
+data class OwnerRole(
+    /** The profile that holds the role, or `null`: nobody. */
+    val holder: String? = null,
+    /** The profiles that declined it (`REQ-SW03-48` (e)). None of them is the holder. */
+    val declined: Set<String> = emptySet(),
+    /** The profile the holder has handed the role to, which has not accepted it yet (`REQ-SW03-48` (f)); `null` when there is none. */
+    val handedTo: String? = null,
+    /**
+     * False when the line kept for this helmet is not one this version can read (a later version's, or damaged). Such a line may name a
+     * holder, so the role is then treated as held by someone this version cannot name: it is offered to no one and taken up by no one.
+     */
+    val readable: Boolean = true,
+)
+
+/**
+ * The install's record of who holds the warranty owner role for each helmet (`NP-SW-001` `REQ-SW03-48`; the user, 2026-12-09, `OI-PRIV-89`
+ * Q1 to Q3, brief `docs/human-input/oi-priv-89-owner-role-and-login.md` §8).
+ *
+ * WHAT IT HOLDS ((a), (c)). For each helmet, the profile that holds the owner role or nobody, the profiles that declined it, and a hand-over
+ * the holder made that is waiting to be accepted. At most one profile holds the role for a helmet. A profile may hold it with the user role
+ * or without it (an organisation's owner-only profile, (b)); this record names the profile and does not say which kind it is. The helmet's
+ * half of the record is its one admin pairing, which names the install ((c)); a profile here is a profile of this install only.
+ *
+ * WHERE IT IS ((c)). One value, [ROLE_KEY], keyed per helmet by `SHA-256(salt ‖ identifier)` as the owner's records are ([HubTokenTable],
+ * with a salt of its own), never by the helmet's identifier. It is **read before any login**, because the gate must know whether to offer
+ * the role and whose login opens the owner's records: it is in the owner's tier, sealed under the owner's key the device releases, in no
+ * user tier, and a user's clear leaves it ([life.neurone.core.common.ProtectedStorage.OWNER_BEFORE_LOGIN_KEYS]). Anyone holding the device
+ * can learn from it which profile holds the role for which helmet: random profile ids against salted helmet hashes, nothing about anyone's
+ * health. A profile id is written as the hex of its UTF-8 bytes, so any id the profiles use fits the line; an empty id names no profile
+ * and is refused.
+ *
+ * WHAT IS NOT BUILT. The offer is made at a profile's login ((d)), and there is no login per profile yet (`REQ-SW03-47` (c)), so nothing
+ * in the app asks this record yet; the offer, decline and hand-over screens wait on it. The helmet's admin pairing cannot be read or
+ * removed over any wire path (`OI-SIMFW-71`), so the caller supplies [AdminPairing], and giving the role up does not yet remove the
+ * install's admin pairing from the hub ((g)). The owner key that a hand-over re-wraps (`REQ-SHDR-10` (n)) does not exist yet.
+ *
+ * The warranty owner's alone (`CLAUDE.md` §6.0): this class must never reference `ConsentStore` or `ResearchAnalyticsGate`.
+ */
+class OwnerRoleRecord(
+    private val store: KeyValueStore,
+    randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
+    sha256: (ByteArray) -> ByteArray = Digests::sha256,
+) {
+    private val table = HubTokenTable(
+        read = { store.getString(ROLE_KEY) },
+        write = { store.putString(ROLE_KEY, it) },
+        randomBytes = randomBytes,
+        sha256 = sha256,
+    )
+
+    /** Who holds the role for this helmet. Nobody, with no line kept. */
+    fun role(hub: String): OwnerRole = table.load(hub)?.let(::decode) ?: OwnerRole()
+
+    /** The profile that holds the role for this helmet, or `null`: nobody, no helmet named, or a line this version cannot read. */
+    fun holder(hub: String?): String? = hub?.let { role(it).holder }
+
+    /**
+     * Whether [profile] is offered the role for [hub] (`REQ-SW03-48` (d)): only with a helmet named (with none connected nothing is offered),
+     * only while the helmet's admin pairing is free or this install's (where acceptance can be honoured, Q2 A), only while nobody holds the
+     * role, and never to a profile that declined it ((e)).
+     */
+    fun isOffered(hub: String?, profile: String, pairing: AdminPairing): Boolean {
+        if (hub == null || profile.isEmpty() || !pairing.canBeHonoured()) return false
+        val r = role(hub)
+        return r.readable && r.holder == null && profile !in r.declined
+    }
+
+    /**
+     * [offeredTo] accepts the offer ((d)): with the user role, [holder] being [offeredTo] itself, or for an organisation, [holder] being the
+     * owner-only profile created for it at that moment ((b)), in which case [offeredTo] keeps its user role and is recorded as neither
+     * holder nor decliner. Refused (false) unless [offeredTo] is offered the role now.
+     */
+    fun accept(hub: String?, offeredTo: String, pairing: AdminPairing, holder: String = offeredTo): Boolean {
+        if (hub == null || holder.isEmpty() || !isOffered(hub, offeredTo, pairing)) return false
+        val r = role(hub)
+        save(hub, r.copy(holder = holder, declined = r.declined - holder, handedTo = null))
+        return true
+    }
+
+    /**
+     * [profile] declines the offer and keeps the user role ((d), (e)): recorded for that profile and this helmet, and not offered to that
+     * profile again unprompted. Refused (false) unless [profile] is offered the role now.
+     */
+    fun decline(hub: String?, profile: String, pairing: AdminPairing): Boolean {
+        if (hub == null || !isOffered(hub, profile, pairing)) return false
+        val r = role(hub)
+        save(hub, r.copy(declined = r.declined + profile))
+        return true
+    }
+
+    /**
+     * [profile] takes the role up from the owner page ((e)): allowed while nobody holds it, a decline notwithstanding, and only where it can
+     * be honoured, as the offer is ((d)). Refused (false) otherwise.
+     */
+    fun takeUp(hub: String?, profile: String, pairing: AdminPairing): Boolean {
+        if (hub == null || profile.isEmpty() || !pairing.canBeHonoured()) return false
+        val r = role(hub)
+        if (!r.readable || r.holder != null) return false
+        save(hub, r.copy(holder = profile, declined = r.declined - profile, handedTo = null))
+        return true
+    }
+
+    /**
+     * The holder, [from], hands the role to another profile on this install, [to], which accepts at its own login ((f)). Refused (false)
+     * unless [from] holds the role. Until [to] accepts, [from] still holds it. Everything the owner decided stays where it is, so it carries
+     * over unchanged when [to] accepts.
+     */
+    fun handOver(hub: String?, from: String, to: String): Boolean {
+        if (hub == null || to.isEmpty() || from == to) return false
+        val r = role(hub)
+        if (!r.readable || r.holder != from) return false
+        save(hub, r.copy(handedTo = to))
+        return true
+    }
+
+    /** Whether a hand-over of the role for [hub] waits for [profile] to accept it ((f)). */
+    fun isHandedTo(hub: String?, profile: String): Boolean = hub != null && role(hub).let { it.readable && it.holder != null && it.handedTo == profile }
+
+    /** [profile] accepts the hand-over waiting for it ((f)) and holds the role from now on. Refused (false) unless one waits for it. */
+    fun acceptHandOver(hub: String?, profile: String): Boolean {
+        if (!isHandedTo(hub, profile)) return false
+        val r = role(hub!!)
+        save(hub, r.copy(holder = profile, declined = r.declined - profile, handedTo = null))
+        return true
+    }
+
+    /**
+     * The holder, [profile], gives the role up ((g)): that ends the helmet's custody on this install (`REQ-SHDR-09` (d)). The owner's record
+     * and the staged SHDR record for it are forgotten through [records], the owner's store as the screens open it, so it needs the owner's
+     * login like every other change there; then the role is open again. Refused (false) unless [profile] holds the role. The install's
+     * admin pairing is not yet removed from the hub (`OI-SIMFW-71`).
+     */
+    fun giveUp(hub: String?, profile: String, records: WarrantyOwnerStore): Boolean {
+        if (hub == null) return false
+        val r = role(hub)
+        if (!r.readable || r.holder != profile) return false
+        // The custody first: if the owner's records cannot be forgotten now, the role is not given up either.
+        records.forget(hub)
+        save(hub, r.copy(holder = null, handedTo = null))
+        return true
+    }
+
+    /**
+     * Whether [profile] may be removed from the install ((g)): not while it holds the role for any helmet, until it hands the role over or
+     * gives it up. A line this version cannot read may name it, so while any line is unreadable no profile may be removed.
+     */
+    fun mayRemove(profile: String): Boolean = table.entries().values.map(::decode).none { !it.readable || it.holder == profile }
+
+    private fun save(hub: String, role: OwnerRole) = table.save(hub, encode(role))
+
+    private fun encode(r: OwnerRole): String =
+        listOf(FORMAT, r.holder?.let(::hexOf).orEmpty(), r.declined.sorted().joinToString(".", transform = ::hexOf), r.handedTo?.let(::hexOf).orEmpty())
+            .joinToString(",")
+
+    private fun decode(line: String): OwnerRole {
+        val p = line.split(',')
+        if (p.size != 4 || p[0] != FORMAT) return UNREADABLE
+        val holder = if (p[1].isEmpty()) null else idOf(p[1]) ?: return UNREADABLE
+        val declined = if (p[2].isEmpty()) emptySet() else p[2].split('.').map { idOf(it) ?: return UNREADABLE }.toSet()
+        val handedTo = if (p[3].isEmpty()) null else idOf(p[3]) ?: return UNREADABLE
+        // A hand-over exists only while someone holds the role, and the holder is never among those who declined.
+        return OwnerRole(holder, declined - setOfNotNull(holder), handedTo.takeIf { holder != null && it != holder })
+    }
+
+    private fun hexOf(id: String): String = id.encodeToByteArray().toHex()
+
+    /** The id written as [h], or `null` when [h] is not hex this record wrote, or names an empty id. */
+    private fun idOf(h: String): String? {
+        if (h.isEmpty() || h.length % 2 != 0 || !h.all { it in HEX_DIGITS }) return null
+        return ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() }.decodeToString()
+    }
+
+    private fun AdminPairing.canBeHonoured(): Boolean = this != AdminPairing.ANOTHER_INSTALL
+
+    companion object {
+        /** The role record: per install, sealed under the owner's key, read before any login (`REQ-SW03-48` (c)). */
+        const val ROLE_KEY = EncryptedKeyValueStore.OWNER_ROLE_KEY
+
+        private const val FORMAT = "r1"
+        private const val HEX_DIGITS = "0123456789abcdef"
+        private val UNREADABLE = OwnerRole(readable = false)
+    }
+}
