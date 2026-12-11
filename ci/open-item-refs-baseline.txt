@@ -1,0 +1,35 @@
+# ci/open-item-refs-baseline.txt — open-item IDs cited somewhere and defined nowhere when
+# scripts/check-open-item-refs.ts was added (2026-12-11, the principal accepted the recommendation; NP-CONV-001 OI-CONV-11).
+#
+# The gate fails on a cited ID that has no definition and is not listed here. The list only shrinks. An entry leaves when
+# its ID gets a definition (the item raised, or its row restored, in its owning document) or stops being cited (the
+# citation corrected or retired); the gate fails on an entry whose reason has gone (B1) and on a pull request that adds
+# one (B3). Never add an entry to admit a new citation: a lost row is restored, a new item is raised.
+#
+# <ID>  <open item that owns its repair>  <why it has no definition>
+OI-AND-BLE-01      OI-CONV-11  coined as a follow-up in app/android/ISA.md and in app code; never raised in a document
+OI-AND-COMPOSE-01  OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
+OI-AND-LIMITS-01   OI-CONV-11  coined as a follow-up in app/android/ISA.md and in app code; never raised in a document
+OI-AND-MODEDIT-01  OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
+OI-AND-OTA-01      OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
+OI-AND-SIGN-01     OI-CONV-11  coined in app/android/ISA.md and app code, never raised, yet cited by all eleven tutorial locales and docs/external-facing/
+OI-AND-WIRE-02     OI-CONV-11  named in prose on the open-items page beside OI-AND-WIRE-01's item, and in firmware/hub_control; no item of its own
+OI-ANON-AES-01     OI-CONV-11  HAL seam family OI-ANON-AES-01 to -05: firmware/anon/include/np_anon_scratch.h labels 02 to 05, not 01; no row
+OI-CVNS-HUB-02     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
+OI-CVNS-HUB-03     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
+OI-CVNS-HUB-07     OI-CONV-11  named in firmware/hub_control (np_mod_cvns.c, np_hub_control_main.c) and completed-decisions.md; no item or label
+OI-CVNS-HUB-10     OI-CONV-11  named only in completed-decisions.md (the 2026-07-11 entry); no item
+OI-PBM-HAL-05      OI-CONV-11  named in a comment of firmware/platform/include/np_sw02_platform_hal.h, not as a label; no item
+OI-PBM-HAL-06      OI-CONV-11  named in a comment of firmware/platform/include/np_sw02_platform_hal.h, not as a label; no item
+OI-PROTO-01        OI-CONV-11  labelled "HAL stub OI-PROTO-01:" in firmware/hub_control/src/np_protocol.c, a form the gate does not read as a definition; no item
+OI-PROTO-02        OI-CONV-11  labelled "HAL stub OI-PROTO-02:" in np_protocol.c and cited on the open-items page and in completed-decisions.md; no item
+OI-PWRSRC-24       OI-CONV-11  "Recorded as OI-PWRSRC-24" in a note of NP-PWRSRC-001; its open-items table ends at OI-PWRSRC-23
+OI-RES-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-RES-01"); never raised
+OI-SEC-01          OI-CONV-11  cited by NP-PRIV-AUDIT-001 for GATT access control and never filed, as OI-SEC-02's item on the open-items page records
+OI-SES-05          OI-CONV-11  named only in docs/status/document-register.md (frozen), as the end of the range "OI-SES-01 through OI-SES-05"; no row
+OI-TEL-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 and never raised, yet cited by NP-APP-TELEMETRY-001 and manual test MT-02
+OI-TEL-02          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-02"); never raised
+OI-TEL-03          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-03"); never raised
+OI-UHDRK-01        OI-CONV-11  UHDR key-scheme seam cited on the open-items page and in firmware; firmware/uhdr_key labels other members of the family, not 01; no row
+OI-UHDRK-08        OI-CONV-11  the on-flash record's layout question, cited in NP-FW-EMMC-002 and np_uhdr_key_types.h; no row or label
+OI-UHDRK-14        OI-CONV-11  the np_uhdr_hal_file_kdf seam, cited in NP-FW-EMMC-002 and np_uhdr_seal.h; no row or label
