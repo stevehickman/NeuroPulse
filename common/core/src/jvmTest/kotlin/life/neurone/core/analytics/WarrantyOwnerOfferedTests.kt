@@ -83,11 +83,12 @@ class WarrantyOwnerOfferedTests {
         rig.connected = helmetA
 
         // The person archives and restores: the owner's record is not touched.
-        val ownerBefore = rig.kv.getString(WarrantyOwnerStore.RECORDS_KEY)
+        val ownerKeys = listOf(WarrantyOwnerStore.RECORDS_KEY, WarrantyOwnerStore.DECISIONS_KEY)
+        val ownerBefore = rig.snapshot(ownerKeys)
         rig.library.archiveFamily(gamma)
         assertTrue(rig.library.isArchived(gamma))
         assertFalse(rig.offered(gamma), "control: the person's archive takes it out of their list")
-        assertEquals(ownerBefore, rig.kv.getString(WarrantyOwnerStore.RECORDS_KEY))
+        assertEquals(ownerBefore, rig.snapshot(ownerKeys))
         assertTrue(rig.library.isOffered(gamma), "archived by the person, still offered by the owner")
         rig.library.unarchiveFamily(gamma)
 
@@ -116,7 +117,10 @@ class WarrantyOwnerOfferedTests {
         assertEquals(odd, reread.withdrawnFamilies)
         assertTrue(reread.fleetConsent && reread.stealthForbidden, "the owner's other decisions are unchanged")
         assertEquals(2, kv.getString(WarrantyOwnerStore.RECORDS_KEY)!!.lines().size, "still a salt and one line")
-        odd.forEach { assertFalse(it in kv.getString(WarrantyOwnerStore.RECORDS_KEY)!!, "an id is not stored as its text") }
+        assertEquals(1, kv.getString(WarrantyOwnerStore.DECISIONS_KEY)!!.lines().size, "and one decisions line")
+        for (key in listOf(WarrantyOwnerStore.RECORDS_KEY, WarrantyOwnerStore.DECISIONS_KEY)) {
+            odd.forEach { assertFalse(it in kv.getString(key)!!, "an id is not stored as its text") }
+        }
     }
 
     // A change of custody ends the old owner's decisions, the offered set with them.
