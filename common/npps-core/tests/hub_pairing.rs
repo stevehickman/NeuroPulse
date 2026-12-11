@@ -295,6 +295,13 @@ fn the_entry_reaches_the_table_as_sent_and_the_tables_answer_reaches_the_app() {
     }
     let second_admin = attempt(CODE, HubGuard::default(), &admin(), NP_PAIRING_ERR_ADMIN_EXISTS, 80);
     assert_eq!(second_admin.status, Some(NP_PAIRING_ERR_ADMIN_EXISTS), "a second admin is told so");
+
+    // What the hub passes np_pairing_add as the signing key: NULL (None) for an all-zero key, which the table takes from a
+    // user and refuses from an admin; the key itself otherwise, which it takes from an admin and refuses from a user.
+    assert_eq!(user().signing_key(), None);
+    assert_eq!(admin().signing_key(), Some(&ADMIN_ED));
+    assert_eq!(refused[0].signing_key(), None, "an admin with no key reaches the table with NULL, which it refuses");
+    assert_eq!(refused[1].signing_key(), Some(&ADMIN_ED), "a user with a key reaches the table with it, which it refuses");
 }
 
 // @verifies REQ-SIMFW-42#c

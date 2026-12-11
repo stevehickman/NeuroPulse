@@ -1263,7 +1263,8 @@ returns the count; keeping it across a power cycle is the hub's (`REQ-SIMFW-41` 
 
 **Every rule of an entry is the table's.** The module hands the table the entry as sent, and `np_pairing_add`
 (`REQ-FWHUB-94` to `REQ-FWHUB-96`) decides the role, the signing key, the all-zero key, the one admin and the eight
-entries; its status goes back sealed. The module checks only the hub's own key, which it refuses to offer if it is all
+entries; its status goes back sealed. The wire marks a user by an all-zero signing key, and the hub passes it to
+`np_pairing_add` as `NULL`, which that function asks of a user (`TableEntry::signing_key`). The module checks only the hub's own key, which it refuses to offer if it is all
 zero (`REQ-SIMFW-42` (c)).
 
 ### 38.2 What is not built

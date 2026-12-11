@@ -153,6 +153,19 @@ pub struct TableEntry {
     pub ed25519_pub: [u8; KEY_LEN],
 }
 
+impl TableEntry {
+    /// The signing key as `np_pairing_add` takes it: `None` (its `NULL`) when the key is all zero, which is how the wire
+    /// marks a user. The table refuses a user with a key and an admin without one, so passing this keeps every one of its
+    /// rules: a user's all-zero key becomes `NULL` and is taken, an admin's becomes `NULL` and is refused.
+    pub fn signing_key(&self) -> Option<&[u8; KEY_LEN]> {
+        if self.ed25519_pub.iter().all(|b| *b == 0) {
+            None
+        } else {
+            Some(&self.ed25519_pub)
+        }
+    }
+}
+
 // ─── the code ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /// The code's digits from what was typed or provisioned, in any grouping of spaces and hyphens: exactly [`CODE_DIGITS`] of
