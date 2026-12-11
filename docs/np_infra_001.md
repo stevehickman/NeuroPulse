@@ -195,6 +195,45 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
    deploys gives the registry write access to one drop in the fleet project and the fleet no read of the warranty
    project.
 
+### 3.3f Study request delivery (built, not deployed; `OI-PRIV-68`, `OI-PRIV-69`)
+
+> **Rev {NP-INFRA-001 to} ({date}).** New. `NP-SW-PORTAL-API-001` §6a, which this serves, is DRAFT; the routes and JSON
+> below are the service's reading of it, because that document leaves them unspecified (its §7).
+
+The server half of §6a is `infra/portal/delivery` (Rust, on the shared core, `CLAUDE.md` §22): devices subscribe with a
+push channel, NeurOne publishes study requests, every subscribed channel is sent the same wake (the latest request and
+notice sequence numbers, nothing else), devices fetch what follows their cursors in pages, and a person's new device sends
+a superseded notice, which the service verifies with the core's `supersededNoticeVerify` before it keeps the highest count
+per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyRequestChannel` in `common/core`
+(`REQ-SW03-77` to `REQ-SW03-79`). It is not deployed and nothing calls it.
+
+1. **Every device call is Oblivious HTTP, through the relay.** The service is the gateway for its own calls: it opens a
+   request sealed to its key at `POST /gateway`, answers the call inside it and seals the answer, padded to a whole number
+   of 1 KiB blocks (`UC-340`), so it sees the relay's address and never the phone's. No route answers a device call in the
+   clear. The relay and the gateway must be run by different parties and the relay must keep no log, as in §3.3b. **How the
+   existing relay reaches this service is open** (`UC-341`): the relay as configured passes one route to the fleet's
+   gateway, which forwards only `POST /v1/shdr`, so either the relay gains a route bound to this service (what the app
+   assumes) or the fleet gateway forwards these calls. `neurone-portal-delivery --generate <file>` makes its key, which the
+   apps carry as `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
+2. **Publishing is a second listener**, `POST /v1/requests` at `PORTAL_PUBLISH_LISTEN`, for NeurOne's study-review side
+   only: whoever reaches it can wake every subscribed device, though a request nobody signed is refused on every device
+   (`OI-CONSENT-07`). It has no default address.
+3. **No push sender is built.** Sending needs the platforms' credentials (an APNs key, an FCM service account), which are a
+   deployment's. With none the service refuses to publish (`503 no_push`) rather than keep a request it cannot announce;
+   subscriptions, fetches and notices still work.
+4. **What it keeps** is §6a's list and the published requests, which that list leaves out but the fetch needs, in a
+   directory of its own (`PORTAL_STORE_DIR`), apart from the research store, the fleet database and the warranty
+   database: the channels, written in sorted order with no time; the requests, appended and synced before a publish is
+   answered, and kept with no expiry, because the service does not read a descriptor and so cannot see its expiry day;
+   the notices, rewritten whole on each change. A store that does not read back, or holds a notice that no longer
+   verifies, stops the service at start; only a last request whose append never finished is cut off, because it was never
+   answered or announced. Rewriting a whole file per change suits a reference service, not a fleet of millions.
+5. **Two figures are the operator's** (ruled 2026-11-21, `OI-PRIV-68`): the store's total (`PORTAL_MAX_NOTICES`) and the
+   page size (`PORTAL_PAGE_SIZE`). Neither has a default, and each is a register row when it is set (`CLAUDE.md` §19). The
+   relay's limit on `supersede` calls per address is the relay operator's and is not built; a relay that sees only sealed
+   messages cannot tell a `supersede` from a fetch unless the two use different routes, which would tell it which call
+   each address makes (asked in `OI-PRIV-68`).
+
 ### 3.4 Infrastructure setup
 
 1. **Private DNS:** add an A/CNAME record for `fleet.neurone.internal` in your private DNS zone pointing to the fleet service host. The `.internal` TLD is not publicly routable — this is intentional.
