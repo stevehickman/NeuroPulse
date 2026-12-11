@@ -120,6 +120,10 @@
       "method": "inspection",
       "reason": "docs/reference/consent-engine.md §6.4 names inspection of the S1 copy in locales/ as the verification"
     },
+    "REQ-SW03-63": {
+      "method": "analysis (CI gate)",
+      "reason": "NP-SW-001 §5.3.1 REQ-SW03-63 names scripts/check-analytics-track-callers.ts, with a self-test over fixture trees, as the check: a call to track that has not been written cannot be unit-tested"
+    },
     "REQ-FWHUB-01": {
       "method": "analysis (CI gate)",
       "reason": "NP-FW-HUB-001 §10.1 names scripts/check-hub-bringup-order.ts as the check"
@@ -139,6 +143,10 @@
     "REQ-NPPS-46": {
       "method": "analysis (CI gate)",
       "reason": "NP-NPPS-REF-001 REQ-NPPS-46 names scripts/sync-constants.ts as the check, with a self-test over fixture trees (two versions that disagree, a fromProfile entry with a value or with no profile constant, a profile constant with its own value, a version with a profile and no socket map and the reverse) that proves each rule refuses; web-ci runs it"
+    },
+    "REQ-SW03-39": {
+      "method": "inspection (CI gate)",
+      "reason": "NP-SW-001 §5.3.1 names scripts/check-web-page-policy.ts as the check of (a) and (b): android-ci runs it on every page of the built browser distribution, after a self-test that makes each policy and referrer rule fail; (c) is retired in place"
     }
   }
 }

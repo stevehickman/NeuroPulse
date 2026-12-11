@@ -998,6 +998,21 @@ mod tests {
         assert!(inv["unsorted"].to_string().contains("consumableCounters"), "unsorted items are named, not moved or dropped");
     }
 
+    // @verifies REQ-SW03-73#c
+    #[test]
+    fn the_installations_signing_key_is_sealed_and_never_carried_or_unlocked() {
+        const KEY: &str = "np.protocol.signing-key";
+        let per_install: Vec<String> =
+            key_map()["perInstall"].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect();
+        assert!(per_install.iter().any(|k| k == KEY), "the installation's key belongs to the install, not to a user's data");
+        for item in MIGRATE_ITEMS {
+            assert!(!keys_of(item).iter().any(|k| k == KEY), "no bundle item carries the installation's key ({item})");
+        }
+        assert!(sealed_at_rest().iter().any(|k| k == KEY), "its record is sealed at rest");
+        assert!(!device_tier().iter().any(|k| k == KEY), "it is in no tier readable while the app is locked");
+        assert!(all_keys().iter().any(|k| k == KEY) && erase_keys().iter().any(|k| k == KEY), "a clear and an erase forget it");
+    }
+
     // @verifies SWR-MG-03
     #[test]
     fn each_kind_says_what_it_leaves_out_before_the_backup() {
@@ -1521,12 +1536,17 @@ mod tests {
     }
 
     // @verifies REQ-SHDR-10#e
+    // @verifies REQ-SW03-48#c
     #[test]
     fn the_warranty_owners_keys_are_in_no_user_list_no_user_tier_and_no_users_clear() {
         let m = ask(json!({"op":"itemKeys"}));
         let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
         let owner = list("warrantyOwner");
-        assert_eq!(owner, ["np.shdr.device-token", "np.warranty-owner.records"], "the owner's records and the token kept under the owner's consent");
+        assert_eq!(
+            owner,
+            ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+            "the owner's consent and other decisions, the token kept under the owner's consent, and the install's role record (OI-PRIV-89)"
+        );
         for k in &owner {
             assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");
             assert!(erase_keys().contains(k), "{k}: an erase forgets everything the app keeps (SWR-MG-17)");

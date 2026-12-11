@@ -8,16 +8,25 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (17)
+## Not yet answered (20)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
   - **Others:** Clinical sets the acceptable rate (question 1).
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Safety MCU owner (lead).**
+  - **Asked of you:** Q1, is the question confined to the DC class (tDCS, HD-tDCS)? Q2, a Class C margin with a ramp to zero then a latch (A), or a charge cutoff abrupt by design, with the 30 s ramp binding only a person's stop and pause (B)? Q4, only if A: the margin derived per channel from current, ramp, area and ceiling (no fixed 95 %), how the ramp request reaches the hub (the reply's status byte has no free bit), what the rest of the session does during the ramp, and what bounds the ramp.
+  - **With:** the Quality Lead (Q2, Q3); Risk consulted on Q5.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** with Risk (lead) and Clinical/HFE, does the app's Stop or Pause need a latency bound (A, B, or an out-of-cycle heartbeat, C)?
 - [ ] **`OI-FWHUB-36`**, the device-only electrode impedance test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** Q3, where pass or fail is decided: the in-session gate unchanged (A, recommended, with two loads per channel), the safety MCU returning ohms to the hub (B, a Class C change), or the safety MCU reading the presence signal itself (C, the largest Class C change).
   - **Lead:** Electrical and Mechanical Engineering (Q1, Q2, Q4, Q5).
+- [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Safety.**
+  - **Asked of you:** (f), who writes the table of immutable rules and where each is enforced (recommended: Safety, with Software tracing each row to the code), and whether each missing rule goes into the compiler or the pre-signing check (`OI-HEXTILE-31`).
+  - **Lead:** Software Engineering, with Hardware Engineering.
+- [ ] **`OI-NPPS-IRLT-01`** (2), whether the RISK-03 opinion must also cover retinal PBM: [oi-npps-irlt-01-retinal-pbm-opinion-scope.md](../oi-npps-irlt-01-retinal-pbm-opinion-scope.md). *DRAFT, not sent; recommends Q2 (a) A and Q2 (b) B.* Added 2026-12-10, after the snapshot. **Safety.**
+  - **Asked of you:** Q1 with Regulatory, is retinal PBM's exposure the one the IRLT gate exists for? Q2 (a), does the compiler's fixed 50 % level stand as a recorded default (`UC-380`)? Q2 (b), should the compiler write 808 nm, which is what the hub drives?
+  - **Lead:** Regulatory on Q1; Clinical consulted.
 - [ ] **`OI-NPPS-VNS-01`** (a), the movement cue: [oi-npps-vns-01-movement-cue.md](../oi-npps-vns-01-movement-cue.md). *DRAFT, ready to send.* **Safety.**
   - **Asked of you:** with Firmware (hub) and a clinical adviser, Q1 to Q4: the cue's source, what the descriptor bounds, what happens when a cue is wrong, the latency and reliability needed.
 - [ ] **`OI-PRIV-25`**, the cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent; recommends Q1 A, Q2 yes, Q3 A.* **The RISK-25 owner.**

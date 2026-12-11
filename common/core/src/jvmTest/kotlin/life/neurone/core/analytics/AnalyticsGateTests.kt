@@ -59,7 +59,7 @@ class AnalyticsGateTests {
         val props = mapOf(
             "app_version" to "1.0.3", "os_version" to "Android 15.0", "device_class" to "Android_mid",
             "screen_name" to "protocol_detail", "engagement_tier" to "established", "app_start_type" to "warm_start",
-            "onboarding_step" to "consent_flow_step_2", "error_code" to "1001", "connectivity_type" to "cellular",
+            "error_code" to "1001", "connectivity_type" to "cellular",
         )
         gate.track("app_opened", props)
         gate.track("screen_viewed", emptyMap())
@@ -101,6 +101,10 @@ class AnalyticsGateTests {
         }
         for (code in listOf("3", "42", "251", "255")) {
             gate.track("error_reported", mapOf("error_code" to code))
+        }
+        // OI-PRIV-05 (f): no property names a step of the consent flow, so a person passing through it again is not recorded.
+        for (step in listOf("consent_flow_step_1", "consent_flow_step_2", "consent_flow_complete")) {
+            gate.track("onboarding_step_completed", mapOf("onboarding_step" to step))
         }
         assertTrue(backend.trackedEvents.isEmpty())
     }
@@ -272,7 +276,7 @@ class WarrantyOwnerConsentTests {
 
     // @verifies REQ-SHDR-10#a
     @Test
-    fun theOwnersRecordsAreOneValueOfTheirOwnKeyedByASaltedHashAndNeverByTheIdentifier() {
+    fun theOwnersRecordsAreTwoValuesOfTheirOwnKeyedByASaltedHashAndNeverByTheIdentifier() {
         val store = InMemoryKeyValueStore()
         val warranty = gate(store)
         val enrolment = CharacterisationEnrolmentGate(WarrantyOwnerStore(store), warranty)
@@ -280,11 +284,14 @@ class WarrantyOwnerConsentTests {
         enrolment.grant(HELMET_A)
         warranty.grant(HELMET_B)
         val value = store.getString(WarrantyOwnerStore.RECORDS_KEY)!!
-        assertFalse(HELMET_A in value || HELMET_B in value, "the helmet's Bluetooth address is not stored")
+        val decisions = store.getString(WarrantyOwnerStore.DECISIONS_KEY)!!
+        assertFalse(listOf(value, decisions).any { HELMET_A in it || HELMET_B in it }, "the helmet's Bluetooth address is not stored")
         val lines = value.lines()
         assertEquals(3, lines.size, "a salt and one line per helmet")
         assertTrue(lines.drop(1).all { it.substringBefore('\t').matches(Regex("^[0-9a-f]{64}$")) })
-        // Consent and enrolment are in this one value and under none of the keys an earlier version used.
+        // The decisions are keyed by the consent value's keys: no salt of their own, and no line for a helmet with no consent line.
+        assertEquals(lines.drop(1).map { it.substringBefore('\t') }.toSet(), decisions.lines().map { it.substringBefore('\t') }.toSet())
+        // Consent and enrolment are in these values and under none of the keys an earlier version used.
         WarrantyOwnerStore.LEGACY_KEYS.forEach { assertNull(store.getString(it)); assertFalse(store.getBoolean(it)); assertEquals(0, store.getInt(it)) }
         // The device tokens are another value with another salt: the two tables do not share a line.
         assertNull(store.getString(FleetUploader.TOKEN_PREF))
@@ -307,6 +314,9 @@ class WarrantyOwnerConsentTests {
             // v4 (OI-NVRAM-26): twelve fields, every flag 0 or 1, the two versions whole and not negative.
             "v4,1,0,0,0,0,,1,0,0,0", "v4,1,0,0,0,0,,2,0,0,0,0", "v4,1,0,0,0,0,,1,-1,0,0,0", "v4,1,0,0,0,0,,1,0,2,0,0",
             "v4,1,0,0,0,0,,1,0,0,x,0", "v4,1,0,0,0,0,,1,0,0,0,-1", "v4,1,0,0,0,0,,1,a,0,0,0", "v4,1,0,0,0,0,,1,0,0,0,0,",
+            // v6 (OI-PRIV-89, the consent alone): seven fields, every flag 0 or 1, the level and the epoch whole and not negative.
+            "v6,2,0,0,0,0,0", "v6,1,-1,0,0,0,0", "v6,1,0,2,0,0,0", "v6,1,0,0,-1,0,0", "v6,1,0,0,0,x,0", "v6,1,0,0,0,0,2",
+            "v6,1,0,0,0,0", "v6,1,0,0,0,0,0,", "v6,1,a,0,0,0,0",
         )) {
             store.putString(WarrantyOwnerStore.RECORDS_KEY, value.replace(WRITTEN, bad))
             assertFalse(warranty.isOpen(HELMET_A), bad)
@@ -358,8 +368,8 @@ class WarrantyOwnerConsentTests {
     }
 
     private companion object {
-        /** The line this version writes for a helmet whose owner granted the reports and decided nothing else. */
-        const val WRITTEN = "v4,1,0,0,0,0,,1,0,0,0,0"
+        /** The consent line this version writes for a helmet whose owner granted the reports at the baseline and is enrolled in nothing. */
+        const val WRITTEN = "v6,1,0,0,0,0,0"
     }
 }
 
@@ -507,9 +517,9 @@ class CharacterisationEnrolmentGateTests {
         assertTrue(char.isOpen(HELMET_A))
         // The record as a later programme's enrolment would be written: the last field is the programme.
         val value = store.getString(WarrantyOwnerStore.RECORDS_KEY)!!
-        val enrolled = "v4,1,1,1,${PersistedKeys.CURRENT_PROGRAMME_ID},0,,1,0,0,0,0"
+        val enrolled = "v6,1,0,1,1,${PersistedKeys.CURRENT_PROGRAMME_ID},0"
         assertTrue(enrolled in value)
-        store.putString(WarrantyOwnerStore.RECORDS_KEY, value.replace(enrolled, "v4,1,1,1,${PersistedKeys.CURRENT_PROGRAMME_ID + 1},0,,1,0,0,0,0"))
+        store.putString(WarrantyOwnerStore.RECORDS_KEY, value.replace(enrolled, "v6,1,0,1,1,${PersistedKeys.CURRENT_PROGRAMME_ID + 1},0"))
         assertFalse(char.isOpen(HELMET_A), "enrolment in programme N must not carry into N+1")
     }
 

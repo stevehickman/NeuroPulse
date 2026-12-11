@@ -8,11 +8,14 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (4)
+## Not yet answered (5)
 
 - [ ] **`OI-FWHUB-36`**, the device-only electrode impedance test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.*
   - **Asked of you (the impedance front end, the reference loads):** with Mechanical Engineering, an option for Q1 (who runs the test, and in what: the owner's dock, a service harness, or split), Q2 (whether the load connects at the electrode surface or at the port) and Q4 (whether the maintenance session's dock rule covers the test as it stands); and for Q5, the route by which the load values and the pass window will be derived (the figures wait on `OI-SWCI-34`).
   - **With:** Mechanical Engineering, and the safety MCU owner for Q3.
+- [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Hardware Engineering** (no checklist of its own; the module designs sit closest to this one).
+  - **Asked of you:** (a)(iii), one mapping from the wire's four tile types to part numbers and element sets, and confirm that a tile type always means one element set (option A assumes it); (e), which modules count as available (fitted now, recommended).
+  - **Lead:** Software Engineering, with Safety on (f).
 - [ ] **`OI-PWRSRC-11`**, the hub's hold-up: [oi-pwrsrc-11-hub-hold-up.md](../oi-pwrsrc-11-hub-hold-up.md). *DRAFT, ready to send.*
   - **Asked of you:** with the Safety lead, what the outputs do when the last power source goes (the headset has no battery), the acceptance criterion, the bench measurement, and what `IFU-01` may say.
 - [ ] **`OI-SIMFW-15`**, the stimulation seam's contract: [oi-simfw-15-stim-seam-contract.md](../oi-simfw-15-stim-seam-contract.md). *DRAFT, not sent.*

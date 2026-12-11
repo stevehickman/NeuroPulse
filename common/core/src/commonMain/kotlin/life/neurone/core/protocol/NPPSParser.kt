@@ -110,6 +110,8 @@ object NPPSParser {
             conditions = p.strList("conditions") ?: emptyList(),
             references = referencesOf(p),
             familyId = p.optStr("familyId"),
+            sessionsPerWeek = p.optDbl("sessionsPerWeek"),
+            courseWeeks = p.optDbl("courseWeeks"),
         )
     }
 

@@ -451,6 +451,13 @@ data class NPProtocolDefinition(
      * content hash and never sent to the helmet. Null when the protocol states none.
      */
     var familyId: String? = null,
+    /**
+     * `sessions_per_week` and `course_weeks` (NP-NPPS-REF-001 §3): the course the protocol is delivered over. Metadata, never
+     * sent to the helmet. Null when the protocol states none. Held as the number authored, so a value that is not a positive
+     * whole number reaches the core's validator unchanged and is refused there, not rounded here (REQ-NPPS-49 (d)).
+     */
+    var sessionsPerWeek: Double? = null,
+    var courseWeeks: Double? = null,
 )
 
 /** A `references` entry: a bare URL/path, or a labelled link. */

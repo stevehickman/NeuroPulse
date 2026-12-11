@@ -1,6 +1,6 @@
 # OI-PRIV-62 (5): keeping a change made while the presence gate is locked across the end of the process
 
-**Status:** ANSWERED 2026-11-29 by the principal: the recommendations are accepted. Recorded in `OI-PRIV-62`, `NP-APP-PRESENCE-001` `REQ-PRES-12` and `docs/status/completed-decisions.md`.
+**Status:** ANSWERED 2026-11-29 by the principal: the recommendations are accepted. Recorded in `OI-PRIV-62`, `NP-APP-PRESENCE-001` `REQ-PRES-12` and `docs/status/completed-decisions.md`. Built since: the held-change record covers every store that holds a change while the gate is locked (`REQ-PRES-12`; `common/npps-core/src/held.rs`, core `HeldChanges.kt`), and `OI-PRIV-62` closed 2026-12-06.
 
 > **Answer, 2026-11-29 (the principal).** The recommendations of §1 are accepted. **Q1:** A, for every change `REQ-PRES-01` (b) holds while locked, with B as the stop-gap until A is built; C is not chosen. **Q2:** yes: the held changes are sealed to a public key whose private half is sealed under the gated key. **Q3:** the held-change record has one fixed size and is always present. Nothing is built yet.
 
