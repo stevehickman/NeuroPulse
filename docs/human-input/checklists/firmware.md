@@ -8,10 +8,16 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (8)
+## Not yet answered (10)
 
+- [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q2, once Q1 is answered: a `.npps` `side` field refused when absent (A), with a named default (B), or no field (C); and, with Hardware, what refuses a forbidden side below the hub (`OI-CVNSHW-02`, `OI-CVNS-09`). Q3 is carried out by Firmware once Regulatory and Clinical answer it.
+  - **Lead:** Clinical, with Regulatory.
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** with the principal (lead) and Software, Part 1 (the upload-check frame is full at 34 bytes: a status per limit, a longer frame, or a second characteristic) and Part 2 (where limits live if the protocol language carries none).
+- [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Consulted.**
+  - **Asked of you:** on (a), which of the hub's tables (`np_module_map.h`, `np_zone_notify.h`) would be generated from or checked against one design file; on (d), whether the hub should also refuse at load a protocol the fitted modules cannot carry (a Class B hub change).
+  - **Lead:** Software Engineering, with Hardware Engineering.
 - [ ] **`OI-LFS-15`**, replicated records and emission limits: [oi-lfs-15-replicated-records-and-emission.md](../oi-lfs-15-replicated-records-and-emission.md). *DRAFT, not sent.* **`NP-SOUP-LFS-001`'s owner (lead).**
   - **Asked of you:** Q1, is `REQ-LFS-01` left as written (A) or widened to every policy but `REBUILD`, with caller rule R8 as its gate (B, the sender's preference)? Q2, with the Quality Lead and Risk: an owner-cleared photoparoxysmal override can come back from its `REPLICATED` record; not applied from storage (A), a `RISK-LFS-09` row now and a control later (B), or accepted (C)?
 - [ ] **`OI-NPPS-VNS-01`** (a), the movement cue: [oi-npps-vns-01-movement-cue.md](../oi-npps-vns-01-movement-cue.md). *DRAFT, ready to send.*
