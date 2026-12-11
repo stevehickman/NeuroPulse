@@ -118,7 +118,19 @@ class CloudKitConfig(
     val environment: String = "production",
     val baseUrl: String = "https://api.apple-cloudkit.com",
     val callbackNonceParameter: String? = null,
-)
+) {
+    /**
+     * Whether [baseUrl] is an `https` address (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). Every CloudKit request carries [apiToken] and, once the person
+     * has signed in, their `ckWebAuthToken` in its query, so a base address of any other scheme would send both in the clear. [CloudAuth] treats a
+     * container whose address is not `https` as not set up, as it does a redirect the platform cannot receive: CloudKit is not offered, and its
+     * sign-in, its credentials and its store fail with [CloudAuthProblem.NOT_CONFIGURED] before anything is sent. The build refuses one too.
+     */
+    val baseUrlIsHttps: Boolean get() = baseUrl.startsWith(HTTPS) && baseUrl.length > HTTPS.length
+
+    private companion object {
+        const val HTTPS = "https://"
+    }
+}
 
 /** Why a sign-in step failed, in terms a host can act on (Gap 2 of `docs/np_sw_cloudstore_001.md`). */
 enum class CloudAuthProblem {

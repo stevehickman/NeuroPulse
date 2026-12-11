@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 61
+**Revision:** 62
 
-**Date:** 2026-12-08
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -3910,10 +3910,10 @@ JDK 17, Gradle 8.11.1 and Python 3.11 were each repeated six times, so a bump me
 
 | Piece | What it does |
 |---|---|
-| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python` and `armGcc` (the `dotnet` pin went with the Windows project, `OI-UI-KMP-05`), each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
-| `.github/actions/setup-toolchain` | A composite action. A job asks for a toolchain by flag (`bun: 'true'`, `rust: 'true'`, `rust-targets: '…'`), and the action installs the version in the file. It reads the file from the checked-out workspace, so a checkout step comes first |
+| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python`, `armGcc` and `terraform` (the `dotnet` pin went with the Windows project, `OI-UI-KMP-05`; `terraform` was added 2026-12-11 for the read-log Terraform check in `posthog-infra-ci.yml`, `OI-PRIV-47`), each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
+| `.github/actions/setup-toolchain` | A composite action. A job asks for a toolchain by flag (`bun: 'true'`, `rust: 'true'`, `rust-targets: '…'`, `terraform: 'true'`), and the action installs the version in the file. Terraform comes through `hashicorp/setup-terraform` with its wrapper off, so `terraform` is the binary itself. It reads the file from the checked-out workspace, so a checkout step comes first |
 | The Relevance job's `macos` output | `runs-on` cannot read a file, so `desktop-package`, `ios-ci`, `kotlin-ios-ci` and `codeql` read `macos` in their existing Relevance job and pass it on as `needs.changes.outputs.macos`. No extra job |
-| `scripts/check-toolchain-pins.ts` | A gate in `tooling-ci.yml` (`toolchain-pins`). Seven rules: no macOS image in `runs-on` or `os`, no direct setup action, no version key or `rustup` in a workflow, exact pins in the file, no literal version in the action, the `macos` output exists where it is read, and checkout before the action. Its self-test proves each rule can fail |
+| `scripts/check-toolchain-pins.ts` | A gate in `tooling-ci.yml` (`toolchain-pins`). Seven rules: no macOS image in `runs-on` or `os`, no direct setup action (`hashicorp/setup-terraform` among them since 2026-12-11), no version key (`terraform_version:` among them) or `rustup` in a workflow, exact pins in the file, no literal version in the action, the `macos` output exists where it is read, and checkout before the action. Its self-test proves each rule can fail |
 | Relevance lists | Every workflow that uses the action lists `.github/toolchain.json` and `.github/actions/setup-toolchain/**`, so a pin change re-runs what it affects |
 
 **Decided** (the repository owner, 2026-10-30). Bun and Rust are pinned to exact versions, not left on `latest` and
@@ -4985,3 +4985,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 59 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |
 | 61 | 2026-12-08 | NeurOne Software Engineering | **New §6.22.10 (§6.22.9 noted): a file a job reads only to copy it unchanged into what it builds is not in that job's relevance list. PR #1264 changed one user document and started the Android Gradle job, the desktop installers and the iOS build. The user documents leave the android-ci, kotlin-ios-ci and desktop-package lists as `# copied:` lines naming tooling-ci's new `user-docs` job, which stages them and checks the copy in seconds. `scripts/check-relevance-reads.ts` exempts a copied file from read-not-listed and checks each entry offline (its files exist, start no other job there, and start the named job); self-test 26 → 34. `stageUserDocs` now declares only the linked controlled documents as inputs. Not yet observed on GitHub.** |
+| 62 | 2026-12-11 | NeurOne Software Engineering | **§6.16: .github/toolchain.json holds a terraform pin, the setup-toolchain action installs it through hashicorp/setup-terraform (wrapper off), and check-toolchain-pins.ts forbids that action and a terraform_version key in a workflow, with self-test cases; used by the read-log Terraform job of posthog-infra-ci.yml (OI-PRIV-47).** |

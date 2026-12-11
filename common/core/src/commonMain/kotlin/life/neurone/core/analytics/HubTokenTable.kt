@@ -112,6 +112,29 @@ class HubTokenTable(
         if (t.entries.remove(keyFor(salt, hub)) != null) store(t)
     }
 
+    /**
+     * Every line, by its key ([keyOf]): what a caller needs to act on all helmets at once without knowing their identifiers, as the
+     * warranty owner's store does when it splits the lines an earlier version wrote. Empty when nothing is kept.
+     */
+    fun entries(): Map<String, String> = migrated().entries.toMap()
+
+    /**
+     * Replace the value of each line named in [values] by its key. A key no line has is ignored, so this never adds a helmet; every
+     * other line, and the salt, stay. Writes only if a value changed.
+     */
+    fun replace(values: Map<String, String>) {
+        val t = migrated()
+        val salt = t.salt ?: return
+        var changed = false
+        for ((key, value) in values) {
+            if (key in t.entries && t.entries[key] != value) {
+                t.entries[key] = value
+                changed = true
+            }
+        }
+        if (changed) store(Parsed(salt, t.entries))
+    }
+
     private fun hexBytes(h: String): ByteArray = ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
 
     private companion object {

@@ -26,6 +26,9 @@ inputs:
   arm-gcc:
     description: Arm GNU toolchain (release from toolchain.json)
     default: 'false'
+  terraform:
+    description: Terraform CLI, through hashicorp/setup-terraform with its wrapper off (version from toolchain.json)
+    default: 'false'
 
 runs:
   using: composite
@@ -37,7 +40,7 @@ runs:
         set -euo pipefail
         f="$GITHUB_WORKSPACE/.github/toolchain.json"
         test -f "$f" || { echo "::error::$f not found: check out the repository before this step"; exit 1; }
-        for k in java javaDistribution gradle bun rust python armGcc; do
+        for k in java javaDistribution gradle bun rust python armGcc terraform; do
           v=$(jq -er --arg k "$k" '.[$k]' "$f")
           echo "$k=$v" >> "$GITHUB_OUTPUT"
         done
@@ -89,3 +92,11 @@ runs:
       uses: carlosperate/arm-none-eabi-gcc-action@v1
       with:
         release: ${{ steps.pins.outputs.armGcc }}
+
+    # The wrapper is off so `terraform` is the binary itself: its exit code is the step's, and no output is captured.
+    - name: Set up Terraform
+      if: inputs.terraform == 'true'
+      uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: ${{ steps.pins.outputs.terraform }}
+        terraform_wrapper: false

@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-007
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -186,11 +186,11 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 
 | # | Finding | Where | Category | Comparison |
 |---|---------|-------|----------|------------|
-| L1 | OneDrive free space fetches `/me/drive` with no `$select`; the reply includes the owner's name and id, against `SWR-MG-30` (c). Checked. | `common/cloudstore/.../OneDriveObjectStore.kt:176` | Pure privacy | NEW |
-| L2 | The Cloud Storage scope `devstorage.read_write` reaches every bucket the Google account can reach; Azure `user_impersonation` every storage account. Neither is documented as broad. Checked. | `common/cloudauth/.../CloudAuthTypes.kt:16, 22` | Security | NEW |
-| L3 | Sign-out deletes the credential, then revokes once; a failed revocation cannot be retried. Checked. | `common/cloudauth/.../CloudAuth.kt:487-510` | Security | GAP (`OI-PRIV-15` (4)) |
-| L4 | No HTTPS check in the platform transports, on `CloudKitConfig.baseUrl`, or when `webDavLogin` uses the stored address without re-parsing it. Reported. | `common/cloudstore/.../JdkHttpTransport.kt:25`; `CloudAuth.kt:266, 376` | Security | GAP (`OI-PRIV-15` (2)) |
-| L5 | A `localhost` redirect is accepted while the listener binds IPv4 only; RFC 8252 recommends the literal address. Checked. | `common/cloudauth/.../RedirectRules.kt:58`; `LoopbackAuthorizationLauncher.kt:52, 173` | Security | NEW |
+| L1 | OneDrive free space fetches `/me/drive` with no `$select`; the reply includes the owner's name and id, against `SWR-MG-30` (c). Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (vi), `SWR-MG-30` (c)):** the call asks for `$select=quota` only. | `common/cloudstore/.../OneDriveObjectStore.kt:176` | Pure privacy | NEW |
+| L2 | The Cloud Storage scope `devstorage.read_write` reaches every bucket the Google account can reach; Azure `user_impersonation` every storage account. Neither is documented as broad. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (vii), `SWR-MG-30` (i)):** both are stated in `NP-SW-CLOUDSTORE-001` §4c.1 and §4c.19, and each card says how far its sign-in reaches and names the route to one bucket or one container. | `common/cloudauth/.../CloudAuthTypes.kt:16, 22` | Security | NEW |
+| L3 | Sign-out deletes the credential, then revokes once; a failed revocation cannot be retried. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (viii), `SWR-MG-30` (d)):** a revocation with no answer is kept, sealed with the credentials, and asked again at sign-out, before a sign-in, at launch, at the unlock and when the accounts screen opens. | `common/cloudauth/.../CloudAuth.kt:487-510` | Security | GAP (`OI-PRIV-15` (4)) |
+| L4 | No HTTPS check in the platform transports, on `CloudKitConfig.baseUrl`, or when `webDavLogin` uses the stored address without re-parsing it. Reported. **Fixed in part 2026-12-11 (`OI-PRIV-15` (ix), `SWR-MG-30` (h)):** the computer's transport sends `https` only, a CloudKit address that is not `https` is not set up, and `webDavLogin` parses the stored address again. The Android and iOS transports have no check of their own: Android refuses plain `http` by default at the app's target API, and whether iOS does for an IP literal is not established. | `common/cloudstore/.../JdkHttpTransport.kt:25`; `CloudAuth.kt:266, 376` | Security | GAP (`OI-PRIV-15` (2)) |
+| L5 | A `localhost` redirect is accepted while the listener binds IPv4 only; RFC 8252 recommends the literal address. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (x), `SWR-MG-25` (a)):** only `http://127.0.0.1:<port>` is accepted, by the rules and by the listener. | `common/cloudauth/.../RedirectRules.kt:58`; `LoopbackAuthorizationLauncher.kt:52, 173` | Security | NEW |
 | L6 | The hub-hash salt is stored in the same value as the hashes, so a reader of the value can brute-force a 48-bit address; the table is in the device tier. Checked. | `common/core/.../analytics/HubTokenTable.kt:67` | Security | GAP (`REQ-SHDR-05` (d)) |
 | L7 | `onboarding_step` still allows `consent_flow_step_N` and `consent_flow_complete`: the timeline `OI-PRIV-05` (2) removed from `screen_name`. Checked. | `common/npps/analytics-properties.json:53-54` | Pure privacy | GAP (`OI-PRIV-05`) |
 | L8 | The launch count is not reset on withdrawal, so a re-consented new id starts out "established". Reported. | `common/core/.../analytics/EngagementTier.kt` | Pure privacy | GAP (`OI-PRIV-05` (4)) |
@@ -290,3 +290,4 @@ About fifteen further Low items are in §3.3.
 | 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |
 | 5 | 2026-12-01 | NeurOne Software Engineering | **§3.3 L17 ruled and fixed: a user's clear leaves the warranty owner's records (`OI-PRIV-63` (3)).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-11 | NeurOne Software Engineering | **Findings L1 to L5 marked fixed on 2026-12-11 (L4 in part), each with the requirement its fix answers (`OI-PRIV-15` (vi) to (x)).** |

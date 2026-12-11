@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 26
+**Revision:** 27
 
-**Date:** 2026-12-10
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -106,7 +106,7 @@ pass `--locked`, so the versions below are the versions shipped and a dependency
 `common/Cargo.lock`. The Windows project (`app/windows/NeurOne/NeurOne.csproj`), which stated the same in a comment but ran no
 cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the shared desktop app, whose JNI library the Gradle build makes.
 
-Three server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the SHDR fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`) and the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`). Each adds `serde_json` only, so none brings a crate this record does not list; the gateway's TLS crates are §2a's. The PostgreSQL client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed). `fleet-infra-ci.yml` builds and tests the gateway and the ingest, and `warranty-nojoin-ci.yml` the registry, each with `--locked`.
+Four server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the SHDR fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`), the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`) and the study request delivery service (`infra/portal/delivery/Cargo.lock`, `OI-PRIV-68`). Each adds `serde_json` only, so none brings a crate this record does not list; the gateway's TLS crates are §2a's. The PostgreSQL client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed), and so are the delivery service's Oblivious HTTP and its check of a superseded notice (`ohttp.rs`, `current_device.rs`); its lock file holds a subset of the gateway's crates, at the gateway's versions. `fleet-infra-ci.yml` builds and tests the gateway and the ingest, `warranty-nojoin-ci.yml` the registry and `portal-infra-ci.yml` the delivery service, each with `--locked`.
 
 ## 5. Transitive inventory
 
@@ -302,3 +302,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `rqrr` 0.11.0 (MIT OR Apache-2.0) and its six crates join the core for reading a creator's key code; 69 crates (was 62). `cargo audit` (1,617 advisories) reports no advisory for any of them.** |
 | 25 | 2026-12-07 | NeurOne Software Engineering | **§2 and §5: `serde_json` is 1.0.157, not 1.0.151, in both tables. A patch-level move inside the declared `"1"` range, made by `cargo update -p serde_json` with no other crate changed and no change to the licence. What the core does with it changes in one respect: the text of a `Value` is written with `serde_json::to_string`, not `Value::to_string()` (see the log entry).** |
 | 26 | 2026-12-10 | NeurOne Software Engineering | **§2 (server crates): the warranty registry service (`infra/warranty/registry`) is a third server crate with its own lock file, adding `serde_json` only; the PostgreSQL client moves out of the ingest into `infra/pg`, NeurOne's own code with no dependency, shared by the ingest and the registry. No third-party crate added.** |
+| 27 | 2026-12-11 | NeurOne Software Engineering | **§4 (server crates): the study request delivery service (`infra/portal/delivery`) is a fourth server crate with its own lock file, adding `serde_json` only; its Oblivious HTTP and notice check are the core's, and its lock file holds a subset of the gateway's crates at the gateway's versions. `portal-infra-ci.yml` tests it with `--locked`. No third-party crate added.** |
