@@ -1,12 +1,15 @@
 ## DHF
 author: NeurOne Software Engineering
-text: **{NP-FW-HUB-001 from → to}, {NP-NPPS-REF-001 from → to}: every tES site the helmet has is encoded, and a tDCS pair is delivered as authored or refused by name (OI-NPPS-CLAMP-01 (d); the principal, 2026-12-10). The BES/tACS and tDCS parameter blocks carry two pad sites from the hardware profile's TES_SITES list, the first a tDCS command's anode. OI-NPPS-TES-01 to OI-NPPS-TES-03 raised; register rows UC-395 and UC-396.**
+text: **{NP-FW-HUB-001 from → to}, {NP-NPPS-REF-001 from → to}, {NP-SIM-FW-001 from → to}: every tES site the helmet has is encoded, and a tDCS pair is delivered as authored or refused by name (OI-NPPS-CLAMP-01 (d); the principal, 2026-12-10). The BES/tACS and tDCS parameter blocks carry two pad sites from the hardware profile's TES_SITES list, the first a tDCS command's anode. OI-NPPS-TES-01 to OI-NPPS-TES-03 raised; register rows UC-395 and UC-396.**
 ## NP-FW-HUB-001
 author: NeurOne Firmware Engineering
 text: **§4.6, §5.4, REQ-FWHUB-133 to REQ-FWHUB-137 (new): the BES/tACS (7 to 8 bytes) and tDCS (8 bytes) blocks name their two pad sites, codes of the hardware profile's TES_SITES, and a tDCS command's order is its polarity. Load refuses a site code the version lacks and a command naming one site twice; every HAL call for a running command names its own sites, which fixes the stop's ramp-down that assumed the anode at the pair's first site. No version bump (REQ-FWHUB-10).**
 ## NP-NPPS-REF-001
 author: NeurOne Software Engineering
 text: **§4.4, §4.5, §12, REQ-NPPS-65 to REQ-NPPS-69 (new): a tdcs pair is two labels of the helmet's tES sites (the 19 10-20 scalp positions, T3 to T6 accepted as older names; provisional), the first the anode, written as authored. A label no site has, one site twice, no pair, or more pairs than the helmet drives (one) is refused by name; a bes_tacs block is written at F3 and F4.**
+## NP-SIM-FW-001
+author: NeurOne Software Engineering
+text: **§3.3, §13, §30, OI-SIMFW-15: the stimulation seams name the tES sites of the command's two pads, a tDCS anode first, in place of an electrode pair and a polarity (NP-FW-HUB-001 REQ-FWHUB-134); the route table's space for them is site, not pair.**
 ## LOG
 text: **{date} — `OI-NPPS-CLAMP-01` (d) NARROWED: the `tdcs` electrode pair is encoded at every tES site the helmet has, never substituted (the principal, 2026-12-10; `NP-NPPS-REF-001` Rev {NP-NPPS-REF-001 to}, `REQ-NPPS-65` to `REQ-NPPS-69`; `NP-FW-HUB-001` Rev {NP-FW-HUB-001 to}, `REQ-FWHUB-133` to `REQ-FWHUB-137`).** The principal chose to encode every valid tDCS site so that every pair can be encoded, over refusing the pairs the three-pair code could not say. The descriptor carries each pad's site as a code of the hardware profile's `TES_SITES` (provisional: the 19 scalp positions of the 10-20 system, T3 to T6 accepted as the older names of T7, T8, P7 and P8, `UC-395`), the first site of a tDCS pair is its anode, and a label no site has, one site twice, no pair, or more pairs than the one the helmet drives is refused by name. Thirteen of the fourteen shipped tDCS protocols compile at their own sites; clinical-34 names TP3 and is refused. Raised: `OI-NPPS-TES-01` (delivering more than one pair), `OI-NPPS-TES-02` (the site set; clinical-34's TP3), `OI-NPPS-TES-03` (BES/tACS sites; `UC-396`).
 ## OPEN OI-NPPS-CLAMP-01
