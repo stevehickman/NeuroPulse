@@ -7,7 +7,9 @@
 //! (`deploy/postgresql.conf`) are appended to every cluster's configuration unless a test says otherwise.
 
 use neurone_fleet_ingest::pg::{Pg, PgConfig};
+use neurone_fleet_ingest::live_tokens::{LiveTokenGate, MAX_AGE};
 use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal, UndefinedFormat};
+use neurone_npps_core::warranty_registry::{encode_live_tokens, public_key};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -360,4 +362,116 @@ fn the_reference_roles_let_the_ingest_run_and_keep_readers_out_of_staging() {
     assert_eq!(one(&mut pg, "SELECT count(*) FROM devices"), "1");
     assert_eq!(one(&mut pg, "SELECT has_schema_privilege('np_shdr_reader', 'np_stage', 'USAGE')::text"), "false");
     assert_eq!(one(&mut pg, "SELECT has_table_privilege('np_shdr_reader', 'public.devices', 'SELECT')::text"), "true");
+}
+
+// ── The registry's live-token list (REQ-SHDR-16, OI-PRIV-109) ────────────────────────────────────────────────────────
+
+const EXPORT_SEED: [u8; 32] = [0x42; 32];
+
+fn token_bytes(n: u64) -> [u8; 32] {
+    let t = token(n);
+    let v: Vec<u8> = (0..64).step_by(2).map(|i| u8::from_str_radix(&t[i..i + 2], 16).unwrap()).collect();
+    v.try_into().unwrap()
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
+}
+
+/// Writes a list as the registry would, and moves the file's time forward so the gate sees a change.
+fn write_list(path: &Path, seed: &[u8; 32], issued: u64, live: &[u64]) {
+    let tokens: Vec<[u8; 32]> = live.iter().map(|n| token_bytes(*n)).collect();
+    let previous = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    std::fs::write(path, encode_live_tokens(seed, issued, &tokens)).unwrap();
+    if let Some(p) = previous {
+        let f = std::fs::File::options().write(true).open(path).unwrap();
+        f.set_modified(p + std::time::Duration::from_secs(1)).unwrap();
+    }
+}
+
+// @verifies REQ-SHDR-16#a,b,c
+#[test]
+fn only_a_token_on_a_current_list_is_staged_and_another_is_answered_gone() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    let gate = LiveTokenGate::new(&list, public_key(&EXPORT_SEED));
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_live_tokens(gate);
+    let mut pg = c.sql();
+    // No list yet: whether a token is live is unknown, so the phone is told to keep the record.
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503);
+    write_list(&list, &EXPORT_SEED, unix_now(), &[1, 2]);
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 200);
+    assert_eq!(ingest.stage(&token(3), &body(&upload(1)), Some(MONTH)), 410, "a token not on the list was not answered gone");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "1", "a refused upload was stored");
+    // Token 2's registration ends: the next list leaves it out, and its next upload is gone.
+    write_list(&list, &EXPORT_SEED, unix_now() + 1, &[1]);
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 410);
+    // An older list replayed into the file does not bring it back.
+    write_list(&list, &EXPORT_SEED, unix_now() - 100, &[1, 2]);
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 410, "an older list replaced a newer one");
+    // A list that is not the registry's is not taken: the held list stands.
+    write_list(&list, &[7; 32], unix_now() + 2, &[1, 2, 3]);
+    assert_eq!(ingest.stage(&token(3), &body(&upload(1)), Some(MONTH)), 410, "a list signed by another key was taken");
+    assert_eq!(ingest.counters.not_live.load(std::sync::atomic::Ordering::Relaxed), 4, "every gone answer is counted");
+}
+
+// @verifies REQ-SHDR-16#c
+#[test]
+fn a_stale_or_unreadable_list_keeps_every_record_and_drops_none() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED)));
+    write_list(&list, &EXPORT_SEED, unix_now() - MAX_AGE.as_secs() - 60, &[1]);
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503, "a list past its age admitted a token");
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 503, "a list past its age dropped a token");
+    // A file that is not a list at all, with nothing held: unknown, never gone.
+    let c2 = Cluster::start(REFERENCE_CONF);
+    let junk = c2.dir.join("live-tokens.bin");
+    std::fs::write(&junk, b"not a list").unwrap();
+    let ingest2 = Ingest::start(c2.config("np"), Box::new(JsonRecord), &c2.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&junk, public_key(&EXPORT_SEED)));
+    assert_eq!(ingest2.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503);
+}
+
+// @verifies REQ-SHDR-16#b
+#[test]
+fn the_gone_answer_reaches_the_gateway_over_http() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    write_list(&list, &EXPORT_SEED, unix_now(), &[1]);
+    let ingest = Arc::new(Ingest::start(c.config("np"), Box::new(UndefinedFormat), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED))));
+    let addr = serve("127.0.0.1:0", ingest).unwrap();
+    let post = |t: &str| -> String {
+        let mut s = TcpStream::connect(addr).unwrap();
+        let head = format!("POST /v1/shdr HTTP/1.1\r\nHost: x\r\nContent-Type: application/octet-stream\r\nX-NP-Device-Token: {t}\r\nContent-Length: 1\r\n\r\nx");
+        s.write_all(head.as_bytes()).unwrap();
+        let mut out = String::new();
+        let _ = s.read_to_string(&mut out);
+        out
+    };
+    assert!(post(&token(2)).starts_with("HTTP/1.1 410"), "an unlisted token over HTTP");
+    // Control: a listed token reaches the parser, which cannot read records yet (OI-FLEET-02).
+    assert!(post(&token(1)).starts_with("HTTP/1.1 503"));
+}
+
+// @verifies REQ-SHDR-16#d
+#[test]
+fn the_service_refuses_to_start_without_the_live_token_list_configured() {
+    let dir = std::env::temp_dir().join(format!("np-ingest-nolist-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_neurone-fleet-ingest"));
+        c.env_clear().env("NP_INGEST_KEY_DIR", &dir).env("NP_PG_HOST", dir.join("no-server").to_str().unwrap());
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        c.output().unwrap()
+    };
+    let out = run(&[]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_FILE is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_KEY_HEX is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent"), ("NP_LIVE_TOKENS_KEY_HEX", "abcd")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not 32 bytes"));
+    let _ = std::fs::remove_dir_all(&dir);
 }

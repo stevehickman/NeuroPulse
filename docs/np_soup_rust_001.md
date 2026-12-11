@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 25
+**Revision:** 26
 
-**Date:** 2026-12-07
+**Date:** 2026-12-10
 
 **Status:** DRAFT
 
@@ -106,7 +106,7 @@ pass `--locked`, so the versions below are the versions shipped and a dependency
 `common/Cargo.lock`. The Windows project (`app/windows/NeurOne/NeurOne.csproj`), which stated the same in a comment but ran no
 cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the shared desktop app, whose JNI library the Gradle build makes.
 
-Two server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`) and the SHDR fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`). Each adds `serde_json` only, so neither brings a crate this record does not list; the ingest's PostgreSQL client is its own code on the standard library, because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). `fleet-infra-ci.yml` builds and tests both with `--locked`.
+Three server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the SHDR fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`) and the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`). Each adds `serde_json` only, so none brings a crate this record does not list; the gateway's TLS crates are §2a's. The PostgreSQL client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed). `fleet-infra-ci.yml` builds and tests the gateway and the ingest, and `warranty-nojoin-ci.yml` the registry, each with `--locked`.
 
 ## 5. Transitive inventory
 
@@ -301,3 +301,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 23 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `qrcodegen` 1.8.0 (MIT, no dependencies of its own) joins the core for the QR code of a creator's key; 62 crates (was 61). `cargo audit` (1,617 advisories, 2026-12-05) reports no advisory for it; the one vulnerability it reports is the accepted RUSTSEC-2026-0620 on `curve25519-dalek` (§6.1b).** |
 | 24 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `rqrr` 0.11.0 (MIT OR Apache-2.0) and its six crates join the core for reading a creator's key code; 69 crates (was 62). `cargo audit` (1,617 advisories) reports no advisory for any of them.** |
 | 25 | 2026-12-07 | NeurOne Software Engineering | **§2 and §5: `serde_json` is 1.0.157, not 1.0.151, in both tables. A patch-level move inside the declared `"1"` range, made by `cargo update -p serde_json` with no other crate changed and no change to the licence. What the core does with it changes in one respect: the text of a `Value` is written with `serde_json::to_string`, not `Value::to_string()` (see the log entry).** |
+| 26 | 2026-12-10 | NeurOne Software Engineering | **§2 (server crates): the warranty registry service (`infra/warranty/registry`) is a third server crate with its own lock file, adding `serde_json` only; the PostgreSQL client moves out of the ingest into `infra/pg`, NeurOne's own code with no dependency, shared by the ingest and the registry. No third-party crate added.** |

@@ -36,6 +36,7 @@
 #include "np_session_runner.h"
 #include "np_transport.h"
 #include "np_reset_cmd.h"
+#include "np_token_cmd.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
@@ -215,6 +216,16 @@ bool np_simh_proto_line(const char *cmd, char *a)
             np_upload_challenge_wipe(&taken);
             np_transport_release();   /* zeroes the blob and frees the mailbox, as task_protocol_rx does */
             np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"reset\",\"reset\":%s}",
+                        (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
+            return true;
+        }
+        if (np_token_cmd_is_token(blob, len)) {
+            /* REQ-FWHUB-110 (a): the new-token blob, routed by its magic as task_protocol_rx routes it.  Its handler replaces the
+             * warranty token on acceptance and publishes the verdict after the write. */
+            np_hub_status_t v = np_token_cmd_handle(blob, len, &taken, src);
+            np_upload_challenge_wipe(&taken);
+            np_transport_release();
+            np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"token\",\"replaced\":%s}",
                         (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
             return true;
         }

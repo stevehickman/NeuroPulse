@@ -12,7 +12,7 @@
  * What it checks, against the PR's own changes (the diff from the base, HEAD^1 on a pull_request merge checkout):
  *
  *   F. every fragment under docs/revisions/pending/ parses (assign-revisions.ts would accept it);
- *   G. a PR adds at most one fragment (one DHF bump per PR);
+ *   G. a PR adds at most one fragment (one DHF bump per PR); its fragments, here and in J, L, N and P, are those it adds;
  *   H. a PR does not write an assigned number: it changes no `**Revision:**` of an existing controlled document, adds no
  *      history row (a row whose number the base lacked) to a document or to a docs/reference/*-revision-history.md, and
  *      changes no `Rev` cell of the NP-DHF-001 index. New documents (absent from the base) start at their first revision
@@ -38,7 +38,9 @@
  *      its lines are gone, but an insertion applied twice adds its items twice. #1341, stacked on #1338's branch,
  *      brought #1338's applied and deleted fragment back to `main` in its squash merge, and nothing caught it; this job
  *      checks out two commits, so the rule reads the page, not git history. Lines with no letter or digit (blank, `>`,
- *      `|---|`) are layout and exempt;
+ *      `|---|`) are layout and exempt. N also fails a hunk that leaves a table on its page with a row of the wrong cell
+ *      count (check-md-tables.ts): such a hunk applies cleanly and then stops assign-revisions on `main` (an OI-SVC-08
+ *      INPUT row one `|` short stopped it for six merges, 2026-12-09);
  *   O. a PR adds no revision callout with a hand-written number to an existing controlled document: a new callout is
  *      written `> **Rev {SERIAL to} (date) …**` and the workflow writes the number at merge. A number written by hand
  *      guesses what the merge will assign, and a guess that loses the race names another change's revision: two callouts
@@ -73,7 +75,7 @@
  *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-revision-fragments.ts --self-test
- * CI-Self-Test-Reads-Tree: imports scripts/revision-lib.ts, shared with assign-revisions.ts, which a lone copy of this file does not have; every fixture is built in a temporary repository
+ * CI-Self-Test-Reads-Tree: imports scripts/revision-lib.ts, shared with assign-revisions.ts, and scripts/check-md-tables.ts for its table scan (rule N), which a lone copy of this file does not have; every fixture is built in a temporary repository
  * CI-Scans: every controlled document under docs/ and every fragment under docs/revisions/pending/
  * CI-Scan-Paths: docs/**
  */
@@ -87,6 +89,7 @@ import {
   ReappliedHunk, applyOpen, hunksFor, pendingFragments, DHF_SERIAL, HISTORY_ROW, PENDING_DIR, REV_LINE, SERIAL, DATE,
   controlledDocs, git, logEntries, notePerRevision, parseFragment, readMode, revOf, show, type Fragment,
 } from "./revision-lib";
+import { scan as scanTables } from "./check-md-tables";
 
 const INDEX_REV = new RegExp(String.raw`^\| (${SERIAL})(?: \([^)]*\))? \|.*\| (\d+) \| ${DATE} \| \[`);
 
@@ -205,11 +208,20 @@ export function evaluate(root: string, base: string | null): Verdict {
   if (readMode(root) === "hand" || base === null) return verdict();
 
   const changed = git(root, "diff", "--name-only", base, "HEAD").split("\n").filter(Boolean);
+  // This PR's own fragments (G, J, L, P) are the ones it adds, paths the base lacks, as --convert-open finds the
+  // branch's fragment. One it edits was added by another PR, is on the base, and stays that PR's: it names no document
+  // for this one (J, L, P) and is not counted against this PR's one fragment (G), so one PR can repair several queued
+  // fragments, or repair one and carry its own. N keeps it in its queued place (`order` below, #1363). Counted as the
+  // PR's own, a repair to #1340's fragment that carried a second repair failed G (2026-12-10). `addedFrags` is every
+  // fragment this PR adds or edits: N names a failing one without the advice to wait for the workflow, because this PR
+  // is changing it. --no-renames: a fragment moved to a path the base lacks is a new one, as the workflow will date it.
   const addedFrags = changed.filter((f) => f.startsWith(`${PENDING_DIR}/`) && f.endsWith(".md") && f.toLowerCase() !== `${PENDING_DIR}/readme.md` && existsSync(join(root, f)));
-  if (addedFrags.length > 1) v.push(`G: this PR adds ${addedFrags.length} fragments (${addedFrags.join(", ")}); one DHF bump per PR means one fragment`);
+  const isNew = new Set(git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", base, "HEAD", "--", PENDING_DIR).split("\n"));
+  const ownFrags = addedFrags.filter((f) => isNew.has(f));
+  if (ownFrags.length > 1) v.push(`G: this PR adds ${ownFrags.length} fragments (${ownFrags.join(", ")}); one DHF bump per PR means one fragment`);
   const named = new Set<string>();
   let claudeSection = false;
-  for (const f of frags) if (addedFrags.includes(f.path)) {
+  for (const f of frags) if (ownFrags.includes(f.path)) {
     for (const s of f.sections) named.add(s.target);
     if (f.claude.length > 0) claudeSection = true;
   }
@@ -281,14 +293,25 @@ export function evaluate(root: string, base: string | null): Verdict {
     }
     if (!existsSync(join(root, file))) continue;
     let page = readFileSync(join(root, file), "utf8");
+    // A table row a hunk writes with the wrong cell count applies cleanly, and then assign-revisions stops on `main`
+    // when check-md-tables.ts fails after it (OI-SVC-08's INPUT row, short its Status `|`, stopped six merges). The
+    // rows already wrong on the page are not this rule's; a row is keyed by its text, since hunks move line numbers.
+    const rowText = (x: string): string => x.replace(/^\d+: /, "");
+    const known = new Set(scanTables(page).map(rowText));
     for (const p of order) {
       const hs = hunksFor(byPath.get(p)?.open ?? [], file);
       if (hs.length === 0) continue;
+      const theirs = addedFrags.includes(p) ? "" : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)";
       try { page = applyOpen(page, hs, p); } catch (e) {
-        const theirs = e instanceof ReappliedHunk
+        const why = theirs === "" ? "" : e instanceof ReappliedHunk
           ? " (a fragment already on main: delete it there, or merge main once a PR that deletes it has landed)"
-          : " (another PR's fragment, waiting for the assign-revisions workflow: let it run, then update this branch)";
-        v.push(`N: ${(e as Error).message}${addedFrags.includes(p) ? "" : theirs}`);
+          : theirs;
+        v.push(`N: ${(e as Error).message}${why}`);
+        break;
+      }
+      const bad = scanTables(page).filter((x) => !known.has(rowText(x)));
+      if (bad.length > 0) {
+        v.push(`N: ${p} leaves a table in ${file} with a row of the wrong cell count (check-md-tables.ts), at ${bad.join("; ")}${theirs}`);
         break;
       }
     }
@@ -566,6 +589,77 @@ function selfTest(): void {
     "a PR's own insertion that repeats an item already on the page fails (N)");
   check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, `## OPEN e\nwas: ${createHash("sha256").update("- [ ] **`OI-A-02`** two").digest("hex").slice(0, 16)} 1\ntext: - [ ] **\`OI-A-01\`** one\n`); })) === "",
     "a replacement (was:) is not checked for repeated lines (N)");
+  // This PR's fragment is one it adds. The #1358 shape: `older`, on main, closes OI-A-01; `newer`, added after it, closes
+  // OI-A-02, which is on the page twice, so it applies only once something deletes the second copy, the repair this PR
+  // makes to `older`. Unless named otherwise, `older` sorts after `newer` by name, so only the order they were added in
+  // passes.
+  const twice = "# Open\n\n- [ ] **`OI-A-01`** one\n- [ ] **`OI-A-02`** two\n- [ ] **`OI-A-03`** three\n- [ ] **`OI-A-02`** two\n";
+  const h16 = (t: string): string => createHash("sha256").update(t).digest("hex").slice(0, 16);
+  const older = `## OPEN OI-A-01\nwas: ${h16("- [ ] **`OI-A-01`** one")} 1\ntext: - [x] **\`OI-A-01\`** one\n`;
+  const unDouble = `## OPEN OI-A-03\nwas: ${h16("- [ ] **`OI-A-03`** three\n- [ ] **`OI-A-02`** two")} 2\ntext: - [ ] **\`OI-A-03\`** three\n`;
+  const newer = `## OPEN OI-A-02\nwas: ${h16("- [ ] **`OI-A-02`** two")} 1\ntext: - [x] **\`OI-A-02\`** two\n`;
+  const logFrag = (t: string): string => `## LOG\ntext: **{date} — ${t}.**\n`;
+  /** main takes `older` (committed at second 1000 of the fixture's clock), then `newer` (2000), as two merged PRs. The
+   *  topic branch writes (null deletes) fragments with `f`, which may commit (2500), and commits at 3000. With `ci` the
+   *  verdict is read as the CI job reads it: GitHub's merge of the topic into main, fetched two commits deep, against HEAD^1. */
+  const queueScenario = (f: (w: (name: string, t: string | null) => void, c: (m: string) => void) => void, names = ["z-older.md", "a-newer.md"], ci = false): Verdict => {
+    const r = mkdtempSync(join(tmpdir(), "revfrag-"));
+    try {
+      const w = (p: string, t: string): void => { mkdirSync(dirname(join(r, p)), { recursive: true }); writeFileSync(join(r, p), t); };
+      // The queue is ordered by commit time, so each commit is dated. Under Bun, a GIT_COMMITTER_DATE set in process.env at
+      // run time does not reach the child process of the git() helper, hence spawnSync with an explicit env.
+      const at = (m: string, s: number): void => {
+        git(r, "add", "-A");
+        const p = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", m],
+          { cwd: r, env: { ...process.env, GIT_COMMITTER_DATE: `${1_700_000_000 + s} +0000` }, stdout: "pipe", stderr: "pipe" });
+        if (p.exitCode !== 0) throw new Error(`git commit: ${new TextDecoder().decode(p.stderr)}`);
+      };
+      git(r, "init", "-q", "-b", "main");
+      w("docs/np_dhf_001.md", dhf(2, 2));
+      w("docs/revisions/policy.json", JSON.stringify({ mode: A }));
+      w(OPEN_FILE, twice);
+      w(`${PENDING_DIR}/${names[0]}`, older);
+      at("older", 1000);
+      w(`${PENDING_DIR}/${names[1]}`, newer);
+      at("newer", 2000);
+      git(r, "checkout", "-q", "-b", "topic");
+      f((name, t) => { if (t === null) rmSync(join(r, PENDING_DIR, name)); else w(`${PENDING_DIR}/${name}`, t); }, (m) => at(m, 2500));
+      at("topic", 3000);
+      if (!ci) return evaluate(r, "main");
+      git(r, "checkout", "-q", "-b", "merge", "main");
+      git(r, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "--no-edit", "topic");
+      git(r, "clone", "-q", "--depth", "2", "--branch", "merge", `file://${r}`, join(r, "ci"));
+      return evaluate(join(r, "ci"), "HEAD^1");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  check(queueScenario(() => { /* the queue as main has it */ }).violations.some((x) => /^N: docs\/revisions\/pending\/a-newer\.md: .*occur 2 times.*another PR's fragment/.test(x)),
+    "fixture: as main has it, the queue is stuck, `newer` meeting two copies of its item (N)");
+  check(codes(queueScenario((w) => { w("z-older.md", unDouble + older); })) === "",
+    "a PR that edits a fragment already on main has it applied where the workflow takes it, by the commit that added it, not last (N, the #1358 repair)");
+  check(codes(queueScenario((w) => { w("x-older.md", unDouble + older); }, ["x-older.md", "y-newer.md"], true)) === "",
+    "and in the CI job's two-commit checkout, where this PR's edit is the newest commit, the edited fragment keeps its place (N)");
+  check(codes(queueScenario((w) => { w("z-older.md", unDouble + older); w("a-newer.md", newer.replace("two\n", "two, as this PR words it\n")); })) === "",
+    "a PR that edits two fragments already on main adds none and passes (G)");
+  check(codes(queueScenario((w, c) => {
+    w("mine.md", logFrag("a first draft")); c("draft");
+    w("mine.md", `## OPEN OI-A-02\nwas: ${h16("- [x] **`OI-A-02`** two")} 1\ntext: - [x] **\`OI-A-02\`** two, and so noted\n`);
+    w("z-older.md", unDouble + older);
+  })) === "", "a PR that adds a fragment, rewritten in a later commit, and edits another passes (G); its own goes last, once the line it edits exists (N)");
+  check(queueScenario((w) => { w("z-older.md", unDouble + older); w("m1.md", logFrag("one")); w("m2.md", logFrag("two")); })
+    .violations.some((x) => /^G: this PR adds 2 fragments \(docs\/revisions\/pending\/m1\.md, docs\/revisions\/pending\/m2\.md\)/.test(x)),
+    "near miss: a PR that adds two fragments and edits a third fails (G), counting the two it adds");
+  check(queueScenario((w) => { w("z-older.md", null); w("z-moved.md", older); w("m1.md", logFrag("one")); })
+    .violations.some((x) => /^G: this PR adds 2 fragments \(docs\/revisions\/pending\/m1\.md, docs\/revisions\/pending\/z-moved\.md\)/.test(x)),
+    "near miss: a fragment moved to a new path is one this PR adds, as the workflow will date it, and with its own makes two (G)");
+  check(codes(queueScenario((w) => { w("a-newer.md", null); })) === "", "a PR that deletes a fragment already on main passes (G, N; #1357 deleted one)");
+  check(queueScenario((w) => { w("a-newer.md", newer.replace(/was: \S+/, `was: ${h16("- [ ] **`OI-A-09`** gone")}`)); })
+    .violations.some((x) => /^N: docs\/revisions\/pending\/a-newer\.md: .*no longer there/.test(x) && !/another PR's fragment/.test(x)),
+    "a failing fragment this PR edits is named without the advice to wait for the workflow, since this PR is changing it (N)");
+  check(scenario(A, (w, r) => {
+    w(`${PENDING_DIR}/x.md`, frag); git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x merged"); git(r, "branch", "-f", "main");
+    w("docs/np_sw_001.md", doc(2, "new body")); w(`${PENDING_DIR}/x.md`, frag.replace("text: **x**\n", "text: **x, reworded**\n"));
+  }).violations.some((x) => /^J: docs\/np_sw_001\.md changed but no fragment of this PR has a "## NP-SW-001" section/.test(x)),
+    "a fragment this PR edits names no document for it: a document it changes needs a fragment it adds (J)");
   check(codes(openScenario("hand", (w) => { w(OPEN_FILE, closed2); })) === "", "in mode hand a direct edit of pending-decisions.md passes");
   const index = "# Human-input requests\n\n| Item | Document | Asks | Status |\n|---|---|---|---|\n| `OI-A-01` | `a.md` | Q | DRAFT |\n";
   const inputScenario = (mode: string, f: (w: (p: string, t: string) => void) => void, onMain?: (w: (p: string, t: string) => void) => void): Verdict =>
@@ -578,6 +672,22 @@ function selfTest(): void {
     "it fails once main changed the same row (N)");
   check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, inputHunk(index, answered).replace("## INPUT", "## OPEN")); })).includes("N"),
     "an index edit filed under OPEN is applied to pending-decisions.md, where its lines are not, and fails (N)");
+  // A row that applies cleanly but has the wrong cell count: the OI-SVC-08 INPUT row, its Status `|` missing, passed N
+  // and then stopped assign-revisions on `main` at check-md-tables.ts.
+  const addRow = (row: string): string => {
+    const h = (t: string): string => createHash("sha256").update(t).digest("hex").slice(0, 16);
+    return `## INPUT OI-B-01\nafter: ${h("| `OI-A-01` | `a.md` | Q | DRAFT |")} 1\ntext: ${row}\n`;
+  };
+  check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT, not sent |")); })) === "",
+    "an INPUT row with the table's cell count passes");
+  check(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q. DRAFT, not sent |")); }).violations.some((x) => /^N: .*x\.md leaves a table .*3 cells, header has 4/.test(x)),
+    "an INPUT row one `|` short fails (N), as the OI-SVC-08 row would have");
+  check(codes(inputScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT | extra |")); })).includes("N"),
+    "an INPUT row with a cell past the header fails (N)");
+  check(inputScenario(A, () => { /* this PR adds nothing */ }, (w) => { w(`${PENDING_DIR}/y.md`, addRow("| `OI-B-01` | `b.md` | Q. DRAFT |")); }).violations.some((x) => /^N: .*y\.md leaves a table .*another PR's fragment/.test(x)),
+    "a short row waiting in another PR's merged fragment fails this PR too, naming that fragment (N)");
+  check(codes(openScenario(A, (w) => { w(`${PENDING_DIR}/x.md`, addRow("| `OI-B-01` | `b.md` | Q | DRAFT |")); }, undefined, (w) => { w(INPUT_FILE, index + "| `OI-Z-01` | `z.md` | already short |\n"); })) === "",
+    "a row already wrong on the page is not the hunk's and does not fail it");
   check(codes(inputScenario("hand", (w) => { w(INPUT_FILE, answered); })) === "", "in mode hand a direct edit of the human-input index passes");
   check(codes(claudeScenario("hand", (w) => { w("CLAUDE.md", "# C\n**Revision:** 10 (current)  \n\nnew body\n"); })) === "", "in mode hand a hand-numbered CLAUDE.md change passes");
   check(codes(scenario("hand", (w) => { w("docs/np_sw_001.md", doc(3, "new body")); })) === "", "in mode hand a hand-numbered change passes");

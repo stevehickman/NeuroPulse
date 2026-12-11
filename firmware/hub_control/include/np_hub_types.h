@@ -174,6 +174,12 @@ typedef enum {
      * protocol fixes it (the area is not a protocol field, REQ-NPPS-05).  Not NO_LAYOUT: the hub knows this version.
      * Reason 51 in the upload-check frame. */
     NP_HUB_ERR_HW_PROFILE_MISMATCH  = -51,
+    /* REQ-FWHUB-110 (e) (NP-FW-HUB-001 4.8.4 step 8; OI-PRIV-108, the user's ruling of 2026-12-09 on OI-PRIV-104 Q3): a
+     * new-token blob names an `old_token` that is not the warranty token this helmet holds, or the helmet holds none.  The
+     * owner chose to replace the token the registry refused, and this helmet's is another one (an earlier command was
+     * accepted and its verdict lost, or the app read the token from another helmet), so nothing is replaced.  The app
+     * reads the token again.  Reason 52 in the upload-check frame. */
+    NP_HUB_ERR_TOKEN_MISMATCH       = -52,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

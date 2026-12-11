@@ -325,6 +325,40 @@ class FleetUploaderTests {
         assertTrue(r.staging.files.isEmpty())
     }
 
+    // @verifies REQ-SHDR-16#e
+    @Test fun aNotLiveAnswerDropsTheStagedRecordAndAnyOtherRefusalKeepsIt() = runBlocking {
+        val r = rig()
+        r.gate.grant(HUB)
+        val gw = Gateway(innerStatus = 400)
+        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig).also { it.setHubIdentifier(HUB) }
+        r.gate.stage(HUB, "a".encodeToByteArray())
+        // The fleet service's ordinary refusals keep the record for the next connection.
+        for (status in listOf(400, 403, 500, 503)) {
+            gw.innerStatus = status
+            assertFalse(up.uploadStaged())
+            assertEquals(1, r.staging.files.size, "a $status answer dropped the record")
+        }
+        // The registration is not live (ended or transferred, perhaps on another phone): the record is dropped, not resent.
+        gw.innerStatus = FleetOhttp.NOT_LIVE_STATUS
+        assertFalse(up.uploadStaged(), "a dropped record is not an upload")
+        assertTrue(r.staging.files.isEmpty(), "the record was kept after the not-live answer")
+        assertEquals(5, gw.seen.size)
+    }
+
+    // @verifies REQ-SHDR-16#e
+    @Test fun aNotLiveStatusFromTheRelayItselfKeepsTheRecord() = runBlocking {
+        val r = rig()
+        r.gate.grant(HUB)
+        r.gate.stage(HUB, "a".encodeToByteArray())
+        // The relay cannot read the record, so its own 410 says nothing about the registration.
+        val relay410 = object : HttpTransport {
+            override suspend fun post(request: HttpRequest): HttpResponse? = HttpResponse(410, mapOf("Content-Type" to "text/plain"), ByteArray(0))
+        }
+        val up = FleetUploader(r.tokens, r.gate, relay410, gatewayKeyConfigHex = keyConfig).also { it.setHubIdentifier(HUB) }
+        assertFalse(up.uploadStaged())
+        assertEquals(1, r.staging.files.size)
+    }
+
     // @verifies REQ-SHDR-08#f
     @Test fun oneReadingOfTheHelmetNamesTheConsentTheTokenAndTheRecord() = runBlocking {
         val r = rig()

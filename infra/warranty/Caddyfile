@@ -1,0 +1,90 @@
+# NeurOne warranty registry — reference edge configuration (NP-INFRA-001 §3.3e (1); REQ-WARR-17)
+#
+# The registry is the one service that receives a person's name, email and address beside a warranty token. The address
+# beside a token, or beside a name, adds a network location nothing needs, and a request header can carry either (a
+# proxy's X-Forwarded-For, a client that sends the fleet's token header). So the edge keeps neither the address nor any
+# request header in any log, passes no address on, and keeps what it does log for a short time, as the fleet edge does
+# (infra/fleet/Caddyfile, NP-INFRA-001 §3.3a).
+#
+# It is in the warranty project and shares no host, project or role with the fleet (NP-FW-EMMC-002 §A.5 as reworded). The
+# apps reach it directly by HTTPS, TLS 1.3, with its certificate pinned (NP-INFRA-001 §3.5); it is not routed through the
+# fleet's relay and gateway.
+#
+# A request that carries only a token gets no answer (REQ-WARR-15): the registry closes the connection without a byte,
+# which reaches the edge as a proxy error, and the edge aborts the client's connection rather than answer 502.
+#
+# Run, with REGISTRY_HOST set (a parse-time {$VAR}: a site address cannot use the runtime {env.VAR}), the edge's
+# certificate and key, and the registry service's address:
+#   REGISTRY_HOST=registry.neurone.example REGISTRY_TLS_CERT=/etc/np/registry.crt REGISTRY_TLS_KEY=/etc/np/registry.key \
+#   REGISTRY_UPSTREAM=127.0.0.1:8090 caddy run --config infra/warranty/Caddyfile
+#
+# Check it: python3 ci/test_warranty_registry_config.py   (CI: warranty-registry-ci.yml)
+
+{
+	# Error and runtime logs carry the client's address too, so they get the same filter and the same retention.
+	log default {
+		output file /var/log/caddy/registry-runtime.log {
+			roll_keep_for 72h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				# Every request header, not a list of known ones.
+				request>headers delete
+			}
+		}
+	}
+}
+
+{$REGISTRY_HOST} {
+	# TLS 1.3 only. The apps pin this certificate's key (NP-INFRA-001 §3.5).
+	tls {$REGISTRY_TLS_CERT} {$REGISTRY_TLS_KEY} {
+		protocols tls1.3
+	}
+
+	# Only the registry's four routes are served (NP-FW-EMMC-002 §A.4a; infra/warranty/registry).
+	@registry path /v1/registrations /v1/registrations/end /v1/end-links /v1/end-links/follow
+	handle @registry {
+		reverse_proxy {$REGISTRY_UPSTREAM} {
+			# Do not hand the client's address to the registry: it would write it beside a name. Caddy forwards every header
+			# it does not set itself, so each header a proxy on the way can put the address in is removed.
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -True-Client-IP
+			header_up -CF-Connecting-IP
+			header_up -X-Client-IP
+			header_up -X-Cluster-Client-IP
+			header_up -Fastly-Client-IP
+			header_up -Via
+		}
+	}
+	handle {
+		respond 404
+	}
+
+	# The registry closed the connection without a byte (a token-only request, REQ-WARR-15), or could not be reached:
+	# the client gets no answer either.
+	handle_errors {
+		abort
+	}
+
+	log {
+		output file /var/log/caddy/registry-access.log {
+			# Short retention for what is logged at all (the figure is provisional: UC-095, as the fleet edge's).
+			roll_keep_for 72h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}

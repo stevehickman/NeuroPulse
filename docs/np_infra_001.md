@@ -4,7 +4,7 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 13
+**Revision:** 14
 
 **Date:** 2026-12-10
 
@@ -92,7 +92,7 @@ The device token is a 256-bit TRNG opaque warranty token. The ingest joins it to
 | `X-NP-Device-Token` header | 64-char lowercase hex string (256-bit opaque TRNG token) |
 | Body | Raw SHDR binary blob as received from hub CDC interface via `shdr_staging.bin` |
 | Success response | `200 OK` (body ignored by client) |
-| Error responses | `400` for a malformed token, or a record the ingest refuses (not stored); `415` for another content type; `503` while the ingest cannot read records (`OI-FLEET-02`) or the database is unavailable. The app deletes its staged record only on a `2xx` (`FleetUploader.uploadStaged`), so after any other answer, `400` included, it keeps the record and sends it again at its next USB-C connection. `200` is sent only once the upload is sealed and committed (§3.4 item 5, `REQ-SHDR-15`) |
+| Error responses | `400` for a malformed token, or a record the ingest refuses (not stored); `410` for a token not on the warranty registry's live-token list (not stored, §3.3e (2), `REQ-SHDR-16`); `415` for another content type; `503` while the ingest cannot read records (`OI-FLEET-02`), has no current live-token list, or the database is unavailable. The app deletes its staged record on a `2xx`, and on the fleet service's own `410`, whose registration is not live and which will never be taken (`FleetUploader.uploadStaged`, `FleetOhttp.outcome`); after any other answer, `400` included, it keeps the record and sends it again at its next USB-C connection. `200` is sent only once the upload is sealed and committed (§3.4 item 5, `REQ-SHDR-15`) |
 
 The ingest does not correlate `X-NP-Device-Token` with any user identity, email or purchase record, and needs no such correlation to store a record: it holds no copy of the warranty registry and no role that reads it. The token is the sole linkage key between the SHDR blob and any warranty record. Linking a record to its warranty owner is a separate process with its own role and purpose (§3.3d), never the ingest. See NP-FW-EMMC-002 §A for the token architecture, and the note before its §A.6 for the ruling that allows that link.
 
@@ -162,6 +162,13 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 > **Rev 13 (2026-12-10) — the user's ruling on `OI-PRIV-104`** (`docs/human-input/oi-priv-104-warranty-registration-api.md`
 > §11; the API itself is `NP-FW-EMMC-002` §A.4a). Nothing in this section is built or deployed.
 
+> **Rev 14 (2026-12-10) — built (`OI-PRIV-109`), not deployed.** The edge is `infra/warranty/Caddyfile`,
+> checked by `ci/test_warranty_registry_config.py` (`REQ-WARR-17`); the registry service is `infra/warranty/registry`
+> (`REQ-WARR-12` to `REQ-WARR-16`); the ingest's side of the list is `infra/fleet/ingest/src/live_tokens.rs`
+> (`REQ-SHDR-16`), and the phone drops a record on its `410` (`FleetUploader`). **Still owed:** the carriage of the list
+> from the warranty project to the fleet's, which is a deployment fact, and the Privacy Lead's sign-off on the export
+> (`OI-PRIV-109` (7)).
+
 1. **The registry's edge.** The app registers and ends a registration by HTTPS (TLS 1.3) to a registry service in the
    warranty project, its certificate pinned in the apps as §3.5 pins the relay's. Its edge writes **no client address and
    no request header** in any log, for the same reason §3.3a (1) gives: the address beside a token, or beside a name, adds
@@ -176,6 +183,17 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
    `NP-FW-EMMC-002` §A.5 (as reworded) admits with the Privacy Lead's sign-off; that sign-off on the deployed export is
    owed. How the set is carried, how often, and how stale the ingest may let it get are `OI-PRIV-109`'s to design; any
    interval chosen without a derivation is registered then (`CLAUDE.md` §19).
+3. **As built (`OI-PRIV-109`).** The list is a file, `NP-LIVE-TOKENS-V1` (`common/npps-core` `warranty_registry`): the
+   live tokens in ascending order, the time it was made, and an Ed25519 signature by the registry's export key. The
+   registry writes it after every registration and end it accepts and at least hourly (`NP_LIVE_TOKENS_OUT`); the
+   deployment carries it, one way, to the ingest's `NP_LIVE_TOKENS_FILE`, and the ingest holds only the export key's
+   public half (`NP_LIVE_TOKENS_KEY_HEX`). The ingest takes a list only if it verifies and is no older than the one it
+   holds, answers `410` for a token not on it, and answers `503` (the phone keeps the record) when it has no list or
+   its list is older than 24 hours, so a carriage that stops never drops a record (the two intervals are `UC-274`). The
+   ingest refuses to start without the list configured. Both services and their configuration share no host, project
+   or role; the shared PostgreSQL client (`infra/pg`) is code, not a deployment. **The carriage is not built**: whoever
+   deploys gives the registry write access to one drop in the fleet project and the fleet no read of the warranty
+   project.
 
 ### 3.4 Infrastructure setup
 
@@ -185,7 +203,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 
 3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random UUID (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
 
-4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09, not built, `OI-PRIV-109`).**
+4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09; built, not deployed, `OI-PRIV-109`, `REQ-SHDR-16`).**
 
 5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run SQL reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
    - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the WAL. The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
@@ -500,3 +518,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |
 | 13 | 2026-12-10 | NeurOne Software Engineering | **§3.3e (new): the warranty registry's edge (pinned HTTPS, no address or header logged, outside the fleet relay) and the live-token list the registry exports one way to the ingest, which refuses any other token with an answer that tells the phone to drop the record; §3.4 item 4 now names it (the user's ruling on `OI-PRIV-104`). Not built (`OI-PRIV-109`).** |
+| 14 | 2026-12-10 | NeurOne Software Engineering | **§3.3: the ingest answers `410` for a token not on the registry's live-token list, and the app drops its staged record on it; §3.3e: built (`OI-PRIV-109`) and item (3), the list as built (`NP-LIVE-TOKENS-V1`, written after every change and hourly, stale after 24 hours, `UC-274`); §3.4 item 4: the mechanism is built (`REQ-SHDR-16`). Not deployed; the carriage of the list and the Privacy Lead's sign-off are owed.** |
