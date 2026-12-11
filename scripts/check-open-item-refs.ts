@@ -234,12 +234,27 @@ export function zipMember(zip: Buffer, name: string): Buffer | null {
   return null;
 }
 
-/** The text of a .docx (paragraphs, less tracked deletions) or .xlsx (shared strings), one paragraph a line. */
+/** XML's five named entities and numeric references, `&amp;` last so `&amp;lt;` stays `&lt;`. */
+const unescapeXml = (s: string): string => s.replace(/&#(x[0-9a-f]+|\d+);/gi, (_, n: string) => String.fromCodePoint(n[0] === "x" || n[0] === "X" ? parseInt(n.slice(1), 16) : Number(n)))
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
+/**
+ * The text of a .docx (paragraphs) or .xlsx (shared strings), one paragraph a line: the text runs (`w:t`, `t`) read in
+ * order, not the markup stripped, so field codes are not read, and neither is a tracked deletion (`w:delText`) or text
+ * moved away (`w:moveFrom`, whose copy is read where it was moved to).
+ */
 export function officeText(zip: Buffer): string {
   const xml = (zipMember(zip, "word/document.xml") ?? zipMember(zip, "xl/sharedStrings.xml"))?.toString("utf8") ?? "";
-  return xml.replace(/<w:(del|moveFrom)\b[^>]*\/>/g, "").replace(/<w:(del|moveFrom)\b[^>]*>[\s\S]*?<\/w:\1>/g, "")
-    .replace(/<\/w:p>|<\/si>/g, "\n").replace(/<w:tab\/>/g, "\t").replace(/<[^>]+>/g, "")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  let out = "", run = 0, moved = 0;
+  for (const [, close, tag, self, text] of xml.matchAll(/<(\/?)([A-Za-z][\w.:-]*)[^>]*?(\/?)>|([^<]+)/g)) {
+    if (text !== undefined) { if (run > 0 && moved === 0) out += text; continue; }
+    if (self === "/") { if (tag === "w:tab" && moved === 0) out += "\t"; continue; }
+    const step = close === "/" ? -1 : 1;
+    if (tag === "w:t" || tag === "t") run = Math.max(0, run + step);
+    else if (tag === "w:moveFrom" || tag === "w:del") moved = Math.max(0, moved + step);
+    else if (close === "/" && (tag === "w:p" || tag === "si")) out += "\n";
+  }
+  return unescapeXml(out);
 }
 
 // ── The tree ─────────────────────────────────────────────────────────────────
@@ -493,10 +508,14 @@ function selfTest(): void {
     "a firmware comment that opens with an ID or a range and a separator labels it; a mention inside a comment or after code does not");
   const doc = { "word/document.xml": "<w:p><w:t>OI-Q-01 [x]: a &amp; b</w:t></w:p>" };
   check(officeText(zipOf(doc, true)).includes("OI-Q-01 [x]: a & b") && officeText(docx(["OI-Q-02: deflated"])).includes("OI-Q-02: deflated")
-    && officeText(zipOf(doc, false, true)).includes("OI-Q-01 [x]: a & b"),
-    "a .docx is read whether its members are stored or deflated, and past extra fields and comments");
-  const tracked = zipOf({ "word/document.xml": '<w:p><w:del w:id="1"><w:r><w:delText>OI-Q-03: deleted with Track Changes on</w:delText></w:r></w:del></w:p><w:p><w:r><w:t>OI-Q-04: kept</w:t></w:r></w:p>' });
-  check(JSON.stringify(officeText(tracked).split("\n").flatMap(officeDefines)) === '["OI-Q-04"]', "a paragraph deleted with Track Changes on defines nothing");
+    && officeText(zipOf(doc, false, true)).includes("OI-Q-01 [x]: a & b")
+    && officeText(zipOf({ "word/document.xml": '<w:p><w:r><w:t xml:space="preserve">OI-Q-09 &#x2014; a &amp;lt; b</w:t></w:r></w:p>' })) === "OI-Q-09 — a &lt; b\n",
+    "a .docx is read whether its members are stored or deflated, past extra fields and comments, with its entities decoded once");
+  const tracked = zipOf({ "word/document.xml": '<w:p><w:del w:id="1"><w:r><w:delText>OI-Q-03: deleted with Track Changes on</w:delText></w:r></w:del></w:p>'
+    + '<w:p><w:moveFrom w:id="2"><w:r><w:t>OI-Q-07: moved away</w:t></w:r></w:moveFrom></w:p><w:p><w:r><w:instrText>OI-Q-08: a field code</w:instrText></w:r></w:p>'
+    + '<w:p><w:r><w:t>OI-Q-04: kept</w:t><w:tab/><w:t>after a tab</w:t></w:r></w:p>' });
+  check(JSON.stringify(officeText(tracked).split("\n").flatMap(officeDefines)) === '["OI-Q-04"]' && officeText(tracked).includes("OI-Q-04: kept\tafter a tab"),
+    "a paragraph deleted or moved away with Track Changes on, and a field code, define nothing; only text runs are read");
 
   // The tree.
   const clean = run(tree);
