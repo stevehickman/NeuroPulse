@@ -38,6 +38,7 @@
   "AND_MODALITY_IRLT_INVISIBLE_NIR": "Invisible Retinal Light Therapy (NIR)",
   "AND_MODALITY_IRRADIANCE": "Irradiance (mW/cm²)",
   "AND_MODALITY_ISOCHRONIC_TONE_HZ": "Isochronic tone (Hz)",
+  "AND_MODALITY_PULSE_WIDTH_US": "Pulse width (µs)",
   "AND_MODALITY_RAMP_0_S_HARDWARE_ENFORCED": "Ramp: {0}s (hardware-enforced)",
   "AND_MODALITY_VOLUME_DB": "Volume (dB SPL)",
   "AND_MODALITY_ZONE": "Zone",

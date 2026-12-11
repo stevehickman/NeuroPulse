@@ -314,6 +314,10 @@ internal fun NPProtocolDefinition.toNppsCoreFullJson(): JsonObject {
     val body = toNppsCoreJson()
     return buildJsonObject {
         header(id, name, description, author, version, tags, isReadOnly, conditions, references, familyId)
+        // The course (NP-NPPS-REF-001 §3): written only when stated, and as authored, so the validator judges it
+        // (REQ-NPPS-49 (d)). A composite has no course of its own.
+        sessionsPerWeek?.let { put("sessionsPerWeek", it) }
+        courseWeeks?.let { put("courseWeeks", it) }
         for ((k, v) in body) put(k, v)
     }
 }

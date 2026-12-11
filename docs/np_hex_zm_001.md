@@ -146,8 +146,10 @@ Both give 30, and the 429 cm² tileable area independently reproduces the
 > **And it is load-bearing for the contact array, not cosmetic.** The module↔socket interface is a
 > **compression contact** with **no connector** (`NP-DRV-SHELL-002` §9.1), seated by the §5.4a clamp
 > plunger, and **`SH2-DRC-08` specifies wipe ≥ 0.30 mm** over ≥1,000 cycles. `REQ-SKT-01` lays the
-> 19 contacts out as **two staggered rows, 9 + 10 at 2.00 mm pitch — a ~18 mm span.** Across that
-> span the `R_m` sagitta is
+> 19 contacts out as **two staggered rows, 9 + 10 at 2.00 mm pitch — a ~18 mm span.** *(P-6 makes
+> it 20 contacts, `OI-MMSOCK-12`: a longest row of 18 mm at 10 + 10 or 20 mm at 9 + 11, the split
+> open in CAD, `NP-HW-HEXTILE-001` HT-DRC-22. Both are spans "from 18 mm up", so what follows holds.)*
+> Across that span the `R_m` sagitta is
 >
 > > `R − √(R² − (s/2)²)` = `87 − √(87² − 9²)` = **0.467 mm**
 >
@@ -721,14 +723,28 @@ are separate accessories (not tiles).
 | ID | Type | Elements | EEG | Covers |
 |----|------|----------|-----|--------|
 | **T1-A** | Base PBM | 660–670 + 808–830 nm LEDs + PD1/PD2 + NTC | no | PBM transcranial (bulk scalp coverage) |
-| **T1-B** | EEG / electrode | **dual-rated Ag/AgCl electrode** + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG **and** BES/tACS/tDCS (one electrode records + stimulates); PBM at electrode sites |
+| **T1-B** | EEG / electrode | **two Ag/AgCl electrodes: one recording-only, one dual-rated** (P-6) + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG on either electrode; **tACS on the dual-rated electrode only, and only where its pod fits the per-phase ceiling** (P-1); PBM at electrode sites. **T1 tDCS, and tES a pod cannot carry, run on pads outside the lattice** (P-1) |
 | **T1-C** | 1064 smart PBM | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + FETs) + InGaAs PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
 
 **Decisions baked in (flag to change):**
-- **T1-B electrode is dual-rated** — records EEG *and* delivers BES/tACS/tDCS, so
-  no separate stim-electrode type is needed. (T1 EEG is currently semi-dry
-  hydrogel; adopting dual-rated Ag/AgCl for T1 is the enabling decision.)
-- **T1-B keeps base 660/808 PBM** (reduced LED count around the pod) so PBM
+- **T1-B carries two electrodes, one recording-only and one dual-rated** (P-6, and
+  P-1 for what the dual-rated one may deliver; the principal, 2026-09-23,
+  `NP-FW-MMSOCK-001` §3.8, §7.2). Still no separate stim-electrode type is needed.
+  (T1 EEG is currently semi-dry hydrogel; adopting dual-rated Ag/AgCl for T1 is the
+  enabling decision.)
+
+  | | Was | Is | Cause |
+  |---|---|---|---|
+  | Electrodes per T1-B | one, dual-rated, recording EEG *and* delivering BES/tACS/tDCS | **two**: one recording-only, one dual-rated (P-6) | one contact cannot record and stimulate at once (`NP-FW-MMSOCK-001` §3.4); two electrodes let a tile record on one while the other stimulates |
+  | T1 tES through the lattice | all of BES/tACS/tDCS | **tACS only, on the dual-rated electrode, where its pod fits the 40 µC/cm² per-phase ceiling** (≳ 8–10 Hz at 1 mA). **T1 tDCS runs on pads outside the lattice** (P-1) | no T1-B pod can carry any shipped tDCS protocol under the 150 mC/cm² session ceiling (`NP-FW-MMSOCK-001` §3.6.2). No frequency rule is added: the safety MCU's per-phase ceiling, checked against the pod's own area, refuses the rest |
+  | Socket | 19 contacts | **20**: the second electrode's conductor `ELEC_REC`, under the existing shared shield (`NP-HW-HEXTILE-001` §7.2, `NP-DRV-SHELL-002` §5.1.4) | the recording-only electrode needs its own conductor; the shield is shared |
+
+  **The socket change is made on both tiers** (`REQ-UPG-03`, note above). Two things
+  stay open: the 20th pad's position in the array (`NP-HW-HEXTILE-001` HT-DRC-22, in
+  CAD), and whether the clamp can seat 20 contacts one-handed (`NP-HW-EEGNET-001`
+  `OI-EEGNET-20`, `NP-DRV-SHELL-002` `OI-SHELL2-03` (b)). The T1 tES pads have no
+  specification yet (`NP-FW-MMSOCK-001` `OI-MMSOCK-11`, `NP-ART-001` `OI-ART-11`).
+- **T1-B keeps base 660/808 PBM** (reduced LED count around the pods) so PBM
   coverage stays continuous at electrode sites, rather than an electrode-only tile
   that leaves PBM dead spots.
 - **T1-C carries no EEG.** Deep 1064 PBM *at* an electrode site would need a **4th
@@ -742,15 +758,16 @@ cost, and it eats LED area everywhere. Instead:
 
 - The **majority of sockets take T1-A** (base PBM, no EEG) for bulk scalp coverage.
 - **T1-B is placed only at electrode positions** — the T1 EEG montage
-  (Fp1/2, F3/4, C3/4, P3/4 ≈ 8 sites) plus any tES montage positions. NOTE
+  (Fp1/2, F3/4, C3/4, P3/4 ≈ 8 sites) plus any tACS site where a pod fits the
+  per-phase ceiling (P-1: T1 tDCS sites are pads outside the lattice, not T1-B). NOTE
   §3.2: at 40 mm the Fp row holds a single tile, so Fp1/Fp2 share socket 1 —
   an open item against REG-1.
 - **T1-C** goes only at the sockets chosen for 1064 depth (protocol-defined, not capped at a fixed count — see §4a SMART-1).
 
 Representative T1 build: **~8–9 × T1-B** (8 neurofeedback sites + Oz when visual
 stim is used) **+ the balance in T1-A**, with T1-C substituted at the configured
-depth zones. (High-density EEG or extra tES sites are just more T1-B placements —
-a configuration choice, no new type.)
+depth zones. (High-density EEG or extra tACS sites are just more T1-B placements —
+a configuration choice, no new type. Extra T1 tDCS sites are more pads, P-1.)
 
 ### T2 — one additional tile type
 
@@ -1390,7 +1407,9 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   > ×3.07**, and calls that *"the one that matters"* — the per-module spring plungers exist because
   > *"a rigid plate over a curved cluster could not seat evenly."* **Pocketing removes section**, and
   > the plate already carries **34.2–57.0 N** across 19 contacts on a 6-tile plate (`NP-DRV-SHELL-002`
-  > §5.1.5). **The pocket geometry must not spend the margin the 7-tile cap bought.**
+  > §5.1.5); P-6's 20th contact makes it **36.0–60.0 N** (`OI-MMSOCK-12`; whether that is
+  > one-handed-achievable is open, `OI-SHELL2-03` (b)). **The pocket geometry must not spend the
+  > margin the 7-tile cap bought.**
   >
   > **✅ The mitigation is taken: `BOARD-1` (principal direction, 2026-09-21,
   > `NP-DRV-SHELL-002` §3.2) sites the controller board at the cluster's PAN-FACING EDGE, on the
