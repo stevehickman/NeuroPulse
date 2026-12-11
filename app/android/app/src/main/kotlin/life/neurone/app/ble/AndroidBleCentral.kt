@@ -254,21 +254,36 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
             status: Int,
         ) {
             // A refused read (an encrypted characteristic on a link the system has not bonded) is the pairing signal (OI-PRIV-16).
-            listener?.onReadResult(characteristic.uuid.toCore(), value, status == BluetoothGatt.GATT_SUCCESS)
+            listener?.onGattRead(characteristic.uuid, value, status)
         }
 
         // A write the hub refused, or that did not land: the manager is told, and nothing is written again here (OI-PRIV-16).
         override fun onCharacteristicWrite(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-            listener?.onWriteResult(characteristic.uuid.toCore(), status == BluetoothGatt.GATT_SUCCESS)
+            listener?.onGattWrite(characteristic.uuid, status)
         }
 
         @Deprecated("Deprecated in API 33")
         @Suppress("DEPRECATION")
         override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-            listener?.onReadResult(characteristic.uuid.toCore(), characteristic.value ?: ByteArray(0), status == BluetoothGatt.GATT_SUCCESS)
+            listener?.onGattRead(characteristic.uuid, characteristic.value ?: ByteArray(0), status)
         }
     }
+}
+
+// What the GATT callback does with the status of a read or a write, apart from the callback so the unit tests can run it with the
+// SDK's own status codes (OI-PRIV-17); a BluetoothGatt cannot be made in a test. Only GATT_SUCCESS is an answer: every other status,
+// the encryption and authentication refusals included, is a failure. Both go through BleLinkResults, where the rule every central
+// shares is written once, and only the characteristic is passed on.
+
+/** The status of a read: a failed one is reported as a failure and never as a value, whatever value came with it. */
+internal fun BleCentralListener.onGattRead(uuid: UUID, value: ByteArray, status: Int) {
+    onReadResult(uuid.toCore(), value, succeeded = status == BluetoothGatt.GATT_SUCCESS)
+}
+
+/** The status of a write with response: a refused write, or one that did not land, is reported; nothing is written again here. */
+internal fun BleCentralListener.onGattWrite(uuid: UUID, status: Int) {
+    onWriteResult(uuid.toCore(), succeeded = status == BluetoothGatt.GATT_SUCCESS)
 }
 
 private fun CoreUuid.toJava(): UUID = UUID(mostSignificantBits, leastSignificantBits)
