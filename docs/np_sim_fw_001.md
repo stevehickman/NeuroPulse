@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 81
+**Revision:** 82
 
 **Date:** 2026-12-11
 
@@ -1314,3 +1314,4 @@ refused WebSocket, because the device API server was not running.
 | 79 | 2026-12-09 | NeurOne Software Engineering | **§32: the note that the standalone HRV protocol cannot be started through the driver names it by constant, and says the hub's hrv_proto is the library's np_hrv_protocol_t (NP-NPPS-REF-001 REQ-NPPS-47). No simulator behaviour changes.** |
 | 80 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-15` and `OI-SIMFW-61`, §25: the withhold report is at window bytes 31 to 41 of the 66-byte window (it was 27 to 37 of the 38-byte reply), and the finding that 16 bits of µC saturates about 33 s into a 2 mA tDCS command is marked resolved, since `OI-UINT16-01` widened the seam and `charge_uC` to 32 bits on 2026-11-12.** |
 | 81 | 2026-12-11 | NeurOne Software Engineering | **§3.3, §13, §30, OI-SIMFW-15: the stimulation seams name the tES sites of the command's two pads, a tDCS anode first, in place of an electrode pair and a polarity (NP-FW-HUB-001 REQ-FWHUB-134); the route table's space for them is site, not pair.** |
+| 82 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-72`: ruled (the user, 2026-12-11; `docs/human-input/oi-simfw-71-secure-channel-design.md` §15): pairing must be authenticated, and the authentication is the `OI-SIMFW-71` channel; Bluetooth pairing stays LE Secure Connections Just Works as defence in depth; an operation that needs authentication travels in a record of the session. Still open: which characteristics need the session.** |
