@@ -13,6 +13,7 @@ import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.toHex
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -156,7 +157,9 @@ class FleetKeyListTests {
         }
         val gate = WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore())).also { it.grant(HUB_ID) }
         val tokens = SealedDeviceTokenStore(InMemoryKeyValueStore())
-        val up = FleetUploader(tokens, gate, relayAndGateway, gatewayKeyConfigHex = built, keyList = keys(relayAndGateway))
+        val up = FleetUploader(
+            tokens, gate, relayAndGateway, gatewayKeyConfigHex = built, storeContext = EmptyCoroutineContext, keyList = keys(relayAndGateway),
+        )
         up.setHubIdentifier(HUB_ID)
         assertTrue(up.upload("record".encodeToByteArray()))
         assertEquals(up.deviceToken, opened)

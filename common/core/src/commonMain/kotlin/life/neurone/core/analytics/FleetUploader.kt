@@ -1,6 +1,11 @@
 package life.neurone.core.analytics
 
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withContext
 import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.net.HttpRequest
@@ -108,6 +113,16 @@ interface ShdrStaging {
  * Transport: Oblivious HTTP ([FleetOhttp]). The record is sealed to the gateway's key and posted to the relay over [transport],
  * which the host builds with the relay's certificate pins. An empty gateway key uploads nothing (fail closed). Which key: the
  * signed key list's, through [keyList], or the one the build carries (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`).
+ *
+ * One context for the owner's store ([storeContext]). The upload runs on a background thread, and every other writer of the owner's
+ * store runs on the app's main thread: the screens' grant and revoke, and [upgradeDeviceToken], which can end a custody. Each of them
+ * reads a whole value, changes it and writes it back. So every step of an upload that reads or writes the store runs on
+ * [storeContext], the main thread in the app, as one step with no suspension inside it. A change of custody or a revoke then falls
+ * wholly before an upload's decision or wholly after it. **Once a custody has ended or the owner has revoked, no upload reads a
+ * staged record, or makes or stores a token, on the strength of the consent that ended** (`REQ-SHDR-08` (a), (e); `REQ-SHDR-09`
+ * (d)). No writer loses another's change to the token value. The choice of key (which can fetch the key list through the relay),
+ * the sealing and the post run outside that context, and none of them touches the owner's store. **A send whose
+ * decision came before the end or the revoke can still complete**, under the token and with the record that decision read.
  */
 class FleetUploader(
     private val tokenStore: DeviceTokenStore,
@@ -116,7 +131,17 @@ class FleetUploader(
     private val gatewayKeyConfigHex: String = FleetConfig.GATEWAY_KEY_CONFIG_HEX,
     private val relayUrl: String = FleetConfig.RELAY_URL,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
-    /** The signed key list, fetched through the relay; `null` seals every upload to [gatewayKeyConfigHex]. */
+    /**
+     * The context every other writer of the owner's store runs on. In the app that is the app scope's dispatcher, the main thread
+     * ([FleetUploadWiring.storeContext]). Every owner-store step of an upload runs here, and [upgradeDeviceToken] and [deviceToken]
+     * are called here. It has no default: a construction that left it out would run those steps on the upload's own thread and bring
+     * back the races it closes, with nothing failing. A caller already on that context, as a test is, passes [EmptyCoroutineContext].
+     */
+    private val storeContext: CoroutineContext,
+    /**
+     * The signed key list, fetched through the relay; `null` seals every upload to [gatewayKeyConfigHex]. It is read, and
+     * refreshed, in the send, off [storeContext]: it keeps its list in the install's own store, never the owner's.
+     */
     private val keyList: FleetKeyList? = null,
 ) {
     // Which helmet the link is to, `null` when not connected (privacy review Finding 6, REQ-SHDR-05).
@@ -136,9 +161,11 @@ class FleetUploader(
 
     /**
      * Opaque device token for the connected helmet: generated once per helmet, replaced by [upgradeDeviceToken] when the hub
-     * provisions its TRNG token. Never per phone. `null` when no helmet is connected, and then nothing is sent.
+     * provisions its TRNG token. Never per phone. `null` when no helmet is connected, and then nothing is sent. Read on [storeContext]:
+     * the first read for a helmet stores the token it makes. Internal, for the tests: nothing in the app reads it, and a read off
+     * [storeContext] would make and store a token outside the upload's one step.
      */
-    val deviceToken: String?
+    internal val deviceToken: String?
         get() = hubIdentifier?.let(::tokenFor)
 
     private fun tokenFor(hub: String): String = tokenStore.load(hub) ?: randomBytes(32).toHex().also { tokenStore.save(hub, it) }
@@ -159,6 +186,9 @@ class FleetUploader(
      * upload after the consent opens; a disconnect or another helmet drops it. A phone that never uploads for the helmet, a patient's
      * on a clinic helmet, keeps no copy of the owner's token. After a change of custody the helmet reads as never asked, so the new
      * owner's token is held, not stored, until that owner consents.
+     *
+     * Called on [storeContext]: the wiring calls it from the app scope, whose dispatcher that context is. No step of an upload
+     * interleaves with it.
      */
     fun upgradeDeviceToken(hubToken: ByteArray, hub: String? = hubIdentifier) {
         if (hubToken.size != 32) return
@@ -196,9 +226,11 @@ class FleetUploader(
      */
     suspend fun uploadStaged(hub: String? = hubIdentifier): Boolean {
         if (hub == null) return false
-        val record = warrantyGate.stagedRecord(hub) ?: return false
-        val outcome = uploadFor(hub, record)
-        if (outcome != FleetOhttp.Outcome.KEEP) warrantyGate.clearStaged(hub)
+        // The consent, the record and the token are read in one step on the store's context, so a custody end or a revoke falls
+        // wholly before it (nothing is read, made or stored) or wholly after it (this send may complete).
+        val ready = withContext(storeContext) { warrantyGate.stagedRecord(hub)?.let { prepare(hub, it) } } ?: return false
+        val outcome = send(ready)
+        if (outcome != FleetOhttp.Outcome.KEEP) withContext(storeContext) { warrantyGate.clearStaged(hub) }
         return outcome == FleetOhttp.Outcome.ACCEPTED
     }
 
@@ -206,25 +238,41 @@ class FleetUploader(
      * Upload [shdrPayload] for the connected helmet, read once. For the tests of the sealed transport only: a payload handed in is
      * bound to no helmet, so production sends only through [uploadStaged].
      */
-    internal suspend fun upload(shdrPayload: ByteArray): Boolean = uploadFor(hubIdentifier, shdrPayload) == FleetOhttp.Outcome.ACCEPTED
+    internal suspend fun upload(shdrPayload: ByteArray): Boolean {
+        val hub = hubIdentifier
+        val ready = withContext(storeContext) { prepare(hub, shdrPayload) } ?: return false
+        return send(ready) == FleetOhttp.Outcome.ACCEPTED
+    }
+
+    /** A payload and the token to send it under, as decided in one step on [storeContext]. */
+    private class Ready(val token: String, val payload: ByteArray)
 
     /**
-     * Upload an SHDR payload for [hub]; [FleetOhttp.Outcome.ACCEPTED] only when the fleet service itself took it, [FleetOhttp.Outcome.DROP]
-     * when it answered that the token's registration is not live. Nothing is sent, and the answer is KEEP, unless that helmet's warranty
-     * owner has consented, a helmet is named and a gateway key is set. The payload is device telemetry only: the SHDR schema contains
-     * no user biology by construction (`CLAUDE.md` §5.1), and this class does not inspect it.
+     * The token to send [payload] under for [hub], or `null` when nothing may be sent: no helmet is named, or its warranty owner has not
+     * consented. The consent asked for is this helmet's and no other's (`REQ-SHDR-08`). A held hub token is stored and an interim one made
+     * only here, after the consent was checked. This runs on [storeContext] and never suspends.
      */
-    private suspend fun uploadFor(hub: String?, shdrPayload: ByteArray): FleetOhttp.Outcome {
-        // The consent asked for is this helmet's and no other's (`REQ-SHDR-08`); with none connected it is closed.
-        if (hub == null || !warrantyGate.isOpen(hub)) return FleetOhttp.Outcome.KEEP
+    private fun prepare(hub: String?, payload: ByteArray): Ready? {
+        if (hub == null || !warrantyGate.isOpen(hub)) return null
         storeHeldToken(hub)
-        val token = tokenFor(hub)
+        return Ready(tokenFor(hub), payload)
+    }
+
+    /**
+     * Seal [ready] and post it. Returns [FleetOhttp.Outcome.ACCEPTED] only when the fleet service itself took it, and
+     * [FleetOhttp.Outcome.DROP] when the service answered that the token's registration is not live. With no gateway key set,
+     * nothing is sent and the answer is KEEP. This runs on the caller's context and touches nothing of the owner's store: the key
+     * list it reads, and may fetch through the relay, is kept in the install's own store ([keyList]).
+     * The payload is device telemetry only: the SHDR schema contains no user biology by construction (`CLAUDE.md` §5.1), and
+     * this class does not inspect it.
+     */
+    private suspend fun send(ready: Ready): FleetOhttp.Outcome {
         // The gateway's key: the signed list's while it holds a good one, otherwise the build's (`REQ-SHDR-20` (c)).
         val keyConfig = keyList?.keyConfig(gatewayKeyConfigHex) ?: gatewayKeyConfigHex
         if (keyConfig.isEmpty()) return FleetOhttp.Outcome.KEEP
         val sealed = try {
             FleetOhttp.seal(
-                keyConfig, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, token, shdrPayload,
+                keyConfig, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, ready.token, ready.payload,
                 entropy = randomBytes(32),
             )
         } catch (e: IllegalArgumentException) {
@@ -262,4 +310,13 @@ object FleetUploadWiring {
 
     /** Which helmet the link is to (`null` after a disconnect); the uploader keeps its token per helmet. */
     fun applyHubIdentifier(hub: String?, uploader: FleetUploader) = uploader.setHubIdentifier(hub)
+
+    /**
+     * The context for the uploader's owner-store steps ([FleetUploader]'s `storeContext`). It is the dispatcher of the app scope
+     * that the screens and the token's collector run on, which is the main thread on every host. It never carries the scope's job:
+     * a step then stays a child of the upload that asked for it, so a step that has not started is dropped when the upload is
+     * cancelled (as it is when an erase restarts the run and cancels the scope the upload runs under). Every host's scope names its
+     * dispatcher. A scope that names none leaves the steps on the caller's context.
+     */
+    fun storeContext(appScope: CoroutineScope): CoroutineContext = appScope.coroutineContext[ContinuationInterceptor] ?: EmptyCoroutineContext
 }
