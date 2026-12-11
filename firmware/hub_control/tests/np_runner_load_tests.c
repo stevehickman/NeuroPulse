@@ -1069,6 +1069,43 @@ static void test_bes_frequency_eeg_gain_and_the_clinical_tacs_floor_are_refused_
     blob_clin_tacs(&b, 70000U); expect_loads(&b, true, "clinical tACS: 70 Hz, above what 16 bits of mHz could carry");
 }
 
+/* REQ-FWHUB-120 (OI-FWHUB-52 (3)): the notch byte of either EEG block must be one of the four values the wire names. */
+static void blob_eeg_notch(blob_t *b, uint8_t notch)
+{
+    uint8_t p[sizeof EEG_PARAMS];
+    memcpy(p, EEG_PARAMS, sizeof p);
+    p[2] = notch;
+    blob_make(b, 1U, 60000U, NP_MOD_EEG, NP_HUB_SLOT_EEG, p, sizeof p);
+}
+
+static void blob_qeeg_notch(blob_t *b, uint8_t notch)
+{
+    np_mod_qeeg_21ch_params_t p;
+    memset(&p, 0, sizeof p);
+    p.channel_mask = 0x1FFFFFU; p.gain = 6U; p.notch = notch; p.ref_mode = NP_QEEG_REF_LINKED_EAR;
+    blob_make(b, 1U, 60000U, NP_MOD_QEEG_21CH, NP_HUB_SLOT_QEEG, (const uint8_t *)&p, sizeof p);
+}
+
+/* @verifies REQ-FWHUB-120#b,c,d */
+static void test_a_notch_the_wire_does_not_name_is_refused_at_upload_on_both_eeg_blocks(void)
+{
+    blob_t b;
+    blob_eeg_notch(&b, (uint8_t)(NP_EEG_NOTCH_MAINS + 1U));  expect_refused_at_load(&b, false, "EEG: notch 4");
+    blob_eeg_notch(&b, 0xFFU);                                expect_refused_at_load(&b, false, "EEG: notch 0xFF");
+    blob_qeeg_notch(&b, (uint8_t)(NP_EEG_NOTCH_MAINS + 1U)); expect_refused_at_load(&b, true, "qEEG: notch 4");
+    blob_qeeg_notch(&b, 0xFFU);                               expect_refused_at_load(&b, true, "qEEG: notch 0xFF");
+
+    static const uint8_t NAMED[] = { NP_EEG_NOTCH_NONE, NP_EEG_NOTCH_50HZ, NP_EEG_NOTCH_60HZ, NP_EEG_NOTCH_MAINS };
+    static const char *const NAME[] = { "none", "50 Hz", "60 Hz", "the measured mains" };
+    char msg[96];
+    for (unsigned i = 0U; i < (unsigned)sizeof NAMED; i++) {
+        snprintf(msg, sizeof msg, "EEG: notch %s", NAME[i]);
+        blob_eeg_notch(&b, NAMED[i]);  expect_loads(&b, false, msg);
+        snprintf(msg, sizeof msg, "qEEG: notch %s", NAME[i]);
+        blob_qeeg_notch(&b, NAMED[i]); expect_loads(&b, true, msg);
+    }
+}
+
 /* The predicate itself, for the commands a slot-target blob cannot carry (socket-addressed PBM) and for one bad
  * command among good ones.  The drivers call the same function at dispatch. */
 /* @verifies REQ-FWHUB-78#e,g */
@@ -1243,6 +1280,7 @@ int main(void)
     test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command();
     test_audio_and_cervical_vns_outside_their_ranges_are_refused_at_upload();
     test_bes_frequency_eeg_gain_and_the_clinical_tacs_floor_are_refused_at_upload();
+    test_a_notch_the_wire_does_not_name_is_refused_at_upload_on_both_eeg_blocks();
     test_the_load_time_limit_refusal_has_a_status_of_its_own();
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
     test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload();

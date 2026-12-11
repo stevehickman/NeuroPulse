@@ -11,7 +11,11 @@
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply).
 
 **State of play.** The Windows project (PR 1048) was deleted with its device-run gate waived. The Windows app is now the shared desktop module,
-packaged as an MSI by `desktop-package.yml` and checked there for both JNI libraries. **No installed copy has been launched**, and btleplug has never touched a Windows radio here (`OI-UI-KMP-03`: whether Windows pairs on its own is **unverified**).
+packaged as an MSI by `desktop-package.yml`, which installs it (`msiexec /qn`) and runs the installed launcher with `--check-native`: both JNI
+libraries load from the install folder's `app\resources` and the NPPS core answers, with no window opened. That check passes on `main` (run
+48676355732, 2026-12-10), which closed `OI-UI-KMP-02`. **No person has launched an installed copy with its window**, so the protocol menu and the
+hub link on an installed app are unchecked (`OI-UI-KMP-06`), and btleplug has never touched a Windows radio here (`OI-UI-KMP-03`: whether
+Windows pairs on its own is **unverified**).
 ARM64 Windows is not built.
 
 ## W1. Get the build and install it (unsigned)
@@ -25,7 +29,7 @@ ARM64 Windows is not built.
 - [ ] Launch it. If it will not start, or a console window flashes, note the Event Viewer entry (Windows Logs → Application) **by name only**: that is the first finding.
 - [ ] **Both JNI libraries are in the installed app** (`neurone_npps_jni.dll`, `neurone_btle_jni.dll`, under `windows-x64`, in the install folder's `app\resources`). Pass if both are there.
 - [ ] **The protocol menu lists the library** (Session tab): proof the NPPS core loaded from the installed app.
-- [ ] Code signing (Authenticode) is not set up (**human supplies** a certificate; `OI-UI-KMP-02`). Do not add one to the repository.
+- [ ] Code signing (Authenticode) is not set up (**human supplies** a certificate; `OI-UI-KMP-12`). Do not add one to the repository.
 
 ## W2. Windows-specific boxes (in addition to C1 to C9)
 

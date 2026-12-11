@@ -5,7 +5,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (24)
+## Not yet answered (27)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -16,6 +16,12 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*
   - **Asked of you:** Part 1, how a refused upload says which limit (a status per limit is recommended first); Part 2, what "the protocol language should not have max or min values embedded" should mean (six questions).
   - **With:** Software and Firmware (FW Hub).
+- [ ] **`OI-HLIM-17`**, whether Antal 2017's 60 minutes a day is a limit: [oi-hlim-17-antal-per-day-scope.md](../oi-hlim-17-antal-per-day-scope.md). *DRAFT, not sent; recommends no reading.* Added 2026-12-10, after the snapshot.
+  - **Asked of you (lead):** Q1, rule on Clinical's reading: the review's scope (A), a per-day limit acknowledged under `SWR-SS-02` (B), or a 60-minute per-session reading (C); Q2, only if B: where the day is counted (the app only, or the app and the helmet as `OI-PRIV-83` Q3 requires, on a helmet with no clock); Q3, only if B or C, with Clinical: whether the "<4 mA" half binds T2 clinical tACS at 4 mA.
+  - **With:** Clinical (the reading for Q1, and Q3).
+- [ ] **`OI-HLIM-18`**, Rossi 2009's TMS train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** Q1, rule once Clinical and Regulatory have answered: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D).
+  - **Lead:** Clinical and Regulatory.
 - [ ] **`OI-IFU-09`**, body-contact cleaning: [oi-ifu-09-body-contact-cleaning.md](../oi-ifu-09-body-contact-cleaning.md). *DRAFT, ready to send; leans to option B on Q1.*
   - **Asked of you:** Q1 only, with Regulatory: is each headset a single-person device, and is it reprocessed between uses?
   - **Others:** Regulatory (Q2, Q4) and Risk (Q3).
@@ -90,6 +96,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **With:** the Privacy Lead (Q4 to Q6, the close condition) and the service owner (Q1, which tiers).
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1 (D-12), should the charger policy of `CLAUDE.md` §2.2 change from "configuration" to a configuration floor plus a protocol-set choice; Q2 (D-6, with Safety), is the arbitration-in-hardware decision taken; Q3 (D-9), is the device-bound signed entitlement decided.
+- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; recommends F1 A, F3 A.* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** before it is sent, F1 (join the RISK-03 engagement, recommended, or a separate market-access engagement), F2 (where NeurOne is established, which no document records) and F3 (ask UPG-Q1 and UPG-Q2 for each market, recommended). After counsel, the product question if the EU makes T1 a device (`OI-REGSTRAT-02` (2)).
+  - **With:** regulatory counsel and the CEO.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*
   - **Asked of you:** Q1 to Q5: how the hub's FreeRTOS tasks get virtual time, which offsets and spreads are the named scenarios and where their figures come from, whether jitter is modelled, how wall time relates to virtual time, and what a timing result may be evidence for.
   - **With:** the safety MCU owner (Q2), Quality (Q5), the bench and first-article owner (Q4, Q5).
@@ -118,8 +127,8 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
   - **Left for you:** should the refusal reach 65 Hz rather than 60: keep 60 Hz (A), raise it to 65 Hz now (B), or keep 60 Hz until the 2005 review is read (C, recommended).
   - **With:** the risk owner (`NP-RM-001`) and a clinical reviewer.
-- [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26; recommends A with B, and Q3 "never".*
-  - **Left for you:** Q1, who the hub releases its warranty token to (options A to E); Q3, whether the registration API may ever take the token as a credential. Q2 is answered: your answer to `OI-PRIV-27` Q10 (2026-11-26) says the warranty owner is the `OI-SIMFW-71` Q8 admin pairing and that it also answers this question.
+- [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26 and 2026-12-09; recommends A with B for Q1.*
+  - **Left for you:** Q1, who the hub releases its warranty token to (options A to E). Q2 is answered: your answer to `OI-PRIV-27` Q10 (2026-11-26) says the warranty owner is the `OI-SIMFW-71` Q8 admin pairing and that it also answers this question. Q3 is answered "never": your ruling of 2026-12-09 on `OI-PRIV-104` Q2 has the registration API answer nothing to a request that carries only a token.
   - **With:** Firmware and Software, for the costs. The Privacy Lead only if you want a second reader.
 - [ ] **`OI-PRIV-35`**, the UHDR key and Argon2id: [oi-priv-35-uhdr-xts-key-and-argon2id.md](../oi-priv-35-uhdr-xts-key-and-argon2id.md). *Q1 answered 2026-11-23; Q2 settled 2026-11-24 (option C).*
   - **Left for you:** confirm §2.5's reading that the two-stage Argon2id is not a weakening (your part of Q2), and Q5: should any number of failures ever erase the UHDR partition or lock it for good (recommended: never)?
