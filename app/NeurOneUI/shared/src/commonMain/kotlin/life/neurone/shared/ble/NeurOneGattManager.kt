@@ -63,7 +63,7 @@ class NeurOneGattManager(
     private val scope: CoroutineScope,
     /** Holds each person's offline-fault ledger (CervicalFaultLedger): their session numbers and the faults they have read. */
     private val ledgerStore: KeyValueStore = InMemoryKeyValueStore(),
-    /** The presence lock when the host gates UHDR: the acknowledgement points and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
+    /** The presence lock when the host gates UHDR: the fault ledgers and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
     presenceLock: life.neurone.core.common.PresenceLock? = null,
     /** The held-change record of a gated host (`REQ-PRES-12` (a)): a reset or an acknowledgement made while locked survives the process. */
     heldChanges: life.neurone.core.common.HeldChanges? = null,
@@ -472,7 +472,7 @@ class NeurOneGattManager(
         rereadCervicalFaults()
     }
 
-    /** Seal the acknowledgement points an earlier build left in the clear under per-person keys, for [legacyTags] (`OI-PRIV-19` (3)). */
+    /** Remove the per-person keys an earlier build left in the clear, for [legacyTags]: each held a device count, which names no session now (`OI-PRIV-19` (3), `OI-PRIV-41` Q1). */
     fun migrateLegacyFaultLedgers(legacyTags: Collection<Long>) = faultLedgers.migrateLegacy(legacyTags)
 
     /** The person using the device: the active individual profile and how it is named to a helmet (`REQ-FAULTMSG-01`). */

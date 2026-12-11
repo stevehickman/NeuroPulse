@@ -24,9 +24,9 @@ import kotlinx.serialization.json.put
  * `OI-PRIV-41` Q1). A person is named by their profile, so their numbers and their reading follow them across helmets.
  *
  * The value before this one held, per helmet tag, the device session count of the last fault read. A count names no session now, so
- * that value does not read and counts as nothing read: every fault the helmet reports shows again, which is the safe direction. The
- * per-person keys of an older build still, `.` plus a tag, were stored in the clear and outside the presence gate, and the suffix said
- * which people used the device; [migrateLegacy] removes them.
+ * that value does not read and counts as nothing read: every fault the helmet reports shows again, which is the safe direction. A still
+ * older build kept one key per person (the key, `.`, and a tag) in the clear and outside the presence gate, and the suffix said which
+ * people used the device; [migrateLegacy] removes them.
  *
  * Under the presence gate (`REQ-PRES-01` (d)): while locked nothing is read, so a person's ledger reads as having read nothing, which is
  * the safe answer (every offline fault shows and a cervical restart stays blocked, `CervicalFaultLedger.blocksCervicalRestart`). A change
