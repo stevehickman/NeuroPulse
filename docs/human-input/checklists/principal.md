@@ -46,6 +46,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1, what Documents holds; Q2, whether the app seals the recordings it keeps, on every host, writing plain EDF+ only on export; Q3, their protection class.
   - **With:** the Privacy Lead and Software (the App Lead).
+- [ ] **`OI-PRIV-115`**, k-anonymity counts a device's records, not people: [oi-priv-115-k-counts-records-not-people.md](../oi-priv-115-k-counts-records-not-people.md). *DRAFT, not sent; recommends Q1 A, Q2 A.* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q1, whether k≥10 promises people (A) or a device's records only, with the guarantee restated (B); Q2, if people, who counts them: a broker the study names (A), NeurOne's research store (B, not offered under §5.1) or bins certified in advance (C). `CLAUDE.md` §5.3 is locked, so the ruling is yours.
+  - **With:** the Privacy Lead.
 - [ ] **`OI-PRIV-25`**, the safety MCU's cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent; recommends Q1 A, Q2 yes, Q3 A.*
   - **Asked of you:** Q1, what a factory reset does to the cutoff log; Q2, must production set RDP; Q3, do option B as well.
   - **With:** Safety (the RISK-25 owner) and the Quality Lead (the re-score).
