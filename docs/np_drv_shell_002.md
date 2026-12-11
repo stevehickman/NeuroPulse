@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 9
+**Revision:** 11
 
-**Date:** 2026-12-09
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -1859,7 +1859,7 @@ pass/fail with supporting evidence.
 | SH2-DRC-01 | Cluster partition of the lattice covers every socket exactly once, ≤8 per cluster | Generated from `sync-socket-map.ts` | 100 % coverage, no socket in two clusters | FW/ME |
 | SH2-DRC-02 | Cluster count within the D-7 segment budget and the provisioned connector positions at the final lattice *(Rev A read "≤16 (8 branches × 2)" — that ceiling is retired with the Rev 1 tree, §3.4)* | Count | **≤32 segments and ≤20 connector positions**; 18 at the v1 lattice | ME/EE |
 | SH2-DRC-02a | Cluster partition satisfies **CLUSTER-1 + SYM-1 + CONTIG-1** — mirror-symmetric, flower/partial-flower only, zero pendant petals | Generated from `sync-socket-map.ts` vs `np_hextile_cluster_map.svg` | Matches the 18-cluster partition; re-derive on any REG-1 re-cut | ME/FW |
-| SH2-DRC-02b | Worst-case **single-cluster** feed sized at the vault ceiling, not at 1/18 of it (§5.4) | Schematic + firmware budget review | Cluster feed ≥ ~1.46 A; a global power governor present and **denominated in watts against the negotiated PD contract, never in a tile count** (`NP-HW-HEXTILE-001` `OI-HEXTILE-09`, as scoped at its Rev 7). *(Rev {NP-DRV-SHELL-002 to}: this read "global governor present", with no unit.)* | EE/FW |
+| SH2-DRC-02b | Worst-case **single-cluster** feed sized at the vault ceiling, not at 1/18 of it (§5.4) | Schematic + firmware budget review | Cluster feed ≥ ~1.46 A; a global power governor present and **denominated in watts against the negotiated PD contract, never in a tile count** (`NP-HW-HEXTILE-001` `OI-HEXTILE-09`, as scoped at its Rev 7). *(Rev 10: this read "global governor present", with no unit.)* | EE/FW |
 | SH2-DRC-03 | Every cluster carrier ≤50 mm from its furthest socket (N3 run length) | CAD measurement | ≤50 mm | ME |
 | SH2-DRC-04 | Cluster tail static bend radius at every formed bend | CAD measurement | ≥12.5 mm (REQ-BR2-01) | ME |
 | SH2-DRC-05 | No bend within 5 mm of any rigid-flex transition, stiffener, boss or carrier edge | CAD | REQ-BR2-03 | ME |
@@ -1970,3 +1970,5 @@ pass/fail with supporting evidence.
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-09 | NeurOne Systems Engineering | **New §6.1 REQ-SKT-02 (the principal, NP-TOOL-SHELL-002 OI-TSHELL2-10): each cluster's 24 V load switch, and the tES record/stim selector, conduct only when every socket position reads SEAT# asserted, formed in hardware in series with PBM_CRANIAL_PERMIT and SAFE_EN[n]; unpopulated positions tied asserted; the blanking plug asserts SEAT# through 1 kΩ like a tile. §11: SH2-DRC-29 verifies it. §12: OI-SHELL2-15 raised to build it (gate part and placement, SEAT# routing to the cluster MCU, debounce, the plug's conductive element).** |
 | 9 | 2026-12-09 | NeurOne Systems Engineering | **New §6.2 (the principal, OI-SHELL2-15): REQ-SKT-03 the gate (SEAT# pull-ups to a derived bound, 8-input NOR, 3-input AND with PBM_CRANIAL_PERMIT and SAFE_EN[n]); REQ-SKT-04 the asymmetric filter (no added delay on the open edge, hold-off on restore); REQ-SKT-05 the power-up self-test (diode-coupled test drive that can only remove power, read-back, hub withholds SAFE_EN[n] on failure, per-cluster report); the plug's overmoulded PCB insert. §3.2: two rows added. §11: SH2-DRC-30, SH2-DRC-31. §12: OI-SHELL2-15 narrowed.** |
+| 10 | 2026-12-11 | NeurOne Systems Engineering | **§11 SH2-DRC-02b: the pass condition requires a global power governor denominated in watts against the negotiated PD contract, never in a tile count, as `NP-HW-HEXTILE-001` `OI-HEXTILE-09` scoped it at its Rev 7; it read "global governor present", with no unit.** |
+| 11 | 2026-12-11 | NeurOne Systems Engineering | **§5.1.4: 20 contacts (P-6, OI-MMSOCK-12), contact 16 ELEC_REC under the shared ELEC_SHLD. §3.5: the electrode mux takes two inputs per socket, up to 16, and ELEC_REC has no tES path. §3.2, §5.1.5, §5.1.6 (36.0–60.0 N per 6-tile plate), REQ-SKT-01, ALT-SKT-D, SH2-DRC-05a and OI-SHELL2-03 follow; §10.1 marked as priced at 19 and not re-priced. Pad position and clamp force open.** |
