@@ -59,7 +59,7 @@ class AnalyticsGateTests {
         val props = mapOf(
             "app_version" to "1.0.3", "os_version" to "Android 15.0", "device_class" to "Android_mid",
             "screen_name" to "protocol_detail", "engagement_tier" to "established", "app_start_type" to "warm_start",
-            "onboarding_step" to "consent_flow_step_2", "error_code" to "1001", "connectivity_type" to "cellular",
+            "error_code" to "1001", "connectivity_type" to "cellular",
         )
         gate.track("app_opened", props)
         gate.track("screen_viewed", emptyMap())
@@ -101,6 +101,10 @@ class AnalyticsGateTests {
         }
         for (code in listOf("3", "42", "251", "255")) {
             gate.track("error_reported", mapOf("error_code" to code))
+        }
+        // OI-PRIV-05 (f): no property names a step of the consent flow, so a person passing through it again is not recorded.
+        for (step in listOf("consent_flow_step_1", "consent_flow_step_2", "consent_flow_complete")) {
+            gate.track("onboarding_step_completed", mapOf("onboarding_step" to step))
         }
         assertTrue(backend.trackedEvents.isEmpty())
     }

@@ -287,13 +287,13 @@ Only the event names `NP-APP-TELEMETRY-001` §3.3 lists may be sent, and the lis
 | Event name | When fired | Permitted properties |
 |------------|-----------|---------------------|
 | `app_opened` | App foreground | Any of `NP-APP-TELEMETRY-001` §3 |
-| `onboarding_step_completed` | Each onboarding screen | `onboarding_step` and any other of §3 |
+| `onboarding_step_completed` | Each onboarding screen | Any of §3. No property names the step |
 | `screen_viewed` | One of the four screens of §3.1 | `screen_name` and any other of §3 |
 | `feature_used` | Feature tap (non-health) | Any of §3. No property names the feature |
 | `error_reported` | One of the app failures of §3.4 | `error_code` and any other of §3 |
 | `app_crashed` | On next launch after crash | Any of §3 (no stack trace — crash traces are local-only) |
 
-**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. The onboarding step is `onboarding_step`.
+**`consent_granted` and `consent_revoked` are removed** (they were listed here through Rev 5): no event is named for a consent, a session or a clinician. **`step_name` and `feature_name` were never permitted properties**: `NP-APP-TELEMETRY-001` §3 names neither, so the core drops an event that carries one. **Nor is `onboarding_step` any longer:** its values named the steps of the research consent flow, and it was removed with them (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).
 
 **Prohibited in all events:** any property in the NP-APP-TELEMETRY-001 prohibited list. The iOS SDK's `PostHogSDK.shared.capture()` must never be called with these properties. The server-side Property Filter (§4) is a backstop, not the primary control.
 
