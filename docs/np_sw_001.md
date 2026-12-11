@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 274
+**Revision:** 275
 
 **Date:** 2026-12-11
 
@@ -1034,3 +1034,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 272 | 2026-12-10 | NeurOne Software Engineering | **§6.3.9 `SWR-IND-01` status: the React web app, which had no BLE link and no control, was retired on 2026-12-06 (`OI-UI-KMP-05`); the browser app is the Compose build for WebAssembly, whose shared profiles and warranty-owner screens carry the switch and the owner's lock, its Web Bluetooth link checked only against a mock (`OI-UI-KMP-03`). No requirement text changed.** |
 | 273 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-39` (a) and (b) are verified by inspection, as a CI gate: `scripts/check-web-page-policy.ts` reads every page of the built browser distribution in android-ci, after a self-test that makes each rule fail. The Compose page had carried no referrer rule since the React page was deleted on 2026-12-06, so (b) was not met; it carries it again (`OI-UI-KMP-05` (4)).** |
 | 274 | 2026-12-11 | NeurOne Software Engineering | **§6.3.2: `SWR-HV-09` to `SWR-HV-12` added for what `OI-WRV-01` still needs, each not built: the app compares rule sets by the 36 window bytes, never by release number (`-09`); the out-of-date notice on a stored descriptor, offering a new upload and never uploading on its own (`-10`); how a release, an owner set, an unknown release, a mismatched stamp and a missing stamp are shown (`-11`); the staged handling of a descriptor with no stamp, Q6 (`-12`). `SWR-HV-03`'s status points at them.** |
+| 275 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1, §10.1: new `REQ-SW03-74`, firmware carried in the app release (the user's ruling B, 2026-12-10, `docs/human-input/oi-priv-106-recall-block-design.md` §14.1; `OI-OTA-01`, narrowed).** On Android and iOS, `BundledFirmwareSource` reads `firmware/manifest.json` and `firmware/main-<version>.npfw` from the app's own bundle and fetches nothing: a release with no firmware shows updates as unavailable, a version that does not parse is refused before any name is built from it, an image of the wrong size is refused, and an image is read and sent only when its manifest names a trusted key. The firmware host, its pins and the network source are removed. §10.1 step 3 says the image travels in the app release; the desktop and the browser have no source until their delivery is settled. Unit-tested only: no firmware image or root key exists. |
