@@ -96,7 +96,11 @@ class MemoryOnlyKeysKeyValueStoreTests {
         assertTrue(list("unsorted").all { it in keys }, "the onboarding records (age, biometric-privacy consent) and the rest")
         assertTrue(map["carried"]!!.let { c -> listOf("protocols", "limitsProfiles").flatMap { c.jsonObjectList(it) }.all { it in keys } },
             "saved protocols and limits")
-        assertEquals((list("sealedAtRest") + list("hostPlain")).toSet(), keys, "the core's lists, so a new key is covered; the gate's records too, though the browser has no gate")
+        assertTrue(list("warrantyOwner").all { it in keys }, "the warranty owner's records, which the browser has no owner key to seal")
+        assertEquals(
+            (list("sealedAtRest") + list("hostPlain") + list("warrantyOwner")).toSet(), keys,
+            "the core's lists, so a new key is covered; the gate's records too, though the browser has no gate, and the owner's",
+        )
 
         val inner = InMemoryKeyValueStore()
         val s = MemoryOnlyKeysKeyValueStore(inner, keys)

@@ -929,6 +929,8 @@
   "PROTOCOL_MENU_COMPOSITE": "Composite",
   "PROTOCOL_MENU_HARDWARE_VERSION_REFUSED": "The helmet did not accept this protocol: it was made for a different hardware version than this helmet. Nothing will run, and the protocol has not been changed.",
   "PROTOCOL_MENU_HELMET_NOT_READY": "The helmet is not ready to check this protocol yet. Wait a moment and send it again. Nothing will run.",
+  "PROTOCOL_MENU_LIBRARY_NOT_LOADED": "The protocols that come with the app did not load, so none of them are shown. Your own protocols are not affected. Try again, and if this keeps happening, reinstall the app.",
+  "PROTOCOL_MENU_LIBRARY_RETRY": "Try again",
   "PROTOCOL_MENU_NEW": "New",
   "PROTOCOL_MENU_PROTOCOL_SENT_TO_HUB": "Protocol sent to hub",
   "PROTOCOL_MENU_REFUSED_BAD_ADDRESS": "This protocol uses a module position that this version of the helmet does not have. Make the protocol again for this helmet, then send it. Nothing will run.",
