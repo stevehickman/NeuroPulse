@@ -508,11 +508,23 @@ class AppServices(
             )
         }
 
-    /** Programming upload: compile, sign with the platform's signer, chunk, write to the hub. */
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
 
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, platform.protocolSigner)
+    /**
+     * This installation's protocol-signing key (`NP-FW-HUB-001` §7.3 item 1, `OI-UI-KMP-07`, `REQ-SW03-73`): kept, wrapped under the data
+     * key of its tier, wherever this run's storage is sealed (Android, iOS and the desktop, whose keystores hold that key). A run whose
+     * storage is not sealed signs with the host's per-run signer, whose key is never kept: the browser always (it has no keystore), and a
+     * host whose keystore cannot be used on this run.
+     */
+    val protocolSigner: life.neurone.core.session.ProtocolSigner = encrypted?.let { sealing ->
+        life.neurone.core.session.InstallationProtocolSigner(
+            keyValueStore, sealing, readable = { protectedStorage.isReadable }, fallback = platform.protocolSigner,
+        )
+    } ?: platform.protocolSigner
+
+    /** Programming upload: compile, sign with [protocolSigner], chunk, write to the hub. */
+    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, protocolSigner)
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(
