@@ -37,8 +37,8 @@ impl CryptoRng for TestRng {}
 struct Count(u32);
 
 impl AttemptStore for Count {
-    fn failures(&self) -> u32 {
-        self.0
+    fn failures(&self) -> Result<u32, StoreError> {
+        Ok(self.0)
     }
     fn set_failures(&mut self, failures: u32) -> Result<(), StoreError> {
         self.0 = failures;
@@ -97,16 +97,21 @@ fn keys_message(k: &Keys, entry: &TableEntry, hold: &[u8; PROOF_LEN]) -> Vec<u8>
     m
 }
 
-// @verifies REQ-SIMFW-40#b REQ-SIMFW-41#b
+// @verifies REQ-SIMFW-40#b REQ-SIMFW-41#b,d
 #[test]
 fn a_real_proof_made_under_a_wrong_code_is_refused_by_the_hub() {
-    // An app that ignores the hub's proof and sends its keys anyway, with a proof made properly under its own guess.
+    // An app that ignores the hub's proof and sends its keys anyway, with a proof made properly under its own guess. It is
+    // held open while four more attempts are counted, so it could wind the count back only by writing a count read earlier.
     let mut store = Count(0);
     let (waiting, k) = rogue_app_against_hub("3141-5926", &mut store, 1);
+    for tag in 20..24 {
+        let _ = rogue_app_against_hub(CODE, &mut store, tag);
+    }
+    assert_eq!(store.0, 5);
     let entry = TableEntry { role: ROLE_USER, x25519_pub: x25519_public(&ATTACKER_SECRET), ed25519_pub: [0; 32] };
     let msg = keys_message(&k, &entry, &[0; PROOF_LEN]);
-    assert_eq!(hub_take_keys(waiting, &mut store, &msg).err(), Some(Refusal::WrongCode));
-    assert_eq!(store.0, 1, "the guess stays counted");
+    assert_eq!(hub_take_keys(waiting, &mut store, true, &msg).err(), Some(Refusal::WrongCode));
+    assert_eq!(store.0, 5, "the guess stays counted, and nothing is written back");
 }
 
 // @verifies REQ-SIMFW-42#b
@@ -121,15 +126,46 @@ fn an_entry_claiming_another_apps_key_is_refused() {
     let claimed = TableEntry { role: ROLE_ADMIN, x25519_pub: admin_pub, ed25519_pub: ATTACKER_ED };
     let own_hold = hold_key(&static_shared(&ATTACKER_SECRET, &x25519_public(&HUB_SECRET)).unwrap(), &k.transcript);
     let msg = keys_message(&k, &claimed, &hold_proof(&own_hold, b"app", &k.transcript, &claimed.bytes()));
-    assert_eq!(hub_take_keys(waiting, &mut store, &msg).err(), Some(Refusal::NotHolder));
-    assert_eq!(store.0, 0, "the code was proved, so the attempt is not a failure");
+    assert_eq!(hub_take_keys(waiting, &mut store, true, &msg).err(), Some(Refusal::NotHolder));
+    assert_eq!(store.0, 0, "the code was proved, so the count is reset");
 
     // The same claim made honestly with the admin's key would pass: the proof is what refuses it.
     let (waiting, k) = rogue_app_against_hub(CODE, &mut store, 3);
     let real = TableEntry { role: ROLE_ADMIN, x25519_pub: admin_pub, ed25519_pub: ADMIN_ED };
     let admin_hold = hold_key(&static_shared(&ADMIN_SECRET, &x25519_public(&HUB_SECRET)).unwrap(), &k.transcript);
     let msg = keys_message(&k, &real, &hold_proof(&admin_hold, b"app", &k.transcript, &real.bytes()));
-    assert_eq!(hub_take_keys(waiting, &mut store, &msg).map(|(e, _)| e).ok(), Some(real));
+    assert_eq!(hub_take_keys(waiting, &mut store, true, &msg).map(|(e, _)| e).ok(), Some(real));
+}
+
+// @verifies REQ-SIMFW-42#b
+#[test]
+fn a_hold_proof_made_over_another_entry_is_refused() {
+    // App to hub: the admin holds its key, but its proof covers another signing key than the one it sends.
+    let admin_pub = x25519_public(&ADMIN_SECRET);
+    let mut store = Count(0);
+    let (waiting, k) = rogue_app_against_hub(CODE, &mut store, 11);
+    let sent = TableEntry { role: ROLE_ADMIN, x25519_pub: admin_pub, ed25519_pub: ADMIN_ED };
+    let other = TableEntry { ed25519_pub: ATTACKER_ED, ..sent };
+    let hold = hold_key(&static_shared(&ADMIN_SECRET, &x25519_public(&HUB_SECRET)).unwrap(), &k.transcript);
+    let msg = keys_message(&k, &sent, &hold_proof(&hold, b"app", &k.transcript, &other.bytes()));
+    assert_eq!(hub_take_keys(waiting, &mut store, true, &msg).err(), Some(Refusal::NotHolder));
+
+    // Hub to app: the hub holds its key, but its proof covers another entry than the app's.
+    let hub2 = [0x51; 32];
+    let (app, start) = app_start(CODE, ROLE_ADMIN, &ADMIN_SECRET, &ADMIN_ED, &mut TestRng([12; 32], 0)).unwrap();
+    let (k, hub_msg) = rogue(false, CODE, None, &start[2..], 13);
+    let mut reply = header(KIND_REPLY, REPLY_LEN);
+    reply.extend_from_slice(&hub_msg);
+    reply.extend_from_slice(&proof(&k.proof, b"hub", &k.transcript));
+    reply.extend_from_slice(&seal(&k.h2a, 0, KIND_REPLY, &k.transcript, &x25519_public(&hub2)));
+    let (waiting, _) = app_reply(app, &reply).unwrap();
+    let hold = hold_key(&static_shared(&hub2, &admin_pub).unwrap(), &k.transcript);
+    let other = TableEntry { role: ROLE_USER, x25519_pub: admin_pub, ed25519_pub: [0; 32] };
+    let mut answer = [0u8; 1 + PROOF_LEN];
+    answer[1..].copy_from_slice(&hold_proof(&hold, b"hub", &k.transcript, &other.bytes()));
+    let mut result = header(KIND_RESULT, RESULT_LEN);
+    result.extend_from_slice(&seal(&k.h2a, 1, KIND_RESULT, &k.transcript, &answer));
+    assert_eq!(app_result(waiting, &result), Err(Refusal::NotHolder));
 }
 
 // @verifies REQ-SIMFW-42#b
@@ -176,7 +212,7 @@ fn a_low_order_key_is_refused_on_both_sides() {
         let (waiting, k) = rogue_app_against_hub(CODE, &mut store, 8);
         let entry = TableEntry { role: ROLE_USER, x25519_pub: low, ed25519_pub: [0; 32] };
         let msg = keys_message(&k, &entry, &[0; PROOF_LEN]);
-        assert_eq!(hub_take_keys(waiting, &mut store, &msg).err(), Some(Refusal::ZeroKey));
+        assert_eq!(hub_take_keys(waiting, &mut store, true, &msg).err(), Some(Refusal::ZeroKey));
     }
 }
 
@@ -187,7 +223,7 @@ fn a_seal_cannot_be_moved_to_another_message_or_another_place_in_the_count() {
     let (app, start) = app_start(CODE, ROLE_USER, &ADMIN_SECRET, &[0; 32], &mut TestRng([9; 32], 0)).unwrap();
     let (waiting, reply) = hub_reply(CODE, &mut store, true, &start, &HUB_SECRET, &mut TestRng([10; 32], 0)).unwrap();
     let (app_waiting, keys) = app_reply(app, &reply).unwrap();
-    let (_, answer) = hub_take_keys(waiting, &mut store, &keys).unwrap();
+    let (_, answer) = hub_take_keys(waiting, &mut store, true, &keys).unwrap();
     let (h2a, t) = (answer.h2a.clone(), answer.transcript);
     let mut plain = [0u8; 1 + PROOF_LEN];
     plain[1..].copy_from_slice(&answer.hub_hold);
@@ -205,7 +241,8 @@ fn a_seal_cannot_be_moved_to_another_message_or_another_place_in_the_count() {
     }
     let mut right = header(KIND_RESULT, RESULT_LEN);
     right.extend_from_slice(&seal(&h2a, 1, KIND_RESULT, &t, &plain));
-    assert_eq!(app_result(app_waiting, &right).map(|p| p.status), Ok(0), "and sealed where it belongs, it opens");
+    let opened = app_result(app_waiting, &right).map(|p| p.hub_x25519_pub);
+    assert_eq!(opened, Ok(x25519_public(&HUB_SECRET)), "and sealed where it belongs, it opens");
 }
 
 // @verifies REQ-SIMFW-42#b

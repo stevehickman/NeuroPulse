@@ -11,14 +11,17 @@
 //! (design §2.1 row 3, §4.1), and no hub is given one.
 //!
 //! **The guess limit is kept on the hub** (the principal, 2026-11-11), in an [`AttemptStore`] the hub provides and keeps
-//! across power cycles. An attempt counts as a failure from the hub's reply until the app proves the code, and at
-//! [`FAILURE_LIMIT`] the hub refuses every attempt. **The module changes the count only from the value stored at the time,
-//! within one call, and the reply exists only once its count is stored**: no count read in one call is written back in
-//! another, so attempts that overlap (one held open over USB-C while others run over BLE) cannot wind it back, and a power
-//! loss between the reply and the store cannot lose a counted attempt. What resets the count after a lockout is not chosen
-//! (NP-SIM-FW-001 §38.2), so the module offers no reset. The hub answers only while its pairing window is open; the window
-//! and the action that opens it are the hub's (§14 Q3, conditional on what the rear toggle does): the caller says whether
-//! the window is open.
+//! across power cycles. An attempt counts as a failure from the hub's reply, and at [`FAILURE_LIMIT`] the hub refuses every
+//! attempt. An attempt that proves the code resets the count, as design §7 proposes ("a successful pairing resets the
+//! counter"): the count guards the code, so it resets when the code is proved, whatever the table then answers. **The module
+//! changes the count only from the value stored at the time, within one call, and the reply exists only once its count is
+//! stored**: no count read in one call is written back in another, so attempts that overlap (one held open over USB-C while
+//! others run over BLE) cannot wind it back, and a power loss between the reply and the store cannot lose a counted attempt.
+//! A count that cannot be read or stored refuses the attempt. What resets the count after a lockout is not chosen
+//! (NP-SIM-FW-001 §38.2), so the module offers no such reset: until it is chosen, [`FAILURE_LIMIT`] attempts in a row that
+//! never prove the code lock pairing for good. The hub answers, and takes an app's keys, only while its pairing window is
+//! open; the window and the action that opens it are the hub's (§14 Q3, conditional on what the rear toggle does): the
+//! caller says whether the window is open.
 //!
 //! **Stage 2, the key exchange (§4.2, the addendum of 2026-11-26).** Inside the channel SPAKE2 authenticated, the hub sends its
 //! X25519 static public key, and the app sends its role, its X25519 static public key and, for the admin (the warranty owner's
@@ -27,10 +30,12 @@
 //! entry. Without that, anyone holding the code could send another app's public key (it is not secret) and take over its
 //! entry: replace the admin's signing key with their own, or demote the admin. HomeKit's pairing has the controller sign its
 //! long-term key for the same reason. Neither side takes a key whose exchange gives all zero (a low-order point; RFC 7748
-//! §6.1) or uses an all-zero secret of its own. The hub then hands its table the entry exactly as sent (a [`TableEntry`];
-//! `np_pairing_table.h`, `REQ-FWHUB-94` to `REQ-FWHUB-96`), and the status the table gives it goes back sealed with the
-//! hub's own proof. **Every rule of an entry is the table's** (the roles, the signing key only for the admin, at most one
-//! admin, at most eight entries): `np_pairing_add` applies them, and this module decides none of them.
+//! §6.1), or uses as its own a secret that clamps to the scalar an all-zero buffer gives (RFC 7748 §5). The hub then hands
+//! its table the entry exactly as sent (a [`TableEntry`]; `np_pairing_table.h`, `REQ-FWHUB-94` to `REQ-FWHUB-96`), and the
+//! status the table gives it goes back sealed with the hub's own proof; the app keeps the hub's key only when the table took
+//! the entry. **Every rule of an entry is the table's** (the roles, the signing key only for the admin, at most one admin, at
+//! most eight entries): `np_pairing_add` applies them, and this module decides none of them, so it passes an admin's Ed25519
+//! key on as sent. The table refuses only an all-zero one, not the other small-order keys (NP-SIM-FW-001 §38.2).
 //!
 //! **Not here, and not built:** the session handshake of stage 3 (Noise IK; the crate question, §14 Q6, is recorded in
 //! NP-SIM-FW-001 §38.4) and the record layer; the hub's own build of this module (`no_std` Rust on the main processor, the
@@ -122,11 +127,11 @@ pub const ROLE_ADMIN: u8 = 2;
 /// Why a step refused. A refusal ends the attempt: the side that refused sends nothing more, and its keys are wiped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
-    /// The hub's pairing window is not open: no physical action has opened it.
+    /// The hub's pairing window is not open, or has closed since its reply: no physical action has opened it.
     WindowClosed,
     /// The hub's failed attempts have reached [`FAILURE_LIMIT`].
     LimitReached,
-    /// The hub could not store the count, so it sends no reply.
+    /// The hub could not read or store the count, so it sends no reply.
     StoreFailed,
     /// A message of the wrong kind, version or length, or a SPAKE2 message from the wrong side or not on the curve.
     Malformed,
@@ -138,21 +143,28 @@ pub enum Refusal {
     NotHolder,
     /// A code that is not [`CODE_DIGITS`] decimal digits, or is trivial.
     BadCode,
-    /// An all-zero X25519 secret of one's own (an unset buffer, never a key), or a peer key whose exchange gives all zero
-    /// (a low-order point, RFC 7748 §6.1).
+    /// A secret of one's own that clamps to the scalar an all-zero buffer gives (a buffer never filled in, never a key;
+    /// RFC 7748 §5), or a peer key whose exchange gives all zero (a low-order point, RFC 7748 §6.1).
     ZeroKey,
+    /// The hub's table did not take the entry: the status it gave (`np_pairing_status_t`, never [`STATUS_PAIRED`]), under
+    /// the hub's proof. The app is not paired, and keeps nothing of the hub.
+    TableRefused(u8),
 }
 
-/// The hub's store failed to keep a count.
+/// `np_pairing_status_t`'s `NP_PAIRING_OK`: the status with which the table took an entry.
+pub const STATUS_PAIRED: u8 = 0;
+
+/// The hub's store failed to read or keep a count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StoreError;
 
 /// Where the hub keeps its count of failed attempts: on the hub, across power cycles (`REQ-SIMFW-41` (e); the hub's Config
 /// store, not built). The module reads it and writes it within one call, never across calls, so the hub must not run two
 /// calls of this module at once: it runs them in one task, or locks around each, as `np_pairing_table.h` asks of the table.
+/// A store that cannot read its count says so, and the module refuses the attempt: it never guesses a count.
 pub trait AttemptStore {
-    /// The failed attempts, as stored now.
-    fn failures(&self) -> u32;
+    /// The failed attempts, as stored now (0 when none has been stored yet). `Err` when they cannot be read.
+    fn failures(&self) -> Result<u32, StoreError>;
     /// Store `failures`, durably, before returning. `Err` when it could not be stored.
     fn set_failures(&mut self, failures: u32) -> Result<(), StoreError>;
 }
@@ -193,11 +205,10 @@ impl TableEntry {
     }
 }
 
-/// What the app holds once the hub has answered: the status the hub's table gave its entry (`np_pairing_status_t`; 0 when
-/// it was paired) and the hub's X25519 public key, whose private key the hub has proved it holds.
+/// What the app holds once the hub's table took its entry: the hub's X25519 public key, whose secret half the hub has
+/// proved it holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Paired {
-    pub status: u8,
     pub hub_x25519_pub: [u8; KEY_LEN],
 }
 
@@ -350,10 +361,19 @@ fn all_zero(key: &[u8; KEY_LEN]) -> bool {
     key.iter().fold(0u8, |acc, b| acc | b) == 0
 }
 
+/// Whether a secret clamps (RFC 7748 §5) to the scalar an all-zero buffer gives. Clamping clears bits 0 to 2 and 255 and
+/// sets bit 254, so the 32 buffers that differ from zero only in those bits make the same key, from a secret never filled in.
+fn unset_secret(secret: &[u8; KEY_LEN]) -> bool {
+    let mut k = Zeroizing::new(*secret);
+    k[0] &= 0b1111_1000;
+    k[31] &= 0b0011_1111;
+    all_zero(&k)
+}
+
 // ─── the hub ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The hub between its reply and the app's keys: the keys and the hub's secret, and nothing of the code. The hub drops it
-/// when its window closes; the attempt then stays counted, as it does when the app never answers.
+/// The hub between its reply and the app's keys: the keys and the hub's secret, and nothing of the code. If the window
+/// closes first, [`hub_take_keys`] refuses the keys; the attempt stays counted, as it does when the app never answers.
 pub struct HubAwaitingKeys {
     keys: Keys,
     hub_secret: Zeroizing<[u8; KEY_LEN]>,
@@ -368,8 +388,8 @@ pub struct HubAnswer {
 
 /// Stage 1 on the hub: answer an app's `START`. `code` is the hub's own code, `window_open` says whether the physical action
 /// has opened the pairing window, and `hub_secret` is the hub's X25519 static private key. The attempt is counted in
-/// `store` before this returns, and a count that cannot be stored refuses it, so `REPLY` exists only once its count is
-/// stored. A refusal changes nothing in the store.
+/// `store` before this returns, and a count that cannot be read or stored refuses it, so `REPLY` exists only once its count
+/// is stored. A refusal changes nothing in the store.
 pub fn hub_reply<S: AttemptStore + ?Sized, R: RngCore + CryptoRng>(
     code: &str,
     store: &mut S,
@@ -381,12 +401,12 @@ pub fn hub_reply<S: AttemptStore + ?Sized, R: RngCore + CryptoRng>(
     if !window_open {
         return Err(Refusal::WindowClosed);
     }
-    let failures = store.failures();
-    if failures >= FAILURE_LIMIT {
+    // Refused at the limit before any work; the count is read again, and stored, once the reply is made.
+    if store.failures().map_err(|_| Refusal::StoreFailed)? >= FAILURE_LIMIT {
         return Err(Refusal::LimitReached);
     }
     let code = parse_code(code)?;
-    if all_zero(hub_secret) {
+    if unset_secret(hub_secret) {
         return Err(Refusal::ZeroKey);
     }
     let app_msg = body(start, KIND_START, START_LEN)?;
@@ -403,28 +423,37 @@ pub fn hub_reply<S: AttemptStore + ?Sized, R: RngCore + CryptoRng>(
     reply.extend_from_slice(&proof(&keys.proof, b"hub", &keys.transcript));
     reply.extend_from_slice(&seal(&keys.h2a, 0, KIND_REPLY, &keys.transcript, &x25519_public(hub_secret)));
     debug_assert_eq!(reply.len(), REPLY_LEN);
-    // The attempt counts from here, because the reply lets its sender test one guess; it is stored before the reply leaves.
-    store.set_failures(failures.saturating_add(1)).map_err(|_| Refusal::StoreFailed)?;
+    // The attempt counts from here, because the reply lets its sender test one guess. The count is read and stored with
+    // nothing between them, before the reply leaves.
+    let failures = store.failures().map_err(|_| Refusal::StoreFailed)?;
+    if failures >= FAILURE_LIMIT {
+        return Err(Refusal::LimitReached);
+    }
+    store.set_failures(failures + 1).map_err(|_| Refusal::StoreFailed)?;
     Ok((HubAwaitingKeys { keys, hub_secret: Zeroizing::new(*hub_secret) }, reply))
 }
 
-/// Stage 2 on the hub: take the app's `KEYS`. Once the app's proof of the code checks, the attempt is taken off the count
-/// as stored now (it proved the code, so it was no guess; a count that cannot be stored stays one higher, which only refuses
-/// sooner). Then the seal must open and the app's hold proof must check, and the hub returns the entry the app sent, for
-/// its table, and the state that answers. A proof that does not check, or a message too malformed to test, leaves the
-/// attempt counted.
+/// Stage 2 on the hub: take the app's `KEYS`, while the window is still open. Once the app's proof of the code checks, the
+/// count is reset (design §7: a successful pairing resets the counter; a reset that cannot be stored leaves the count
+/// higher, which only refuses sooner). Then the seal must open and the app's hold proof must check, and the hub returns the
+/// entry the app sent, for its table, and the state that answers. A closed window, a proof that does not check, or a
+/// message too malformed to test leaves the attempt counted, and writes nothing.
 pub fn hub_take_keys<S: AttemptStore + ?Sized>(
     awaiting: HubAwaitingKeys,
     store: &mut S,
+    window_open: bool,
     keys_msg: &[u8],
 ) -> Result<(TableEntry, HubAnswer), Refusal> {
     let HubAwaitingKeys { keys: k, hub_secret } = awaiting;
+    if !window_open {
+        return Err(Refusal::WindowClosed);
+    }
     let rest = body(keys_msg, KIND_KEYS, KEYS_LEN)?;
     let (given_proof, sealed) = rest.split_at(PROOF_LEN);
     if !proof_ok(&k.proof, b"app", &k.transcript, given_proof) {
         return Err(Refusal::WrongCode);
     }
-    let _ = store.set_failures(store.failures().saturating_sub(1));
+    let _ = store.set_failures(0);
     let plain = open(&k.a2h, 0, KIND_KEYS, &k.transcript, sealed)?;
     let entry = TableEntry::from_bytes(&plain[..ENTRY_LEN]);
     let bytes = entry.bytes();
@@ -478,7 +507,7 @@ pub fn app_start<R: RngCore + CryptoRng>(
     rng: &mut R,
 ) -> Result<(AppStart, Vec<u8>), Refusal> {
     let code = parse_code(code)?;
-    if all_zero(x25519_secret) {
+    if unset_secret(x25519_secret) {
         return Err(Refusal::ZeroKey);
     }
     let (spake, msg) = Spake2::<Ed25519Group>::start_a_with_rng(
@@ -519,15 +548,18 @@ pub fn app_reply(start: AppStart, reply: &[u8]) -> Result<(AppAwaitingResult, Ve
     Ok((AppAwaitingResult { h2a: k.h2a, transcript: k.transcript, hold, entry: bytes, hub_pub }, keys_msg))
 }
 
-/// The end on the app: the hub's answer opens, and its hold proof checks, before the app learns the status or keeps the
-/// hub's key.
+/// The end on the app: the hub's answer opens, and its hold proof checks, before the app learns the status. Only when the
+/// table took the entry ([`STATUS_PAIRED`]) does the app keep the hub's key; any other status is [`Refusal::TableRefused`].
 pub fn app_result(awaiting: AppAwaitingResult, result: &[u8]) -> Result<Paired, Refusal> {
     let sealed = body(result, KIND_RESULT, RESULT_LEN)?;
     let plain = open(&awaiting.h2a, 1, KIND_RESULT, &awaiting.transcript, sealed)?;
     if !hold_ok(&awaiting.hold, b"hub", &awaiting.transcript, &awaiting.entry, &plain[1..]) {
         return Err(Refusal::NotHolder);
     }
-    Ok(Paired { status: plain[0], hub_x25519_pub: awaiting.hub_pub })
+    match plain[0] {
+        STATUS_PAIRED => Ok(Paired { hub_x25519_pub: awaiting.hub_pub }),
+        status => Err(Refusal::TableRefused(status)),
+    }
 }
 
 // ─── tests that need the module's own parts: a peer that does not follow it ──────────────────────────────────────────────
