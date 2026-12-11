@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 19
+**Revision:** 20
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -137,7 +137,7 @@ Of the 20 carried, **three remain OPEN or unmitigated at the new numbers**: RISK
 
 Two carried risks have no per-artifact register because their artifact has no specification document
 (`NP-ART-001` OI-ART-04). They remain in the risk file and are held here until one exists, with any hazard entered
-for such an artifact after the re-baseline, under an artifact-prefixed ID (`NP-RM-001` §8.1; Rev {NP-RISK-002 to}):
+for such an artifact after the re-baseline, under an artifact-prefixed ID (`NP-RM-001` §8.1; Rev 20):
 
 | ID | Hazard | Held for | Blocking |
 |---|---|---|---|
@@ -469,7 +469,7 @@ stays S5 × P2 = ALARP, **provisional on OI-CVNS-13's measured nuisance rate**. 
 profile switching a likely response, 25-c is re-scored, and the device-wide lockout rejected in
 §4.3.4 has to be weighed again.
 
-### 4.5 A19 vibrotactile pad: the vestibular hazard, entered unscored (Rev {NP-RISK-002 to}, {date}, `OI-ACC-12` (a))
+### 4.5 A19 vibrotactile pad: the vestibular hazard, entered unscored (Rev 20, 2026-12-11, `OI-ACC-12` (a))
 
 **Why it is here.** A19, the 40 Hz vibrotactile pad (`NP-ART-001`), has no specification and no risk register, so its
 hazard is held in this file under §4, as RISK-25 is. `OI-ACC-12` (a) asked for it in `NP-RM-001`, whose §8.1 names
@@ -573,3 +573,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 17 | 2026-11-11 | NeurOne Firmware Engineering | **§4.3.2 C8, §4.3.3, §7: new hazard 25-f (cervical VNS session length is no longer bounded by a hardcoded limit), entered not scored and not accepted, with the controls that still apply and what none covers; new OI-RISK2-11 for its evaluation by Quality and Safety; C8 notes that REQ-CVNS-04's session part is retired. No existing rating changes.** |
 | 18 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 20 | 2026-12-11 | NeurOne Quality | **§4 and new §4.5 (`OI-ACC-12` (a)): the A19 vibrotactile pad's vestibular hazard entered as `RISK-VIBPAD-01` and held under §4, since A19 has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2). The move off the mastoid is not counted as a control, and no control is in force (`OI-HLIM-15`, `OI-ACC-12` (b)).** |

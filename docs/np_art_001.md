@@ -4,9 +4,9 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-09
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -128,7 +128,7 @@ finding, as A16's was.
 |---|---|---|---|---|---|---|---|
 | **A17** | **T2 clinical electrode cap** (21-ch wet-gel qEEG, HD-tDCS 4×1, clinical tACS). **Added for `OI-ART-08`** | CLAUDE.md §3 (T2); `NP-HW-TCAP-001` §8 | `NP-HW-TCAP-001` Rev 2 (wiring and channel assignment only) | DRAFT, no mechanical content | ⛔ none | ⛔ none (`OI-TCAP-06`) | ⛔ **F1, F2, F4.** Named here as `NP-FAI-TCAP-001`, a named absence. FAI-HD01, -HD03 and -HD04 (`NP-FW-HD-001` §12) inspect this part (`NP-FAI-001` `OI-FAI-06`) |
 | **A18** | **T1 tES stimulation pads and leads** (tDCS, and BES/tACS where no T1-B pod fits) | `NP-FW-MMSOCK-001` P-1, **decided 2026-09-23** | ⛔ **none** | — | ⛔ none | ⛔ none | ⛔ F1 |
-| **A19** | **40 Hz mastoid vibrotactile LRA pad** (accessory, `NP-ACC-PRIORITY-001` rank 1, class C1) | `docs/reference/accessories-roadmap.md` (provisional); mounts on `NP-TOOL-SHELL-002` S2-F01 (was `NP-TOOL-SHELL-001` F-04) | ⛔ none | provisional | ⛔ none | ✅ `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, held there because A19 has no specification; entered unscored Rev {NP-RISK-002 to}, `OI-ACC-12`) | ⛔ F1 |
+| **A19** | **40 Hz mastoid vibrotactile LRA pad** (accessory, `NP-ACC-PRIORITY-001` rank 1, class C1) | `docs/reference/accessories-roadmap.md` (provisional); mounts on `NP-TOOL-SHELL-002` S2-F01 (was `NP-TOOL-SHELL-001` F-04) | ⛔ none | provisional | ⛔ none | ✅ `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, held there because A19 has no specification; entered unscored Rev 20, `OI-ACC-12`) | ⛔ F1 |
 | **A20** | **TEC base-station chiller** (rank 5, C2) | accessories roadmap (provisional); `NP-THERM-SINK-001` | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
 | **A21** | **Hip ice / PCM pack** (rank 15) | accessories roadmap (provisional) | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
 | **A22** | **Tethered covers**: interface protection covers, accessory port covers (ranks 10–11) and the **lens-rim guard** | box contents; `NP-TOOL-HUB-001` F-02 (anchor and ≤ 20 mm tether only); `NP-TOOL-LENS-001` F-07 (hook only; *"the lens rim guard is a separate tool"*) | ⛔ none for the covers themselves | — | ⛔ none (the anchors are in A8 and A10) | the tether-reach hazard is in `NP-RISK-004` (`RISK-HUB-01`) | ⛔ F1. The port inventory is `NP-TOOL-HUB-001` `OI-HTOOL-08` |
@@ -322,3 +322,4 @@ worse than one with a stale section.
 | 12 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: FMEA-G03-02 re-rated S3 × P3 = ALARP, two of its three mitigations not being true of the design; the ALARP analysis is owed (NP-TOOL-SHELL-002 OI-TSHELL2-10).** |
 | 13 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug asserts SEAT# as a tile does (a SEAT# pad and a PGND pad through 1 kΩ; NP-DRV-SHELL-002 REQ-SKT-02), its conductive element not yet designed; FMEA-G03-02's ALARP analysis done (NP-RISK-004 §2.4), provisional residual S3 × P1.** |
 | 14 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug's conductive element is an overmoulded PCB insert, hard-gold pads and 1 kΩ, the SEAT# pad keeping the tile's last-to-mate stagger (NP-DRV-SHELL-002 §6.2); no specification yet.** |
+| 15 | 2026-12-11 | NeurOne Systems Engineering | **§2.5 A19: the risk register cell points at `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, unscored), where the pad's hazard is held because A19 has no specification.** |

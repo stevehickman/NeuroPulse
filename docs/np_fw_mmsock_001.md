@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-MMSOCK-001
 
-**Revision:** 6
+**Revision:** 7
 
 **Date:** 2026-12-11
 
@@ -727,3 +727,4 @@ P-3 as decided.
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 6 | 2026-12-11 | NeurOne Systems Engineering | **§10: OI-MMSOCK-12 closed. P-1 and P-6 are written into NP-HEX-ZM-001, NP-HW-EEGNET-001, NP-HW-HEXTILE-001 and NP-DRV-SHELL-002, and the residuals (pad position, clamp force) stay in their own items. §2 notes the twentieth contact.** |
+| 7 | 2026-12-11 | NeurOne Firmware Engineering | **§3.8: the safety heartbeat with zero spare bytes is 66 bytes, not 38 (`OI-UINT16-01` widened it).** |

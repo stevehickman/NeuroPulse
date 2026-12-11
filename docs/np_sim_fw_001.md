@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 79
+**Revision:** 80
 
-**Date:** 2026-12-09
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -1310,3 +1310,4 @@ refused WebSocket, because the device API server was not running.
 | 77 | 2026-12-07 | NeurOne Software Engineering | **§7, §24 and the helmet view's refusal table name the 1 to 65 Hz zone (was 1 to 60, OI-FWHUB-40); the simulator's photic tests drive at 66 Hz instead of 61 Hz, which is now inside the zone.** |
 | 78 | 2026-12-09 | NeurOne Software Engineering | **`OI-SIMFW-74` closed by `OI-FWHUB-48`: the twin grants a line on the signature the hub sends itself, refuses a protocol signed with another key at the MCU, and grants the tDCS line now that the declarations follow the session start; the MCU's root is the TEST protocol key while the key arrangement is open. §31's two findings and the coverage row updated.** |
 | 79 | 2026-12-09 | NeurOne Software Engineering | **§32: the note that the standalone HRV protocol cannot be started through the driver names it by constant, and says the hub's hrv_proto is the library's np_hrv_protocol_t (NP-NPPS-REF-001 REQ-NPPS-47). No simulator behaviour changes.** |
+| 80 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-15` and `OI-SIMFW-61`, §25: the withhold report is at window bytes 31 to 41 of the 66-byte window (it was 27 to 37 of the 38-byte reply), and the finding that 16 bits of µC saturates about 33 s into a 2 mA tDCS command is marked resolved, since `OI-UINT16-01` widened the seam and `charge_uC` to 32 bits on 2026-11-12.** |
