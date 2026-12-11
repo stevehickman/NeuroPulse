@@ -5,7 +5,10 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (1)
+## Not yet answered (2)
 
 - [ ] **`OI-RISK2-04`**, engaging regulatory counsel: [oi-risk2-04-counsel-engagement.md](../oi-risk2-04-counsel-engagement.md). *DRAFT, not sent.*
   - **Asked of you, as the item's owner:** whether to commission outside regulatory counsel on the PBM irradiance ceilings (RISK-03), and the four open choices that follow. No counsel is named.
+- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent.* Added 2026-12-10, after the snapshot.
+  - **Asked of you, as `OI-UPG-02`'s owner (Regulatory + CEO):** commission the engagement if the principal chooses F1 A (it joins `OI-RISK2-04`'s), and record counsel's answers to UPG-Q1, UPG-Q2, UPG-Q6 and UPG-Q7.
+  - **With:** regulatory counsel and the principal.
