@@ -104,8 +104,9 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > `OI-PRIV-111`, 2026-12-10; `docs/human-input/oi-priv-111-override-record.md` §11).** (7) is new: an individual login for
 > every employee who processes a registration, with override authority set by each organisation; the override as a flag
 > and a justification on the registration; every registration an employee processes linked to that employee's login; a
-> reissued gift receipt; and who reads what. **Three parts collide with locked rules and are not in force** until
-> `OI-PRIV-112`, `OI-PRIV-113` and `OI-PRIV-114` settle them; the rules they collide with stand until then. Not built.
+> reissued gift receipt; who reads what; and keeping a registration until its owner ends it (corrected the same day on
+> Q1, Q2 and Q6, brief §11d). **Parts that meet locked rules are not in force** until `OI-PRIV-112`, `OI-PRIV-113` and
+> `OI-PRIV-114` settle them; the rules they meet stand until then. Not built.
 
 > **Rev 49 (2026-12-10) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
 > (1), (2) and (5) below are `infra/warranty/registry` (`REQ-WARR-12` to `REQ-WARR-16`, tested on a live PostgreSQL),
@@ -183,11 +184,14 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    `docs/human-input/oi-priv-111-override-record.md` §11). Not built.
    - **Staff logins.** Every NeurOne or partner employee who uses the warranty registration system has an individual login
      (user ID and password) and is logged in to process a registration. NeurOne and each partner choose which of their own
-     logins carry override authority.
+     logins carry override authority. **The employee enters what the warranty owner tells them, the choice to register
+     included,** so the registration stays the owner's consent to SHDR upload (`OI-PRIV-101`, `REQ-SHDR-08`).
    - **The override.** An employee whose login carries override authority overrides by selecting *Override* and giving a
      justification. The justification is one from a list (the purchaser's details matched against identity documents the
      person presents; card details matched; more may be added) or a typed reason. The employee may consult the sale
-     record's purchaser details to decide whether an override is warranted.
+     record's purchaser details to decide whether an override is warranted: no rule keeps the purchaser and the registrant
+     apart, and (1)'s rule that the registry keeps no transaction ID and the sale side learns nothing about who registered
+     governs only the automated call.
    - **The record.** The override is a flag and its justification on the registration itself, in the warranty registry,
      never in the SHDR or the fleet (§A.5). **Every registration an employee processes, override or not, stores a
      reference to that employee's login.** A registration the owner makes from their own app with the transaction ID ((1))
@@ -195,13 +199,14 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    - **Gifts.** A gift recipient with no receipt registers on proof from the original purchaser. The purchaser may ask for
      an additional gift receipt, which shows the transaction ID, to be generated and forwarded to the recipient.
    - **Readers.** NeurOne reads every registration. A partner reads the registrations its own employees processed.
-   - **Not in force, because each collides with a locked rule** (the rule stands until the item settles it):
-     - a registration an employee processes standing as the owner's consent to SHDR upload (`REQ-SHDR-08`, `CLAUDE.md`
-       §6.0) and carrying no owner key ((2)): `OI-PRIV-112`;
-     - the employee seeing the sale record's purchaser beside the registrant (the Q3″ (b) separation), card details in the
-       check, and a typed justification beside the owner's identity (`REQ-WARR-02`): `OI-PRIV-113`;
-     - "warranty records are kept indefinitely", against the computed retention, the erasure request and the removal of
-       identity at a transfer or an end (`REQ-WARR-04` to `REQ-WARR-08`): `OI-PRIV-114`.
+   - **Kept until the warranty owner ends it.** A registration stays until its owner ends it, and the end erases the
+     owner's identity at once (`REQ-WARR-08`).
+   - **Not in force, because each meets a locked rule** (the rule stands until the item settles it):
+     - an owner key for a registration an employee enters, which has none ((2)), so its owner can end it only by the
+       email link: `OI-PRIV-112`;
+     - card details in the check, and a typed justification beside the owner's identity (`REQ-WARR-02`): `OI-PRIV-113`;
+     - keeping a live registration past the date `REQ-WARR-05` computes from `warranty_expires`, and a transfer
+       (`REQ-WARR-07`) ending a registration its owner did not end: `OI-PRIV-114`.
 
 ### A.5 No-join production rule
 

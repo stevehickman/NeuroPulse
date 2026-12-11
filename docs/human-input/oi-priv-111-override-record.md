@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-111, the manual override of a warranty registration and its record
 
-**Status:** ANSWERED 2026-12-10 by the principal: every question has a ruling (§11), and the rulings replace §3 to §8's recommendations, which stay as the trail. Recorded in `NP-FW-EMMC-002` §A.4a (7). Three rulings collide with locked rules and are not in force until `OI-PRIV-112` (Q1), `OI-PRIV-113` (Q2, Q5) and `OI-PRIV-114` (Q6) settle them. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-10 by the principal: every question has a ruling (§11), corrected the same day on Q1, Q2 and Q6 (§11d). The rulings replace §3 to §8's recommendations, which stay as the trail. Recorded in `NP-FW-EMMC-002` §A.4a (7). Parts still meet locked rules and wait on `OI-PRIV-112` (the owner key on an employee-entered registration), `OI-PRIV-113` (card details, a typed justification) and `OI-PRIV-114` (keeping a registration until the owner ends it). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
 
@@ -80,14 +80,14 @@ What the documents already settle, and this brief does not reopen:
 
 ## 4. Q2: may the employee see the sale record's purchaser?
 
-Checking the person against the sale record's purchaser puts the purchaser's identity beside the registrant's. That is the one join Q3″ (b) keeps apart.
+Checking the person against the sale record's purchaser puts the purchaser's identity beside the registrant's. *(Corrected 2026-12-10: this said it was "the one join Q3″ (b) keeps apart", and J-A and J-B below lean on that. It overstated (b), which governs only what the automated registration call passes: the registry keeps no transaction ID and the sale side learns nothing about who registered. No rule keeps an employee from seeing both; §11d.)*
 
 | | Option | Cost |
 |---|---|---|
 | **J-A** | **No.** The employee sees the person's own evidence and the sale side's match, spent and date answer, never the sale record's purchaser. The sale side learns only that an ID was checked for an override, as it already learns that an ID was spent | Under V-B the comparison is with the person's paper, not with NeurOne's sale record, so altered paper is caught only if its ID fails to match |
 | **J-B** | Yes, for overrides only, with each look-up logged | A stronger check. The purchaser and the registrant are joined for every override, and the sale side learns who registered, which Q3″ (b) ruled out for the ordinary path |
 
-**[proposal] J-A.** The match answer already catches an ID that does not belong to the helmet. J-B would weaken, for overrides only, a separation you ruled for every registration.
+**[proposal] J-A.** The match answer already catches an ID that does not belong to the helmet. *(Its second reason, that J-B weakens a separation ruled for every registration, rested on the overstatement corrected above.)*
 
 ## 5. Q3: a gift recipient with no receipt
 
@@ -184,31 +184,29 @@ For each of Q1 (M, W, V), Q2 (J), Q3 (G), Q4 (R), Q5 (the fields, and N) and Q6,
 
 | Q | Ruling, as read | Where it differs from the recommendation | Status |
 |---|---|---|---|
-| **Q1** | **Every employee who processes a registration has an individual login** (user ID and password), and NeurOne and each partner choose which of their logins carry override authority. **To override, the employee selects *Override* and gives a justification.** Checks that may support one include purchaser details matched against identity documents, card details matched, and the like, and the list may grow. **Every registration an employee processes links to that employee's login, override or not.** The registration the owner makes from their own app with the transaction ID (`NP-FW-EMMC-002` §A.4a (1)) is read as unchanged, with no employee and no login **[assumed]** | Not M-A (the code), M-B: the employee processes the registration. Not a fixed tier list (W-A): each organisation sets authority per login. The checks include the purchaser match of V-B | Written in §A.4a (7). **That the employee's processing stands as the owner's SHDR consent collides** (§11b, `OI-PRIV-112`) |
-| **Q2** | **Yes:** the employee may see the sale record's purchaser details, and that may be how they decide an override is warranted | J-B, without the logging | **Collides** with the Q3″ (b) separation (§11b, `OI-PRIV-113`) |
+| **Q1** | **Every employee who processes a registration has an individual login** (user ID and password), and NeurOne and each partner choose which of their logins carry override authority. **To override, the employee selects *Override* and gives a justification.** Checks that may support one include purchaser details matched against identity documents, card details matched, and the like, and the list may grow. **Every registration an employee processes links to that employee's login, override or not.** The registration the owner makes from their own app with the transaction ID (`NP-FW-EMMC-002` §A.4a (1)) is read as unchanged, with no employee and no login **[assumed]** | Not M-A (the code), M-B: the employee processes the registration. Not a fixed tier list (W-A): each organisation sets authority per login. The checks include the purchaser match of V-B | Written in §A.4a (7). **Corrected (§11d):** the employee enters what the owner tells them, so the consent stays the owner's. Left: the owner key (§11b, `OI-PRIV-112`) |
+| **Q2** | **Yes:** the employee may see the sale record's purchaser details, and that may be how they decide an override is warranted | J-B, without the logging | Written in §A.4a (7). **Corrected (§11d):** no rule keeps the two apart, so nothing collides |
 | **Q3** | **Proof from the original purchaser.** The purchaser may ask for an additional gift receipt, which shows the transaction ID (Q3″ (e)), to be generated and forwarded to the recipient | Narrower than G-A: the proof comes from the purchaser | Written in §A.4a (7). Who forwards the receipt is not said: if NeurOne sends it, the sale side learns the recipient's contact, which Q3″ (b) keeps from it **[assumed]**. Left to `OI-PRIV-111` |
 | **Q4** | **In NeurOne's warranty system**, read as the warranty registry (`ci/warranty/warranty_registration_schema.sql`), never the SHDR or the fleet | As R-A or R-C; Q5 picks R-C | Written in §A.4a (7) |
 | **Q5** | **A flag on the registration and a justification**, either one from the Q1 list or a typed reason. **The employee is identified by their login**, stored for every registration an employee processes | R-C, not R-A's own table; the employee by login, as N-A; a typed reason allowed | Written in §A.4a (7). **The typed reason collides** with `REQ-WARR-02` (§11b, `OI-PRIV-113`) |
-| **Q6** | **Warranty records are kept indefinitely.** NeurOne reads them all; a partner reads those its own employees processed | Not tied to the registration's retention | Readers written in §A.4a (7). **Indefinite keeping collides** with `REQ-WARR-04` to `-08` (§11b, `OI-PRIV-114`) |
+| **Q6** | **Warranty records are kept indefinitely.** NeurOne reads them all; a partner reads those its own employees processed | Not tied to the registration's retention | Readers written in §A.4a (7). **Corrected (§11d):** kept until the warranty owner ends the registration. That meets `REQ-WARR-04`, `-05` and `-07` (§11b, `OI-PRIV-114`) |
 
-### 11b. Where a ruling meets a locked rule
+### 11b. Where a ruling meets a locked rule (as corrected, §11d)
 
-Each collision below is raised as an open item rather than settled here. **Until it is settled, the locked rule stands**
-and the ruling's colliding part is not in force (`NP-FW-EMMC-002` §A.4a (7)).
+Each item below is raised rather than settled here. **Until it is settled, the locked rule stands** and the ruling's
+part that meets it is not in force (`NP-FW-EMMC-002` §A.4a (7)).
 
-- **`OI-PRIV-112`, Q1: an employee processing the registration, against the owner's own consent act.** Registering is the
-  warranty owner's consent to SHDR upload for that helmet (`REQ-SHDR-08`, `CLAUDE.md` §6.0), and the registration is the
-  owner's contract for predictive maintenance, whose price is the SHDR (`OI-PRIV-101`) **[checked]**. A registration an
-  employee processes puts the employee in the owner's place unless the owner consents in some other way. That is also
-  `OI-SVC-10` point 3 (registering at a desk), still open **[checked]**. Such a registration also carries no owner key,
-  because the key is made in the owner's app (`NP-FW-EMMC-002` §A.4a (2)), so the owner could end it only by the email
-  link **[checked]**. To decide: how the owner consents to a registration an employee processes, how such a registration
-  gets an owner key, and whether the owner's app path ((1)) still stands beside it (read here as yes).
-- **`OI-PRIV-113`, Q2 and Q5: what the override check exposes and records.**
-  - **The join:** Q3″ (b), ruled 2026-12-10, keeps the sale record's purchaser and the registry's owner apart, and the
-    sale side learns nothing about who registered **[checked]**. Q2 lets an employee, whose login the registration then
-    stores, see both. Read as the principal's exception for overrides; what the employee may keep or write of the
-    purchaser is not said.
+- **`OI-PRIV-112`, Q1: the owner key on a registration an employee enters.** The consent no longer collides: the employee
+  enters what the warranty owner tells them, the choice to register included, and registering is the owner's consent to
+  SHDR upload (`OI-PRIV-101`, `REQ-SHDR-08`) **[checked]**. What the correction does not settle:
+  - **The owner key.** It is made in the owner's app and signs an end (`NP-FW-EMMC-002` §A.4a (2)) **[checked]**. A
+    registration an employee enters has none, so its owner could end it only by the email link until the app adds one.
+  - **The owner's app.** The app learns of the registration, and records the owner's per-helmet consent in the owner's
+    store (`REQ-SHDR-08`, `REQ-SHDR-10`), only when the owner connects their own app **[assumed]**.
+  - **For the principal to confirm:** that the owner can still register from their own app with the transaction ID
+    (§A.4a (1)), beside the employee route. That reading is assumed here.
+- **`OI-PRIV-113`, Q1 and Q5: card details, and a typed justification.** *(The purchaser look-up is withdrawn from this item
+  by §11d.)*
   - **Card details:** "matching credit card info" brings card data to the person doing the check. Card data falls under
     PCI DSS, which no NeurOne document addresses **[assumed]**, and none of it may reach the registry.
   - **The typed justification:** `REQ-WARR-02` (b) and (c) allow no free character column beside the owner's identity.
@@ -216,18 +214,20 @@ and the ruling's colliding part is not in force (`NP-FW-EMMC-002` §A.4a (7)).
     collects health statements (GDPR Art. 9(1), Art. 5(1)(c)) **[checked]**. A typed reason on the registration row is
     that hole. To decide: the list grows and the typed reason goes, or the typed reason lives apart from the identity as
     a claim note does, behind its own role.
-- **`OI-PRIV-114`, Q6: "kept indefinitely" against the registry's retention and erasure rules.**
-  - **Retention:** every row is kept until a date the database computes, and the daily job deletes what is past it
-    (`REQ-WARR-04`, `REQ-WARR-05`, GDPR Art. 5(1)(e)) **[checked]**.
-  - **Erasure:** an owner's erasure request removes everything about them that no legal hold keeps (`REQ-WARR-06`, the
-    principal's `OI-PRIV-54` ruling, GDPR Art. 17, CCPA §1798.105) **[checked]**.
-  - **Transfer and end:** the owner's identity leaves the registry at once (`REQ-WARR-07`, `REQ-WARR-08`, the principal's
-    `OI-PRIV-101` ruling) **[checked]**.
-  - **External limits:** an erasure right and a storage limit are set by law. A ruling cannot remove them, and only
-    counsel can say what a legal duty lets NeurOne keep (`CLAUDE.md` §18) **[checked]**.
-  - **To decide:** what "indefinitely" covers. One reading keeps the parts that name no one (token, serial, dates, the
-    override flag, the staff login) with no end date, and still erases the identity as the rules do. Also: whether an
-    employee's login reference, which is the employee's personal data, may be kept with no end.
+- **`OI-PRIV-114`, Q6: a registration kept until the warranty owner ends it.**
+  - **Ending already fits.** An end erases the owner's identity at once (`REQ-WARR-08`, `OI-PRIV-101`), and an erasure
+    request is the owner's choice (`REQ-WARR-06`) **[checked]**.
+  - **What still collides:**
+    - **Retention.** A registration is deleted by the daily job once past `warranty_expires` plus its market's period,
+      whether or not the owner ended it (`REQ-WARR-05` (a), (c); `REQ-WARR-04`; the `OI-PRIV-54` rulings) **[checked]**.
+      Keeping a live registration until it is ended means a live registration has no `retain_until`. A date then
+      applies only from the end, to what `REQ-WARR-08` (c) keeps.
+    - **Transfer.** A registration for the same serial under a new token marks the earlier one transferred and removes
+      its owner's identity at once (`REQ-WARR-07`) **[checked]**. That ends a registration the owner did not end, and an
+      override (§A.4a (7)) can now cause it without the prior owner's say.
+  - **What stays counsel's:** whether keeping a live registration with no end date meets each market's storage limit
+    (GDPR Art. 5(1)(e)) while it still serves the warranty and the safety notices; and statutory erasure (`OI-PRIV-85`,
+    `OI-PRIV-102`) **[checked]**.
 
 ### 11c. What `OI-PRIV-111` keeps
 
@@ -240,3 +240,21 @@ and the ruling's colliding part is not in force (`NP-FW-EMMC-002` §A.4a (7)).
 - the gift receipt reissue, including who forwards it;
 - the Privacy Lead's sign-off.
 
+### 11d. Corrections (the principal, 2026-12-10)
+
+> **The principal's words**, typed in the session that started this one and relayed here unchanged:
+>
+> "Q2: There is no rule that the purchaser and registrant are never joined. Why do you think there is? Q6: Correction -
+> the records are kept until the warranty owner chooses to terminate the registration; Q1: The employee is merely
+> entering what the warranty owner tells them - so if the warranty owner still has the choice about SHDR consent"
+
+- **Q2.** **The principal is right: no such rule exists.** The idea came from this brief and from `oi-priv-110-warranty-terms.md`
+  §7b (d), which overstated the Q3″ (b) ruling. (b) is that session's proposal about the automated registration call, which
+  the user accepted: the registry keeps no transaction ID, and the sale side learns nothing about who registered. It
+  governs that data flow only. **Applied as ruled:** during an override, the employee may see the sale record's purchaser
+  details. Both briefs' wording is corrected in place.
+- **Q6.** **Records are kept until the warranty owner ends the registration**, in place of "kept indefinitely". §11b
+  `OI-PRIV-114` is rewritten around this.
+- **Q1.** **Read as:** the employee keys in only what the warranty owner tells them, the choice to register included, and
+  so the consent to SHDR upload stays the owner's act. The last sentence of the correction is incomplete as typed, and this
+  reading fills it **[assumed]**. `OI-PRIV-112` is narrowed to the owner key and the owner's app.
