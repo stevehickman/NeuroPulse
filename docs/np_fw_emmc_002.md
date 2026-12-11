@@ -100,6 +100,13 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > partner employee, never a would-be owner. (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
 > against it, and the manual override and its record (`OI-PRIV-111`).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the manual override and registrations processed by staff (the principal's ruling on
+> `OI-PRIV-111`, 2026-12-10; `docs/human-input/oi-priv-111-override-record.md` §11).** (7) is new: an individual login for
+> every employee who processes a registration, with override authority set by each organisation; the override as a flag
+> and a justification on the registration; every registration an employee processes linked to that employee's login; a
+> reissued gift receipt; and who reads what. **Three parts collide with locked rules and are not in force** until
+> `OI-PRIV-112`, `OI-PRIV-113` and `OI-PRIV-114` settle them; the rules they collide with stand until then. Not built.
+
 > **Rev 49 (2026-12-10) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
 > (1), (2) and (5) below are `infra/warranty/registry` (`REQ-WARR-12` to `REQ-WARR-16`, tested on a live PostgreSQL),
 > its edge `infra/warranty/Caddyfile` (`REQ-WARR-17`), the end and list forms in `common/npps-core` `warranty_registry`,
@@ -129,8 +136,7 @@ Generated at first device activation (first successful USB-C pairing with the Ne
    **manual override**, authorized only by a NeurOne or service-partner employee and never by a warranty owner: no one
    authorizes an override on a helmet they want to own. The employee verifies the registrant (for example as the person
    who made the purchase), and the registry records that the registration was an override and names the employee who
-   authorized it. How the override is done, and where
-   its record lives and what it holds, are `OI-PRIV-111`. The path is **HTTPS, TLS 1.3, with the registry's
+   authorized it. How the override is done, and its record, are (7) below. The path is **HTTPS, TLS 1.3, with the registry's
    certificate pinned** as the fleet relay's is (`NP-INFRA-001` §3.5), to an edge that writes **no client address and no
    request header** in any log (`NP-INFRA-001` §3.3e). Oblivious HTTP is not used: the body names its owner, so hiding
    the network address adds little. The answer is `registered`, or a refusal the app can explain: the token is already
@@ -173,6 +179,29 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 6. **Not settled here.** `warranty_expires` is required by the registry and only Home Premium has a written warranty
    term (`docs/reference/commercial-model.md` §2.1), so the registry cannot compute it for the other configurations
    (`OI-PRIV-110`). The purchase date it is counted from comes from the sale record ((1)), which is not yet designed.
+7. **The manual override, and registrations processed by staff** (the principal's ruling on `OI-PRIV-111`, 2026-12-10;
+   `docs/human-input/oi-priv-111-override-record.md` §11). Not built.
+   - **Staff logins.** Every NeurOne or partner employee who uses the warranty registration system has an individual login
+     (user ID and password) and is logged in to process a registration. NeurOne and each partner choose which of their own
+     logins carry override authority.
+   - **The override.** An employee whose login carries override authority overrides by selecting *Override* and giving a
+     justification. The justification is one from a list (the purchaser's details matched against identity documents the
+     person presents; card details matched; more may be added) or a typed reason. The employee may consult the sale
+     record's purchaser details to decide whether an override is warranted.
+   - **The record.** The override is a flag and its justification on the registration itself, in the warranty registry,
+     never in the SHDR or the fleet (§A.5). **Every registration an employee processes, override or not, stores a
+     reference to that employee's login.** A registration the owner makes from their own app with the transaction ID ((1))
+     has no employee and stores none.
+   - **Gifts.** A gift recipient with no receipt registers on proof from the original purchaser. The purchaser may ask for
+     an additional gift receipt, which shows the transaction ID, to be generated and forwarded to the recipient.
+   - **Readers.** NeurOne reads every registration. A partner reads the registrations its own employees processed.
+   - **Not in force, because each collides with a locked rule** (the rule stands until the item settles it):
+     - a registration an employee processes standing as the owner's consent to SHDR upload (`REQ-SHDR-08`, `CLAUDE.md`
+       §6.0) and carrying no owner key ((2)): `OI-PRIV-112`;
+     - the employee seeing the sale record's purchaser beside the registrant (the Q3″ (b) separation), card details in the
+       check, and a typed justification beside the owner's identity (`REQ-WARR-02`): `OI-PRIV-113`;
+     - "warranty records are kept indefinitely", against the computed retention, the erasure request and the removal of
+       identity at a transfer or an end (`REQ-WARR-04` to `REQ-WARR-08`): `OI-PRIV-114`.
 
 ### A.5 No-join production rule
 

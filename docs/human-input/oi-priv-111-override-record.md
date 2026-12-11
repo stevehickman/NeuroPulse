@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-111, the manual override of a warranty registration and its record
 
-**Status:** DRAFT, not sent. Proposes an answer to each of the item's six questions; nothing here is ruled. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-10 by the principal: every question has a ruling (§11), and the rulings replace §3 to §8's recommendations, which stay as the trail. Recorded in `NP-FW-EMMC-002` §A.4a (7). Three rulings collide with locked rules and are not in force until `OI-PRIV-112` (Q1), `OI-PRIV-113` (Q2, Q5) and `OI-PRIV-114` (Q6) settle them. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
 
@@ -160,3 +160,83 @@ It holds nothing about the registrant beyond the registration it points at, no c
 ## 10. What to send back
 
 For each of Q1 (M, W, V), Q2 (J), Q3 (G), Q4 (R), Q5 (the fields, and N) and Q6, pick an option or say what to change. Add a short rationale, anything that would reopen it, and your name, role and the date. The Privacy Lead's sign-off on Q4 to Q6 closes the item with your answers.
+
+## 11. Answers received (the principal, 2026-12-10)
+
+> **The principal's words**, typed in the session that started this one and relayed here unchanged:
+>
+> "OI-PRIV-111: Q1: Every party (NeurOne or partner employee) using the warranty registration system will have a login
+> (userid + password). The party must be logged in to process a warranty registration. NeurOne and partners can limit
+> which of their logins has override authority. If the party processing the registration has override authority, they may
+> override by simply selecting 'Override' as a choice and selecting/entering their reason for the override. Every party
+> creating a warranty registration will be linked to that registration via their login, whether an override was used or
+> not. Things that can be checked to validate an override choice include matching purchaser details with presented
+> identity documents, matching credit card info, and the like. More choices may be added later; Q2: yes - that may be
+> what they use to determine an override is warranted; Q3: Some kind of proof from the original purchaser. The original
+> purchaser will be able to request an additional gift receipt be generated and forwarded to the recipient; Q4: The
+> override record lives in NeurOne's warranty system; Q5: The override record is just a flag on the warranty record and a
+> justification. That justificaiton may be one of the ones previously listed in Q1 or a typed in reason. The employee is
+> identified by their login information - which is stored for every warranty registration done by an employee; Q6:
+> warranty records are kept indefinitely. NeurOne may read all of them. Partners may read those where a partner employee
+> processed the warranty registration."
+
+### 11a. How each is read
+
+| Q | Ruling, as read | Where it differs from the recommendation | Status |
+|---|---|---|---|
+| **Q1** | **Every employee who processes a registration has an individual login** (user ID and password), and NeurOne and each partner choose which of their logins carry override authority. **To override, the employee selects *Override* and gives a justification.** Checks that may support one include purchaser details matched against identity documents, card details matched, and the like, and the list may grow. **Every registration an employee processes links to that employee's login, override or not.** The registration the owner makes from their own app with the transaction ID (`NP-FW-EMMC-002` §A.4a (1)) is read as unchanged, with no employee and no login **[assumed]** | Not M-A (the code), M-B: the employee processes the registration. Not a fixed tier list (W-A): each organisation sets authority per login. The checks include the purchaser match of V-B | Written in §A.4a (7). **That the employee's processing stands as the owner's SHDR consent collides** (§11b, `OI-PRIV-112`) |
+| **Q2** | **Yes:** the employee may see the sale record's purchaser details, and that may be how they decide an override is warranted | J-B, without the logging | **Collides** with the Q3″ (b) separation (§11b, `OI-PRIV-113`) |
+| **Q3** | **Proof from the original purchaser.** The purchaser may ask for an additional gift receipt, which shows the transaction ID (Q3″ (e)), to be generated and forwarded to the recipient | Narrower than G-A: the proof comes from the purchaser | Written in §A.4a (7). Who forwards the receipt is not said: if NeurOne sends it, the sale side learns the recipient's contact, which Q3″ (b) keeps from it **[assumed]**. Left to `OI-PRIV-111` |
+| **Q4** | **In NeurOne's warranty system**, read as the warranty registry (`ci/warranty/warranty_registration_schema.sql`), never the SHDR or the fleet | As R-A or R-C; Q5 picks R-C | Written in §A.4a (7) |
+| **Q5** | **A flag on the registration and a justification**, either one from the Q1 list or a typed reason. **The employee is identified by their login**, stored for every registration an employee processes | R-C, not R-A's own table; the employee by login, as N-A; a typed reason allowed | Written in §A.4a (7). **The typed reason collides** with `REQ-WARR-02` (§11b, `OI-PRIV-113`) |
+| **Q6** | **Warranty records are kept indefinitely.** NeurOne reads them all; a partner reads those its own employees processed | Not tied to the registration's retention | Readers written in §A.4a (7). **Indefinite keeping collides** with `REQ-WARR-04` to `-08` (§11b, `OI-PRIV-114`) |
+
+### 11b. Where a ruling meets a locked rule
+
+Each collision below is raised as an open item rather than settled here. **Until it is settled, the locked rule stands**
+and the ruling's colliding part is not in force (`NP-FW-EMMC-002` §A.4a (7)).
+
+- **`OI-PRIV-112`, Q1: an employee processing the registration, against the owner's own consent act.** Registering is the
+  warranty owner's consent to SHDR upload for that helmet (`REQ-SHDR-08`, `CLAUDE.md` §6.0), and the registration is the
+  owner's contract for predictive maintenance, whose price is the SHDR (`OI-PRIV-101`) **[checked]**. A registration an
+  employee processes puts the employee in the owner's place unless the owner consents in some other way. That is also
+  `OI-SVC-10` point 3 (registering at a desk), still open **[checked]**. Such a registration also carries no owner key,
+  because the key is made in the owner's app (`NP-FW-EMMC-002` §A.4a (2)), so the owner could end it only by the email
+  link **[checked]**. To decide: how the owner consents to a registration an employee processes, how such a registration
+  gets an owner key, and whether the owner's app path ((1)) still stands beside it (read here as yes).
+- **`OI-PRIV-113`, Q2 and Q5: what the override check exposes and records.**
+  - **The join:** Q3″ (b), ruled 2026-12-10, keeps the sale record's purchaser and the registry's owner apart, and the
+    sale side learns nothing about who registered **[checked]**. Q2 lets an employee, whose login the registration then
+    stores, see both. Read as the principal's exception for overrides; what the employee may keep or write of the
+    purchaser is not said.
+  - **Card details:** "matching credit card info" brings card data to the person doing the check. Card data falls under
+    PCI DSS, which no NeurOne document addresses **[assumed]**, and none of it may reach the registry.
+  - **The typed justification:** `REQ-WARR-02` (b) and (c) allow no free character column beside the owner's identity.
+    Free text is kept only in `warranty_claim_notes`, behind its own role, because text about a stimulation device
+    collects health statements (GDPR Art. 9(1), Art. 5(1)(c)) **[checked]**. A typed reason on the registration row is
+    that hole. To decide: the list grows and the typed reason goes, or the typed reason lives apart from the identity as
+    a claim note does, behind its own role.
+- **`OI-PRIV-114`, Q6: "kept indefinitely" against the registry's retention and erasure rules.**
+  - **Retention:** every row is kept until a date the database computes, and the daily job deletes what is past it
+    (`REQ-WARR-04`, `REQ-WARR-05`, GDPR Art. 5(1)(e)) **[checked]**.
+  - **Erasure:** an owner's erasure request removes everything about them that no legal hold keeps (`REQ-WARR-06`, the
+    principal's `OI-PRIV-54` ruling, GDPR Art. 17, CCPA §1798.105) **[checked]**.
+  - **Transfer and end:** the owner's identity leaves the registry at once (`REQ-WARR-07`, `REQ-WARR-08`, the principal's
+    `OI-PRIV-101` ruling) **[checked]**.
+  - **External limits:** an erasure right and a storage limit are set by law. A ruling cannot remove them, and only
+    counsel can say what a legal duty lets NeurOne keep (`CLAUDE.md` §18) **[checked]**.
+  - **To decide:** what "indefinitely" covers. One reading keeps the parts that name no one (token, serial, dates, the
+    override flag, the staff login) with no end date, and still erases the identity as the rules do. Also: whether an
+    employee's login reference, which is the employee's personal data, may be kept with no end.
+
+### 11c. What `OI-PRIV-111` keeps
+
+`OI-PRIV-111` is narrowed, not closed. It still needs:
+
+- the override's `REQ-WARR` row (place, fields, readers, and the gate test), once `OI-PRIV-113` and `OI-PRIV-114` say what
+  the row may hold and for how long;
+- the staff login and override authority, designed for the partner app and the registry (the login's strength, such as a
+  second factor, is not ruled);
+- the gift receipt reissue, including who forwards it;
+- the Privacy Lead's sign-off.
+
