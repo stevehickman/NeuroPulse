@@ -352,7 +352,8 @@ fn all_zero(key: &[u8; KEY_LEN]) -> bool {
 
 // ─── the hub ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The hub between its reply and the app's keys: the keys and the hub's secret, and nothing of the code.
+/// The hub between its reply and the app's keys: the keys and the hub's secret, and nothing of the code. The hub drops it
+/// when its window closes; the attempt then stays counted, as it does when the app never answers.
 pub struct HubAwaitingKeys {
     keys: Keys,
     hub_secret: Zeroizing<[u8; KEY_LEN]>,
