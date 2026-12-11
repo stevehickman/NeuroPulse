@@ -353,4 +353,34 @@ class OtaManagerTest {
         assertEquals(0x34, (ota.lastError.value as OtaError.HubRejected).code)
         assertEquals(OtaPhase.FAILED, ota.phase.value)
     }
+
+    /** The firmware a release carries, as [life.neurone.core.ota.BundledFirmwareSource] reads it; empty is a release that carries none. */
+    private class Bundle(val files: Map<String, ByteArray> = emptyMap()) : life.neurone.core.ota.AppBundleFiles {
+        val reads = mutableListOf<String>()
+        override fun read(path: String): ByteArray? { reads += path; return files[path] }
+    }
+
+    // @verifies REQ-SW03-74#a
+    @Test fun a_release_that_carries_no_firmware_shows_updates_unavailable_and_not_up_to_date() = runTest {
+        val ota = OtaManager(Link(), life.neurone.core.ota.BundledFirmwareSource(Bundle()), scope(), setOf(trusted))
+        ota.refreshManifest()
+        assertNull(ota.availableUpdate.value)
+        assertTrue(ota.updatesUnavailable.value)
+    }
+
+    // @verifies REQ-SW03-74#d
+    @Test fun a_bundled_image_whose_manifest_names_an_untrusted_key_is_never_read_or_sent() = runTest {
+        val bundle = Bundle(mapOf("firmware/main-1.1.0.npfw" to bytes(1200)))
+        val link = Link()
+        val e = assertFailsWith<OtaException> {
+            OtaManager(link, life.neurone.core.ota.BundledFirmwareSource(bundle), scope(), setOf(trusted))
+                .beginUpdate(image(fingerprint = "0123456789abcdef"))
+        }
+        assertEquals(OtaError.SignatureInvalid, e.error)
+        assertTrue(bundle.reads.isEmpty(), "the image is not read from the bundle")
+        assertTrue(link.sent.isEmpty(), "nothing reaches the hub")
+        OtaManager(link, life.neurone.core.ota.BundledFirmwareSource(bundle), scope(), setOf(trusted)).beginUpdate(image())
+        assertEquals(listOf("firmware/main-1.1.0.npfw"), bundle.reads, "a trusted key's image is read from the bundle and sent")
+        assertEquals(OtaOpcode.INITIATE, link.opcodes.first())
+    }
 }
