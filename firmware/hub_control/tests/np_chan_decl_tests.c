@@ -62,20 +62,32 @@ static void add(np_hub_mod_type_t t, const void *params, uint16_t len)
     memcpy(c->params, params, len);
 }
 
-static void add_bes(uint16_t freq_mhz, uint8_t waveform)
+static void add_bes_at(uint8_t site_a, uint8_t site_b, uint16_t freq_mhz, uint8_t waveform)
 {
     np_mod_bes_tacs_params_t p;
     memset(&p, 0, sizeof p);
+    p.site_a = site_a; p.site_b = site_b;
     p.freq_mhz = freq_mhz; p.amplitude_ua = 1000U; p.waveform = waveform;
     add(NP_MOD_BES_TACS, &p, sizeof p);
 }
 
-static void add_tdcs(uint16_t area_mcm2)
+static void add_bes(uint16_t freq_mhz, uint8_t waveform)
+{
+    add_bes_at(NP_HW_V1_TES_SITE_F3, NP_HW_V1_TES_SITE_F4, freq_mhz, waveform);
+}
+
+static void add_tdcs_at(uint8_t anode_site, uint8_t cathode_site, uint16_t area_mcm2)
 {
     np_mod_tdcs_params_t p;
     memset(&p, 0, sizeof p);
+    p.anode_site = anode_site; p.cathode_site = cathode_site;
     p.current_ua = 2000U; p.ramp_s = 30U; p.electrode_area_mcm2 = area_mcm2;
     add(NP_MOD_TDCS, &p, sizeof p);
+}
+
+static void add_tdcs(uint16_t area_mcm2)
+{
+    add_tdcs_at(NP_HW_V1_TES_SITE_F3, NP_HW_V1_TES_SITE_FP2, area_mcm2);
 }
 
 static void add_cvns(uint16_t pw_us)
@@ -313,40 +325,81 @@ static void test_a_tdcs_area_other_than_the_profiles_is_refused(void)
 
     reset();
     add_tdcs(pad);
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_OK, "the profile's pad area is admitted");
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_OK, "the profile's pad area is admitted");
 
     reset();
     add_tdcs((uint16_t)(pad + 1U));
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
           "a larger area than the profile's (a looser charge budget) is refused");
 
     reset();
     add_tdcs((uint16_t)(pad - 1U));
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
           "a smaller area than the profile's is refused too: it was compiled against another copy of the profile");
 
     reset();
     add_tdcs(35000U);   /* the area every shipped protocol declared before REQ-NPPS-05 took it out of the grammar */
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "a pre-profile 35 cm² descriptor is refused");
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "a pre-profile 35 cm² descriptor is refused");
 
     reset();
     add_tdcs(pad);
     add_tdcs((uint16_t)(pad + 1U));
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "one mismatched tDCS command refuses the whole protocol");
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH, "one mismatched tDCS command refuses the whole protocol");
 
     reset();
     add_bes(10000U, 0U);
     add_vns(200U);
     add_cvns(250U);
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_OK, "a protocol with no tDCS command is not refused: the others carry no area");
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_OK, "a protocol with no tDCS command is not refused: the others carry no area");
 
     reset();
     g_desc.hardware_version = 0U;
     add_tdcs(pad);
-    check(np_chan_decl_check_areas(&g_desc) == NP_HUB_ERR_NO_LAYOUT, "a version with no profile is the no-layout refusal, not a mismatch");
-    check(np_chan_decl_check_areas(NULL) == NP_HUB_ERR_INVALID_ARG, "no descriptor is an invalid argument");
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_NO_LAYOUT, "a version with no profile is the no-layout refusal, not a mismatch");
+    check(np_chan_decl_check_profile(NULL) == NP_HUB_ERR_INVALID_ARG, "no descriptor is an invalid argument");
     check(NP_HUB_ERR_HW_PROFILE_MISMATCH != NP_HUB_ERR_NO_LAYOUT && NP_HUB_ERR_HW_PROFILE_MISMATCH != NP_HUB_ERR_OUTSIDE_LIMIT,
           "the mismatch has a status of its own");
+}
+
+/* A site code past the end of the profile's TES_SITES was compiled against another site list, so the hub would drive a
+ * site nobody chose.  Load refuses the protocol whole, as it does a pad area from another copy of the profile. */
+/* @verifies REQ-FWHUB-135 */
+static void test_a_site_the_profile_does_not_have_is_refused(void)
+{
+    const uint8_t n = v1()->tes_site_count;
+    check(n == NP_HW_V1_TES_SITE_COUNT && n > 1U, "version 1's profile carries its site count (TES_SITES)");
+    const uint16_t pad = v1()->tes_pad_area_mcm2;
+
+    reset();
+    add_tdcs_at((uint8_t)(n - 1U), 0U, pad);
+    add_bes_at(0U, (uint8_t)(n - 1U), 10000U, 0U);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_OK, "the profile's first and last sites are admitted");
+
+    reset();
+    add_tdcs_at(n, NP_HW_V1_TES_SITE_F3, pad);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a tDCS anode one past the profile's last site is refused");
+
+    reset();
+    add_tdcs_at(NP_HW_V1_TES_SITE_F3, 0xFFU, pad);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a tDCS cathode at a code the profile does not have is refused");
+
+    reset();
+    add_bes_at(n, NP_HW_V1_TES_SITE_F4, 10000U, 0U);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a BES pad one past the profile's last site is refused");
+
+    reset();
+    add_bes_at(NP_HW_V1_TES_SITE_F3, 0xFFU, 10000U, 0U);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "a BES pad at a code the profile does not have is refused");
+
+    reset();
+    add_tdcs(pad);
+    add_bes_at(NP_HW_V1_TES_SITE_F3, n, 10000U, 0U);
+    check(np_chan_decl_check_profile(&g_desc) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "one command naming a site the profile does not have refuses the whole protocol");
 }
 
 /* @verifies REQ-FWHUB-37 */
@@ -377,6 +430,7 @@ static void test_every_frequency_declares_its_true_half_period_and_the_ranges_ar
 
         np_mod_bes_tacs_params_t b;
         memset(&b, 0, sizeof b);
+        b.site_a = NP_HW_V1_TES_SITE_F3; b.site_b = NP_HW_V1_TES_SITE_F4;
         b.freq_mhz = (uint16_t)f; b.amplitude_ua = 500U;
         const bool bes_ok = (np_cmd_limits_check(NP_MOD_BES_TACS, &b, sizeof b) == NP_HUB_OK);
 
@@ -413,6 +467,7 @@ int main(void)
     test_half_period();
     test_fixed_areas_are_the_profile_of_the_descriptors_version();
     test_a_tdcs_area_other_than_the_profiles_is_refused();
+    test_a_site_the_profile_does_not_have_is_refused();
     test_every_frequency_declares_its_true_half_period_and_the_ranges_are_refused();
 
     if (g_failures != 0) {

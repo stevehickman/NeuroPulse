@@ -3,11 +3,12 @@
 #define NP_HW_PROFILES_H
 
 /*
- * The electrode areas of each helmet hardware version (OI-HWPROF-01 (1)). A hardware design constant changes only when the
- * hardware does, so it lives in the version's profile and nowhere else: the apps compile against the same file, and this
- * header is written from it, so the area the hub declares to the safety MCU for a fixed pad is the area the app validated
- * against. The hub looks a profile up by the version a descriptor was compiled for, which load has already held equal to
- * the helmet's (SWR-HV-08); a version with no profile is refused at load and runs nothing.
+ * The electrode areas and the tES pad sites of each helmet hardware version (OI-HWPROF-01 (1)). A hardware design constant
+ * changes only when the hardware does, so it lives in the version's profile and nowhere else: the apps compile against the
+ * same file, and this header is written from it, so the area the hub declares to the safety MCU for a fixed pad is the area
+ * the app validated against, and a site code the hub reads is a site the app compiled. The hub looks a profile up by the
+ * version a descriptor was compiled for, which load has already held equal to the helmet's (SWR-HV-08); a version with no
+ * profile is refused at load and runs nothing.
  *
  * Milli-cm² figures are FLOORED: a smaller declared area is a smaller charge budget, so the floor is the strict direction.
  */
@@ -24,6 +25,26 @@
 #define NP_HW_V1_CERVICAL_VNS_ELECTRODE_AREA_MCM2 2000U
 #define NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 0.0962f
 #define NP_HW_V1_HD_TDCS_ELECTRODE_AREA_MCM2 96U
+#define NP_HW_V1_TES_SITE_COUNT 19U
+#define NP_HW_V1_TES_SITE_FP1 0U   /* Fp1 */
+#define NP_HW_V1_TES_SITE_FP2 1U   /* Fp2 */
+#define NP_HW_V1_TES_SITE_F7 2U   /* F7 */
+#define NP_HW_V1_TES_SITE_F3 3U   /* F3 */
+#define NP_HW_V1_TES_SITE_FZ 4U   /* Fz */
+#define NP_HW_V1_TES_SITE_F4 5U   /* F4 */
+#define NP_HW_V1_TES_SITE_F8 6U   /* F8 */
+#define NP_HW_V1_TES_SITE_T7 7U   /* T7, T3 */
+#define NP_HW_V1_TES_SITE_C3 8U   /* C3 */
+#define NP_HW_V1_TES_SITE_CZ 9U   /* Cz */
+#define NP_HW_V1_TES_SITE_C4 10U   /* C4 */
+#define NP_HW_V1_TES_SITE_T8 11U   /* T8, T4 */
+#define NP_HW_V1_TES_SITE_P7 12U   /* P7, T5 */
+#define NP_HW_V1_TES_SITE_P3 13U   /* P3 */
+#define NP_HW_V1_TES_SITE_PZ 14U   /* Pz */
+#define NP_HW_V1_TES_SITE_P4 15U   /* P4 */
+#define NP_HW_V1_TES_SITE_P8 16U   /* P8, T6 */
+#define NP_HW_V1_TES_SITE_O1 17U   /* O1 */
+#define NP_HW_V1_TES_SITE_O2 18U   /* O2 */
 
 typedef struct {
     uint8_t  hardware_version;   /* 1 to 15 (SWR-HV-08) */
@@ -60,6 +81,26 @@ typedef struct {
      * generated from this file.
      */
     uint16_t hd_tdcs_electrode_area_mcm2;
+    /*
+     * The number of sites in TES_SITES: a site code is valid below it. The scalp sites a T1 tES pad
+     * (NP-ART-001 A18) can be placed at. Each site is the list of its 10-20 names, the first the one this
+     * record uses; a site's code on the wire is its place in this list, from 0 (np_mod_tdcs_params_t
+     * anode_site and cathode_site, np_mod_bes_tacs_params_t site_a and site_b, NP-FW-HUB-001 §4.6), so a
+     * change to the order is a change to the wire. The list is the 19 scalp electrode positions of the
+     * international 10-20 system (Klem, Lüders, Jasper and Elger 1999, PMID 10590970), front to back and
+     * left to right. T7, T8, P7 and P8 are the names the ACNS nomenclature gives T3, T4, T5 and T6, the
+     * same four positions (American Electroencephalographic Society 1991; ACNS Guideline 2, 2016), so each
+     * pair of names is one site, and a pair of electrodes that names both is one site twice. The earlobe
+     * positions A1 and A2 are not listed: a 25 cm² pad does not fit on an earlobe. Nor is any position
+     * outside the 10-20 set (TP3, FC3, Oz and the like), which the language does not name (NP-NPPS-REF-001
+     * §4.5: electrode_pairs are 10-20 labels). PROVISIONAL: P-1 (NP-FW-MMSOCK-001, 2026-09-23) puts T1
+     * tDCS and BES/tACS on pads outside the lattice, and no document yet says where those pads can be
+     * placed or where their leads connect (OI-MMSOCK-11, OI-ART-11), so this is the language's own site
+     * set, not one derived from the pad hardware (UC-395, OI-NPPS-TES-02). The compiler and the validator
+     * refuse a label no site has, and two names of one site in one pair; the hub refuses a code past the
+     * end of this list (np_hw_profiles.h, generated from this file).
+     */
+    uint8_t  tes_site_count;
 } np_hw_profile_t;
 
 /*
@@ -69,7 +110,7 @@ typedef struct {
 static inline const np_hw_profile_t *np_hw_profile_find(uint8_t hardware_version)
 {
     static const np_hw_profile_t NP_HW_PROFILES[] = {
-        { 1U, NP_HW_V1_TES_PAD_AREA_MCM2, NP_HW_V1_VNS_ELECTRODE_AREA_MCM2, NP_HW_V1_CERVICAL_VNS_ELECTRODE_AREA_MCM2, NP_HW_V1_HD_TDCS_ELECTRODE_AREA_MCM2 },
+        { 1U, NP_HW_V1_TES_PAD_AREA_MCM2, NP_HW_V1_VNS_ELECTRODE_AREA_MCM2, NP_HW_V1_CERVICAL_VNS_ELECTRODE_AREA_MCM2, NP_HW_V1_HD_TDCS_ELECTRODE_AREA_MCM2, NP_HW_V1_TES_SITE_COUNT },
     };
     for (size_t i = 0U; i < (sizeof NP_HW_PROFILES / sizeof NP_HW_PROFILES[0]); i++) {
         if (NP_HW_PROFILES[i].hardware_version == hardware_version) {

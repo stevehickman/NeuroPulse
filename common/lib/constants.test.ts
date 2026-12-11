@@ -9,19 +9,20 @@ import * as generated from './constants.generated';
 
 const read = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
-interface Constant { name: string; value: number; int?: boolean; fromProfile?: boolean }
+interface Constant { name: string; value: number | string[][]; int?: boolean; fromProfile?: boolean }
 interface Group { name: string; rust: string; targets: string[]; uuidBase?: string; constants: Constant[] }
 const groups = (JSON.parse(read('common/npps/constants.json')) as { groups: Group[] }).groups;
 
 // A `fromProfile` entry states no value: its value is the hardware profiles', the same in every profile
 // (OI-HWPROF-01 (3), NP-NPPS-REF-001 REQ-NPPS-46). Read it from the profiles, as the generator does.
 const profiles = readdirSync(new URL('../../hardware/profiles/', import.meta.url)).filter(n => n.endsWith('.json'))
-  .map(n => JSON.parse(read(`hardware/profiles/${n}`)) as { constants: Array<{ name: string; value: number }> });
+  .map(n => JSON.parse(read(`hardware/profiles/${n}`)) as { constants: Array<{ name: string; value: number | string[][] }> });
 for (const g of groups) for (const c of g.constants) {
   if (!c.fromProfile) continue;
-  const values = new Set(profiles.map(p => p.constants.find(k => k.name === c.name)?.value));
-  if (values.size !== 1 || values.has(undefined)) throw new Error(`${c.name}: fromProfile, but the profiles give ${[...values].join(', ')}`);
-  c.value = [...values][0]!;
+  // Compared as JSON: a site list (TES_SITES) is a list, and two equal lists are two objects.
+  const values = new Set(profiles.map(p => JSON.stringify(p.constants.find(k => k.name === c.name)?.value)));
+  if (values.size !== 1 || values.has(undefined as unknown as string)) throw new Error(`${c.name}: fromProfile, but the profiles give ${[...values].join(', ')}`);
+  c.value = JSON.parse([...values][0]!);
 }
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
@@ -49,7 +50,7 @@ describe('shared constants', () => {
     for (const g of forTs) {
       const got = (generated as unknown as Record<string, Record<string, number>>)[g.name]!;
       expect(Object.keys(got).sort()).toEqual(g.constants.map(c => c.name).sort());
-      for (const c of g.constants) expect(got[c.name], `${g.name}.${c.name}`).toBe(c.value);
+      for (const c of g.constants) expect(got[c.name], `${g.name}.${c.name}`).toEqual(c.value);
     }
   });
 
