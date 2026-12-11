@@ -38,10 +38,10 @@ private val RECORD = byteArrayOf(1, 2, 3)
  * In the app the upload runs on a background thread. The store's other writers run on the main thread: the screens' grant and
  * revoke, and the hub token's collector, which ends a custody when a new owner's token arrives. Each reads a whole value, changes
  * it and writes it back. These tests interleave the two at the worst moment, deterministically. The main thread is one queue
- * ([MainThread]). The other writer is posted to it at the moment the upload touches the token value, and runs then if the main
- * thread is free, as it would be while the upload's steps ran on the background thread. With the upload's owner-store steps on
- * the main thread ([FleetUploader]'s store context), it is not free, so the other writer runs after the step. The last test checks
- * that the harness does reproduce each race when the steps are left on the upload's own thread, as before.
+ * ([MainThread]). The other writer is posted to it at the moment the upload touches the token value or reads a staged record, and
+ * runs then if the main thread is free, as it would be while the upload's steps ran on the background thread. With the upload's
+ * owner-store steps on the main thread ([FleetUploader]'s store context), it is not free, so the other writer runs after the step.
+ * The last test checks that the harness does reproduce each race when the steps are left on the upload's own thread, as before.
  */
 class FleetUploadOwnerStoreRaceTests {
 
@@ -73,10 +73,13 @@ class FleetUploadOwnerStoreRaceTests {
     }
 
     /**
-     * One race. The other writer is posted to the main thread the first time the upload reads (or writes) the token value. It
-     * records what the upload does to the token value and to the staged records once the other writer has run.
+     * One race. The other writer is posted to the main thread at one moment of the upload, [at]. It records what the upload does to
+     * the token value and to the staged records once the other writer has run.
      */
-    private class Race(private val main: MainThread, private val onWrite: Boolean) {
+    private class Race(private val main: MainThread, private val at: At) {
+        /** The moment: the upload's first read of the token value, its first write of it, or its read of a staged record. */
+        enum class At { TOKEN_READ, TOKEN_WRITE, STAGED_READ }
+
         private var other: (() -> Unit)? = null
         private var otherDone = false
 
@@ -105,13 +108,13 @@ class FleetUploadOwnerStoreRaceTests {
         /** The upload's view of the owner's store: the same values, with the moment of the race marked. */
         fun uploadView(inner: KeyValueStore): KeyValueStore = object : KeyValueStore by inner {
             override fun getString(key: String): String? {
-                if (key == FleetUploader.TOKEN_PREF && !onWrite) fire()
+                if (key == FleetUploader.TOKEN_PREF && at == At.TOKEN_READ) fire()
                 return inner.getString(key)
             }
 
             override fun putString(key: String, value: String) {
                 if (key == FleetUploader.TOKEN_PREF) {
-                    if (onWrite) fire()
+                    if (at == At.TOKEN_WRITE) fire()
                     if (otherDone) tokenWritesAfter++
                 }
                 inner.putString(key, value)
@@ -128,7 +131,11 @@ class FleetUploadOwnerStoreRaceTests {
 
         inner class Staging : ShdrStaging {
             val files = mutableMapOf<String, ByteArray>()
-            override fun read(helmetKey: String): ByteArray? = files[helmetKey].also { if (otherDone) stagedReadsAfter++ }
+            override fun read(helmetKey: String): ByteArray? {
+                if (at == At.STAGED_READ) fire()
+                if (otherDone) stagedReadsAfter++
+                return files[helmetKey]
+            }
             override fun stage(helmetKey: String, record: ByteArray) {
                 files[helmetKey] = record
             }
@@ -139,9 +146,9 @@ class FleetUploadOwnerStoreRaceTests {
     }
 
     /** One install: the owner's store that both views open, the screens' gate over it, and the upload over its own view. */
-    private class Install(confined: Boolean, raceOnWrite: Boolean) {
+    private class Install(confined: Boolean, raceAt: Race.At) {
         val main = MainThread()
-        val race = Race(main, raceOnWrite)
+        val race = Race(main, raceAt)
         private val owners = InMemoryKeyValueStore()
         val screens = WarrantyAnalyticsGate(WarrantyOwnerStore(owners, staging = race.staging))
         private val uploadView = race.uploadView(owners)
@@ -168,8 +175,11 @@ class FleetUploadOwnerStoreRaceTests {
         }
     }
 
-    /** A new owner's hub token arrives, and so ends the custody, as the upload decides what to send. */
-    private fun custodyEndsDuringTheDecision(confined: Boolean) = Install(confined, raceOnWrite = false).apply {
+    /**
+     * A new owner's hub token arrives, and so ends the custody, as the upload decides what to send: as it reads the token value (by
+     * default) or the staged record.
+     */
+    private fun custodyEndsDuringTheDecision(confined: Boolean, at: Race.At = Race.At.TOKEN_READ) = Install(confined, at).apply {
         screens.grant(HUB)
         uploader.upgradeDeviceToken(OWNERS_TOKEN, HUB)
         assertTrue(screens.stage(HUB, RECORD))
@@ -181,7 +191,7 @@ class FleetUploadOwnerStoreRaceTests {
      * The owner revokes on the owner's page as the upload decides what to send: for a helmet with no token yet, or with the hub's
      * token held for the link because it arrived before the owner consented.
      */
-    private fun ownerRevokesDuringTheDecision(confined: Boolean, heldToken: Boolean) = Install(confined, raceOnWrite = false).apply {
+    private fun ownerRevokesDuringTheDecision(confined: Boolean, heldToken: Boolean) = Install(confined, Race.At.TOKEN_READ).apply {
         if (heldToken) uploader.upgradeDeviceToken(OWNERS_TOKEN, HUB)
         screens.grant(HUB)
         assertTrue(screens.stage(HUB, RECORD))
@@ -190,7 +200,7 @@ class FleetUploadOwnerStoreRaceTests {
     }
 
     /** The hub's token arrives as the upload stores the interim token it made for the helmet. */
-    private fun hubTokenArrivesAsTheUploadStoresAToken(confined: Boolean) = Install(confined, raceOnWrite = true).apply {
+    private fun hubTokenArrivesAsTheUploadStoresAToken(confined: Boolean) = Install(confined, Race.At.TOKEN_WRITE).apply {
         screens.grant(HUB)
         assertTrue(screens.stage(HUB, RECORD))
         race.arm { uploader.upgradeDeviceToken(OWNERS_TOKEN, HUB) }
@@ -201,16 +211,22 @@ class FleetUploadOwnerStoreRaceTests {
     @Test fun aCustodyThatEndsAsAnUploadDecidesKeepsNoTokenAfterTheEnd() {
         val install = custodyEndsDuringTheDecision(confined = true)
         assertEquals(0, install.race.tokenWritesAfter, "no token is made or stored for the helmet once its custody has ended")
-        assertEquals(0, install.race.stagedReadsAfter, "no staged record is read once the custody has ended")
         assertNull(install.tokens.load(HUB), "the ended custody's token is forgotten, and nothing takes its place")
         assertFalse(install.screens.isDecided(HUB), "the helmet reads as never asked")
+    }
+
+    // @verifies REQ-SHDR-09#d
+    @Test fun aCustodyThatEndsAsAnUploadReadsTheStagedRecordLeavesNoReadAfterTheEnd() {
+        val install = custodyEndsDuringTheDecision(confined = true, at = Race.At.STAGED_READ)
+        assertEquals(0, install.race.stagedReadsAfter, "the staged record is read wholly before the custody ends, never after it")
+        assertEquals(0, install.race.tokenWritesAfter)
+        assertNull(install.tokens.load(HUB), "the ended custody's token is forgotten, and nothing takes its place")
     }
 
     // @verifies REQ-SHDR-08#a
     @Test fun aRevokeAsAnUploadDecidesMakesNoTokenAfterTheRevoke() {
         val install = ownerRevokesDuringTheDecision(confined = true, heldToken = false)
         assertEquals(0, install.race.tokenWritesAfter, "no interim token is made for a helmet whose consent was revoked")
-        assertEquals(0, install.race.stagedReadsAfter)
         assertFalse(install.screens.isOpen(HUB))
         assertTrue(install.race.staging.files.isEmpty(), "the revoke deleted the staged record")
     }
@@ -219,7 +235,6 @@ class FleetUploadOwnerStoreRaceTests {
     @Test fun aRevokeAsAnUploadDecidesStoresNoHeldHubTokenAfterTheRevoke() {
         val install = ownerRevokesDuringTheDecision(confined = true, heldToken = true)
         assertEquals(0, install.race.tokenWritesAfter, "the hub's held token is not stored for a helmet whose consent was revoked")
-        assertEquals(0, install.race.stagedReadsAfter)
         assertFalse(install.screens.isOpen(HUB))
     }
 
@@ -246,6 +261,9 @@ class FleetUploadOwnerStoreRaceTests {
         custodyEndsDuringTheDecision(confined = false).let {
             assertTrue(it.race.tokenWritesAfter > 0)
             assertNotNull(it.tokens.load(HUB), "a token was made and stored for a helmet whose custody had ended")
+        }
+        custodyEndsDuringTheDecision(confined = false, at = Race.At.STAGED_READ).let {
+            assertTrue(it.race.stagedReadsAfter > 0, "the staged record was read after the custody had ended")
         }
         ownerRevokesDuringTheDecision(confined = false, heldToken = false).let { assertTrue(it.race.tokenWritesAfter > 0) }
         ownerRevokesDuringTheDecision(confined = false, heldToken = true).let { assertTrue(it.race.tokenWritesAfter > 0) }

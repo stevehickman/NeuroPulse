@@ -132,9 +132,10 @@ class FleetUploader(
     /**
      * The context every other writer of the owner's store runs on. In the app that is the app scope's dispatcher, the main thread
      * ([FleetUploadWiring.storeContext]). Every owner-store step of an upload runs here, and [upgradeDeviceToken] and [deviceToken]
-     * are called here. The default, the caller's own context, is for a caller that is already on that context, as a test is.
+     * are called here. It has no default: a construction that left it out would run those steps on the upload's own thread and bring
+     * back the races it closes, with nothing failing. A caller already on that context, as a test is, passes [EmptyCoroutineContext].
      */
-    private val storeContext: CoroutineContext = EmptyCoroutineContext,
+    private val storeContext: CoroutineContext,
 ) {
     // Which helmet the link is to, `null` when not connected (privacy review Finding 6, REQ-SHDR-05).
     @Volatile
@@ -154,9 +155,10 @@ class FleetUploader(
     /**
      * Opaque device token for the connected helmet: generated once per helmet, replaced by [upgradeDeviceToken] when the hub
      * provisions its TRNG token. Never per phone. `null` when no helmet is connected, and then nothing is sent. Read on [storeContext]:
-     * the first read for a helmet stores the token it makes.
+     * the first read for a helmet stores the token it makes. Internal, for the tests: nothing in the app reads it, and a read off
+     * [storeContext] would make and store a token outside the upload's one step.
      */
-    val deviceToken: String?
+    internal val deviceToken: String?
         get() = hubIdentifier?.let(::tokenFor)
 
     private fun tokenFor(hub: String): String = tokenStore.load(hub) ?: randomBytes(32).toHex().also { tokenStore.save(hub, it) }
@@ -302,8 +304,9 @@ object FleetUploadWiring {
     /**
      * The context for the uploader's owner-store steps ([FleetUploader]'s `storeContext`). It is the dispatcher of the app scope
      * that the screens and the token's collector run on, which is the main thread on every host. It never carries the scope's job:
-     * a step then stays a child of the upload that asked for it, and cancelling the app scope does not reach into an upload.
-     * Every host's scope names its dispatcher. A scope that names none leaves the steps on the caller's context.
+     * a step then stays a child of the upload that asked for it, so a step that has not started is dropped when the upload is
+     * cancelled (as it is when an erase restarts the run and cancels the scope the upload runs under). Every host's scope names its
+     * dispatcher. A scope that names none leaves the steps on the caller's context.
      */
     fun storeContext(appScope: CoroutineScope): CoroutineContext = appScope.coroutineContext[ContinuationInterceptor] ?: EmptyCoroutineContext
 }
