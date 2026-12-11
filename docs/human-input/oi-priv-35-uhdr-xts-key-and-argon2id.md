@@ -1,6 +1,6 @@
 # Questions for the cryptography reviewer and the principal: OI-PRIV-35, the UHDR key length, the Argon2id memory and the unlock limit
 
-**Status:** DRAFT, not sent; **Q1 answered and done 2026-11-23** (option A, #1015). Q2 to Q5 are still open. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent; **Q1 answered and done 2026-11-23** (option A, #1015). **Q2 settled 2026-11-24** (§2.5: option C, the 64 MiB stage on the phone and a 256 KiB stage on the hub; no figure lowered), with the principal's confirmation that it is not a weakening and the reviewer's confirmation still owed. Q3 to Q5 are still open. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#963](https://github.com/stevehickman/NeuroPulse/issues/963)
 
