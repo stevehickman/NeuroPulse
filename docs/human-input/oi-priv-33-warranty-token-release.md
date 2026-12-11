@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-33 (NP-PRIV-ANALYSIS-004), who may read the hub's warranty token
 
-**Status:** PARTLY ANSWERED 2026-11-26: Q2 is answered by the principal's answer to `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) Q10, which says it also answers this question: the warranty owner is the `OI-SIMFW-71` Q8 admin pairing (`oi-priv-27-factory-reset-command.md` §14; logged 2026-11-26). Q1 and Q3, the release rule, are DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-26 and 2026-12-09. Q2 is answered by the principal's answer to `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) Q10, which says it also answers this question: the warranty owner is the `OI-SIMFW-71` Q8 admin pairing (`oi-priv-27-factory-reset-command.md` §14; logged 2026-11-26). Q3 is answered "never" by the user's ruling of 2026-12-09 on `OI-PRIV-104` Q2: the warranty registration API answers nothing to a request that carries only a token (`NP-FW-EMMC-002` §A.4a; `oi-priv-104-warranty-registration-api.md`; logged 2026-12-10). Q1, the release rule, is DRAFT, not sent, and stays with the principal. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#961](https://github.com/stevehickman/NeuroPulse/issues/961)
 

@@ -1069,8 +1069,8 @@ a failed or incomplete export makes no receipt.
 **Receipts (`NP-FW-HUB-001` §4.7.4 step 10).** A complete export records `{profile id, SHA-256}` in a RAM table of at
 most 24 entries (48 bytes each), replacing an earlier receipt for the same profile. A 25th profile is refused rather
 than evicting one, so the reset fails closed. The table is cleared at reboot and by
-`np_uhdr_export_receipts_clear()`, which the link layer is to call at disconnect. **Not wired:** that call, because the
-link layer that owns disconnect (`np_gatt_server.c`) is not changed here.
+`np_uhdr_export_receipts_clear()`, which the link layer calls at disconnect
+(`np_gatt_server.c`, `REQ-FWHUB-102` (k); wired in #1146).
 
 **List.** `np_uhdr_export_list()` returns every profile, LIVE or DORMANT, as its slot, its opaque id and its export's
 size bucket: no data, no state, no label (§B.2 Rev 22: the owner's app keeps its own labels). A record or file list

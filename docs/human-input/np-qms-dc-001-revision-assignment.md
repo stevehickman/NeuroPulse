@@ -1,6 +1,6 @@
 # Revision numbers assigned at merge, not by hand — decision request
 
-**Status:** ANSWERED 2026-11-02 (§7): option A chosen; built in mode `hand`, switched on when the App's secrets exist.
+**Status:** ANSWERED 2026-11-02 (§7): option A, built and switched to assign-at-merge the same day (#765; `docs/revisions/policy.json`).
 
 **From:** a Claude Code session working for the principal.
 
