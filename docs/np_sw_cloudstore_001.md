@@ -798,7 +798,7 @@ left bytes unread, and the reset that closing then sends could drop the 431 befo
 
 The pull request for §4c.19 asked the principal two questions, and the principal answered both on 2026-12-11: pursue the narrower
 Azure sign-in, and give the iOS and Android transports their own `https`-only check. `SWR-MG-30` gains part (j), and its parts (h) and (i)
-change. **No provider was contacted**, and the pages below were read on 2026-12-11 (dates in brackets are the pages' own).
+change. **No provider was contacted**, and the pages below were read on 2026-12-11 (the date beside each is the page's own).
 
 **What Microsoft's pages say about one storage account.**
 
