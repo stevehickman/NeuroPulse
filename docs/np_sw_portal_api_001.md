@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-PORTAL-API-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -241,7 +241,7 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > `OI-PRIV-68`; `data-architecture-detail.md` §5.3 step 1a). It amends §3 for study requests only. The endpoint and
 > JSON are not specified (§7).
 
-> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — built, not deployed.** The server half is `infra/portal/delivery`
+> **Rev 8 (2026-12-11) — built, not deployed.** The server half is `infra/portal/delivery`
 > (`NP-INFRA-001` §3.3f; `REQ-CONSENT-40` to `REQ-CONSENT-42`): `subscribe`, `unsubscribe`, `publish`, the fetch by
 > cursor and `supersede`, verified with the core's `supersededNoticeVerify`, the highest verified count kept per key
 > id. The app's side fetches and supersedes through the relay (`StudyRequestChannel`, `NP-SW-001` `REQ-SW03-77` to
@@ -351,3 +351,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-11-26 | NeurOne Software Engineering | **§6a: notices are kept with a sequence number and never expire (the earlier "until they expire" is corrected); the fetch call states the catch-up rule and the extract gate (SWR-MG-35); supersede: the notice carries the public key and the server verifies it with the core's check before storing, keeping the highest verified count per key id, because otherwise a junk notice with a top count would hide every later real move (OI-PRIV-68 option B, the principal, 2026-11-26); all four push limits now read at their sources; web eligibility ruled 2026-11-22 noted.** |
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-11 | NeurOne Software Engineering | **§6a: callout, built and not deployed: the server half is `infra/portal/delivery` (`NP-INFRA-001` §3.3f, `REQ-CONSENT-40` to `REQ-CONSENT-42`) and the app fetches and supersedes through the relay (`StudyRequestChannel`, `REQ-SW03-77` to `REQ-SW03-79`). The routes and JSON are the build's reading; §6a stays DRAFT and §7 still leaves the endpoint open. Not built: the push senders, the app's subscribe, the relay's route to the service and its supersede limit.** |

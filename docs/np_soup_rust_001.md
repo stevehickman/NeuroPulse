@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 26
+**Revision:** 27
 
-**Date:** 2026-12-10
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -302,3 +302,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 24 | 2026-12-06 | NeurOne Software Engineering | **§2, §5, §6.2, §7: `rqrr` 0.11.0 (MIT OR Apache-2.0) and its six crates join the core for reading a creator's key code; 69 crates (was 62). `cargo audit` (1,617 advisories) reports no advisory for any of them.** |
 | 25 | 2026-12-07 | NeurOne Software Engineering | **§2 and §5: `serde_json` is 1.0.157, not 1.0.151, in both tables. A patch-level move inside the declared `"1"` range, made by `cargo update -p serde_json` with no other crate changed and no change to the licence. What the core does with it changes in one respect: the text of a `Value` is written with `serde_json::to_string`, not `Value::to_string()` (see the log entry).** |
 | 26 | 2026-12-10 | NeurOne Software Engineering | **§2 (server crates): the warranty registry service (`infra/warranty/registry`) is a third server crate with its own lock file, adding `serde_json` only; the PostgreSQL client moves out of the ingest into `infra/pg`, NeurOne's own code with no dependency, shared by the ingest and the registry. No third-party crate added.** |
+| 27 | 2026-12-11 | NeurOne Software Engineering | **§4 (server crates): the study request delivery service (`infra/portal/delivery`) is a fourth server crate with its own lock file, adding `serde_json` only; its Oblivious HTTP and notice check are the core's, and its lock file holds a subset of the gateway's crates at the gateway's versions. `portal-infra-ci.yml` tests it with `--locked`. No third-party crate added.** |

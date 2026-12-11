@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 277
+**Revision:** 278
 
 **Date:** 2026-12-11
 
@@ -1040,3 +1040,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 275 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1, §10.1: new `REQ-SW03-74`, firmware carried in the app release (the user's ruling B, 2026-12-10, `docs/human-input/oi-priv-106-recall-block-design.md` §14.1; `OI-OTA-01`, narrowed).** On Android and iOS, `BundledFirmwareSource` reads `firmware/manifest.json` and `firmware/main-<version>.npfw` from the app's own bundle and fetches nothing: a release with no firmware shows updates as unavailable, a version that does not parse is refused before any name is built from it, an image of the wrong size is refused, and an image is read and sent only when its manifest names a trusted key. The firmware host, its pins and the network source are removed. §10.1 step 3 says the image travels in the app release; the desktop and the browser have no source until their delivery is settled. Unit-tested only: no firmware image or root key exists. |
 | 276 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-48` records what is built (`OI-PRIV-89`): the role record (`OwnerRoleRecord`) with (a), the install's half of (c), and (d) to (g), tested; not built, the login per profile that makes the offer, the owner-only profile, the admin pairing's half and the hand-over's re-wrap.** |
 | 277 | 2026-12-11 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-30` (c) adds the OneDrive quota-only call and (d) the sealed pending revocation and when it is asked again; new (h), nothing below the adapters sends plain `http`, and new (i), the Google Cloud Storage and Azure cards say their sign-in reaches the whole account and name the route to one bucket or container. `SWR-MG-25` (a) and `SWR-MG-19` (h) take `127.0.0.1` only, not `localhost` (`OI-PRIV-15` (ii), (vi) to (x)).** |
+| 278 | 2026-12-11 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-77` to `REQ-SW03-79` (new): the app's study request channel (`OI-PRIV-68`, `NP-SW-PORTAL-API-001` §6a): it fetches only on a wake, pages to the wake's sequence numbers, catches up through the core's `supersededCatchUp` and extracts for no one until it has reached them; it sends a superseded notice the core signed; every call is sealed to the service's key and posted to the relay, carrying only the call's fields. Built and tested; no host calls it.** |

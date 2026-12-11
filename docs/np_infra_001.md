@@ -4,9 +4,9 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-10
+**Date:** 2026-12-11
 
 **Status:** ACTIVE
 
@@ -197,7 +197,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 
 ### 3.3f Study request delivery (built, not deployed; `OI-PRIV-68`, `OI-PRIV-69`)
 
-> **Rev {NP-INFRA-001 to} ({date}).** New. `NP-SW-PORTAL-API-001` §6a, which this serves, is DRAFT; the routes and JSON
+> **Rev 15 (2026-12-11).** New. `NP-SW-PORTAL-API-001` §6a, which this serves, is DRAFT; the routes and JSON
 > below are the service's reading of it, because that document leaves them unspecified (its §7).
 
 The server half of §6a is `infra/portal/delivery` (Rust, on the shared core, `CLAUDE.md` §22): devices subscribe with a
@@ -558,3 +558,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-06 | NeurOne Software Engineering | **§3.2, §3.3: the ingest still correlates the token with nothing and needs no correlation, while a separate process may link a fleet record to its registered warranty owner (the principal's ruling of 2026-11-29 on `OI-PRIV-55`); §3.3a: the required notice adds that contact; new §3.3d: the warranty-contact process, designed and not built, outside the ingest, under the `NP-FW-EMMC-002` §A.5 role, and only for a registration whose `support_contact_ok` is `TRUE` (`REQ-WARR-01` (c)); the field rulings wait on the principal (`OI-PRIV-82`).** |
 | 13 | 2026-12-10 | NeurOne Software Engineering | **§3.3e (new): the warranty registry's edge (pinned HTTPS, no address or header logged, outside the fleet relay) and the live-token list the registry exports one way to the ingest, which refuses any other token with an answer that tells the phone to drop the record; §3.4 item 4 now names it (the user's ruling on `OI-PRIV-104`). Not built (`OI-PRIV-109`).** |
 | 14 | 2026-12-10 | NeurOne Software Engineering | **§3.3: the ingest answers `410` for a token not on the registry's live-token list, and the app drops its staged record on it; §3.3e: built (`OI-PRIV-109`) and item (3), the list as built (`NP-LIVE-TOKENS-V1`, written after every change and hourly, stale after 24 hours, `UC-274`); §3.4 item 4: the mechanism is built (`REQ-SHDR-16`). Not deployed; the carriage of the list and the Privacy Lead's sign-off are owed.** |
+| 15 | 2026-12-11 | NeurOne Software Engineering | **§3.3f (new): the study request delivery service (`OI-PRIV-68`, `OI-PRIV-69`): its own Oblivious HTTP gateway at `POST /gateway` behind the relay, answers padded to 1 KiB blocks (`UC-340`); how the existing relay reaches it is open (`UC-341`); publishing on a second listener; no push sender (it refuses to publish without one); what it keeps, in a directory of its own, the published requests included and kept with no expiry; the store's total and page size required, with no default; the relay's supersede limit not built.** |
