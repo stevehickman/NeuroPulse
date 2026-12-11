@@ -93,12 +93,13 @@ typedef struct {
      * pair of names is one site, and a pair of electrodes that names both is one site twice. The earlobe
      * positions A1 and A2 are not listed: a 25 cm² pad does not fit on an earlobe. Nor is any position
      * outside the 10-20 set (TP3, FC3, Oz and the like), which the language does not name (NP-NPPS-REF-001
-     * §4.5: electrode_pairs are 10-20 labels). PROVISIONAL: P-1 (NP-FW-MMSOCK-001, 2026-09-23) puts T1
-     * tDCS and BES/tACS on pads outside the lattice, and no document yet says where those pads can be
-     * placed or where their leads connect (OI-MMSOCK-11, OI-ART-11), so this is the language's own site
-     * set, not one derived from the pad hardware (UC-395, OI-NPPS-TES-02). The compiler and the validator
-     * refuse a label no site has, and two names of one site in one pair; the hub refuses a code past the
-     * end of this list (np_hw_profiles.h, generated from this file).
+     * §4.5: electrode_pairs are 10-20 labels). The set is the principal's ruling (2026-12-11: the 19
+     * sites, T3 to T6 accepted as older names). A ruling is not a derivation: P-1 (NP-FW-MMSOCK-001,
+     * 2026-09-23) puts T1 tDCS and BES/tACS on pads outside the lattice, and no document yet says where
+     * those pads can be placed or where their leads connect (OI-MMSOCK-11, OI-ART-11), so which of these
+     * sites a pad can physically reach is not derived from the pad hardware (UC-395). The compiler and the
+     * validator refuse a label no site has, and two names of one site in one pair; the hub refuses a code
+     * past the end of this list (np_hw_profiles.h, generated from this file).
      */
     uint8_t  tes_site_count;
 } np_hw_profile_t;
