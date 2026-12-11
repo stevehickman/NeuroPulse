@@ -19,7 +19,7 @@
 ## 1. The question
 
 The shipped protocol `clinical-21-vns-stroke-rehab.npps`, "taVNS — Stroke Motor Rehab (paired)", authors
-`frequency: 30Hz` on the auricular VNS block. The hardware limit is 25 Hz, so the protocol cannot run.
+`frequency: 30Hz` on the auricular VNS block. The 25 Hz hardware limit that stopped it running was removed on 2026-10-29 (`OI-VNSCLIP-08`); what remains is its evidence (§2).
 What should the protocol be?
 
 ## 2. Why we are asking
@@ -53,14 +53,12 @@ support makes the check pass and the document wrong.
 follow the cited study too (trains or movement-paired bursts, not continuous 30 Hz), and the
 description and citation change; the reviewer must say which study the protocol should follow.
 
-**B. Keep 30 Hz and withdraw the protocol from the shipped library** until the ceiling is revisited.
-Cost: no stroke protocol ships; the waiver goes; the protocol returns only after `OI-VNSCLIP-08` is
-ruled and a replacement is authored.
+**B. Keep 30 Hz and withdraw the protocol from the shipped library** until a replacement is authored.
+Cost: no stroke protocol ships until then.
 
 **C. Establish that 25 Hz is therapeutically adequate here and keep the protocol at 25 Hz**, recording
 that as the reason for the change. Cost: a clinical statement the reviewer must be willing to stand
-behind, with evidence that goes beyond "the studies mostly used 20–25 Hz." If the ceiling is later
-found to be an equivalence bound and moved, this option's premise changes.
+behind, with evidence that goes beyond "the studies mostly used 20–25 Hz."
 
 If the reviewer prefers to wait for the `OI-VNSCLIP-08` ruling before choosing, say so; B is the holding
 position.
@@ -76,5 +74,5 @@ position.
 ## 6. What happens next
 
 The ruling is recorded in `docs/status/pending-decisions.md` (`OI-NPPS-LIMITS-01`), logged in
-`docs/status/completed-decisions.md`, and the protocol file, its citation and the test waiver are
+`docs/status/completed-decisions.md`, and the protocol file and its citation are
 changed to match. Nothing in the repository acts as if an answer has been given.
