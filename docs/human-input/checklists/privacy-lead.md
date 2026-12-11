@@ -3,12 +3,13 @@
 **Who:** the Privacy Lead. Three requests record the role as held by the principal for now
 (`oi-priv-05-analytics-relay.md`, `oi-priv-54-warranty-retention-and-erasure.md`, `oi-priv-86-injury-report-route.md`).
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (4)
+## Not yet answered (12)
 
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the User Health Data Record (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
@@ -33,7 +34,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-105`**, how the fleet knows one helmet across warranty tokens: [oi-priv-105-fleet-helmet-link.md](../oi-priv-105-fleet-helmet-link.md). *ANSWERED 2026-12-09 by the principal: Q1 A, the helmet reports its serial number; Q2 moot; Q3 to Q5 as recommended (GitHub #1345).* Added 2026-12-09, after the snapshot.
   - **Asked of you:** with the principal, Q3 (a link only on a record signed with the helmet's key), Q4 (`OI-EMMC2-08` narrowed once resale is linked by design) and Q5 (a new owner sees only the advice computed from earlier eras).
   - **With:** the principal (lead); Firmware on the costs.
-- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** with the principal, Q2 (who may see the guest list) and Q4 (unclaimed guest logs at a factory reset and in the owner's backup).
   - **With:** the principal (lead); Firmware and the cryptography reviewer (Q1, Q3); Clinical and Regulatory (Q5).
 - [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
@@ -47,8 +48,15 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-111`**, the manual override of a warranty registration and its record: [oi-priv-111-override-record.md](../oi-priv-111-override-record.md). *ANSWERED 2026-12-10 by the principal (§11); written in `NP-FW-EMMC-002` §A.4a (7). Corrected the same day on Q1, Q2 and Q6 (§11d). Held: `OI-PRIV-112` (the owner key on an employee-entered registration; confirm the owner's own app route stays), `OI-PRIV-113` (card details, the typed justification) and `OI-PRIV-114` (kept until the owner ends it, against `REQ-WARR-05` and `-07`).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** sign-off on Q4 (where the record lives: its own registry table, recommended), Q5 (its fields) and Q6 (retention and readers), which closes the item.
   - **Lead:** the principal.
+- [ ] **`OI-FWHUB-43`**, pairing and uploads over Wi-Fi: [oi-fwhub-43-wifi-pairing-and-uploads.md](../oi-fwhub-43-wifi-pairing-and-uploads.md). *DRAFT, not sent (GitHub #1406).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q2, what the hub may announce on a network, and Q3, where a network's name and password are kept, since they can locate a person (`CLAUDE.md` §5.1's test).
+  - **Lead:** the principal.
+- [ ] **`OI-ACC-05`**, measuring mesh fouling in the audio cup: [oi-acc-05-mesh-fouling-measurement.md](../oi-acc-05-mesh-fouling-measurement.md). *DRAFT, not sent; no recommendation until the bench answers exist (GitHub #1411).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q4, whether a reading from the in-cup microphone, which includes the wearer's ear canal, is UHDR, with only a derived pass or fail eligible for SHDR.
+  - **Lead:** Hardware (Q1 to Q3).
 
 ## Noted, not counted
 
 - **`OI-PRIV-33`** ([oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md)): the Privacy Lead is named only as a second reader, if the principal wants one.
 - **`OI-PRIV-47`** ([oi-priv-47-read-log-deployment.md](../oi-priv-47-read-log-deployment.md)): the read log's bucket must have the Privacy Lead as its only administrator; the open part of Q2 (which account, who administers it) is the principal's.
+- **`OI-SVC-08`** ([oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md)): you are consulted on Q4, which counsel and the principal answer.
