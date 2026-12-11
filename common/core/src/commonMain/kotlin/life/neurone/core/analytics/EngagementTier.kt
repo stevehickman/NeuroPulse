@@ -5,7 +5,8 @@ import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
 
 // engagement_tier replaces raw session_count per NP-APP-TELEMETRY-001 Rev B §3.
-// Counts app launches (not stimulation sessions). Resets on uninstall.
+// Counts app launches (not stimulation sessions). Resets on uninstall, and when research analytics is withdrawn: the gate
+// clears it with the analytics ID (ResearchAnalyticsGate, OI-PRIV-05 (g)), so a new ID never starts with the old one's tier.
 // Never transmitted as a raw integer — only the bucketed enum label is sent.
 
 enum class EngagementTier(val label: String) {
