@@ -1434,7 +1434,7 @@ UHDR partition, so the log would have stopped with two thirds of the partition f
 
 | Partition | Layout | Why |
 |---|---|---|
-| UHDR | **one file per session**, `/uhdr/sessions/<count>` with the count zero-padded to 20 digits (`EMMC-UHDR-12`, `-13`) | a session cannot approach 2 GiB (≈49 h at the EEG rate), and a per-session file is the unit `EMMC-UHDR-12`'s record format, the backup manifest and `EMMC-WE-01`'s *"max file size in /uhdr/sessions/"* telemetry already assume |
+| UHDR | **one file per session**, `/uhdr/sessions/<count>` with the count zero-padded to 20 digits (`EMMC-UHDR-12`, `-13`); since Rev {NP-SOUP-LFS-001 to}, `/uhdr/sessions/<id>`, the session's random 128-bit ID as 32 hex digits, which joins to nothing in SHDR (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1); 32 characters is within the log instance's `name_max` of 255 | a session cannot approach 2 GiB (≈49 h at the EEG rate), and a per-session file is the unit `EMMC-UHDR-12`'s record format, the backup manifest and `EMMC-WE-01`'s *"max file size in /uhdr/sessions/"* telemetry already assume |
 | SHDR | **one file**, unchanged | the whole partition is 512 MiB, so no file on it can reach `file_max`; `EMMC-SHDR-08`'s per-category directories are a separate matter the logger does not yet split by |
 
 **What changed in the code.**
