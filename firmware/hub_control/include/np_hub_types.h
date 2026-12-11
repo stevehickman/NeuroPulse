@@ -400,7 +400,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t channel_mask;  /* bit n = 1 → enable channel n (n=0..7: Fp1/2 F3/4 C3/4 P3/4) */
     uint8_t gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24×; a code above 6 is refused (REQ-FWHUB-78) */
-    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz, 60 Hz, or the mains the helmet measures */
+    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz, 60 Hz, or the mains the helmet measures; any other is refused (REQ-FWHUB-120) */
     uint8_t ref_mode;      /* NP_EEG_REF_*: linked ear (A1+A2) or CSD; not the 21-channel cap's NP_QEEG_REF_* */
     uint8_t adaptive_out;  /* NP_EEG_ADAPT_* bits: the PBM frequency, the audio frequency, both or neither follow the EEG */
 } np_mod_eeg_params_t;
@@ -522,7 +522,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint32_t channel_mask;  /* 21 LSBs; bit n = channel n; 0x1FFFFF = all */
     uint8_t  gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24× */
-    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset */
+    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset; any other is refused at load (REQ-FWHUB-120) */
     uint8_t  ref_mode;      /* NP_QEEG_REF_*: linked ear (A1+A2), Cz or average; not the headset's NP_EEG_REF_* */
     uint8_t  sloreta_en;    /* 1=run sLORETA source imaging (buffers on-chip, §4.13) */
 } np_mod_qeeg_21ch_params_t;

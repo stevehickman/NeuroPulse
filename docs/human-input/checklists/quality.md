@@ -9,8 +9,11 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (13)
+## Not yet answered (14)
 
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Quality Lead.**
+  - **Asked of you:** Q2, with the safety MCU owner (A or B); Q3, the gap between what the validator counts and what the safety MCU counts: record it as a limit (a), close it in the shared core and the hub with no Class C change (b), or lower what the MCU counts (c)? And what the documents must then say (§6): `NP-SW-001` §5.1 and the stale 95 % lines in §6.2 and §8.2, `DI-SAFE-07`, `NP-FMEA-001` §3.3.
+  - **Lead:** the safety MCU owner; Risk consulted on Q5.
 - [ ] **`OI-LFS-15`**, replicated records and emission limits: [oi-lfs-15-replicated-records-and-emission.md](../oi-lfs-15-replicated-records-and-emission.md). *DRAFT, not sent.*
   - **Asked of you (the Quality Lead):** Q2, with Risk: an owner-cleared photoparoxysmal override can come back from its `REPLICATED` record. Not applied from storage (A), a `RISK-LFS-09` row now and a control later (B), or accepted with a Risk rating (C)?
   - **Lead:** Firmware (`NP-SOUP-LFS-001`'s owner), which also has Q1.

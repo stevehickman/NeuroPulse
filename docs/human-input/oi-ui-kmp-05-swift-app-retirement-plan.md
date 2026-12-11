@@ -148,8 +148,8 @@ The principal said "Retire the Windows project the same way" on 2026-11-24. §7 
 | `REQ-NPPS-43` (d) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
 | `REQ-NPPS-43` (e) | `shapeLibrary.test.ts` | Not React-only (the Compose `PulseShapesScreen` is the successor). **Untested now.** A gap |
 | `REQ-SW03-18` (d) | `sealedFile.test.ts` | Not React-only in intent: the principal's 2026-11-30 ruling on sealed files. **Untested now, and the Compose apps write plain `.npps`.** A decision for the principal |
-| `REQ-SW03-39` (a) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. **Untested now.** A gap |
-| `REQ-SW03-39` (b) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. **Untested now.** A gap |
+| `REQ-SW03-39` (a) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. ~~**Untested now.** A gap~~ **Checked again from 2026-12-10, on every page of the built distribution, by `scripts/check-web-page-policy.ts` in android-ci** |
+| `REQ-SW03-39` (b) | `pageHardening.test.ts` | Kept and rescoped to the Compose page. ~~**Untested now.** A gap~~ **Not met from 2026-12-06: the Compose page carried no referrer rule. Restored 2026-12-10, and checked as (a) is** |
 | `REQ-SW03-39` (c) | `pageHardening.test.ts` | Retired in place (the Vite dev server is deleted) |
 | `SWR-UI-01` (b) | `ParamInputs.test.ts`, `paramBounds.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
 | `SWR-UI-01` (c) | `ParamInputs.test.ts` | Retired in place (the React `ParamInputs` controls are deleted); the Compose editors keep no such rule, a gap |
