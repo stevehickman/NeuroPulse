@@ -831,8 +831,9 @@ change. **No provider was contacted**, and the pages below were read on 2026-12-
 
 - **The scope string has not been tried against Azure.** No page read shows `https://<account>.blob.core.windows.net/user_impersonation`.
   It is the documented scope format applied to the documented resource. Whether Microsoft Entra issues a token for it to this public client,
-  and what the consent page shows, is known only when a sign-in runs against a real tenant. If Entra refuses it, the sign-in fails and the
-  person is told it did not finish. **It never falls back to the scope that reaches every storage account.**
+  and what the consent page shows, is known only when a sign-in runs against a real tenant. If Entra refuses it, nothing is kept: a refusal
+  sent back to the app reads as a sign-in that did not finish, and an error Entra shows on its own page ends when the person closes it,
+  which the app treats as any closed sign-in, saying nothing. **It never falls back to the scope that reaches every storage account.**
 - **No page read says Azure Storage refuses a token issued for another account.** That is what holds the narrowing in place. It is the
   documented meaning of "the specified account and service only", not something measured.
 - **The refresh token is not narrowed.** It is bound to the person and the app, not to a resource, so the one kept could get a token for any
