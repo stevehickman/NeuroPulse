@@ -21,6 +21,7 @@
  */
 #include "np_sim_safety.h"
 #include "np_sim_safety_priv.h"
+#include "np_sim_clock.h"
 
 #include "np_crypto.h"
 #include "np_safety_config.h"
@@ -140,7 +141,7 @@ static uint8_t g_b_hb[NP_SAFETY_RX_EXT_FRAME_LEN], g_b_cmd[NP_SAFETY_CMD_FRAME_L
 static uint8_t g_b_wave[NP_SAFETY_CHAN_WAVE_FRAME_LEN], g_b_user[NP_SAFETY_USER_FRAME_LEN], g_b_hr[NP_SAFETY_HR_REPORT_FRAME_LEN];
 static bool    g_r_hb, g_r_cmd, g_r_lim, g_r_wave, g_r_user, g_r_hr;
 static uint8_t g_tx[NP_SAFETY_RX_EXT_FRAME_LEN];
-static uint32_t g_overruns, g_discarded;
+static uint32_t g_overruns, g_discarded, g_hb_frames;
 
 static void hold(uint8_t *buf, bool *ready, const uint8_t *src, uint16_t n)
 {
@@ -169,7 +170,7 @@ bool np_sim_safety_spi_exchange(const uint8_t *tx, uint16_t len, uint8_t *rx)
     memset(rx, 0, len);
     if (len == NP_SAFETY_RX_EXT_FRAME_LEN) { memcpy(rx, g_tx, len); }
 
-    if      (len == NP_SAFETY_RX_EXT_FRAME_LEN)      { hold(g_b_hb,   &g_r_hb,   frame, len); }
+    if      (len == NP_SAFETY_RX_EXT_FRAME_LEN)      { hold(g_b_hb,   &g_r_hb,   frame, len); g_hb_frames++; }
     else if (len == NP_SAFETY_CMD_FRAME_LEN)         { hold(g_b_cmd,  &g_r_cmd,  frame, len); }
     else if (len == NP_SAFETY_CHAN_LIMIT_FRAME_LEN)  { hold(g_b_lim,  &g_r_lim,  frame, len); }
     else if (len == NP_SAFETY_CHAN_WAVE_FRAME_LEN)   { hold(g_b_wave, &g_r_wave, frame, len); }
@@ -183,13 +184,15 @@ bool np_sim_safety_spi_exchange(const uint8_t *tx, uint16_t len, uint8_t *rx)
 void np_hal_clock_init(void)   { }
 void np_hal_systick_init(void) { }
 
+/* SysTick and TIM2 are two readings of one count, the SYSCLK domain's (np_sim_clock.h, REQ-SIMFW-22 (b)): their ratio is exact whatever the
+ * domain's rate, so a slow SYSCLK slows both alike and the tick check cannot see it (np_safety_config.h, "Tick liveness"). */
 uint32_t np_hal_get_tick_ms(void)
 {
-    return g_systick_frozen ? g_systick_at : np_sim_now_ms();
+    return g_systick_frozen ? g_systick_at : np_sim_clock_ms(NP_SIM_CLOCK_SYSCLK);
 }
 
 void     np_hal_tim2_init(void) { }
-uint32_t np_hal_tim2_now_us(void) { return np_sim_now_ms() * 1000U; }
+uint32_t np_hal_tim2_now_us(void) { return (uint32_t)np_sim_clock_us(NP_SIM_CLOCK_SYSCLK); }
 uint32_t np_hal_tim2_get_capture(void) { return g_rpeak_capture_us; }
 bool     np_hal_rpeak_edge_pending(void) { return g_rpeak_pending; }
 void     np_hal_rpeak_edge_clear(void) { g_rpeak_pending = false; }
@@ -243,16 +246,21 @@ void np_hal_spi_send_frame(const np_safety_tx_frame_t *tx)
 }
 
 /* ── Independent watchdog: the pacing point ──────────────────────────────────────────────────────────────────────────── */
+/* The IWDG counts the LSI: its count is the LSI domain's milliseconds, and it expires when that count has run NP_SAFETY_IWDG_TIMEOUT_MS since
+ * the last refresh, which is the nominal timeout when the LSI is exact and longer or shorter in timeline terms when a scenario sets its rate
+ * (np_sim_clock.h, REQ-SIMFW-22 (b)). */
+static uint32_t lsi_now_ms(void) { return np_sim_clock_ms(NP_SIM_CLOCK_LSI); }
+
 void np_hal_iwdg_start(void)
 {
     g_iwdg_started = true;
-    g_iwdg_last_ms = np_sim_now_ms();
+    g_iwdg_last_ms = lsi_now_ms();
 }
 
 void np_hal_iwdg_refresh(void)
 {
     pthread_mutex_lock(&g_mu);
-    g_iwdg_last_ms = np_sim_now_ms();
+    g_iwdg_last_ms = lsi_now_ms();
     g_iterations++;
     g_running = false;                              /* the iteration is over: hand the baton back */
     pthread_cond_broadcast(&g_cv);
@@ -267,13 +275,13 @@ void np_hal_impedance_start_test(uint8_t channel)
 {
     if (channel >= NP_SIM_SAFETY_IMP) { return; }
     g_imp_started[channel] = true;
-    g_imp_start_ms[channel] = np_sim_now_ms();
+    g_imp_start_ms[channel] = np_hal_get_tick_ms();     /* the device's HAL times the settle on SysTick (np_hal_impedance.c) */
 }
 
 bool np_hal_impedance_result_ready(uint8_t channel)
 {
     if (channel >= NP_SIM_SAFETY_IMP || !g_imp_started[channel]) { return false; }
-    return (np_sim_now_ms() - g_imp_start_ms[channel]) >= (uint32_t)NP_IMPEDANCE_TEST_MS;
+    return (np_hal_get_tick_ms() - g_imp_start_ms[channel]) >= (uint32_t)NP_IMPEDANCE_TEST_MS;
 }
 
 uint32_t np_hal_impedance_read_ohm(uint8_t channel)
@@ -399,7 +407,7 @@ static void tick(void)
 {
     if (!g_attached || g_held_in_reset) { return; }
     if (g_stall) {
-        if (g_iwdg_started && (np_sim_now_ms() - g_iwdg_last_ms) >= (uint32_t)NP_SAFETY_IWDG_TIMEOUT_MS) { enter_reset(); }
+        if (g_iwdg_started && (lsi_now_ms() - g_iwdg_last_ms) >= (uint32_t)NP_SAFETY_IWDG_TIMEOUT_MS) { enter_reset(); }
         return;
     }
     step_one();
@@ -448,8 +456,8 @@ void np_sim_safety_inject(np_sim_safety_fault_t what, uint32_t n, uint32_t arg)
     case NP_SIM_SAFETY_FAULT_CMD_FLIP:        g_cmd_flip_n = n; g_cmd_flip_byte = arg; break;
     case NP_SIM_SAFETY_FAULT_STALL:           g_stall = (n != 0U); break;
     case NP_SIM_SAFETY_FAULT_SYSTICK_FREEZE:
+        g_systick_at = np_hal_get_tick_ms();        /* where SysTick stops: the SYSCLK domain's count (or where it already stopped) */
         g_systick_frozen = (n != 0U);
-        g_systick_at = np_sim_now_ms();
         break;
     }
 }
@@ -463,6 +471,7 @@ void np_sim_safety_info(np_sim_safety_info_t *o)
     o->iterations = g_iterations;
     o->spi_overruns = g_overruns;
     o->spi_discarded = g_discarded;
+    o->heartbeat_frames = g_hb_frames;
     for (uint8_t i = 0U; i < NP_SIM_SAFETY_LINES; i++) { if (np_sim_safety_line_enabled(i)) { o->lines_enabled_mask |= (uint16_t)(1U << i); } }
     np_safety_tx_frame_t f;
     memcpy(&f, g_tx, sizeof f);

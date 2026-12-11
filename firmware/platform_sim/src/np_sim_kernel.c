@@ -11,6 +11,7 @@
  */
 #include "np_sim_kernel.h"
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
@@ -76,7 +77,19 @@ static pthread_cond_t  g_boot_cv = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t  g_park_cv = PTHREAD_COND_INITIALIZER;
 static __thread ktask_t *t_self;        /* NULL on the harness thread and on the boot thread */
 
-static uint64_t now64(void) { return np_sim_now_ms(); }
+/* Two clocks (REQ-SIMFW-22): the timeline, which np_sim_kernel_run_ms moves and the wedge check counts instants on, and the hub's own domain,
+ * which its tick count, its delays and its timeouts are measured on (np_sim_clock.h).  With the hub's domain exact the two are one. */
+static uint64_t now64(void) { return np_sim_now_ms64(); }
+static uint64_t hub_now(void) { return np_sim_clock_ms64(NP_SIM_CLOCK_HUB); }
+
+/* The timeline milliseconds from now until the hub's clock has moved `ticks` of its own: what a wait with no scheduler to block in advances. */
+static uint32_t hub_span_ms(TickType_t ticks)
+{
+    const uint64_t now = now64();
+    const uint64_t at = np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, hub_now() + (uint64_t)ticks * portTICK_PERIOD_MS);
+    const uint64_t span = (at > now) ? (at - now) : 0U;
+    return (span > UINT32_MAX) ? UINT32_MAX : (uint32_t)span;
+}
 
 /* ── the scheduler ────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -145,7 +158,7 @@ static void maybe_preempt(const ktask_t *woken)
 
 static void expire_deadlines(void)
 {
-    const uint64_t now = now64();
+    const uint64_t now = hub_now();                 /* a deadline is on the hub's clock */
     for (unsigned i = 0U; i < g_ntasks; i++) {
         ktask_t *t = &g_tasks[i];
         if (t->st == T_BLOCKED && t->has_deadline && t->deadline <= now) {
@@ -174,8 +187,9 @@ uint32_t np_sim_kernel_run_ms(uint32_t ms)
         switch_away(NULL);                      /* every ready task runs until all are blocked */
         const uint64_t now = now64();
         if (now >= target) { break; }
-        const uint64_t nd = next_deadline();
-        uint64_t to = (nd < target) ? nd : target;
+        const uint64_t nd = next_deadline();      /* on the hub's clock: the timeline instant it falls due at */
+        const uint64_t nd_tl = (nd == UINT64_MAX) ? UINT64_MAX : np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, nd);
+        uint64_t to = (nd_tl < target) ? nd_tl : target;
         if (to <= now) { continue; }
         np_sim_advance_ms_raw((uint32_t)(to - now));
     }
@@ -261,7 +275,7 @@ BaseType_t xTaskCreate(TaskFunction_t fn, const char *const name, const configST
 
 /* ── time ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-TickType_t xTaskGetTickCount(void) { return (TickType_t)(np_sim_now_ms() / portTICK_PERIOD_MS); }
+TickType_t xTaskGetTickCount(void) { return (TickType_t)(hub_now() / portTICK_PERIOD_MS); }
 
 static void block_for(TickType_t ticks, wait_t w)
 {
@@ -269,13 +283,13 @@ static void block_for(TickType_t ticks, wait_t w)
     self->wait = w;
     self->timed_out = false;
     self->has_deadline = (ticks != portMAX_DELAY);
-    self->deadline = now64() + (uint64_t)ticks * portTICK_PERIOD_MS;
+    self->deadline = hub_now() + (uint64_t)ticks * portTICK_PERIOD_MS;
     block_current();
 }
 
 void vTaskDelay(const TickType_t ticks)
 {
-    if (!g_sched || t_self == NULL) { np_sim_advance_ms((uint32_t)ticks * portTICK_PERIOD_MS); return; }
+    if (!g_sched || t_self == NULL) { np_sim_advance_ms(hub_span_ms(ticks)); return; }
     if (ticks == 0U) { t_self->st = T_READY; t_self->seq = ++g_seq; switch_away(t_self); return; }
     block_for(ticks, W_DELAY);
 }
@@ -347,7 +361,7 @@ EventBits_t xEventGroupWaitBits(EventGroupHandle_t h, const EventBits_t bits, co
     }
     if (ticks == 0U) { return g->bits; }
     if (!g_sched || t_self == NULL) {            /* one thread, nothing can post while the caller waits: the wait is its timeout */
-        if (ticks != portMAX_DELAY) { np_sim_advance_ms((uint32_t)ticks * portTICK_PERIOD_MS); }
+        if (ticks != portMAX_DELAY) { np_sim_advance_ms(hub_span_ms(ticks)); }
         const EventBits_t r = g->bits;
         if (evg_satisfied(g, bits, all != pdFALSE) && clear != pdFALSE) { g->bits &= ~bits; }
         return r;
@@ -397,7 +411,7 @@ static BaseType_t sem_take(ksem_t *s, TickType_t ticks)
     if (sem_try(s)) { return pdTRUE; }
     if (ticks == 0U) { return pdFALSE; }
     if (!g_sched || t_self == NULL) {
-        if (ticks != portMAX_DELAY) { np_sim_advance_ms((uint32_t)ticks * portTICK_PERIOD_MS); }   /* tasks run meanwhile and may give it */
+        if (ticks != portMAX_DELAY) { np_sim_advance_ms(hub_span_ms(ticks)); }   /* tasks run meanwhile and may give it */
         return sem_try(s) ? pdTRUE : pdFALSE;
     }
     ktask_t *self = t_self;

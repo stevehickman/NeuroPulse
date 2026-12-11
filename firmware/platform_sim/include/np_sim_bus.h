@@ -203,11 +203,15 @@ void np_sim_reset(void);
 void np_sim_set_sink(np_sim_sink_fn fn);
 void np_sim_emit(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 uint32_t np_sim_now_ms(void);
+/* The same timeline in 64 bits, which never wraps (np_sim_now_ms() is its low 32 bits). */
+uint64_t np_sim_now_ms64(void);
 
-/* The clock.  Real (CLOCK_MONOTONIC) until a scenario advances it; after the first np_sim_advance_ms() it is virtual
- * and moves only when advanced, so a ramp or a hold that the firmware times is deterministic. */
+/* The clock: the twin's one virtual TIMELINE.  Real (CLOCK_MONOTONIC) until a scenario advances it; after the first np_sim_advance_ms() it is
+ * virtual and moves only when advanced, so a ramp or a hold that the firmware times is deterministic.  The timeline is the world's time; each
+ * clock the hardware has is a domain derived from it, and the firmware reads its domain, not this (np_sim_clock.h, REQ-SIMFW-22). */
 void     np_sim_advance_ms(uint32_t ms);
-/* The clock's own step, which never runs a task.  Only the hub's kernel model calls it (np_sim_kernel.c); a scenario calls np_sim_advance_ms. */
+/* The clock's own step, which never runs a task.  The hub's kernel model calls it to move time (np_sim_kernel.c), and np_sim_clock.c calls it
+ * with 0 to make the clock virtual; a scenario calls np_sim_advance_ms. */
 void     np_sim_advance_ms_raw(uint32_t ms);
 /* Route np_sim_advance_ms through `fn` (the kernel's run loop) once a scheduler runs; NULL restores the plain step. */
 void     np_sim_set_advance_override(uint32_t (*fn)(uint32_t));
@@ -217,6 +221,7 @@ void     np_sim_set_advance_override(uint32_t (*fn)(uint32_t));
  * millisecond that passes.  With no hook the clock moves in one step, as before. */
 typedef void (*np_sim_tick_fn)(void);
 void     np_sim_set_tick_hook(np_sim_tick_fn fn);
+/* Back to the host's clock; every clock domain back to exact (np_sim_clock_reset). */
 void     np_sim_use_real_clock(void);
 
 /* `value` is the model's temperature for a tile and the electrode impedance in kohm for a stimulation pair: the

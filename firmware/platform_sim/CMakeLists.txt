@@ -220,6 +220,8 @@ set_source_files_properties(../hub_control/src/np_proto_verify.c PROPERTIES
 add_library(np_sim_pbm STATIC
     src/np_sim_bus.c
     src/np_sim_kernel.c               # the hub's task layer on a virtual clock (OI-SIMFW-45, OI-SIMFW-50)
+    src/np_sim_clock.c                # the clock domains derived from the one timeline (OI-SIMFW-04, REQ-SIMFW-22)
+    src/np_sim_clock_harness.c        # their named scenarios: hub_drift, sysclk_drift, lsi_spread
     src/np_sim_log_wrap.c             # fw_log events for the logger calls, then the device's own logger
     src/np_sim_hub.c                  # hub_boot, hub_run, hub_status: the hub's own boot path and task set
     src/np_sim_port_shim.c            # xPortIsInsideInterrupt, which the POSIX port lacks (OI-SIMFW-03)
