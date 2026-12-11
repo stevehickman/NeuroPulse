@@ -241,6 +241,14 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > `OI-PRIV-68`; `data-architecture-detail.md` §5.3 step 1a). It amends §3 for study requests only. The endpoint and
 > JSON are not specified (§7).
 
+> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — built, not deployed.** The server half is `infra/portal/delivery`
+> (`NP-INFRA-001` §3.3f; `REQ-CONSENT-40` to `REQ-CONSENT-42`): `subscribe`, `unsubscribe`, `publish`, the fetch by
+> cursor and `supersede`, verified with the core's `supersededNoticeVerify`, the highest verified count kept per key
+> id. The app's side fetches and supersedes through the relay (`StudyRequestChannel`, `NP-SW-001` `REQ-SW03-77` to
+> `REQ-SW03-79`). The routes and JSON they use are the build's reading, not this section's: this section stays DRAFT and
+> §7 still leaves the endpoint open, so a change here changes them. Not built: the push senders (the platforms'
+> credentials are a deployment's), the app's `subscribe`, the relay's route to the service and its `supersede` limit.
+
 **What the server keeps, and nothing else:** the push channels of subscribed devices (platform and token), and the
 superseded notices it has been sent (public key, key id, count, signature), each with a sequence number: for each
 key id, the notice with the highest count that verified (ruled 2026-11-26, `OI-PRIV-68`, option B). It never expires
