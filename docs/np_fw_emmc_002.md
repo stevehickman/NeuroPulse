@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 50
+**Revision:** 51
 
 **Date:** 2026-12-11
 
@@ -2002,6 +2002,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 48 | 2026-12-10 | **§A.3: a note that §A.4a (3)'s new-token command is specified (`NP-FW-HUB-001` §4.8) and built, that a token which cannot be read is still never overwritten, and that no hub accepts the command until the `OI-SIMFW-71` channel exists (`OI-PRIV-108`).** |
 | 49 | 2026-12-10 | **§A.4a: the registry service, its edge and its live-token list built (`OI-PRIV-109`; `REQ-WARR-12` to `REQ-WARR-17`): the owner's public key stored and removed with the identity, an end refused unless its signature verifies, a receipt so a resent end is recognised, the email link kept as a digest and live to the end of the next day (`UC-273`). Not built: the mail sender, the carriage of the list between the projects, the Privacy Lead's sign-off.** |
 | 50 | 2026-12-11 | **§A.4a (7) (new): the manual override and registrations processed by staff (the principal's ruling on `OI-PRIV-111`, 2026-12-10). Every employee who processes a registration has an individual login, with override authority set by each organisation, and enters what the warranty owner tells them, so the consent stays the owner's; an override is a flag and a justification on the registration, and the employee may consult the sale record's purchaser details; every registration an employee processes stores that employee's login; a gift recipient with no receipt registers on proof from the purchaser, who may ask for an additional gift receipt; NeurOne reads every registration, a partner the ones its own employees processed; a registration is kept until its owner ends it. Not in force, because each meets a locked rule: the owner key on an employee-entered registration (`OI-PRIV-112`), card details and a typed justification (`OI-PRIV-113`), and keeping a live registration past the date `REQ-WARR-05` computes, with the transfer rule (`OI-PRIV-114`). §A.4a (1) points at (7). Not built.** |
+| 51 | 2026-12-11 | **§C.8.8: the receipt table is cleared at disconnect by the link layer, as wired in `np_gatt_server.c` (#1146, `REQ-FWHUB-102` (k)); the note that the call was not wired is removed. Nothing else changes.** |
 
 Open items created by this document:
 
