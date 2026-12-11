@@ -39,6 +39,10 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
   - **Lead:** the principal.
 
+- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *DRAFT, not sent; recommends B.* Added 2026-12-10, after the snapshot. **Counsel, for a BIPA legal view;** not yet named.
+  - **Asked of you (counsel):** whether BIPA's retention and destruction duty (740 ILCS 14/15(a)) reaches copies of EEG recordings that the person keeps in a place of their own choosing, which NeurOne never holds. The brief recommends a ruling that does not wait on the view (§4).
+  - **Lead:** the principal.
+
 - [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *DRAFT, not sent.* Added 2026-12-09, after the snapshot.
   - **Asked of you:** R1 (§10): whether a serial, a month and counts per reporting date meet a recall's effectiveness check and status reports in each market, whether a notified count is needed (it decides P9, one record or two), and whether 21 CFR Parts 7 and 806 reach T1.
 
