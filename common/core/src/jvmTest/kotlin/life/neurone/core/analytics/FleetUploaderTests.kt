@@ -12,6 +12,7 @@ import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.toHex
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,7 +56,7 @@ class FleetUploaderTests {
     }
 
     private fun uploader(store: DeviceTokenStore, hub: String? = HUB, consented: Boolean = false, transport: HttpTransport = never, key: String = "") =
-        FleetUploader(store, WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore())).also { if (consented) it.grant(HUB) }, transport, gatewayKeyConfigHex = key)
+        FleetUploader(store, WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore())).also { if (consented) it.grant(HUB) }, transport, gatewayKeyConfigHex = key, storeContext = EmptyCoroutineContext)
             .also { it.setHubIdentifier(hub) }
 
     // @verifies REQ-SHDR-02
@@ -159,7 +160,7 @@ class FleetUploaderTests {
         val store = FakeTokenStore()
         val gate = WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore()))
         // No gateway key: the upload stops after the gate and the held token, before any request.
-        val up = FleetUploader(store, gate, never, gatewayKeyConfigHex = "").also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(store, gate, never, gatewayKeyConfigHex = "", storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         val hubToken = ByteArray(32) { 0x42 }
         up.upgradeDeviceToken(hubToken)
         assertFalse(up.upload(byteArrayOf(1)))
@@ -174,7 +175,7 @@ class FleetUploaderTests {
         val store = FakeTokenStore()
         val other = "AA:BB:CC:00:00:02"
         val gate = WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore()))
-        val up = FleetUploader(store, gate, never, gatewayKeyConfigHex = "").also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(store, gate, never, gatewayKeyConfigHex = "", storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         val hubToken = ByteArray(32) { 0x42 }
         up.upgradeDeviceToken(hubToken)
         up.setHubIdentifier(null)
@@ -195,7 +196,7 @@ class FleetUploaderTests {
         val gate = WarrantyAnalyticsGate(records).also { it.grant(HUB) }
         assertTrue(gate.stage(HUB, byteArrayOf(1, 2, 3)))
         gate.revoke(HUB)
-        val up = FleetUploader(FakeTokenStore(), gate, never, gatewayKeyConfigHex = "00").also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(FakeTokenStore(), gate, never, gatewayKeyConfigHex = "00", storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         assertFalse(up.uploadStaged(), "a closed gate makes no attempt")
         assertFalse(uploader(FakeTokenStore(), consented = false, key = "00").upload(byteArrayOf(1)), "and the uploader re-checks it")
     }
@@ -203,7 +204,7 @@ class FleetUploaderTests {
     // @verifies REQ-SHDR-02
     @Test fun uploadNoOpWithoutStagingPayload() = runBlocking {
         val gate = WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore(), staging = MemoryStaging())).also { it.grant(HUB) }
-        val up = FleetUploader(FakeTokenStore(), gate, never, gatewayKeyConfigHex = "00").also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(FakeTokenStore(), gate, never, gatewayKeyConfigHex = "00", storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         assertFalse(up.uploadStaged(), "nothing staged, nothing sent")
     }
 
@@ -249,7 +250,7 @@ class FleetUploaderTests {
         val gate = WarrantyAnalyticsGate(records).also { it.grant(HUB) }
         val gw = Gateway()
         val tokens = FakeTokenStore()
-        val up = FleetUploader(tokens, gate, gw, gatewayKeyConfigHex = keyConfig)
+        val up = FleetUploader(tokens, gate, gw, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext)
         // The clinic's helmet connects to a phone whose own helmet is consented: nothing is sent, and no token is made for it.
         val clinic = "AA:BB:CC:00:00:02"
         up.setHubIdentifier(clinic)
@@ -311,7 +312,7 @@ class FleetUploaderTests {
         r.gate.grant(other)
         assertTrue(r.gate.stage(HUB, "record-of-A".encodeToByteArray()))
         val gw = Gateway()
-        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig)
+        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext)
         // Helmet B, whose owner has consented too, connects: A's record does not leave under B's consent and token.
         up.setHubIdentifier(other)
         assertFalse(up.uploadStaged())
@@ -330,7 +331,7 @@ class FleetUploaderTests {
         val r = rig()
         r.gate.grant(HUB)
         val gw = Gateway(innerStatus = 400)
-        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig).also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         r.gate.stage(HUB, "a".encodeToByteArray())
         // The fleet service's ordinary refusals keep the record for the next connection.
         for (status in listOf(400, 403, 500, 503)) {
@@ -354,7 +355,7 @@ class FleetUploaderTests {
         val relay410 = object : HttpTransport {
             override suspend fun post(request: HttpRequest): HttpResponse? = HttpResponse(410, mapOf("Content-Type" to "text/plain"), ByteArray(0))
         }
-        val up = FleetUploader(r.tokens, r.gate, relay410, gatewayKeyConfigHex = keyConfig).also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(r.tokens, r.gate, relay410, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         assertFalse(up.uploadStaged())
         assertEquals(1, r.staging.files.size)
     }
@@ -366,7 +367,7 @@ class FleetUploaderTests {
         r.gate.grant(HUB)
         r.gate.stage(HUB, "a".encodeToByteArray())
         val gw = Gateway()
-        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig)
+        val up = FleetUploader(r.tokens, r.gate, gw, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext)
         // The link has moved on to B (not consented) by the time the uploader's copy is read; the attempt is for the helmet read once.
         up.setHubIdentifier(other)
         assertTrue(up.uploadStaged(HUB))
@@ -397,7 +398,7 @@ class FleetUploaderTests {
         assertNull(r.records.staged(HUB))
         assertEquals(listOf<Byte>(2), r.records.staged(other)?.toList(), "the other helmet's record stays")
         r.gate.grant(HUB)
-        val up = FleetUploader(r.tokens, r.gate, never, gatewayKeyConfigHex = keyConfig).also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(r.tokens, r.gate, never, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         assertFalse(up.uploadStaged(), "the record from before the revoke is gone")
     }
 
@@ -409,7 +410,7 @@ class FleetUploaderTests {
         r.gate.grant(HUB); r.gate.grant(other)
         enrolment.grant(HUB); enrolment.grant(other)
         r.gate.stage(HUB, byteArrayOf(1)); r.gate.stage(other, byteArrayOf(2))
-        val up = FleetUploader(r.tokens, r.gate, never).also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(r.tokens, r.gate, never, storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         up.deviceToken // an interim token first
         up.upgradeDeviceToken(ByteArray(32) { 1 })
         assertTrue(r.gate.isOpen(HUB) && enrolment.isOpen(HUB), "a hub token over an interim one is the ordinary upgrade")
@@ -456,7 +457,7 @@ class FleetUploaderTests {
         val other = "AA:BB:CC:00:00:02"
         r.gate.grant(HUB)
         r.gate.grant(other)
-        val up = FleetUploader(r.tokens, r.gate, never).also { it.setHubIdentifier(HUB) }
+        val up = FleetUploader(r.tokens, r.gate, never, storeContext = EmptyCoroutineContext).also { it.setHubIdentifier(HUB) }
         FleetUploadWiring.applyWarrantyToken(ByteArray(32) { 1 }, HUB, up)
         // The uploader's copy still says A when B's token arrives: B's token is B's, and A's custody is not ended by it.
         FleetUploadWiring.applyWarrantyToken(ByteArray(32) { 2 }, other, up)

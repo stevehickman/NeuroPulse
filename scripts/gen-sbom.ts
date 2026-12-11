@@ -26,15 +26,20 @@
  *   version ................... components[].version
  *   other unique identifiers .. components[].purl, and hashes[] where the lock file records one
  *   dependency relationship ... dependencies[]: the product → each subsystem → what its lock file resolves, and between
- *                               packages where the lock file records it (Cargo, bun, Yarn)
+ *                               packages where the lock file records it (Cargo, bun, Yarn). Each lock file's packages are its
+ *                               own components (bom-ref `<lock file's subsystem>#<purl>`), so an edge is one that lock file
+ *                               records and never one another lock file does. A component whose dependencies no file records
+ *                               (a Gradle library, a pip package, a vendored library) has no entry: compositions[] names it
+ *                               unknown, because CycloneDX reads an empty entry as "depends on nothing"
  *   author of SBOM data ....... metadata.authors and metadata.tools
  *   timestamp ................. metadata.timestamp
  * Known unknowns are stated in the BOM itself: compositions[] says which dependency graphs are complete, and annotations[]
  * name what is not known (the suppliers, the inventories this script cannot read).
  *
  * It refuses to write a BOM that misses an element: a component with no name, version or identifier, a dependency on a
- * component that is not listed, or a component nothing includes. Those exit 1. A licence a record states differently from
- * a lock file, or a library a record names that no lock file has, is printed as a note for the record's owner.
+ * component that is not listed, a component nothing includes, or a component whose dependencies are neither stated nor
+ * named unknown. Those exit 1. A licence a record states differently from a lock file, or a library a record names that
+ * no lock file has, is printed as a note for the record's owner.
  */
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -82,7 +87,7 @@ export interface Component {
   properties?: Property[];
 }
 interface Dependency { ref: string; dependsOn: string[] }
-interface Composition { aggregate: "complete" | "incomplete"; dependencies: string[] }
+interface Composition { aggregate: "complete" | "incomplete" | "unknown"; dependencies: string[] }
 interface Annotation {
   "bom-ref": string;
   subjects: string[];
@@ -97,7 +102,7 @@ export interface Bom {
   version: 1;
   metadata: {
     timestamp: string;
-    lifecycles: { phase: "build" }[];
+    lifecycles: { phase: "pre-build" }[];
     tools: { components: Component[] };
     authors: { name: string }[];
     supplier: Supplier;
@@ -138,14 +143,35 @@ function sriHash(integrity: string | undefined): Hash | null {
 
 // ── Licences ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// An SPDX licence expression: identifiers joined by AND, OR and WITH, in parentheses or not. Anything else is kept as the
-// record's own words in license.name, never mapped to an identifier the record did not write.
-const SPDX_ID = String.raw`[A-Za-z0-9][A-Za-z0-9.+-]*`;
-const SPDX_EXPR = new RegExp(String.raw`^\(?${SPDX_ID}(?:\s+(?:AND|OR|WITH)\s+\(?${SPDX_ID}\)?)*\)?$`);
+// An SPDX licence expression (SPDX 2.3, Annex D): identifiers joined by AND, OR and WITH, grouped by balanced parentheses.
+// Anything else is kept as the record's own words in license.name, never mapped to an identifier the record did not write.
+const SPDX_ID = /^(?:DocumentRef-[A-Za-z0-9.-]+:)?(?:LicenseRef-[A-Za-z0-9.-]+|[A-Za-z0-9][A-Za-z0-9.+-]*)$/;
+function isSpdxExpression(text: string): boolean {
+  const tokens = text.replace(/[()]/g, " $& ").trim().split(/\s+/);
+  let depth = 0;
+  let operand = true; // an identifier or "(" comes next
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]!;
+    if (t === "(") { if (!operand) return false; depth++; }
+    else if (t === ")") { if (operand || depth === 0) return false; depth--; }
+    else if (t === "AND" || t === "OR") { if (operand) return false; operand = true; }
+    else if (t === "WITH") { if (operand || !SPDX_ID.test(tokens[++i] ?? "")) return false; }
+    else { if (!operand || !SPDX_ID.test(t)) return false; operand = false; }
+  }
+  return depth === 0 && !operand;
+}
+
+/** A licence as a record states it: the whole text when it is an SPDX expression, else the text before a remark (a double
+ *  space, or a parenthesis that leaves an expression before it), else the record's own words up to the first remark. A
+ *  remark is cut only when what is left is an expression, so `Unicode-3.0 AND (MIT OR Apache-2.0)` stays whole. */
 function licence(text: string): Licence | null {
-  const t = text.replace(/\s+/g, " ").trim();
+  const raw = text.trim();
+  const t = raw.replace(/\s+/g, " ");
   if (!t || /^(none|—|-|n\/a|unknown)/i.test(t)) return null;
-  return SPDX_EXPR.test(t) ? { expression: t } : { license: { name: t } };
+  const cuts = [t, raw.split(/\s{2,}/)[0]!.replace(/\s+/g, " ")];
+  for (let i = t.lastIndexOf(" ("); i > 0; i = t.lastIndexOf(" (", i - 1)) cuts.push(t.slice(0, i));
+  const expression = cuts.find((c) => c && isSpdxExpression(c));
+  return expression ? { expression } : { license: { name: raw.split(/\s{2,}|\s+\(/)[0]!.replace(/\s+/g, " ") || t } };
 }
 
 // ── Lock file parsers (exported for the self-test) ────────────────────────────────────────────────────────────────────────
@@ -224,7 +250,17 @@ export function relaxedJson(text: string): unknown {
 }
 
 export interface BunWorkspace { path: string; name?: string; dependencies: string[]; devDependencies: string[]; optionalDependencies: string[] }
-export interface BunPackage { key: string; name: string; version: string; integrity?: string; dependencies: string[]; local: boolean }
+export interface BunPackage {
+  key: string;
+  name: string;
+  version: string;
+  integrity?: string;
+  dependencies: string[];
+  optionalDependencies: string[];
+  /** The peers it requires: provided by the install beside it, and used. An optional peer (`optionalPeers`) is left out. */
+  peerDependencies: string[];
+  local: boolean;
+}
 export interface BunLock { workspaces: BunWorkspace[]; packages: Map<string, BunPackage> }
 
 /** bun.lock (text, lockfileVersion 1): the workspaces' declared dependencies and every resolved package, keyed as bun keys them
@@ -253,14 +289,19 @@ export function parseBunLock(text: string): BunLock {
     const meta = (entry.find((x) => x !== null && typeof x === "object" && !Array.isArray(x)) ?? {}) as {
       dependencies?: Record<string, string>;
       optionalDependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      optionalPeers?: string[];
     };
     const integrity = entry.find((x) => typeof x === "string" && /^sha(1|256|512)-/.test(x)) as string | undefined;
+    const optionalPeers = new Set(meta.optionalPeers ?? []);
     packages.set(key, {
       key,
       name,
       version,
       integrity,
-      dependencies: [...Object.keys(meta.dependencies ?? {}), ...Object.keys(meta.optionalDependencies ?? {})],
+      dependencies: Object.keys(meta.dependencies ?? {}),
+      optionalDependencies: Object.keys(meta.optionalDependencies ?? {}),
+      peerDependencies: Object.keys(meta.peerDependencies ?? {}).filter((n) => !optionalPeers.has(n)),
       local,
     });
   }
@@ -318,15 +359,24 @@ export function parseYarnLock(text: string): YarnEntry[] {
 
 export interface PythonPin { name: string; version: string; sha256: string[] }
 
-/** A pip requirements file: the `name==version` pins and their `--hash=sha256:` values (a `\` continues a line). */
-export function parseRequirements(text: string): PythonPin[] {
-  const out: PythonPin[] = [];
-  for (const line of text.replace(/\\\n/g, " ").split("\n")) {
+/** A pip requirements file (a `\` continues a line): its exact pins (`name==version`, with extras or spaces around `==`, and
+ *  `===`) with their `--hash=sha256:` values, and every other requirement, which pins no version this BOM can name: a
+ *  range, a URL, an editable install or an included file (`-r`, `-c`, `-e`). Other options (`--index-url`) name nothing. */
+export function parseRequirements(text: string): { pins: PythonPin[]; unpinned: string[] } {
+  const pins: PythonPin[] = [];
+  const unpinned: string[] = [];
+  for (const line of text.replace(/\\\r?\n/g, " ").split("\n")) {
     const body = line.replace(/(^|\s)#.*$/, "").trim();
-    const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;]+)/.exec(body);
-    if (m) out.push({ name: m[1]!, version: m[2]!, sha256: [...body.matchAll(/--hash=sha256:([0-9a-f]{64})/g)].map((x) => x[1]!) });
+    if (!body) continue;
+    if (body.startsWith("-")) {
+      if (/^(-r|--requirement|-c|--constraint|-e|--editable)\b/.test(body)) unpinned.push(body);
+      continue;
+    }
+    const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*===?\s*([^\s;\\]+)/.exec(body);
+    if (m) pins.push({ name: m[1]!, version: m[2]!, sha256: [...body.matchAll(/--hash=sha256:([0-9a-f]{64})/g)].map((x) => x[1]!) });
+    else unpinned.push(body);
   }
-  return out;
+  return { pins, unpinned };
 }
 
 /** A vendored library's VERSION record: `Key:   value` lines, a value continued on the indented lines after it. */
@@ -383,6 +433,8 @@ class Inventory {
   readonly components = new Map<string, Component>();
   readonly edges = new Map<string, Set<string>>();
   readonly sources = new Map<string, Set<string>>();
+  /** The components whose dependency list a file records, so an empty one means "depends on nothing". */
+  readonly knownDeps = new Set<string>();
   readonly completeGraphs: string[] = [];
   readonly incompleteGraphs: string[] = [];
   readonly notRead: string[] = [];
@@ -394,7 +446,8 @@ class Inventory {
     const kept = have ?? c;
     if (!have) this.components.set(c["bom-ref"], c);
     else {
-      // The same package from a second lock file: keep the first, add what the second knows that the first did not.
+      // The same component added twice (a lock file listing one package under two keys): keep the first, add what the
+      // second knows that the first did not.
       if (!have.hashes && c.hashes) have.hashes = c.hashes;
       if (have.scope === "excluded" && c.scope !== "excluded") have.scope = c.scope;
     }
@@ -411,41 +464,50 @@ class Inventory {
 /** A first-party part of NeurOne: the product a lock file or record describes, which the root component includes. */
 function firstParty(inv: Inventory, ref: string, type: Component["type"], name: string, version: string, description: string, source: string): string {
   inv.add({ "bom-ref": ref, type, supplier: NEURONE, name, version, description }, source);
+  inv.knownDeps.add(ref);
   inv.edge("neurone", ref);
   return ref;
 }
+
+/** A package's bom-ref within the lock file that resolves it. Each lock file's packages are its own components, so an edge
+ *  says what that lock file records: two lock files can resolve one crate version against different dependency versions. */
+const inLock = (subsystem: string, id: string) => `${subsystem}#${id}`;
 
 const CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index";
 
 function addCargo(inv: Inventory, path: string, text: string, commit: string): void {
   const pkgs = parseCargoLock(text);
   const dir = dirname(path);
-  const refOf = (p: CargoPackage): string => {
+  const subsystem = firstParty(inv, `neurone:lock:${path}`, dir.startsWith("infra/") ? "application" : "library",
+    `${dir} (Rust workspace)`, commit, `The crates ${path} resolves for the Rust workspace in ${dir}/.`, path);
+  const idOf = (p: CargoPackage): string => {
     if (!p.source) return `neurone:cargo:${p.name}@${p.version}`;
     if (p.source === CRATES_IO) return purl("cargo", null, p.name, p.version);
     if (p.source.startsWith("registry+")) return purl("cargo", null, p.name, p.version, { repository_url: p.source.slice("registry+".length) });
     return purl("cargo", null, p.name, p.version, { vcs_url: p.source });
   };
-  const subsystem = firstParty(inv, `neurone:lock:${path}`, dir.startsWith("infra/") ? "application" : "library",
-    `${dir} (Rust workspace)`, commit, `The crates ${path} resolves for the Rust workspace in ${dir}/.`, path);
+  const refOf = (p: CargoPackage) => inLock(subsystem, idOf(p));
   for (const p of pkgs) {
     const ref = refOf(p);
     inv.add(p.source
-      ? { "bom-ref": ref, type: "library", name: p.name, version: p.version, purl: ref, ...(p.checksum ? { hashes: [{ alg: "SHA-256" as const, content: p.checksum }] } : {}) }
+      ? { "bom-ref": ref, type: "library", name: p.name, version: p.version, purl: idOf(p), ...(p.checksum ? { hashes: [{ alg: "SHA-256" as const, content: p.checksum }] } : {}) }
       : { "bom-ref": ref, type: "library", supplier: NEURONE, name: p.name, version: p.version, description: `NeurOne's own crate, built from ${dir}/.` }, path);
+    // Cargo.lock lists every package's dependencies, so an empty list is a crate that depends on nothing.
+    inv.knownDeps.add(ref);
     // The workspace's own crates are what the subsystem is; the rest are reached through their dependency lists.
     if (!p.source) inv.edge(subsystem, ref);
   }
+  let lost = 0;
   for (const p of pkgs) {
     for (const d of p.dependencies) {
       const m = /^(\S+)(?:\s+(\S+))?(?:\s+\((.+)\))?$/.exec(d);
-      if (!m) continue;
-      const cands = pkgs.filter((q) => q.name === m[1] && (!m[2] || q.version === m[2]) && (!m[3] || q.source === m[3]));
+      const cands = m ? pkgs.filter((q) => q.name === m[1] && (!m[2] || q.version === m[2]) && (!m[3] || q.source === m[3])) : [];
       if (cands.length === 1) inv.edge(refOf(p), refOf(cands[0]!));
-      else inv.notes.push(`${path}: the dependency "${d}" of ${p.name} ${p.version} names ${cands.length} packages; no edge drawn`);
+      else { lost++; inv.notes.push(`${path}: the dependency "${d}" of ${p.name} ${p.version} names ${cands.length} packages; no edge drawn`); }
     }
   }
-  inv.completeGraphs.push(subsystem);
+  // A dependency the lock file names that this script could not place leaves the graph short of what the lock file says.
+  (lost ? inv.incompleteGraphs : inv.completeGraphs).push(subsystem);
 }
 
 function addGradle(inv: Inventory, path: string, text: string, commit: string): void {
@@ -454,10 +516,12 @@ function addGradle(inv: Inventory, path: string, text: string, commit: string): 
     `${dirname(path)} (Gradle module)`, commit,
     `The libraries ${path} locks: the runtime classpaths and the native compile libraries that ship, never a test classpath (app/android/build.gradle.kts).`, path);
   for (const c of parseGradleLock(text)) {
-    const ref = purl("maven", c.group, c.artifact, c.version);
-    inv.add({ "bom-ref": ref, type: "library", group: c.group, name: c.artifact, version: c.version, purl: ref, scope: "required",
+    const id = purl("maven", c.group, c.artifact, c.version);
+    // The lock file names the library and the configurations that resolve it, never what it depends on, so the library's
+    // dependencies are unknown: it gets no entry in dependencies[], and compositions[] names it unknown.
+    inv.add({ "bom-ref": inLock(subsystem, id), type: "library", group: c.group, name: c.artifact, version: c.version, purl: id, scope: "required",
       properties: [{ name: "neurone:gradle-configurations", value: c.configurations.join(",") }] }, path);
-    inv.edge(subsystem, ref);
+    inv.edge(subsystem, inLock(subsystem, id));
   }
   inv.incompleteGraphs.push(subsystem);
 }
@@ -468,7 +532,9 @@ function addBun(inv: Inventory, path: string, text: string, commit: string): voi
   const name = ws?.name ?? `${dirname(path) === "." ? "the repository root" : dirname(path)} package`;
   const subsystem = firstParty(inv, `neurone:lock:${path}`, "application", `${name} (bun)`, commit,
     `The npm packages ${path} resolves for ${dirname(path) === "." ? "package.json at the repository root" : dirname(path) + "/package.json"}.`, path);
-  const refOf = (p: BunPackage) => npmPurl(p.name, p.version);
+  const refOf = (p: BunPackage) => inLock(subsystem, npmPurl(p.name, p.version));
+  // What a package needs installed beside it: its dependencies, its optional ones, and the peers it requires.
+  const needs = (p: BunPackage) => [...p.dependencies, ...p.optionalDependencies, ...p.peerDependencies];
   // A package reached only from devDependencies is not part of what the package runs: CycloneDX scope "excluded".
   const reach = (roots: string[]): Set<string> => {
     const seen = new Set<string>();
@@ -477,7 +543,7 @@ function addBun(inv: Inventory, path: string, text: string, commit: string): voi
       const p = queue.pop()!;
       if (seen.has(p.key)) continue;
       seen.add(p.key);
-      for (const d of p.dependencies) { const q = resolveBun(lock.packages, p.key, d); if (q) queue.push(q); }
+      for (const d of needs(p)) { const q = resolveBun(lock.packages, p.key, d); if (q) queue.push(q); }
     }
     return seen;
   };
@@ -485,25 +551,31 @@ function addBun(inv: Inventory, path: string, text: string, commit: string): voi
   for (const p of lock.packages.values()) {
     if (p.local) continue;
     const hash = sriHash(p.integrity);
-    inv.add({ "bom-ref": refOf(p), type: "library", name: p.name, version: p.version, purl: refOf(p),
+    inv.add({ "bom-ref": refOf(p), type: "library", name: p.name, version: p.version, purl: npmPurl(p.name, p.version),
       scope: runtime.has(p.key) ? "required" : "excluded", ...(hash ? { hashes: [hash] } : {}) }, path);
+    // bun.lock lists every package's dependencies, optional ones and peers, so an empty list is a package that needs nothing.
+    inv.knownDeps.add(refOf(p));
   }
   for (const d of [...(ws?.dependencies ?? []), ...(ws?.optionalDependencies ?? []), ...(ws?.devDependencies ?? [])]) {
     const p = resolveBun(lock.packages, "", d);
     if (p && !p.local) inv.edge(subsystem, refOf(p));
   }
   const reached = new Set<string>(inv.edges.get(subsystem) ?? []);
+  let lost = 0;
   for (const p of lock.packages.values()) {
     if (p.local) continue;
-    for (const d of p.dependencies) {
+    for (const d of needs(p)) {
       const q = resolveBun(lock.packages, p.key, d);
       if (q && !q.local) { inv.edge(refOf(p), refOf(q)); reached.add(refOf(q)); }
+      // An optional dependency built for another platform may be absent from the install, and so may a peer the package
+      // manager left to the project; a dependency the package requires may not.
+      else if (!q && p.dependencies.includes(d)) { lost++; inv.notes.push(`${path}: the dependency ${d} of ${p.name} ${p.version} resolves to no package; no edge drawn`); }
     }
   }
   // A package the lock resolves that no dependency list leads to (a copy the nesting made unreachable) is still in what the
   // lock installs for this workspace, so it hangs under the subsystem rather than nowhere.
   for (const p of lock.packages.values()) if (!p.local && !reached.has(refOf(p))) inv.edge(subsystem, refOf(p));
-  inv.completeGraphs.push(subsystem);
+  (lost ? inv.incompleteGraphs : inv.completeGraphs).push(subsystem);
 }
 
 function addYarn(inv: Inventory, path: string, text: string, commit: string): void {
@@ -512,33 +584,40 @@ function addYarn(inv: Inventory, path: string, text: string, commit: string): vo
     `The npm packages ${path} resolves for the Kotlin/JS and Kotlin/Wasm builds: the build's own tools and what the browser bundle carries.`, path);
   const bySpec = new Map<string, YarnEntry>();
   for (const e of entries) for (const s of e.specs) bySpec.set(s, e);
+  const refOf = (e: YarnEntry) => inLock(subsystem, npmPurl(e.name, e.version));
   const depended = new Set<YarnEntry>();
   for (const e of entries) {
     const hash = sriHash(e.integrity);
-    inv.add({ "bom-ref": npmPurl(e.name, e.version), type: "library", name: e.name, version: e.version, purl: npmPurl(e.name, e.version),
+    inv.add({ "bom-ref": refOf(e), type: "library", name: e.name, version: e.version, purl: npmPurl(e.name, e.version),
       ...(hash ? { hashes: [hash] } : {}) }, path);
+    // yarn.lock lists an entry's dependencies and optional ones, but not its peers: the entry is stated, and incomplete.
+    inv.knownDeps.add(refOf(e));
+    inv.incompleteGraphs.push(refOf(e));
     for (const [n, range] of e.dependencies) {
       const q = bySpec.get(`${n}@${range}`);
-      if (q) { inv.edge(npmPurl(e.name, e.version), npmPurl(q.name, q.version)); depended.add(q); }
+      if (q) { inv.edge(refOf(e), refOf(q)); depended.add(q); }
     }
   }
   // The lock file names no roots: the package.json files that do are written by the Kotlin Gradle plugin at build time. What
   // nothing else depends on stands for them.
-  for (const e of entries) if (!depended.has(e)) inv.edge(subsystem, npmPurl(e.name, e.version));
+  for (const e of entries) if (!depended.has(e)) inv.edge(subsystem, refOf(e));
   inv.incompleteGraphs.push(subsystem);
 }
 
 function addRequirements(inv: Inventory, path: string, text: string, commit: string): void {
-  const pins = parseRequirements(text);
+  const { pins, unpinned } = parseRequirements(text);
+  // A requirement that pins no exact version names nothing this BOM can list, so the BOM says so rather than drop it.
+  for (const u of unpinned) inv.notRead.push(`${path}: "${u.length > 100 ? u.slice(0, 99) + "…" : u}", which pins no exact version`);
   if (!pins.length) return;
   const subsystem = firstParty(inv, `neurone:lock:${path}`, "application", `${path} (pip)`, commit,
     `The Python packages ${path} pins, every one with its hashes.`, path);
   for (const p of pins) {
     const name = p.name.toLowerCase().replace(/[._]+/g, "-");
-    const ref = purl("pypi", null, name, p.version);
-    inv.add({ "bom-ref": ref, type: "library", name: p.name, version: p.version, purl: ref,
+    const id = purl("pypi", null, name, p.version);
+    // A requirements file names what to install, never what each package depends on: unknown, as for a Gradle library.
+    inv.add({ "bom-ref": inLock(subsystem, id), type: "library", name: p.name, version: p.version, purl: id,
       ...(p.sha256.length ? { hashes: p.sha256.map((h) => ({ alg: "SHA-256" as const, content: h })) } : {}) }, path);
-    inv.edge(subsystem, ref);
+    inv.edge(subsystem, inLock(subsystem, id));
   }
   inv.incompleteGraphs.push(subsystem);
 }
@@ -558,7 +637,7 @@ function addVendorRecord(inv: Inventory, path: string, text: string, commit: str
   const gh = sub ? { owner: sub[1]!, repo: sub[2]!, ref: sub[3]! } : tree ? { owner: tree[1]!, repo: tree[2]!, ref: tree[3]! }
     : repo && tag ? { owner: repo[1]!, repo: repo[2]!, ref: tag } : null;
   const ref = gh ? purl("github", gh.owner.toLowerCase(), gh.repo.toLowerCase(), gh.ref) : purl("generic", null, name, version);
-  const lic = licence((f["License"] ?? "").split(/\s{2,}|\s+\(/)[0]!);
+  const lic = licence(f["License"] ?? "");
   const c = inv.add({ "bom-ref": ref, type: "library", name, version, purl: ref,
     // The supplier is the account the source was taken from, which the record names in its Source or Upstream line.
     ...(gh ? { supplier: { name: gh.owner, url: [`https://github.com/${gh.owner}`] } } : {}),
@@ -595,7 +674,7 @@ function addSimulatorVendor(inv: Inventory, path: string, text: string, commit: 
     const name = npm ?? item.split(" (")[0]!;
     const ref = npm ? npmPurl(npm, version) : purl("generic", null, name, version);
     const sha1 = /sha1\s+([0-9a-f]{40})/.exec(source)?.[1];
-    const lic = licence(plain(row[ilic] ?? "").split(" (")[0]!);
+    const lic = licence(plain(row[ilic] ?? ""));
     const c = inv.add({ "bom-ref": ref, type: npm ? "library" : "file", name, version, purl: ref,
       ...(sha1 ? { hashes: [{ alg: "SHA-1" as const, content: sha1 }] } : {}),
       ...(lic ? { licenses: [lic] } : {}),
@@ -620,17 +699,15 @@ function applySoupRecord(inv: Inventory, path: string, text: string): void {
     for (const row of t.rows) {
       const name = plain(row[iName] ?? "").split(" (")[0]!.trim();
       const versions = plain(row[iVer] ?? "").match(VERSION_TOKEN) ?? [];
-      const lic = licence(plain(row[iLic] ?? "").split(" (")[0]!);
+      const lic = licence(plain(row[iLic] ?? ""));
       const maven = /^([\w.-]+):([\w.-]+)$/.exec(name);
       if (!maven && !/^[a-z0-9_-]+$/.test(name)) continue;
-      const refFor = (v: string) => (maven ? purl("maven", maven[1]!, maven[2]!, v) : purl("cargo", null, name, v));
       // A version that differs only in build metadata (`0.11.1+wasi-snapshot-preview1`) is the same version (SemVer 2.0.0 §10).
       const same = (c: Component, v: string) => c.version === v || c.version.split("+")[0] === v;
       const named = [...inv.components.values()].filter((c) => (maven ? c.group === maven[1] && c.name === maven[2] : c.purl?.startsWith(`pkg:cargo/${enc(name)}@`)));
-      const hits = [...new Set([...versions.map(refFor).filter((r) => inv.components.has(r)),
-        ...named.filter((c) => versions.some((v) => same(c, v))).map((c) => c["bom-ref"])])];
-      for (const r of hits) {
-        const c = inv.components.get(r)!;
+      // Every lock file's copy of the library takes the record's licence: each is its own component.
+      const hits = named.filter((c) => versions.some((v) => same(c, v)));
+      for (const c of hits) {
         if (lic && !c.licenses) { c.licenses = [lic]; inv.licensed++; }
         (c.properties ??= []).push({ name: "neurone:soup-record", value: serial });
       }
@@ -667,15 +744,20 @@ export function buildSbom(files: Map<string, string>, opts: BuildOptions): { bom
 
   const tool: Component = { "bom-ref": "neurone:tool:gen-sbom", type: "application", supplier: NEURONE, name: "scripts/gen-sbom.ts", version: opts.commit };
   const root: Component = { "bom-ref": "neurone", type: "device", supplier: NEURONE, name: "NeurOne", version: opts.commit,
-    description: "The NeurOne platform: the helmet's firmware, the companion apps, the cloud services and the tools this repository builds." };
+    description: "The NeurOne platform: the helmet's firmware, the companion apps, the cloud services and the tools this repository builds. " +
+      "Each lock file's packages are listed under that lock file, so a package two lock files resolve appears once for each, with the dependencies that lock file records." };
   for (const [ref, srcs] of inv.sources) {
     const c = inv.components.get(ref)!;
     c.properties = [...(c.properties ?? []), { name: "neurone:source", value: [...srcs].sort().join(", ") }];
   }
   const components = [...inv.components.values()].sort((a, b) => a["bom-ref"].localeCompare(b["bom-ref"]));
-  const dependencies: Dependency[] = [root["bom-ref"], ...components.map((c) => c["bom-ref"])].map((ref) => ({
+  // A component has an entry in dependencies[] only when a file records its dependencies: CycloneDX reads an empty entry as
+  // "depends on nothing", and one with no entry as not stated, which compositions[] then names unknown.
+  const stated = (ref: string) => inv.knownDeps.has(ref) || inv.edges.has(ref);
+  const dependencies: Dependency[] = [root["bom-ref"], ...components.map((c) => c["bom-ref"]).filter(stated)].map((ref) => ({
     ref, dependsOn: [...(inv.edges.get(ref) ?? [])].sort(),
   }));
+  const unstated = components.map((c) => c["bom-ref"]).filter((ref) => !stated(ref));
   const unknownSupplier = components.filter((c) => !c.supplier).map((c) => c["bom-ref"]);
   const annotation = (n: number, subjects: string[], text: string): Annotation => ({
     "bom-ref": `neurone:annotation:${n}`, subjects, annotator: { organization: { name: NEURONE.name } }, timestamp: opts.timestamp, text,
@@ -688,7 +770,9 @@ export function buildSbom(files: Map<string, string>, opts: BuildOptions): { bom
     "Not known from the tree, because no file records it in a form this script reads without another tool:",
     "the libraries of the Android host app (:app), which has no committed gradle.lockfile (the dependency scan resolves it in CI with the Android SDK and does not commit it), so they are not in this BOM;",
     "which crates a Cargo workspace uses only for tests or builds, because Cargo.lock lists them with the rest and does not mark them, so every crate is listed with no scope;",
-    "which npm packages the browser bundle carries, because the Kotlin Gradle plugin writes the package.json files that say so at build time, so the Kotlin/JS build's packages are listed with no scope.",
+    "which npm packages the browser bundle carries, because the Kotlin Gradle plugin writes the package.json files that say so at build time, so the Kotlin/JS build's packages are listed with no scope;",
+    "what a Gradle library, a pip package or a vendored library depends on, because its lock file or record names only the library, so it has no entry in dependencies[] and the composition whose aggregate is unknown names it;",
+    "the peers of a Kotlin/JS npm package, because yarn.lock does not record them.",
     "A component with no scope is one this BOM cannot place: CycloneDX reads a missing scope as required, which may overstate what ships.",
     ...inv.notRead.map((n) => `Not read: ${n}.`),
   ].join(" ")));
@@ -697,12 +781,14 @@ export function buildSbom(files: Map<string, string>, opts: BuildOptions): { bom
     specVersion: "1.6",
     serialNumber: opts.serial,
     version: 1,
-    metadata: { timestamp: opts.timestamp, lifecycles: [{ phase: "build" }], tools: { components: [tool] }, authors: [{ name: AUTHOR }], supplier: NEURONE, component: root },
+    // Read from lock files and records before any build: CycloneDX's "pre-build" lifecycle phase.
+    metadata: { timestamp: opts.timestamp, lifecycles: [{ phase: "pre-build" }], tools: { components: [tool] }, authors: [{ name: AUTHOR }], supplier: NEURONE, component: root },
     components,
     dependencies,
     compositions: [
       ...(inv.completeGraphs.length ? [{ aggregate: "complete" as const, dependencies: [...inv.completeGraphs].sort() }] : []),
       ...(inv.incompleteGraphs.length ? [{ aggregate: "incomplete" as const, dependencies: [...inv.incompleteGraphs].sort() }] : []),
+      ...(unstated.length ? [{ aggregate: "unknown" as const, dependencies: unstated }] : []),
       { aggregate: "incomplete", dependencies: [root["bom-ref"]] },
     ],
     annotations,
@@ -732,6 +818,10 @@ export function ntiaProblems(bom: Bom): string[] {
   }
   // Every component is included by something, so the relationship to the product can be followed down from the root.
   for (const c of bom.components) if (!included.has(c["bom-ref"])) problems.push(`nothing includes ${c["bom-ref"]}`);
+  // A component whose dependencies are not stated is named unknown, so its silence never reads as "depends on nothing".
+  const hasEntry = new Set(bom.dependencies.map((d) => d.ref));
+  const unknownDeps = new Set(bom.compositions.filter((c) => c.aggregate === "unknown").flatMap((c) => c.dependencies));
+  for (const c of bom.components) if (!hasEntry.has(c["bom-ref"]) && !unknownDeps.has(c["bom-ref"])) problems.push(`${c["bom-ref"]} has no dependency entry and is not named unknown`);
   return problems;
 }
 
@@ -794,7 +884,7 @@ checksum = "dd"
   "workspaces": {
     "": {
       "name": "tool, with a comma, in its name",
-      "dependencies": { "ws": "^8", },
+      "dependencies": { "ws": "^8", "react-dom": "^19", },
       "devDependencies": { "@types/node": "^22", },
     },
   },
@@ -803,6 +893,8 @@ checksum = "dd"
     "undici-types": ["undici-types@6.0.0", "", {}, "sha512-AAAB"],
     "@types/node/undici-types": ["undici-types@5.0.0", "", {}, "sha512-AAAC"],
     "ws": ["ws@8.21.0", "", {}, "sha512-AAAD"],
+    "react-dom": ["react-dom@19.0.0", "", { "peerDependencies": { "react": "^19", "react-native": "*" }, "optionalPeers": ["react-native"] }, "sha512-AAAE"],
+    "react": ["react@19.0.0", "", {}, "sha512-AAAF"],
   }
 }`;
   const bl = parseBunLock(bun);
@@ -829,7 +921,12 @@ b@^2.0.0:
 
   const req = "# pinned\nboto3==1.43.120 --hash=sha256:" + "a".repeat(64) + "\npython-dateutil==2.9.0.post0 \\\n  --hash=sha256:" + "b".repeat(64) + "\n";
   check("requirements: pins with hashes, a continued line included",
-    eq(parseRequirements(req).map((p) => [p.name, p.version, p.sha256.length]), [["boto3", "1.43.120", 1], ["python-dateutil", "2.9.0.post0", 1]]));
+    eq(parseRequirements(req).pins.map((p) => [p.name, p.version, p.sha256.length]), [["boto3", "1.43.120", 1], ["python-dateutil", "2.9.0.post0", 1]]));
+  const loose = parseRequirements("requests[socks]==2.31.0 --hash=sha256:" + "c".repeat(64) +
+    "\nfoo == 1.0 ; python_version >= \"3.9\"\nbar>=2\n--index-url https://example.invalid/simple\n-r base.txt\n");
+  check("requirements: a pin with extras or spaces is read; a range and an included file are unpinned; an option is neither",
+    eq(loose.pins.map((p) => [p.name, p.version, p.sha256.length]), [["requests", "2.31.0", 1], ["foo", "1.0", 0]]) &&
+    eq(loose.unpinned, ["bar>=2", "-r base.txt"]));
 
   const vendor = `# A SOUP Record — IEC 62304 §8.1.2
 
@@ -857,9 +954,35 @@ SW item:     SW-02 (i.MX RT1062 main processor, Cortex-M7)
 |---------|---------------------|---------|-----------------------|
 | org.jetbrains.kotlin:kotlin-stdlib | 2.0.21 | jvm | Apache-2.0 (the POM) |
 `;
+  const cargo2 = `version = 4
+
+[[package]]
+name = "gateway"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "ghost 9.9.9",
+]
+
+[[package]]
+name = "rand"
+version = "0.8.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa"
+
+[[package]]
+name = "serde"
+version = "1.0.200"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc"
+dependencies = ["rand"]
+`;
   const files = new Map<string, string>([
     ["common/Cargo.lock", cargo],
+    ["infra/y/Cargo.lock", cargo2],
     ["common/core/gradle.lockfile", gradle],
+    ["app/NeurOneUI/desktop/gradle.lockfile", "org.jetbrains.kotlin:kotlin-stdlib:2.0.21=runtimeClasspath\nempty=\n"],
+    ["infra/z/requirements.txt", "bar>=2\n"],
     ["tool/bun.lock", bun],
     ["app/android/kotlin-js-store/yarn.lock", yarn],
     ["infra/x/requirements.txt", req],
@@ -871,19 +994,43 @@ SW item:     SW-02 (i.MX RT1062 main processor, Cortex-M7)
   const { bom, inv } = buildSbom(files, { commit: "0123456789ab", timestamp: "2026-12-10T00:00:00Z", serial: "urn:uuid:00000000-0000-4000-8000-000000000000" });
   const byRef = new Map(bom.components.map((c) => [c["bom-ref"], c]));
   const deps = new Map(bom.dependencies.map((d) => [d.ref, d.dependsOn]));
+  const composed = (aggregate: string) => new Set(bom.compositions.filter((c) => c.aggregate === aggregate).flatMap((c) => c.dependencies));
+  // A package's bom-ref inside the lock file that resolves it.
+  const C = (r: string) => `neurone:lock:common/Cargo.lock#${r}`;
+  const I = (r: string) => `neurone:lock:infra/y/Cargo.lock#${r}`;
+  const G = (r: string) => `neurone:lock:common/core/gradle.lockfile#${r}`;
+  const D = (r: string) => `neurone:lock:app/NeurOneUI/desktop/gradle.lockfile#${r}`;
+  const B = (r: string) => `neurone:lock:tool/bun.lock#${r}`;
+  const Y = (r: string) => `neurone:lock:app/android/kotlin-js-store/yarn.lock#${r}`;
+  const STDLIB = "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.0.21";
   check("the BOM meets the NTIA minimum elements", ntiaProblems(bom).length === 0, ntiaProblems(bom).join("; "));
   check("purl: a crate, a scoped npm package, a Maven library, a PyPI package and a GitHub source",
-    ["pkg:cargo/serde@1.0.200", "pkg:npm/%40types/node@22.1.0", "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.0.21",
-      "pkg:pypi/python-dateutil@2.9.0.post0", "pkg:github/littlefs-project/littlefs@v2.11.3"].every((r) => byRef.has(r)));
-  check("Cargo: the lock's checksum is the crate's SHA-256", byRef.get("pkg:cargo/rand@0.8.5")?.hashes?.[0]?.content === "aa");
+    ["pkg:cargo/serde@1.0.200", "pkg:npm/%40types/node@22.1.0", STDLIB,
+      "pkg:pypi/python-dateutil@2.9.0.post0", "pkg:github/littlefs-project/littlefs@v2.11.3"].every((r) => bom.components.some((c) => c.purl === r)));
+  check("lifecycle: read from lock files before any build, so pre-build", bom.metadata.lifecycles[0]?.phase === "pre-build");
+  check("Cargo: the lock's checksum is the crate's SHA-256", byRef.get(C("pkg:cargo/rand@0.8.5"))?.hashes?.[0]?.content === "aa");
   check("Cargo: a dependency naming a version picks that version",
-    eq(deps.get("neurone:cargo:core-thing@0.1.0"), ["pkg:cargo/rand@0.8.5", "pkg:cargo/serde@1.0.200", "pkg:cargo/wasi@0.11.1%2Bwasi-snapshot-preview1"]) &&
-    eq(deps.get("pkg:cargo/serde@1.0.200"), ["pkg:cargo/rand@0.9.0"]));
+    eq(deps.get(C("neurone:cargo:core-thing@0.1.0")), [C("pkg:cargo/rand@0.8.5"), C("pkg:cargo/serde@1.0.200"), C("pkg:cargo/wasi@0.11.1%2Bwasi-snapshot-preview1")]) &&
+    eq(deps.get(C("pkg:cargo/serde@1.0.200")), [C("pkg:cargo/rand@0.9.0")]));
+  check("two lock files: each copy of a crate has only the edges its own lock file records",
+    eq(deps.get(I("pkg:cargo/serde@1.0.200")), [I("pkg:cargo/rand@0.8.5")]) && eq(deps.get(C("pkg:cargo/serde@1.0.200")), [C("pkg:cargo/rand@0.9.0")]));
+  check("Cargo: a dependency the script cannot place makes that lock file's graph incomplete, and only that one",
+    composed("incomplete").has("neurone:lock:infra/y/Cargo.lock") && !composed("complete").has("neurone:lock:infra/y/Cargo.lock") &&
+    composed("complete").has("neurone:lock:common/Cargo.lock"));
+  const configurations = (ref: string) => byRef.get(ref)?.properties?.find((x) => x.name === "neurone:gradle-configurations")?.value;
+  check("Gradle: each lock file's copy of a library carries that lock file's configurations",
+    configurations(G(STDLIB)) === "jvmRuntimeClasspath,wasmJsRuntimeClasspath" && configurations(D(STDLIB)) === "runtimeClasspath");
+  check("dependencies: a lock file that records them states a leaf as one; a library whose dependencies nothing records is named unknown",
+    eq(deps.get(C("pkg:cargo/rand@0.9.0")), []) && !deps.has(G(STDLIB)) && composed("unknown").has(G(STDLIB)) &&
+    composed("unknown").has("pkg:github/littlefs-project/littlefs@v2.11.3") && !composed("unknown").has(C("pkg:cargo/rand@0.9.0")));
   check("bun: a package reached only from devDependencies is excluded, one reached from dependencies is required",
-    byRef.get("pkg:npm/%40types/node@22.1.0")?.scope === "excluded" && byRef.get("pkg:npm/ws@8.21.0")?.scope === "required");
-  check("bun: an SRI integrity becomes a hex SHA-512", byRef.get("pkg:npm/ws@8.21.0")?.hashes?.[0]?.alg === "SHA-512");
-  check("yarn: a root nothing depends on hangs under the lock file's subsystem",
-    eq(deps.get("neurone:lock:app/android/kotlin-js-store/yarn.lock"), ["pkg:npm/%40scope/a@1.2.0"]));
+    byRef.get(B("pkg:npm/%40types/node@22.1.0"))?.scope === "excluded" && byRef.get(B("pkg:npm/ws@8.21.0"))?.scope === "required");
+  check("bun: a required peer is a dependency, and a runtime package's peer is required; an absent optional peer is no gap",
+    eq(deps.get(B("pkg:npm/react-dom@19.0.0")), [B("pkg:npm/react@19.0.0")]) && byRef.get(B("pkg:npm/react@19.0.0"))?.scope === "required" &&
+    composed("complete").has("neurone:lock:tool/bun.lock"));
+  check("bun: an SRI integrity becomes a hex SHA-512", byRef.get(B("pkg:npm/ws@8.21.0"))?.hashes?.[0]?.alg === "SHA-512");
+  check("yarn: a root nothing depends on hangs under the lock file's subsystem, and an entry's peers are unknown",
+    eq(deps.get("neurone:lock:app/android/kotlin-js-store/yarn.lock"), [Y("pkg:npm/%40scope/a@1.2.0")]) && composed("incomplete").has(Y("pkg:npm/b@2.3.0")));
   check("vendored: the supplier is the account the source came from, the licence the record's",
     byRef.get("pkg:github/littlefs-project/littlefs@v2.11.3")?.supplier?.name === "littlefs-project" &&
     eq(byRef.get("pkg:github/littlefs-project/littlefs@v2.11.3")?.licenses, [{ expression: "BSD-3-Clause" }]));
@@ -893,28 +1040,36 @@ SW item:     SW-02 (i.MX RT1062 main processor, Cortex-M7)
   check("vendored: a submodule upstream gives the submodule's repository and tag",
     byRef.get("pkg:github/freertos/freertos-kernel@V11.3.0")?.version === "11.3.0" &&
     eq(byRef.get("pkg:github/freertos/freertos-kernel@V11.3.0")?.licenses, [{ expression: "MIT" }]));
-  check("SOUP record: a declared licence goes on the crate and the library the lock files name",
-    eq(byRef.get("pkg:cargo/serde@1.0.200")?.licenses, [{ expression: "MIT OR Apache-2.0" }]) &&
-    eq(byRef.get("pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.0.21")?.licenses, [{ expression: "Apache-2.0" }]));
+  check("SOUP record: a declared licence goes on every lock file's copy of the crate and the library it names",
+    [C("pkg:cargo/serde@1.0.200"), I("pkg:cargo/serde@1.0.200")].every((r) => eq(byRef.get(r)?.licenses, [{ expression: "MIT OR Apache-2.0" }])) &&
+    [G(STDLIB), D(STDLIB)].every((r) => eq(byRef.get(r)?.licenses, [{ expression: "Apache-2.0" }])));
   check("SOUP record: a version that differs only in build metadata is the same version",
-    eq(byRef.get("pkg:cargo/wasi@0.11.1%2Bwasi-snapshot-preview1")?.licenses, [{ expression: "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT" }]));
+    eq(byRef.get(C("pkg:cargo/wasi@0.11.1%2Bwasi-snapshot-preview1"))?.licenses, [{ expression: "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT" }]));
   check("SOUP record: a version and a library the lock files do not have are notes, not components",
     inv.notes.some((n) => n.includes("rand 0.7.0") && n.includes("0.8.5, 0.9.0")) && inv.notes.some((n) => n.includes("gone 1.0.0, which no lock file has")) &&
-    !byRef.has("pkg:cargo/gone@1.0.0"));
+    !bom.components.some((c) => c.purl === "pkg:cargo/gone@1.0.0"));
   check("a lock file this script does not read is named in the BOM", bom.annotations.some((a) => a.text.includes("app/ios/Package.resolved")));
+  check("a requirement that pins no exact version is named in the BOM",
+    bom.annotations.some((a) => a.text.includes('infra/z/requirements.txt: "bar>=2", which pins no exact version')));
   check("a component with no supplier is listed as unknown, NeurOne's parts are not",
-    bom.annotations[0]!.subjects.includes("pkg:cargo/serde@1.0.200") && !bom.annotations[0]!.subjects.includes("neurone:cargo:core-thing@0.1.0"));
+    bom.annotations[0]!.subjects.includes(C("pkg:cargo/serde@1.0.200")) && !bom.annotations[0]!.subjects.includes(C("neurone:cargo:core-thing@0.1.0")));
   check("licence: an SPDX expression is kept as one, other words as a name",
     eq(licence("MIT OR Apache-2.0"), { expression: "MIT OR Apache-2.0" }) && eq(licence("MIT"), { expression: "MIT" }) &&
     eq(licence("SIL OFL 1.1"), { license: { name: "SIL OFL 1.1" } }) && licence("none declared") === null);
+  check("licence: a parenthesised expression stays whole; a remark after it, or after a double space, is cut; unbalanced is a name",
+    eq(licence("Unicode-3.0 AND (MIT OR Apache-2.0)"), { expression: "Unicode-3.0 AND (MIT OR Apache-2.0)" }) &&
+    eq(licence("Unicode-3.0 AND (MIT OR Apache-2.0) (see the crate)"), { expression: "Unicode-3.0 AND (MIT OR Apache-2.0)" }) &&
+    eq(licence("Apache-2.0  (SPDX-License-Identifier in every file)"), { expression: "Apache-2.0" }) &&
+    eq(licence("(MIT OR Apache-2.0"), { license: { name: "(MIT OR Apache-2.0" } }));
 
   // The refusals: each must be found.
   const broken = structuredClone(bom);
   broken.components.push({ "bom-ref": "pkg:npm/orphan@1.0.0", type: "library", name: "orphan", version: "", purl: "pkg:npm/orphan@1.0.0" });
   broken.dependencies[0]!.dependsOn.push("pkg:npm/missing@1.0.0");
   const found = ntiaProblems(broken);
-  check("refused: a component with no version, one nothing includes, one with no supplier, a dependency on a missing component",
-    ["has no name or version", "nothing includes pkg:npm/orphan", "no supplier and is not listed", "which is not a component"].every((s) => found.some((p) => p.includes(s))),
+  check("refused: a component with no version, one nothing includes, one with no supplier, a dependency on a missing component, one whose dependencies are not stated",
+    ["has no name or version", "nothing includes pkg:npm/orphan", "no supplier and is not listed", "which is not a component",
+      "pkg:npm/orphan@1.0.0 has no dependency entry and is not named unknown"].every((s) => found.some((p) => p.includes(s))),
     found.join("; "));
 
   if (failed) { console.error(`${failed} self-test check(s) failed`); process.exit(1); }
@@ -948,7 +1103,7 @@ function main(): void {
     `${inv.licensed} licences from the SOUP records`);
   for (const n of inv.notRead) console.log(`  not read: ${n}`);
   if (inv.notes.length) {
-    console.log(`  notes for the SOUP records (${inv.notes.length}):`);
+    console.log(`  notes (${inv.notes.length}):`);
     for (const n of inv.notes) console.log(`    ${n}`);
   }
   if (problems.length) {
