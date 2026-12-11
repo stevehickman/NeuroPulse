@@ -19,8 +19,9 @@ import life.neurone.core.platform.secureRandomBytes
  *   new device makes its own key (the private half never leaves the device it was made on).
  * - **Never replaced by a run that cannot read it.** While the person's presence is not established ([readable] false), or the
  *   keystore cannot be asked, the kept record is left untouched and the signature is made by [fallback], a key drawn for this run
- *   and never kept, which no helmet can have been given. Only a record that is absent, or that opens under no key the store holds
- *   (the key it was wrapped under is gone), is replaced by a new one.
+ *   and never kept, which no helmet can have been given, so the protocol fails closed at the helmet once pairing exists (the user,
+ *   2026-12-11). Only a record that is absent, or that opens under no key the store holds (the key it was wrapped under is gone), is
+ *   replaced by a new one.
  *
  * Called by the upload, one signature at a time.
  */
