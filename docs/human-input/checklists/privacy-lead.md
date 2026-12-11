@@ -32,6 +32,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-104`**, the warranty registration API that registering and ending a registration call: [oi-priv-104-warranty-registration-api.md](../oi-priv-104-warranty-registration-api.md). *ANSWERED 2026-12-09 by the user: every recommendation accepted (Q1 P1, Q2 A with B, Q3 A, Q4 R-A and E-A, Q5 S-A); recorded in `NP-FW-EMMC-002` §A.4a, `REQ-SW03-23` (c) and `NP-INFRA-001` §3.3e. Left: building it (`OI-PRIV-103` (1), `OI-PRIV-108`, `OI-PRIV-109`), the Privacy Lead's sign-off on the token export (`OI-PRIV-109` (7)), and the warranty terms (`OI-PRIV-110`).* Added 2026-12-09, after the snapshot.
   - **Asked of you:** with Software Engineering, Q1 (what the registration sends and the edge's no-log rule) and Q4 (what the app keeps while the registry is unreachable); Q5's one-way token export between the registry and fleet projects needs your sign-off under `NP-FW-EMMC-002` §A.5 as reworded.
   - **With:** the principal (lead on Q2, Q3, Q5).
+- [x] **`OI-PRIV-111`**, the manual override of a warranty registration and its record: [oi-priv-111-override-record.md](../oi-priv-111-override-record.md). *ANSWERED 2026-12-10 by the principal (§11); written in `NP-FW-EMMC-002` §A.4a (7). Corrected the same day on Q1, Q2 and Q6 (§11d). Held: `OI-PRIV-112` (the owner key on an employee-entered registration; confirm the owner's own app route stays), `OI-PRIV-113` (card details, the typed justification) and `OI-PRIV-114` (kept until the owner ends it, against `REQ-WARR-05` and `-07`).* Added 2026-12-10, after the snapshot.
+  - **Asked of you:** sign-off on Q4 (where the record lives: its own registry table, recommended), Q5 (its fields) and Q6 (retention and readers), which closes the item.
+  - **Lead:** the principal.
 
 ## Noted, not counted
 

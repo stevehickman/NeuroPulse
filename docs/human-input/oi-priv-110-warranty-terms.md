@@ -295,8 +295,10 @@ where proof can be checked; and holding no receipt keeps the registry as small a
 >   registering is the person who made the purchase. **The way it is done is left open, and every override is recorded as
 >   an override, naming the employee who authorized it.** Where that record lives, what else it may hold and how long it
 >   is kept are **not decided**. They are `OI-PRIV-111`, together with these points the ruling does not settle:
->   - an employee who checks the registrant against the purchaser sees both identities together, which is the join (b)
->     keeps apart;
+>   - an employee who checks the registrant against the purchaser sees both identities together. *(Corrected
+>     2026-12-10: this first said it was "the join (b) keeps apart". It is not. (b) governs only what the automated
+>     registration call passes between the sale record and the registry; there is no rule that the purchaser and the
+>     registrant are never joined, and the principal ruled under `OI-PRIV-111` Q2 that the employee may see both.)*
 >   - a gift recipient with no receipt is not the purchaser, so that check cannot pass for them;
 >   - which partners' employees may override (the Depot, tier A and B service partners, a tier C desk), and how the
 >     employee is identified in the record;
