@@ -607,7 +607,7 @@ step_name                onboarding step identifier (string enum)
 feature_name             non-health feature name (string enum)
 ```
 
-**This list is out of date and is not the authority** (Rev 6): the permitted properties are the nine of `NP-APP-TELEMETRY-001` §3, which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
+**This list is out of date and is not the authority** (Rev 6): the permitted properties are the eight of `NP-APP-TELEMETRY-001` §3 (nine until `onboarding_step` was removed, `OI-PRIV-05` (f)), which name neither `step_name` nor `feature_name`, and the core drops an event that carries either.
 
 `engagement_tier` is the only property permitted to describe app usage intensity. It is defined as:
 - `"new"` — 1–5 app launches

@@ -287,7 +287,7 @@ email, name, token, uid, device_id, serial
 
 Any flagged call must be reviewed by the Privacy Lead before it is merged. The check fails a flagged call, so it is not merged as written: the allowlist (§3) would drop it anyway, because every listed name and value is held to the same terms, and an event that needs a term is a change to this policy. The check reads the event name and each property value written as a text literal at the call; a property name such as `screen_name` is not a value, and a name or value built at run time is left to the allowlist. This rule does not replace human review but catches the most common accidental violations.
 
-**How the terms are applied in code** (Rev 6). Every event name and every property value, apart from version and step numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The rule above, on call sites, is the check it names (`OI-PRIV-05` (e)).
+**How the terms are applied in code** (Rev 6). Every event name and every property value, apart from version numbers, is a literal in `common/npps/analytics-properties.json` (§3), so the terms are checked against that file: a test in `common/npps-core/src/analytics.rs` fails if a listed name or literal contains one. They are no longer the run-time test of an event name, because a name is now permitted only by being listed. The rule above, on call sites, is the check it names (`OI-PRIV-05` (e)).
 
 ---
 

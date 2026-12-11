@@ -9,7 +9,7 @@ author: NeurOne Software Engineering
 text: **§3: `onboarding_step` is removed with its two consent-flow values (`OI-PRIV-05` (f)); §3.2: a withdrawal clears the launch count with the ID (`OI-PRIV-05` (g)); §3.3: `onboarding_step_completed` names no step; §4.1: the first call to `track` now waits on a check, not only on there being none (`REQ-SW03-63`); §5: captures in flight are cancelled and waited for before the relay is asked (`REQ-SW03-19` (i)); §7: the call-site rule is `scripts/check-analytics-track-callers.ts`, not a SwiftLint or Android Lint rule (`OI-PRIV-05` (e)).**
 ## NP-ANALYTICS-001
 author: NeurOne Software Engineering
-text: **§5 (permitted events): `onboarding_step_completed` carries no `onboarding_step`; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).**
+text: **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).**
 ## NP-PRIV-ANALYSIS-007
 author: NeurOne Software Engineering
 text: **§3.3: findings L7, L8 and L9 are marked fixed (`OI-PRIV-05` (f) and (g); `OI-ANALYTICS-01` (6)).**
