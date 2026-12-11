@@ -499,14 +499,21 @@ object ConsentLimits {
 // The CVNS_FAULT_STATUS frame (NP-SW-FAULTMSG-001): a 4-byte header then up to MAX_WIRE_RECORDS records of RECORD_LEN
 // bytes. The hub writes it and the apps parse it.
 object CvfsWire {
-    // Byte 0 of the frame. Version 2 adds FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004);
-    // version 1, where a flags byte of 0 could mean either 'nothing outstanding' or 'no valid report', was
-    // never deployed and is refused.
-    const val WIRE_VERSION: Int = 2
+    // Byte 0 of the frame. Version 3 names each record's session by the random 128-bit ID of its UHDR
+    // file, where version 2 carried the device session counter, which joined a disclosed record to the
+    // helmet's SHDR history (OI-PRIV-41 Q1, the principal, 2026-11-23; REQ-FWHUB-122). Version 2 added
+    // FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004). Neither 1 nor 2 was deployed, and
+    // both are refused.
+    const val WIRE_VERSION: Int = 3
     // Header bytes before the first record.
     const val HEADER_LEN: Int = 4
-    // Bytes in one fault record.
-    const val RECORD_LEN: Int = 8
+    // Bytes in one fault record: the session ID (SESSION_ID_LEN), the fault kind, the pad side mask and
+    // two reserved bytes.
+    const val RECORD_LEN: Int = 20
+    // Bytes of the session ID that opens each record: the random 128-bit name the helmet draws for the
+    // session's UHDR file (REQ-FWHUB-121). It joins to nothing; the app numbers the person's sessions
+    // itself (REQ-SW03-83).
+    const val SESSION_ID_LEN: Int = 16
     // Most records one frame carries.
     const val MAX_WIRE_RECORDS: Int = 4
     // Byte 3, bit 7: the flags below it come from a safety-MCU report the hub validated (magic and

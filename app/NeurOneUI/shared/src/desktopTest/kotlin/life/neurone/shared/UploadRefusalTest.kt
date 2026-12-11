@@ -89,11 +89,15 @@ class UploadRefusalTest {
         modalities = listOf(NPProtocolModality(params = NPModalityParams.CervicalVns(NPCervicalVnsParams()))),
     )
 
-    /** An unread cardiac cutoff from an offline session: [version, state, 1 record, 0] + [counter 7, kind 1 (heart-rate change), no sides]. */
-    private val unreadCutoff = byteArrayOf(0x02, 0x00, 0x01, 0x80.toByte(), 0x07, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00)
+    /**
+     * An unread cardiac cutoff from an offline session: [version 3, state, 1 record, valid report] + [a 16-byte session ID, kind 1
+     * (heart-rate change), no sides, 0, 0].
+     */
+    private val unreadCutoff = byteArrayOf(0x03, 0x00, 0x01, 0x80.toByte()) + ByteArray(16) { (7 + 11 * it).toByte() } +
+        byteArrayOf(0x01, 0x00, 0x00, 0x00)
 
     /** Another person on this device has an outstanding cutoff: no records, the outstanding flag set and not this user's. */
-    private val anotherPersonsCutoff = byteArrayOf(0x02, 0x00, 0x00, 0x82.toByte())
+    private val anotherPersonsCutoff = byteArrayOf(0x03, 0x00, 0x00, 0x82.toByte())
 
     private fun connectedManager(central: RecordingCentral, scope: TestScope): Pair<NeurOneGattManager, ProtocolUploader> {
         val manager = NeurOneGattManager(central, scope)

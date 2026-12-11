@@ -138,8 +138,11 @@ The record stays UHDR and its size is unchanged. The SHDR summary does not chang
 
 ### P3 — A fault summary on connect (hub + app)
 
-When the app connects, it asks the hub for the cervical session records since the last session it
-has acknowledged. It tracks that with the existing session counter, which carries no timestamps.
+When the app connects, it asks the hub for the cervical session records the user has not yet
+acknowledged. Each record names its session by the session's random UHDR ID, which carries no
+timestamp and joins to nothing; the app numbers the user's sessions itself, across every helmet,
+and keeps which faults were read session by session (`NP-SW-001` `REQ-SW03-83`; `OI-PRIV-41` Q1;
+the device session counter until Rev {NP-SW-FAULTMSG-001 to}).
 Those records are the user's own UHDR, read by the user's own phone. Nothing goes to NeurOne. The
 transport can reuse the existing parameter-log download over USB-C. Over Bluetooth it needs a small
 request/response pair. Choosing between them is `OI-FAULTMSG-03`.
@@ -277,7 +280,7 @@ device is an opaque tag derived from a random profile UUID, with no name (§9.2)
 |---|---|---|
 | Hub → safety MCU | `np_safety_user_cmd_t`, 10 B | Command 0x04 + tag + checksum |
 | Safety MCU → hub | `np_safety_nv_report_t`, 4 B at MISO offset 16 of every reply | Magic 0x6C. Flags: bit 0 = the active user is blocked, bit 1 = a cutoff is outstanding for someone. Checksum |
-| Hub → app | GATT 0x0014 CVNS_FAULT_STATUS, READ/NOTIFY, 4 + 8n B | Version (2), hub re-enable state, n, the flags byte above with bit 7 set when it comes from a report the hub validated (`REQ-FAULTMSG-01` (d); version 1, without the bit, was never deployed and is refused), then up to four records (session counter, fault kind, pad-side mask). Records are the active user's own |
+| Hub → app | GATT 0x0014 CVNS_FAULT_STATUS, READ/NOTIFY, 4 + 20n B | Version (3), hub re-enable state, n, the flags byte above with bit 7 set when it comes from a report the hub validated (`REQ-FAULTMSG-01` (d); version 1, without the bit, was never deployed and is refused), then up to four records (the session's 16-byte random UHDR ID, fault kind, pad-side mask; `NP-FW-HUB-001` `REQ-FWHUB-122`). Version 2, whose records carried the device session counter, is refused (`NP-SW-001` `REQ-SW03-84`). Records are the active user's own |
 | App → hub | GATT 0x0015, WRITE 1 B | 0x01: the wearer confirms resuming (`REQ-CVNS-09`) |
 | App → hub | GATT 0x0016, WRITE 4 B | Active-user tag, little-endian |
 
@@ -352,7 +355,7 @@ and no hub publishes them yet.
 connect.
 
 **What it keeps.** The last 8 cervical fault stops across all users. Each carries:
-- the device session counter;
+- the session's random UHDR ID (`NP-FW-HUB-001` `REQ-FWHUB-122`; the device session counter until Rev {NP-SW-FAULTMSG-001 to}), never the count;
 - the fault kind;
 - for a pad fault, which side of the neck failed;
 - the user named when it happened.

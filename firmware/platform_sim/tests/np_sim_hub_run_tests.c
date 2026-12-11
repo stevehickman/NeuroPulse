@@ -33,6 +33,7 @@
 #include "np_module_map.h"
 #include "np_safety_spi.h"
 #include "np_session_count.h"
+#include "np_session_log.h"
 #include "np_uhdr_key.h"
 
 #include <stdio.h>
@@ -478,44 +479,73 @@ static void test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_
     }
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* A name that is not 32 hex digits lists as an all-zero ID; a drawn ID is never one repeated byte (REQ-FWHUB-121 (c)). */
+static bool id_is_drawn(const uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    for (unsigned i = 1U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        if (id[i] != id[0]) { return true; }
+    }
+    return false;
+}
+
+/* Where `id` is in a listing, or -1.  Files list in littlefs's directory order, which a random name does not tie to the
+ * order the sessions ran in. */
+static int index_of(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], unsigned n, const uint8_t *id)
+{
+    for (unsigned i = 0U; i < n; i++) {
+        if (memcmp(ids[i], id, NP_LOG_UHDR_SESSION_ID_LEN) == 0) { return (int)i; }
+    }
+    return -1;
+}
+
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a,e */
 static void test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them(void)
 {
     run_a_short_session();
-    uint64_t counters[4];
+    uint8_t  ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t sizes[4];
-    check(np_sim_storage_uhdr_sessions(counters, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    check(np_sim_storage_uhdr_sessions(ids, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(id_is_drawn(ids[0]) && np_log_session_uhdr_id(held) && memcmp(held, ids[0], sizeof held) == 0,
+          "the file is named, in 32 hex digits, by the random ID the logger drew for the session, not by the session count");
     uint32_t shdr = 0U;
     check(np_sim_storage_shdr_size(&shdr) && shdr > 0U, "and bytes in the one SHDR log file");
     uint8_t head[16];
     uint32_t got = 0U;
-    check(np_sim_storage_uhdr_read(counters[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
+    check(np_sim_storage_uhdr_read(ids[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
     const uint32_t uhdr_before = sizes[0], shdr_before = shdr;
     (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
     check(np_sim_storage_remount_log(NP_SIM_STORE_UHDR) && np_sim_storage_remount_log(NP_SIM_STORE_SHDR),
           "both log instances unmount and mount again: littlefs's RAM state is gone");
     uint32_t after_u[4], after_s = 0U;
-    uint64_t after_c[4];
-    check(np_sim_storage_uhdr_sessions(after_c, after_u, 4U) == 1U && after_u[0] == uhdr_before && after_c[0] == counters[0] &&
+    uint8_t  after_ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
+    check(np_sim_storage_uhdr_sessions(after_ids, after_u, 4U) == 1U && after_u[0] == uhdr_before &&
+          memcmp(after_ids[0], ids[0], NP_LOG_UHDR_SESSION_ID_LEN) == 0 &&
           np_sim_storage_shdr_size(&after_s) && after_s == shdr_before, "and the same files with the same sizes come back: what the hub logged is in the file");
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a */
 static void test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows(void)
 {
     run_a_short_session();
-    uint64_t c1[4];
+    uint8_t  i1[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s1[4], shdr1 = 0U;
-    check(np_sim_storage_uhdr_sessions(c1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
+    check(np_sim_storage_uhdr_sessions(i1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
     upload(golden("visual"), 0);
     hub_run_ms(1500);
     check(runner_is("running"), "a second protocol was taken in after the first completed");
     run("gatt_write 15 01");
     hub_run_ms(7000);
-    uint64_t c2[4];
+    uint8_t  i2[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s2[4], shdr2 = 0U;
-    check(np_sim_storage_uhdr_sessions(c2, s2, 4U) == 2U, "the second session is a second UHDR file");
-    check(c2[0] == c1[0] && s2[0] == s1[0] && c2[1] != c2[0], "the first file is as it was: a closed session file is never written again, and the counters differ");
+    check(np_sim_storage_uhdr_sessions(i2, s2, 4U) == 2U, "the second session is a second UHDR file");
+    const int first  = index_of(i2, 2U, i1[0]);
+    const int second = (first == 0) ? 1 : 0;
+    check(first >= 0 && s2[first] == s1[0], "the first file is as it was: a closed session file is never written again");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(first >= 0 && id_is_drawn(i2[second]) && memcmp(i2[second], i1[0], NP_LOG_UHDR_SESSION_ID_LEN) != 0 &&
+          np_log_session_uhdr_id(held) && memcmp(held, i2[second], sizeof held) == 0,
+          "the second file is named by a new random ID, the one the logger now holds");
     check(np_sim_storage_shdr_size(&shdr2) && shdr2 > shdr1, "the SHDR log, one file for the device, grew");
 }
 

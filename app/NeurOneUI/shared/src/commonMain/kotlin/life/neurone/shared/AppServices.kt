@@ -411,7 +411,7 @@ class AppServices(
      * itself (`REQ-SW03-28`). A run that could not open the saved data knows nothing about whether the backup is on, and leaves it alone.
      */
     /**
-     * Seal the acknowledgement points an earlier build kept in the clear under one key per person (`OI-PRIV-19` (3)). Those builds
+     * Remove the keys an earlier build kept in the clear, one per person (`OI-PRIV-19` (3)); each held a device count, which names no session now (`OI-PRIV-41` Q1). Those builds
      * named a person by the profile's old tag, which every profile still has, so the keys can be found without listing the store.
      * Run once the profiles can be read: at launch with no gate, and at each unlock with one.
      */

@@ -92,6 +92,11 @@ extern void np_runner_note_early_stop(void);
 #include "np_sw02_platform_hal.h"
 #include "np_cvns_fault_summary.h"   /* NP-SW-FAULTMSG-001 §9.6 */
 
+/* REQ-FWHUB-122: a fault record carries the session's UHDR ID whole.  The frame's length comes from
+ * common/npps/constants.json and the logger's from np_log_backend.h; they must be one length. */
+_Static_assert(NP_CVFS_SESSION_ID_LEN == NP_LOG_UHDR_SESSION_ID_LEN,
+               "the fault summary's session ID must be the UHDR session ID");
+
 /* The Pan-Tompkins detector timing constants (refractory, integration window,
  * running-max history) are all derived for a fixed sample rate.  If the PPG ADC
  * rate ever changes, the interlock config below must be revisited — trap it. */
@@ -638,12 +643,18 @@ static void cvns_session_end_cb(const np_cvns_session_record_t *record,
             sides = np_cvfs_pad_side_mask(record->impedance_left_kohm,
                                           record->impedance_right_kohm);
         }
-        /* The CURRENT session's count (OI-LFS-12): the platform seam this
-         * used returned one boot-time value, stamping every fault of a boot
-         * with the same session. */
-        (void)np_cvfs_record_fault(np_log_session_count(),
-                                   (np_cvns_fault_reason_t)record->fault_reason,
-                                   sides);
+        /* REQ-FWHUB-122 (OI-PRIV-41 Q1): the fault names the session by the
+         * random ID of its UHDR file, never the device count, which is SHDR's.
+         * A session whose ID could not be drawn has no UHDR file and names
+         * nothing, so it adds no record: the summary loses an explanation, never
+         * a control (the safety MCU holds the cutoff and its report still sets
+         * the frame's flags). */
+        uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+        if (np_log_session_uhdr_id(id)) {
+            (void)np_cvfs_record_fault(id,
+                                       (np_cvns_fault_reason_t)record->fault_reason,
+                                       sides);
+        }
     }
 }
 

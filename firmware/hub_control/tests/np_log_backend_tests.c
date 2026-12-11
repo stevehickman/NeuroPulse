@@ -64,13 +64,61 @@ static void check(int cond, const char *name)
     }
 }
 
+/* ── The TRNG double (REQ-FWHUB-121) ─────────────────────────────────────────────
+ * Each draw is a fresh ID: a fixed pattern with the draw number in the last four bytes, so no two draws match and
+ * none is all one byte.  A test can make the next draws fail, come out all one byte, or repeat the first draw. */
+static unsigned g_trng_draws;
+static unsigned g_trng_fail;
+static unsigned g_trng_stuck;
+static unsigned g_trng_repeat;
+static uint8_t  g_trng_first[NP_LOG_UHDR_SESSION_ID_LEN];
+
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    g_trng_draws++;
+    if (g_trng_fail > 0U)  { g_trng_fail--; return NP_HUB_ERR_GENERIC; }
+    if (g_trng_stuck > 0U) { g_trng_stuck--; memset(buf, 0x00, len); return NP_HUB_OK; }
+    if (g_trng_repeat > 0U && len == sizeof g_trng_first) { g_trng_repeat--; memcpy(buf, g_trng_first, len); return NP_HUB_OK; }
+    for (size_t i = 0U; i < len; i++) { buf[i] = (uint8_t)(0x5AU ^ (uint8_t)(i * 7U)); }
+    if (len >= 4U) {
+        buf[len - 4U] = (uint8_t)(g_trng_draws >> 24); buf[len - 3U] = (uint8_t)(g_trng_draws >> 16);
+        buf[len - 2U] = (uint8_t)(g_trng_draws >> 8);  buf[len - 1U] = (uint8_t)g_trng_draws;
+    }
+    if (g_trng_draws == 1U && len == sizeof g_trng_first) { memcpy(g_trng_first, buf, len); }
+    return NP_HUB_OK;
+}
+
+static void trng_reset(void)
+{
+    g_trng_draws = 0U; g_trng_fail = 0U; g_trng_stuck = 0U; g_trng_repeat = 0U;
+    memset(g_trng_first, 0, sizeof g_trng_first);
+}
+
+/* A session ID for the backend tests: `n` in byte 0 and a fixed pattern after it, so two n never give one ID.  A
+ * rotating buffer, so up to eight are live at once. */
+static const uint8_t *tid(uint8_t n)
+{
+    static uint8_t ids[8][NP_LOG_UHDR_SESSION_ID_LEN];
+    static unsigned next;
+    uint8_t *id = ids[next++ % 8U];
+    for (unsigned i = 0U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) { id[i] = (uint8_t)(0xA0U + i); }
+    id[0] = n;
+    return id;
+}
+
+static bool last_uhdr_file_is(const uint8_t *id)
+{
+    const uint8_t *last = np_log_test_last_segment(NP_LOG_PART_UHDR);
+    return last != NULL && memcmp(last, id, NP_LOG_UHDR_SESSION_ID_LEN) == 0;
+}
+
 /* Reset host capture + backend state to a clean baseline with a UHDR
  * session open (UHDR has no file outside a session — OI-LFS-11). */
 static void fresh(void)
 {
     np_log_test_reset();
     (void)np_log_backend_init();
-    (void)np_log_backend_session_begin(1U);
+    (void)np_log_backend_session_begin(tid(1U));
 }
 
 static bool cap_equals(np_log_part_t part, const uint8_t *expect, size_t len)
@@ -116,7 +164,7 @@ static void test_refuse_opens_nothing(void)
     check(np_log_test_open_count(NP_LOG_PART_SHDR) == 0U &&
           np_log_test_open_count(NP_LOG_PART_UHDR) == 0U,
           "refuse: neither partition's log file is opened");
-    check(np_log_backend_session_begin(1U) == NP_HUB_ERR_STORE_IO &&
+    check(np_log_backend_session_begin(tid(1U)) == NP_HUB_ERR_STORE_IO &&
           np_log_test_open_count(NP_LOG_PART_UHDR) == 0U,
           "refuse: session_begin opens no UHDR file");
     check(np_log_hal_uhdr_append(rec, sizeof rec) != NP_HUB_OK &&
@@ -150,7 +198,7 @@ static void test_refuse_opens_nothing(void)
     /* init is the only way back, and it clears the refusal. */
     np_log_test_reset();
     check(np_log_backend_init() == NP_HUB_OK &&
-          np_log_backend_session_begin(2U) == NP_HUB_OK,
+          np_log_backend_session_begin(tid(2U)) == NP_HUB_OK,
           "refuse: a later init clears the refusal");
     check(np_log_backend_admits_sessions(), "refuse: and admits sessions again");
     (void)np_log_backend_session_end();
@@ -328,9 +376,9 @@ static void test_one_file_per_session(void)
     memset(a, 0xA1, sizeof a);
     memset(b, 0xB2, sizeof b);
 
-    check(np_log_backend_session_begin(41U) == NP_HUB_OK, "files: session 41 begins");
-    check(np_log_test_last_segment(NP_LOG_PART_UHDR) == 41U,
-          "files: file named by the session counter (EMMC-UHDR-12)");
+    check(np_log_backend_session_begin(tid(41U)) == NP_HUB_OK, "files: session 41 begins");
+    check(last_uhdr_file_is(tid(41U)),
+          "files: file named by the session's ID (EMMC-UHDR-12, REQ-FWHUB-121)");
     (void)np_log_hal_uhdr_append(a, sizeof a);          /* staged, not written */
     check(np_log_backend_session_end() == NP_HUB_OK, "files: session 41 ends");
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == sizeof a,
@@ -338,7 +386,7 @@ static void test_one_file_per_session(void)
     check(np_log_test_close_count(NP_LOG_PART_UHDR) == 1U,
           "files: session end closes the file");
 
-    check(np_log_backend_session_begin(42U) == NP_HUB_OK, "files: session 42 begins");
+    check(np_log_backend_session_begin(tid(42U)) == NP_HUB_OK, "files: session 42 begins");
     (void)np_log_hal_uhdr_append(b, sizeof b);
     (void)np_log_backend_session_end();
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == sizeof a &&
@@ -359,9 +407,9 @@ static void test_begin_without_end_keeps_the_tail(void)
     (void)np_log_backend_init();
     uint8_t a[30];
     memset(a, 0x3C, sizeof a);
-    (void)np_log_backend_session_begin(7U);
+    (void)np_log_backend_session_begin(tid(7U));
     (void)np_log_hal_uhdr_append(a, sizeof a);          /* staged in session 7 */
-    check(np_log_backend_session_begin(8U) == NP_HUB_OK,
+    check(np_log_backend_session_begin(tid(8U)) == NP_HUB_OK,
           "tail: a new session begins without the old one ending");
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == sizeof a &&
           np_log_test_segment_len(NP_LOG_PART_UHDR, 1U) == 0U,
@@ -375,19 +423,19 @@ static void test_reused_counter_fails_closed(void)
     (void)np_log_backend_init();
     uint8_t a[600];
     memset(a, 0x77, sizeof a);
-    (void)np_log_backend_session_begin(5U);
+    (void)np_log_backend_session_begin(tid(5U));
     (void)np_log_hal_uhdr_append(a, sizeof a);
     (void)np_log_backend_session_end();
     size_t before = np_log_test_segment_len(NP_LOG_PART_UHDR, 0U);
 
     /* e.g. the counter was not persisted across a reboot */
-    check(np_log_backend_session_begin(5U) == NP_HUB_ERR_LOG_EXISTS,
+    check(np_log_backend_session_begin(tid(5U)) == NP_HUB_ERR_LOG_EXISTS,
           "reuse: an existing session file is refused (LOG_EXISTS), not reopened");
     check(np_log_hal_uhdr_append(a, sizeof a) == NP_HUB_ERR_LOG_FULL,
           "reuse: that session's UHDR appends fail closed");
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == before,
           "reuse: the earlier session's file is untouched");
-    check(np_log_backend_session_begin(6U) == NP_HUB_OK &&
+    check(np_log_backend_session_begin(tid(6U)) == NP_HUB_OK &&
           np_log_hal_uhdr_append(a, 10U) == NP_HUB_OK,
           "reuse: the next session with a fresh counter logs normally");
 }
@@ -399,7 +447,7 @@ static void test_per_file_cap(void)
     (void)np_log_backend_init();
     uint8_t block[NP_LOG_STAGE_BYTES];
     memset(block, 0x19, sizeof block);
-    (void)np_log_backend_session_begin(10U);
+    (void)np_log_backend_session_begin(tid(10U));
     /* Stand-in for littlefs's 2 GiB file_max, which a host buffer cannot hold. */
     np_log_test_set_segment_cap(NP_LOG_PART_UHDR, 1000U);
     check(np_log_hal_uhdr_append(block, sizeof block) == NP_HUB_OK,
@@ -408,7 +456,7 @@ static void test_per_file_cap(void)
           "cap: a block past the per-file cap → LOG_FULL");
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == NP_LOG_STAGE_BYTES,
           "cap: the file's committed prefix is intact");
-    check(np_log_backend_session_begin(11U) == NP_HUB_OK &&
+    check(np_log_backend_session_begin(tid(11U)) == NP_HUB_OK &&
           np_log_hal_uhdr_append(block, sizeof block) == NP_HUB_OK,
           "cap: the fault ends with the session — the next file is fresh");
     check(NP_LOG_SEGMENT_MAX_BYTES == 2147483647ULL,
@@ -504,68 +552,128 @@ static void test_pause_and_resume_are_marked_in_uhdr(void)
           "pause: a pause and a resume are 8-byte UHDR records, session time, event, sockets not restored");
 }
 
-/* @verifies REQ-FWHUB-58 */
-static void test_logger_names_files_by_session_count(void)
+/* Does the captured stream of `part` hold the 4-byte little-endian `count` anywhere?  The count is the device session
+ * count; a UHDR file name or UHDR record that carried it would join the person's session to the helmet's SHDR. */
+static bool stream_holds_u32(np_log_part_t part, uint32_t count)
+{
+    const uint8_t *cap = np_log_test_captured(part);
+    const size_t   n   = np_log_test_captured_len(part);
+    for (size_t i = 0U; i + 4U <= n; i++) {
+        uint32_t v;
+        memcpy(&v, cap + i, sizeof v);
+        if (v == count) { return true; }
+    }
+    return false;
+}
+
+/* @verifies REQ-FWHUB-58 REQ-FWHUB-121#a,d */
+static void test_logger_names_files_by_a_random_id(void)
 {
     np_log_test_reset();
     (void)np_log_backend_init();
-    np_log_init(10U);                                   /* boot value from SHDR */
+    trng_reset();
+    np_log_init(0x00C0FFEEU);                           /* boot value from Config: a count no record holds by chance */
     memset(&g_rec, 0, sizeof g_rec);
     np_session_shdr_record_t shdr;
     memset(&shdr, 0, sizeof shdr);
+    uint8_t id1[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t id2[NP_LOG_UHDR_SESSION_ID_LEN];
 
+    check(!np_log_session_uhdr_id(id1), "logger: before any session no UHDR session is named");
     np_log_session_start(&g_rec);
-    check(np_log_session_count() == 11U &&
-          np_log_test_last_segment(NP_LOG_PART_UHDR) == 11U,
-          "logger: the count increments at session start and names the file");
+    check(np_log_session_count() == 0x00C0FFEFU, "logger: the count still increments at session start");
+    check(g_trng_draws == 1U && np_log_session_uhdr_id(id1) && last_uhdr_file_is(id1),
+          "logger: the file is named by one TRNG draw, which np_log_session_uhdr_id() reports");
     np_log_session_end(&g_rec, &shdr);
     check(np_log_test_close_count(NP_LOG_PART_UHDR) == 1U,
           "logger: session end closes the session's file");
     check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) > 0U,
           "logger: start and end records are in the session's file");
+    check(np_log_session_uhdr_id(id2) && memcmp(id1, id2, sizeof id1) == 0,
+          "logger: after the end the ID is still the session's, for a fault reported late");
 
     np_log_session_start(&g_rec);
     np_log_session_end(&g_rec, &shdr);
-    check(np_log_test_last_segment(NP_LOG_PART_UHDR) == 12U &&
+    check(np_log_session_uhdr_id(id2) && last_uhdr_file_is(id2) && memcmp(id1, id2, sizeof id1) != 0 &&
           np_log_test_segment_len(NP_LOG_PART_UHDR, 1U) > 0U,
-          "logger: the next session gets the next file");
+          "logger: the next session draws a new ID and gets a new file");
 
-    /* The SHDR session-end record carries THIS session's count. */
-    uint32_t count = 0U;
-    const uint8_t *cap = np_log_test_captured(NP_LOG_PART_SHDR);
-    size_t n = np_log_test_captured_len(NP_LOG_PART_SHDR);
-    bool found = false;
-    for (size_t i = 0U; i + 5U <= n; i++) {
-        if (cap[i] == NP_LOG_TAG_SHDR_SESSION_END) {
-            memcpy(&count, cap + i + 1U, sizeof count);
-            found = true;                                 /* keep the last one */
-        }
+    /* The count is SHDR's alone: SHDR carries it, no UHDR byte does, and no SHDR byte carries a session ID. */
+    check(stream_holds_u32(NP_LOG_PART_SHDR, 0x00C0FFF0U),
+          "logger: the SHDR records carry the session's count");
+    check(!stream_holds_u32(NP_LOG_PART_UHDR, 0x00C0FFEFU) && !stream_holds_u32(NP_LOG_PART_UHDR, 0x00C0FFF0U),
+          "logger: no UHDR record carries the device count");
+    bool shdr_names_a_session = false;
+    const uint8_t *s = np_log_test_captured(NP_LOG_PART_SHDR);
+    const size_t   sn = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    for (size_t i = 0U; i + sizeof id1 <= sn; i++) {
+        if (memcmp(s + i, id1, sizeof id1) == 0 || memcmp(s + i, id2, sizeof id2) == 0) { shdr_names_a_session = true; }
     }
-    check(found && count == 12U,
-          "logger: the SHDR session-end record carries the session's count");
+    check(!shdr_names_a_session, "logger: no SHDR record carries a UHDR session ID");
 }
 
-/* @verifies REQ-FWHUB-29 */
-static void test_logger_steps_past_a_stale_count(void)
+/* @verifies REQ-FWHUB-29 REQ-FWHUB-121#b */
+static void test_logger_draws_again_when_the_id_exists(void)
 {
-    /* Continues from the previous test's files (11, 12): a "reboot" whose
-     * SHDR-held count was never advanced (EMMC-SHDR-09 persistence is not
-     * implemented).  The files survive the reboot; the logger's RAM does not. */
+    /* A draw that repeats an earlier session's ID (two draws of 128 bits do not collide in practice; the double makes
+     * them) is never reopened: the logger draws again and the earlier file is untouched. */
+    np_log_test_reset();
     (void)np_log_backend_init();
-    np_log_init(10U);
+    trng_reset();
+    np_log_init(0U);
     np_session_shdr_record_t shdr;
     memset(&shdr, 0, sizeof shdr);
+    np_log_session_start(&g_rec);                       /* draw 1: the first file */
+    np_log_session_end(&g_rec, &shdr);
+    const size_t first_len = np_log_test_segment_len(NP_LOG_PART_UHDR, 0U);
 
+    g_trng_repeat = 2U;                                 /* draws 2 and 3 repeat draw 1 */
     np_log_session_start(&g_rec);
-    check(np_log_session_count() == 13U &&
-          np_log_test_last_segment(NP_LOG_PART_UHDR) == 13U,
-          "stale: sessions 11 and 12 exist, so the count steps to 13");
-    check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) > 0U &&
-          np_log_test_segment_len(NP_LOG_PART_UHDR, 1U) > 0U,
-          "stale: the existing session files were not reopened or truncated");
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(g_trng_draws == 4U && np_log_session_uhdr_id(id) && last_uhdr_file_is(id) &&
+          memcmp(id, g_trng_first, sizeof id) != 0,
+          "exists: two draws of an existing ID are refused and the fourth names a new file");
+    check(np_log_test_segment_len(NP_LOG_PART_UHDR, 0U) == first_len,
+          "exists: the earlier session's file was not reopened or appended to");
     uint8_t one = 0x01;
     check(np_log_hal_uhdr_append(&one, 1U) == NP_HUB_OK,
-          "stale: the session logs normally in its new file");
+          "exists: the session logs normally in its new file");
+    np_log_session_end(&g_rec, &shdr);
+}
+
+/* @verifies REQ-FWHUB-121#c */
+static void test_logger_names_no_file_when_the_trng_fails(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(0U);
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t one = 0x01;
+
+    np_log_session_start(&g_rec);                       /* a named session first */
+    check(np_log_session_uhdr_id(id), "trng: a session with a good draw is named");
+    const unsigned opens = np_log_test_open_count(NP_LOG_PART_UHDR);
+
+    g_trng_fail = 1U;                                   /* the next session's draw fails, without the last one ending */
+    np_log_session_start(&g_rec);
+    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens && np_log_test_close_count(NP_LOG_PART_UHDR) == 1U,
+          "trng: a failed draw opens no file, and the previous session's file is ended");
+    check(!np_log_session_uhdr_id(id), "trng: the session has no ID, so nothing can name it");
+    check(np_log_hal_uhdr_append(&one, 1U) != NP_HUB_OK, "trng: its UHDR appends fail closed");
+    np_log_session_end(&g_rec, &shdr);
+
+    g_trng_stuck = 1U;                                  /* a draw of sixteen equal bytes is a stuck source */
+    np_log_session_start(&g_rec);
+    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens && !np_log_session_uhdr_id(id),
+          "trng: a draw whose bytes are all the same names no file either");
+    np_log_session_end(&g_rec, &shdr);
+
+    np_log_session_start(&g_rec);                       /* the source recovers */
+    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens + 1U && np_log_session_uhdr_id(id) && last_uhdr_file_is(id),
+          "trng: the next good draw names the next session's file");
     np_log_session_end(&g_rec, &shdr);
 }
 
@@ -1553,8 +1661,9 @@ int main(void)
     test_begin_without_end_keeps_the_tail();
     test_reused_counter_fails_closed();
     test_per_file_cap();
-    test_logger_names_files_by_session_count();
-    test_logger_steps_past_a_stale_count();
+    test_logger_names_files_by_a_random_id();
+    test_logger_draws_again_when_the_id_exists();
+    test_logger_names_no_file_when_the_trng_fails();
     test_count_committed_before_file();
     test_eeg_block_keeps_time_order();
     test_flush_syncs_eeg_blocks();

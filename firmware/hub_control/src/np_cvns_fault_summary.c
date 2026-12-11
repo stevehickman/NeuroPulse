@@ -12,7 +12,7 @@
 
 typedef struct {
     uint32_t user_tag;         /* NP_SAFETY_USER_UNSPECIFIED = unattributed */
-    uint32_t session_counter;
+    uint8_t  session_id[NP_CVFS_SESSION_ID_LEN];   /* the session's UHDR ID (REQ-FWHUB-122) */
     uint8_t  kind;             /* np_cvns_fault_reason_t, 1–5 */
     uint8_t  side_mask;
 } np_cvfs_entry_t;
@@ -68,6 +68,21 @@ static bool kind_valid(uint8_t kind)
            (kind <= (uint8_t)NP_CVNS_FAULT_SAFETY_MCU);
 }
 
+/* A session ID the TRNG could have drawn: not all one byte (all zero is also what an absent ID reads as). */
+static bool session_id_valid(const uint8_t *id)
+{
+    size_t i;
+    if (id == NULL) {
+        return false;
+    }
+    for (i = 1u; i < NP_CVFS_SESSION_ID_LEN; i++) {
+        if (id[i] != id[0]) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Caller holds the critical section (or owns the snapshot). */
 static size_t serialize(const np_cvfs_entry_t *entries, uint8_t count,
                         uint32_t user, uint8_t *out)
@@ -79,7 +94,7 @@ static size_t serialize(const np_cvfs_entry_t *entries, uint8_t count,
     out[o++] = count;
     for (i = 0u; i < count; i++) {
         put_u32(&out[o], entries[i].user_tag);        o += 4u;
-        put_u32(&out[o], entries[i].session_counter); o += 4u;
+        (void)memcpy(&out[o], entries[i].session_id, NP_CVFS_SESSION_ID_LEN); o += NP_CVFS_SESSION_ID_LEN;
         out[o++] = entries[i].kind;
         out[o++] = entries[i].side_mask;
     }
@@ -122,13 +137,13 @@ void np_cvfs_init(void)
         uint32_t        user = get_u32(&blob[1]);
         for (i = 0u; i < n; i++) {
             const uint8_t *e = &blob[6u + ((size_t)i * NP_CVFS_BLOB_ENTRY_LEN)];
-            tmp[i].user_tag        = get_u32(&e[0]);
-            tmp[i].session_counter = get_u32(&e[4]);
-            tmp[i].kind            = e[8];
-            tmp[i].side_mask       = e[9];
+            tmp[i].user_tag  = get_u32(&e[0]);
+            (void)memcpy(tmp[i].session_id, &e[4], NP_CVFS_SESSION_ID_LEN);
+            tmp[i].kind      = e[4u + NP_CVFS_SESSION_ID_LEN];
+            tmp[i].side_mask = e[5u + NP_CVFS_SESSION_ID_LEN];
             /* A record the frame could not carry faithfully is not half-used:
              * the whole blob is discarded, as the apps discard a bad frame. */
-            if (!kind_valid(tmp[i].kind) ||
+            if (!kind_valid(tmp[i].kind) || !session_id_valid(tmp[i].session_id) ||
                 ((tmp[i].side_mask & (uint8_t)~(NP_CVFS_SIDE_LEFT | NP_CVFS_SIDE_RIGHT)) != 0u) ||
                 ((tmp[i].kind != (uint8_t)NP_CVNS_FAULT_IMPEDANCE) && (tmp[i].side_mask != 0u))) {
                 return;
@@ -147,16 +162,16 @@ void np_cvfs_init(void)
 
 /* ── Mutators ─────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_cvfs_record_fault(uint32_t               session_counter,
+np_hub_status_t np_cvfs_record_fault(const uint8_t         *session_id,
                                      np_cvns_fault_reason_t kind,
                                      uint8_t                side_mask)
 {
     np_cvfs_entry_t e;
 
-    if (!kind_valid((uint8_t)kind)) {
+    if (!kind_valid((uint8_t)kind) || !session_id_valid(session_id)) {
         return NP_HUB_ERR_INVALID_ARG;
     }
-    e.session_counter = session_counter;
+    (void)memcpy(e.session_id, session_id, NP_CVFS_SESSION_ID_LEN);
     e.kind            = (uint8_t)kind;
     e.side_mask       = (kind == NP_CVNS_FAULT_IMPEDANCE)
                         ? (uint8_t)(side_mask & (NP_CVFS_SIDE_LEFT | NP_CVFS_SIDE_RIGHT))
@@ -236,11 +251,11 @@ np_hub_status_t np_cvfs_build_frame(uint8_t  reenable_state,
     o = NP_CVFS_HEADER_LEN;
     for (k = npick; k > 0u; k--) {             /* oldest first on the wire */
         const np_cvfs_entry_t *e = &pick[k - 1u];
-        put_u32(&buf[o], e->session_counter);
-        buf[o + 4u] = e->kind;
-        buf[o + 5u] = e->side_mask;
-        buf[o + 6u] = 0u;
-        buf[o + 7u] = 0u;
+        (void)memcpy(&buf[o], e->session_id, NP_CVFS_SESSION_ID_LEN);
+        buf[o + NP_CVFS_SESSION_ID_LEN]      = e->kind;
+        buf[o + NP_CVFS_SESSION_ID_LEN + 1u] = e->side_mask;
+        buf[o + NP_CVFS_SESSION_ID_LEN + 2u] = 0u;
+        buf[o + NP_CVFS_SESSION_ID_LEN + 3u] = 0u;
         o += NP_CVFS_RECORD_LEN;
     }
     *len_out = o;

@@ -34,6 +34,7 @@
 #include "np_log_hrv.h"        /* HRV session record (OI-HRV-03) */
 #include "np_session_fitting.h"   /* the fitting frame layout (SWR-HV-02, SWR-HV-03) */
 #include "np_module_usage.h"
+#include "np_warranty_token.h"  /* np_warranty_hal_trng_generate(): the hub's one TRNG seam (REQ-FWHUB-121) */
 #include <string.h>
 
 /* ── Internal buffers (flushed to eMMC by HAL) ───────────────────────────────── */
@@ -52,6 +53,12 @@ static size_t   s_shdr_pos = 0U;
 static void *(*const volatile np_log_memset_fn)(void *, int, size_t) = memset;
 
 static uint32_t s_device_session_count = 0U;
+
+/* REQ-FWHUB-121 (OI-PRIV-41 Q1): the random name of the current (or last) session's UHDR file, and whether it has one.
+ * Kept until the next session starts, as the count is, so a cervical fault reported after the session's end still
+ * names it.  Never written to SHDR. */
+static uint8_t s_uhdr_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
+static bool    s_uhdr_session_named = false;
 
 /* ── The logger lock (OI-FWHUB-19) ────────────────────────────────────────────── */
 
@@ -188,6 +195,22 @@ static bool shdr_write(const void *data, size_t len)
 static void uhdr_u8(uint8_t tag) { uhdr_write(&tag, 1U); }
 static void shdr_u8(uint8_t tag) { shdr_write(&tag, 1U); }
 
+/* REQ-FWHUB-121: a UHDR session's name, from the TRNG.  A draw whose bytes are all the same is not a TRNG draw (a stuck
+ * or unclocked source reads as all 0 or all 1), and is refused as np_upload_challenge.c and np_warranty_token.c refuse
+ * one. */
+static bool draw_uhdr_session_id(uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    if (np_warranty_hal_trng_generate(id, NP_LOG_UHDR_SESSION_ID_LEN) != NP_HUB_OK) {
+        return false;
+    }
+    for (size_t i = 1U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        if (id[i] != id[0]) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* ── Public API ───────────────────────────────────────────────────────────────── */
 
 static np_log_count_commit_fn s_count_commit;    /* OI-LFS-12 */
@@ -195,6 +218,18 @@ static np_log_count_commit_fn s_count_commit;    /* OI-LFS-12 */
 uint32_t np_log_session_count(void)
 {
     return s_device_session_count;
+}
+
+bool np_log_session_uhdr_id(uint8_t out[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    if (out == NULL) { return false; }
+    const uint32_t saved = crit_enter();
+    const bool named = s_uhdr_session_named;
+    if (named) {
+        memcpy(out, s_uhdr_session_id, NP_LOG_UHDR_SESSION_ID_LEN);
+    }
+    crit_exit(saved);
+    return named;
 }
 
 void np_log_set_count_commit(np_log_count_commit_fn fn)
@@ -212,6 +247,8 @@ void np_log_init(uint32_t device_session_count)
     s_fq_head    = 0U;
     s_fq_len     = 0U;
     s_fq_dropped = 0U;
+    np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);   /* no session since boot names nothing */
+    s_uhdr_session_named = false;
     crit_exit(saved);
     give();
 }
@@ -224,21 +261,44 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
     /* Anything still buffered belongs to the previous session's file. */
     uhdr_drain();
 
-    /* EMMC-SHDR-09: the count increments at session start, and names this
-     * session's UHDR file (EMMC-UHDR-12).  A file that already has the name
-     * means the count was not carried across a reboot: step past it rather
-     * than lose the session — and never reopen it (OI-LFS-11). */
-    for (uint32_t probe = 0U; probe < NP_LOG_SESSION_PROBE_MAX; probe++) {
-        s_device_session_count++;
-        /* OI-LFS-12: persist first, create second.  A power loss between the
-         * two costs an unused count — a gap, never a reused one. */
-        if (s_count_commit != NULL) {
-            (void)s_count_commit(s_device_session_count);
+    /* EMMC-SHDR-09: the count increments at session start, persisted first
+     * (OI-LFS-12).  It is SHDR only: it no longer names the UHDR file
+     * (REQ-FWHUB-121; OI-PRIV-41 Q1, the principal, 2026-11-23). */
+    s_device_session_count++;
+    if (s_count_commit != NULL) {
+        (void)s_count_commit(s_device_session_count);
+    }
+
+    /* REQ-FWHUB-121: this session's UHDR file is named by a random 128-bit ID.
+     * A file that already has the name gets a fresh draw, never a reopen
+     * (OI-LFS-11).  A failed or degenerate draw names nothing: the backend ends
+     * the previous file and opens none, so this session's UHDR log fails closed
+     * and no other name stands in for the random one. */
+    {
+        uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+        bool    named = false;
+        for (uint32_t probe = 0U; probe < NP_LOG_SESSION_PROBE_MAX; probe++) {
+            if (!draw_uhdr_session_id(id)) {
+                (void)np_log_backend_session_begin(NULL);
+                break;
+            }
+            const np_hub_status_t rc = np_log_backend_session_begin(id);
+            if (rc != NP_HUB_ERR_LOG_EXISTS) {
+                named = (rc == NP_HUB_OK);
+                break;
+            }
         }
-        if (np_log_backend_session_begin((uint64_t)s_device_session_count)
-                != NP_HUB_ERR_LOG_EXISTS) {
-            break;
+        /* Published whole under the critical section: a cervical fault reported from another task reads the previous
+         * session's ID or this one's, never a mix (np_log_session_uhdr_id()). */
+        const uint32_t saved = crit_enter();
+        if (named) {
+            memcpy(s_uhdr_session_id, id, sizeof s_uhdr_session_id);
+        } else {
+            np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);
         }
+        s_uhdr_session_named = named;
+        crit_exit(saved);
+        np_log_memset_fn(id, 0, sizeof id);
     }
 
     /* UHDR: session start record */
