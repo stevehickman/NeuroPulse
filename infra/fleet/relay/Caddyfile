@@ -9,8 +9,8 @@
 #   2. the relay keeps no log. A relay log of addresses and times, joined to the gateway's log of arrivals, links a phone to a
 #      device token by timing alone. So no access log is configured and the default (runtime) log is discarded.
 #
-# It serves one route, POST /relay carrying message/ohttp-req, and passes nothing the phone's connection added (no forwarded
-# address, no cookie, no authorization) on to the gateway.
+# It serves two routes, POST /relay carrying message/ohttp-req and GET /keys (the gateway's signed key list, NP-INFRA-001 §3.3c),
+# and passes nothing the phone's connection added (no forwarded address, no cookie, no authorization) on to the gateway.
 #
 # Run, with RELAY_HOST and GATEWAY_UPSTREAM set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}):
 #   RELAY_HOST=relay.example GATEWAY_UPSTREAM=https://gateway.example caddy run --config infra/fleet/relay/Caddyfile
@@ -38,6 +38,22 @@
 		rewrite * /gateway
 		reverse_proxy {$GATEWAY_UPSTREAM} {
 			# Hand the gateway nothing the phone's connection carried: it must not learn the address from a header.
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	# The gateway's key list, signed by NeurOne offline (NP-INFRA-001 §3.3c; REQ-SHDR-20 (d)). The phone fetches it here, so the
+	# gateway never sees the phone's address. The phone verifies the signature, so the relay cannot hand it a key of its own; it
+	# can only withhold the list, and the phone then keeps the list it has, or the key it was built with.
+	@keys {
+		method GET
+		path /keys
+	}
+	handle @keys {
+		reverse_proxy {$GATEWAY_UPSTREAM} {
 			header_up -X-Forwarded-For
 			header_up -X-Real-IP
 			header_up -Forwarded
