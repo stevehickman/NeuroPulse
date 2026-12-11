@@ -62,6 +62,7 @@ B np_chan_decl_tests
 B np_consumables_tests
 B np_module_usage_tests
 B np_shdr_content_tests
+B np_shdr_record_tests
 B np_pairing_table_tests
 B np_pairing_reset_tests
 B np_reset_cmd_tests

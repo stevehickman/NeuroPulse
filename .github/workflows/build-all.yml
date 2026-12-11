@@ -135,9 +135,10 @@ env:
   # 90 → 91: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
   # 91 → 92: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
   # 92 → 93: np_token_cmd_tests (NP-FW-HUB-001 §4.8, OI-PRIV-108, REQ-FWHUB-110, REQ-FWHUB-111).
-  NP_TOTAL_TEST_COUNT: '93'
+  # 93 → 94: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
+  NP_TOTAL_TEST_COUNT: '94'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '82'
+  NP_CLASS_B_TEST_COUNT: '83'
 
 jobs:
   host-tests-all:
