@@ -76,6 +76,14 @@ bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c);
 /* The clock domains' named scenarios (np_sim_clock_harness.c, OI-SIMFW-04, REQ-SIMFW-22). */
 bool np_simh_clock_line(const char *cmd, char *a, char *b, char *c);
 
+/* Saved copies of a run (np_sim_save_harness.c, OI-SIMFW-05, REQ-SIMFW-21).  np_simh_save_launch applies the launch settings from the
+ * environment once and returns 0, or the status the twin exits with when one cannot be applied; np_simh_save_announce reports them and lists
+ * the save directory once the twin is ready. */
+int  np_simh_save_launch(void);
+void np_simh_save_announce(void);
+void np_simh_saved_list(void);
+bool np_simh_save_line(const char *cmd, char *a);
+
 /* The app's protocol upload, over the hub's own transport (OI-SIMFW-38).  np_sim_proto.c. */
 void np_sim_proto_pubkey(uint8_t pub[32]);
 np_hub_status_t np_sim_proto_serial(uint8_t *buf, size_t len);   /* the TEST device serial, for np_proto_hal_get_device_serial */

@@ -23,9 +23,11 @@
 typedef struct {
     int      fd;
     uint64_t bytes;
+    uint32_t block_size;   /* set at the first program: littlefs's block size for this partition                      */
+    uint8_t *written;      /* one bit per block programmed since the medium was made: what a saved copy holds (np_sim_save.c) */
 } sim_dev_t;
 
-static sim_dev_t g_cfg_dev = { -1, 0U };
+static sim_dev_t g_cfg_dev = { -1, 0U, 0U, NULL };
 
 /* ── the medium: a file nobody can name ──────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -51,9 +53,27 @@ static int dev_read(const struct lfs_config *c, lfs_block_t block, lfs_off_t off
     return (r == (ssize_t)size) ? 0 : LFS_ERR_IO;
 }
 
+/* The written-block map: a block is in a saved copy once anything has been programmed into it (REQ-SIMFW-21; np_sim_save.c).  A block never
+ * programmed reads as zeros from the sparse file and is left out.  A map that cannot be allocated makes the program fail, so a saved copy is
+ * never silently missing a block. */
+static bool mark_written(sim_dev_t *d, uint32_t block_size, lfs_block_t block)
+{
+    if (d->written == NULL) {
+        if (block_size == 0U) { return false; }
+        const uint64_t blocks = d->bytes / block_size;
+        d->written = calloc((size_t)((blocks + 7U) / 8U), 1U);
+        if (d->written == NULL) { return false; }
+        d->block_size = block_size;
+    }
+    if ((uint64_t)block >= d->bytes / d->block_size) { return false; }
+    d->written[block / 8U] |= (uint8_t)(1U << (block % 8U));
+    return true;
+}
+
 static int dev_prog(const struct lfs_config *c, lfs_block_t block, lfs_off_t off, const void *buf, lfs_size_t size)
 {
-    const sim_dev_t *d = c->context;
+    sim_dev_t *d = c->context;
+    if (!mark_written(d, (uint32_t)c->block_size, block)) { return LFS_ERR_IO; }
     const ssize_t r = pwrite(d->fd, buf, size, (off_t)block * (off_t)c->block_size + (off_t)off);
     return (r == (ssize_t)size) ? 0 : LFS_ERR_IO;
 }
@@ -82,6 +102,9 @@ np_hub_status_t np_sim_storage_config_device(struct lfs_config *cfg, uint64_t by
 {
     if (cfg == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     if (g_cfg_dev.fd >= 0) { (void)close(g_cfg_dev.fd); g_cfg_dev.fd = -1; }
+    free(g_cfg_dev.written);                 /* a new medium: nothing on it has been written */
+    g_cfg_dev.written = NULL;
+    g_cfg_dev.block_size = 0U;
     g_cfg_dev.fd = open_backing(bytes);
     if (g_cfg_dev.fd < 0) { return NP_HUB_ERR_STORE_IO; }
     g_cfg_dev.bytes = bytes;
@@ -112,7 +135,7 @@ typedef struct {
     uint8_t               fbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
 } sim_log_t;
 
-static sim_log_t g_log[2] = { { .dev = { -1, 0U } }, { .dev = { -1, 0U } } };
+static sim_log_t g_log[2] = { { .dev = { -1, 0U, 0U, NULL } }, { .dev = { -1, 0U, 0U, NULL } } };
 
 /* The file configuration littlefs keeps a pointer to for as long as a file is open: static storage, one per partition (the one-handle rule). */
 static struct lfs_file_config g_fcfg[2];
@@ -266,6 +289,38 @@ bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_
     if (r < 0) { return false; }
     *got = (uint32_t)r;
     return true;
+}
+
+static const sim_dev_t *dev_of(np_sim_store_t which)
+{
+    if (which == NP_SIM_STORE_CONFIG) { return &g_cfg_dev; }
+    if (which == NP_SIM_STORE_UHDR)   { return g_log[NP_LOG_PART_UHDR].up ? &g_log[NP_LOG_PART_UHDR].dev : NULL; }
+    if (which == NP_SIM_STORE_SHDR)   { return g_log[NP_LOG_PART_SHDR].up ? &g_log[NP_LOG_PART_SHDR].dev : NULL; }
+    return NULL;
+}
+
+bool np_sim_storage_written_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *written,
+                                   np_sim_block_fn fn, void *ctx)
+{
+    if (block_size == NULL || block_count == NULL || written == NULL) { return false; }
+    *block_size = 0U; *block_count = 0U; *written = 0U;
+    const sim_dev_t *d = dev_of(which);
+    if (d == NULL || d->fd < 0 || d->written == NULL || d->block_size == 0U) { return true; }   /* not up, or nothing written: no blocks */
+    const uint64_t blocks = d->bytes / d->block_size;
+    *block_size = d->block_size;
+    *block_count = (uint32_t)blocks;
+    uint8_t *buf = NULL;
+    if (fn != NULL && (buf = malloc(d->block_size)) == NULL) { return false; }
+    bool ok = true;
+    for (uint64_t b = 0U; b < blocks && ok; b++) {
+        if ((d->written[b / 8U] & (1U << (b % 8U))) == 0U) { continue; }
+        (*written)++;
+        if (fn == NULL) { continue; }
+        const ssize_t r = pread(d->fd, buf, d->block_size, (off_t)(b * d->block_size));
+        ok = (r == (ssize_t)d->block_size) && fn(ctx, (uint32_t)b, buf, d->block_size);
+    }
+    free(buf);
+    return ok;
 }
 
 bool np_sim_storage_remount_log(np_sim_store_t which)

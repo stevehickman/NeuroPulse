@@ -196,6 +196,7 @@ static void line_dispatch(char *cmd, char *a, char *b, char *c, char *d, char *e
     if (np_simh_cvns_line(cmd, a, b, c, d, e)) { return; }
     if (np_simh_safety_line(cmd, a, b, c)) { return; }
     if (np_simh_clock_line(cmd, a, b, c)) { return; }
+    if (np_simh_save_line(cmd, a)) { return; }
     if (np_simh_hub_line(cmd, a)) { return; }
     if (np_simh_uhdr_line(cmd, a, b)) { return; }
     if (np_simh_proto_line(cmd, a)) { return; }
