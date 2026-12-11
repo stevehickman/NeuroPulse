@@ -569,6 +569,9 @@ if(NP_BUILD_TESTS)
     )
     target_compile_options(np_log_backend_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    # REQ-SW03-80 (a), OI-NVRAM-29: the session file the app's reader walks, held to one layout with it.
+    target_compile_definitions(np_log_backend_tests PRIVATE
+        NP_SESSION_FILE_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/session-file-golden.json")
 
     # OI-LFS-01: the vendored littlefs SOUP record, NeurOne's build-time
     # configuration of it, and the EMMC-FS-01 Config instance + mount-time
