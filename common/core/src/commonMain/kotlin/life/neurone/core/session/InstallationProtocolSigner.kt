@@ -85,6 +85,6 @@ class InstallationProtocolSigner(
          * The name the seed is wrapped under, the associated data of the wrap. It is not [KEY], so the wrapped record can never be opened
          * as a stored value of that name, whose answer would be the seed as text.
          */
-        internal const val WRAP_NAME = "np.protocol.signing-seed.v1"
+        internal const val WRAP_NAME = "np.protocol.signing-key#seed"
     }
 }
