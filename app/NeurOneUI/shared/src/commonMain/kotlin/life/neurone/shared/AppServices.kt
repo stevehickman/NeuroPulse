@@ -611,6 +611,9 @@ class AppServices(
                     syncLoginItem()
                     syncBackgroundSchedule()
                 }
+                // The cloud credentials are sealed with the rest, so a launch while locked could not read a sign-out the provider did not
+                // answer: it is asked again now (SWR-MG-30 (d)), in its own coroutine so nothing above can hold it up.
+                scope.launch { cloudAuth?.retryPendingRevocations() }
             }
         }
         if (presenceLock == null || presenceLock.isUnlocked) migrateLegacyFaultLedgers()
@@ -623,6 +626,9 @@ class AppServices(
         researchAnalyticsGate.configure()
         // A withdrawal made offline, or one the relay could not take, is retried at launch (REQ-SW03-19).
         scope.launch { analyticsErasureQueue.drain() }
+        // So is a cloud sign-out the provider did not answer (SWR-MG-30 (d)). On a locked launch the sealed record cannot be read and
+        // nothing is sent; the unlock asks instead.
+        scope.launch { cloudAuth?.retryPendingRevocations() }
         scope.launch {
             while (true) {
                 scheduledBackup.runIfDue()
