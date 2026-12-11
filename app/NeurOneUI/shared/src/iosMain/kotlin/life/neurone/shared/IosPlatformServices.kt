@@ -48,6 +48,9 @@ class IosPlatformServices(
     /** The phone's camera, for reading a colleague's key code (`REQ-NPPS-44` (i)); opened only while the scan view is on screen. */
     override val qrScanner: QrScanner? = IosQrScanner()
 
+    /** The firmware the app release carries, read from the main bundle and never fetched (`REQ-SW03-74`, `OI-OTA-01`). */
+    override val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding = life.neurone.core.ota.BundledFirmwareSource(IosBundleFiles())
+
     private val foreground = IosAppForeground()
 
     /** Whether an app scene is in the foreground, for the presence lock's background timeout; see [IosAppForeground]. */

@@ -439,16 +439,12 @@ class AppServices(
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
-     * Firmware updates (`DI-PERF-21`): the manifest and image come from the firmware host through a transport pinned to its
-     * certificate, and go to the hub over [gattManager]. A host that cannot pin (the browser) has no source, and the screen then
-     * says updates are unavailable; the hub verifies every image's signature whatever the source.
+     * Firmware updates (`DI-PERF-21`, `REQ-SW03-74`): the manifest and image are the ones this app release carries
+     * ([PlatformServices.firmwareSource], Android and iOS; the user's ruling B, 2026-12-10, `OI-OTA-01`), and go to the hub over
+     * [gattManager]. Nothing is fetched. A host with no source (the desktop and the browser, whose delivery is not settled) has the
+     * screen say updates are unavailable; the hub verifies every image's signature whatever carried it.
      */
-    val otaManager = life.neurone.shared.ota.OtaManager(
-        gattManager,
-        platform.fleetTransport(life.neurone.core.ota.FirmwareConfig.HOST, life.neurone.core.ota.FirmwareConfig.PINNED_SPKI_HASHES)
-            ?.let { life.neurone.core.ota.FirmwareUpdateService(it) },
-        scope,
-    )
+    val otaManager = life.neurone.shared.ota.OtaManager(gattManager, platform.firmwareSource, scope)
 
     /**
      * Download: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
