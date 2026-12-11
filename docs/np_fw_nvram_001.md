@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 40
+**Revision:** 41
 
-**Date:** 2026-12-09
+**Date:** 2026-12-11
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -1986,7 +1986,7 @@ that file's §7, verbatim. The rulings, as recorded:
 
 *The shape is unchanged:* running totals, no per-session row, no ordinal, no clock, differences computed by the app
 between downloads, and no per-window value in the fleet (D-18). *Specified, not built:* the fields do not fit the
-row's room as it stands (§3.3.1.6). Building them is `OI-NVRAM-23` and `OI-NVRAM-24`. D-38. *(Rev {NP-FW-NVRAM-001 to}:
+row's room as it stands (§3.3.1.6). Building them is `OI-NVRAM-23` and `OI-NVRAM-24`. D-38. *(Rev 41:
 since built, the per-channel totals at Rev 25 (below) and the 5 °F bands at Rev 30 with their gate shut, so nothing of
 the bands is kept but RAM before the demonstration (§8.1; `NP-FW-HUB-001` `REQ-FWHUB-100`).)*
 
@@ -2021,7 +2021,7 @@ uncalibrated proxy per side, not per wavelength), and where the totals are kept 
 #### 8.5.1 The working-environment record, specified — added at Rev 23 (`OI-NVRAM-24`)
 
 Ruling 5 above asks for time in 5 °F bands. This section specifies the record as far as it can be settled without a
-sensor. **~~Not built:~~ No sensor that measures the environment may feed SHDR today.** *(Rev {NP-FW-NVRAM-001 to}: the
+sensor. **~~Not built:~~ No sensor that measures the environment may feed SHDR today.** *(Rev 41: the
 record's writer is built, Rev 30 with its gate shut (`NP-FW-HUB-001` `REQ-FWHUB-100`). No sensor is fitted and the
 release gate keeps every count in RAM, so nothing is stored or reported.)* The range is derived, and two
 choices that are not derived have register rows (UC-218, UC-219).
@@ -2077,7 +2077,7 @@ choices that are not derived have register rows (UC-218, UC-219).
   (3) The hub NTC keeps its own job (the 62 °C cutoff and supercapacitor ageing), stays a candidate for a separate
   hub-wear band record, and is not the room. Tile and sense-domain NTCs stay excluded. The sensor does not serve the
   ambient safety gate: `OI-ENV-05` decides that input on its own. **The record is not built until the sensor is on the
-  hub PCB.** *(Rev {NP-FW-NVRAM-001 to}: the record's writer was built at Rev 30 with its release gate shut
+  hub PCB.** *(Rev 41: the record's writer was built at Rev 30 with its release gate shut
   (`NP-FW-HUB-001` `REQ-FWHUB-100`), so while no sensor is fitted no record is stored or reported. The ruling is
   unchanged.)*
 - **Open, found while recording the ruling: where counts made before the demonstration are kept.** Condition (2)
@@ -2623,3 +2623,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 38 | 2026-12-04 | NeurOne Firmware Engineering | **§2: a note under the stores table records that three items of the Config row (device serial, factory calibration, the SHDR key under the SNVS OTPMK) are leaving Config for a factory region the reset does not touch (`OI-RESET-05`, `OI-RESET-07`, `OI-RESET-08`). The row stays as written until the region is specified.** |
 | 39 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 40 | 2026-12-09 | NeurOne Firmware + Data Architecture | **§3.3.1.7, `OI-NVRAM-31`: the goggles' channel count is fixed at 24, exactly a ports row's four slots plus 20 spare, so the record does not change; the item stays open for the bit-to-channel map and the driver's lit-channel report.** |
+| 41 | 2026-12-11 | NeurOne Firmware Engineering | **§8.5 and §8.5.1: the 5 °F bands read "built Rev 30 with its gate shut", as §8.1 already did. `np_work_env.c` runs on every hub, but no sensor is fitted and `NP_WENV_DEMONSTRATION_PASSED` is 0, so nothing is stored or reported (`NP-FW-HUB-001` `REQ-FWHUB-100`). The who-sees table is corrected; the Rev 21 amendment, the opening of §8.5.1 and the Rev 26 ruling bullet are annotated in place, keeping "no sensor may feed SHDR today" and leaving the ruling unchanged.** |

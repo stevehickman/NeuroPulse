@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 142
+**Revision:** 143
 
 **Date:** 2026-12-11
 
@@ -2408,7 +2408,7 @@ less (`REQ-SHDR-12` (d)), and the app cannot hold that line, because its uploade
 |---|---|---|
 | Never | `fault_flags` bit 0 (`NP-FW-NVRAM-001` §6.5.1, D-29). No helmet record holds delivered dose at all (D-41) | Never, under any consent |
 | Baseline | Sessions present, time present, sessions used, time used, faults per code, mate cycles, `detail_lost` | Under general consent, at every level (version 0 of the content set) |
-| Extended | `throttle_count`, on-time and sessions per emitter channel, the 5 °F bands (built with the gate shut, so nothing is kept or reported, `REQ-FWHUB-100`; Rev {NP-FW-HUB-001 to}: this read "not built"), `NP-MOD-ID-001` §7.2's per-socket fields | (i) From a helmet within its characterisation window, carried only with the window's markers (`REQ-SHDR-13`); or (ii) under general consent once a content set at or below the owner's level names the field. No set names any until the gate rules, so (ii) admits nothing in this build |
+| Extended | `throttle_count`, on-time and sessions per emitter channel, the 5 °F bands (built with the gate shut, so nothing is kept or reported, `REQ-FWHUB-100`; Rev 143: this read "not built"), `NP-MOD-ID-001` §7.2's per-socket fields | (i) From a helmet within its characterisation window, carried only with the window's markers (`REQ-SHDR-13`); or (ii) under general consent once a content set at or below the owner's level names the field. No set names any until the gate rules, so (ii) admits nothing in this build |
 
 **Where it sits.** At the one point where the hub builds the SHDR record it hands the app for the fleet. That builder does
 not exist (§2.5, the SHDR row), so nothing calls the gate yet; whatever builds the record calls `np_sc_admit()` for each
