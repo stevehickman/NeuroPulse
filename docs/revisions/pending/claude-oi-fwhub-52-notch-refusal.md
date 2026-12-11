@@ -1,0 +1,9 @@
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-FW-HUB-001 from → to}: an EEG or qEEG notch value the wire does not name is refused, at load and at dispatch (`REQ-FWHUB-120`, `OI-FWHUB-52` (3)); the mains measurement and the filter are still not built.**
+## NP-FW-HUB-001
+author: NeurOne Firmware Engineering
+text: **§10.1 `REQ-FWHUB-120` (new); §8 limits table, §8.2, §8.9; §13 `OI-FWHUB-52` (3) done: `np_cmd_limits_check()` refuses an 8-channel EEG notch above `NP_EEG_NOTCH_MAINS`, at load and at dispatch, and gains a 21-channel qEEG case, at load only because that driver is a stub no command reaches. Nothing the shared core compiles is refused. Host-tested.**
+## OPEN OI-FWHUB-52
+was: c90da8b0c925537c 1
+text: - [ ] **`OI-FWHUB-52` (raised 2026-12-09, by `OI-NPPS-EEG-01`; owning entry `NP-FW-HUB-001` §13 — decision owner: Firmware; Software for (4)) — the hub measures the mains for the EEG notch: not built.** Every EEG and qEEG block now carries `NP_EEG_NOTCH_MAINS` (`NP-NPPS-REF-001` `REQ-NPPS-48`), and `np_mod_eeg.c` stores it and configures nothing from it, as for every notch value; the ADS1299 has no notch of its own. **Owed:** (1) the measurement: channels, window before the first sample is fed back, and the margin that decides 50, 60 or neither, each derived or registered (`CLAUDE.md` §19); (2) the digital notch and its harmonics in the 8- and 21-channel paths; (3) **done {date} (`NP-FW-HUB-001` Rev {NP-FW-HUB-001 to}, `REQ-FWHUB-120`):** a notch value the wire does not name is refused, at load and at dispatch on the 8-channel headset and at load on the 21-channel cap, whose driver is a stub no command reaches (`REQ-FWHUB-78` (h) is the precedent); (4) where the measured frequency is recorded, and whether it is UHDR, since it says where the helmet was used (`CLAUDE.md` §5.1); (5) tests and the simulator's twin. **Closes when:** a session started with `NP_EEG_NOTCH_MAINS` filters the mains the helmet measured, with tests.
