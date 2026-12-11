@@ -171,10 +171,10 @@ extern np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *u
 #define NP_LOG_UHDR_SESSION_NAME_LEN ((2U * NP_LOG_UHDR_SESSION_ID_LEN) + 1U)
 static inline void np_log_uhdr_session_name(const uint8_t *uhdr_session_id, char *out)
 {
-    static const char hex[] = "0123456789abcdef";
+    static const char HEX_DIGITS[] = "0123456789abcdef";
     for (unsigned i = 0U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
-        out[2U * i]      = hex[(uhdr_session_id[i] >> 4) & 0x0FU];
-        out[2U * i + 1U] = hex[uhdr_session_id[i] & 0x0FU];
+        out[2U * i]      = HEX_DIGITS[(uhdr_session_id[i] >> 4) & 0x0FU];
+        out[2U * i + 1U] = HEX_DIGITS[uhdr_session_id[i] & 0x0FU];
     }
     out[2U * NP_LOG_UHDR_SESSION_ID_LEN] = '\0';
 }
