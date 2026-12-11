@@ -844,8 +844,8 @@ change. **No provider was contacted**, and the pages below were read on 2026-12-
 
 **`https` only in the iOS and Android transports.** `OkHttpTransport` (Android) and `IosHttpTransport` (iOS) now refuse any scheme but
 `https`, as `JdkHttpTransport` does (§4c.19 (ix)). The refusal comes before they connect or look up a name, so a refused request is
-null and nothing is sent. What the system would allow no longer decides it: not Android's cleartext refusal from target API 28, and not
-App Transport Security, which an `Info.plist` key or a network security configuration can change.
+null and nothing is sent. What the system would allow no longer decides it: not Android's cleartext refusal from target API 28, which a
+network security configuration can change, and not App Transport Security, which an `Info.plist` key can.
 
 - Android's transport has the same internal test variant as the computer's: plain `http` to a loopback literal only. The test for "is it a
   loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by both transports. It is stricter than the
@@ -862,8 +862,8 @@ App Transport Security, which an `Info.plist` key or a network security configur
 **Register (§19): no new constant, so no row.** The storage account rule is Microsoft's, cited above, and the scope's format is
 Microsoft's.
 
-**Tests.** `:cloudauth`: `AzureOneAccountSignInTests` (5), with one test each in `CloudAuthTests` and `CloudStoresTests` changed to
-name the account. `:cloudstore`: `LoopbackLiteralTests` (1). `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2, now the shared checks).
+**Tests.** `:cloudauth`: `AzureOneAccountSignInTests` (5), with one test in `CloudAuthTests` and two in `CloudStoresTests` changed for the
+named account and the container-only place. `:cloudstore`: `LoopbackLiteralTests` (1). `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2, now the shared checks).
 `:app`: `OkHttpTransportHttpsOnlyTest` (2). `:shared`: one new test each in `CloudAccountsModelTest`, `CloudAccountsScreenTest` and
 `IosHttpTransportTest` (iOS simulator). Three new strings and one changed are English in all eleven locales until translated.
 
