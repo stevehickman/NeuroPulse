@@ -359,9 +359,11 @@ class OwnerRecordsAndAUsersClearTests {
         val storage = install.open()
         install.logIn()
         val screens = WarrantyOwnerStore(storage.store)
-        WarrantyAnalyticsGate(screens).grant(hub)
-        screens.update(hub) { it.copy(stealthForbidden = true) }
-        screens.setOffered(hub, "gamma", offered = false)
+        for (h in listOf(hub, otherHub)) {
+            WarrantyAnalyticsGate(screens).grant(h)
+            screens.update(h) { it.copy(stealthForbidden = true) }
+            screens.setOffered(h, "gamma", offered = false)
+        }
         install.lock.lock()
         // The upload ends the custody with the owner logged out: the consent line goes, and the decisions line stays, unread.
         FleetUploadRecords(storage.fleetUploadStore).forget(hub)
@@ -369,10 +371,12 @@ class OwnerRecordsAndAUsersClearTests {
 
         // The new owner's first write stops after the consent value and before the decisions value. The helmet's line keeps its key
         // (the salt stays), so the ended custody's decisions line would be read as the new owner's if it were still there.
+        var consentWritten = false
         val stopping = object : KeyValueStore by storage.store {
             override fun putString(key: String, value: String) {
-                if (key == WarrantyOwnerStore.DECISIONS_KEY) throw IllegalStateException("the write stopped here")
+                if (key == WarrantyOwnerStore.DECISIONS_KEY && consentWritten) throw IllegalStateException("the write stopped here")
                 storage.store.putString(key, value)
+                if (key == WarrantyOwnerStore.RECORDS_KEY) consentWritten = true
             }
         }
         assertFailsWith<IllegalStateException> { WarrantyOwnerStore(stopping).update(hub) { it.copy(fleetDecided = true) } }
@@ -381,11 +385,12 @@ class OwnerRecordsAndAUsersClearTests {
         assertFalse(fresh.fleetConsent, "granting nothing")
         assertFalse(fresh.stealthForbidden, "the old owner's stealth lock does not come back")
         assertTrue(fresh.withdrawnFamilies.isEmpty(), "nor the families the old owner withdrew")
+        assertTrue(screens.record(otherHub)!!.let { it.stealthForbidden && it.withdrawnFamilies == setOf("gamma") }, "every other helmet's decisions stay")
     }
 
     // @verifies REQ-SHDR-10#l
     @Test
-    fun aRecordAnEarlierVersionKeptInOneValueReadsInFullAndIsSplitAtTheOwnersFirstWrite() {
+    fun aRecordAnEarlierVersionKeptInOneValueReadsInFullAndIsSplitAtTheFirstReadTheLoginOpens() {
         val install = GatedInstall()
         val storage = install.open()
         install.logIn()
@@ -395,22 +400,26 @@ class OwnerRecordsAndAUsersClearTests {
             .save(hub, "v5,1,0,0,0,1,${hex("gamma")},1,0,0,0,0,${hex("Sine wave")}")
         install.lock.lock()
 
-        // Built while the owner is logged out, the screens' store can split nothing; the upload reads the consent from the earlier line.
+        // Made and read while the owner is logged out, the screens' store reads nothing and splits nothing; the upload reads the consent
+        // from the earlier line, which holds every field until the login opens the store, as it did under every earlier version.
         val screens = WarrantyOwnerStore(storage.store)
+        assertNull(screens.record(hub))
         assertTrue(FleetUploadGate(FleetUploadRecords(storage.fleetUploadStore)).isOpen(hub))
         assertTrue(hex("gamma") in storage.fleetUploadStore.getString(WarrantyOwnerStore.RECORDS_KEY)!!, "not split yet")
 
+        // The first read the login opens splits it, though the owner changes nothing.
         install.logIn()
         val earlier = screens.record(hub)!!
         assertTrue(earlier.fleetConsent && earlier.fleetDecided && earlier.stealthForbidden, "it reads in full")
         assertEquals(setOf("gamma"), earlier.withdrawnFamilies)
         assertEquals(setOf("Sine wave"), earlier.withdrawnShapes)
-        // The owner's first write, for any helmet, splits it.
-        WarrantyAnalyticsGate(screens).grant(otherHub)
-        assertEquals(earlier, screens.record(hub), "the split changes nothing the record says")
         val consent = storage.fleetUploadStore.getString(WarrantyOwnerStore.RECORDS_KEY)!!
         listOf("gamma", "Sine wave").forEach { assertFalse(hex(it) in consent, "$it left the consent value") }
-        assertTrue(FleetUploadGate(FleetUploadRecords(storage.fleetUploadStore)).isOpen(hub), "the consent still opens to the upload")
+        assertNull(storage.fleetUploadStore.getString(WarrantyOwnerStore.DECISIONS_KEY), "and the upload does not open where they went")
+        install.lock.lock()
+        assertTrue(FleetUploadGate(FleetUploadRecords(storage.fleetUploadStore)).isOpen(hub), "the consent still opens to the upload, logged out")
+        install.logIn()
+        assertEquals(earlier, screens.record(hub), "the split changes nothing the record says")
     }
 
     // @verifies REQ-SW03-48#c
@@ -451,9 +460,8 @@ class OwnerRecordsAndAUsersClearTests {
         install.lock.lock()
 
         // Through the upload's view the custody ends whether or not the owner's records are open, so the role is never released with
-        // the old owner's consent still in place.
-        val upload = storage.fleetUploadStore
-        assertTrue(roles.giveUp(hub, holder, FleetUploadGate(FleetUploadRecords(upload)), SealedDeviceTokenStore(upload)))
+        // the old owner's consent still in place. The view is the only one the give-up takes: the screens' store is not a FleetUploadStore.
+        assertTrue(roles.giveUp(hub, holder, storage.fleetUploadStore))
         assertNull(roles.holder(hub), "the role is open again")
         install.logIn()
         assertNull(screens.record(hub), "the custody ended: no consent and no stealth lock for the next holder to inherit")

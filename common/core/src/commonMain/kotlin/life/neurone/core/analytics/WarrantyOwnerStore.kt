@@ -133,11 +133,7 @@ class WarrantyOwnerStore(
 
     init {
         LEGACY_KEYS.forEach(store::remove)
-        // A store the login keeps closed reads nothing here, so nothing is split or written; the first write after the login splits them.
-        try {
-            splitEarlierLines()
-        } catch (ignored: SecretKeyUnavailableException) {
-        }
+        splitEarlierLinesWhileOpen()
     }
 
     /**
@@ -145,6 +141,7 @@ class WarrantyOwnerStore(
      * record is a record that grants nothing.
      */
     fun record(hub: String): WarrantyOwnerRecord? {
+        splitEarlierLinesWhileOpen()
         val line = table.load(hub) ?: return null
         return when (val read = OwnerRecordLines.read(line)) {
             is OwnerRecordLines.Line.Earlier -> read.record
@@ -254,6 +251,19 @@ class WarrantyOwnerStore(
         }
         if (after == before) return
         if (after.isEmpty()) store.remove(DECISIONS_KEY) else store.putString(DECISIONS_KEY, after.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+    }
+
+    /**
+     * Split the lines an earlier version kept in one value as soon as this store can read them: when it is made on a run with no gate, and
+     * at the first read after a login otherwise, so that the split is never left to the owner's next change, which may not come. Until then
+     * the upload's view still holds such a line whole, as it did under every earlier version. A store the login keeps closed reads nothing
+     * here, so nothing is split or written; a write the login refuses part-way leaves the lines whole, and the next read tries again.
+     */
+    private fun splitEarlierLinesWhileOpen() {
+        try {
+            splitEarlierLines()
+        } catch (ignored: SecretKeyUnavailableException) {
+        }
     }
 
     /**

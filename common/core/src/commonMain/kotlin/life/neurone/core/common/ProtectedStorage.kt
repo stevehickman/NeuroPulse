@@ -49,9 +49,11 @@ class ProtectedStorage private constructor(
      * else of the owner's opens through it** ((l); the user, 2026-12-09, `OI-PRIV-89` Q4 A): every other key of the owner's tier (the owner's
      * other decisions, the role record, and any key added to the tier later) reads as absent and refuses a write or a removal, logged in or
      * not. Only the upload pipeline is given it ([life.neurone.core.analytics.FleetUploader], its token store and its
-     * [life.neurone.core.analytics.FleetUploadGate]); every screen reads the owner's records through [store], which the login closes.
+     * [life.neurone.core.analytics.FleetUploadGate]), and the role record's give-up, which ends a custody whether the owner is logged in or
+     * not (`REQ-SW03-48` (g)); every screen reads the owner's records through [store], which the login closes. Its type is made here alone
+     * ([FleetUploadStore]), so code that must act through this view asks for it by type and is never handed the screens' view by mistake.
      */
-    val fleetUploadStore: KeyValueStore get() = uploadView ?: store
+    val fleetUploadStore: FleetUploadStore = FleetUploadStore(uploadView ?: store)
 
     /** Whether the person's sealed values can be read now: true when there is no gate, or the gate is open. */
     val isReadable: Boolean get() = presenceLock?.isUnlocked != false
@@ -285,3 +287,10 @@ class ProtectedStorage private constructor(
         }
     }
 }
+
+/**
+ * The SHDR upload's view of the stored values ([ProtectedStorage.fleetUploadStore], `REQ-SHDR-10` (l)). Only [ProtectedStorage] makes one
+ * outside this module, so code that must act through the upload's view, which the owner's login never closes, takes this type and cannot be
+ * handed the screens' view, where a closed value reads as absent and a forget would silently forget nothing (`REQ-SW03-48` (g)).
+ */
+class FleetUploadStore internal constructor(private val view: KeyValueStore) : KeyValueStore by view

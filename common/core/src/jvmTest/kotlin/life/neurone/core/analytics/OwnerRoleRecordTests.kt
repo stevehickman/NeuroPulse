@@ -1,5 +1,6 @@
 package life.neurone.core.analytics
 
+import life.neurone.core.common.FleetUploadStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,6 +112,8 @@ class OwnerRoleRecordTests {
         assertFalse(r.roles.accept(helmet, patient, AdminPairing.NONE))
         assertTrue(r.roles.isOffered(otherHelmet, patient, AdminPairing.NONE), "a decline is for one helmet only")
         assertTrue(r.roles.isOffered(helmet, parent, AdminPairing.NONE), "and for one profile only")
+        assertFalse(r.roles.accept(helmet, parent, AdminPairing.NONE, holder = patient), "nor is it made the holder through another profile's offer")
+        assertNull(r.roles.holder(helmet))
         // While nobody holds it, the profile that declined may take it up from the owner page.
         assertTrue(r.roles.takeUp(helmet, patient, AdminPairing.NONE))
         assertEquals(OwnerRole(holder = patient), r.roles.role(helmet), "holding it, it is no longer among those who declined")
@@ -171,10 +174,11 @@ class OwnerRoleRecordTests {
         WarrantyAnalyticsGate(owner).grant(otherHelmet)
         val tokens = SealedDeviceTokenStore(r.kv)
         tokens.saveHubToken(helmet, "ab".repeat(32))
-        val custody = FleetUploadGate(FleetUploadRecords(r.kv, staging = staging))
+        // The upload's view: here the rig's one store, as an ungated run's is.
+        val upload = FleetUploadStore(r.kv)
 
-        assertFalse(r.roles.giveUp(helmet, patient, custody, tokens), "only the holder gives it up")
-        assertTrue(r.roles.giveUp(helmet, clinician, custody, tokens))
+        assertFalse(r.roles.giveUp(helmet, patient, upload, staging), "only the holder gives it up")
+        assertTrue(r.roles.giveUp(helmet, clinician, upload, staging))
         assertNull(owner.record(helmet), "the owner's record for it is forgotten: the next holder inherits no consent it never gave")
         assertNull(owner.staged(helmet), "and its staged record")
         assertNull(tokens.load(helmet), "and the hub token kept under that consent")

@@ -1,6 +1,7 @@
 package life.neurone.core.analytics
 
 import life.neurone.core.common.EncryptedKeyValueStore
+import life.neurone.core.common.FleetUploadStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.platform.Digests
 import life.neurone.core.platform.secureRandomBytes
@@ -57,7 +58,10 @@ data class OwnerRole(
  * WHAT IS NOT BUILT. The offer is made at a profile's login ((d)), and there is no login per profile yet (`REQ-SW03-47` (c)), so nothing
  * in the app asks this record yet; the offer, decline and hand-over screens wait on it. The helmet's admin pairing cannot be read or
  * removed over any wire path (`OI-SIMFW-71`), so the caller supplies [AdminPairing], and giving the role up does not yet remove the
- * install's admin pairing from the hub ((g)). The owner key that a hand-over re-wraps (`REQ-SHDR-10` (n)) does not exist yet.
+ * install's admin pairing from the hub ((g)). The owner key that a hand-over re-wraps (`REQ-SHDR-10` (n)) does not exist yet. A value the
+ * store cannot open at all (the owner's key unusable, or the sealed value damaged) reads as absent, as every sealed value does, so the record
+ * then reads as nobody holding the role and a write starts it afresh: failing closed there needs the store to tell an absent value from one
+ * it cannot open, which it does not yet (`OI-PRIV-89`).
  *
  * The warranty owner's alone (`CLAUDE.md` §6.0): this class must never reference `ConsentStore` or `ResearchAnalyticsGate`.
  */
@@ -93,12 +97,15 @@ class OwnerRoleRecord(
     /**
      * [offeredTo] accepts the offer ((d)): with the user role, [holder] being [offeredTo] itself, or for an organisation, [holder] being the
      * owner-only profile created for it at that moment ((b)), in which case [offeredTo] keeps its user role and is recorded as neither
-     * holder nor decliner. Refused (false) unless [offeredTo] is offered the role now.
+     * holder nor decliner. Refused (false) unless [offeredTo] is offered the role now and [holder] has not declined it: an organisation's
+     * profile is created as one at that moment, so it cannot have declined, and a profile that declined takes the role up only itself, from
+     * the owner page ((e)).
      */
     fun accept(hub: String?, offeredTo: String, pairing: AdminPairing, holder: String = offeredTo): Boolean {
         if (hub == null || holder.isEmpty() || !isOffered(hub, offeredTo, pairing)) return false
         val r = role(hub)
-        save(hub, r.copy(holder = holder, declined = r.declined - holder, handedTo = null))
+        if (holder in r.declined) return false
+        save(hub, r.copy(holder = holder, handedTo = null))
         return true
     }
 
@@ -151,20 +158,20 @@ class OwnerRoleRecord(
 
     /**
      * The holder, [profile], gives the role up ((g)): that ends the helmet's custody on this install as a change of custody does
-     * (`REQ-SHDR-09` (d)), and then the role is open again. The owner's record and its staged SHDR record are forgotten through [custody],
-     * and the hub token kept for the helmet through [tokens], which is kept only while the owner consents (`REQ-SHDR-08` (e)). Pass the
-     * SHDR upload's own gate and token store ([FleetUploadGate] and [SealedDeviceTokenStore] over
-     * [life.neurone.core.common.ProtectedStorage.fleetUploadStore]): the login never closes that view, so the custody always ends, whereas a
-     * view the login has closed reads nothing and so would forget nothing. Refused (false) unless [profile] holds the role. The install's
-     * admin pairing is not yet removed from the hub (`OI-SIMFW-71`).
+     * (`REQ-SHDR-09` (d)), and then the role is open again. The owner's record and its staged SHDR record in [staging] are forgotten, and
+     * the hub token kept for the helmet, which is kept only while the owner consents (`REQ-SHDR-08` (e)). All three go through [upload], the
+     * SHDR upload's own view ([life.neurone.core.common.ProtectedStorage.fleetUploadStore]): the login never closes it, so the custody always
+     * ends, whereas a view the login has closed reads nothing and would forget nothing, releasing the role with the old consent in place. The
+     * type admits no other view. Refused (false) unless [profile] holds the role. The install's admin pairing is not yet removed from the hub
+     * (`OI-SIMFW-71`).
      */
-    fun giveUp(hub: String?, profile: String, custody: FleetConsentView, tokens: DeviceTokenStore): Boolean {
+    fun giveUp(hub: String?, profile: String, upload: FleetUploadStore, staging: ShdrStaging? = null): Boolean {
         if (hub == null) return false
         val r = role(hub)
         if (!r.readable || r.holder != profile) return false
         // The custody first: if it cannot be ended now (a write refused), the role is not given up either, so no next holder inherits it.
-        custody.endCustody(hub)
-        tokens.forget(hub)
+        FleetUploadGate(FleetUploadRecords(upload, staging = staging)).endCustody(hub)
+        SealedDeviceTokenStore(upload).forget(hub)
         save(hub, r.copy(holder = null, handedTo = null))
         return true
     }
