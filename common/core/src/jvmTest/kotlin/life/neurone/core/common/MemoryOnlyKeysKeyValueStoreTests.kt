@@ -85,6 +85,7 @@ class MemoryOnlyKeysKeyValueStoreTests {
     }
 
     // @verifies REQ-SW03-18#b
+    // @verifies REQ-NPPS-43#b
     @Test
     fun theBrowserKeepsEveryKeyTheCoreListsInMemoryAndWritesNoneOfThemToLocalStorage() {
         val keys = MemoryOnlyKeysKeyValueStore.browserKeys()

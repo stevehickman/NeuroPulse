@@ -156,7 +156,7 @@ class NPProtocolValidator(
      * The pulse shapes a protocol may name (`REQ-NPPS-43` (e)): the library's, the shipped and the person's own. A protocol naming
      * a shape that is not among them, or naming one by a hash it no longer has, or whose shape's edges do not fit its pulse rate,
      * is then an error (`REQ-NPPS-36`); with null, a named shape is not looked up and a shape defined nowhere passes, as every
-     * validation here did until 2026-12-10.
+     * validation here did until `OI-UI-KMP-05` (5).
      */
     private val pulseShapes: List<NPPulseShapeDefinition>? = null,
 ) {

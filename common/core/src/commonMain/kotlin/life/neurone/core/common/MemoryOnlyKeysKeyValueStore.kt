@@ -76,8 +76,9 @@ class MemoryOnlyKeysKeyValueStore(
          * host seals (`REQ-PRES-11` (a)), are kept in memory here as well**: the browser has no gate and never writes them, and leaving
          * them out would only let a stray write reach `localStorage` (`OI-PRIV-62`). **So are the warranty owner's records
          * (`warrantyOwner`)**: sealed at rest elsewhere under the owner's own key, which the browser does not have, they are in neither
-         * of the other two lists since they got a list of their own (`OI-PRIV-63`, 2026-11-30), and from then until 2026-12-10 the
-         * browser wrote them to `localStorage` in the clear, the withdrawn families and shapes among them (`REQ-NPPS-43` (b)).
+         * of the other two lists since they got a list of their own (`OI-PRIV-63`, #1196, 2026-12-02), and from then until
+         * `OI-UI-KMP-05` (5) the browser wrote them to `localStorage` in the clear, the withdrawn families and shapes among them
+         * (`REQ-NPPS-43` (b)).
          *
          * **The page forgets all of it on a reload**: the person answers the onboarding screens again, and keeps their protocols and
          * limits through the backup file the browser can make and read (REQ-SW03-18 (b)). A consent withdrawal is not remembered

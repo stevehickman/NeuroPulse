@@ -48,7 +48,7 @@ interface NPShippedLibrary {
  * that is a failed file too, never an empty one: a definitions file read as empty leaves every zone and condition in it
  * unbound while the protocols that name them are still offered, which the web app did in about one load in three on
  * 2026-11-25. A failed attempt keeps nothing, so [namespace] is empty and nothing of the library is offered until [retry]
- * starts again from the manifest. Until 2026-12-10 this object read a file the core refused as empty.
+ * starts again from the manifest. Until `OI-UI-KMP-05` (5) this object read a file the core refused as empty.
  */
 object NPBundledProtocols : NPShippedLibrary {
 
