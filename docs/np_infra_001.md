@@ -4,9 +4,9 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -578,3 +578,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 14 | 2026-12-10 | NeurOne Software Engineering | **§3.3: the ingest answers `410` for a token not on the registry's live-token list, and the app drops its staged record on it; §3.3e: built (`OI-PRIV-109`) and item (3), the list as built (`NP-LIVE-TOKENS-V1`, written after every change and hourly, stale after 24 hours, `UC-274`); §3.4 item 4: the mechanism is built (`REQ-SHDR-16`). Not deployed; the carriage of the list and the Privacy Lead's sign-off are owed.** |
 | 15 | 2026-12-11 | NeurOne Software Engineering | **§3.3f (new): the study request delivery service (`OI-PRIV-68`, `OI-PRIV-69`): its own Oblivious HTTP gateway at `POST /gateway` behind the relay, answers padded to 1 KiB blocks (`UC-340`); how the existing relay reaches it is open (`UC-341`); publishing on a second listener; no push sender (it refuses to publish without one); what it keeps, in a directory of its own, the published requests included and kept with no expiry; the store's total and page size required, with no default; the relay's supersede limit not built.** |
 | 16 | 2026-12-11 | NeurOne Software Engineering | **§3.3a: the edges' logs are rolled at 1 MiB as well as by age, because `roll_keep_for` deletes rolled files only (privacy review of `infra/` Finding I4; `UC-335`); the bound is on the active file's size, not its oldest line's age. §3.3b: the relay also serves `GET /keys`, the gateway may hold several keys, and the phone carries a fourth build setting, the key-list public key. §3.3c: built, not deployed (`OI-FLEET-01` (d), `REQ-SHDR-20`): the list's exact bytes and checks, when the phone fetches it (24 hours, `UC-336`), where it keeps it (the per-install key `np.fleet.key-list`), the fallback, the multi-key gateway, the signing tool and its seven-day default window (`UC-337`), and the rotation as numbered steps. Owed: the signing key and its public half in the apps.** |
+| 17 | 2026-12-12 | NeurOne Software Engineering | **§1, §2, §4, §7: the firmware host is `firmware.neurone.life` (the user, 2026-12-12, answering GitHub #1381's question 2), replacing `firmware.neurone.ai`.** It is a subdomain of `neurone.life`, so §2 lists it on that domain's row and drops the `neurone.ai` row, and §4.3 registers no domain. §4 opens with a note: since the user's ruling B (2026-12-10) the Android and iOS apps carry the firmware in the app release and fetch nothing from the host (`NP-SW-001` `REQ-SW03-74`), which apps fetch from it is open (`OI-OTA-01`), and the Swift client the section describes is retired with its pins, so §4.2's client and §4.6 describe no current code. The §7 checklist's pin step says the same. |
