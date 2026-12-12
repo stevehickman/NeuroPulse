@@ -206,7 +206,7 @@ how you run them:
   |-------|-----|
   | `FAI-SM-01`/`02`/`03`/`05`/`09`/`10`/`11`, `FAI-T2-01`–`04`, `FAI-HD02` | Marked Software PASS in their documents; host tests |
   | `FAI-HD01` (plumbing), `HD03`, `HD04` | Software passes; the bench half is MT-09 |
-  | `FAI-ANON-01`–`09` | Software verification, outside the FAI programme (`NP-FAI-001` §2.1.1); executed by `firmware/anon/tests/` and an external DP review. Not confirmed to be run by hand |
+  | `FAI-ANON-01`–`09` | Software verification, outside the FAI programme (`NP-FAI-001` §2.1.1); to be executed by the engine's tests in `common/npps-core` (`NP-FW-ANON-001` §9; the engine is not built) and an external DP review. This row named `firmware/anon/tests/`, which held none of them (its 13 tests covered the Scratch encryption and the run's ordering) and was removed under `NP-FW-ANON-001` `OI-ANON-07`. Not confirmed to be run by hand |
   | `FAI-ACCEL-01` | `NP-PRIV-REM-001` says fully automatable as an integration test |
   | `FAI-HUB-01`–`04` | Document checks and a BOM review. A person reviews them, but they are not a bench test. Sign them off on `NP-FAI-HUB-001` |
   | `FAI-TC01`, `TC06` | Document checks (process control plan; qualification report). Sign-off on `NP-FAI-001` |
