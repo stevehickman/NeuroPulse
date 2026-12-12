@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** BASELINED
 
@@ -105,7 +105,7 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` | 6 A/m² | Tissue current density limit |
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
-| `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev {NP-FW-HD-001 to}; it was the literal 3.85). Charge-balanced waveforms only |
+| `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev 11; it was the literal 3.85). Charge-balanced waveforms only |
 | `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` |
 | `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
 | `NP_HD_CHARGE_TRIP_PERCENT` | 95 % | The software check's trip point (§7.4). No derivation (`UC-381`); whether any margin is kept is `OI-FMEA-08` |
@@ -396,7 +396,7 @@ FAULT (every channel off; held until the session aborts)
 Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
 
 `DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
-the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev {NP-FW-HD-001 to}, the fault path called `np_hd_stim_stop()`, which
+the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev 11, the fault path called `np_hd_stim_stop()`, which
 set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached the session as a normal end.
 
 ### 7.3 Safety MCU interaction
@@ -410,7 +410,7 @@ Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safet
 
 ### 7.4 Session charge monitoring (software layer)
 
-> **Rev {NP-FW-HD-001 to} ({date}) — the check measures the right quantity against the right ceiling.** Until this
+> **Rev 11 (2026-12-12) — the check measures the right quantity against the right ceiling.** Until this
 > revision it ran in the steady phase only and took µA × ms ÷ 10⁹, which is coulombs, as µC. It then compared the
 > result with the 40 µC/cm² per-phase ceiling, the class `CLAUDE.md` §3 forbids for a DC session total. The two errors
 > nearly cancelled: at 1 mA the check tripped after about 61 minutes of steady phase, at about 250 times the DC
@@ -753,3 +753,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 8 | 2026-11-25 | **§8.2: HD-tDCS contributes to SHDR through the hub's per-module running totals (sessions present and used, their time, faults), with no session-level detail (the principal, 2026-11-24).** |
 | 9 | 2026-11-30 | **§8.2: the reference to NP-FW-HUB-001's accessory-identity item now reads OI-FWHUB-39 (renumbered from OI-FWHUB-38, a duplicate ID). No requirement or decision changed.** |
 | 10 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 11 | 2026-12-12 | **§3.3, §3.4, §7.2, §7.3, §7.4, §10: REQ-FWHD-01 (new) states the session charge check: (a) the charge each electrode carries in every phase, ramps included, in nC; (b) compared with the DC session ceiling, NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × NP_HD_ELECTRODE_AREA_MCM2, never the per-phase one; (c) every channel off at once and the phase held at FAULT; (d) the session aborts on it. The check had taken coulombs for µC, used the per-phase ceiling and the steady phase only, and a trip set DONE over the FAULT. §7.4 states what the corrected check does to a session today (a 1 mA session faults about 28.7 s into its ramp up, OI-CHARGE-06). NP_HD_MAX_CHARGE_PER_PHASE_UC is computed, not stated. OI-HD-08 raised: the session's safety reply path recurses without end.** |
