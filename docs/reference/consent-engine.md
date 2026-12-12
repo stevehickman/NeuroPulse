@@ -59,7 +59,11 @@
   `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history
   are per person, under a key only that person's login opens (the device credential for one
   person, a passphrase for each other), so neither a clinic's operator nor the warranty owner reads
-  them. A recovery code made with each profile lets the owner move it sealed. **Not built.**
+  them. A recovery code made with each profile lets the owner move it sealed. **Built:** each
+  person's state kept per profile and read for the open profile only, nothing kept with no profile
+  open, and the upgrade from one state per install (`REQ-SW03-47` (a), (b), (f)). **Not built:** the
+  key per profile, its login and the recovery code ((c) to (e)); until then opening a profile is a
+  selection.
 
 ### 6.2 A priori research consent — rationale and workflows (detail)
 
