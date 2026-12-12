@@ -642,40 +642,81 @@ static void test_logger_draws_again_when_the_id_exists(void)
     np_log_session_end(&g_rec, &shdr);
 }
 
-/* @verifies REQ-FWHUB-121#c */
-static void test_logger_names_no_file_when_the_trng_fails(void)
+/* @verifies REQ-FWHUB-121#c REQ-FWHUB-124#b */
+static void test_a_session_whose_id_cannot_be_drawn_is_refused_and_writes_nothing(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(7U);
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t named[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t one = 0x01;
+
+    check(np_log_session_start(&g_rec) == NP_HUB_OK && np_log_session_uhdr_id(named),
+          "trng: a session with a good draw starts, and is named");
+    const unsigned opens    = np_log_test_open_count(NP_LOG_PART_UHDR);
+    const size_t   shdr_len = np_log_test_captured_len(NP_LOG_PART_SHDR);
+
+    g_trng_fail = 1U;                                   /* the next session's draw fails, without the last one ending */
+    check(np_log_session_start(&g_rec) == NP_HUB_ERR_NO_SESSION_ID, "trng: a session whose draw fails is refused");
+    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens && np_log_test_close_count(NP_LOG_PART_UHDR) == 1U,
+          "trng: no file is opened for it, and the previous session's file is ended");
+    check(np_log_hal_uhdr_append(&one, 1U) != NP_HUB_OK, "trng: UHDR appends fail closed");
+    check(np_log_session_count() == 8U && np_log_test_captured_len(NP_LOG_PART_SHDR) == shdr_len,
+          "trng: nothing is counted and no SHDR record is written, so no session is marked open");
+    check(np_log_session_uhdr_id(id) && memcmp(id, named, sizeof id) == 0,
+          "trng: no session started, so the ID reported is still the last session's");
+
+    np_log_test_reset();                                /* a restart, and a source stuck at one value */
+    (void)np_log_backend_init();
+    np_log_init(7U);
+    g_trng_stuck = 1U;
+    check(np_log_session_start(&g_rec) == NP_HUB_ERR_NO_SESSION_ID && np_log_test_open_count(NP_LOG_PART_UHDR) == 0U &&
+          !np_log_session_uhdr_id(id),
+          "trng: a draw of sixteen equal bytes names nothing either, and the session is refused");
+}
+
+/* @verifies REQ-FWHUB-121#a REQ-FWHUB-124#a */
+static void test_the_id_drawn_at_load_names_the_session(void)
 {
     np_log_test_reset();
     (void)np_log_backend_init();
     trng_reset();
     np_log_init(0U);
-    np_session_shdr_record_t shdr;
-    memset(&shdr, 0, sizeof shdr);
     uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
-    uint8_t one = 0x01;
 
-    np_log_session_start(&g_rec);                       /* a named session first */
-    check(np_log_session_uhdr_id(id), "trng: a session with a good draw is named");
-    const unsigned opens = np_log_test_open_count(NP_LOG_PART_UHDR);
+    check(np_log_session_draw_id() == NP_HUB_OK && g_trng_draws == 1U, "load: the session's ID is drawn when its protocol loads");
+    check(!np_log_session_uhdr_id(id), "load: no session has the ID until it starts");
+    check(np_log_session_start(&g_rec) == NP_HUB_OK && g_trng_draws == 1U && np_log_session_uhdr_id(id) &&
+          memcmp(id, g_trng_first, sizeof id) == 0 && last_uhdr_file_is(id),
+          "load: the session starts under the ID drawn at load, with no second draw");
+}
 
-    g_trng_fail = 1U;                                   /* the next session's draw fails, without the last one ending */
-    np_log_session_start(&g_rec);
-    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens && np_log_test_close_count(NP_LOG_PART_UHDR) == 1U,
-          "trng: a failed draw opens no file, and the previous session's file is ended");
-    check(!np_log_session_uhdr_id(id), "trng: the session has no ID, so nothing can name it");
-    check(np_log_hal_uhdr_append(&one, 1U) != NP_HUB_OK, "trng: its UHDR appends fail closed");
-    np_log_session_end(&g_rec, &shdr);
+/* @verifies REQ-FWHUB-124#c */
+static void test_after_a_refused_session_none_starts_until_a_restart(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(0U);
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
 
-    g_trng_stuck = 1U;                                  /* a draw of sixteen equal bytes is a stuck source */
-    np_log_session_start(&g_rec);
-    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens && !np_log_session_uhdr_id(id),
-          "trng: a draw whose bytes are all the same names no file either");
-    np_log_session_end(&g_rec, &shdr);
+    check(!np_log_session_id_refused(), "restart: a boot starts with nothing refused");
+    g_trng_fail = 1U;                                   /* a health test fails on the draw at load */
+    check(np_log_session_draw_id() == NP_HUB_ERR_NO_SESSION_ID && np_log_session_id_refused(),
+          "restart: a failed draw at load names nothing, and the refusal holds");
+    const unsigned draws = g_trng_draws;
+    check(np_log_session_draw_id() == NP_HUB_ERR_NO_SESSION_ID && np_log_session_start(&g_rec) == NP_HUB_ERR_NO_SESSION_ID,
+          "restart: the source would give a good draw now, and every later session is refused all the same");
+    check(g_trng_draws == draws && np_log_test_open_count(NP_LOG_PART_UHDR) == 0U && !np_log_session_uhdr_id(id),
+          "restart: no draw is even tried, no file is opened, and nothing is named");
 
-    np_log_session_start(&g_rec);                       /* the source recovers */
-    check(np_log_test_open_count(NP_LOG_PART_UHDR) == opens + 1U && np_log_session_uhdr_id(id) && last_uhdr_file_is(id),
-          "trng: the next good draw names the next session's file");
-    np_log_session_end(&g_rec, &shdr);
+    (void)np_log_backend_init();                         /* restart */
+    np_log_init(0U);
+    check(!np_log_session_id_refused() && np_log_session_draw_id() == NP_HUB_OK, "restart: a restart clears the refusal");
+    check(np_log_session_start(&g_rec) == NP_HUB_OK && np_log_session_uhdr_id(id) && last_uhdr_file_is(id),
+          "restart: and the next session is named by the ID drawn at load");
 }
 
 /* @verifies REQ-FWHUB-121#f */
@@ -703,10 +744,12 @@ static void test_a_session_whose_file_fails_keeps_its_id(void)
     (void)np_log_backend_init();
     (void)np_log_backend_session_begin(g_trng_first);
     (void)np_log_backend_session_end();
-    np_log_session_start(&g_rec);
-    check(!np_log_session_uhdr_id(id),
-          "id kept: an ID that named an existing file on every try is another session's, and is never kept");
-    np_log_session_end(&g_rec, &shdr);
+    np_log_init(0U);                                     /* a restart, so nothing is named before the session below */
+    const size_t shdr_len = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    check(np_log_session_start(&g_rec) == NP_HUB_ERR_NO_SESSION_ID && !np_log_session_uhdr_id(id),
+          "id kept: an ID that named an existing file on every try is another session's, is never kept, and the session is refused");
+    check(np_log_session_count() == 1U && np_log_test_captured_len(NP_LOG_PART_SHDR) == shdr_len,
+          "id kept: that refusal comes after the count was saved, so the count names no session: no SESSION_OPEN marks it");
     trng_reset();
 }
 
@@ -1880,7 +1923,9 @@ int main(void)
     test_per_file_cap();
     test_logger_names_files_by_a_random_id();
     test_logger_draws_again_when_the_id_exists();
-    test_logger_names_no_file_when_the_trng_fails();
+    test_a_session_whose_id_cannot_be_drawn_is_refused_and_writes_nothing();
+    test_the_id_drawn_at_load_names_the_session();
+    test_after_a_refused_session_none_starts_until_a_restart();
     test_a_session_whose_file_fails_keeps_its_id();
     test_a_fault_in_a_session_whose_file_failed_is_still_summarised();
     test_count_committed_before_file();

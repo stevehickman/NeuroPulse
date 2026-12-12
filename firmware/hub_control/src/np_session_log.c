@@ -61,6 +61,17 @@ static uint32_t s_device_session_count = 0U;
 static uint8_t s_uhdr_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
 static bool    s_uhdr_session_has_id = false;
 
+/* REQ-FWHUB-124 (a): the ID np_log_session_draw_id() drew when np_runner_load() admitted a protocol, until
+ * np_log_session_start() takes it for that protocol's session.  Touched only under the logger lock.  Not reported by
+ * np_log_session_uhdr_id(): no session has it until it starts. */
+static uint8_t s_next_id[NP_LOG_UHDR_SESSION_ID_LEN];
+static bool    s_next_has_id = false;
+
+/* REQ-FWHUB-124 (c) (OI-PRIV-41 point 10, the principal, 2026-12-12): set when a session's ID could not be drawn, and
+ * cleared only by np_log_init(), at boot.  While it holds, no session is given an ID, so none runs until a restart.
+ * Written under the critical section, so np_log_session_id_refused() reads it whole from another task. */
+static bool    s_id_refused = false;
+
 /* ── The logger lock (OI-FWHUB-19) ────────────────────────────────────────────── */
 
 static np_log_lock_fn s_lock;
@@ -257,17 +268,83 @@ void np_log_init(uint32_t device_session_count)
     s_fq_dropped = 0U;
     np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);   /* no session since boot names nothing */
     s_uhdr_session_has_id = false;
+    s_id_refused          = false;   /* REQ-FWHUB-124 (c): only a restart clears the refusal */
     crit_exit(saved);
+    np_log_memset_fn(s_next_id, 0, sizeof s_next_id);
+    s_next_has_id = false;
     give();
 }
 
-void np_log_session_start(const np_session_uhdr_record_t *rec)
+/* REQ-FWHUB-124 (c): latch the refusal.  Caller holds the logger lock. */
+static void refuse_session_ids(void)
 {
-    if (rec == NULL) { return; }
+    const uint32_t saved = crit_enter();
+    s_id_refused = true;
+    crit_exit(saved);
+    np_log_memset_fn(s_next_id, 0, sizeof s_next_id);
+    s_next_has_id = false;
+}
+
+bool np_log_session_id_refused(void)
+{
+    const uint32_t saved = crit_enter();
+    const bool refused = s_id_refused;
+    crit_exit(saved);
+    return refused;
+}
+
+np_hub_status_t np_log_session_draw_id(void)
+{
+    take();
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    const bool drawn = !np_log_session_id_refused() && draw_uhdr_session_id(id);
+    if (drawn) {
+        memcpy(s_next_id, id, sizeof s_next_id);   /* a draw for a protocol that never started is replaced, not kept */
+        s_next_has_id = true;
+    } else {
+        refuse_session_ids();
+    }
+    np_log_memset_fn(id, 0, sizeof id);
+    give();
+    return drawn ? NP_HUB_OK : NP_HUB_ERR_NO_SESSION_ID;
+}
+
+/* REQ-FWHUB-124 (b), (c): refuse the session that could not be named, and every later one until a restart.  The
+ * previous session's file is ended and none is opened, so the UHDR stream fails closed (np_log_backend_session_begin()
+ * with no name); nothing is written, to UHDR or SHDR; and the last session's ID stays published, since no session
+ * started (REQ-FWHUB-121 (d)).  Caller holds the logger lock, which this gives back. */
+static np_hub_status_t refuse_session(uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    np_log_memset_fn(id, 0, NP_LOG_UHDR_SESSION_ID_LEN);
+    refuse_session_ids();
+    (void)np_log_backend_session_begin(NULL);
+    give();
+    return NP_HUB_ERR_NO_SESSION_ID;
+}
+
+np_hub_status_t np_log_session_start(const np_session_uhdr_record_t *rec)
+{
+    if (rec == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     take();
 
     /* Anything still buffered belongs to the previous session's file. */
     uhdr_drain();
+
+    /* REQ-FWHUB-124 (a), (b): the ID np_runner_load() drew when it admitted this session's protocol, or, for a caller
+     * that drew none, one drawn now.  With none, the session is refused before anything is counted or written. */
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    bool    has_id;
+    if (s_next_has_id) {
+        memcpy(id, s_next_id, sizeof id);
+        np_log_memset_fn(s_next_id, 0, sizeof s_next_id);
+        s_next_has_id = false;
+        has_id = true;
+    } else {
+        has_id = !np_log_session_id_refused() && draw_uhdr_session_id(id);
+    }
+    if (!has_id) {
+        return refuse_session(id);
+    }
 
     /* EMMC-SHDR-09: the count increments at session start, and is saved first
      * (OI-LFS-12).  It is SHDR only: it no longer names the UHDR file
@@ -285,39 +362,35 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
         unsaved |= NP_LOG_COUNT_UNSAVED_COPY;
     }
 
-    /* REQ-FWHUB-121: this session's UHDR file is named by a random 128-bit ID.
-     * A file that already has the name gets a fresh draw, never a reopen
-     * (OI-LFS-11).  A failed or degenerate draw names nothing: the backend ends
-     * the previous file and opens none, so this session's UHDR log fails closed
-     * and no other name stands in for the random one.  A drawn ID whose file
-     * could not be created for another reason (UHDR not mounted, full, an I/O
-     * error) still names the session: no file has it, so it joins to nothing,
-     * and a cervical fault in the session is still recorded under it
-     * (REQ-FWHUB-121 (f), REQ-FWHUB-122 (a)).  An ID that named an existing
-     * file on every try is another session's, and is never kept. */
-    {
-        uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
-        bool    has_id = false;
-        for (uint32_t probe = 0U; probe < NP_LOG_SESSION_PROBE_MAX; probe++) {
-            if (!draw_uhdr_session_id(id)) {
-                (void)np_log_backend_session_begin(NULL);
-                break;
-            }
-            const np_hub_status_t rc = np_log_backend_session_begin(id);
-            if (rc != NP_HUB_ERR_LOG_EXISTS) {
-                has_id = true;
-                break;
-            }
+    /* REQ-FWHUB-121: this session's UHDR file is named by its random 128-bit
+     * ID.  A file that already has the name gets a fresh draw, never a reopen
+     * (OI-LFS-11).  A re-draw that fails or is degenerate names nothing, and so
+     * does an ID that named an existing file on every try (it is another
+     * session's): the session is refused (REQ-FWHUB-124 (b)), after the count
+     * was saved, so that count names no session.  A drawn ID whose file could
+     * not be created for another reason (UHDR not mounted, full, an I/O error)
+     * still names the session: no file has it, so it joins to nothing, and a
+     * cervical fault in the session is still recorded under it (REQ-FWHUB-121
+     * (f), REQ-FWHUB-122 (a)). */
+    bool named = false;
+    for (uint32_t probe = 0U; probe < NP_LOG_SESSION_PROBE_MAX; probe++) {
+        if ((probe > 0U) && !draw_uhdr_session_id(id)) {
+            break;
         }
+        if (np_log_backend_session_begin(id) != NP_HUB_ERR_LOG_EXISTS) {
+            named = true;
+            break;
+        }
+    }
+    if (!named) {
+        return refuse_session(id);
+    }
+    {
         /* Published whole under the critical section: a cervical fault reported from another task reads the previous
          * session's ID or this one's, never a mix (np_log_session_uhdr_id()). */
         const uint32_t saved = crit_enter();
-        if (has_id) {
-            memcpy(s_uhdr_session_id, id, sizeof s_uhdr_session_id);
-        } else {
-            np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);
-        }
-        s_uhdr_session_has_id = has_id;
+        memcpy(s_uhdr_session_id, id, sizeof s_uhdr_session_id);
+        s_uhdr_session_has_id = true;
         crit_exit(saved);
         np_log_memset_fn(id, 0, sizeof id);
     }
@@ -345,6 +418,7 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
     uhdr_drain();
     shdr_drain();
     give();
+    return NP_HUB_OK;
 }
 
 void np_log_command(const np_session_cmd_t *cmd, uint32_t session_ms,

@@ -775,8 +775,8 @@ static void test_fault_reaches_offline_summary(void)
     check(g_cvfs_calls == 1 && g_cvfs_kind == NP_CVNS_FAULT_DATA_LOSS,
           "summary: R-peak data loss is recorded as data loss, not a cardiac cutoff");
 
-    /* A session whose ID could not be drawn has no UHDR file and names nothing: no record, rather than one named by
-     * the count or by nothing. */
+    /* Were no ID held (a session whose ID could not be drawn does not run, REQ-FWHUB-124), a fault names nothing: no
+     * record, rather than one named by the count or by nothing. */
     g_session_named = false;
     g_cvfs_calls = 0;
     run_to_interlock_fault(NP_CVNS_FAULT_HR_CHANGE);
