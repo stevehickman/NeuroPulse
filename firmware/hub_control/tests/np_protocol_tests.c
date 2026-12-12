@@ -211,7 +211,7 @@ static void test_wire_layout(void)
 
 /* ── The hardware version stamp (SWR-HV-08) ───────────────────────────────────── */
 
-/* @verifies REQ-FWHUB-76 */
+/* @verifies REQ-FWHUB-76#a */
 static void test_signature_check_arguments(void)
 {
     const uint8_t params[5] = { 0xFF, 6, 2, 0, 3 };

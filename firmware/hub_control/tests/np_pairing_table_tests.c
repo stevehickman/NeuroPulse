@@ -21,6 +21,7 @@
 
 #include "np_pairing_table.h"
 #include "np_cfg_store.h"
+#include "np_ed25519_small_order_vectors.h"   /* firmware/crypto/tests: the fourteen small-order encodings */
 
 /* ── Harness ─────────────────────────────────────────────────────────────────── */
 
@@ -309,6 +310,53 @@ static void test_a_change_the_store_refuses_trusts_nothing(void)
           "94e: so the second admin is refused on the rule, as it should have been");
 }
 
+/*
+ * Every encoding of every point of order dividing 8 (np_ed25519_small_order_vectors.h; np_crypto_tests checks each one
+ * against Monocypher) is refused as the admin's signing key, by an add and in a stored record.
+ */
+/* @verifies REQ-FWHUB-94#f */
+static void test_a_small_order_signing_key_is_refused(void)
+{
+    char msg[160];
+    uint8_t k[NP_PAIRING_KEY_LEN];
+
+    two_paired();
+    uint8_t good[NP_PAIRING_RECORD_LEN];
+    memcpy(good, g_st.rec, sizeof good);
+    check(np_pairing_remove(APP(1), APP(1)) == NP_PAIRING_OK,
+          "(the admin leaves, so the adds below test the key and not the one-admin rule)");
+    const unsigned w = g_st.writes;
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        np_small_order_key(n, k);
+        (void)snprintf(msg, sizeof msg, "94f: a new admin whose signing key is %s is refused", np_small_order_name(n));
+        check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), k) == NP_PAIRING_ERR_INVALID_ARG, msg);
+        (void)snprintf(msg, sizeof msg, "94f: a user re-pairing as admin with %s is refused", np_small_order_name(n));
+        check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(2), k) == NP_PAIRING_ERR_INVALID_ARG, msg);
+    }
+    np_pairing_entry_t a;
+    check(g_st.writes == w && np_pairing_get_admin(&a) == NP_PAIRING_ERR_NOT_FOUND && count() == 1U
+          && listed(APP(2), NP_PAIRING_ROLE_USER), "94f: no refused add wrote or changed anything");
+
+    /* The refusal is the list, not a looser rule: a key one bit from the identity is an ordinary key. */
+    np_small_order_key(2U, k);
+    k[15] ^= 0x10U;
+    check(np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(3), k) == NP_PAIRING_OK && np_pairing_is_admin_signing_key(k),
+          "94f: a key one bit from the identity pairs as the admin's");
+
+    /* A stored record holding one is refused too: this firmware never writes one. */
+    uint8_t r[NP_PAIRING_RECORD_LEN];
+    uint8_t *s0 = &r[NP_PAIRING_HDR_LEN];
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        memcpy(r, good, sizeof r);
+        np_small_order_key(n, &s0[1U + NP_PAIRING_KEY_LEN]);
+        (void)snprintf(msg, sizeof msg, "94f: a record whose admin signing key is %s is refused, and trusts nothing",
+                       np_small_order_name(n));
+        check(!loads(r) && !np_pairing_trusted() && !np_pairing_is_admin_signing_key(&s0[1U + NP_PAIRING_KEY_LEN]), msg);
+    }
+    check(loads(good) && np_pairing_is_admin_signing_key(SIG(1)),
+          "94f: the good record still loads (each case failed for its own reason)");
+}
+
 /* ── REQ-FWHUB-95 ────────────────────────────────────────────────────────────── */
 
 /* @verifies REQ-FWHUB-95#a */
@@ -413,6 +461,36 @@ static void test_a_replaced_admin_key_no_longer_matches(void)
           "96b: a removed admin's key matches nothing");
 }
 
+/*
+ * No key of small order is ever the owner's, so none passes the reset verifier's step 4.  The lookup refuses one
+ * itself as well; since the table never holds one (REQ-FWHUB-94 (f)), no test through this API can tell that second
+ * line from the first.
+ */
+/* @verifies REQ-FWHUB-96#d */
+static void test_no_small_order_key_matches(void)
+{
+    char msg[160];
+    uint8_t k[NP_PAIRING_KEY_LEN];
+    np_pairing_entry_t a;
+
+    fresh();
+    (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), SIG(1));
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        np_small_order_key(n, k);
+        (void)snprintf(msg, sizeof msg, "96d: %s does not match a paired owner's key", np_small_order_name(n));
+        check(!np_pairing_is_admin_signing_key(k), msg);
+    }
+    check(np_pairing_remove(APP(1), APP(1)) == NP_PAIRING_OK, "(the owner leaves: the admin slot is open)");
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        np_small_order_key(n, k);
+        (void)np_pairing_add(NP_PAIRING_ROLE_ADMIN, APP(1), k);
+        (void)snprintf(msg, sizeof msg, "96d: after an attempt to pair it as the owner's, %s matches nothing",
+                       np_small_order_name(n));
+        check(!np_pairing_is_admin_signing_key(k) && np_pairing_get_admin(&a) == NP_PAIRING_ERR_NOT_FOUND, msg);
+    }
+    check(reboot() == NP_PAIRING_OK && count() == 0U, "96d: and none was persisted");
+}
+
 int main(void)
 {
     printf("np_pairing_table_tests — NP-FW-HUB-001 §2.6 (REQ-FWHUB-94, -95, -96)\n");
@@ -422,12 +500,14 @@ int main(void)
     test_the_table_is_persisted_and_an_absent_record_is_empty();
     test_a_record_that_cannot_be_read_trusts_nothing();
     test_a_change_the_store_refuses_trusts_nothing();
+    test_a_small_order_signing_key_is_refused();
     test_an_app_not_in_the_table_removes_nothing();
     test_the_admin_removes_any_entry();
     test_a_user_removes_only_itself();
     test_a_physical_reset_clears_every_entry();
     test_only_the_admin_signing_key_matches();
     test_a_replaced_admin_key_no_longer_matches();
+    test_no_small_order_key_matches();
     if (g_failures == 0) {
         printf("PASS\n");
     } else {
