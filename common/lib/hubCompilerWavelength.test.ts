@@ -302,6 +302,10 @@ describe('the shipped library', () => {
     'PBM — Anxiety (Wang 2023, high-irradiance)': CW_REFUSED,
     'PBM — TBI (chronic) + Intranasal (Naeser 2011/2014)': CW_REFUSED,
     'PBM — Stroke (chronic rehab)': CW_REFUSED,
+    // TP3 is a 10-10 position, not one of hardware version 1's tES sites (TES_SITES). The three-pair code wrote this pair
+    // as F3-F4; it is refused by name now, never placed at another site, and the montage is Clinical's to settle
+    // (REQ-NPPS-65, OI-NPPS-TES-02).
+    'tDCS — Schizophrenia (hallucinations)': /'TP3' is not a tES site of hardware version 1/,
   };
 
   // Shipped protocols that sit in the zone model's caution band (docs/reference/safety-zones.md, placeholder

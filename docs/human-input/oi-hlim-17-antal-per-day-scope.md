@@ -163,8 +163,9 @@ the review's bound as quoted is strictly below it.
    closes with an entry in the decisions log through the fragment's `## LOG`.
 2. **Q1 B or C:** a requirement row first, in `NP-SW-001` §6.3.6 beside `SWR-SS-02`, with what fails without it and where
    it traces (Antal 2017) (`CLAUDE.md` §18). Then the level in `common/npps-core` (`CLAUDE.md` §22), the acknowledgement
-   text as keys in all eleven locales (§17), and tests with `@verifies` tags (§21). `OI-HLIM-07` and `OI-HLIM-08` are
-   updated to match.
+   text as keys in all eleven locales (§17), and tests with `@verifies` tags (§21). `OI-HLIM-07` is updated to match,
+   and so is the tDCS row of `health-limits.md` (row 5; `OI-HLIM-08`, which asked only that the unsourced "3-session"
+   line be corrected, closed 2026-12-12).
 3. **Q1 B also:** the daily store of Q2, checked against `OI-HLIM-01` Q3 A and `OI-PRIV-83` Q3, and the per-day fields of
    the `limits` block (`OI-HLIM-16`); `NP-RM-001` §6.3's misuse line.
 

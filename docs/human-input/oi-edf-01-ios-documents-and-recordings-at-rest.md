@@ -1,6 +1,6 @@
 # Question for the principal: OI-EDF-01, what the iOS Documents folder shows, and whether the app seals the recordings it keeps
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by the principal: Q1 A, Q2 A, Q3 A (§0). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that groups
 `OI-BACKUP-01`, `OI-BACKUP-02` and `OI-EDF-01`)
@@ -15,6 +15,24 @@ Finding 8; `REQ-UHDRFP-01`). Drafted 2026-12-10.
 
 **Response needed:** an option for each of Q1 to Q3 (§3), a short rationale (`CLAUDE.md` §18), anything that would reopen
 it, and a name, role and date.
+
+## 0. Rulings (the principal, 2026-12-11)
+
+The principal answered "ok" on 2026-12-11, in a design session, in the same message that accepted the recommendations
+for `OI-PRIV-80` (2), `OI-PRIV-64` and `OI-BACKUP-02`. It is read as accepting this brief's recommendation (§4), so its
+reasons are the rationale. No condition that would reopen it was given; §6's example stands. The questions below this
+section are kept as the trail.
+
+| Q | Ruling |
+|---|--------|
+| Q1 | **A.** Documents holds what the person takes out: the sealed backup folder (`NeurOne Backups`) and any recording the person exports. `UHDR/` and `shdr_staging-<key>.bin` move to Application Support, which the Files app and file sharing do not show, with a one-time move of anything an earlier build left in Documents. |
+| Q2 | **A.** The app seals each recording as it lands, on every host, with the core's archive (`RecordingArchive`), under the key it seals other UHDR with; under the presence gate, that is the key the person's presence releases (`NP-APP-PRESENCE-001`). Plain EDF+ is written only when the person exports a recording, after being told that the copy is not protected. The backup and the deletion read through the seal. |
+| Q3 | **A.** The recordings keep `completeUntilFirstUserAuthentication`, to be revisited with the presence gate. |
+
+**Not asked, so not ruled:** the transfer half of part (2), which is `CLAUDE.md` §23 (`OI-SIMFW-62`, `OI-SIMFW-71`).
+
+**What follows** is §5. None of it is built. The seal changes `WaveformBackup` and `RecordingDeletion`, as the build
+for `OI-PRIV-80` (2) does, so the two are built one after the other.
 
 ## 1. The question
 

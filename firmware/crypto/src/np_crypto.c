@@ -350,6 +350,65 @@ void np_sha512(const uint8_t *data, uint32_t len,
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /*
+ * The seven 255-bit y values of the eight points of order dividing 8, as
+ * Monocypher's decoder reads them (see np_crypto.h).  Bit 255 (byte 31, bit 7),
+ * the sign of x, is masked off before the comparison, which covers the other
+ * seven encodings.
+ */
+#define NP_ED25519_SMALL_ORDER_Y_COUNT  7U
+
+static const uint8_t k_small_order_y[NP_ED25519_SMALL_ORDER_Y_COUNT][NP_ED25519_PUBKEY_SIZE] = {
+    /* y = 0: the two points of order 4 (the all-zero key is one) */
+    { 0x00U },
+    /* y = 1: the identity, 01 00...00 */
+    { 0x01U },
+    /* order 8 */
+    { 0x26U, 0xE8U, 0x95U, 0x8FU, 0xC2U, 0xB2U, 0x27U, 0xB0U,
+      0x45U, 0xC3U, 0xF4U, 0x89U, 0xF2U, 0xEFU, 0x98U, 0xF0U,
+      0xD5U, 0xDFU, 0xACU, 0x05U, 0xD3U, 0xC6U, 0x33U, 0x39U,
+      0xB1U, 0x38U, 0x02U, 0x88U, 0x6DU, 0x53U, 0xFCU, 0x05U },
+    /* order 8: p minus the value above */
+    { 0xC7U, 0x17U, 0x6AU, 0x70U, 0x3DU, 0x4DU, 0xD8U, 0x4FU,
+      0xBAU, 0x3CU, 0x0BU, 0x76U, 0x0DU, 0x10U, 0x67U, 0x0FU,
+      0x2AU, 0x20U, 0x53U, 0xFAU, 0x2CU, 0x39U, 0xCCU, 0xC6U,
+      0x4EU, 0xC7U, 0xFDU, 0x77U, 0x92U, 0xACU, 0x03U, 0x7AU },
+    /* y = p - 1: the point of order 2 */
+    { 0xECU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0x7FU },
+    /* y = p: 0, non-canonical */
+    { 0xEDU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0x7FU },
+    /* y = p + 1: 1, non-canonical */
+    { 0xEEU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
+      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0x7FU },
+};
+
+bool np_ed25519_pubkey_is_small_order(const uint8_t pubkey[NP_ED25519_PUBKEY_SIZE])
+{
+    uint32_t k;
+    uint32_t hits = 0U;
+
+    for (k = 0U; k < NP_ED25519_SMALL_ORDER_Y_COUNT; k++) {
+        uint32_t i;
+        uint32_t diff = (uint32_t)(pubkey[NP_ED25519_PUBKEY_SIZE - 1U] & 0x7FU)
+                      ^ (uint32_t)k_small_order_y[k][NP_ED25519_PUBKEY_SIZE - 1U];
+        for (i = 0U; i < (NP_ED25519_PUBKEY_SIZE - 1U); i++) {
+            diff |= (uint32_t)pubkey[i] ^ (uint32_t)k_small_order_y[k][i];
+        }
+        if (diff == 0U) {
+            hits++;
+        }
+    }
+    return hits != 0U;
+}
+
+/*
  * np_ed25519_verify — verify an Ed25519 signature.
  *
  * Delegates to crypto_ed25519_check (Monocypher 4.0.2, RFC 8032, SHA-512).
@@ -362,22 +421,17 @@ int np_ed25519_verify(const uint8_t *pubkey,
                        const uint8_t *msg, uint32_t msg_len,
                        const uint8_t *sig)
 {
-    uint32_t i;
-    uint32_t or_bytes = 0U;
-
     if (msg_len > NP_CRYPTO_ED25519_MSG_MAX_LEN) {
         return -1;
     }
 
     /*
-     * Reject all-zero public key.  [0x00…00] decodes to a small-subgroup
-     * point of order 4; with S=0 the verification equation degenerates and
-     * accepts any message.  No valid manufacturing root key is low-order.
+     * Refuse a public key of small order (np_crypto.h): under one,
+     * crypto_ed25519_check() accepts R = S*B as a signature of any message.
+     * The all-zero key, the only one refused here before 2026-12-11, is one of
+     * the fourteen.  No valid manufacturing root key is of small order.
      */
-    for (i = 0U; i < NP_ED25519_PUBKEY_SIZE; i++) {
-        or_bytes |= (uint32_t)pubkey[i];
-    }
-    if (or_bytes == 0U) {
+    if (np_ed25519_pubkey_is_small_order(pubkey)) {
         return -1;
     }
 

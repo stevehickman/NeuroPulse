@@ -9,6 +9,9 @@ added, entries whose request's status had changed were brought up to date, and e
 section keeps the snapshot's calls and adds the requests made since. An entry added after the snapshot says so. The
 recipients of a request already listed were not derived again.
 
+**Updated 2026-12-11** for the principal's rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
+`OI-EDF-01`, which also answer `OI-PRIV-09` Q8: those entries are ticked or moved, and the counts taken again.
+
 ## How the lists were built
 
 - **A request is answered** when every question it asks has a recorded ruling, from the principal or from the
@@ -46,16 +49,16 @@ recipients of a request already listed were not derived again.
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 49 | 11 | [principal.md](principal.md) |
+| The principal | 45 | 12 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 25 | 5 | [clinical.md](clinical.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7 | [regulatory.md](regulatory.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 19 | 4 | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
-| The Privacy Lead | 12 | 0 | [privacy-lead.md](privacy-lead.md) |
+| The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
 | Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |
-| Software (including the App Lead) | 10 | 2 | [software.md](software.md) |
+| Software (including the App Lead) | 6 | 2 | [software.md](software.md) |
 | The cryptography reviewer | 5 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
 | Device and test-account testers | 4 | 0 | [device-and-account-testers.md](device-and-account-testers.md) |
@@ -75,10 +78,12 @@ The snapshot's calls are kept. In the 2026-12-11 refresh an entry moved only whe
 so plainly, and each request the snapshot did not list was placed by its status line: one that opens with `ANSWERED` is
 answered, one that records any answer or ruling is partly answered, and any other is not answered.
 
-**Answered: every question ruled (56).**
+**Answered: every question ruled (60).**
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
 [`OI-ANALYTICS-03` (query archive)](../oi-analytics-03-query-archive.md),
+[`OI-BACKUP-02`](../oi-backup-02-android-folder-file-times.md) (2026-12-11, after the refresh),
+[`OI-EDF-01`](../oi-edf-01-ios-documents-and-recordings-at-rest.md) (2026-12-11, after the refresh),
 [`OI-FWHUB-29`](../oi-fwhub-29-photoparoxysmal-detector-not-built.md),
 [`OI-FWHUB-35` (d)](../oi-fwhub-35-safety-mcu-phase-clamp-proposal.md) (review owed),
 [`OI-FWHUB-40`](../oi-fwhub-40-photic-zone-edges.md) (2026-12-07, after the snapshot),
@@ -111,12 +116,14 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-60` (2)](../oi-priv-60-owner-sees-usage.md),
 [`OI-PRIV-62` (5)](../oi-priv-62-held-writes.md),
 [`OI-PRIV-63` (3)](../oi-priv-63-owner-records-on-a-users-clear.md),
+[`OI-PRIV-64` (NP-PRIV-ANALYSIS-007)](../oi-priv-64-quarantined-commit-and-retention.md) (2026-12-11, after the refresh),
 [`OI-PRIV-65` (2)](../oi-priv-65-automatic-backup-secret.md),
 [`OI-PRIV-67`](../oi-priv-67-research-store-key.md),
 [`OI-PRIV-68` (forged count)](../oi-priv-68-forged-high-count.md),
 [`OI-PRIV-74`](../oi-priv-74-extract-authenticity.md),
 [`OI-PRIV-78`](../oi-priv-78-phone-erase.md),
 [`OI-PRIV-79`](../oi-priv-79-web-backup-file-sealing.md),
+[`OI-PRIV-80` (2)](../oi-priv-80-deletion-and-backups.md) (2026-12-11, after the refresh; counsel's BIPA view still asked),
 [`OI-PRIV-81`](../oi-priv-81-device-api-uhdr-fields.md),
 [`OI-PRIV-86`](../oi-priv-86-injury-report-route.md) (Clinical's and Regulatory's parts owed, now `OI-PMS-06` and `OI-PMS-07`),
 [`OI-PRIV-89`](../oi-priv-89-owner-role-and-login.md) (the cryptography reviewer's constructions owed, `OI-EMMC2-02`),
@@ -133,10 +140,11 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
 [`OI-VNSCLIP-08`](../oi-vnsclip-08-frequency-ceiling.md).
 
-**Partly answered: some questions ruled, some open (22).**
+**Partly answered: some questions ruled, some open (23).**
 [`OI-FWHUB-29` (C)](../oi-fwhub-29-c-detection-criterion.md),
 [`OI-FWHUB-35`](../oi-fwhub-35-zone-mask-and-cvns-duration.md),
 [`OI-HLIM-02`](../oi-hlim-02-health-or-hardware-limit.md),
+[`OI-PRIV-09`](../oi-priv-09-backup-metadata.md) (Q8, 2026-12-11),
 [`OI-PRIV-27` (BIPA text)](../oi-priv-27-bipa-release-wording.md),
 [`OI-PRIV-27` (f)](../oi-priv-27-sanitize-purge-approval.md),
 [`OI-PRIV-29`](../oi-priv-29-active-user-tag-safety.md),
@@ -157,16 +165,14 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (79).**
+**Not answered (74).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-ACC-05`](../oi-acc-05-mesh-fouling-measurement.md),
-[`OI-BACKUP-02`](../oi-backup-02-android-folder-file-times.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
 [`OI-CONSENT-07`](../oi-consent-07-study-signing-key-and-extract-elements.md),
 [`OI-CONSENT-08`](../oi-consent-08-clinician-tiers.md),
 [`OI-CVNS-13`](../oi-cvns-13-nuisance-cutoff-rate.md),
 [`OI-CVNS-16`](../oi-cvns-16-cervical-side.md),
-[`OI-EDF-01`](../oi-edf-01-ios-documents-and-recordings-at-rest.md),
 [`OI-FMEA-08`](../oi-fmea-08-charge-cutoff-ramp.md),
 [`OI-FWHUB-28`](../oi-fwhub-28-app-stop-latency.md),
 [`OI-FWHUB-35` (which limit)](../oi-fwhub-35-which-limit-frame.md),
@@ -194,15 +200,12 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-NVRAM-24` (f)](../oi-nvram-24-pre-demonstration-counts.md),
 [`OI-PRES-06`](../oi-pres-06-android-device-run.md),
 [`OI-PRES-07`](../oi-pres-07-ios-device-run.md),
-[`OI-PRIV-09`](../oi-priv-09-backup-metadata.md),
 [`OI-PRIV-25`](../oi-priv-25-safety-mcu-cutoff-log-erasure.md),
 [`OI-PRIV-32` (key)](../oi-priv-32-rpmb-key-source.md),
-[`OI-PRIV-64` (NP-PRIV-ANALYSIS-007)](../oi-priv-64-quarantined-commit-and-retention.md),
 [`OI-PRIV-66` (5)](../oi-priv-66-at-rest-rollback.md),
 [`OI-PRIV-70`](../oi-priv-70-tracking-declaration.md),
 [`OI-PRIV-73`](../oi-priv-73-post-quantum-key-exchange.md),
 [`OI-PRIV-77`](../oi-priv-77-analytics-and-blanket-consent.md),
-[`OI-PRIV-80` (2)](../oi-priv-80-deletion-and-backups.md),
 [`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md),
 [`OI-PRIV-99`](../oi-priv-99-baa-role-ciphertext-cloud.md),
 [`OI-PRIV-115`](../oi-priv-115-k-counts-records-not-people.md),

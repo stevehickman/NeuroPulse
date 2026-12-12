@@ -90,12 +90,13 @@ const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
 const QEEG_REF_LINKED_EAR: u8 = 0;
 const QEEG_REF_CZ: u8 = 1;
 const QEEG_REF_AVERAGE: u8 = 2;
-const TES_PAIR_F3_F4: u8 = 0;
-const TES_PAIR_P3_P4: u8 = 1;
-const TES_PAIR_FZ_PZ: u8 = 2;
 const BES_WAVE_SINE: u8 = 0;
 const BES_WAVE_BIPHASIC_SQUARE: u8 = 1;
-const TDCS_ANODE_AT_PAIR_A: u8 = 0;
+/// The two sites BES/tACS is delivered between. The language gives a `bes_tacs` block no site field, so every BES block
+/// has had one montage: F3 and F4, the sites the three-pair code's 0 named, which the compiler always wrote. The wire now
+/// names the two sites (`REQ-FWHUB-133`), and the compiler writes these, unchanged (`REQ-NPPS-69`). A way for a block
+/// to choose its sites is `OI-NPPS-TES-03`. Nothing derives the montage (`UC-396`).
+const BES_SITES: (&str, &str) = ("F3", "F4");
 const VNS_SIDE_LEFT: u8 = 0;
 const VNS_SIDE_RIGHT: u8 = 1;
 const VNS_SIDE_BILATERAL: u8 = 2;
@@ -1053,7 +1054,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
         "eeg_neurofeedback" => encode_eeg(p),
-        "bes_tacs" => encode_bes(p),
+        "bes_tacs" => encode_bes(p, opts),
         "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
@@ -1203,7 +1204,7 @@ fn encode_eeg(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_MAINS, reference, adaptive]))
 }
 
-fn encode_bes(p: &Value) -> R<Encoded> {
+fn encode_bes(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
     let wf = match choice(p, "bes_tacs", "waveform") {
@@ -1216,28 +1217,24 @@ fn encode_bes(p: &Value) -> R<Encoded> {
             ))
         }
     };
-    let mut buf = vec![0u8; 7];
-    put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
-    put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
-    buf[5] = wf;
+    // The sites are the target helmet's TES_SITES codes. A profile without F3 or F4 cannot deliver the one montage BES
+    // has, so the protocol is refused there rather than given other sites.
+    let hw_profile = profile(opts)?;
+    let site = |label: &str| {
+        crate::tes_sites::site_code(hw_profile, label).ok_or_else(|| {
+            format!(
+                "BES/tACS: hardware version {} has no tES site {label}, and a bes_tacs block is delivered between {} and {} (the language gives it no site field). The protocol is refused.",
+                opts.hardware_version, BES_SITES.0, BES_SITES.1
+            )
+        })
+    };
+    let mut buf = vec![0u8; 8];
+    buf[0] = site(BES_SITES.0)?;
+    buf[1] = site(BES_SITES.1)?;
+    put16(&mut buf, 2, freq_mhz, "BES/tACS frequencyHz")?;
+    put16(&mut buf, 4, amp_ua, "BES/tACS intensityMilliamps")?;
+    buf[6] = wf;
     Ok(slot(MOD_BES_TACS, SLOT_BES_TACS, buf))
-}
-
-fn resolve_electrode_pair(p: &Value) -> u8 {
-    let pair = p["electrodePairs"].get(0).and_then(Value::as_array);
-    let Some(pair) = pair else { return TES_PAIR_F3_F4 };
-    let a = pair.first().and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let bb = pair.get(1).and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let is = |x: &str, y: &str| (a == x && bb == y) || (a == y && bb == x);
-    if is("F3", "F4") {
-        TES_PAIR_F3_F4
-    } else if is("P3", "P4") {
-        TES_PAIR_P3_P4
-    } else if is("FZ", "PZ") {
-        TES_PAIR_FZ_PZ
-    } else {
-        TES_PAIR_F3_F4
-    }
 }
 
 fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
@@ -1270,10 +1267,27 @@ fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
         ));
     }
     let ramp = carried(p, "rampSeconds", "tDCS", 1.0, 65535.0, "s")?;
+    // The montage is the author's: each label a site of the target helmet's profile, the first of a pair the anode
+    // (REQ-NPPS-65 to REQ-NPPS-68). A label that is not a site, a pair at one site, or more pairs than the helmet drives
+    // is refused by name. The three-pair code this replaces wrote every pair but P3-P4 and Fz-Pz as F3-F4, anode first,
+    // whatever the author had written.
+    let hw_profile = profile(opts)?;
+    let (pairs, problems) = crate::tes_sites::check_pairs(hw_profile, &p["electrodePairs"]);
+    if let Some(first) = problems.first() {
+        return Err(crate::tes_sites::describe(first, hw_profile, opts.hardware_version));
+    }
+    // A tDCS command carries one anode and one cathode. check_pairs has refused more than the profile drives; a profile
+    // that drove more would need a descriptor that can carry them, which this one cannot (OI-NPPS-TES-01).
+    let [pair] = pairs[..] else {
+        return Err(format!(
+            "tDCS: the descriptor's tDCS command carries one anode-cathode pair and the protocol names {}. The protocol is refused.",
+            pairs.len()
+        ));
+    };
     let mut buf = vec![0u8; 8];
-    buf[0] = resolve_electrode_pair(p);
-    put16(&mut buf, 1, cur_ua, "tDCS intensityMilliamps")?;
-    buf[3] = TDCS_ANODE_AT_PAIR_A;
+    buf[0] = pair.anode;
+    buf[1] = pair.cathode;
+    put16(&mut buf, 2, cur_ua, "tDCS intensityMilliamps")?;
     put16(&mut buf, 4, ramp, "tDCS rampSeconds")?;
     put16(&mut buf, 6, area, "tDCS pad area")?;
     Ok(slot(MOD_TDCS, SLOT_TDCS, buf))

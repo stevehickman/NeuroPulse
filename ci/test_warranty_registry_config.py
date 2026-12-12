@@ -9,7 +9,9 @@ it and fails if any of these no longer holds:
       whole request-header map (request>headers): a header nobody listed would otherwise be logged (OI-PRIV-51);
   W3  every reverse_proxy hands the upstream none of the headers that can carry the client's address (each as
       `header_up -NAME`), and sets none of them to a value;
-  W4  every log file is rolled by age (`roll_keep_for`), at most MAX_KEEP_HOURS;
+  W4  every log file is rolled by age (`roll_keep_for`), at most MAX_KEEP_HOURS, and by size (`roll_size`, in whole MiB), at
+      most MAX_ROLL_MIB: `roll_keep_for` deletes rolled files only, so without a size the active file keeps every line until
+      Caddy's 100 MiB default (the fleet edge's F4, OI-FLEET-01 (f));
   W5  the site address is the parse-time {$REGISTRY_HOST} (a runtime {env.VAR} is refused by Caddy as a site address);
   W6  the site is TLS 1.3 only: a `tls <cert> <key>` block with `protocols tls1.3` and nothing older;
   W7  only the registry's routes reach the service (one `path` matcher naming exactly REGISTRY_ROUTES, one reverse_proxy, in
@@ -34,6 +36,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CADDYFILE = ROOT / "infra" / "warranty" / "Caddyfile"
 
 MAX_KEEP_HOURS = 168  # one week: the same ceiling as the fleet edge's check, not a derived figure (UC-095)
+MAX_ROLL_MIB = 1  # the smallest size Caddy rolls a log at, as the fleet edge's check (UC-335)
 MUST_DELETE = ("request>remote_ip", "request>remote_port", "request>client_ip", "request>headers")
 CLIENT_ADDRESS_HEADERS = (
     "X-Forwarded-For", "X-Real-IP", "Forwarded", "True-Client-IP", "CF-Connecting-IP", "X-Client-IP",
@@ -74,6 +77,15 @@ def check(text):
         for h in re.findall(r"roll_keep_for\s+(\d+)h", body):
             if int(h) > MAX_KEEP_HOURS:
                 problems.append(f"W4 log block {n} keeps {h}h, over the {MAX_KEEP_HOURS}h ceiling")
+        sizes = re.findall(r"roll_size\s+(\S+)", body)
+        if not blocks(body, r"output\s+file\s+\S+\s*\{") or not sizes:
+            problems.append(f"W4 log block {n} has no `roll_size`: the active file keeps every line until Caddy's 100 MiB default")
+        for size in sizes:
+            m = re.fullmatch(r"(\d+)MiB", size)
+            if not m:
+                problems.append(f"W4 log block {n} states its roll size as {size}, not in whole MiB")
+            elif not 1 <= int(m.group(1)) <= MAX_ROLL_MIB:
+                problems.append(f"W4 log block {n} rolls at {size}, outside 1 to {MAX_ROLL_MIB} MiB (0 is Caddy's default, 100 MiB)")
     proxies = blocks(code, r"reverse_proxy\s+\S+\s*\{")
     if len(proxies) != 1:
         problems.append(f"W7 expected one reverse_proxy, found {len(proxies)}")
@@ -117,6 +129,16 @@ def check(text):
     return problems
 
 
+def nth(text, old, new, n):
+    """`text` with the n-th occurrence of `old` (from 1) replaced, so a mutant breaks one log block and not the other."""
+    i = -1
+    for _ in range(n):
+        i = text.find(old, i + 1)
+        if i < 0:
+            return text
+    return text[:i] + new + text[i + len(old):]
+
+
 def self_test():
     good = CADDYFILE.read_text()
     mutants = {
@@ -127,8 +149,14 @@ def self_test():
                                                        "\t\t\t\t# request>headers delete\n\t\t\t}\n\t\t}\n\t}\n}", 1),
         "W3": lambda t: t.replace("header_up -X-Real-IP", "header_up X-Real-IP {remote_host}"),
         "W3 Forwarded": lambda t: t.replace("\t\t\theader_up -Forwarded\n", ""),
-        "W4 none": lambda t: t.replace("roll_keep_for 72h", "roll_size 10MiB"),
+        "W4 no age roll": lambda t: nth(t, "\t\t\troll_keep_for 72h\n", "", 1),
         "W4 long": lambda t: t.replace("roll_keep_for 72h", "roll_keep_for 9999h"),
+        "W4 no size roll on the access log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 2),
+        "W4 no size roll on the runtime log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 1),
+        "W4 size roll in a comment": lambda t: nth(t, "roll_size 1MiB", "# roll_size 1MiB", 2),
+        "W4 big": lambda t: nth(t, "roll_size 1MiB", "roll_size 100MiB", 1),
+        "W4 zero is the default": lambda t: nth(t, "roll_size 1MiB", "roll_size 0MiB", 2),
+        "W4 size unit": lambda t: nth(t, "roll_size 1MiB", "roll_size 1GiB", 1),
         "W5": lambda t: t.replace("{$REGISTRY_HOST} {", "{env.REGISTRY_HOST} {"),
         "W6 no tls": lambda t: re.sub(r"\ttls \{\$REGISTRY_TLS_CERT\}.*?\n\t\}\n", "", t, count=1, flags=re.S),
         "W6 tls1.2": lambda t: t.replace("protocols tls1.3", "protocols tls1.2 tls1.3"),

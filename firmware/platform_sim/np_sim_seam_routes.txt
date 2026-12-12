@@ -22,7 +22,9 @@
 #                socket-index   0-based socket INDEX space (np_sw02_platform_hal.h: "socket_id is INDEX
 #                               space (0-based)"); the page's 1-based socket number is converted once, in
 #                               the page (NP-SIM-FW-001 §12), and never reaches this layer
-#                pair           the stimulation electrode pair, the firmware's own number, passed through
+#                site           a tES pad site: the site's code in the hardware profile's TES_SITES list
+#                               (np_hw_profiles.h), the firmware's own number, passed through; a
+#                               stimulation seam names the command's two sites, a tDCS anode first
 #                side           the side of a one-part module (ear clip, nasal probe), passed through
 #                slot           the firmware's slot number (the retired zone-slot PBM path and
 #                               firmware/pbm); no route exists, so the twin translates nothing
@@ -86,13 +88,13 @@ np_mod_pbm_hal_pwm_set                      unrouted       src/np_sim_unrouted.c
 np_mod_pbm_hal_socket_ntc_read              model          src/np_sim_pbm.c                     socket-index  -
 np_mod_pbm_hal_socket_pwm_set               model          src/np_sim_pbm.c                     socket-index  -
 np_mod_pbm_hal_socket_selftest_pd1          unrouted       src/np_sim_unrouted.c                socket-index  none
-np_mod_stim_hal_dac_set                     model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dac_stop                    model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dc_ramp                     model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dc_set                      model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_charge                 model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_current                model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_impedance              model          src/np_sim_stim.c                    pair          -
+np_mod_stim_hal_dac_set                     model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dac_stop                    model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dc_ramp                     model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dc_set                      model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_charge                 model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_current                model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_impedance              model          src/np_sim_stim.c                    site          -
 np_mod_visual_hal_emdr_set                  model          src/np_sim_visual.c                  none          -
 np_mod_visual_hal_goggle_seated             model          src/np_sim_visual.c                  none          -
 np_mod_visual_hal_hall_irq_register         model          src/np_sim_visual.c                  none          -
