@@ -249,14 +249,18 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
                 np_safety_spi_set_channel_current(NP_SAFETY_CH_BES_TACS, 0U);
                 np_stim_xcheck_commanded(NP_SAFETY_CH_BES_TACS, 0U, 0U);
             } else {
-                /* tDCS ramp to zero over 30s before cutting, between the command's own anode and cathode.  This passed
-                 * polarity 0 ("anode at pair-A") whatever the command had said, so a ramp-down of a cathode-at-A
-                 * command was asked for with the poles reversed (REQ-FWHUB-137). */
+                /* tDCS: a stop CUTS; it does not ramp.  The hardware is asked for a ramp to zero over STIM_MIN_RAMP_S,
+                 * between the command's own anode and cathode (REQ-FWHUB-137: this used to pass polarity 0, "anode at
+                 * pair-A", whatever the command had said, so a cathode-at-A command's ramp was asked for with the
+                 * poles reversed).  But the enable request is withdrawn in this same call, so the safety MCU takes the
+                 * line away at the next heartbeat (NP_SAFETY_HEARTBEAT_MS), long before that ramp could finish.  Only
+                 * a pause ramps tDCS down with the enable held (np_mod_stim_tdcs_pause).  Whether a stop should ramp
+                 * is not decided here (NP-DT-001 DI-SAFE-07 states a 30 s ramp down; OI-FMEA-08, OI-SIMFW-27). */
                 (void)np_mod_stim_hal_dc_ramp(st->site_a, st->site_b, 0U, STIM_MIN_RAMP_S);
                 np_safety_spi_request_disable(NP_SAFETY_EN_TDCS);
                 np_safety_spi_set_channel_current(NP_SAFETY_CH_TDCS, 0U);
-                /* OI-FMEA-09: delivery ramps down over those 30 s, so the
-                 * cross-check holds the previous level as its bound. */
+                /* OI-FMEA-09: the cross-check is told of that 30 s ramp to zero, so the previous level stays its
+                 * bound for 30 s, although the line is cut at the next heartbeat (above). */
                 np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U,
                                          STIM_MIN_RAMP_S * 1000U);
             }

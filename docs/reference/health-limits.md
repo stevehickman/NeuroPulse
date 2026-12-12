@@ -64,7 +64,7 @@ These bound the equipment or an instantaneous quantity. They are the `SWR-SS-03`
 | ≤ 1,000 mW/cm²; TEC 45 °C throttle, 50 °C cutoff | 1170 nm | `firmware/pbm` (T2 combined) | |
 | 25 % duty ceiling | Intranasal probe | Hub driver | Bounds duty, not irradiance (`NP-HW-NASAL-001` §5.2) |
 | ≤ 1 mA (T1), ≤ 4 mA (T2); 0.5–40 Hz | BES / tACS, clinical tACS | Hub, app | |
-| 0.1–2 mA; 30 s ramp; ≤ 3 electrode pairs | tDCS, HD-tDCS | Safety MCU (ramp), hub, app | |
+| 0.1–2 mA; 30 s ramp; ≤ 3 electrode pairs | tDCS, HD-tDCS | Hub, app | The safety MCU holds no ramp or slope check, although `NP-DT-001` `DI-SAFE-07` specifies one: the slope check the principal chose is not built (`OI-SIMFW-27` Q6 B). Whether a safety cutoff ramps down: `OI-FMEA-08` |
 | 6 A/m² electrode current density | HD-tDCS | `firmware/sloreta_hdtdcs` | No source (`UC-058`, `OI-TCAP-01`) |
 | ≤ 2 mA; 1–25 Hz; 200–1000 µs | Cervical VNS | Hub library | Predicate equivalence (`NP-REG-CVNS-001` §3) |
 | Contact impedance windows | Every electrical channel | Safety MCU | `UC-059` |
