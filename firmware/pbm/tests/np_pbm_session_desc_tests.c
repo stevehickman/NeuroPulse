@@ -390,6 +390,29 @@ static void test_t2_combined_wire_and_start(void)
           "inner 1064nm session expanded the T2-embedded group correctly");
 }
 
+/* The T2 combined SHDR summary carries the session's TEC throttle count whole.
+ * It was a uint8_t held at 255, so a session with 256 events reported 255
+ * (OI-UINT16-01). */
+/* @verifies REQ-SW02-22 */
+static void test_t2_shdr_summary_carries_the_tec_throttle_count_whole(void)
+{
+    static const uint32_t COUNTS[] = { 0U, 255U, 256U, 70000U, 0xFFFFFFFFU };
+    np_pbm_t2_ctx_t ctx;
+    np_pbm_t2_init(&ctx, NULL, NULL, 0U);
+
+    for (size_t i = 0U; i < sizeof COUNTS / sizeof COUNTS[0]; i++) {
+        ctx.combined_record.throttle_events_1170 = COUNTS[i];
+        np_t2_combined_shdr_summary_t s;
+        memset(&s, 0xA5, sizeof s);
+        np_pbm_t2_build_shdr_summary(&ctx, NP_PBM_FAULT_NONE, &s);
+        char name[112];
+        (void)snprintf(name, sizeof name,
+                       "t2 SHDR summary: %lu TEC throttle events are carried as %lu, not held at 255",
+                       (unsigned long)COUNTS[i], (unsigned long)COUNTS[i]);
+        check(s.tec_throttle_events == COUNTS[i], name);
+    }
+}
+
 /* ── Regression check via the FAI harness itself ──────────────────────────────── */
 
 /* @verifies REQ-SW02-09 */
@@ -882,6 +905,7 @@ int main(void)
     test_session_start_accepts_every_address_of_the_domain();
     test_session_start_fails_closed_when_capacity_is_exceeded();
     test_t2_combined_wire_and_start();
+    test_t2_shdr_summary_carries_the_tec_throttle_count_whole();   /* OI-UINT16-01 */
     test_fai_regressions();
     test_hal_stub_socket_domain();       /* OI-FWHUB-12 */
 

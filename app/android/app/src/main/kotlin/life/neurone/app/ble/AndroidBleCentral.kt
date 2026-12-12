@@ -49,6 +49,9 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
         // The largest ATT_MTU Android asks for: 517 is the ceiling of the specification (Core v5.3 Vol 3 Part F §3.2.8); the hub takes
         // writes of 1 to 512 bytes and the app cuts at the MTU less 3, to at most 512.
         const val MAX_ATT_MTU = 517
+
+        // The ATT_MTU of a link before any exchange: 23, the LE default (Core v5.3 Vol 3 Part F §3.2.8).
+        const val DEFAULT_ATT_MTU = 23
     }
 
     private val bluetoothManager: BluetoothManager? =
@@ -56,7 +59,6 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     private val adapter: BluetoothAdapter? = bluetoothManager?.adapter
 
     private var listener: BleCentralListener? = null
-    private var gatt: BluetoothGatt? = null
     private var scanning = false
     private var serviceUuid: UUID? = null
 
@@ -65,8 +67,18 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     // the fields below and the commands the app sends all run on the main thread (REQ-SW03-85).
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // The ATT_MTU of the link: 23 until onMtuChanged says otherwise (OI-SIMFW-63). Main thread only.
-    private var attMtu: Int = 23
+    // The handle of the link in use. Every handle this class opens reports to gattCallback, so the handle a callback names is all that
+    // tells a late callback from an earlier link apart: a callback from any other handle is not acted on (REQ-SW03-86). A handle let
+    // go is disconnected and then closed. Main thread only.
+    private val gatt = HeldGatt<BluetoothGatt> { g ->
+        if (hasBlePermissions()) {
+            g.disconnect()
+            g.close()
+        }
+    }
+
+    // The ATT_MTU of the link: DEFAULT_ATT_MTU until onMtuChanged says otherwise (OI-SIMFW-63). Main thread only.
+    private var attMtu: Int = DEFAULT_ATT_MTU
 
     // Characteristics resolved after service discovery, keyed by UUID. Main thread only.
     private val characteristics: MutableMap<UUID, BluetoothGattCharacteristic> = mutableMapOf()
@@ -128,33 +140,33 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     override fun connect(deviceId: String) {
         if (!hasBlePermissions()) return
         val device: BluetoothDevice = adapter?.getRemoteDevice(deviceId) ?: return
-        // The callbacks run on the main looper, in the order the stack reports them (REQ-SW03-85). Without a handler they run "on an
-        // un-specified background thread" (BluetoothDevice.connectGatt), and the manager and the stores it writes are used from one
-        // thread only. PHY_LE_1M_MASK is what the shorter overload passes, so only the thread changes.
-        gatt = device.connectGatt(
-            context, false, gattCallback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, mainHandler,
-        )
+        // The handle held, and what this class knows of its link, go before the next is opened (REQ-SW03-86 (a)): left open, it
+        // would keep its link and report into this one.
+        forgetLink()
+        gatt.replace {
+            // The callbacks run on the main looper, in the order the stack reports them (REQ-SW03-85), and this runs there too, so the
+            // new handle is held before any callback for it runs. Without a handler they run "on an un-specified background thread"
+            // (BluetoothDevice.connectGatt), and the manager and the stores it writes are used from one thread only. PHY_LE_1M_MASK
+            // is what the shorter overload passes, so only the thread changes.
+            device.connectGatt(
+                context, false, gattCallback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, mainHandler,
+            )
+        }
     }
 
     override fun disconnect() {
-        gatt?.let {
-            if (hasBlePermissions()) {
-                it.disconnect()
-                it.close()
-            }
-        }
-        gatt = null
-        characteristics.clear()
+        gatt.drop()
+        forgetLink()
     }
 
     override fun discoverCharacteristics(serviceUuid: CoreUuid, uuids: List<CoreUuid>) {
         this.serviceUuid = serviceUuid.toJava()
-        if (hasBlePermissions()) gatt?.discoverServices()
+        if (hasBlePermissions()) gatt.handle?.discoverServices()
     }
 
     override fun enableNotifications(uuid: CoreUuid) {
         val char = characteristics[uuid.toJava()] ?: return
-        val g = gatt ?: return
+        val g = gatt.handle ?: return
         if (!hasBlePermissions()) return
         g.setCharacteristicNotification(char, true)
         val cccd = char.getDescriptor(CCCD_UUID) ?: return
@@ -163,12 +175,12 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
 
     override fun read(uuid: CoreUuid) {
         val char = characteristics[uuid.toJava()] ?: return
-        if (hasBlePermissions()) gatt?.readCharacteristic(char)
+        if (hasBlePermissions()) gatt.handle?.readCharacteristic(char)
     }
 
     override fun write(uuid: CoreUuid, value: ByteArray) {
         val char = characteristics[uuid.toJava()] ?: return
-        val g = gatt ?: return
+        val g = gatt.handle ?: return
         if (!hasBlePermissions()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(char, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
@@ -192,6 +204,12 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
+    // What this class knows of a link goes with its handle: the characteristics discovered on it and the ATT_MTU it negotiated.
+    private fun forgetLink() {
+        characteristics.clear()
+        attMtu = DEFAULT_ATT_MTU
+    }
+
     private fun writeDescriptor(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, value: ByteArray) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeDescriptor(descriptor, value)
@@ -212,29 +230,35 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
         }
     }
 
+    // Every callback first asks whether it comes from the handle held (REQ-SW03-86): one from any other handle changes nothing here
+    // and reaches nothing in the manager, and that handle is let go.
     private val gattCallback = object : android.bluetooth.BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            // The handle held reporting its link down is acted on this once and let go, so nothing it reports later is
+            // (REQ-SW03-86 (c)).
+            if (!gatt.admit(g, linkDown = newState == BluetoothProfile.STATE_DISCONNECTED)) return
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     // Ask for the largest ATT_MTU first and tell the manager the hub is connected once the answer arrives, so its first
                     // GATT operations (discovery) do not collide with the MTU exchange. A refused request is not waited for.
-                    attMtu = 23
+                    attMtu = DEFAULT_ATT_MTU
                     if (!g.requestMtu(MAX_ATT_MTU)) listener?.onConnected(g.device.address)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    val address = g.device.address
-                    characteristics.clear()
-                    listener?.onDisconnected(address)
+                    forgetLink()
+                    listener?.onDisconnected(g.device.address)
                 }
             }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            if (!gatt.admit(g)) return
             if (status == BluetoothGatt.GATT_SUCCESS) attMtu = mtu
             listener?.onConnected(g.device.address)
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (!gatt.admit(g)) return
             characteristics.clear()
             val service = serviceUuid?.let { g.getService(it) }
             service?.characteristics?.forEach { characteristics[it.uuid] = it }
@@ -247,6 +271,7 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
+            if (!gatt.admit(g)) return
             listener?.onCharacteristicChanged(characteristic.uuid.toCore(), value)
         }
 
@@ -254,6 +279,7 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
         @Deprecated("Deprecated in API 33")
         @Suppress("DEPRECATION")
         override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+            if (!gatt.admit(g)) return
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 characteristic.value?.let { listener?.onCharacteristicChanged(characteristic.uuid.toCore(), it) }
             }
@@ -265,21 +291,67 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
             value: ByteArray,
             status: Int,
         ) {
+            if (!gatt.admit(g)) return
             // A refused read (an encrypted characteristic on a link the system has not bonded) is the pairing signal (OI-PRIV-16).
             listener?.onGattRead(characteristic.uuid, value, status)
         }
 
         // A write the hub refused, or that did not land: the manager is told, and nothing is written again here (OI-PRIV-16).
         override fun onCharacteristicWrite(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            if (!gatt.admit(g)) return
             listener?.onGattWrite(characteristic.uuid, status)
         }
 
         @Deprecated("Deprecated in API 33")
         @Suppress("DEPRECATION")
         override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            if (!gatt.admit(g)) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
             listener?.onGattRead(characteristic.uuid, characteristic.value ?: ByteArray(0), status)
         }
+    }
+}
+
+/**
+ * The one connection handle the Android central acts on, and what becomes of every other (`REQ-SW03-86`). Every handle the central
+ * opens reports to the same callback object, so a late callback from an earlier link reaches the same code as one from the link in
+ * use, and the handle a callback names is all that tells them apart. Kept apart from android.bluetooth so the unit tests can run it
+ * with stand-in handles: a BluetoothGatt cannot be made in a test. Main thread only, like the central (`REQ-SW03-85`): [replace]
+ * runs there and the callbacks are posted there, so a handle is held before any callback for it can run.
+ *
+ * [release] lets a handle go; the central disconnects it, then closes it. A handle may be released more than once: closing a closed
+ * BluetoothGatt, or disconnecting one, does nothing, since both return at once when the client is no longer registered.
+ */
+internal class HeldGatt<G : Any>(private val release: (G) -> Unit) {
+    /** The handle of the link in use, or null with none. */
+    var handle: G? = null
+        private set
+
+    /** (a) Releases the handle held, if any, and only then opens the next with [open] and holds it: none, if [open] gives none. */
+    fun replace(open: () -> G?) {
+        drop()
+        handle = open()
+    }
+
+    /** Releases the handle held, if any, and holds none. */
+    fun drop() {
+        val held = handle ?: return
+        handle = null
+        release(held)
+    }
+
+    /**
+     * Whether a callback from [from] is acted on. (b) Only one from the handle held is: any other handle is released, and nothing it
+     * reports is acted on. (c) The handle held reporting its link down ([linkDown]) is acted on that once and released, so nothing it
+     * reports later is.
+     */
+    fun admit(from: G, linkDown: Boolean = false): Boolean {
+        if (from !== handle) {
+            release(from)
+            return false
+        }
+        if (linkDown) drop()
+        return true
     }
 }
 
