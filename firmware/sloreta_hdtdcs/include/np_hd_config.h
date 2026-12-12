@@ -14,7 +14,7 @@
 
 #include "../../common/include/np_shared_constants.h"
 #include "../../common/include/np_hw_profiles.h"   /* OI-HWPROF-01 (1): NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 */
-#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS; NP_CHARGE_DC_LIMIT_MC_CM2 */
+#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS; the DC charge ceiling */
 
 /* ── EEG acquisition ────────────────────────────────────────────────────────── */
 #define NP_HD_EEG_CHANNELS          21U     /* T2 21-ch qEEG wet gel cap         */
@@ -136,21 +136,22 @@ _Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is
 /*
  * HD-tDCS is DC, so its charge ceiling is the per-session one (CLAUDE.md §3: 150 mC/cm² per session per electrode,
  * derived in NP-DT-001 §3.2.1 and DI-SAFE-01, still awaiting regulatory sign-off under OI-CHARGE-06).
- * NP_CHARGE_DC_LIMIT_MC_CM2 is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 in common/npps/constants.json, which
- * scripts/sync-constants.ts writes into np_app_wire_constants.h under the name the safety MCU gives the same ceiling
- * (np_safety_config.h, np_charge_monitor.c).
+ * NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 is that ceiling as common/npps/constants.json gives it to the apps, written
+ * into np_app_wire_constants.h by scripts/sync-constants.ts.  The safety MCU keeps its own copy, NP_CHARGE_DC_LIMIT_MC_CM2
+ * in np_safety_config.h (np_charge_monitor.c); a firmware name has one definition (scripts/check-firmware-constants.ts),
+ * so this one is spelled as the apps spell it.
  *
  * The budget on one electrode, in nC, is computed from it and the area exactly as np_charge_monitor.c's
  * session_limit_nc() computes the safety MCU's:
  *
- *   mC/cm² × (area_mcm2 / 1000) cm² × 10⁶ nC/mC  =  NP_CHARGE_DC_LIMIT_MC_CM2 × 1000 × area_mcm2
+ *   mC/cm² × (area_mcm2 / 1000) cm² × 10⁶ nC/mC  =  ceiling × 1000 × area_mcm2
  *
  * That is 14,400,000 nC (14.4 mC) on the 3.5 mm electrode today, which 1 mA carries in 14.4 s.  The 30 s ramp up of a
  * 1 mA session (NP_HD_DEFAULT_CURRENT_UA) carries 15 mC by itself, so no such session can finish inside the ceiling.
  * That is the open conflict of OI-CHARGE-06 (and the OI-FMEA-08 brief §2.5), not a property of this check.
  */
 #define NP_HD_SESSION_CHARGE_LIMIT_NC \
-    ((uint64_t)NP_CHARGE_DC_LIMIT_MC_CM2 * 1000ULL * (uint64_t)NP_HD_ELECTRODE_AREA_MCM2)
+    ((uint64_t)NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 * 1000ULL * (uint64_t)NP_HD_ELECTRODE_AREA_MCM2)
 
 /*
  * The software check stops the session at 95 % of that budget.  NOT DERIVED (UC-381): no source or derivation for the

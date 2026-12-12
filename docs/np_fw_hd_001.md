@@ -106,8 +106,8 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
 | `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev {NP-FW-HD-001 to}; it was the literal 3.85). Charge-balanced waveforms only |
-| `NP_CHARGE_DC_LIMIT_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h` |
-| `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_CHARGE_DC_LIMIT_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
+| `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` |
+| `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
 | `NP_HD_CHARGE_TRIP_PERCENT` | 95 % | The software check's trip point (§7.4). No derivation (`UC-381`); whether any margin is kept is `OI-FMEA-08` |
 
 ### 3.4 Electrode geometry
@@ -418,7 +418,7 @@ Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safet
 
 | ID | Requirement | Fails if not met | Traces to |
 |---|---|---|---|
-| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_CHARGE_DC_LIMIT_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
+| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
 
 In addition to the safety MCU's enforcement (`np_charge_monitor.c`, Class C), `np_hd_stim_tick()` counts the charge
 each electrode has carried this session and stops the session before it reaches the DC ceiling. HD-tDCS is DC, so its
@@ -427,7 +427,7 @@ charge-balanced waveforms the cap also carries (clinical tACS).
 
 ```
 charge_nc[i] += |I_i| (µA) × (now_ms − last_ms)     every tick of RAMP_UP, STEADY and RAMP_DOWN
-limit_nc      = NP_CHARGE_DC_LIMIT_MC_CM2 × 1000 × NP_HD_ELECTRODE_AREA_MCM2     14,400,000 nC on 96 milli-cm²
+limit_nc      = NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × 1000 × NP_HD_ELECTRODE_AREA_MCM2   14,400,000 nC on 96 milli-cm²
 trip_nc       = limit_nc × NP_HD_CHARGE_TRIP_PERCENT / 100                       13,680,000 nC at 95 %
 density_mc_cm2 = charge_nc[0] / (1000 × NP_HD_ELECTRODE_AREA_MCM2)               np_hd_stim_charge_density_mc_cm2()
 ```
@@ -436,8 +436,10 @@ The driver holds the current a tick sets until the next tick, so the charge over
 interval: the count is exact in integers, as the safety MCU's is. When any electrode's count reaches `trip_nc`, every
 driver channel is turned off at once and the phase is left `NP_HD_STIM_FAULT` (§7.2). The ceiling is
 `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h` as
-`NP_CHARGE_DC_LIMIT_MC_CM2`, the name the safety MCU gives its own copy. The area is the one the hub declares to the
-safety MCU, floored to whole milli-cm², so the two layers divide by one number. This is a software belt-and-suspenders;
+`NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` in
+`np_safety_config.h`; a firmware name has one definition (`scripts/check-firmware-constants.ts`), so the two are spelled
+differently. The area is the one the hub declares to the safety MCU, floored to whole milli-cm², so the two layers
+divide by one number. This is a software belt-and-suspenders;
 the safety MCU provides the primary hardware enforcement. The anode's count is the UHDR record's `total_charge_ua_s`
 (§8.2), in µC.
 
