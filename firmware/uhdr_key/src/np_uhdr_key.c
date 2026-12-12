@@ -40,9 +40,9 @@ typedef char np_uhdr_ukmd_field_check[
 typedef char np_uhdr_ukmd_len_check[(NP_UHDR_UKMD_LEN == 64U) ? 1 : -1];
 
 /* ── memset_explicit fallback (non-elidable) ─────────────────────────────────
- * memset_explicit() is C23; the firmware is built -std=c11.  Mirror the
- * convention used by firmware/anon: a volatile function pointer the compiler
- * cannot prove dead, so it cannot elide the clear of a secret buffer.
+ * memset_explicit() is C23; the firmware is built -std=c11.  The project's
+ * convention: a volatile function pointer the compiler cannot prove dead, so it
+ * cannot elide the clear of a secret buffer.
  */
 #if !defined(NP_UHDR_HAVE_MEMSET_EXPLICIT) && \
     !(defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L)
