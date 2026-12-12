@@ -1949,7 +1949,7 @@ static void test_hd_charge_trips_at_the_dc_session_ceiling(void)
 
     /* The budget is the safety MCU's arithmetic (np_charge_monitor.c session_limit_nc) on the area the hub declares
      * to it: 150 mC/cm² on 96 milli-cm², the floor of 0.0962 cm². */
-    ASSERT_EQ(NP_HD_SESSION_CHARGE_LIMIT_NC, (uint64_t)NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 * 1000U * NP_HD_ELECTRODE_AREA_MCM2);
+    ASSERT_EQ(NP_HD_SESSION_CHARGE_LIMIT_NC, (uint64_t)NP_CHARGE_DC_LIMIT_MC_CM2 * 1000U * NP_HD_ELECTRODE_AREA_MCM2);
     ASSERT_EQ(NP_HD_ELECTRODE_AREA_MCM2, (uint32_t)(NP_HD_ELECTRODE_AREA_CM2 * 1000.0f));
     ASSERT_EQ(NP_HD_CHARGE_TRIP_NC, NP_HD_SESSION_CHARGE_LIMIT_NC * 95U / 100U);   /* 95 %: UC-381, OI-FMEA-08 */
 
@@ -1967,7 +1967,7 @@ static void test_hd_charge_trips_at_the_dc_session_ceiling(void)
     ASSERT((float)before > NP_HD_MAX_CHARGE_PER_PHASE_UC * 1000.0f, "the session ran far past the per-phase charge");
 
     /* The density it stopped at, in the ceiling's unit: 95 % of 150 mC/cm². */
-    ASSERT_APPROX(np_hd_stim_charge_density_mc_cm2(&ctx), 0.95f * (float)NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2, 0.5f);
+    ASSERT_APPROX(np_hd_stim_charge_density_mc_cm2(&ctx), 0.95f * (float)NP_CHARGE_DC_LIMIT_MC_CM2, 0.5f);
 
     /* A session inside the ceiling is left alone: 100 µA for 120 s carries about 9 mC and completes. */
     np_hd_stim_ctx_t ok;
