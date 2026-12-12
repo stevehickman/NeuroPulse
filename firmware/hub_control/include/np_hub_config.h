@@ -246,18 +246,14 @@
 #define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
 #define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
 
-/* np_mod_bes_tacs_params_t.electrode_pair and np_mod_tdcs_params_t.electrode_pair: the 10-20 sites of the pair */
-#define NP_TES_PAIR_F3_F4           0U
-#define NP_TES_PAIR_P3_P4           1U
-#define NP_TES_PAIR_FZ_PZ           2U
+/* np_mod_bes_tacs_params_t.site_a and site_b, np_mod_tdcs_params_t.anode_site and cathode_site: a site code, the site's
+ * place in the hardware profile's TES_SITES for the descriptor's version (NP_HW_V<N>_TES_SITE_*, np_hw_profiles.h).  No
+ * code is defined here: the codes are the profile's, one list per hardware version.  The three-pair code (F3-F4, P3-P4,
+ * Fz-Pz) and the polarity byte it needed are gone; the order of the two sites is the polarity (REQ-FWHUB-133). */
 
 /* np_mod_bes_tacs_params_t.waveform */
 #define NP_BES_WAVE_SINE            0U
 #define NP_BES_WAVE_BIPHASIC_SQUARE 1U
-
-/* np_mod_tdcs_params_t.polarity: which electrode of the pair is the anode */
-#define NP_TDCS_ANODE_AT_PAIR_A     0U
-#define NP_TDCS_CATHODE_AT_PAIR_A   1U
 
 /* np_mod_vns_hrv_params_t.side: the auricular clip */
 #define NP_VNS_SIDE_LEFT            0U

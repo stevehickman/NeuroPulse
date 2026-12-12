@@ -788,14 +788,16 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
                 }
             }
             "pairs" => {
+                // Each pair is kept as written, its labels as text: a pair that is not two labels, or a label that is not
+                // a site, is the compiler's and the validator's to refuse by name (REQ-NPPS-65). This used to replace a
+                // malformed pair with Fp1-Fp2 and drop every label after the second, so the descriptor carried a montage
+                // nobody wrote.
                 let v = match raw.get(key) {
                     Some(Value::Array(a)) => Value::Array(
                         a.iter()
                             .map(|p| match p {
-                                Value::Array(pa) if pa.len() >= 2 => {
-                                    json!([value_string(&pa[0]), value_string(&pa[1])])
-                                }
-                                _ => json!(["Fp1", "Fp2"]),
+                                Value::Array(pa) => Value::Array(pa.iter().map(|x| Value::String(value_string(x))).collect()),
+                                other => other.clone(),
                             })
                             .collect(),
                     ),

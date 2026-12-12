@@ -29,8 +29,8 @@
  *   3. NOTHING ELSE. A contract seam defined in the sim layer with an `absent` row, or defined twice,
  *      fails.
  *   4. THE ADDRESS SPACE IS STATED (OI-SIMFW-06). The `space` column is from a closed list, and where
- *      the contract's first parameter is an address (socket_id, pair, side, slot, ch, part, id) the row
- *      must name that space and no other, so a socket-index seam cannot be routed as a pair.
+ *      the contract's first parameter is an address (socket_id, site_a or anode_site, side, slot, ch, part,
+ *      id) the row must name that space and no other, so a socket-index seam cannot be routed as a site.
  *   5. (--lib <archive>) THE BUILT LIBRARY AGREES. `nm` over the built libnp_sim_pbm.a: every defined
  *      row is a text symbol in exactly one member, the member the row names, and no absent seam is
  *      defined or referenced by any member.
@@ -61,10 +61,11 @@ const TABLE = "firmware/platform_sim/np_sim_seam_routes.txt";
 
 const DISPOSITIONS = ["model", "infra", "unrouted", "firmware-host", "absent"] as const;
 type Disposition = (typeof DISPOSITIONS)[number];
-const SPACES = ["socket-index", "pair", "side", "slot", "channel", "partition", "char-id", "none"];
+const SPACES = ["socket-index", "site", "side", "slot", "channel", "partition", "char-id", "none"];
 /** The contract's own parameter names that are addresses, and the space each one is. */
 const PARAM_SPACE: Record<string, string> = {
-  socket_id: "socket-index", pair: "pair", side: "side", slot: "slot", slot_index: "slot",
+  // A stimulation seam names the tES sites of the command's two pads, the first a tDCS command's anode (REQ-FWHUB-134).
+  socket_id: "socket-index", site_a: "site", anode_site: "site", side: "side", slot: "slot", slot_index: "slot",
   ch: "channel", part: "partition", id: "char-id",
 };
 
@@ -277,7 +278,7 @@ function selfTest(): number {
     const stub = [
       "/* a comment naming np_fake_not_a_seam(void) { } */",
       "np_hub_status_t np_a_socket(uint16_t  socket_id,\n                            uint8_t x)\n{ (void)socket_id; (void)x; np_platform_unimplemented(); }",
-      "float np_b_pair(uint8_t pair) { (void)pair; np_platform_unimplemented(); }",
+      "float np_b_site(uint8_t site_a) { (void)site_a; np_platform_unimplemented(); }",
       "void np_c_one(void)\n{\n    np_platform_unimplemented();\n}",
       "bool np_d_slot(uint8_t slot) { (void)slot; np_platform_unimplemented(); }",
       "void np_e_part(np_log_part_t part) { (void)part; np_platform_unimplemented(); }",
@@ -289,7 +290,7 @@ function selfTest(): number {
     put(`${SIM_SRC}/np_sim_x.c`, [
       "static void unrouted(const char *s) { (void)s; }",
       "np_hub_status_t np_a_socket(uint16_t socket_id, uint8_t x) { (void)x; return route(socket_id); }",
-      "float np_b_pair(uint8_t pair)\n{ return ask(pair); }",
+      "float np_b_site(uint8_t site_a)\n{ return ask(site_a); }",
       "void np_c_one(void) { tick(); }",
     ].join("\n"));
     put(`${SIM_SRC}/np_sim_unrouted.c`, "bool np_d_slot(uint8_t slot) { (void)slot; unrouted(__func__); return false; }\n");
@@ -299,7 +300,7 @@ function selfTest(): number {
     const good = [
       "# comment",
       "np_a_socket  model          src/np_sim_x.c         socket-index  -",
-      "np_b_pair    model          src/np_sim_x.c         pair          -",
+      "np_b_site    model          src/np_sim_x.c         site          -",
       "np_c_one     infra          src/np_sim_x.c         none          -",
       "np_d_slot    unrouted       src/np_sim_unrouted.c  slot          OI-SIMFW-53",
       "np_e_part    firmware-host  ../hub/src/np_log.c    partition     -",
@@ -322,7 +323,7 @@ function selfTest(): number {
     }).errors, "np_f_gone is not in the SW-02 platform contract");
     expect("a stub the parser cannot count against the constant fails", run((t) => { t.header = t.header.replace("6", "7"); }).errors, "NP_SW02_PLATFORM_SYMBOL_COUNT says 7");
     expect("a sim definition removed (a route dropped) fails", run((t) => {
-      t.simSources["np_sim_x.c"] = t.simSources["np_sim_x.c"]!.replace(/float np_b_pair[\s\S]*?\}\n/, "");
+      t.simSources["np_sim_x.c"] = t.simSources["np_sim_x.c"]!.replace(/float np_b_site[\s\S]*?\}\n/, "");
     }).errors, "row says 'model' but nothing under");
     expect("a sim definition added for an absent seam fails", run((t) => {
       t.simSources["np_sim_x.c"] += "\nvoid np_f_gone(void) { }\n";
@@ -338,7 +339,7 @@ function selfTest(): number {
     }).errors, "a source the twin links names it (../hub/src/np_other.c)");
     expect("a firmware-host seam whose source is not linked fails", run((t) => { t.cmake = t.cmake.replace("    ../hub/src/np_log.c   #", "    #"); }).errors, "is not on the twin's link line");
     expect("a firmware-host seam its source does not define fails", run((t) => { t.table = t.table.replace("../hub/src/np_log.c  ", "../hub/src/np_other.c"); }).errors, "../hub/src/np_other.c does not define it");
-    expect("a socket-index seam routed as a pair fails", run((t) => { t.table = t.table.replace("socket-index", "pair        "); }).errors, "which is space 'socket-index'; the row says 'pair'");
+    expect("a socket-index seam routed as a site fails", run((t) => { t.table = t.table.replace("socket-index", "site        "); }).errors, "which is space 'socket-index'; the row says 'site'");
     expect("a space outside the list fails", run((t) => { t.table = t.table.replace("partition", "lattice-id"); }).errors, "space 'lattice-id' is not one of");
     expect("a second row for one seam fails", run((t) => { t.table += "np_c_one     infra          src/np_sim_x.c         none          -\n"; }).errors, "has a second row");
     expect("an absent row with no item fails", run((t) => { t.table = t.table.replace("OI-SIMFW-50", "-"); }).errors, "names the open item that would route it");
@@ -348,13 +349,13 @@ function selfTest(): number {
     // --lib: nm text, fed directly.
     const rows = parseTable(good).rows;
     const nmGood = [
-      "lib.a:np_sim_x.c.o:0000000000000000 T np_a_socket", "lib.a:np_sim_x.c.o:0000000000000010 T np_b_pair",
+      "lib.a:np_sim_x.c.o:0000000000000000 T np_a_socket", "lib.a:np_sim_x.c.o:0000000000000010 T np_b_site",
       "lib.a:np_sim_x.c.o:0000000000000020 T np_c_one", "lib.a:np_sim_unrouted.c.o:0000000000000000 T np_d_slot",
       "lib.a:np_log.c.o:0000000000000000 T np_e_part", "lib.a:np_log.c.o:                 U np_a_socket",
     ].join("\n");
     expect("nm: the good library passes", checkNm(rows, nmGood), null);
     expect("nm: an empty listing fails", checkNm(rows, ""), "must not pass");
-    expect("nm: a seam missing from the library fails", checkNm(rows, nmGood.replace(/^.*T np_b_pair$/m, "")), "np_b_pair: the built library defines it 0 times");
+    expect("nm: a seam missing from the library fails", checkNm(rows, nmGood.replace(/^.*T np_b_site$/m, "")), "np_b_site: the built library defines it 0 times");
     expect("nm: a seam in two members fails", checkNm(rows, nmGood + "\nlib.a:np_sim_y.c.o:0000000000000000 T np_c_one"), "np_c_one: the built library defines it 2 times");
     expect("nm: a seam in another member fails", checkNm(rows, nmGood.replace("np_sim_unrouted.c.o:0000000000000000 T np_d_slot", "np_sim_x.c.o:0000000000000030 T np_d_slot")), "the row says np_sim_unrouted.c.o");
     expect("nm: an absent seam the library defines fails", checkNm(rows, nmGood + "\nlib.a:np_sim_x.c.o:0000000000000040 T np_f_gone"), "row says 'absent' but the built library defines it");

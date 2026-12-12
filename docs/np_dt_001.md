@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 13
+**Revision:** 15
 
-**Date:** 2026-12-08
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -174,7 +174,7 @@ Verification evidence is a test record, FAI result, software analysis pass, or r
 | DI-SAFE-04 | Safety | Photoparoxysmal EEG detection at Oz electrode → goggle LED hard cutoff ≤200 ms; clinician-unlock required to re-enable for 3–30 Hz frequency range | CLAUDE.md §3 modality 8; NP-SW-001 SW01-M06 | Safety-Critical | T1+T2 |
 | DI-SAFE-05 | Safety | Visual retinal safety: IEC 62471 MPE ceiling enforced by 3 independent hardware layers — IR proximity sensor, Hall sensor (goggle lift), and hardware current limit; 50% of exempt group threshold | CLAUDE.md §3 modality 8 | Safety-Critical | T1+T2 |
 | DI-SAFE-06 | Safety | Session protocol: Ed25519 cryptographic signature required before any stimulation GPIO enable; headset rejects unsigned or corrupted protocol descriptors | CLAUDE.md §4.2; NP-SW-001 SW01-M07 | Safety-Critical | T1+T2 |
-| DI-SAFE-07 | Safety | tDCS ramp: 30 s ramp up / 30 s ramp down hardware-enforced by safety MCU; not overridable by app or main processor; covers both T1 consumer and T2 HD-tDCS | CLAUDE.md §3 modality 5; NP-SW-001 SW01-M01 | Safety-Critical | T1+T2 |
+| DI-SAFE-07 | Safety | tDCS ramp: 30 s ramp up / 30 s ramp down hardware-enforced by safety MCU; not overridable by app or main processor; covers both T1 consumer and T2 HD-tDCS. *(Rev 15, 2026-12-12: **not built as stated.** The safety MCU has no ramp or slope code (`firmware/safety_mcu/src/`). The ramp is enforced on the main processor, which this row says must not be able to override it: the validator refuses an authored tDCS ramp shorter than 30 s before signing (`common/npps-core` `validate.rs`), and the hub refuses one at load and at dispatch and never reshapes it (`NP-FW-HUB-001` `REQ-FWHUB-78` (b), `NP_TDCS_MIN_RAMP_S`), commands the ramp, and ramps down on a pause (`NP-SW-001` `SWR-SS-05`). The T2 HD-tDCS ramp may not be shorter (`np_hd_config.h`; its drivers are stubs). The safety MCU check the principal chose on 2026-11-10, a maximum slope after every grant of a ramping line, is not built (`OI-SIMFW-27` Q6 B). The MCU can cut a line but cannot shape a ramp, so every cutoff it makes is abrupt; whether the 30 s ramp-down binds a safety cutoff, an abort or a panic is `OI-FMEA-08`, open. `NP-SW-001` SW01-M01, cited as a source, is the enable-line module and specifies no ramp. The 30 s has no derivation (`UC-057`).)* | CLAUDE.md §3 modality 5; NP-SW-001 SW01-M01 | Safety-Critical | T1+T2 |
 | DI-SAFE-08 | Safety | Thermal management: NTC thermistor per zone; hardware throttle at 62 °C junction temperature; hardware cutoff at 65 °C; IEC 60601-1 scalp surface ≤42 °C compliance required | CLAUDE.md §4.2; NP-SW-001 SW01-M04 | Safety-Critical | T1+T2 |
 | DI-SAFE-09 | Safety | Fault latch: any safety cutoff latches the fault state; explicit app confirmation + repeat impedance check required to re-enable; safety faults cannot be suppressed by stealth mode | CLAUDE.md §4.2; NP-SW-001 SW01-M08 | Safety-Critical | T1+T2 |
 | DI-SAFE-10 | Safety | TMS pulse protection: EMF Helmholtz cancellation gated off 5 ms before pulse trigger; 50 ms hold-off after pulse; non-conductive CFRP window at coil site prevents eddy current field loss | CLAUDE.md §4.2 | Safety-Critical | T2 |
@@ -339,7 +339,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-FW-06 | FW Spec | NP-FW-CVNS-001 — Cervical VNS Safety Interlock Firmware (STM32G071 TIM6 ISR 5 ms, RPEAK_IN GPIO, baseline cross-validation, 30 s lockout, np_cvns_interlock + np_cvns_stim + np_cvns_session) | Rev 1 | Active | T2 |
 | DO-FW-07 | FW Spec | NP-FW-PBM1064-001 — 1064 nm Smart Zone Module Firmware (smart module detection 3.3 kΩ, LPI2C3 400 kHz, CH_A/B/C register map, dose metering, aggregate ceiling 600 mW/cm², T2 combined session) | Rev 1 | **Superseded 2026-07-28** — addressing retired, register map/calibration model reusable, see in-doc note | T1+T2 |
 | DO-FW-08 | FW Spec | NP-FW-HUB-001 — Hub Control Program (FreeRTOS i.MX RT1062; module registry, session runner, session log UHDR/SHDR routing, safety SPI heartbeat; NPPS Ed25519 deserialiser) | Rev 1 | Active | T1+T2 |
-| DO-FW-09 | FW Spec | NP-FW-ANON-001 — Research Anonymisation Engine Firmware (l-diversity l≥3, DP ε≤1.0, k-anonymity, on-device Scratch workspace, AES-256-CTR per-study key, eMMC SANITIZE post-run) | Rev 1 | Active | T1+T2 |
+| DO-FW-09 | FW Spec | NP-FW-ANON-001 — Research Anonymisation Engine (l-diversity l≥3, DP ε≤1.0, k-anonymity; runs in the app, in memory, since NP-FW-ANON-001 Rev 6, the user, 2026-12-11; on the hub, in the Scratch workspace, until then) | Rev 1 | Active | T1+T2 |
 | DO-FW-10 | FW Spec | NP-FMEA-001 — SW-01 Safety MCU Unit-Level FMEA (SW01-M01 through SW01-M08 failure modes, potential harms, response times, mitigations) | Rev 1 | Active | T1+T2 |
 
 ### §4.3 Software source outputs
@@ -364,7 +364,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-FHIR-01 | INT Spec | NP-INT-FHIR-001 — FHIR R4 ImplementationGuide (NP-Patient opaque MRN, NP-Observation EEG/HRV/dose, NP-DiagnosticReport, NP-Procedure; LSL TLS; FHIR validator CI) | Rev 1 | Active | T2 |
 | DO-RISK-01 | Risk | **NP-RISK-002 / NP-RISK-003 / NP-RISK-004** — risk file re-baselined 2026-08-11; NP-RISK-002 §3 dispositions all 26 IDs (5 retired, 20 carried, 1 closed-confirmed), NP-RISK-003 holds the hex-tile module, NP-RISK-004 the shell/socket/interconnect/hub. RISK-03 and RISK-20 remain OPEN. *(was NP-RISK-001 — Zone Module Risk Register, superseded)* | Rev 1 | Active | T1+T2 |
 | DO-RISK-02 | Risk | NP-RM-001 — ISO 14971 Risk Management Plan (S1–S5/P1–P5 matrix, 9 hazard categories, formal QMS entry of RISK-01..25) | Rev 1 | Active | T1+T2 |
-| DO-RISK-03 | Risk | NP-FMEA-001 — SW-01 Safety MCU Unit-Level FMEA (SW01-M01..M08: tDCS ramp, watchdog, charge density, thermal, CVNS interlock, impedance, Ed25519, fault latch) | Rev 1 | Active | T1+T2 |
+| DO-RISK-03 | Risk | NP-FMEA-001 — SW-01 Safety MCU Unit-Level FMEA (SW01-M01..M08: enable lines, watchdog, charge density, thermal, CVNS interlock, impedance, Ed25519, fault latch) | Rev 1 | Active | T1+T2 |
 | DO-REG-01 | Regulatory | NP-REG-PBM1064-001 — RISK-03 Scope Expansion Brief to outside regulatory counsel (12 questions: 1064 nm FDA pathway, aggregate irradiance, T2 combined session, FTC depth claim) | Rev 1 | Active | T1+T2 |
 | DO-REG-02 | Regulatory | NP-REG-CVNS-001 — Cervical VNS 510(k) Pre-Submission Q-Sub (predicate: electroCore gammaCore K163334/K173323; SE argument; 6 Q-Sub questions; Type B meeting Month 20) | Rev 1 | Active | T2 |
 | DO-TEST-01 | Test | NP-FAI-ZM-001 — Zone Module FAI Checklist (PDMS adhesion FAI-M01..M03, thermal cycling FAI-TC01..TC06 BLOCKING, accessibility FAI-A09..A15, IPX4 FAI-IPX-01..04 BLOCKING, lifecycle, system test) | Rev 1 | Active | T1+T2 |
@@ -411,7 +411,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-SAFE-04 | Photoparoxysmal Oz ≤200 ms | DO-FW-08, DO-HW-07, DO-SW-07 | Hub control; lens tooling Hall sensor, IR proximity | VE-05, VE-08 | Partial |
 | DI-SAFE-05 | IEC 62471 visual MPE 3 HW layers | DO-HW-07, DO-FW-08, DO-RISK-01 | Lens tooling IR+Hall+current; hub control; risk register | VE-08 | Partial |
 | DI-SAFE-06 | Ed25519 session signature gate | DO-FW-01, DO-FW-10, DO-SW-01, DO-SW-07 | eMMC spec §8; FMEA SW01-M07; bootloader; hub runner | VE-02, VE-10 | Partial |
-| DI-SAFE-07 | tDCS 30 s ramp HW-enforced | DO-FW-08, DO-FW-10, DO-SW-07 | Hub control; FMEA SW01-M01; source | VE-05, VE-10 | Partial |
+| DI-SAFE-07 | tDCS 30 s ramp, enforced by the hub; the safety MCU check is not built (`OI-SIMFW-27` Q6 B) | DO-FW-08, DO-FW-10, DO-SW-07 | Hub control (`np_mod_stim.c`, `np_cmd_limits.h`, `REQ-FWHUB-78` (b)); validator; FMEA SW01-M01 (the enable lines; no FMEA row analyses a ramp); source | VE-05, VE-10 | Partial |
 | DI-SAFE-08 | Thermal 62 °C throttle / 65 °C cutoff | DO-FW-08, DO-FW-10, DO-SW-07, DO-RISK-01 | Hub control NTC; FMEA SW01-M04; risk register RISK-07 | VE-05, VE-10 | Partial |
 | DI-SAFE-09 | Fault latch + explicit clear required | DO-FW-10, DO-SW-07, DO-SW-09 | FMEA SW01-M08; hub control; iOS confirmation flow | VE-10 | Partial |
 | DI-SAFE-10 | TMS EMF gating 5 ms / 50 ms + CFRP | DO-HW-07, DO-FW-08, DO-RISK-01 | Lens tooling CFRP window; hub control; risk register RISK-12 | VE-06 | Open |
@@ -587,3 +587,5 @@ All changes must update the §10 revision history entry.
 | 11 | 2026-12-03 | NeurOne Systems Engineering | **DI-SAFE-11: the separate IRLT consent is retired (covered by the one consent to treatment, NP-SW-001 SWR-TC-01); its verification names the one consent screen.** |
 | 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 13 | 2026-12-08 | NeurOne Systems Engineering | **DO-SW-09: the iOS session display is described by operating mode name (Connected, Programming and Download), where it said Modes 1/2/4 (NP-CONV-001 §6.1).** |
+| 14 | 2026-12-12 | NeurOne Software Engineering | **DO-FW-09: the description says the engine runs in the app, in memory, since `NP-FW-ANON-001` Rev 6, and on the hub's Scratch workspace until then (the user, 2026-12-11).** |
+| 15 | 2026-12-12 | NeurOne Software Engineering | **§3.2 DI-SAFE-07: the requirement stands and is recorded as not built as stated. The safety MCU has no ramp or slope code; the validator refuses an authored tDCS ramp under 30 s before signing, and the hub refuses one at load and dispatch (NP-FW-HUB-001 REQ-FWHUB-78 (b)) and commands the ramp, on the main processor the row says must not be able to override it. The MCU slope check the principal chose on 2026-11-10 (OI-SIMFW-27 Q6 B) is not built, and whether the ramp-down binds a safety cutoff is OI-FMEA-08. §5: its trace row names the hub and the validator and says no FMEA row analyses a ramp. §4.4 DO-RISK-03: SW01-M01 is the enable lines, not a tDCS ramp.** |

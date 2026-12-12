@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q5 A. Q1 to Q4 are for EE and Firmware to decide, with the
 options and costs below. Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1407](https://github.com/stevehickman/NeuroPulse/issues/1407).
 
 **From:** NeurOne Firmware Engineering (`OI-FWHUB-44` in `docs/status/pending-decisions.md`; owning entry
 `NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of open items.

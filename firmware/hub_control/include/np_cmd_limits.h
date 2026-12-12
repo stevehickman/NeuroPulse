@@ -138,7 +138,11 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_bes_tacs_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
-        return (p.amplitude_ua > STIM_MAX_AMP_BES_UA ||
+        /* REQ-FWHUB-136: two pads at one site are not a pair, whatever else the command says.  Whether each code is a
+         * site at all needs the descriptor's hardware version, which this predicate does not have: load checks it
+         * (np_chan_decl_check_profile, REQ-FWHUB-135). */
+        return (p.site_a == p.site_b ||
+                p.amplitude_ua > STIM_MAX_AMP_BES_UA ||
                 p.freq_mhz < NP_BES_FREQ_MHZ_MIN || p.freq_mhz > NP_BES_FREQ_MHZ_MAX)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
@@ -219,7 +223,9 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_tdcs_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
-        return (p.current_ua > STIM_MAX_AMP_TDCS_UA || p.ramp_s < STIM_MIN_RAMP_S)
+        /* REQ-FWHUB-136: an anode and a cathode at one site are no current path; the site codes themselves are load's
+         * (REQ-FWHUB-135). */
+        return (p.anode_site == p.cathode_site || p.current_ua > STIM_MAX_AMP_TDCS_UA || p.ramp_s < STIM_MIN_RAMP_S)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_VNS_HRV: {

@@ -40,6 +40,7 @@
     "np.presence.held-cursor",
     "np.presence.unreadable-acknowledged",
     "np.cloud.accounts",
+    "np.fleet.key-list",
     "np.backup.cloud-account",
     "np.backup.cloud-target",
     "np.migration.pending-clear",

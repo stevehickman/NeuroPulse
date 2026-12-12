@@ -57,6 +57,7 @@
 #include "np_socket_dispatch.h"
 #include "np_stim_xcheck.h"
 #include "np_sw02_platform_hal.h"
+#include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-133: tES sites are the profile's TES_SITES codes */
 
 static int g_failures;
 
@@ -1507,7 +1508,7 @@ static void test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code
 static void bes_session(blob_t *b)
 {
     blob_begin(b, 5000U);
-    const uint8_t bes[7] = { 0, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };     /* 40 Hz, 1 mA, sinusoidal */
+    const uint8_t bes[8] = { NP_HW_V1_TES_SITE_F3, NP_HW_V1_TES_SITE_F4, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };   /* F3-F4, 40 Hz, 1 mA, sinusoidal */
     blob_slot(b, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, 0U, 3000U, bes, sizeof bes);
     module_present(NP_HUB_SLOT_BES_TACS);
 }
@@ -1605,7 +1606,7 @@ static void test_electrode_geometry_reaches_the_safety_mcu_before_any_enable(voi
     fresh();
     blob_t b;
     blob_begin(&b, 5000U);
-    const uint8_t bes[7] = { 0, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };     /* 40 Hz, 1 mA, sinusoidal */
+    const uint8_t bes[8] = { NP_HW_V1_TES_SITE_F3, NP_HW_V1_TES_SITE_F4, 0x40, 0x9C, 0xE8, 0x03, 0, 0 };   /* F3-F4, 40 Hz, 1 mA, sinusoidal */
     blob_slot(&b, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, 0U, 3000U, bes, sizeof bes);
     module_present(NP_HUB_SLOT_BES_TACS);
     (void)load_and_run(&b);
@@ -1680,11 +1681,13 @@ static void test_a_refused_socket_command_is_logged_against_no_slot_and_is_not_d
 
 /* ── main ─────────────────────────────────────────────────────────────────────── */
 
-/* The tDCS parameter block: 1 mA, 30 s ramp, a declared pad area (the geometry gate fails closed on 0). */
+/* The tDCS parameter block: anode F3, cathode Fp2, 1 mA, 30 s ramp, a declared pad area (the geometry gate fails closed
+ * on 0). */
 static void tdcs_params(uint8_t *out)
 {
     np_mod_tdcs_params_t p;
     memset(&p, 0, sizeof p);
+    p.anode_site = NP_HW_V1_TES_SITE_F3; p.cathode_site = NP_HW_V1_TES_SITE_FP2;
     p.current_ua = 1000U; p.ramp_s = 30U; p.electrode_area_mcm2 = 25000U;
     memcpy(out, &p, sizeof p);
 }

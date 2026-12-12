@@ -3,7 +3,8 @@
 **Who:** whoever holds the devices or the test accounts. No one is named; who opens test accounts is itself Q3 of
 `oi-ui-kmp-11-cloud-storage-build-or-adopt.md`, which is open.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the results are recorded in the request and in its owning file (README rule 8), not when it is sent.

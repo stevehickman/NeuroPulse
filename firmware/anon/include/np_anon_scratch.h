@@ -137,7 +137,10 @@ void np_anon_scratch_resume_after_powerloss(void);
  * no-op/echo stubs in np_anon_scratch.c).  Each returns NP_ANON_OK on success.
  */
 
-/* Fill buf with len bytes from the hardware TRNG (np_trng.c, REQ-SW02-20).    */
+/* OI-ANON-AES-01: fill buf with len bytes from the hardware TRNG (np_trng.c,
+ * REQ-SW02-20).  Driven since 2026-12-03 (src/np_platform_trng.c, OI-RESET-04),
+ * which dropped this label; restored on 2026-12-12 (OI-CONV-11), because
+ * NP-SW-CI-001 and NP-PRIV-ANALYSIS-004 still cite the seam by it. */
 extern np_anon_status_t np_anon_hal_trng_generate(uint8_t *buf, size_t len);
 
 /*

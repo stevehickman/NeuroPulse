@@ -7,8 +7,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 A with the variant in Q3, Q2 as drawn, and Q4 for
 Safety to decide. Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1408](https://github.com/stevehickman/NeuroPulse/issues/1408).
 
 **From:** NeurOne Firmware Engineering (`OI-FWHUB-50` in `docs/status/pending-decisions.md`; owning section
 `NP-FW-HUB-001` §7.3). Raised 2026-12-09 by the principal in the `OI-FWHUB-48` session; drafted from the 2026-12-10

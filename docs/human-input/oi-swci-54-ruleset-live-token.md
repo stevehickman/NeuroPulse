@@ -1,6 +1,7 @@
 # Question for the principal: OI-SWCI-54, which token may the weekly `main-ruleset-live` job use to read the bypass list?
 
-**Status:** DRAFT, not sent. Drafted 2026-12-10, recommending a trial first (Q1), then Q2 B if a read-only permission
+**Status:** Q1 ANSWERED 2026-12-11 (the principal: run the one-off trial, §7); its result is not in yet. Q2 DRAFT, not
+sent, waits on that result. Drafted 2026-12-10, recommending a trial first (Q1), then Q2 B if a read-only permission
 suffices and Q2 D if it does not. Not a controlled document; see `docs/human-input/README.md`. The item's earlier questions
 are in `oi-swci-54-main-ruleset.md`, answered 2026-11-24.
 
@@ -82,3 +83,25 @@ remove the protection it exists to watch. That inverts the control, and a monthl
 - A sentence of rationale.
 - Anything that would reopen it, for example GitHub documenting the permission.
 - Your name, role and the date.
+
+## 7. Answers
+
+| Question | Answer | Recorded in |
+|---|---|---|
+| Q1, run the trial | **Yes** (the principal, 2026-12-11: "do the one-off trial") | Here |
+| Q2, which credential | Not answered: it waits on the trial's result | — |
+
+**The trial, as it must be run.** A token is a credential of the principal's account, so the principal creates and holds
+it; it never passes through a session's tools.
+1. Create a fine-grained token for `stevehickman/NeuroPulse` only, with **Administration: Read-only** (Metadata read-only is
+   added with it) and the shortest expiry offered.
+2. From a checkout of `main`, run `bun scripts/check-main-ruleset.ts --live --require-bypass` with the token in `GH_TOKEN`
+   (which `gh api` takes ahead of the stored login), entered without echo so it reaches neither the screen nor the shell
+   history.
+3. Delete the token.
+
+`OK` means read-only suffices (Q2 B becomes available). `L7: the bypass list is not visible to this token …` means only
+write access does (the brief recommends Q2 D). `'gh api …' failed … Nothing was compared.` (exit 2) means the token could
+not read the ruleset at all: it was not set up as step 1 says, and the run says nothing about Q2. A failure of any other
+check means `main`'s protection has drifted from `ci/main-ruleset.json`, which is a finding of its own, apart from this
+question. The result is recorded here, with its date, when it is in.

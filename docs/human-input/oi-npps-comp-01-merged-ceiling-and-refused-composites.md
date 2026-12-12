@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10. Part 1 (Quality + Safety) recommends an order and no answer. Part 2
 (the principal) recommends Q6 C and Q7 B. Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1412](https://github.com/stevehickman/NeuroPulse/issues/1412).
 
 **From:** NeurOne Software Engineering (`OI-NPPS-COMP-01` "Still open" in `docs/status/pending-decisions.md`). Drafted
 from the 2026-12-10 triage of open items.

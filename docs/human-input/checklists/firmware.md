@@ -3,12 +3,13 @@
 **Who:** hub firmware (FW Hub, the hub drivers), and the owner of `NP-SOUP-LFS-001`. Safety MCU firmware is on
 [safety.md](safety.md). No name is assigned in any file.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (10)
+## Not yet answered (16)
 
 - [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q2, once Q1 is answered: a `.npps` `side` field refused when absent (A), with a named default (B), or no field (C); and, with Hardware, what refuses a forbidden side below the hub (`OI-CVNSHW-02`, `OI-CVNS-09`). Q3 is carried out by Firmware once Regulatory and Clinical answer it.
@@ -24,7 +25,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (FW Hub):** with Safety and a clinical adviser, Q1 to Q4: whether the cue comes from the app, a USB device or a new hub input, what the descriptor bounds, and what happens when a cue is missed, doubled or lost.
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with the Privacy Lead, Q1: where may the band totals counted before the worn and not-worn demonstration passes be kept: nowhere, RAM only as built (A), the User Health Data Record (UHDR) partition, moved to Config once it passes (B, which then goes to the principal), or a new store tied to no person (C)? Q2: will any helmet reach a customer before the demonstration passes?
-- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** with the principal, Q1 (a helmet-held guest key under the fused key, sealing each guest log in the built per-file format) and Q3 (`guest` as a holder outside the 24 profile slots).
   - **Others:** the principal (lead); the cryptography reviewer (Q1); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5).
 - [ ] **`OI-RISK2-05`**, confirming the closure: [oi-risk2-05-closure-confirmation.md](../oi-risk2-05-closure-confirmation.md). *DRAFT, not sent.*
@@ -37,6 +38,22 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you (hub drivers):** with the principal (lead) and Risk, when the intranasal driver re-reads the sleeve authentication and contact.
 - [x] **`OI-PRIV-89`**, the warranty owner role and login on a shared install: [oi-priv-89-owner-role-and-login.md](../oi-priv-89-owner-role-and-login.md). *ANSWERED 2026-12-09 by the user: Q1 with a change (a company's profile holds the owner role only, and its agents are never users through it), Q2 A, Q3 as drawn, Q4 A, Q5 A; recorded in `REQ-SW03-48`, `REQ-SHDR-10` (n) and `NP-APP-PRESENCE-001` §3. One reading of Q1 is offered back (brief §8).*
   - **Asked of you:** with the principal (lead), Q2: whether the hub's one admin pairing (`NP-FW-HUB-001` §2.6, §4.7.3) is what limits the owner-role offer to one install per helmet, and whether giving the role up removes that pairing.
+- [ ] **`OI-FWHUB-42`**, the control that starts an Autonomous session: [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q2, confirm the stored copy (the signed bytes, in the Config store, replaced at each upload, erased by a factory reset); Q3, with Safety, what each run checks again; Q4, with EE, power-up and stopping.
+  - **With:** the principal (Q1), EE and ME.
+- [ ] **`OI-FWHUB-44`**, a wired network path through a USB-C Ethernet adapter: [oi-fwhub-44-usb-ethernet-path.md](../oi-fwhub-44-usb-ethernet-path.md). *DRAFT, not sent; recommends Q5 A (GitHub #1407).* Added 2026-12-11, after the snapshot.
+  - **Asked of you (with EE):** Q1 to Q4; yours in particular are Q2, the adapter class (CDC-NCM, CDC-ECM) and the IP stack, and Q3, the network rules answered as for Wi-Fi (`OI-FWHUB-43`).
+  - **With:** EE, Regulatory (Q4's isolation point), the principal (Q5).
+- [ ] **`OI-FWHUB-50`**, the safety MCU's signature check and the protocol that runs: [oi-fwhub-50-signature-binds-protocol.md](../oi-fwhub-50-signature-binds-protocol.md). *DRAFT, not sent; recommends Q1 A (GitHub #1408). Safety-sensitive: options A and B change Class C code.* Added 2026-12-11, after the snapshot.
+  - **Asked of you (hub firmware and the safety MCU firmware owner):** Q1, which binding (A, the declarations inside the signed digest, recommended); Q2, confirm that a replay rule must let Autonomous re-runs through; Q3, whether the MCU can hold the profile's fixed electrode areas, which needs it to know the hardware version.
+  - **With:** Safety (Q4, the hazard and any residual).
+- [ ] **`OI-HWPROF-01`** (3), where the vibrotactile figures live: [oi-hwprof-01-vibrotactile-profile.md](../oi-hwprof-01-vibrotactile-profile.md). *DRAFT, not sent; recommends A (GitHub #1409).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** with Software and Systems, the helmet profile (A, recommended), an accessory profile keyed to the pad (B), or `constants.json` until `OI-ACC-11` (C).
+- [ ] **`OI-HRV-08`**, the taVNS gate's stimulus path: [oi-hrv-08-tavns-gate-path.md](../oi-hrv-08-tavns-gate-path.md). *DRAFT, not sent; recommends Q1 A, Q2 A (GitHub #1410).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q1, the gate drives the hub's own stimulator (A, recommended) or a second path through the library's callbacks (B); Q2, one source for the authored values (A) or copies in both places (B).
+- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** the rows of §2 and §3 that name Firmware.
+  - **Lead:** the principal (service owner).
 
 ## Partly answered: what is left for you (3)
 

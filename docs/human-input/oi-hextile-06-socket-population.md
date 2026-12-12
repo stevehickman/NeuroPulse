@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10. It recommends deciding Q3 with Q1 and states no figure of its own. Not a
 controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1413](https://github.com/stevehickman/NeuroPulse/issues/1413).
 
 **From:** NeurOne Systems Engineering (`OI-HEXTILE-06`, owning entry `NP-HW-HEXTILE-001` §11, which until this change had
 no row on `docs/status/pending-decisions.md`; `OI-PWR-07`, owning entry `NP-PWR-BUDGET-001` §8). Drafted from the
