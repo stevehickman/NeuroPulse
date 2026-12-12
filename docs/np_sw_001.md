@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 282
+**Revision:** 283
 
 **Date:** 2026-12-12
 
@@ -1049,3 +1049,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 280 | 2026-12-11 | NeurOne Software Engineering | **§5.3, §5.3.1: new `REQ-SW03-73`, the installation's protocol-signing key (`NP-FW-HUB-001` §7.3 item 1; `OI-UI-KMP-07`, narrowed; `OI-FWHUB-49` (a)).** One Ed25519 key per app installation, drawn once and kept on the device: wrapped by the core, as bytes, under the data key of its tier (the Android Keystore, the iOS Keychain or the desktop's credential store holds that key), stored under `np.protocol.signing-key`, a per-install key sealed at rest that no migration bundle or backup carries, and destroyed with the data key by a clear or an erase. A run that cannot read or keep the key signs with a key drawn for that run and never kept, and never replaces the kept one (the user, 2026-12-11: it fails closed at the helmet once pairing exists); the browser, which has no keystore, does so on every run. SW03-M01 names the key. Not run on a device; the pairing that would give the key's public half to a helmet is `OI-FWHUB-49` (b). |
 | 281 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-63` (a): the relay in front of capture is the only condition for the first call to `track`; the Privacy Lead's review of the event names and error codes does not hold it back (the principal, 2026-12-11; `OI-PRIV-05`).** |
 | 282 | 2026-12-12 | NeurOne Software Engineering | **§5.2 `REQ-SW02-01`: a note that the hub runs no anonymisation, so the row describes `firmware/anon/`, which nothing calls, and is retired with it under `NP-FW-ANON-001` `OI-ANON-07`; §5.3 `SW03-M03`: the one engine, in `common/npps-core` (the user, 2026-12-11). No requirement changes.** |
+| 283 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-85`: every call a BLE central makes to the GATT manager comes on the app's main thread, one at a time and in the order the platform reported it; (a) the desktop event thread only posts, (b) Android asks for its GATT callbacks on the main looper. The manager and the stores it writes hold no lock, so a callback run elsewhere could lose a profile edit or the tag-migration record of `REQ-FAULTMSG-01` (c).** |
