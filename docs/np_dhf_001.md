@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 655
+**Revision:** 656
 
 **Date:** 2026-12-12
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 655 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 656 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 282 | 2026-12-12 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -323,7 +323,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-ANALYTICS-001 | NeurOne PostHog Analytics — Self-Hosted Configuration Reference | 27 | 2026-12-11 | [np_analytics_001.md](./np_analytics_001.md) | ACTIVE | APP |
 | NP-BIB-EMF-001 | EMF Shielding — Evidence Base and Claim Substantiation Record | 8 | 2026-12-10 | [np_bib_emf_001.md](./np_bib_emf_001.md) | ACTIVE | CLIN |
 | NP-COND-LINK-001 | NP-COND-LINK-001 — Condition external-link UI | 5 | 2026-12-06 | [np_cond_link_001.md](./np_cond_link_001.md) | ACTIVE | CLIN |
-| NP-CONV-001 | NeurOne Naming and Notation Conventions | 14 | 2026-12-09 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
+| NP-CONV-001 | NeurOne Naming and Notation Conventions | 15 | 2026-12-12 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 12 | 2026-12-11 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 4 | 2026-12-06 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
 | NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 16 | 2026-12-11 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
