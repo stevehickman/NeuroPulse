@@ -202,6 +202,12 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     role: "builder",
     note: "per-session PBM summary, no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted because the socket list is not SHDR-writable as shaped (OI-FWHUB-21, NP-FW-HUB-001)",
   },
+  {
+    file: "firmware/pbm/src/np_pbm_t2_combined.c",
+    fn: "np_pbm_t2_build_shdr_summary",
+    role: "builder",
+    note: "T2 combined summary: the inner 1064 nm summary, the TEC throttle count copied whole at 32 bits (REQ-SW02-22, OI-UINT16-01), the 1170 nm fault flag and the sLORETA flag; no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted (OI-FWHUB-21)",
+  },
   // ── np_session_log.c: the hub logger ──
   {
     file: "firmware/hub_control/src/np_session_log.c",

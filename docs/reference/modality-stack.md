@@ -51,7 +51,7 @@
 
 **5. tDCS (consumer name: Cortical Priming Stimulation)**
 - 0.1–2mA DC · **150 mC/cm² per session** per electrode, hardware limit (safety MCU enforced, app cannot override; commanded dose against the declared pad area — CLAUDE.md §3, NP-DT-001 DI-SAFE-01). The retired single 40 µC/cm² figure was a per-PHASE pulsed limit misapplied to a DC session integral — see OI-CHARGE-05.
-- 30s ramp up/down (hardware-enforced)
+- 30s ramp up/down: the validator and the hub refuse a shorter authored ramp and never reshape it, and the hub commands the ramp (`NP-FW-HUB-001` `REQ-FWHUB-78` (b)). The safety MCU enforces no ramp: the slope check specified for it is not built (`NP-DT-001` `DI-SAFE-07`, `OI-SIMFW-27` Q6 B), and whether a safety cutoff ramps down is `OI-FMEA-08`
 - ≤3 electrode pairs
 
 **6. VNS + HRV + HRV Biofeedback**
