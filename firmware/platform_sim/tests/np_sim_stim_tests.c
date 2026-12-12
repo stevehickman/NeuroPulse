@@ -200,7 +200,7 @@ static void test_tdcs_ramp_floor_and_area_are_enforced(void)
 }
 
 /* @verifies-none Scenario: stop mid-ramp; the cross-check hold is np_stim_xcheck_tests's. Simulator evidence only (REQ-SIMFW-06). */
-static void test_tdcs_stop_ramps_down_under_the_hold(void)
+static void test_tdcs_stop_cuts_the_enable_while_the_dac_model_ramps(void)
 {
     setup();
     run("tdcs 3 5 1000 30 25000");
@@ -212,9 +212,9 @@ static void test_tdcs_stop_ramps_down_under_the_hold(void)
     run("advance 10000");
     run("sample tdcs");
     check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") > 600.0 && field("\"ev\":\"stim_sample\"", "\"current_ua\":") < 700.0,
-          "tdcs stop: 10 s into the 30 s ramp-down the DAC still delivers two thirds of the level");
+          "tdcs stop: 10 s on, the DAC model still reads two thirds of the level: its 30 s ramp to zero runs on, and the model does not gate the pads by the enable, which went at once");
     for (int i = 0; i < 3; i++) { run("sample tdcs"); }
-    check(count("\"divergence_flagged\":true") == 0, "tdcs stop: that delivery is inside the cross-check's hold, so it is not a divergence");
+    check(count("\"divergence_flagged\":true") == 0, "tdcs stop: that reading is inside the cross-check's hold, so it is not a divergence");
 }
 
 /* @verifies-none Scenario: pause and resume; SWR-SS-05 is verified by np_mod_stim_tests. Simulator evidence only (REQ-SIMFW-06). */
@@ -364,7 +364,7 @@ static void test_tdcs_drives_the_pads_at_its_sites_with_the_first_as_anode(void)
     check(!pair(1)->driven, "sites: the pads at P3 and P4 are not touched");
     run("stim_stop tdcs");
     check(pair(0)->stim_dc_anode == 5U && pair(0)->stim_dc_to_ua == 0U,
-          "sites: the stop ramps down between the same anode and cathode");
+          "sites: the stop's ramp to zero is asked for between the same anode and cathode");
     run("advance 40000");
     run("tdcs 13 15 1000 30 25000");                 /* anode P3, cathode P4 */
     check(result_code_is(0) && pair(1)->stim_dc && pair(1)->stim_dc_anode == 13U,
@@ -437,7 +437,7 @@ int main(void)
     test_a_failed_current_read_counts_against_the_bound();
     test_tdcs_ramp_up_and_charge();
     test_tdcs_ramp_floor_and_area_are_enforced();
-    test_tdcs_stop_ramps_down_under_the_hold();
+    test_tdcs_stop_cuts_the_enable_while_the_dac_model_ramps();
     test_tdcs_pause_and_resume_reverse_the_ramp();
     test_tdcs_ramp_fault_leaves_nothing_enabled();
     test_tdcs_drives_the_pads_at_its_sites_with_the_first_as_anode();
