@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 62
+**Revision:** 63
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -2153,7 +2153,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | **A** | the `add_subdirectory()` closure of every CMakeLists a PR-triggered job configures, computed for that job's actual `-D` flags | the relevance list that decides whether the job runs |
 | **B** | each gate's declared `CI-Scan-Paths` | the relevance list of every PR-triggered job that runs it |
 
-**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. There were eleven declarations when the guard was added. On 2026-12-12 (Rev {NP-SW-CI-001 to}) sixty-two files in `scripts/` and `ci/` declare `CI-Kind: gate`, and this is each one in full: the jobs that run it (its `--self-test` step aside), what it checks in its own header's words, and its `CI-Scan-Paths` exactly as the header writes it.
+**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. There were eleven declarations when the guard was added. On 2026-12-12 (Rev 63) sixty-two files in `scripts/` and `ci/` declare `CI-Kind: gate`, and this is each one in full: the jobs that run it (its `--self-test` step aside), what it checks in its own header's words, and its `CI-Scan-Paths` exactly as the header writes it.
 
 | Gate | Run by | What it checks (its header) | `CI-Scan-Paths` |
 |---|---|---|---|
@@ -5056,3 +5056,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |
 | 61 | 2026-12-08 | NeurOne Software Engineering | **New §6.22.10 (§6.22.9 noted): a file a job reads only to copy it unchanged into what it builds is not in that job's relevance list. PR #1264 changed one user document and started the Android Gradle job, the desktop installers and the iOS build. The user documents leave the android-ci, kotlin-ios-ci and desktop-package lists as `# copied:` lines naming tooling-ci's new `user-docs` job, which stages them and checks the copy in seconds. `scripts/check-relevance-reads.ts` exempts a copied file from read-not-listed and checks each entry offline (its files exist, start no other job there, and start the named job); self-test 26 → 34. `stageUserDocs` now declares only the linked controlled documents as inputs. Not yet observed on GitHub.** |
 | 62 | 2026-12-11 | NeurOne Software Engineering | **§6.16: .github/toolchain.json holds a terraform pin, the setup-toolchain action installs it through hashicorp/setup-terraform (wrapper off), and check-toolchain-pins.ts forbids that action and a terraform_version key in a workflow, with self-test cases; used by the read-log Terraform job of posthog-infra-ci.yml (OI-PRIV-47).** |
+| 63 | 2026-12-12 | NeurOne Software Engineering | **§5.0.2: the declaration table lists every gate CI runs (sixty-two, eleven when the guard was added), each with the jobs that run it, what it checks in its own header's words and its `CI-Scan-Paths` as written; eight scripts that check without declaring a gate, and what neither table holds, follow it.** No gate or workflow changes. |
