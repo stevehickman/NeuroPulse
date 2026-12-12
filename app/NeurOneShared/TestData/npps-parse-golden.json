@@ -4004,7 +4004,7 @@
       ],
       "isPredefined": true,
       "timingMode": {
-       "seconds": 900,
+       "seconds": 1200,
        "type": "duration"
       },
       "modalities": [
@@ -12303,7 +12303,7 @@
       ],
       "isPredefined": true,
       "timingMode": {
-       "seconds": 900,
+       "seconds": 1200,
        "type": "duration"
       },
       "modalities": [
