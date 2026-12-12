@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 83
+**Revision:** 84
 
 **Date:** 2026-12-12
 
@@ -1316,3 +1316,4 @@ refused WebSocket, because the device API server was not running.
 | 81 | 2026-12-11 | NeurOne Software Engineering | **§3.3, §13, §30, OI-SIMFW-15: the stimulation seams name the tES sites of the command's two pads, a tDCS anode first, in place of an electrode pair and a polarity (NP-FW-HUB-001 REQ-FWHUB-134); the route table's space for them is site, not pair.** |
 | 82 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-72`: ruled (the user, 2026-12-11; `docs/human-input/oi-simfw-71-secure-channel-design.md` §15): pairing must be authenticated, and the authentication is the `OI-SIMFW-71` channel; Bluetooth pairing stays LE Secure Connections Just Works as defence in depth; an operation that needs authentication travels in a record of the session. Still open: which characteristics need the session.** |
 | 83 | 2026-12-12 | NeurOne Software Engineering | **§30, OI-SIMFW-52 and the data services row: anon/ is removed (NP-FW-ANON-001 OI-ANON-07), so it is no longer a data service the twin lacks, and its four seams leave the census. The absent count is 19 as the check prints it; it read 24 while the tree held 23.** |
+| 84 | 2026-12-12 | NeurOne Firmware Engineering | **§7 `OI-SIMFW-31` (closed): the follow-ups are done. Apple clang `-O2 -ffast-math` folds the plain bit test to `true`. The test is now `np_float_is_finite` (`firmware/common/include/np_float_class.h`), which reads the bits back through a `volatile`. The cross-check, the auricular VNS contact check, the cervical pad mask, the module map's calibration check, PBM's EEG frequency map and the HRV pacer's rate checks call it. `sloreta_hdtdcs` has none of these comparisons, and the safety MCU uses no floating point. `np_stim_xcheck_nonfinite_tests` now tests the function itself and fails where a compiler folds it. No bound, tolerance or timing changed.** |
