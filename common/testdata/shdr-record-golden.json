@@ -1,0 +1,95 @@
+{
+  "_comment": "SHDR fleet records written by np_shdr_record_encode() (NP-FW-HUB-001 6.12; REQ-FWHUB-125 (e), REQ-SHDR-21 (c)). Made by firmware/hub_control/tests/np_shdr_record_tests.c (NP_SHDR_REGEN_GOLDEN=1); read by infra/fleet/ingest/src/record.rs. Each record's rows are the values it was written from, by the schema's column names.",
+  "format": 1,
+  "schema": "G",
+  "records": [
+    {
+      "name": "identity_and_consumables",
+      "hex": "4e5053520147020001000106010e4e502d54312d484f4d452d5354440201420307ea0b040346303105000004d206000000380f0001040100000003020000000403000000010400000007",
+      "rows": {
+        "devices": [
+          {
+            "device_model": "NP-T1-HOME-STD",
+            "hw_revision": "B",
+            "manufacture_date": "2026-11-01",
+            "factory_id": "F01",
+            "session_count": 1234,
+            "usb_c_insertion_count": 56
+          }
+        ],
+        "consumable_counts": [
+          {
+            "electrode_tip_sessions": 3,
+            "vns_pad_sessions": 4,
+            "intranasal_sleeve_uses": 1,
+            "audio_cup_sessions": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "consumables_unreadable",
+      "hex": "4e5053520147010001000106010e4e502d54312d484f4d452d5354440201420307ea0b04034630310500000009060000000c",
+      "rows": {
+        "devices": [
+          {
+            "device_model": "NP-T1-HOME-STD",
+            "hw_revision": "B",
+            "manufacture_date": "2026-11-01",
+            "factory_id": "F01",
+            "session_count": 9,
+            "usb_c_insertion_count": 12
+          }
+        ]
+      }
+    },
+    {
+      "name": "new_device",
+      "hex": "4e5053520147020001000106010a4e502d54312d434f52450201410307ea01040158050000000006000000010f0001040100000000020000000003000000000400000000",
+      "rows": {
+        "devices": [
+          {
+            "device_model": "NP-T1-CORE",
+            "hw_revision": "A",
+            "manufacture_date": "2026-01-01",
+            "factory_id": "X",
+            "session_count": 0,
+            "usb_c_insertion_count": 1
+          }
+        ],
+        "consumable_counts": [
+          {
+            "electrode_tip_sessions": 0,
+            "vns_pad_sessions": 0,
+            "intranasal_sleeve_uses": 0,
+            "audio_cup_sessions": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "largest_values",
+      "hex": "4e505352014702000100010601204e502d54312d484f4d452d5052454d49554d207e21232425262728292a2b2c2e02105245562d5a39203c3d3e3f405b5d5e5f03270f0c0410607b7c7d7e20464143544f52592d3939057fffffff067fffffff0f000104017fffffff027fffffff037fffffff047fffffff",
+      "rows": {
+        "devices": [
+          {
+            "device_model": "NP-T1-HOME-PREMIUM ~!#$%&'()*+,.",
+            "hw_revision": "REV-Z9 <=>?@[]^_",
+            "manufacture_date": "9999-12-01",
+            "factory_id": "`{|}~ FACTORY-99",
+            "session_count": 2147483647,
+            "usb_c_insertion_count": 2147483647
+          }
+        ],
+        "consumable_counts": [
+          {
+            "electrode_tip_sessions": 2147483647,
+            "vns_pad_sessions": 2147483647,
+            "intranasal_sleeve_uses": 2147483647,
+            "audio_cup_sessions": 2147483647
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -324,6 +324,21 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     role: "writer",
     note: "unrestored socket after a hold → np_log_shdr_fault(PBM, code), no slot (F11 shape)",
   },
+  // ── the SHDR fleet record (NP-FW-HUB-001 §6.12, OI-FLEET-02): the bytes the app uploads unread; no log write ──
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_encode",
+    role: "builder",
+    note: "devices {model, hardware revision, manufacture month, factory: the schema's devices row, month-granular (REQ-SHDR-11 (b)); " +
+      "the session count and the USB-C insertion counter} and consumable_counts {the four kept counts}, the counts on §5.1's SHDR list. " +
+      "Fixed shape: the one variation is the consumables table, left out when the hub cannot read its own store (REQ-FWHUB-125..127)",
+  },
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_build",
+    role: "builder",
+    note: "reads the session count and the consumable counts from their stores, takes the identity and the insertion count from its caller, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
+  },
   // ── cervical VNS: since the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004, 2026-11-23) the fault
   //    callback, the re-enable lifecycle and the session summary write nothing to SHDR (REQ-FWHUB-91, REQ-CVNS-15),
   //    and OI-PRIV-40 retired the impedance cross-validation code 0xC7: no cervical VNS SHDR writer is left ──

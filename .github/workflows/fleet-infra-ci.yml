@@ -50,8 +50,11 @@ jobs:
         infra/fleet/**
         # The ingest's PostgreSQL client, shared with the warranty registry (OI-PRIV-109).
         infra/pg/**
-        # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76).
+        # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76); its parser's column list is checked
+        # against the same file (REQ-SHDR-21 (a)).
         ci/shdr/shdr_fleet_schema.sql
+        # The records the hub's writer produced, which the ingest's parser and service tests read (REQ-SHDR-21 (c)).
+        common/testdata/shdr-record-golden.json
         ci/test_fleet_ingest_config.py
         ci/test_fleet_relay_config.py
         # The gateway builds the NPPS core as a path dependency (infra/fleet/gateway/Cargo.toml): its sources and
