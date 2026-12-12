@@ -93,6 +93,16 @@ class OpenProfile(
         if (before != id) listeners.toList().forEach { it(id) }
     }
 
+    /**
+     * Read the stored active profile again, without telling the listeners: a profile was written straight to the store (the install's
+     * first, [NPLimitsStore.openFirstProfile]) before the stores read it, at a launch, an unlock or after a restore. Ignored while not known.
+     */
+    fun reread() {
+        if (!isKnown) return
+        read = false
+        current()
+    }
+
     /** Run [listener] each time another profile is opened, or none. */
     fun onChanged(listener: (String?) -> Unit) {
         listeners += listener

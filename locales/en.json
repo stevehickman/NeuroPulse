@@ -897,6 +897,7 @@
   "PROFILE_STEALTH_HINT": "Keeps the helmet's lights off while this profile is active. A fault always shows red.",
   "PROFILE_STEALTH_LABEL": "Stealth mode",
   "PROFILE_STEALTH_LOCKED": "The owner of this helmet has turned stealth mode off for it, so its lights stay on. A fault always shows red.",
+  "PROFILE_UNNAMED": "Unnamed profile",
   "PROTOCOL_AVAIL_NO_DEVICE": "No device connected.",
   "PROTOCOL_AVAIL_REQUIRES": "Requires: {0}",
   "PROTOCOL_COMPOSER_ADD_A_LAYER": "Add a layer",

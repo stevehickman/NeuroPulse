@@ -241,8 +241,19 @@ class AppServices(
 
     // Run whenever the values can be read, before any per-person store reads them: now with no gate, and at each unlock, by a listener
     // registered before any store's. It changes nothing once every value is in the per-person form.
+    //
+    // An install that holds no profile is then given its first, unnamed, and it is opened (REQ-SW03-47; REQ-ONBOARD-01 (a)): every person's
+    // state is kept with a profile, so a change held while locked lands with someone, and the age declaration is still the first thing a
+    // new install asks. Made after the upgrade, so nothing from before profiles is attributed to it, and given the withdrawals before its
+    // first decision.
     private fun runProfileUpgrade() {
-        runCatching { profileUpgrade.run() }
+        runCatching {
+            profileUpgrade.run()
+            if (life.neurone.core.protocol.NPLimitsStore.openFirstProfile(installStore) != null) {
+                profileUpgrade.giveWithdrawals()
+                openProfile.reread()
+            }
+        }
     }
 
     init {
@@ -693,6 +704,12 @@ class AppServices(
         personView.pinnedTo(id).getString(PostHogAnalyticsBackend.ID_KEY)?.let { analyticsErasureQueue.enqueue(it) }
         limitsStore.deleteProfile(id)
         personView.forgetProfile(id)
+        // The last profile gone, the install is given a new one, unnamed, as a new install is: its person starts at the age declaration.
+        if (limitsStore.profiles.isEmpty()) {
+            val first = life.neurone.core.protocol.NPIndividualProfile(name = "")
+            limitsStore.saveProfile(first)
+            limitsStore.setActiveProfile(first.id)
+        }
         scope.launch { analyticsErasureQueue.drain() }
         return true
     }
