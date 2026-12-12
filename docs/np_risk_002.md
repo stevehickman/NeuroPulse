@@ -352,38 +352,7 @@ verification that would move RISK-25 to P1, or `OI-RISK2-09`.
 **Pre-change and post-change rating (§8.2 item 2).**
 
 | | Severity | Probability | Rating (`NP-RM-001` §4.3) |
-|---|---|---|### 4.4 Auricular VNS current ceiling changed twice, with no hazard of record (Rev 16, 2026-10-08, GitHub #554, #559, PR #557)
-
-**What changed in the design** (`CLAUDE.md` Rev 67 and Rev 68, on the principal's instruction):
-
-| | Control as it stood | Control now |
-|---|---|---|
-| Auricular VNS current ceiling (A13) | **≤ 2 mA**, in the validator, the compiler, the hub clamp and the taVNS gate (`REQ-VNSC-03`) | Rev 67 removed it. **Rev 68 set ≤ 40 mA**, a stop-gap derived from the per-phase charge limit: 40 µC/cm² × 0.5 cm² ÷ 500 µs (`VNS_MAX_MILLIAMPS`, register row `UC-079`) |
-| Per-phase charge limit, 40 µC/cm², on the safety MCU (`REQ-VNSC-04`) | In force | **Unchanged**; it is now the only hardware-enforced bound, and at the 250 µs default it alone permits 80 mA |
-| Contact-impedance confirmation before enable | In force | Unchanged |
-
-**What this file holds about it: nothing.** The 2 mA appears in no hazard analysis, because A13 has none
-(`OI-RISK2-02`), and no document says what hazard it controlled (`OI-VNSCLIP-09`, `UC-072`). So this entry
-records a change to a control that was never entered as a control. **Removing or relaxing a safety control is an
-ISO 14971 decision (`CLAUDE.md` §18), and no risk assessment preceded either change.** The ceiling is 20 times
-higher than it was and has no hazard of record to be compared against.
-
-**Hazards this change bears on, recorded unscored** on the principle of §4.1 (disposition and rating are separate
-acts, `OI-RISK2-01`). Each also belongs in `NP-HW-VNSCLIP-001` §7's input list:
-
-| Candidate hazard | Why the change bears on it |
-|---|---|
-| Pain or discomfort at the ear at doses between 2 mA and 40 mA | The studies titrate to the pain threshold, and the 2 mA is gone. The only bound left is a figure derived for tissue damage, not for sensation |
-| Skin heating or burn under the pad | Governed by mean and RMS current density, where frequency matters. The zone model's boundaries for it (about 6 mA at 500 µs and 25 Hz) are placeholders (`UC-075`, `UC-076`) and **advisory to the safety MCU** |
-| Charge-density overexposure at a smaller real pad | The 40 mA, like the charge limit, scales with an **unmeasured, provisional** 0.5 cm² area (`UC-006`, `OI-CHARGE-07`) |
-| Stimulation near the carotid sheath or cardiac effects via the auricular branch | `OI-NPPS-VNS-01` (f); and hazard 25-d, which asks whether auricular VNS should be withheld after a cervical cardiac cutoff (`OI-RISK2-06`) |
-| Driver delivers more than commanded (no independent hardware current limit stated) | The auricular driver's compliance voltage and current sense are not in any document (GitHub #559) |
-
-**Not re-scored, not accepted.** No score, control rating or ALARP statement in this file changes. The 40 mA is a
-**stop-gap pending a decision**, and nothing here approves it as a risk control. Scoring belongs to the Quality
-Lead (interim: Steve Hickman, CEO), with Clinical, and may need input from medical professionals (#559).
-
----|
+|---|---|---|---|
 | **As recorded, Rev 5 – Rev 11** | S5 | Initial P3; residual P2, scored on C1 as effective | Residual **S5 × P2 = ALARP** |
 | **Correction of record: C1 as built from 2026-09-23 until `NP-FW-CVNS-001` Rev 10** | S5 | Residual **P3**: no control reduced the probability for a sustained change at resting rates | Residual **S5 × P3 = UNACCEPTABLE** |
 | **Post-change (this re-score), C1 as redesigned** | **S5** | Initial **P3**; residual **P2** now, **P1** target | Initial **UNACCEPTABLE**; residual **S5 × P2 = ALARP** (target S5 × P1, still ALARP) |
@@ -468,6 +437,37 @@ rare, deliberate act past two warnings. A frequent false cutoff gives a user a r
 stays S5 × P2 = ALARP, **provisional on OI-CVNS-13's measured nuisance rate**. If that rate makes
 profile switching a likely response, 25-c is re-scored, and the device-wide lockout rejected in
 §4.3.4 has to be weighed again.
+
+### 4.4 Auricular VNS current ceiling changed twice, with no hazard of record (Rev 16, 2026-10-08, GitHub #554, #559, PR #557)
+
+**What changed in the design** (`CLAUDE.md` Rev 67 and Rev 68, on the principal's instruction):
+
+| | Control as it stood | Control now |
+|---|---|---|
+| Auricular VNS current ceiling (A13) | **≤ 2 mA**, in the validator, the compiler, the hub clamp and the taVNS gate (`REQ-VNSC-03`) | Rev 67 removed it. **Rev 68 set ≤ 40 mA**, a stop-gap derived from the per-phase charge limit: 40 µC/cm² × 0.5 cm² ÷ 500 µs (`VNS_MAX_MILLIAMPS`, register row `UC-079`) |
+| Per-phase charge limit, 40 µC/cm², on the safety MCU (`REQ-VNSC-04`) | In force | **Unchanged**; it is now the only hardware-enforced bound, and at the 250 µs default it alone permits 80 mA |
+| Contact-impedance confirmation before enable | In force | Unchanged |
+
+**What this file holds about it: nothing.** The 2 mA appears in no hazard analysis, because A13 has none
+(`OI-RISK2-02`), and no document says what hazard it controlled (`OI-VNSCLIP-09`, `UC-072`). So this entry
+records a change to a control that was never entered as a control. **Removing or relaxing a safety control is an
+ISO 14971 decision (`CLAUDE.md` §18), and no risk assessment preceded either change.** The ceiling is 20 times
+higher than it was and has no hazard of record to be compared against.
+
+**Hazards this change bears on, recorded unscored** on the principle of §4.1 (disposition and rating are separate
+acts, `OI-RISK2-01`). Each also belongs in `NP-HW-VNSCLIP-001` §7's input list:
+
+| Candidate hazard | Why the change bears on it |
+|---|---|
+| Pain or discomfort at the ear at doses between 2 mA and 40 mA | The studies titrate to the pain threshold, and the 2 mA is gone. The only bound left is a figure derived for tissue damage, not for sensation |
+| Skin heating or burn under the pad | Governed by mean and RMS current density, where frequency matters. The zone model's boundaries for it (about 6 mA at 500 µs and 25 Hz) are placeholders (`UC-075`, `UC-076`) and **advisory to the safety MCU** |
+| Charge-density overexposure at a smaller real pad | The 40 mA, like the charge limit, scales with an **unmeasured, provisional** 0.5 cm² area (`UC-006`, `OI-CHARGE-07`) |
+| Stimulation near the carotid sheath or cardiac effects via the auricular branch | `OI-NPPS-VNS-01` (f); and hazard 25-d, which asks whether auricular VNS should be withheld after a cervical cardiac cutoff (`OI-RISK2-06`) |
+| Driver delivers more than commanded (no independent hardware current limit stated) | The auricular driver's compliance voltage and current sense are not in any document (GitHub #559) |
+
+**Not re-scored, not accepted.** No score, control rating or ALARP statement in this file changes. The 40 mA is a
+**stop-gap pending a decision**, and nothing here approves it as a risk control. Scoring belongs to the Quality
+Lead (interim: Steve Hickman, CEO), with Clinical, and may need input from medical professionals (#559).
 
 ### 4.5 A19 vibrotactile pad: the vestibular hazard, entered unscored (Rev 20, 2026-12-11, `OI-ACC-12` (a))
 
