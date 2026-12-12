@@ -133,6 +133,22 @@ fn is_removed_vns(issue: &Value) -> bool {
         && issue["message"].as_str().map_or(false, |m| m.starts_with("VNS intensity"))
 }
 
+/// Messages the frozen golden holds in a wording since corrected. The issue is still compared field by field; only its
+/// message is read in the current wording. The tDCS ramp error called the 30 s minimum "hardware-enforced", but the safety
+/// MCU does not enforce it (its slope check, OI-SIMFW-27 Q6 B, is not built): the validator, the compiler and the hub
+/// refuse a shorter ramp (NP-DT-001 DI-SAFE-07).
+const REWORDED: &[(&str, &str)] =
+    &[("tDCS ramp 5s is below the hardware-enforced minimum of 30s.", "tDCS ramp 5s is below the 30s minimum.")];
+
+/// The golden's issue, its message in the current wording (`REWORDED`).
+fn reworded(issue: &Value) -> Value {
+    let mut o = issue.clone();
+    if let Some((_, new)) = REWORDED.iter().find(|(old, _)| issue["message"] == *old) {
+        o["message"] = json!(new);
+    }
+    o
+}
+
 /// The old long-session advisory, as the web validator worded it.
 fn is_long_session_advisory(issue: &Value) -> bool {
     issue["message"].as_str() == Some("Session is very long (> 2 hours). Verify this is intentional.")
@@ -215,7 +231,7 @@ fn every_case_gives_the_issues_the_web_validator_gave() {
             got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i) && !is_area_dependent(i)).map(|i| resolve(i, &en)).collect();
         let covered = has_non_audio_block(&c["entry"]);
         let want: Vec<Value> =
-            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
+            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).map(reworded).collect();
         if issues != want {
             failures.push(format!("{}\n  core: {}\n  web:  {}", c["name"], Value::Array(issues), Value::Array(want)));
         }
