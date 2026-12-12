@@ -201,6 +201,8 @@
 > **Rev 79 (2026-12-11) — §4.4, §4.5, §12 and `REQ-NPPS-65` to `REQ-NPPS-69` (all new): every tES site the helmet has is encoded, and a pair is written as authored (`OI-NPPS-CLAMP-01` (d); the principal, 2026-12-10).** The descriptor could say three montages (F3-F4, P3-P4, Fz-Pz), so the compiler wrote every other `electrode_pairs` montage as F3-F4 with the anode at F3, and the parser put Fp1-Fp2 in place of a pair it could not read: eleven of the fourteen shipped tDCS protocols were delivered somewhere other than where they were written, and clinical-35's F4 anode was delivered reversed. A site is now a label of the hardware profile's `TES_SITES` list (the 19 scalp positions of the 10-20 system, with T3, T4, T5 and T6 accepted as the older names of T7, T8, P7 and P8; the principal's ruling, 2026-12-11, `UC-395`), the descriptor carries each pad's site (`NP-FW-HUB-001` §4.6), and the first site of a pair is the anode. A label no site has, a pair naming one site twice, no pair, or more pairs than the helmet drives (one, `TDCS_DRIVEN_PAIRS`; the principal, 2026-12-11) is refused by name, never moved. Thirteen shipped protocols compile at their own sites; clinical-34 names TP3, a 10-10 position, and is refused until Clinical settles its montage (`OI-NPPS-TES-02`). A `bes_tacs` block names no sites and is written at F3 and F4, as before (`REQ-NPPS-69`, `OI-NPPS-TES-03`).
 >
 > **Rev 80 (2026-12-12) — §7, `REQ-NPPS-63` and `REQ-NPPS-64` (new): only the clinician and researcher app may let a session go past a limit a limits set states, and only on a T2 helmet (the principal, 2026-12-11; `OI-HLIM-16`).** On a T1 helmet, or from the consumer app, a session past a limit is an error that no acknowledgement clears, because a consumer must be assumed not to know enough of the safety risks to consent to them. This answers whether a per-day or per-week limit should ask for an acknowledgement instead (`REQ-NPPS-63`). Nothing in the code changes: the validator already reports every limit it checks as an error and offers no way past it, the four per-day and per-week fields are still not checked, and neither the tier gate (`OI-UPG-08`) nor a clinician and researcher app exists.
+>
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.5 and §12: the 30 s tDCS ramp minimum is no longer called hardware-enforced, and §4.5 names the DC charge ceiling the safety MCU enforces, 150 mC/cm² per session, where it named the retired 40 µC/cm².** The validator, the compiler and the hub enforce the ramp minimum; the safety MCU slope check of `OI-SIMFW-27` Q6 B is not built (`NP-DT-001` `DI-SAFE-07`). No requirement or behaviour changes: the 150 mC/cm² is the ceiling already in force (`OI-CHARGE-05`).
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -838,7 +840,7 @@ Cortical Priming Stimulation (consumer name) / transcranial direct current stimu
 |-------|-----------|------|--------|
 | `intensity` | `intensity_milliamps` | number | 0.1–2.0 |
 | `electrode_pairs` | `electrode_pairs` | array of `[anode, cathode]` pairs | labels of the helmet's tES sites (`TES_SITES`, below); 1 to 3 pairs in the language, and as many as the helmet drives (one on version 1) |
-| `ramp` | `ramp_seconds` | number | 30 or more (default 30). A value under 30 is an error: 30 s is the hardware-enforced minimum. The compiler and the hub refuse it too; neither lengthens it (`REQ-NPPS-33` (a), `REQ-FWHUB-78` (b)). Whole seconds, at most 65535 |
+| `ramp` | `ramp_seconds` | number | 30 or more (default 30). A value under 30 is an error: 30 s is the minimum (`CLAUDE.md` §3, `NP-DT-001` `DI-SAFE-07`). The compiler and the hub refuse it too; neither lengthens it (`REQ-NPPS-33` (a), `REQ-FWHUB-78` (b)). The safety MCU does not check the ramp: its slope check (`OI-SIMFW-27` Q6 B) is not built. Whole seconds, at most 65535 |
 
 ```
 tdcs {
@@ -851,7 +853,7 @@ tdcs {
 }
 ```
 
-The safety MCU enforces the 40 µC/cm² charge density limit regardless of script values. The 30 s ramp is also hardware-enforced; the `ramp` field sets the firmware target.
+The safety MCU enforces the DC charge ceiling, 150 mC/cm² per session per electrode against the declared pad area, regardless of script values (`CLAUDE.md` §3, `NP-DT-001` `DI-SAFE-01`); the 40 µC/cm² per phase is the ceiling of the charge-balanced channels and is not tDCS's. The 30 s minimum ramp is enforced by the validator, the compiler and the hub, not by the safety MCU (the `ramp` row above); the `ramp` field sets the ramp the hub commands.
 
 **A `tdcs` block states no electrode area (Rev 61).** The pad is a part of the product (the T1
 tES pads, `NP-ART-001` A18, which BES/tACS uses too), so its area is a **hardware design constant**: `TES_PAD_AREA_CM2` in
@@ -2134,7 +2136,7 @@ Reading the table:
 | `protocol` | Top-level block | file | Defines a single session (§3). The protocol name is declared inline in the header. |
 | `pulse_count` | Modality field | `tms` | Total pulses delivered in the session. |
 | `qeeg_21ch` | Modality block | `protocol`, `limits` | T2 only — 21-channel wet-gel qEEG cap with source localisation (§4.9). |
-| `ramp` | Modality field (alias) | `tdcs` | Alias of `ramp_seconds` — current ramp up/down time. Default 30 s; also hardware-enforced. |
+| `ramp` | Modality field (alias) | `tdcs` | Alias of `ramp_seconds` — current ramp up/down time. Default 30 s, and never less (§4.5). |
 | `ramp_seconds` | Modality field (canonical) | `tdcs` | Canonical name behind `ramp`. |
 | `readonly` | Metadata field | `protocol`, `composite` | Bool. Prevents editing or deletion of the entry in the app. |
 | `rear` | Retired enum value | — | **Refused** (Rev 76, `REQ-NPPS-49`). Was listed for `eeg_neurofeedback` → `channels`, but the 8-channel headset has no posterior group and it read all eight electrodes. Nor is it a `pbm_transcranial` zone selector — retired and rejected (§4.1). |

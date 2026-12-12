@@ -88,7 +88,7 @@
           "name": "TDCS_RAMP_SECONDS",
           "value": 30,
           "int": true,
-          "note": "hardware-enforced minimum ramp"
+          "note": "minimum tDCS ramp (CLAUDE.md §3); the validator and the hub refuse a shorter one"
         },
         {
           "name": "TDCS_MAX_ELECTRODE_PAIRS",
