@@ -51,7 +51,6 @@
 #                                 src/np_zone_announce.c and docs/superseded/np_fw_za_001.md.
 #   firmware/sloreta_hdtdcs/  — sLORETA-guided HD-tDCS (T2)
 #   firmware/cervical_vns/    — Cervical VNS main-processor side (T2)
-#   firmware/anon/            — Research anonymisation Scratch encryption
 #   firmware/edf/             — EDF+ privacy header writer/validator
 #   firmware/factory_reset/   — Device factory reset (eMMC SANITIZE + TRNG)
 #   firmware/uhdr_key/        — Two-layer UHDR key scheme (UKMD + WKMD)
@@ -84,7 +83,6 @@
 # ── Host-test modules ─────────────────────────────────────────────────────────
 # Modules with NP_BUILD_TESTS host targets:
 #   firmware/crypto/          → np_crypto_tests (SHA-256/512, CRC-32, Ed25519)
-#   firmware/anon/            → np_anon_tests
 #   firmware/edf/             → np_edf_tests
 #   firmware/factory_reset/   → np_factory_reset_tests
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
@@ -240,7 +238,6 @@ if(NP_BUILD_TESTS)
     enable_testing()
 
     add_subdirectory(crypto)
-    add_subdirectory(anon)
     add_subdirectory(edf)
     add_subdirectory(factory_reset)
     add_subdirectory(uhdr_key)     # NP-FW-EMMC-002 §C: two-layer UHDR key
@@ -274,10 +271,6 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_crypto_tests
         COMMAND np_crypto_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
-    add_test(NAME np_anon_tests
-        COMMAND np_anon_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_edf_tests
@@ -789,7 +782,6 @@ add_subdirectory(hrv_biofeedback)
 add_subdirectory(pbm)
 add_subdirectory(cervical_vns)
 add_subdirectory(sloreta_hdtdcs)
-add_subdirectory(anon)
 add_subdirectory(edf)
 add_subdirectory(factory_reset)
 add_subdirectory(uhdr_key)
