@@ -25,8 +25,8 @@ typedef struct {
     uint64_t bytes;
     uint32_t block_size;   /* set at the first program: littlefs's block size for this partition                      */
     uint8_t *written;      /* one bit per block programmed since the medium was made                                                */
-    uint8_t *unsaved;      /* one bit per block programmed since the last save that landed whole: what the next record holds (np_sim_save.c) */
-    bool     fresh;        /* the medium was made since that save: the next record starts the partition again from zeros               */
+    uint8_t *unsaved;      /* one bit per block programmed since the last 'save' or 'save as' that landed whole: what an increment holds */
+    bool     fresh;        /* the medium was made since that save: an increment starts the partition again from zeros                  */
 } sim_dev_t;
 
 static sim_dev_t g_cfg_dev = { -1, 0U, 0U, NULL, NULL, false };

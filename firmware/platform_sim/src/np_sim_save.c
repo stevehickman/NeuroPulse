@@ -4,20 +4,23 @@
  *
  * THE FILE (version 1, the principal, 2026-12-11, UC-345; little-endian throughout):
  *   header, 64 bytes:  "NPSIMSAV" | u32 version (1) | u32 header length (64) | 16 random bytes naming the session that wrote it |
- *                      u64 Unix ms it was made | u64 retention period in force then, seconds | 16 bytes zero
+ *                      u64 Unix ms it was made | u64 retention period in force then, seconds | u8 kind: 0 full saves, 1 an increment |
+ *                      3 bytes zero | for an increment, the full save it is measured from: u32 its record's sequence in its file and
+ *                      u64 its Unix ms, both 0 when no full save had landed (the increment is then measured from the partitions as
+ *                      made); zero for full saves
  *   record, appended by each save:
  *                      "NPSR" | u64 length of what follows | u32 sequence (1, 2, ...) | u64 Unix ms of the save | u64 retention period
  *                      in force at the save, seconds | u8 partitions (3) | per partition: u8 id (0 Config, 1 UHDR, 2 SHDR), u8 1 when
- *                      the partition's medium was made since the previous save (nothing saved before applies to it, and it starts again
- *                      from zeros) or 0, u32 block size, u32 block count, u32 blocks in this record, then each as u32 index and its
- *                      bytes | u32 CRC-32 (IEEE) of the record from "NPSR" up to the CRC
- * A record holds only the blocks programmed since the previous save that landed whole, whichever file that save went to (REQ-SIMFW-21 (n):
- * a 'save as' file holds the content since the last save, the principal, 2026-11-11, confirmed 2026-12-11; a 'save' appends the same way,
- * since a record that repeated what an earlier one holds would repeat content already saved).  A partition's state at a save is therefore
- * every earlier record of the run applied in order, a block's latest bytes winning, from the last record that marks the partition new: the
- * files of one run carry the same 16 session bytes and are ordered by the time each was made, and a 'save as' file is not whole by itself.
- * The first save of a run marks every partition that is up as new, so its record holds everything programmed so far.  A record cut short
- * (the host stopped part-way through an append) is shorter than its length says, and a reader takes the file to end before it.
+ *                      the partition starts again from zeros (nothing saved before applies to it) or 0, u32 block size, u32 block count,
+ *                      u32 blocks in this record, then each as u32 index and its bytes | u32 CRC-32 (IEEE) of the record from "NPSR" up
+ *                      to the CRC
+ * A full save ('save' and 'save as', REQ-SIMFW-21 (n), the principal, 2026-12-12) is a record holding every block each partition's medium has
+ * had written, each partition marked as starting from zeros: one record is the run's state at that save, whole by itself, and a 'save as'
+ * file holds everything the file before it did.  An increment ('save incremental', part (p)) is a file of one record holding only the
+ * blocks programmed since the full save its header names, a partition marked as starting from zeros only when its medium was made since
+ * then; the run's state at the increment is that full save's record with the increment's blocks applied over it, a block's latest bytes
+ * winning.  The files of one run carry the same 16 session bytes, so a reader finds the full save an increment names among them.  A record
+ * cut short (the host stopped part-way through an append) is shorter than its length says, and a reader takes the file to end before it.
  */
 #include "np_sim_save.h"
 
@@ -49,9 +52,14 @@ typedef struct {
     char     id[NP_SIM_SAVE_ID_MAX + 1U];
     uint8_t  session[16];
     bool     session_set;
-    int      fd;                                  /* the file this session has open, or -1: the only file it ever writes */
+    int      fd;                                  /* the file this session has open for full saves, or -1                 */
     char     open_name[NP_SIM_SAVE_NAME_MAX + 1U];
     uint32_t records;
+    char     prior[NP_SIM_SAVE_STEM_MAX + 1U];    /* the last file this session made, without the extension: the next
+                                                   * default counts up from it (part (q))                                 */
+    uint32_t base_seq;                            /* the last full save that landed, which an increment is measured from:  */
+    uint64_t base_ms;                             /* its record's sequence in its file, and its time (part (p)); 0 and 0
+                                                   * while none has                                                       */
 } save_t;
 
 static save_t g = { .retention_s = NP_SIM_SAVE_DEFAULT_RETENTION_S, .fd = -1 };
@@ -179,7 +187,8 @@ static bool valid_id(const char *id)
 }
 
 static void end_at_exit(void) { np_sim_save_end(); }
-static np_sim_save_status_t create_file(void);
+static np_sim_save_status_t default_stem(char *out);
+static np_sim_save_status_t open_new(const char *stem);
 
 np_sim_save_status_t np_sim_save_launch(const np_sim_save_launch_t *cfg)
 {
@@ -204,7 +213,9 @@ np_sim_save_status_t np_sim_save_launch(const np_sim_save_launch_t *cfg)
         g.launch_requested = true;
         /* (j): the file is made now, header only, so a directory that cannot take it is found at launch and not at the end; its records
          * come with each save and with the end of the session (np_sim_save_end, at a normal exit). */
-        const np_sim_save_status_t made = create_file();
+        char stem[NP_SIM_SAVE_STEM_MAX + 1U];
+        np_sim_save_status_t made = default_stem(stem);
+        if (made == NP_SIM_SAVE_OK) { made = open_new(stem); }
         if (made != NP_SIM_SAVE_OK) { return made; }
         if (!g.atexit_set) { (void)atexit(end_at_exit); g.atexit_set = true; }
     }
@@ -248,22 +259,37 @@ static bool put_block(void *ctx, uint32_t index, const uint8_t *data, uint32_t s
 
 static const np_sim_store_t STORES[3] = { NP_SIM_STORE_CONFIG, NP_SIM_STORE_UHDR, NP_SIM_STORE_SHDR };
 
-static bool write_record(int fd)
+/* The blocks one partition gives a record.  A full save: every block its medium has had written, marked as starting from zeros, so the record
+ * is whole by itself (part (n)); a partition with no medium gives none.  An increment: only what was programmed since the last full save,
+ * marked as starting from zeros only when its medium was made since then (part (p)). */
+static bool part_blocks(np_sim_store_t which, bool full, uint32_t *bs, uint32_t *bc, uint32_t *n, bool *fresh, np_sim_block_fn fn,
+                        void *ctx)
+{
+    if (full) {
+        *fresh = true;
+        return np_sim_storage_written_blocks(which, bs, bc, n, fn, ctx);
+    }
+    return np_sim_storage_unsaved_blocks(which, bs, bc, n, fresh, fn, ctx);
+}
+
+/* Append one record, `seq` in its file, and set `at_ms` to its save time.  False, with the file as it was, when it does not land whole. */
+static bool write_record(int fd, bool full, uint32_t seq, uint64_t *at_ms)
 {
     uint32_t bs[3], bc[3], wr[3];
     bool fresh[3];
     uint64_t len = RECORD_MIN_LEN;
     for (unsigned i = 0U; i < 3U; i++) {
-        if (!np_sim_storage_unsaved_blocks(STORES[i], &bs[i], &bc[i], &wr[i], &fresh[i], NULL, NULL)) { return false; }
+        if (!part_blocks(STORES[i], full, &bs[i], &bc[i], &wr[i], &fresh[i], NULL, NULL)) { return false; }
         len += 1U + 1U + 4U + 4U + 4U + (uint64_t)wr[i] * (4U + (uint64_t)bs[i]);
     }
+    const uint64_t now = wall_ms();
     const off_t at = lseek(fd, 0, SEEK_END);
     sink_t s = { fd, 0U, true };
     uint8_t head[4 + 8 + 4 + 8 + 8 + 1];
     memcpy(head, RECORD_MAGIC, 4);
     put64(&head[4], len);
-    put32(&head[12], g.records + 1U);
-    put64(&head[16], wall_ms());
+    put32(&head[12], seq);
+    put64(&head[16], now);
     put64(&head[24], g.retention_s);
     head[32] = 3U;
     put(&s, head, sizeof head);
@@ -277,7 +303,7 @@ static bool write_record(int fd)
         put(&s, part, sizeof part);
         uint32_t b2, c2, w2;
         bool f2;
-        if (s.ok && !np_sim_storage_unsaved_blocks(STORES[i], &b2, &c2, &w2, &f2, put_block, &s)) { s.ok = false; }
+        if (s.ok && !part_blocks(STORES[i], full, &b2, &c2, &w2, &f2, put_block, &s)) { s.ok = false; }
         if (s.ok && w2 != wr[i]) { s.ok = false; }      /* the partition changed between the count and the copy: never a short record */
     }
     uint8_t crc[4];
@@ -288,15 +314,64 @@ static bool write_record(int fd)
         if (at >= 0) { (void)ftruncate(fd, at); }
         return false;
     }
-    g.records++;                                        /* a copy a person asked to keep is on the disk before the save says so */
-    np_sim_storage_saved();                             /* only now: a record that failed above leaves its blocks to the next save (n) */
+    *at_ms = now;                                       /* a copy a person asked to keep is on the disk before the save says so */
     return true;
 }
 
-/* A new file, made exclusively: whatever already has the name, it is never written over (part (i)). */
-static np_sim_save_status_t create_file(void)
+/* ── names (parts (e), (q)) ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+static bool name_char(char c)
 {
-    if (g.dir[0] == '\0') { return NP_SIM_SAVE_ERR_NO_DIR; }
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+}
+
+/* A name the person gave, without the extension: an ".npsim" at its end is taken as the extension (PROVISIONAL, UC-347). */
+static np_sim_save_status_t given_stem(const char *given, char *out)
+{
+    size_t n = strlen(given);
+    const size_t ext = sizeof NP_SIM_SAVE_EXT - 1U;
+    if (n > ext && strcmp(&given[n - ext], NP_SIM_SAVE_EXT) == 0) { n -= ext; }
+    if (n == 0U || n > NP_SIM_SAVE_STEM_MAX || given[0] == '.' || given[0] == '-') { return NP_SIM_SAVE_ERR_BAD_NAME; }
+    for (size_t k = 0U; k < n; k++) {
+        if (!name_char(given[k])) { return NP_SIM_SAVE_ERR_BAD_NAME; }
+    }
+    memcpy(out, given, n);
+    out[n] = '\0';
+    return NP_SIM_SAVE_OK;
+}
+
+/* The most digits a counter suffix is read with: every count of 19 digits, and the one after it, fits a uint64_t (UINT64_MAX has 20). */
+#define COUNTER_READ_MAX 19U
+
+/* The prior file's name counted up by one (part (q), the principal, 2026-12-12).  PROVISIONAL (UC-347): a counter suffix is a "-" and three or
+ * more digits ending the name, and it keeps its width and grows past it (ABC-999, then ABC-1000); a name without one gains "-001".  A default
+ * whose file is already in the save directory is refused like any name that is taken, never moved on to another count (part (i), as ruled
+ * 2026-12-11), and the person gives another name. */
+static np_sim_save_status_t counted_stem(const char *prior, char *out)
+{
+    const size_t n = strlen(prior);
+    size_t k = n;
+    while (k > 0U && prior[k - 1U] >= '0' && prior[k - 1U] <= '9') { k--; }
+    size_t base = n;
+    uint64_t count = 0U;
+    int width = (int)NP_SIM_SAVE_COUNTER_DIGITS;
+    if (n - k >= NP_SIM_SAVE_COUNTER_DIGITS && n - k <= COUNTER_READ_MAX && k > 0U && prior[k - 1U] == '-') {
+        base = k - 1U;
+        count = (uint64_t)strtoull(&prior[k], NULL, 10);
+        width = (int)(n - k);
+    }
+    if (snprintf(out, NP_SIM_SAVE_STEM_MAX + 1U, "%.*s-%0*llu", (int)base, prior, width, (unsigned long long)(count + 1U)) >
+        (int)NP_SIM_SAVE_STEM_MAX) {
+        return NP_SIM_SAVE_ERR_BAD_NAME;                /* no room for the count: the person gives a name */
+    }
+    return NP_SIM_SAVE_OK;
+}
+
+/* The default for the next file a save starts: the prior file's name counted up (part (q)), or, with no prior file in this session, the id and
+ * the save's time (part (e)). */
+static np_sim_save_status_t default_stem(char *out)
+{
+    if (g.prior[0] != '\0') { return counted_stem(g.prior, out); }
     if (g.id[0] == '\0') { return NP_SIM_SAVE_ERR_NO_ID; }
     const uint64_t now = wall_ms();
     const time_t secs = (time_t)(now / 1000U);
@@ -305,10 +380,19 @@ static np_sim_save_status_t create_file(void)
     char stamp[NP_SIM_SAVE_STAMP_LEN + 1U];
     if (snprintf(stamp, sizeof stamp, "%04d%02d%02dT%02d%02d%02d.%03uZ", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min,
                  tm.tm_sec, (unsigned)(now % 1000U)) != (int)NP_SIM_SAVE_STAMP_LEN) { return NP_SIM_SAVE_ERR_IO; }
-    char name[NP_SIM_SAVE_NAME_MAX + 1U];
-    if (snprintf(name, sizeof name, "%s-%s%s", g.id, stamp, NP_SIM_SAVE_EXT) >= (int)sizeof name) { return NP_SIM_SAVE_ERR_BAD_ID; }
+    if (snprintf(out, NP_SIM_SAVE_STEM_MAX + 1U, "%s-%s", g.id, stamp) > (int)NP_SIM_SAVE_STEM_MAX) { return NP_SIM_SAVE_ERR_BAD_ID; }
+    return NP_SIM_SAVE_OK;
+}
+
+/* ── files ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A new file, <stem>.npsim, made exclusively: whatever already has the name, it is never written over (part (i)).  Its header says whether it
+ * holds full saves or an increment, and an increment names the full save it is measured from (part (p)). */
+static np_sim_save_status_t create_file(const char *stem, bool increment, int *fd_out)
+{
+    if (g.dir[0] == '\0') { return NP_SIM_SAVE_ERR_NO_DIR; }
     char path[PATH_MAX];
-    if (snprintf(path, sizeof path, "%s/%s", g.dir, name) >= (int)sizeof path) { return NP_SIM_SAVE_ERR_IO; }
+    if (snprintf(path, sizeof path, "%s/%s%s", g.dir, stem, NP_SIM_SAVE_EXT) >= (int)sizeof path) { return NP_SIM_SAVE_ERR_IO; }
     const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_APPEND | O_CLOEXEC, S_IRUSR | S_IWUSR);
     if (fd < 0) { return (errno == EEXIST) ? NP_SIM_SAVE_ERR_EXISTS : NP_SIM_SAVE_ERR_IO; }
     if (!g.session_set) {
@@ -324,14 +408,17 @@ static np_sim_save_status_t create_file(void)
     put32(&h[8], FORMAT_VERSION);
     put32(&h[12], HEADER_LEN);
     memcpy(&h[16], g.session, sizeof g.session);
-    put64(&h[32], now);
+    put64(&h[32], wall_ms());
     put64(&h[40], g.retention_s);
+    if (increment) {
+        h[48] = 1U;
+        put32(&h[52], g.base_seq);                      /* 0 and 0 while no full save has landed: measured from the partitions as made */
+        put64(&h[56], g.base_ms);
+    }
     sink_t s = { fd, 0U, true };
     put(&s, h, sizeof h);
     if (!s.ok) { (void)close(fd); (void)unlink(path); return NP_SIM_SAVE_ERR_IO; }
-    g.fd = fd;
-    g.records = 0U;
-    (void)snprintf(g.open_name, sizeof g.open_name, "%s", name);
+    *fd_out = fd;
     return NP_SIM_SAVE_OK;
 }
 
@@ -344,22 +431,66 @@ static void close_open(void)
     g.records = 0U;
 }
 
-np_sim_save_status_t np_sim_save(bool as, char *name)
+/* A new file for full saves, which becomes the one the session has open.  The file it had open is closed only once the new one exists, so a
+ * 'save as' whose name is taken changes nothing (part (k)). */
+static np_sim_save_status_t open_new(const char *stem)
 {
-    if (g.dir[0] == '\0') { return NP_SIM_SAVE_ERR_NO_DIR; }
-    if (as) { close_open(); }                                        /* (k) */
-    if (g.fd < 0) {                                                  /* (l): with none open, the first save starts one */
-        const np_sim_save_status_t rc = create_file();
-        if (rc != NP_SIM_SAVE_OK) { return rc; }
-    }
-    if (!write_record(g.fd)) { return NP_SIM_SAVE_ERR_IO; }
+    int fd = -1;
+    const np_sim_save_status_t rc = create_file(stem, false, &fd);
+    if (rc != NP_SIM_SAVE_OK) { return rc; }
+    close_open();
+    g.fd = fd;
+    (void)snprintf(g.prior, sizeof g.prior, "%s", stem);
+    (void)snprintf(g.open_name, sizeof g.open_name, "%s%s", stem, NP_SIM_SAVE_EXT);
+    return NP_SIM_SAVE_OK;
+}
+
+/* Everything so far, appended to the open file (parts (l), (n)).  Once it is on the disk it is what an increment is measured from (part (p)). */
+static np_sim_save_status_t append_full(char *name)
+{
+    uint64_t at = 0U;
+    if (!write_record(g.fd, true, g.records + 1U, &at)) { return NP_SIM_SAVE_ERR_IO; }
+    g.records++;
+    g.base_seq = g.records;
+    g.base_ms = at;
+    np_sim_storage_saved();                             /* only now: a full save that failed above moves nothing an increment counts from */
     if (name != NULL) { (void)snprintf(name, NP_SIM_SAVE_NAME_MAX + 1U, "%s", g.open_name); }
     return NP_SIM_SAVE_OK;
 }
 
+np_sim_save_status_t np_sim_save(np_sim_save_kind_t kind, const char *given, char *name)
+{
+    if (g.dir[0] == '\0') { return NP_SIM_SAVE_ERR_NO_DIR; }
+    if (kind == NP_SIM_SAVE_KIND_SAVE && g.fd >= 0) {               /* (l): it appends, so there is no new file for a name to name */
+        return (given != NULL) ? NP_SIM_SAVE_ERR_NAME_UNUSED : append_full(name);
+    }
+    char stem[NP_SIM_SAVE_STEM_MAX + 1U];
+    np_sim_save_status_t rc = (given != NULL) ? given_stem(given, stem) : default_stem(stem);
+    if (rc != NP_SIM_SAVE_OK) { return rc; }
+    if (kind == NP_SIM_SAVE_KIND_INCREMENTAL) {                    /* (p): a file of its own, written once; the open file stays open */
+        int fd = -1;
+        rc = create_file(stem, true, &fd);
+        if (rc != NP_SIM_SAVE_OK) { return rc; }
+        uint64_t at = 0U;
+        const bool ok = write_record(fd, false, 1U, &at);
+        (void)close(fd);
+        if (!ok) {                                                  /* an increment that did not land is no copy: nothing is left of it */
+            char path[PATH_MAX];
+            if (snprintf(path, sizeof path, "%s/%s%s", g.dir, stem, NP_SIM_SAVE_EXT) < (int)sizeof path) { (void)unlink(path); }
+            return NP_SIM_SAVE_ERR_IO;
+        }
+        (void)snprintf(g.prior, sizeof g.prior, "%s", stem);
+        if (name != NULL) { (void)snprintf(name, NP_SIM_SAVE_NAME_MAX + 1U, "%s%s", stem, NP_SIM_SAVE_EXT); }
+        return NP_SIM_SAVE_OK;
+    }
+    rc = open_new(stem);                                            /* (k): a 'save as' closes the open file; (l): a first save starts one */
+    if (rc != NP_SIM_SAVE_OK) { return rc; }
+    return append_full(name);
+}
+
 void np_sim_save_end(void)
 {
-    if (g.launch_requested && g.fd >= 0) { (void)write_record(g.fd); }   /* the run a person asked at launch to keep, as it ended */
+    if (g.launch_requested && g.fd >= 0) { (void)append_full(NULL); }   /* the run a person asked at launch to keep, as it ended */
     close_open();
 }
 
@@ -375,6 +506,10 @@ void np_sim_save_info(np_sim_save_info_t *out)
     out->retention_s = g.retention_s;
     out->open_records = g.records;
     (void)snprintf(out->open_name, sizeof out->open_name, "%s", g.open_name);
+    char stem[NP_SIM_SAVE_STEM_MAX + 1U];
+    if (g.prior[0] != '\0' && counted_stem(g.prior, stem) == NP_SIM_SAVE_OK) {
+        (void)snprintf(out->next_name, sizeof out->next_name, "%s%s", stem, NP_SIM_SAVE_EXT);
+    }
 }
 
 /* ── listing and deleting ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -390,6 +525,7 @@ static bool read_copy(const char *path, np_sim_saved_copy_t *c)
                 memcmp(h, MAGIC, sizeof MAGIC) == 0 && get32(&h[8]) == FORMAT_VERSION && get32(&h[12]) == HEADER_LEN;
     if (ours) {
         c->bytes = (uint64_t)st.st_size;
+        c->incremental = (h[48] == 1U);
         c->saved_unix_ms = get64(&h[32]);
         c->retention_s = get64(&h[40]);
         c->records = 0U;

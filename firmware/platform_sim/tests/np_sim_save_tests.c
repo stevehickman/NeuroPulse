@@ -1,5 +1,5 @@
 /*
- * NeurOne Firmware-in-the-Loop Simulator — saved copies of a run (NP-SIM-FW-001 §37, OI-SIMFW-05, REQ-SIMFW-21 (c) to (o))
+ * NeurOne Firmware-in-the-Loop Simulator — saved copies of a run (NP-SIM-FW-001 §37, OI-SIMFW-05, REQ-SIMFW-21 (c) to (q))
  *
  * HOST TEST CODE ONLY.  Each scenario runs in a forked child: the save state, like the partitions', lives for one process, as it does in the
  * twin.  A save directory is a fresh directory made for the scenario; the host's wall clock is replaced by a fixed one where a name or an
@@ -7,8 +7,8 @@
  * (np_log_backend.h), so a saved record has blocks in it.
  *
  * What these tests are, and are not: they show the twin's saved-copy rules as built; a pass is NOT verification evidence of the device
- * (REQ-SIMFW-06).  The rules the principal ruled on 2026-12-11 are decisions without a derivation (UC-345 to UC-348); the two np_sim_save.h
- * still marks PROVISIONAL are the build's choices.
+ * (REQ-SIMFW-06).  The rules the principal ruled on 2026-12-11 and 2026-12-12 are decisions without a derivation (UC-345 to UC-348); the
+ * choices np_sim_save.h still marks PROVISIONAL are the build's.
  */
 #include "np_sim_bus.h"
 #include "np_sim_pbm_harness.h"
@@ -136,9 +136,20 @@ static uint32_t crc32_ieee(const uint8_t *p, size_t n)
 
 static char g_name[NP_SIM_SAVE_NAME_MAX + 1U];
 
+/* A 'save' (as == false) or a 'save as' (as == true), with the default name. */
 static np_sim_save_status_t save(bool as)
 {
-    return np_sim_save(as, g_name);
+    return np_sim_save(as ? NP_SIM_SAVE_KIND_SAVE_AS : NP_SIM_SAVE_KIND_SAVE, NULL, g_name);
+}
+
+static np_sim_save_status_t save_incremental(void)
+{
+    return np_sim_save(NP_SIM_SAVE_KIND_INCREMENTAL, NULL, g_name);
+}
+
+static np_sim_save_status_t save_named(np_sim_save_kind_t kind, const char *given)
+{
+    return np_sim_save(kind, given, g_name);
 }
 
 /* One partition's blocks in a saved record, walked beside the partition's own: index and bytes must match, in order. */
@@ -185,8 +196,8 @@ static void test_a_saved_record_holds_every_block_the_partitions_have_had_writte
     check(save(false) == NP_SIM_SAVE_OK, "a save is made when asked for");
     static uint8_t file[32U * 1024U * 1024U];
     const size_t n = read_file(g_name, file, sizeof file);
-    check(n > 64U && memcmp(file, "NPSIMSAV", 8) == 0 && le32(&file[8]) == 1U && le32(&file[12]) == 64U,
-          "the file starts with the twin's own header, format 1");
+    check(n > 64U && memcmp(file, "NPSIMSAV", 8) == 0 && le32(&file[8]) == 1U && le32(&file[12]) == 64U && file[48] == 0U,
+          "the file starts with the twin's own header, format 1, marked as a file of full saves");
     check(le64(&file[32]) == g_now && le64(&file[40]) == NP_SIM_SAVE_DEFAULT_RETENTION_S, "the header holds when it was made and its period");
     const uint8_t *r = &file[64];
     const uint64_t len = le64(&r[4]);
@@ -201,8 +212,8 @@ static void test_a_saved_record_holds_every_block_the_partitions_have_had_writte
         cmp_t c = { r, at + 14U, le32(&r[at + 2U]), true, 0U };
         const uint32_t written = le32(&r[at + 10U]);
         uint32_t bs = 0U, bc = 0U, w = 0U;
-        /* The run's first save: each partition that is up (the log partitions; Config is not brought up here) is marked new. */
-        same = (r[at] == p) && r[at + 1U] == (p == 0U ? 0U : 1U) &&
+        /* A full save: each partition is marked as starting from zeros, Config too, which is not brought up here and gives no blocks. */
+        same = (r[at] == p) && r[at + 1U] == 1U &&
                np_sim_storage_written_blocks(which, &bs, &bc, &w, cmp_block, &c) && c.same && c.seen == written && w == written &&
                le32(&r[at + 6U]) == bc;
         at = c.at;
@@ -235,9 +246,7 @@ static void test_the_default_name_is_the_pseudonymous_id_and_the_time_and_never_
     longest[NP_SIM_SAVE_ID_MAX + 1U] = '\0';
     check(np_sim_save_set_id(longest) == NP_SIM_SAVE_ERR_BAD_ID, "an id one character longer than a file name has room for is refused");
     longest[NP_SIM_SAVE_ID_MAX] = '\0';
-    g_now += 1000U;
-    check(np_sim_save_set_id(longest) == NP_SIM_SAVE_OK && save(true) == NP_SIM_SAVE_OK && strlen(g_name) == NP_SIM_SAVE_NAME_MAX,
-          "the longest id makes a name of exactly 255 bytes, which the file system takes");
+    check(np_sim_save_set_id(longest) == NP_SIM_SAVE_OK, "the longest id is taken (what it names: the scenario on the longest id below)");
 }
 
 /* ── (f): the period ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -411,15 +420,17 @@ static void test_save_as_closes_the_open_file_for_good_and_starts_another(void)
     check(n1 == n0 && memcmp(before, after, n0) == 0, "and the file the save as closed is never written again");
 }
 
-/* ── (n): what each save holds ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── (n), (p): what each save holds ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 static const np_sim_store_t STORE_OF[3] = { NP_SIM_STORE_CONFIG, NP_SIM_STORE_UHDR, NP_SIM_STORE_SHDR };
 
 /* A partition rebuilt from saved records as a reader would rebuild it: each record applied in order, a block's latest bytes winning, and a
- * record that marks the partition new starting it again from nothing.  The bytes stay in the file buffers they were read into. */
+ * record that marks the partition as starting from zeros starting it again from nothing.  The bytes stay in the file buffers they were read
+ * into. */
 #define REPLAY_MAX 4096U
 typedef struct { uint32_t n; uint32_t bs; uint32_t index[REPLAY_MAX]; const uint8_t *data[REPLAY_MAX]; } replay_t;
 static replay_t g_replay[3];
+static replay_t g_earlier[3];
 
 static bool replay_put(replay_t *p, uint32_t index, const uint8_t *data)
 {
@@ -431,9 +442,10 @@ static bool replay_put(replay_t *p, uint32_t index, const uint8_t *data)
     return true;
 }
 
-/* Apply every record of one file, in order; each record's block count (all partitions) goes to blocks[], up to max.  The records walked, or
- * -1 when the file is not records end to end with every CRC checking. */
-static int replay_file(const uint8_t *file, size_t n, uint32_t *blocks, unsigned max)
+/* Apply every record of one file, in order.  Each record's block count (all partitions) goes to blocks[], and a mask of the partitions it
+ * marks as starting from zeros (bit 0 Config, 1 UHDR, 2 SHDR) to fresh[], up to max.  The records walked, or -1 when the file is not records
+ * end to end with every CRC checking. */
+static int replay_file(const uint8_t *file, size_t n, uint32_t *blocks, uint8_t *fresh, unsigned max)
 {
     size_t off = 64U;
     int records = 0;
@@ -446,11 +458,12 @@ static int replay_file(const uint8_t *file, size_t n, uint32_t *blocks, unsigned
         }
         size_t at = 33U;
         uint32_t total = 0U;
+        uint8_t mask = 0U;
         for (unsigned p = 0U; p < 3U; p++) {
             if (r[at] != p) { return -1; }
             const uint32_t bs = le32(&r[at + 2U]);
             const uint32_t count = le32(&r[at + 10U]);
-            if (r[at + 1U] != 0U) { g_replay[p].n = 0U; }
+            if (r[at + 1U] != 0U) { g_replay[p].n = 0U; mask |= (uint8_t)(1U << p); }
             if (bs != 0U) { g_replay[p].bs = bs; }
             at += 14U;
             for (uint32_t k = 0U; k < count; k++) {
@@ -460,7 +473,10 @@ static int replay_file(const uint8_t *file, size_t n, uint32_t *blocks, unsigned
             total += count;
         }
         if (at + 4U != 12U + len) { return -1; }
-        if (blocks != NULL && (unsigned)records < max) { blocks[records] = total; }
+        if ((unsigned)records < max) {
+            if (blocks != NULL) { blocks[records] = total; }
+            if (fresh != NULL) { fresh[records] = mask; }
+        }
         records++;
         off += 12U + (size_t)len;
     }
@@ -495,6 +511,19 @@ static bool replay_matches_partitions(void)
     return true;
 }
 
+/* Every block an earlier rebuild held (g_earlier) is in the current one (g_replay). */
+static bool earlier_within_replay(void)
+{
+    for (unsigned p = 0U; p < 3U; p++) {
+        for (uint32_t k = 0U; k < g_earlier[p].n; k++) {
+            bool found = false;
+            for (uint32_t j = 0U; j < g_replay[p].n && !found; j++) { found = g_replay[p].index[j] == g_earlier[p].index[k]; }
+            if (!found) { return false; }
+        }
+    }
+    return true;
+}
+
 static uint32_t count_blocks(bool unsaved)
 {
     uint32_t total = 0U;
@@ -508,18 +537,20 @@ static uint32_t count_blocks(bool unsaved)
     return total;
 }
 
+#define ALL_THREE 7U   /* the fresh mask of a record that starts every partition again from zeros */
+
 /* @verifies REQ-SIMFW-21#n */
-static void test_each_save_appends_only_what_was_programmed_since_the_last_save(void)
+static void test_each_save_holds_everything_the_partitions_hold_up_to_it(void)
 {
     make_dir();
     np_sim_save_test_wall_ms(fake_now);
     (void)launch_local(NULL, NULL);
     (void)np_sim_save_set_id("bench");
     log_bytes(2U, 0x51U);
-    const uint32_t first = count_blocks(true);
-    check(save(false) == NP_SIM_SAVE_OK && count_blocks(true) == 0U, "a first save leaves nothing programmed and unsaved");
+    const uint32_t first = count_blocks(false);
+    check(save(false) == NP_SIM_SAVE_OK, "a first save");
     log_bytes(3U, 0x52U);
-    const uint32_t second = count_blocks(true);
+    const uint32_t second = count_blocks(false);
     g_now += 1000U;
     check(save(false) == NP_SIM_SAVE_OK, "a second save appends to the file");
     g_now += 1000U;
@@ -528,14 +559,16 @@ static void test_each_save_appends_only_what_was_programmed_since_the_last_save(
     const size_t n = read_file(g_name, file, sizeof file);
     memset(g_replay, 0, sizeof g_replay);
     uint32_t blocks[4] = { 0U, 0U, 0U, 0U };
-    check(replay_file(file, n, blocks, 4U) == 3 && blocks[0] == first && blocks[1] == second && blocks[2] == 0U,
-          "each record holds the blocks programmed since the save before it, and the third holds none");
-    check(second > 0U && second < count_blocks(false), "so the second record is not the whole run again");
-    check(replay_matches_partitions(), "and the records applied in order give every block each partition holds, and nothing else");
+    uint8_t fresh[4] = { 0U, 0U, 0U, 0U };
+    check(replay_file(file, n, blocks, fresh, 4U) == 3 && first > 0U && second > first && blocks[0] == first && blocks[1] == second &&
+          blocks[2] == second, "each record holds every block the partitions held at its save, the third as much as the second");
+    check(fresh[0] == ALL_THREE && fresh[1] == ALL_THREE && fresh[2] == ALL_THREE,
+          "and starts each partition again from zeros, so any one record is the run as it was at that save");
+    check(replay_matches_partitions(), "read as a reader reads it, the file gives every block each partition holds, and nothing else");
 }
 
 /* @verifies REQ-SIMFW-21#n,k */
-static void test_save_as_starts_its_file_with_only_what_came_after_the_last_save_and_loses_nothing(void)
+static void test_a_save_as_after_a_save_holds_everything_the_first_did_and_what_changed_between(void)
 {
     make_dir();
     np_sim_save_test_wall_ms(fake_now);
@@ -546,27 +579,26 @@ static void test_save_as_starts_its_file_with_only_what_came_after_the_last_save
     char first[NP_SIM_SAVE_NAME_MAX + 1U];
     (void)snprintf(first, sizeof first, "%s", g_name);
     log_bytes(3U, 0x62U);
-    const uint32_t since = count_blocks(true);
+    const uint32_t all = count_blocks(false);
     g_now += 1000U;
-    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, first) != 0, "a save as starts a second file");
-    log_bytes(1U, 0x63U);
-    const uint32_t later = count_blocks(true);
-    g_now += 1000U;
-    check(save(false) == NP_SIM_SAVE_OK, "and the next save appends to it");
+    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, first) != 0, "a save as after a save starts a second file");
     static uint8_t f1[8U * 1024U * 1024U], f2[8U * 1024U * 1024U];
     const size_t n1 = read_file(first, f1, sizeof f1);
     const size_t n2 = read_file(g_name, f2, sizeof f2);
     memset(g_replay, 0, sizeof g_replay);
-    uint32_t b1[2] = { 0U, 0U }, b2[2] = { 0U, 0U };
-    const int r1 = replay_file(f1, n1, b1, 2U);
-    const int r2 = replay_file(f2, n2, b2, 2U);
-    check(r1 == 1 && r2 == 2 && b2[0] == since && b2[1] == later && since > 0U && since < count_blocks(false),
-          "the save as file's first record holds only what was programmed after the last save, not the whole run");
-    check(replay_matches_partitions(), "and the two files, read in order, hold every block each partition holds and nothing else");
+    check(replay_file(f1, n1, NULL, NULL, 0U) == 1, "the first file holds its one save");
+    memcpy(g_earlier, g_replay, sizeof g_replay);
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t b2[1] = { 0U };
+    uint8_t fr2[1] = { 0U };
+    check(replay_file(f2, n2, b2, fr2, 1U) == 1 && b2[0] == all && fr2[0] == ALL_THREE,
+          "the second file's record holds every block the partitions hold, each partition whole");
+    check(earlier_within_replay(), "every block the first file holds is in the second");
+    check(replay_matches_partitions(), "and the second file alone gives each partition as it is: what the first held, and what changed since");
 }
 
-/* @verifies REQ-SIMFW-21#n */
-static void test_a_save_that_fails_leaves_its_blocks_to_the_next(void)
+/* @verifies REQ-SIMFW-21#p */
+static void test_save_incremental_writes_a_file_of_only_what_changed_since_the_last_save(void)
 {
     make_dir();
     np_sim_save_test_wall_ms(fake_now);
@@ -574,56 +606,290 @@ static void test_a_save_that_fails_leaves_its_blocks_to_the_next(void)
     (void)np_sim_save_set_id("bench");
     log_bytes(2U, 0x71U);
     (void)save(false);
-    const long before = file_size(g_name);
+    const uint64_t base_ms = g_now;
+    char full[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(full, sizeof full, "%s", g_name);
     log_bytes(3U, 0x72U);
-    const uint32_t pending = count_blocks(true);
-    /* The host refuses to let the file grow: a file-size limit just above it (the record cannot fit), its signal ignored. */
-    (void)signal(SIGXFSZ, SIG_IGN);
-    struct rlimit was;
-    const bool got = getrlimit(RLIMIT_FSIZE, &was) == 0;
-    struct rlimit cap = { (rlim_t)before + 16U, got ? was.rlim_max : RLIM_INFINITY };
-    const bool capped = got && setrlimit(RLIMIT_FSIZE, &cap) == 0;
+    const uint32_t changed = count_blocks(true);
     g_now += 1000U;
-    const np_sim_save_status_t rc = save(false);
-    if (got) { (void)setrlimit(RLIMIT_FSIZE, &was); }
-    check(capped && rc == NP_SIM_SAVE_ERR_IO && file_size(g_name) == before, "a save the host cannot write fails, and the file is as it was");
-    check(pending > 0U && count_blocks(true) == pending, "every block it was to hold is still waiting for a save");
-    g_now += 1000U;
-    check(save(false) == NP_SIM_SAVE_OK, "the next save succeeds");
-    static uint8_t file[8U * 1024U * 1024U];
-    const size_t n = read_file(g_name, file, sizeof file);
+    check(save_incremental() == NP_SIM_SAVE_OK && strcmp(g_name, full) != 0 && files_in_dir() == 2U, "a save incremental makes a new file");
+    np_sim_save_info_t i;
+    np_sim_save_info(&i);
+    check(i.open && strcmp(i.open_name, full) == 0 && i.open_records == 1U, "and the file the session had open stays open, as it was");
+    static uint8_t f1[8U * 1024U * 1024U], f2[8U * 1024U * 1024U];
+    const size_t n1 = read_file(full, f1, sizeof f1);
+    const size_t n2 = read_file(g_name, f2, sizeof f2);
+    check(n1 > 64U && n2 > 64U && f1[48] == 0U && f2[48] == 1U && le32(&f2[52]) == 1U && le64(&f2[56]) == base_ms &&
+          memcmp(&f2[16], &f1[16], 16) == 0,
+          "its header marks it an increment and names the save it is measured from: that record's sequence and time, in the same session");
     memset(g_replay, 0, sizeof g_replay);
-    uint32_t blocks[2] = { 0U, 0U };
-    check(replay_file(file, n, blocks, 2U) == 2 && blocks[1] == pending && replay_matches_partitions(),
-          "and holds what the failed one would have, so nothing programmed is lost");
+    uint32_t b[1] = { 0U };
+    uint8_t fr[1] = { ALL_THREE };
+    const bool base_read = replay_file(f1, n1, NULL, NULL, 0U) == 1;
+    check(base_read && replay_file(f2, n2, b, fr, 1U) == 1 && changed > 0U && b[0] == changed && changed < count_blocks(false) && fr[0] == 0U,
+          "it holds one record of only the blocks programmed since that save, no partition starting again from zeros");
+    check(replay_matches_partitions(), "and that save with the increment applied over it gives each partition as it is");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK && strcmp(g_name, full) == 0, "the next save appends to the open file, never to the increment");
 }
 
-/* @verifies REQ-SIMFW-21#n */
-static void test_a_partition_made_again_since_the_last_save_is_marked_so_nothing_saved_before_applies(void)
+/* @verifies REQ-SIMFW-21#p */
+static void test_two_increments_in_a_row_are_each_measured_from_the_last_save(void)
 {
     make_dir();
     np_sim_save_test_wall_ms(fake_now);
     (void)launch_local(NULL, NULL);
     (void)np_sim_save_set_id("bench");
-    log_bytes(1U, 0x81U);
-    check(np_sim_storage_up() == NP_HUB_OK && save(false) == NP_SIM_SAVE_OK, "a first save with all three partitions up");
+    log_bytes(2U, 0x81U);
+    (void)save(false);
+    char full[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(full, sizeof full, "%s", g_name);
+    log_bytes(2U, 0x82U);
+    const uint32_t first = count_blocks(true);
+    g_now += 1000U;
+    (void)save_incremental();
+    char inc1[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(inc1, sizeof inc1, "%s", g_name);
+    log_bytes(2U, 0x83U);
+    const uint32_t both = count_blocks(true);
+    g_now += 1000U;
+    check(save_incremental() == NP_SIM_SAVE_OK && strcmp(g_name, inc1) != 0 && files_in_dir() == 3U, "a second increment makes a third file");
+    static uint8_t f[8U * 1024U * 1024U], i1[8U * 1024U * 1024U], i2[8U * 1024U * 1024U];
+    const size_t nf = read_file(full, f, sizeof f);
+    const size_t n1 = read_file(inc1, i1, sizeof i1);
+    const size_t n2 = read_file(g_name, i2, sizeof i2);
+    check(n1 > 64U && n2 > 64U && le32(&i1[52]) == 1U && le32(&i2[52]) == 1U && le64(&i1[56]) == le64(&i2[56]),
+          "both name the same save: an increment does not move what the next one is measured from");
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t b1[1] = { 0U }, b2[1] = { 0U };
+    const int r1 = replay_file(i1, n1, b1, NULL, 1U);
+    memcpy(g_earlier, g_replay, sizeof g_replay);
+    memset(g_replay, 0, sizeof g_replay);
+    const int r2 = replay_file(i2, n2, b2, NULL, 1U);
+    check(r1 == 1 && r2 == 1 && b1[0] == first && b2[0] == both && both > first && earlier_within_replay(),
+          "the second holds everything the first did, and what was programmed after it");
+    memset(g_replay, 0, sizeof g_replay);
+    check(replay_file(f, nf, NULL, NULL, 0U) == 1 && replay_file(i2, n2, NULL, NULL, 0U) == 1 && replay_matches_partitions(),
+          "so the save with the second increment alone applied over it gives each partition as it is");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "a save");
+    const uint64_t second_save = g_now;
+    g_now += 1000U;
+    check(save_incremental() == NP_SIM_SAVE_OK, "and an increment straight after it");
+    const size_t n3 = read_file(g_name, i1, sizeof i1);
+    uint32_t b3[1] = { 1U };
+    memset(g_replay, 0, sizeof g_replay);
+    check(n3 > 64U && le32(&i1[52]) == 2U && le64(&i1[56]) == second_save && replay_file(i1, n3, b3, NULL, 1U) == 1 && b3[0] == 0U,
+          "is measured from that save, the open file's second record, and holds nothing");
+}
+
+/* The host refuses to let a file grow past `bytes` (the size limit; its signal ignored), so a write past it fails.  Returns false if the
+ * limit could not be set. */
+static struct rlimit g_was;
+static bool g_got;
+static bool cap_files(long bytes)
+{
+    (void)signal(SIGXFSZ, SIG_IGN);
+    g_got = getrlimit(RLIMIT_FSIZE, &g_was) == 0;
+    struct rlimit cap = { (rlim_t)bytes, g_got ? g_was.rlim_max : RLIM_INFINITY };
+    return g_got && setrlimit(RLIMIT_FSIZE, &cap) == 0;
+}
+static void uncap_files(void) { if (g_got) { (void)setrlimit(RLIMIT_FSIZE, &g_was); } }
+
+/* @verifies REQ-SIMFW-21#p */
+static void test_a_save_that_fails_moves_nothing_an_increment_is_measured_from(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(2U, 0x91U);
+    (void)save(false);
+    const uint64_t base_ms = g_now;
+    char full[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(full, sizeof full, "%s", g_name);
+    const long before = file_size(full);
+    log_bytes(3U, 0x92U);
+    const uint32_t pending = count_blocks(true);
+    np_sim_save_info_t i;
+    np_sim_save_info(&i);
+    char next[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(next, sizeof next, "%s", i.next_name);
+    bool capped = cap_files(before + 16L);              /* the save's record cannot fit */
+    g_now += 1000U;
+    const np_sim_save_status_t rc = save(false);
+    uncap_files();
+    check(capped && rc == NP_SIM_SAVE_ERR_IO && file_size(full) == before, "a save the host cannot write fails, and the file is as it was");
+    check(pending > 0U && count_blocks(true) == pending, "everything programmed since the last save that landed is still what an increment holds");
+    capped = cap_files(64L + 16L);                       /* an increment's header fits; its record does not */
+    g_now += 1000U;
+    const np_sim_save_status_t inc = save_incremental();
+    uncap_files();
+    np_sim_save_info(&i);
+    check(capped && inc == NP_SIM_SAVE_ERR_IO && files_in_dir() == 1U && strcmp(i.next_name, next) == 0 && count_blocks(true) == pending,
+          "an increment the host cannot write fails, leaves no file, and moves neither the count nor what it is measured from");
+    g_now += 1000U;
+    check(save_incremental() == NP_SIM_SAVE_OK && strcmp(g_name, next) == 0, "the next increment succeeds, under the name the failed one would have had");
+    static uint8_t f1[8U * 1024U * 1024U], f2[8U * 1024U * 1024U];
+    const size_t n1 = read_file(full, f1, sizeof f1);
+    const size_t n2 = read_file(g_name, f2, sizeof f2);
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t b[1] = { 0U };
+    check(n2 > 64U && le32(&f2[52]) == 1U && le64(&f2[56]) == base_ms && replay_file(f1, n1, NULL, NULL, 0U) == 1 &&
+          replay_file(f2, n2, b, NULL, 1U) == 1 && b[0] == pending && replay_matches_partitions(),
+          "it is measured from the save that landed and holds what the failed ones would have, so nothing programmed is lost");
+}
+
+/* @verifies REQ-SIMFW-21#p */
+static void test_a_partition_made_again_since_the_last_save_starts_again_from_zeros_in_an_increment(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(1U, 0xA1U);
+    check(np_sim_storage_up() == NP_HUB_OK && save(false) == NP_SIM_SAVE_OK, "a save with all three partitions up");
+    char full[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(full, sizeof full, "%s", g_name);
     check(np_sim_storage_up() == NP_HUB_OK, "the Config partition brought up again in the same run (gatt_init, then hub_boot): a new medium");
     g_now += 1000U;
-    check(save(false) == NP_SIM_SAVE_OK, "a second save");
-    static uint8_t file[8U * 1024U * 1024U];
-    const size_t n = read_file(g_name, file, sizeof file);
-    const uint8_t *r1 = &file[64];
-    const uint8_t *r2 = (n > 64U + 12U) ? &file[64U + 12U + (size_t)le64(&r1[4])] : r1;
+    check(save_incremental() == NP_SIM_SAVE_OK, "an increment");
+    static uint8_t f1[8U * 1024U * 1024U], f2[8U * 1024U * 1024U];
+    const size_t n1 = read_file(full, f1, sizeof f1);
+    const size_t n2 = read_file(g_name, f2, sizeof f2);
+    const uint8_t *r = &f2[64];
     /* Config is the first partition of a record (33 bytes in); UHDR and SHDR follow it, after Config's blocks. */
-    check(r1[33] == 0U && r1[34] == 1U && r2[33] == 0U && r2[34] == 1U,
-          "the first record marks Config new, and so does the second, since its medium was made again after the first save");
-    size_t at = 33U + 14U + (size_t)le32(&r2[33U + 10U]) * (4U + le32(&r2[33U + 2U]));
-    const bool logs_kept = r2[at] == 1U && r2[at + 1U] == 0U;
-    at += 14U + (size_t)le32(&r2[at + 10U]) * (4U + le32(&r2[at + 2U]));
-    check(logs_kept && r2[at] == 2U && r2[at + 1U] == 0U, "the log partitions, whose media were not made again, are not marked new");
+    check(n2 > 64U + 48U && r[33] == 0U && r[34] == 1U, "it marks Config as starting again from zeros, since its medium was made after the save");
+    size_t at = 33U + 14U + (size_t)le32(&r[33U + 10U]) * (4U + le32(&r[33U + 2U]));
+    const bool uhdr_kept = r[at] == 1U && r[at + 1U] == 0U;
+    at += 14U + (size_t)le32(&r[at + 10U]) * (4U + le32(&r[at + 2U]));
+    check(uhdr_kept && r[at] == 2U && r[at + 1U] == 0U, "and not the log partitions, whose media were not made again");
     memset(g_replay, 0, sizeof g_replay);
-    check(replay_file(file, n, NULL, 0U) == 2 && replay_matches_partitions(),
-          "and the records applied in order give each partition as it is, nothing of the old Config medium kept");
+    check(replay_file(f1, n1, NULL, NULL, 0U) == 1 && replay_file(f2, n2, NULL, NULL, 0U) == 1 && replay_matches_partitions(),
+          "the save with the increment applied over it gives each partition as it is, nothing of the old Config medium kept");
+}
+
+/* ── (q): the name of each file a session makes ──────────────────────────────────────────────────────────────────────────────── */
+
+static bool next_is(const char *want)
+{
+    np_sim_save_info_t i;
+    np_sim_save_info(&i);
+    return strcmp(i.next_name, want) == 0;
+}
+
+/* @verifies REQ-SIMFW-21#q */
+static void test_save_as_and_save_incremental_default_to_the_prior_name_with_a_counter_that_counts_up(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    check(next_is(""), "before any file, there is no counted default: the first file is named by the id and the time");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE, "ABC") == NP_SIM_SAVE_OK && strcmp(g_name, "ABC.npsim") == 0, "the first save names its file ABC");
+    check(next_is("ABC-001.npsim"), "the next file's default is ABC-001");
+    g_now += 1000U;
+    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, "ABC-001.npsim") == 0 && next_is("ABC-002.npsim"), "a save as takes it");
+    g_now += 1000U;
+    check(save_incremental() == NP_SIM_SAVE_OK && strcmp(g_name, "ABC-002.npsim") == 0,
+          "and the save incremental after it takes ABC-002: one counter for both");
+    g_now += 1000U;
+    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, "ABC-003.npsim") == 0, "the save as after that takes ABC-003");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK && strcmp(g_name, "ABC-003.npsim") == 0 && next_is("ABC-004.npsim") && files_in_dir() == 4U,
+          "a save appends to the open file, makes no file, and moves no counter");
+}
+
+/* @verifies REQ-SIMFW-21#q,e */
+static void test_a_default_the_person_edits_is_used_and_a_counter_left_in_it_goes_on_counting(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    check(save(false) == NP_SIM_SAVE_OK && strcmp(g_name, "bench-20251211T130150.123Z.npsim") == 0, "a first save, named by the id and the time");
+    g_now += 1000U;
+    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, "bench-20251211T130150.123Z-001.npsim") == 0, "a save as counts on from that name");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "XYZ-007") == NP_SIM_SAVE_OK && strcmp(g_name, "XYZ-007.npsim") == 0 && next_is("XYZ-008.npsim"),
+          "a default edited to XYZ-007 is used, and the counter left in it counts on");
+    check(save_incremental() == NP_SIM_SAVE_OK && strcmp(g_name, "XYZ-008.npsim") == 0, "to XYZ-008 at the next increment");
+    check(save_named(NP_SIM_SAVE_KIND_INCREMENTAL, "Run.npsim") == NP_SIM_SAVE_OK && strcmp(g_name, "Run.npsim") == 0 && next_is("Run-001.npsim"),
+          "a name given with the extension takes it as the extension; with no counter in it, the next default gains one");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "Take-12") == NP_SIM_SAVE_OK && next_is("Take-12-001.npsim"),
+          "two digits are not a counter, so the next default gains one");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "Big-999") == NP_SIM_SAVE_OK && next_is("Big-1000.npsim"), "a counter grows past 999");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "Pad-0042") == NP_SIM_SAVE_OK && next_is("Pad-0043.npsim"), "and keeps the width the person gave it");
+    char path[PATH_CAP];
+    (void)snprintf(path, sizeof path, "%s/Pad-0043.npsim", g_dir);
+    FILE *f = fopen(path, "w");
+    if (f != NULL) { (void)fputs("someone else's file\n", f); (void)fclose(f); }
+    check(next_is("Pad-0043.npsim") && save(true) == NP_SIM_SAVE_ERR_EXISTS && save_incremental() == NP_SIM_SAVE_ERR_EXISTS,
+          "a default whose name is already taken is refused like any taken name, never moved on to another count");
+    uint8_t buf[64];
+    check(read_file("Pad-0043.npsim", buf, sizeof buf) == 20U && memcmp(buf, "someone else's file\n", 20) == 0, "and the file that has it is as it was");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "Pad-0044") == NP_SIM_SAVE_OK && next_is("Pad-0045.npsim"), "the person gives another, and counting goes on from it");
+}
+
+/* @verifies REQ-SIMFW-21#q,i */
+static void test_a_name_that_is_not_a_file_name_or_is_taken_is_refused_and_changes_nothing(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    (void)save(false);
+    char open[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(open, sizeof open, "%s", g_name);
+    static char longest[NP_SIM_SAVE_STEM_MAX + 2U];
+    memset(longest, 'x', sizeof longest);
+    longest[NP_SIM_SAVE_STEM_MAX + 1U] = '\0';
+    const char *bad[] = { "", ".hidden", "-dash", "a/b", "../up", "with space", "caf\xc3\xa9", "semi;colon", "back\\slash", ".npsim", longest };
+    bool refused = true;
+    for (unsigned k = 0U; k < sizeof bad / sizeof bad[0]; k++) {
+        refused = refused && save_named(NP_SIM_SAVE_KIND_SAVE_AS, bad[k]) == NP_SIM_SAVE_ERR_BAD_NAME &&
+                  save_named(NP_SIM_SAVE_KIND_INCREMENTAL, bad[k]) == NP_SIM_SAVE_ERR_BAD_NAME;
+    }
+    np_sim_save_info_t i;
+    np_sim_save_info(&i);
+    check(refused && files_in_dir() == 1U && strcmp(i.open_name, open) == 0,
+          "a name that is empty, too long, hidden, starts with a dash, or holds a character a name may not is refused, and nothing changes");
+    char path[PATH_CAP];
+    (void)snprintf(path, sizeof path, "%s/Taken.npsim", g_dir);
+    FILE *f = fopen(path, "w");
+    if (f != NULL) { (void)fputs("someone else's file\n", f); (void)fclose(f); }
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "Taken") == NP_SIM_SAVE_ERR_EXISTS &&
+          save_named(NP_SIM_SAVE_KIND_INCREMENTAL, "Taken.npsim") == NP_SIM_SAVE_ERR_EXISTS, "a name that is taken is refused");
+    uint8_t buf[64];
+    np_sim_save_info(&i);
+    check(read_file("Taken.npsim", buf, sizeof buf) == 20U && memcmp(buf, "someone else's file\n", 20) == 0 && files_in_dir() == 2U &&
+          strcmp(i.open_name, open) == 0, "the file that has it is as it was, and the save as did not close the file the session has open");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE, "Other") == NP_SIM_SAVE_ERR_NAME_UNUSED && files_in_dir() == 2U,
+          "a name given to a save that appends to the open file is refused: that save makes no file to name");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK && strcmp(g_name, open) == 0, "and the next save appends to the file the session had open");
+    longest[NP_SIM_SAVE_STEM_MAX] = '\0';
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, longest) == NP_SIM_SAVE_OK && strlen(g_name) == NP_SIM_SAVE_NAME_MAX,
+          "the longest name a person may give makes a file name of exactly 255 bytes");
+    check(next_is("") && save(true) == NP_SIM_SAVE_ERR_BAD_NAME && files_in_dir() == 3U,
+          "after it no counted default fits, and a save as with no name given is refused, asking for one");
+}
+
+/* @verifies REQ-SIMFW-21#q,e */
+static void test_the_longest_id_leaves_room_for_the_counted_name_of_the_next_file(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    char longest[NP_SIM_SAVE_ID_MAX + 1U];
+    memset(longest, 'x', sizeof longest);
+    longest[NP_SIM_SAVE_ID_MAX] = '\0';
+    check(np_sim_save_set_id(longest) == NP_SIM_SAVE_OK && save(false) == NP_SIM_SAVE_OK &&
+          strlen(g_name) == NP_SIM_SAVE_NAME_MAX - NP_SIM_SAVE_COUNTER_LEN, "the longest id names a first file, short of 255 bytes by a counter");
+    g_now += 1000U;
+    const bool made = save(true) == NP_SIM_SAVE_OK;
+    const size_t n = strlen(g_name);
+    check(made && n == NP_SIM_SAVE_NAME_MAX && strcmp(&g_name[n - 10U], "-001.npsim") == 0,
+          "and the save as after it takes the counted name, exactly 255 bytes");
 }
 
 /* ── (j): a save asked for at launch, and by command ──────────────────────────────────────────────────────────────────────────── */
@@ -672,6 +938,42 @@ static void test_a_save_by_command_takes_the_id_only_as_hex_and_no_command_names
     check(strstr(last_with("\"ev\":\"save_state\""), "\"code\":3") != NULL, "an id whose bytes are not allowed is refused by the save itself");
     run("save_dir /tmp");
     check(strstr(last_with("\"ev\":\"error\""), "unknown or incomplete command") != NULL, "there is no command that names a directory");
+}
+
+static bool state_has(const char *a, const char *b)
+{
+    const char *s = last_with("\"ev\":\"save_state\"");
+    return strstr(s, a) != NULL && (b == NULL || strstr(s, b) != NULL);
+}
+
+/* @verifies REQ-SIMFW-21#j,q */
+static void test_a_save_by_command_takes_a_name_only_as_hex_and_says_the_next_default(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    np_simh_init();
+    (void)launch_local(NULL, NULL);
+    run("save_id 62656e6368");                    /* "bench" */
+    run("save 414243");                           /* "ABC" */
+    check(state_has("\"code\":0", "\"wrote\":\"ABC.npsim\"") && state_has("\"next_name\":\"ABC-001.npsim\"", NULL),
+          "save takes a name as the hex of its bytes, and says which file it wrote and the next file's default");
+    run("save_as");
+    check(state_has("\"cmd\":\"save_as\"", "\"wrote\":\"ABC-001.npsim\""), "save_as with no name takes the default");
+    run("save_incremental 58595a2d303037");      /* "XYZ-007" */
+    check(state_has("\"cmd\":\"save_incremental\"", "\"wrote\":\"XYZ-007.npsim\"") && state_has("\"next_name\":\"XYZ-008.npsim\"", NULL) &&
+          state_has("\"open_name\":\"ABC-001.npsim\"", NULL), "save_incremental takes an edited name, the counter in it counts on, and the open file stays open");
+    run("save_incremental");
+    check(state_has("\"wrote\":\"XYZ-008.npsim\"", NULL), "and the next save_incremental takes the counted default");
+    run("save 4142");
+    check(state_has("\"cmd\":\"save\"", "\"code\":14") && state_has("\"wrote\":\"\"", NULL),
+          "a name given to a save that appends to the open file is refused");
+    const int errors = count("\"ev\":\"error\"");
+    run("save_as 4");
+    run("save_as 00");
+    run("save_as zz");
+    check(count("\"ev\":\"error\"") == errors + 3, "a name that is not whole hex bytes, or holds a zero byte, is refused");
+    run("save_as 2f746d702f78");                  /* "/tmp/x" */
+    check(state_has("\"code\":13", NULL) && files_in_dir() == 4U, "a name whose bytes a file name may not hold is refused by the save itself, and nothing is made");
 }
 
 /* ── (m), (o): in a container ─────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -764,12 +1066,19 @@ int main(void)
     in_child(test_a_save_never_writes_over_a_file_that_has_the_name);
     in_child(test_save_appends_to_the_open_file_and_makes_no_second_file);
     in_child(test_save_as_closes_the_open_file_for_good_and_starts_another);
-    in_child(test_each_save_appends_only_what_was_programmed_since_the_last_save);
-    in_child(test_save_as_starts_its_file_with_only_what_came_after_the_last_save_and_loses_nothing);
-    in_child(test_a_save_that_fails_leaves_its_blocks_to_the_next);
-    in_child(test_a_partition_made_again_since_the_last_save_is_marked_so_nothing_saved_before_applies);
+    in_child(test_each_save_holds_everything_the_partitions_hold_up_to_it);
+    in_child(test_a_save_as_after_a_save_holds_everything_the_first_did_and_what_changed_between);
+    in_child(test_save_incremental_writes_a_file_of_only_what_changed_since_the_last_save);
+    in_child(test_two_increments_in_a_row_are_each_measured_from_the_last_save);
+    in_child(test_a_save_that_fails_moves_nothing_an_increment_is_measured_from);
+    in_child(test_a_partition_made_again_since_the_last_save_starts_again_from_zeros_in_an_increment);
+    in_child(test_save_as_and_save_incremental_default_to_the_prior_name_with_a_counter_that_counts_up);
+    in_child(test_a_default_the_person_edits_is_used_and_a_counter_left_in_it_goes_on_counting);
+    in_child(test_a_name_that_is_not_a_file_name_or_is_taken_is_refused_and_changes_nothing);
+    in_child(test_the_longest_id_leaves_room_for_the_counted_name_of_the_next_file);
     in_child(test_a_save_asked_for_at_launch_makes_its_file_then_and_keeps_the_run_at_a_normal_exit);
     in_child(test_a_save_by_command_takes_the_id_only_as_hex_and_no_command_names_a_directory);
+    in_child(test_a_save_by_command_takes_a_name_only_as_hex_and_says_the_next_default);
     in_child(test_in_a_container_the_directory_is_fixed_and_a_setting_naming_another_is_refused);
     in_child(test_in_a_container_an_unmapped_save_directory_stops_the_twin_before_it_is_ready);
     in_child(test_a_launch_setting_that_cannot_be_applied_stops_the_twin_and_says_which);

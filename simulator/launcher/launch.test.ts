@@ -67,7 +67,8 @@ describe("the launcher", () => {
     expect(args).toContain("NP_SIM_SAVE_ID=bench-7");
     expect(args).toContain("NP_SIM_SAVE_RETENTION=3d");
     expect(args[args.indexOf("-p") + 1]).toBe("127.0.0.1:9100:9100");
-    for (const bad of [["--save-id", "a/b"], ["--save-id", "x".repeat(229)], ["--retention", "0d"], ["--retention", "3x"], ["--port", "0"], ["--bogus"]]) {
+    expect(parseArgs(["--image", "x", "--save-id", "x".repeat(224)], "/h").saveId).toBe("x".repeat(224));
+    for (const bad of [["--save-id", "a/b"], ["--save-id", "x".repeat(225)], ["--retention", "0d"], ["--retention", "3x"], ["--port", "0"], ["--bogus"]]) {
       expect(() => parseArgs(["--image", "x", ...bad], "/h")).toThrow(LaunchError);
     }
   });

@@ -18,21 +18,31 @@
  *       has not closed.
  *   (j) A save can be requested at launch (NP_SIM_SAVE_ID) and by command during the session (save, save_as), the command validated by the
  *       bridge (REQ-SIMFW-12).
- *   (k) save_as closes the file the session has open, which is never written again, and starts a new file.
- *   (l) save appends to the file the session has open, and makes no second file.
+ *   (k) save_as closes the file the session has open, which is never written again, and starts a new file, which it leaves open.
+ *   (l) save appends to the file the session has open, and makes no second file.  Only a save that starts a file takes a name.
  *   (m) In a container (NP_SIM_CONTAINER) the save directory is the fixed NP_SIM_CONTAINER_SAVE_DIR, never one a person or a client names; a
  *       local run uses the directory the person names at launch (NP_SIM_SAVE_DIR).
- *   (n) Each record holds only the blocks programmed since the previous save that landed whole: a 'save' appends them to the open file, and
- *       a 'save as' starts its new file with them (the content since the last save, confirmed by the principal 2026-12-11), so the run's files,
- *       read in order, hold what was programmed without a gap and without a record repeating an earlier one.  A save that fails leaves its
- *       blocks to the next.  The format, and how a reader rebuilds a partition from it, are in np_sim_save.c.
+ *   (n) A 'save' and a 'save as' each write everything the partitions hold up to that point, the way people are used to (the principal,
+ *       2026-12-12): a 'save' appends it to the open file, and a 'save as' starts its new file with it.  So a 'save' and then a 'save as'
+ *       leave the second file holding everything the first did, and what changed between them.
  *   (o) In a container the twin checks at launch that the save directory is a mount from the host; when it is not, the twin does not
  *       continue (simulator/launcher/launch.ts maps one, making a default host directory when none is named).
+ *   (p) A 'save incremental' writes a new file holding only what changed since the last 'save' or 'save as' (the principal, 2026-12-12).
+ *       PROVISIONAL readings of that: the file is written once and closed, and the file the session has open stays open; two increments in
+ *       a row are each measured from the last 'save' or 'save as', so the second holds what the first did, too.  A save that fails moves
+ *       nothing an increment is measured from.  The format, and how a reader applies an increment to its save, are in np_sim_save.c.
+ *   (q) A file a 'save as' or a 'save incremental' makes is named, by default, after the prior file this session made, with a counter
+ *       suffix that counts up across both: ABC, then ABC-001, then ABC-002 (the principal, 2026-12-12).  The person may give any name in its
+ *       place (the save, save_as and save_incremental commands take one), and a counter suffix left in it goes on counting.  A default
+ *       whose file already exists is refused like any name that is taken (part (i)).  PROVISIONAL: a counter is a "-" and three or more
+ *       digits ending the name, and it grows past 999; a name given holds 1 to NP_SIM_SAVE_STEM_MAX of A-Z a-z 0-9 . _ -, starting with
+ *       neither "." nor "-", and an ".npsim" at its end is taken as the extension; the first file of a session, with no name given, is
+ *       named by the id and the time, and every later one counts on from the file before it, whichever save made it.
  *
  * Not built, and why: (b), the session's length (a session is one run of this process here; the principal's "the duration of a login" and
  * what it means for option D are open, N1 to N4); encryption at rest and who holds its key (questions H to K and Q4 of
- * docs/human-input/oi-simfw-05-*.md: a copy is written in the clear, acceptable only because everything in it is synthetic, REQ-SIMFW-08); a
- * name the person picks in place of the default; the remembered directory; opening a saved copy; a host that is not POSIX.
+ * docs/human-input/oi-simfw-05-*.md: a copy is written in the clear, acceptable only because everything in it is synthetic, REQ-SIMFW-08); the
+ * remembered directory; opening a saved copy; a host that is not POSIX.
  *
  * Ruled by the principal on 2026-12-11, each still without a derivation (UC-345 to UC-348): the extension and the format's version; the fixed
  * path's name and the launcher's default host directory, owner-only; refusing a save whose name exists; the first save of a session creating
@@ -41,7 +51,7 @@
  * is not mapped (with NP_SIM_SAVE_EXIT_LAUNCH).
  *
  * PROVISIONAL, and not among the questions ruled: the timestamp's form (UTC, ISO 8601 basic, to the millisecond); the characters an id may
- * hold.
+ * hold; and the readings marked under (p) and (q) (UC-347).
  */
 #ifndef NP_SIM_SAVE_H
 #define NP_SIM_SAVE_H
@@ -58,9 +68,13 @@ extern "C" {
 #define NP_SIM_CONTAINER_SAVE_DIR    "/neurone/saved"    /* the principal, 2026-12-11; UC-346.  simulator/launcher/launch.ts names it too */
 #define NP_SIM_SAVE_STAMP_LEN        20U                 /* "20261211T130150.123Z": the timestamp in a default name */
 #define NP_SIM_SAVE_NAME_MAX         255U                /* the longest file name Linux and macOS take (NAME_MAX) */
-/* The longest pseudonymous id: what a file name has room for beside the "-", the timestamp and the extension.  Derived from the name limit, so
- * it moves when they do (CLAUDE.md §18). */
-#define NP_SIM_SAVE_ID_MAX           (NP_SIM_SAVE_NAME_MAX - 1U - NP_SIM_SAVE_STAMP_LEN - (sizeof NP_SIM_SAVE_EXT - 1U))
+#define NP_SIM_SAVE_COUNTER_DIGITS   3U                  /* PROVISIONAL: "ABC-001", the principal's example (part (q)); UC-347 */
+#define NP_SIM_SAVE_COUNTER_LEN      (1U + NP_SIM_SAVE_COUNTER_DIGITS)   /* "-001" */
+/* The longest name a person may give, without the extension (part (q)). */
+#define NP_SIM_SAVE_STEM_MAX         (NP_SIM_SAVE_NAME_MAX - (sizeof NP_SIM_SAVE_EXT - 1U))
+/* The longest pseudonymous id: what a file name has room for beside the "-", the timestamp, a first counter suffix and the extension, so the
+ * first 'save as' after a first save still has a default name.  Derived from the name limit, so it moves when they do (CLAUDE.md §18). */
+#define NP_SIM_SAVE_ID_MAX           (NP_SIM_SAVE_STEM_MAX - 1U - NP_SIM_SAVE_STAMP_LEN - NP_SIM_SAVE_COUNTER_LEN)
 /* One week, the principal's default (REQ-SIMFW-21 (f)); no derivation, UC-155.  A period the person configures is theirs. */
 #define NP_SIM_SAVE_DEFAULT_RETENTION_S  (7ULL * 24ULL * 60ULL * 60ULL)
 #define NP_SIM_SAVE_EXIT_LAUNCH      78                  /* the exit status when a launch setting cannot be applied, an unmapped container
@@ -79,8 +93,19 @@ typedef enum {
     NP_SIM_SAVE_ERR_NOT_EXPIRED = 9,    /* a delete of a copy whose period has not ended                                    */
     NP_SIM_SAVE_ERR_NOT_LISTED = 10,    /* a delete of an index the last listing did not have                               */
     NP_SIM_SAVE_ERR_NOT_OURS = 11,      /* a delete of a file that is gone or is no longer the twin's own                   */
-    NP_SIM_SAVE_ERR_OPEN = 12           /* a delete of the file this session has open and may still write to                */
+    NP_SIM_SAVE_ERR_OPEN = 12,          /* a delete of the file this session has open and may still write to                */
+    NP_SIM_SAVE_ERR_BAD_NAME = 13,      /* a name given is empty, too long, or holds a character a name may not; or a default
+                                         * name would not fit (part (q))                                                       */
+    NP_SIM_SAVE_ERR_NAME_UNUSED = 14    /* a name given to a 'save' that appends to the open file: only a save that starts a
+                                         * file takes one                                                                       */
 } np_sim_save_status_t;
+
+/* What a save writes (REQ-SIMFW-21 (k), (l), (n), (p)). */
+typedef enum {
+    NP_SIM_SAVE_KIND_SAVE = 0,          /* everything so far, appended to the open file, or a file started if none is open    */
+    NP_SIM_SAVE_KIND_SAVE_AS = 1,       /* close the open file for good; a new file with everything so far, left open          */
+    NP_SIM_SAVE_KIND_INCREMENTAL = 2    /* a new file with what changed since the last 'save' or 'save as'; the open file stays */
+} np_sim_save_kind_t;
 
 /* The launch settings: from the environment of whoever started the twin, never from a client message. */
 typedef struct {
@@ -99,9 +124,10 @@ np_sim_save_status_t np_sim_save_launch(const np_sim_save_launch_t *cfg);
 /* The pseudonymous id the next file is named with (part (e)). */
 np_sim_save_status_t np_sim_save_set_id(const char *id);
 
-/* A 'save' (as == false): append a record to the file the session has open, or start one if none is.  A 'save as' (as == true): close the
- * open file for good and start a new one.  `name`, if not NULL, receives the file written (at least NP_SIM_SAVE_NAME_MAX + 1 bytes). */
-np_sim_save_status_t np_sim_save(bool as, char *name);
+/* A save of the kind asked for.  `given` is the name the person gave the file the save starts, without the extension (an ".npsim" at its end
+ * is taken as it), or NULL for the default (part (q)); a 'save' that appends to the open file takes none.  `name`, if not NULL, receives the
+ * file written (at least NP_SIM_SAVE_NAME_MAX + 1 bytes). */
+np_sim_save_status_t np_sim_save(np_sim_save_kind_t kind, const char *given, char *name);
 
 /* The end of the session: a save requested at launch writes once more, and the open file is closed.  Called at a normal exit. */
 void np_sim_save_end(void);
@@ -111,6 +137,8 @@ typedef struct {
     uint64_t retention_s;
     uint32_t open_records;
     char     open_name[NP_SIM_SAVE_NAME_MAX + 1U];
+    char     next_name[NP_SIM_SAVE_NAME_MAX + 1U];   /* the default for the next file a save starts, for the person to keep or edit; empty
+                                                       * while no file has been made, when the default is the id and the save's time */
 } np_sim_save_info_t;
 void np_sim_save_info(np_sim_save_info_t *out);
 
@@ -123,6 +151,7 @@ typedef struct {
     uint64_t saved_unix_ms;      /* the last save written to it, or when it was made if none has been                  */
     uint64_t retention_s;        /* the period in force at that save                                                     */
     uint32_t records;
+    bool     incremental;        /* a 'save incremental' file, which needs the full save it names (part (p))          */
     bool     expired;
 } np_sim_saved_copy_t;
 unsigned np_sim_save_list(np_sim_saved_copy_t *out, unsigned max);
