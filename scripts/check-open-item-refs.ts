@@ -37,43 +37,39 @@
  *     ` (`, as a HAL seam is labelled (` * OI-VNS-04: np_mod_vns_hal_ppg_start() …`), when no document defines an item of
  *     its family (the ID less its number). Where documents own the family, a comment in that shape cites their item, as
  *     np_cvns_session.c's `OI-SIMFW-23: keep a latched interlock FAULT …` does.
- * Nothing else defines, because each of these only mentions an item and each kept a deleted row "defined" when this
- * gate first counted it (the review of #1415): an index of questions (docs/human-input/), a log (completed-decisions.md,
- * the frozen document register), docs/reference/, a callout, a paragraph that opens with the ID in bold or with ` (`,
- * a line inside a paragraph, prose or a cross-reference table in another section or document, and a comment that cites
- * an item. A group label defines every ID it names: `OI-PRES-01` to `OI-PRES-05`, `OI-UPG-01`, `-02`, `OI-LOG-01..04`,
- * `OI-HUB-MAIN-01d/e`. A bare number ends a range only after `..`, `…` or `–`, and only where the label ends, so
- * `OI-PWR-03 – 12 V` and `OI-X-01 … 40 Hz` name one ID. A lettered ID (`OI-HUB-C17b`) is also defined by its parent's
- * definition when that line names it (`C17b`), as NP-HW-HUB-001's `OI-HUB-C17` row names `C17a`, `C17b` and `C17c`.
+ * Nothing else defines: an index of questions (docs/human-input/), a log (completed-decisions.md, the frozen document
+ * register), docs/reference/, a callout, a paragraph opening with the ID in bold or with ` (`, a line inside a
+ * paragraph, prose or a cross-reference table elsewhere, or a comment citing an item. Each only mentions it, and each
+ * kept a deleted row "defined" in the first version (the review of #1415). A group label defines every ID it names
+ * (`OI-PRES-01` to `OI-PRES-05`, `OI-UPG-01`, `-02`, `OI-LOG-01..04`, `OI-HUB-MAIN-01d/e`); a bare number ends a range
+ * only after `..`, `…` or `–` and where the label ends, so `OI-PWR-03 – 12 V` names one ID. A lettered ID is also
+ * defined by its parent's line when that names it (NP-HW-HUB-001's `OI-HUB-C17` row names `C17a`, `C17b`, `C17c`).
  *
- * The baseline. ci/open-item-refs-baseline.txt lists the IDs that were cited and defined nowhere when this gate was
- * added, one line each: the ID, the open item that owns its repair, and why it has no definition. A listed ID passes,
- * and the list only shrinks:
+ * The baseline. ci/open-item-refs-baseline.txt lists the IDs cited and defined nowhere when this gate was added: the
+ * ID, the open item that owns its repair, and why. A listed ID passes, and the list only shrinks:
  *   B1 an entry whose ID is now defined, or no longer cited, fails until its line is removed;
  *   B2 an entry whose owning open item is not itself defined fails;
- *   B3 against a base, an entry the base's list did not have fails: a lost row is restored, never listed. A base that
- *      predates this gate passes B3 and says so; a base that has the gate and no list has an empty one, so a list
- *      deleted once empty cannot come back with new entries. A pull_request run with no base fails: B3 needs it;
+ *   B3 against a base, an entry the base's list lacked fails: a lost row is restored, never listed. A base before this
+ *      gate passes with a note; a base with the gate and no list has an empty one;
  *   B4 a malformed line, or an ID listed twice, fails.
- * The owning item's row names the listed IDs by group, never in full: a citation there would keep an entry cited after
- * its last real citation was corrected, so B1 could not see the repair and removing the line would fail.
+ * The owning item's row names the listed IDs by group, never in full, or its own citation would hide a repair from B1.
  *
- * What it does not do. It cannot see a citation that names the wrong item, or an ID renumbered and then given to
- * another item (`OI-PRIV-21` to `OI-PRIV-28`, NP-PRIV-ANALYSIS-005 §8): both are defined. It does not read RISK-, REQ- or
- * UC- IDs, or decide whether the row it finds is current. A fence indented inside a list item or a quote is not seen as
- * one, so its lines are read as Markdown; none holds an ID today.
+ * What it does not do. It cannot see a citation that names the wrong item, or an ID renumbered and given to another
+ * (`OI-PRIV-21` to `OI-PRIV-28`, NP-PRIV-ANALYSIS-005 §8); it does not read RISK-, REQ- or UC- IDs, or judge whether a
+ * row is current. A fence indented inside a list item or a quote is read as Markdown; none holds an ID today.
  *
  * Usage:
- *     bun scripts/check-open-item-refs.ts [--base <ref>]   exit 1 on a violation
+ *     bun scripts/check-open-item-refs.ts [--base <ref> | --no-base]   exit 1 on a violation
  *     bun scripts/check-open-item-refs.ts --list-undefined   every cited ID with no definition, listed or not, and where
  *     bun scripts/check-open-item-refs.ts --self-test
- *
- * Without --base, the base is HEAD^1 on a pull_request merge checkout (HEAD^2 exists) and there is none otherwise, in
- * which case B3 is not checked and the run says so, unless GITHUB_EVENT_NAME is pull_request: then the checkout is too
- * shallow to show the base, and the run fails.
+ * Without --base, the base is HEAD^1 on a pull_request merge checkout (HEAD^2 exists), else there is none: B3 is not
+ * checked and the run says so, except that a pull_request run (GITHUB_EVENT_NAME) fails, its checkout too shallow.
+ * --no-base asks for no base: check-gate-coverage's probe (CI-Scan-Probe) runs every gate in its own job's one-commit
+ * checkout, where none can be read. This gate's step, in the section-refs job, fetches two commits and passes no flag.
  *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-open-item-refs.ts --self-test
+ * CI-Scan-Probe: bun scripts/check-open-item-refs.ts --no-base
  * CI-Self-Test-Reads-Tree: imports scripts/revision-lib.ts (the fragment parser and applyOpen, shared with check-open-item-ids.ts), which a lone copy of this file does not have; every fixture is built in a temporary repository
  * CI-Scans: every open-item ID cited in a tracked text file outside scripts/, against the definitions in Markdown, in office documents under docs/ and in firmware comment labels, and ci/open-item-refs-baseline.txt as it is and as it was at the base
  * CI-Scan-Paths: <tree>
@@ -586,6 +582,18 @@ function selfTest(): void {
     "B3: a base that predates the gate (the change that adds it) passes, and says so");
   check(fails(run(tree, { requireBase: true }), /B3 needs the pull request's base/) && run(tree).violations.length === 0,
     "a pull_request run with no base fails: B3 needs it; a run elsewhere with none passes");
+  // The command line as CI runs it, in a pull_request run on a one-commit checkout where no base can be read: the
+  // section-refs step (no flag) must fail there, and gate-coverage's population probe (CI-Scan-Probe, --no-base) pass.
+  const cli = (args: string[], event: string): number | null => {
+    const r = mkdtempSync(join(tmpdir(), "oi-refs-cli-"));
+    try {
+      for (const [f, x] of Object.entries(tree)) { mkdirSync(dirname(join(r, f)), { recursive: true }); writeFileSync(join(r, f), x); }
+      git(r, "init", "-q", "-b", "main"); git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "head");
+      return Bun.spawnSync(["bun", import.meta.path, ...args], { cwd: r, env: { ...process.env, GITHUB_EVENT_NAME: event }, stdout: "pipe", stderr: "pipe" }).exitCode;
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  };
+  check(cli([], "pull_request") === 1 && cli(["--no-base"], "pull_request") === 0 && cli([], "push") === 0 && cli(["--no-base", "--base", "HEAD"], "push") === 2,
+    "on the command line, a pull_request run with no base fails unless --no-base asks for none (gate-coverage's probe); --no-base and --base do not combine");
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
   console.log("\nALL PASS");
@@ -605,13 +613,15 @@ if (import.meta.main) {
   if (a.includes("--self-test")) selfTest();
   else {
     const root = process.cwd();
+    const noBase = a.includes("--no-base");
     let base = flagValue(a, "--base") ?? null;
+    if (noBase && base !== null) { console.error("--no-base and --base cannot be combined"); process.exit(2); }
     if (base !== null) {
       try { git(root, "rev-parse", "-q", "--verify", `${base}^{commit}`); } catch { console.error(`--base ${base}: no such commit`); process.exit(2); }
-    } else {
+    } else if (!noBase) {
       try { git(root, "rev-parse", "-q", "--verify", "HEAD^2"); base = "HEAD^1"; } catch { base = null; }   // a pull_request merge checkout
     }
-    const r = evaluate(root, base, { requireBase: process.env.GITHUB_EVENT_NAME === "pull_request" });
+    const r = evaluate(root, base, { requireBase: !noBase && process.env.GITHUB_EVENT_NAME === "pull_request" });
     if (a.includes("--list-undefined")) {
       for (const [id, where] of r.undefinedIds) console.log(`${id}\t${where.length}\t${where.slice(0, 4).join(" ")}`);
       process.exit(0);
