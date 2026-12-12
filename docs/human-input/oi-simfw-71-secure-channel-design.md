@@ -1,6 +1,6 @@
 # OI-SIMFW-71: a combined secure-channel design for `CLAUDE.md` §23, and what other systems do
 
-**Status:** ANSWERED 2026-11-13 by the Principal; the rulings are in §14 and are recorded in `docs/np_sim_fw_001.md` (`OI-SIMFW-70`, `OI-SIMFW-71`) and `docs/status/completed-decisions.md`. The rest of the file is the trail.
+**Status:** ANSWERED 2026-11-13 by the Principal; the rulings are in §14 and are recorded in `docs/np_sim_fw_001.md` (`OI-SIMFW-70`, `OI-SIMFW-71`) and `docs/status/completed-decisions.md`. **§15, `OI-SIMFW-72` (whether pairing must be authenticated), ANSWERED 2026-12-11 by the user**, recorded in the `OI-SIMFW-72` row and in `NP-FW-HUB-001` §2.5 and `REQ-FWHUB-107`. The rest of the file is the trail.
 
 **Sender:** the design session (a Claude agent), drafted 2026-11-11.
 
@@ -266,3 +266,90 @@ principal), each use under its own domain string, and the factory also records s
 list. **This reopens Q9 for signing those records only:** the key is not used to attest the hub at pairing, and Q9's
 deferral of attestation for pairing stands.
 
+---
+
+## 15. `OI-SIMFW-72`: must pairing be authenticated? (answered 2026-12-11)
+
+**Asked by** a side session of the design work (a Claude agent) on 2026-12-10, read on `main` at `6a51e004c`; **answered**
+by the user on 2026-12-11, accepting the recommendation. **Why it was asked:** `OI-SIMFW-72` still read "not decided" after
+§14 Q5 chose SPAKE2, while `OI-PRIV-24` (NP-PRIV-ANALYSIS-004) Q2 option C, `OI-PRIV-33` option A and `REQ-FWHUB-107`
+(`NP-FW-HUB-001`) all wait on it. §14 rules what the channel is; it never said whether the Bluetooth link must be
+authenticated as well.
+
+### 15.1 What the hub can do
+
+- **No Bluetooth part or host stack is chosen.** `docs/reference/hardware-detail.md` §4.1 names "BT 5.3 LE Audio",
+  antennas in the control hub and a single rear toggle. The host stack is two platform traps (`np_gatt_hal_register`,
+  `np_gatt_hal_notify`; the `OI-BLE-01` row), and the pairing method, bonding, IRK storage and I/O capabilities are stated
+  nowhere (`NP-PRIV-ANALYSIS-004`, "What could not be reviewed").
+- **With LEDs and a toggle, the hub's honest I/O capability is NoInputNoOutput**, so Just Works is the only LE Secure
+  Connections method it can run, unless it claims a display it lacks (a passkey fixed on its label), adds an out-of-band
+  channel, or uses the app as its display.
+- **The hub is told only "encrypted"** (`np_gatt_set_link_encrypted`), and no app can ask its operating system how a link
+  was paired.
+
+### 15.2 What each layer stops
+
+| Threat | Just Works link only (today) | With this channel (§4) | With an authenticated Bluetooth link as well |
+|---|---|---|---|
+| A passive eavesdropper | stopped (LE Secure Connections' ECDH) | stopped | stopped |
+| A stranger in range pairs, then reads or writes | **open** (`NP-PRIV-ANALYSIS-004` M7) | stopped for what travels in records; **open for a bare GATT read or write** | stopped for a bare GATT read or write too |
+| A man in the middle at first pairing | open | one online guess per attempt, and the hub's guess limit (§4.1) | stopped, except that a passkey fixed on a label can be recovered (CVE-2020-26558), and method confusion |
+| Another app on the same phone uses the bond | **open** | stopped: the key is in the NeurOne app's own store | **still open**: a bond belongs to the phone, not the app (shown on Android: Naveed et al., NDSS 2014; Sivakumaran and Blasco, USENIX Security 2019; iOS not checked) |
+| A USB-C host | open: no encryption at all | stopped: the same channel | nothing to authenticate: USB-C has no link layer |
+| Whoever holds a photo of the label | not applicable | can pair (accepted, §3) | can pair |
+| The stop and panic writes | open, on purpose (`OI-PRIV-24` Q1) | unchanged | unchanged |
+
+**The presence gate** (`docs/np_app_presence_001.md`): neither layer authenticates the person. The app's pairing key is
+device tier (§14 Q7) and a bond works whenever Bluetooth is on, so both prove that a device is present. The person stays
+protected by the gate on UHDR in the app and by the roles of §14 Q8.
+
+### 15.3 Why a live session is not enough
+
+SPAKE2 and Noise IK are secure over an unauthenticated link by construction; what they do not cover is anything outside
+their records. If the hub took a bare ATT write because an authenticated session is live on the link, a man in the middle
+of a Just Works pairing could relay the handshake, which it cannot read, and add its own write. The hub serves one central
+at a time (`REQ-FWHUB-81` (d)), so the attacker has to be that relay, and it can be. **So an operation that needs
+authentication travels inside a record of the session** (or carries a MAC under its key), and no bare GATT read or write is
+ever taken because a session is live. As first written, `REQ-FWHUB-107` gated the `ACTIVE_USER` write on the session's
+existence; it now asks for the record. Matter's commissioning has the same shape: its reference stack (connectedhomeip,
+`src/platform/Zephyr/BLEManagerImpl.cpp`) declares the commissioning characteristics with no encryption or authentication
+permission, and the password-authenticated session (PASE) carries the security.
+
+### 15.4 The options
+
+| Option | What | For | Against |
+|---|---|---|---|
+| **A (recommended; ruled)** | Authentication is this channel; Bluetooth pairing stays Just Works, as defence in depth (§14 Q2); an operation that needs authentication travels in a record | One mechanism for BLE and USB-C (`CLAUDE.md` §23); the same on every central, because the app does it, not the operating system; it authenticates the app, not the phone; no hardware change; one code, typed in the app; it can be made post-quantum (`OI-PRIV-73`), where Bluetooth's P-256 exchange is fixed by the specification | Nothing improves until stage 3 is built; each characteristic that moves into records is a wire change for the hub and the apps; the `spake2` crate is unreviewed until §14 Q4 |
+| B | Also require an authenticated Bluetooth link, with a passkey fixed on the label | Protects a bare read or write left outside records; the operating system enforces it | Passkey Entry assumes a fresh passkey: CVE-2020-26558 lets a man in the middle at one pairing recover it bit by bit, and a printed one never changes, so it then serves every later pairing; it must differ from the SPAKE2 code, so two codes; no USB-C; the bond still serves every app on the phone; Web Bluetooth's PIN support has varied by platform; method confusion (von Tschirschnitz et al., IEEE S&P 2021) |
+| C | Numeric comparison, with the app as the hub's display: SPAKE2 first, then the hub sends the six digits through the channel for the person to compare with the operating system's dialog | An authenticated bond with no fixed secret | SPAKE2 must then run before link encryption, on a characteristic `REQ-FWHUB-81` (a) would have to exempt; two steps for the person; the same USB-C and shared-bond limits as B; untried on any platform |
+| D | Out-of-band pairing over USB-C or NFC | Strong, nothing to type | Closed to ordinary apps: Android's out-of-band bonding call is a system API (BLUETOOTH_PRIVILEGED), Core Bluetooth gives an app no pairing control, and the hub has no NFC |
+| E | A display or keypad on the hub | The standard Bluetooth protection | Cost on configurations that already lose money (`CLAUDE.md` §2.1); no USB-C; still per phone |
+| F | Leave it undecided | No work | `OI-PRIV-24` Q2 C, `OI-PRIV-33` A and `REQ-FWHUB-107` keep citing an open question |
+
+**What link encryption alone protects today** (`NP-FW-HUB-001` §2.5): `UPLOAD_CHECK`, `SESSION_PROGRESS`, `SESSION_HOLD`,
+`CVNS_FAULT_STATUS`, `ACTIVE_USER`, `CVNS_REENABLE_CONFIRM`, `CONSUMABLE_STATUS`, `WARRANTY_TOKEN`, `DEVICE_SERIAL`,
+`HARDWARE_VERSION`, `DEVICE_TIER`, `UPLOAD_CHALLENGE`, `PAUSE_LIMIT`, `PPX_CONFIG`, `PPX_SENSITIVITY`,
+`CARDIAC_SENSITIVITY`, `STEALTH`, `CHAR_WINDOW`, and the pause and resume codes of `SESSION_PAUSE`. The protocol upload
+and the reset and token blobs ride the byte stream the record layer will carry (§5). Which of the others need the session
+is not decided by this ruling; it stays open in the `OI-SIMFW-72` row.
+
+### 15.5 Ruling (the user, 2026-12-11)
+
+| Q | Ruling | Rationale | Reopens if | Status |
+|---|---|---|---|---|
+| Must pairing be authenticated, and by what? | **Yes, and the authentication is this channel, not the Bluetooth link** (option A of §15.4). An app is authenticated by the SPAKE2 pairing on the printed code, the keys it puts in the hub's table and the Noise IK session on every connection (§4). Bluetooth pairing stays LE Secure Connections Just Works, as defence in depth (§14 Q2). An operation that needs authentication travels inside a record of the session, and no bare GATT read or write is taken because a session is live on the link (§15.3). | The channel covers USB-C, where no link layer exists; it authenticates the NeurOne app, where a bond belongs to the phone; the hub's only authenticated Bluetooth method would be a passkey fixed on its label, which a man in the middle at one pairing recovers and keeps. | The channel cannot be built for a path that needs authentication, or the independent review (§14 Q4) finds it unsound. | Final. Not built: nothing changes on the wire until stage 3 exists. Which characteristics need the session is still open (`OI-SIMFW-72`). |
+
+**What the ruling changes elsewhere.** `REQ-FWHUB-107` asks for the record, and `NP-FW-HUB-001` §2.5 says the pairing
+method need not be checked. `OI-PRIV-24` Q2 option C allowed "an authenticated pairing or an app-layer credential", so this
+channel meets its precondition once stage 3 is built, provided the resume travels in a record; whether a detector hold may
+be resumed at all stays Safety's ruling. `OI-PRIV-33` option A rests on the same channel.
+
+**Sources checked (2026-12-10).** NVD, CVE-2020-26558 (https://nvd.nist.gov/vuln/detail/CVE-2020-26558); von
+Tschirschnitz et al., *Method Confusion Attack on Bluetooth Pairing*, IEEE S&P 2021; Sivakumaran and Blasco, *A Study of
+the Feasibility of Co-located App Attacks against BLE*, USENIX Security 2019; Naveed et al., *Inside Job: Understanding and
+Mitigating the Threat of External Device Mis-Bonding on Android*, NDSS 2014; connectedhomeip
+`src/platform/Zephyr/BLEManagerImpl.cpp` (branch `master`); the AOSP change that made out-of-band bonding a system API.
+**Not verified:** whether HomeKit over Bluetooth uses Bluetooth pairing (the ADK's peripheral-manager header says nothing
+either way); any Bluetooth SIG statement on fixed passkeys (its passkey blog says nothing about them); whether iOS shares a
+bond between apps.

@@ -130,7 +130,7 @@ void np_sim_reset(void)
     memset(g_mod, 0, sizeof g_mod);
 }
 
-np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
+static np_sim_module_t *claim(np_sim_kind_t kind, uint16_t index)
 {
     if (index >= NP_SIM_MAX_MODULES || (unsigned)kind >= NP_SIM_KIND_COUNT) { return NULL; }
     np_sim_module_t *m = &g_mod[kind][index];
@@ -139,12 +139,43 @@ np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
     m->kind    = kind;
     m->index   = index;
     m->present = true;
-    if (kind == NP_SIM_KIND_STIM_PAIR) {
-        m->impedance_kohm = value;
-        np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true,"
-                    "\"impedance_kohm\":%.1f}",
-                    np_sim_kind_name(kind), (unsigned)index, np_sim_kind_name(kind), (unsigned)index, (double)value);
-    } else if (kind == NP_SIM_KIND_INTRANASAL || kind == NP_SIM_KIND_VISUAL || kind == NP_SIM_KIND_CVNS) {
+    return m;
+}
+
+np_sim_module_t *np_sim_add_stim_pair(uint16_t index, uint8_t site_a, uint8_t site_b, float impedance_kohm)
+{
+    if (site_a == site_b) { return NULL; }
+    np_sim_module_t *m = claim(NP_SIM_KIND_STIM_PAIR, index);
+    if (m == NULL) { return NULL; }
+    m->stim_site_a = site_a;
+    m->stim_site_b = site_b;
+    m->impedance_kohm = impedance_kohm;
+    np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true,"
+                "\"impedance_kohm\":%.1f,\"sites\":[%u,%u]}",
+                np_sim_kind_name(m->kind), (unsigned)index, np_sim_kind_name(m->kind), (unsigned)index,
+                (double)impedance_kohm, (unsigned)site_a, (unsigned)site_b);
+    return m;
+}
+
+np_sim_module_t *np_sim_find_stim_pair(uint8_t site_a, uint8_t site_b)
+{
+    for (uint16_t i = 0U; i < NP_SIM_MAX_MODULES; i++) {
+        np_sim_module_t *m = &g_mod[NP_SIM_KIND_STIM_PAIR][i];
+        if (m->used && ((m->stim_site_a == site_a && m->stim_site_b == site_b) ||
+                        (m->stim_site_a == site_b && m->stim_site_b == site_a))) {
+            return m;
+        }
+    }
+    return NULL;
+}
+
+np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
+{
+    /* A stimulation pair has two sites as well as an impedance: np_sim_add_stim_pair. */
+    if (kind == NP_SIM_KIND_STIM_PAIR) { return NULL; }
+    np_sim_module_t *m = claim(kind, index);
+    if (m == NULL) { return NULL; }
+    if (kind == NP_SIM_KIND_INTRANASAL || kind == NP_SIM_KIND_VISUAL || kind == NP_SIM_KIND_CVNS) {
         np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true}",
                     np_sim_kind_name(kind), (unsigned)index, np_sim_kind_name(kind), (unsigned)index);
     } else if (kind == NP_SIM_KIND_AUDIO) {

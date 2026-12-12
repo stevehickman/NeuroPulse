@@ -9,9 +9,9 @@ disagree, the named document is right and this guide is out of date.
 ## Read this first: nothing can be delivered yet
 
 No study can receive data today. The app checks every study request against NeurOne's signing key, and that key does not
-exist yet, so the app refuses every request (`OI-CONSENT-07`). The headset's anonymisation engine is specified but not
-built. This guide describes the rules that will apply once both exist. They are design decisions already taken, so a
-study can be planned around them now.
+exist yet, so the app refuses every request (`OI-CONSENT-07`). The anonymisation engine, which runs in the person's
+app, is specified but not built. This guide describes the rules that will apply once both exist. They are design
+decisions already taken, so a study can be planned around them now.
 
 ## How data reaches a study
 
@@ -94,7 +94,7 @@ descriptor format (`OI-PRIV-70`).
 | Item | What it decides |
 |---|---|
 | `OI-CONSENT-07` | The signed delivery channel. Until it exists, no study can be delivered. Part (a) also decides whether studies may receive per-zone PBM doses and sequences of rounded session dates, or only totals. |
-| `OI-ANON-06` | The exact form of each element in an extract, bounds for scores, a format for outcome logs, whether derived EEG and HRV measures become requestable, and whether the extra privacy parameters of the headset's engine (l-diversity, a differential-privacy budget) join the descriptor. |
+| `OI-ANON-06` | The exact form of each element in an extract, bounds for scores, a format for outcome logs, whether derived EEG and HRV measures become requestable, and whether the extra privacy parameters of the anonymisation engine (l-diversity, a differential-privacy budget) join the descriptor. |
 | `OI-PRIV-70` | How a study that tracks people over time asks for later rounds without receiving the same data twice. |
 
 ## Where the rules are written
@@ -103,7 +103,7 @@ descriptor format (`OI-PRIV-70`).
 |---|---|
 | The research data rules | `CLAUDE.md` §5.3; `docs/reference/data-architecture-detail.md` §5.3 |
 | What the app refuses, and in what order | `docs/reference/consent-engine.md`, `REQ-CONSENT-09` |
-| The headset's anonymisation engine and its element table | `NP-FW-ANON-001` §3.2 |
+| The anonymisation engine (in the person's app) and its element table | `NP-FW-ANON-001` §3.2 |
 | The signed descriptor format | `NP-SW-PORTAL-API-001` §4a |
 | How research consent is asked for | `CLAUDE.md` §6.2, §6.3; `docs/reference/consent-engine.md` |
 | The IRB protocol for validating the consent design | `NP-IRB-001` |

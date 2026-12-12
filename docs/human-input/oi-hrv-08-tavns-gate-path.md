@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 A and Q2 A. Not a controlled document; see
 `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1410](https://github.com/stevehickman/NeuroPulse/issues/1410).
 
 **From:** NeurOne Firmware Engineering (`OI-HRV-08` in `docs/status/pending-decisions.md`; owning entry `NP-FW-HRV-001`
 §11). Drafted from the 2026-12-10 triage of open items.

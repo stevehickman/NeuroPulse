@@ -652,7 +652,13 @@ function stimChannel(v) {
   return v;
 }
 
-/** The stimulation DAC's messages: an electrode pair in place of a socket (NP-SIM-FW-001 REQ-SIMFW-13). */
+/** Two site codes (hardware version 1's TES_SITES, np_hw_profiles.h), as a list of two integers. */
+function sitePair(v, what) {
+  if (!Array.isArray(v) || v.length !== 2) throw new BridgeError(`${what} must be a list of two site codes`);
+  return v.map((x) => int(x, 0, 255, what));
+}
+
+/** The stimulation DAC's messages: a pair of pads, placed at two sites, in place of a socket (NP-SIM-FW-001 REQ-SIMFW-13). */
 function stimModuleLines(msg) {
   const p = int(msg.pair, 0, MAX_SOCKET, 'pair');
   switch (msg.type) {
@@ -661,7 +667,10 @@ function stimModuleLines(msg) {
         throw new BridgeError('MODULE_SET needs a patch object');
       }
       const lines = [];
-      if ('add' in msg.patch) lines.push(`stim_add ${p} ${num(msg.patch.add, 0, 100000, 'add (impedance_kohm)')}`);
+      if ('add' in msg.patch) {
+        const [a, b] = sitePair(msg.patch.sites, 'sites');
+        lines.push(`stim_add ${p} ${a} ${b} ${num(msg.patch.add, 0, 100000, 'add (impedance_kohm)')}`);
+      }
       if ('present' in msg.patch) {
         if (typeof msg.patch.present !== 'boolean') throw new BridgeError('present must be a boolean');
         lines.push(`${msg.patch.present ? 'stim_present' : 'stim_absent'} ${p}`);
@@ -687,9 +696,10 @@ function stimCommandLines(msg) {
   const u16 = (v, what) => int(v, 0, 65535, what);
   switch (msg.cmd) {
     case 'bes':
-      return [`bes ${int(msg.pair, 0, 255, 'pair')} ${int(msg.waveform, 0, 255, 'waveform')} ${u16(msg.freq_mhz, 'freq_mhz')} ${u16(msg.amp_ua, 'amp_ua')}`];
+      return [`bes ${sitePair(msg.sites, 'sites').join(' ')} ${int(msg.waveform, 0, 255, 'waveform')} ${u16(msg.freq_mhz, 'freq_mhz')} ${u16(msg.amp_ua, 'amp_ua')}`];
     case 'tdcs':
-      return [`tdcs ${int(msg.pair, 0, 255, 'pair')} ${u16(msg.current_ua, 'current_ua')} ${int(msg.polarity, 0, 255, 'polarity')} ${u16(msg.ramp_s, 'ramp_s')} ${u16(msg.area_mcm2, 'area_mcm2')}`];
+      // The order is the polarity: the first site is the anode (NP-FW-HUB-001 REQ-FWHUB-133).
+      return [`tdcs ${int(msg.anode, 0, 255, 'anode')} ${int(msg.cathode, 0, 255, 'cathode')} ${u16(msg.current_ua, 'current_ua')} ${u16(msg.ramp_s, 'ramp_s')} ${u16(msg.area_mcm2, 'area_mcm2')}`];
     case 'stim_stop':
       return [`stim_stop ${stimChannel(msg.channel)}`];
     case 'stim_shutdown':

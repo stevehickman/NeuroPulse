@@ -764,6 +764,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::archive::op(other, req))
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
+                .or_else(|| crate::ohttp_key_list::op(other, req))
                 .or_else(|| crate::held::op(other, req))
                 .or_else(|| crate::mailbox::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))
@@ -996,6 +997,21 @@ mod tests {
             assert!(inv["perInstall"].to_string().contains(never));
         }
         assert!(inv["unsorted"].to_string().contains("consumableCounters"), "unsorted items are named, not moved or dropped");
+    }
+
+    // @verifies REQ-SW03-73#c
+    #[test]
+    fn the_installations_signing_key_is_sealed_and_never_carried_or_unlocked() {
+        const KEY: &str = "np.protocol.signing-key";
+        let per_install: Vec<String> =
+            key_map()["perInstall"].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect();
+        assert!(per_install.iter().any(|k| k == KEY), "the installation's key belongs to the install, not to a user's data");
+        for item in MIGRATE_ITEMS {
+            assert!(!keys_of(item).iter().any(|k| k == KEY), "no bundle item carries the installation's key ({item})");
+        }
+        assert!(sealed_at_rest().iter().any(|k| k == KEY), "its record is sealed at rest");
+        assert!(!device_tier().iter().any(|k| k == KEY), "it is in no tier readable while the app is locked");
+        assert!(all_keys().iter().any(|k| k == KEY) && erase_keys().iter().any(|k| k == KEY), "a clear and an erase forget it");
     }
 
     // @verifies SWR-MG-03

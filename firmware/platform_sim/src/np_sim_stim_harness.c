@@ -9,11 +9,12 @@
  * takes the telemetry sample and hands it to np_stim_xcheck_observe, and ticks the driver).  Those two
  * call sites are copied here, not run: the runner itself is not in the loop yet (gap, NP-SIM-FW-001 §12).
  *
- * Commands (pair numbers are the firmware's electrode_pair):
- *   stim_add <pair> <kohm>                       an electrode pair, with its impedance
+ * Commands.  A site is a TES_SITES code of hardware version 1 (np_hw_profiles.h NP_HW_V1_TES_SITE_*), as the
+ * firmware's commands carry it; <pair> is the scenario's handle for pads it placed, which the firmware never sees:
+ *   stim_add <pair> <site_a> <site_b> <kohm>     a pair of pads at two sites, with its impedance
  *   stim_absent|stim_present|stim_clear <pair>
- *   bes  <pair> <waveform> <freq_mhz> <amp_ua>   np_mod_stim_control on the BES/tACS slot
- *   tdcs <pair> <current_ua> <polarity> <ramp_s> <area_mcm2>   ... on the tDCS slot
+ *   bes  <site_a> <site_b> <waveform> <freq_mhz> <amp_ua>   np_mod_stim_control on the BES/tACS slot
+ *   tdcs <anode> <cathode> <current_ua> <ramp_s> <area_mcm2>   ... on the tDCS slot; the order is the polarity
  *   stim_stop bes|tdcs                           np_mod_stim_control with no parameters
  *   tdcs_pause                                   np_mod_stim_tdcs_pause
  *   advance <ms>                                 move the simulated clock, tick the driver
@@ -21,7 +22,7 @@
  *   stim_detect <slot>                           the registry's probe (17 = BES/tACS, 18 = tDCS)
  *   stim_shutdown bes|tdcs                       np_mod_stim_shutdown, the runner's end-of-session call
  *   stim_session_start                           np_stim_xcheck_reset, the runner's session-start call
- *   stim_ramp_up_ms <pair> <current_ua> <polarity> <ramp_s>   how long the runner would wait for this tDCS command
+ *   stim_ramp_up_ms <anode> <cathode> <current_ua> <ramp_s>   how long the runner would wait for this tDCS command
  *   stim_raw <slot> <len>                        a command of the wrong size, or for a slot that is not this driver's
  */
 #include "np_sim_bus.h"
@@ -92,9 +93,10 @@ void np_simh_stim_status(void)
         np_sim_module_t *m = np_sim_find(NP_SIM_KIND_STIM_PAIR, (uint16_t)p);
         if (m == NULL) { continue; }
         np_sim_emit("{\"ev\":\"module_state\",\"id\":\"%s:%u\",\"present\":%s,\"driven\":%s,\"dc\":%s,"
-                    "\"amp_ua\":%u,\"dc_to_ua\":%u,\"impedance_kohm\":%.1f}",
+                    "\"amp_ua\":%u,\"dc_to_ua\":%u,\"impedance_kohm\":%.1f,\"sites\":[%u,%u],\"dc_anode\":%u}",
                     np_sim_kind_name(m->kind), p, m->present ? "true" : "false", m->driven ? "true" : "false",
-                    m->stim_dc ? "true" : "false", m->stim_amp_ua, m->stim_dc_to_ua, (double)m->impedance_kohm);
+                    m->stim_dc ? "true" : "false", m->stim_amp_ua, m->stim_dc_to_ua, (double)m->impedance_kohm,
+                    (unsigned)m->stim_site_a, (unsigned)m->stim_site_b, (unsigned)m->stim_dc_anode);
     }
     np_safety_spi_get_channel_currents(cur);
     np_sim_emit("{\"ev\":\"stim_channels\",\"bes_commanded_ua\":%u,\"tdcs_commanded_ua\":%u,"
@@ -107,23 +109,25 @@ void np_simh_stim_status(void)
 bool np_simh_stim_line(const char *cmd, char *a, char *b, char *c, char *d, char *e)
 {
     uint8_t slot;
-    if (strcmp(cmd, "stim_add") == 0 && a && b) {
-        (void)np_sim_add(NP_SIM_KIND_STIM_PAIR, NP_SIMH_U16(a), (float)atof(b));
+    if (strcmp(cmd, "stim_add") == 0 && a && b && c && d) {
+        if (np_sim_add_stim_pair(NP_SIMH_U16(a), NP_SIMH_U8(b), NP_SIMH_U8(c), (float)atof(d)) == NULL) {
+            np_sim_emit("{\"ev\":\"error\",\"cmd\":\"stim_add\",\"msg\":\"two pads at one site, or a handle out of range\"}");
+        }
     } else if (strcmp(cmd, "stim_absent") == 0 && a) {
         (void)np_sim_set_present(NP_SIM_KIND_STIM_PAIR, NP_SIMH_U16(a), false);
     } else if (strcmp(cmd, "stim_present") == 0 && a) {
         (void)np_sim_set_present(NP_SIM_KIND_STIM_PAIR, NP_SIMH_U16(a), true);
     } else if (strcmp(cmd, "stim_clear") == 0 && a) {
         (void)np_sim_clear(NP_SIM_KIND_STIM_PAIR, NP_SIMH_U16(a));
-    } else if (strcmp(cmd, "bes") == 0 && a && b && c && d) {
-        const np_mod_bes_tacs_params_t p = { .electrode_pair = NP_SIMH_U8(a), .waveform = NP_SIMH_U8(b),
-                                             .freq_mhz = NP_SIMH_U16(c), .amplitude_ua = NP_SIMH_U16(d),
+    } else if (strcmp(cmd, "bes") == 0 && a && b && c && d && e) {
+        const np_mod_bes_tacs_params_t p = { .site_a = NP_SIMH_U8(a), .site_b = NP_SIMH_U8(b), .waveform = NP_SIMH_U8(c),
+                                             .freq_mhz = NP_SIMH_U16(d), .amplitude_ua = NP_SIMH_U16(e),
                                              .phase_deg = 0U };
         tick_driver();
         stim_result(cmd, (int)np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &p, (uint16_t)sizeof p));
     } else if (strcmp(cmd, "tdcs") == 0 && a && b && c && d && e) {
-        const np_mod_tdcs_params_t p = { .electrode_pair = NP_SIMH_U8(a), .current_ua = NP_SIMH_U16(b),
-                                         .polarity = NP_SIMH_U8(c), .ramp_s = NP_SIMH_U16(d),
+        const np_mod_tdcs_params_t p = { .anode_site = NP_SIMH_U8(a), .cathode_site = NP_SIMH_U8(b),
+                                         .current_ua = NP_SIMH_U16(c), .ramp_s = NP_SIMH_U16(d),
                                          .electrode_area_mcm2 = NP_SIMH_U16(e) };
         tick_driver();
         stim_result(cmd, (int)np_mod_stim_control(NP_HUB_SLOT_TDCS, &p, (uint16_t)sizeof p));
@@ -167,8 +171,8 @@ bool np_simh_stim_line(const char *cmd, char *a, char *b, char *c, char *d, char
         np_stim_xcheck_reset();
         stim_result(cmd, 0);
     } else if (strcmp(cmd, "stim_ramp_up_ms") == 0 && a && b && c && d) {
-        const np_mod_tdcs_params_t p = { .electrode_pair = NP_SIMH_U8(a), .current_ua = NP_SIMH_U16(b),
-                                         .polarity = NP_SIMH_U8(c), .ramp_s = NP_SIMH_U16(d),
+        const np_mod_tdcs_params_t p = { .anode_site = NP_SIMH_U8(a), .cathode_site = NP_SIMH_U8(b),
+                                         .current_ua = NP_SIMH_U16(c), .ramp_s = NP_SIMH_U16(d),
                                          .electrode_area_mcm2 = 1U };
         np_sim_emit("{\"ev\":\"stim_ramp_up\",\"ms\":%u,\"bad_length_ms\":%u}",
                     (unsigned)np_mod_stim_tdcs_ramp_up_ms(&p, (uint16_t)sizeof p),

@@ -47,9 +47,14 @@ fn hardware_profiles(root: &PathBuf) -> String {
         }
         rows.push_str(&format!("        HardwareProfile {{\n            hardware_version: {v},\n"));
         for c in constants {
-            let value = c["value"].as_f64().unwrap_or_else(|| panic!("{}: {} is not a number", path.display(), c["name"]));
+            let name = c["name"].as_str().unwrap();
+            if c["value"].is_array() {
+                rows.push_str(&format!("            {name}: {},\n", site_list(path, name, &c["value"])));
+                continue;
+            }
+            let value = c["value"].as_f64().unwrap_or_else(|| panic!("{}: {} is not a number or a site list", path.display(), c["name"]));
             assert!(value.is_finite() && value > 0.0, "{}: {} must be a positive number", path.display(), c["name"]);
-            rows.push_str(&format!("            {}: {:?},\n", c["name"].as_str().unwrap(), value));
+            rows.push_str(&format!("            {name}: {:?},\n", value));
         }
         rows.push_str("        },\n");
     }
@@ -60,7 +65,15 @@ fn hardware_profiles(root: &PathBuf) -> String {
         if let Some(note) = c["note"].as_str() {
             fields.push_str(&format!("    /// {note}\n"));
         }
-        fields.push_str(&format!("    pub {}: f64,\n", c["name"].as_str().unwrap()));
+        // A list constant is a site list (TES_SITES): one entry per site, each the site's names, the first the one the
+        // record uses. Every profile must give it the same shape, which the generator holds (a list here, a list there).
+        let ty = if c["value"].is_array() { "&'static [&'static [&'static str]]" } else { "f64" };
+        fields.push_str(&format!("    pub {}: {ty},\n", c["name"].as_str().unwrap()));
+    }
+    for path in &files[1..] {
+        for (a, b) in read(&files[0])["constants"].as_array().unwrap().iter().zip(read(path)["constants"].as_array().unwrap()) {
+            assert_eq!(a["value"].is_array(), b["value"].is_array(), "{}: {} is a list in one profile and a number in another", path.display(), a["name"]);
+        }
     }
     format!(
         "/// The hardware design constants of each helmet hardware version, from hardware/profiles/hw-v<N>.json. A protocol\n\
@@ -75,15 +88,41 @@ fn hardware_profiles(root: &PathBuf) -> String {
     )
 }
 
+/// A site list (`TES_SITES`) as a Rust literal, after the checks every runtime relies on: at least one site, each site at
+/// least one non-empty name, no name twice in the whole list whatever its case (the compiler matches a label to a site
+/// without regard to case, so two that differ only in case would be one label naming two sites), and at most 255 sites,
+/// so every code fits the wire's one byte.
+fn site_list(path: &PathBuf, name: &str, value: &Value) -> String {
+    let sites = value.as_array().unwrap();
+    assert!(!sites.is_empty() && sites.len() <= 255, "{}: {name} must list 1 to 255 sites", path.display());
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = String::from("&[");
+    for site in sites {
+        let names = site.as_array().unwrap_or_else(|| panic!("{}: each {name} entry is a list of a site's names", path.display()));
+        assert!(!names.is_empty(), "{}: a {name} entry names no site", path.display());
+        out.push_str("&[");
+        for n in names {
+            let n = n.as_str().unwrap_or_else(|| panic!("{}: a {name} name is not a string", path.display()));
+            assert!(!n.trim().is_empty() && n.trim() == n, "{}: {name} has an empty or padded name {n:?}", path.display());
+            assert!(!seen.contains(&n.to_uppercase()), "{}: {name} names {n} twice", path.display());
+            seen.push(n.to_uppercase());
+            out.push_str(&format!("{n:?}, "));
+        }
+        out.push_str("], ");
+    }
+    out.push(']');
+    out
+}
+
 /// Each profile constant's value in every profile, by name: what a `fromProfile` entry of constants.json is checked against.
-fn profile_values(root: &PathBuf) -> BTreeMap<String, Vec<f64>> {
+fn profile_values(root: &PathBuf) -> BTreeMap<String, Vec<Value>> {
     let dir = root.join("hardware/profiles");
     let mut files: Vec<PathBuf> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().map_or(false, |x| x == "json")).collect();
     files.sort();
-    let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut out: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     for path in &files {
         for c in read(path)["constants"].as_array().unwrap() {
-            out.entry(c["name"].as_str().unwrap().to_string()).or_default().push(c["value"].as_f64().unwrap());
+            out.entry(c["name"].as_str().unwrap().to_string()).or_default().push(c["value"].clone());
         }
     }
     out

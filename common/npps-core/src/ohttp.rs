@@ -50,7 +50,8 @@ const NK: usize = 16;
 const NN: usize = 12;
 /// A request is padded with zero bytes to a multiple of this (RFC 9292 §3.8 allows trailing zero padding).
 pub const PAD_TO: usize = 1024;
-const MAX_MESSAGE: usize = 1 << 20;
+/// The largest request sealed or opened, and the largest signed key list (`ohttp_key_list.rs`; `UC-097`).
+pub(crate) const MAX_MESSAGE: usize = 1 << 20;
 
 /// A "random" source that hands out the bytes the host supplied and refuses to invent more: the core has no entropy of its own.
 pub(crate) struct HostEntropy {
@@ -108,7 +109,7 @@ fn key_config(key_id: u8, public: &[u8]) -> Vec<u8> {
 
 /// (key id, the recipient's public key) of a configuration that names this module's KEM and offers its KDF and AEAD among
 /// the suites it lists (RFC 9458 §3.1: a configuration lists every suite the gateway accepts, and the RFC's own example lists two).
-fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
+pub(crate) fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
     let refuse = || "not a key configuration for the supported suite".to_string();
     if c.len() < 1 + 2 + 32 + 2 {
         return Err(refuse());

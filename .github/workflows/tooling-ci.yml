@@ -1189,6 +1189,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Two commits: on a pull_request run HEAD is the merge of the PR into its base, and the open-item reference
+          # guard below compares its baseline with HEAD^1's (the base tip), so the list can only shrink.
+          fetch-depth: 2
       - name: Trace the files this job reads (traced dispatch only, §6.22.9)
         if: ${{ inputs.trace_reads }}
         uses: ./.github/actions/trace-reads
@@ -1226,6 +1230,16 @@ jobs:
 
       - name: Every front-matter field starts on its own line, after a blank line
         run: bun scripts/check-front-matter-lines.ts
+
+      # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
+      # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
+      # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and
+      # the guard rides this job. The IDs undefined when it was added are in ci/open-item-refs-baseline.txt (OI-CONV-11).
+      - name: Guard self-test (prove the open-item reference rules can fail)
+        run: bun scripts/check-open-item-refs.ts --self-test
+
+      - name: Every cited open-item ID is defined somewhere, and the baseline only shrinks
+        run: bun scripts/check-open-item-refs.ts
 
   simulator-syntax:
     name: simulator/ parses (ESM + CJS)
