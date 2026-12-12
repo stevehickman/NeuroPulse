@@ -830,6 +830,25 @@ driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from it
 `np_application.elf` links with 0 warnings, text 113,217 → 118,117 B, of which 4,096 B is the block of zeros the
 writes are made from.
 
+#### 4.8.11 The anonymisation seams removed ({date}, census 124 → 120, `NP-FW-ANON-001` `OI-ANON-07`)
+
+> **Rev {NP-SW-CI-001 to} ({date}) — the census falls by four because the seams' module is gone, not because they were
+> driven.**
+
+Research anonymisation runs in the app, written once in Rust in `common/npps-core` (the user, 2026-12-11,
+`NP-FW-ANON-001` §1), so `firmware/anon/` was called by nothing and is removed with its tests. Its four traps in
+`np_platform_stub.c` (`np_anon_hal_aes_ctr_crypt()` and the three Scratch calls `np_anon_hal_emmc_read_scratch()`,
+`_write_scratch()` and `_sanitize_scratch()`) left the contract with it, and so did its TRNG driver
+`np_anon_hal_trng_generate()` in `np_platform_trng.c` (§4.8.9), which was never counted. `NP_SW02_PLATFORM_SYMBOL_COUNT`
+is 120, `np_application` no longer links `np_anon_scratch`, and the cross-build's relevance list no longer names
+`firmware/anon/**`. Nothing in the application image called the module, and `--gc-sections` had already dropped it
+(§4.8.9), so that image should not change. The bootloader does: its recovery branch for an interrupted run
+(`NP_SNVS_ANON_IN_PROGRESS`, `SNVS_LPGPR2`) is removed, and B-1 still erases Scratch on every boot (`EMMC-SCR-01`),
+which OTA staging relies on.
+
+**Measured after:** the cross build needs the ARM toolchain, so the figures are the CI run's
+(`firmware-cross-build.yml` on this change).
+
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
 §4.8.4 left the SW-02 contract single-sourced against the **definition** and not against the
@@ -2290,7 +2309,6 @@ on:
       - 'firmware/pbm/**'
       - 'firmware/cervical_vns/**'
       - 'firmware/sloreta_hdtdcs/**'
-      - 'firmware/anon/**'
       - 'firmware/edf/**'
       - 'firmware/factory_reset/**'
       - 'firmware/uhdr_key/**'
@@ -2310,7 +2328,6 @@ on:
       - 'firmware/pbm/**'
       - 'firmware/cervical_vns/**'
       - 'firmware/sloreta_hdtdcs/**'
-      - 'firmware/anon/**'
       - 'firmware/edf/**'
       - 'firmware/factory_reset/**'
       - 'firmware/uhdr_key/**'
