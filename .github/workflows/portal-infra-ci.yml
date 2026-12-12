@@ -46,6 +46,7 @@ jobs:
         # The service builds the NPPS core as a path dependency (infra/portal/delivery/Cargo.toml): its sources and
         # build.rs, which reads common/npps/constants.json, the socket map and the hardware profiles. A dependency's
         # tests are not built, and bounds.json is not read by the Rust core (NP-SW-CI-001 §6.22).
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md
