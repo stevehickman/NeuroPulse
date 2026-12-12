@@ -12,15 +12,23 @@
 
 typedef struct {
     uint16_t level_ua;      /* the current commanded now                          */
-    uint16_t held_ua;       /* a higher previous level, still ramping down        */
-    uint32_t hold_ms;       /* ramp-down duration still to start (pending)         */
+    uint16_t held_ua;       /* a higher previous level, still ramping down or not yet cut */
+    uint32_t hold_ms;       /* hold duration still to start (pending)              */
     uint32_t hold_until_ms; /* held_ua is the bound until this session time        */
     bool     hold_pending;  /* hold_ms has not been anchored to an observation yet */
+    bool     cut_pending;   /* a stop cut a hold already anchored: at the next observation it ends at the cut, if sooner */
     uint8_t  excess_run;    /* consecutive observations over the bound             */
     bool     latched;       /* flag already raised this session                    */
 } np_xcheck_chan_t;
 
 static np_xcheck_chan_t s_chan[NP_SAFETY_MAX_CHANNELS];
+
+/* No hold outlives a session (np_stim_xcheck_reset()).  The runner's shutdown withdraws every enable request before it stops
+ * any module, so every line is cut at the next heartbeat, and then it waits NP_RUNNER_SHUTDOWN_MS.  That wait is longer
+ * than a cut hold, and longer than the one telemetry interval by which a hold anchored at a snapshot can outlast a
+ * ramp-down that ended before the shutdown began. */
+_Static_assert(NP_STIM_XCHECK_CUT_HOLD_MS < NP_RUNNER_SHUTDOWN_MS, "a stop's hold ends within the runner's shutdown wait");
+_Static_assert(NP_RUNNER_TELEM_INTERVAL_MS < NP_RUNNER_SHUTDOWN_MS, "a ramp hold's anchoring slack ends within the shutdown wait");
 
 /*
  * True for a finite float.  Tested on the bits, not with isfinite(): the hub is
@@ -51,23 +59,18 @@ static uint8_t channel_for(np_hub_mod_type_t type)
 
 void np_stim_xcheck_reset(void)
 {
-    /* The latch and the run are per session.  The envelope is not: it is the
-     * driver's state, and a tDCS ramp-down (30 s) outlives the runner's 5 s
-     * shutdown wait, so a session started soon after one ends may begin with
-     * the previous ramp still running.  Zeroing the envelope would flag that
-     * ramp.  The session clock restarts, so a live hold is re-anchored at this
-     * session's first observation, for its full duration again.  That can
-     * lengthen the hold and never shortens it. */
+    /* The latch and the run are per session, and so is every hold: none can still be in force when a session starts (the
+     * assertions above), so none is carried into it.  The commanded level is kept, because it is the driver's state; after
+     * the runner's shutdown it is zero on every channel this check covers.  A running hold used to be re-anchored here
+     * for its full duration again.  A stop's hold was then 30 s long, for a ramp the stop never runs, so a channel still
+     * delivering after a stop went unflagged through the next session's first 30 s as well. */
     for (uint8_t ch = 0U; ch < NP_SAFETY_MAX_CHANNELS; ch++) {
         np_xcheck_chan_t *c = &s_chan[ch];
-        c->excess_run = 0U;
-        c->latched    = false;
-        if (c->held_ua > c->level_ua) {
-            c->hold_pending = true;
-        } else {
-            c->held_ua      = 0U;
-            c->hold_pending = false;
-        }
+        c->excess_run   = 0U;
+        c->latched      = false;
+        c->held_ua      = 0U;
+        c->hold_pending = false;
+        c->cut_pending  = false;
     }
 }
 
@@ -100,13 +103,49 @@ void np_stim_xcheck_commanded(uint8_t safety_ch, uint16_t commanded_ua,
     c->level_ua = commanded_ua;
 }
 
+void np_stim_xcheck_cut(uint8_t safety_ch)
+{
+    if (safety_ch >= NP_SAFETY_MAX_CHANNELS) {
+        return;
+    }
+    np_xcheck_chan_t *c = &s_chan[safety_ch];
+
+    /* The most the channel can be delivering as its request goes: its commanded level, or a higher one a running hold
+     * still allows (a pause's ramp-down).  That stays the bound until the line is cut, then the bound is zero. */
+    const bool     held = (c->held_ua > c->level_ua);
+    const uint16_t prev = held ? c->held_ua : c->level_ua;
+    c->level_ua = 0U;
+    if (prev == 0U) {
+        c->held_ua      = 0U;
+        c->hold_pending = false;
+        c->cut_pending  = false;
+        return;
+    }
+    c->held_ua = prev;
+    if (held && !c->hold_pending) {
+        /* A hold already anchored keeps its end, and the next observation brings it forward to the cut if that is sooner.
+         * A cut never lengthens a hold. */
+        c->cut_pending = true;
+    } else {
+        /* No hold, or a ramp-down's not yet anchored: the cut replaces it, and is never the longer of the two. */
+        if (!held || c->hold_ms > NP_STIM_XCHECK_CUT_HOLD_MS) {
+            c->hold_ms = NP_STIM_XCHECK_CUT_HOLD_MS;
+        }
+        c->hold_pending = true;
+        c->cut_pending  = false;
+    }
+}
+
 /* The highest current the channel may be delivering at now_ms. */
 static uint16_t bound_at(np_xcheck_chan_t *c, uint32_t now_ms)
 {
     if (c->hold_pending) {
         c->hold_until_ms = now_ms + c->hold_ms;
         c->hold_pending  = false;
+    } else if (c->cut_pending && now_ms + NP_STIM_XCHECK_CUT_HOLD_MS < c->hold_until_ms) {
+        c->hold_until_ms = now_ms + NP_STIM_XCHECK_CUT_HOLD_MS;
     }
+    c->cut_pending = false;
     if (c->held_ua > c->level_ua && now_ms < c->hold_until_ms) {
         return c->held_ua;
     }
