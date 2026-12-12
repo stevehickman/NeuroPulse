@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 659
+**Revision:** 660
 
 **Date:** 2026-12-12
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 659 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 660 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 283 | 2026-12-12 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -161,9 +161,9 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-FW-HD-001 | sLORETA-Guided HD-tDCS Firmware Specification | 10 | 2026-12-06 | [np_fw_hd_001.md](./np_fw_hd_001.md) | BASELINED | SPEC-FW |
 | NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 28 | 2026-12-09 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
 | NP-FW-PBM1064-001 | 1064nm Smart Zone Module Firmware Specification | 10 | 2026-12-06 | [np_fw_pbm1064_001.md](./np_fw_pbm1064_001.md) | BASELINED | SPEC-FW |
-| NP-FW-NVRAM-001 | Hub NVRAM Hardware Abstraction Layer and the On-Helmet Module Record | 41 | 2026-12-11 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
+| NP-FW-NVRAM-001 | Hub NVRAM Hardware Abstraction Layer and the On-Helmet Module Record | 42 | 2026-12-12 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
 | NP-FW-BENCH-001 | Head-Presence Gate and Bench / Service Mode | 7 | 2026-12-06 | [np_fw_bench_001.md](./np_fw_bench_001.md) | DRAFT | SPEC-FW |
-| NP-FW-HEXTILE-001 | Hex-Tile On-Module Driver Firmware Specification | 6 | 2026-12-06 | [np_fw_hextile_001.md](./np_fw_hextile_001.md) | DRAFT | SPEC-FW |
+| NP-FW-HEXTILE-001 | Hex-Tile On-Module Driver Firmware Specification | 7 | 2026-12-12 | [np_fw_hextile_001.md](./np_fw_hextile_001.md) | DRAFT | SPEC-FW |
 | NP-FW-REQ-001 | Zone Module Firmware Requirements | 1 | 2026-05-10 | [np_fw_req_001.docx](./superseded/np_fw_req_001.docx) | SUPERSEDED by individual firmware specs | REQ |
 
 **Note on NP-FW-EMMC-002:** Delta specification created by the privacy analysis programme. All sections take precedence over NP-FW-EMMC-001 Rev 1. §G (SHDR accelerometer reclassification) was added 2026-06-03 by NP-PRIV-001 Rev 2 finding MEDIUM-06; it is BLOCKING for SHDR fleet DB schema freeze (OI-EMMC2-07 CI test must pass before schema is frozen). NP-FW-EMMC-001 Rev 2 will incorporate all delta sections and this document will then be marked INCORPORATED.
@@ -328,7 +328,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 4 | 2026-12-06 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
 | NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 16 | 2026-12-11 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
 | NP-MAN-OPS-001 | NeurOne Operations Manual | 11 | 2026-12-06 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
-| NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 8 | 2026-12-12 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
+| NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 9 | 2026-12-12 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor | 3 | 2026-12-06 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
 | NP-PRIV-ANALYSIS-002 | Privacy Analysis and Repair | 3 | 2026-12-06 | [np_priv_analysis_002.md](./np_priv_analysis_002.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-003 | Privacy Analysis — Consumable Tracker Feature | 4 | 2026-12-06 | [np_priv_analysis_003.md](./np_priv_analysis_003.md) | ACTIVE | PRIV |
