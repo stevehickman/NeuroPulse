@@ -1373,7 +1373,8 @@ np_hub_status_t np_runner_run(void)
     const uint32_t total_ms = elapsed_ms_now();
     np_safety_spi_disable_all();
 
-    /* Send stop to all active modules (they handle ramp-down internally). */
+    /* Send stop to all active modules.  Every enable request was withdrawn just above, so the next heartbeat takes every
+     * line away whatever a module's stop asks of its hardware: a tDCS stop is a cut, not a ramp (np_mod_stim.c). */
     for (uint8_t slot = 0U; slot < NP_HUB_SLOT_MAX; slot++) {
         np_mod_entry_t *mod = np_mod_reg_get(slot);
         if (mod != NULL && mod->control != NULL) {
@@ -1382,7 +1383,7 @@ np_hub_status_t np_runner_run(void)
     }
     np_sock_disp_stop_all();
 
-    /* Wait up to NP_RUNNER_SHUTDOWN_MS for modules to complete ramp-down. */
+    /* Wait NP_RUNNER_SHUTDOWN_MS.  No line is held on through it for a ramp-down: every enable request went first. */
     vTaskDelay(pdMS_TO_TICKS(NP_RUNNER_SHUTDOWN_MS));
 
     /* Flush all active stops */

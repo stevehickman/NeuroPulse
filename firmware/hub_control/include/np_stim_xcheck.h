@@ -45,8 +45,9 @@
 
 /* Session start: clear every channel's debounce run and latch, so each session
  * can raise its own flag.  The commanded envelope is KEPT, because it is the
- * driver's state and not the session's: a tDCS ramp-down outlives the
- * runner's shutdown wait.  A hold still running is re-anchored to the new
+ * driver's state and not the session's: the 30 s hold a tDCS stop sets
+ * (np_mod_stim.c) outlives the runner's shutdown wait, though the stop cuts
+ * the line at the next heartbeat.  A hold still running is re-anchored to the new
  * session's clock.  The runner calls this before any command is dispatched. */
 void np_stim_xcheck_reset(void);
 
