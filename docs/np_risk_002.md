@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 20
+**Revision:** 21
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -503,7 +503,7 @@ Quality Lead (`NP-RM-001` §8.2 item 3). Release gate (2) does not wait for the 
 
 **The skin at the pad's contact** is entered beside it as `RISK-VIBPAD-02` (§4.6; the principal, 2026-12-11).
 
-### 4.6 A19 vibrotactile pad: the skin at the contact, entered unscored (Rev {NP-RISK-002 to}, {date}, the principal, 2026-12-11)
+### 4.6 A19 vibrotactile pad: the skin at the contact, entered unscored (Rev 21, 2026-12-12, the principal, 2026-12-11)
 
 **Why it is here.** `OI-ACC-12` (a) asked only for the vestibular hazard (§4.5), and the principal asked on 2026-12-11
 for the skin at the pad's contact as well. It is held under §4 for the same reason: A19 has no specification and no
@@ -594,3 +594,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 18 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 20 | 2026-12-11 | NeurOne Quality | **§4 and new §4.5 (`OI-ACC-12` (a)): the A19 vibrotactile pad's vestibular hazard entered as `RISK-VIBPAD-01` and held under §4, since A19 has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2). The move off the mastoid is not counted as a control, and no control is in force (`OI-HLIM-15`, `OI-ACC-12` (b)).** |
+| 21 | 2026-12-12 | NeurOne Quality | **§4 and §4.5: an entry in this file meets the A19 pad's release gate (2), rated or not, so the rating of `RISK-VIBPAD-01` is not a gate (the principal, 2026-12-11). New §4.6: the skin at the pad's contact entered as `RISK-VIBPAD-02`, unscored, with its three sequences (vibration, the contact face's material, the actuator's heat) and the verification that does not exist yet (`OI-ACC-12` (b); ISO 10993-1; IEC 60601-1 applied-part temperatures).** |

@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-ANON-001
 
-**Revision:** 6
+**Revision:** 7
 
 **Date:** 2026-12-12
 
@@ -300,7 +300,7 @@ np_status_t np_anon_ldiversity_check(
 );
 ```
 
-Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev 6): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1), and is 32 bits wherever it is kept (the principal, 2026-12-11; it was `uint16` as the SHDR field; Rev {NP-FW-ANON-001 to}). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
+Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev 6): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1), and is 32 bits wherever it is kept (the principal, 2026-12-11; it was `uint16` as the SHDR field; Rev 7). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
 
 ---
 
@@ -512,3 +512,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-12-01 | NeurOne Software Engineering | **§3.1, §3.2, §5.2, §10: an element is named by its `wireName` in `uhdr-elements.json`, the signed descriptor's vocabulary; §3.2 is one table of the eleven shared elements (five prohibited: EEG waveforms, PPG optical signal, HRV time series, eye-state log, closed-loop adaptation events), the derived feature IDs retired in place, `age_decile` retired (the app collects no age, `OI-ANON-04` retired); new `OI-ANON-06` for the extract's form per element, derived EEG and HRV features, and the descriptor schema.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-12 | NeurOne Software Engineering | **§1, §2: the engine runs in the app, written once in Rust in `common/npps-core` (`NP-SW-001` `SW03-M03`), in memory and with the person present, not on the i.MX RT1062 (the user, 2026-12-11; brief `docs/human-input/np-fw-anon-001-engine-placement.md`); the title, class (SW-03 Class B) and parent (`NP-SW-001`) follow, and the hub pipeline is kept struck for the record. §5.1: the 2,000-record Scratch bound is retired. §5.3: suppression is written to no SHDR (`OI-PRIV-07`; `REQ-SHDR-03` (c)). §6.2: the formula defines the distribution, and the sampler is `OI-ANON-08`; §6.4: the random bytes come from the app. §7.3: a device shows the token issuer the helmet's own attestation key, relayed by the app, never the `OI-PRIV-106` (4) key (`OI-PRIV-74`). §8: the budget record is kept with the person's UHDR in the app. §9: the FAI tests are tests of the engine. §10: `OI-ANON-02` retired; `OI-ANON-07` (retire the hub's research module) and `OI-ANON-08` (the Laplace sampler) raised. The element table, date rounding, k, l, ε, the extract and its envelope are unchanged.** |
+| 7 | 2026-12-12 | NeurOne Software Engineering | **§5.3 and §7.1: the suppressed-group count is 32 bits wherever the run keeps it, and the extract record's `session_count` is `uint32_t` (the principal, 2026-12-11; both were 16-bit).** |
