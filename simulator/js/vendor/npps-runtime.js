@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: 1d8d123c330b7b362b82f23598ad3035960174a778f6816f5363a47175682eec
+// sources-sha256: 0e59053e649b2e5f2066b48b2fbb1d248ce071a32777d4aace5a724ff6121346
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,
@@ -202,6 +202,31 @@ function validateNamespaceReferences(ns) {
   ]).referenceErrors;
 }
 
+// common/lib/hardwareProfiles.generated.ts
+var NPHardwareProfiles = {
+  1: {
+    hardwareVersion: 1,
+    TES_PAD_AREA_CM2: 25,
+    TES_SITES: [["Fp1"], ["Fp2"], ["F7"], ["F3"], ["Fz"], ["F4"], ["F8"], ["T7", "T3"], ["C3"], ["Cz"], ["C4"], ["T8", "T4"], ["P7", "T5"], ["P3"], ["Pz"], ["P4"], ["P8", "T6"], ["O1"], ["O2"]],
+    TDCS_DRIVEN_PAIRS: 1,
+    VNS_ELECTRODE_AREA_CM2: 0.5,
+    CERVICAL_VNS_ELECTRODE_AREA_CM2: 2,
+    HD_TDCS_ELECTRODE_AREA_CM2: 0.0962,
+    PBM_FULL_SCALE_660_MW_CM2: 403,
+    PBM_FULL_SCALE_808_MW_CM2: 403,
+    PBM_FULL_SCALE_1064_MW_CM2: 28,
+    INTRANASAL_FULL_SCALE_MW_CM2: 100,
+    CLINICAL_TACS_MAX_CHANNELS: 21,
+    CVNS_ELECTRODE_COUNT: 2
+  }
+};
+function hardwareProfile(version) {
+  const p = NPHardwareProfiles[version];
+  if (!p)
+    throw new Error(`There is no hardware profile for hardware version ${version} (hardware/profiles/hw-v${version}.json).`);
+  return p;
+}
+
 // common/lib/nppsSerializer.ts
 function coreEntry2(e) {
   if (e.kind === "composite")
@@ -271,6 +296,11 @@ var T2_ONLY_MODALITY_TYPES = new Set([
   "hd_tdcs",
   "cervical_vns"
 ]);
+var TES_SITES = hardwareProfile(1).TES_SITES;
+function tesSiteCode(label) {
+  const want = label.trim().toUpperCase();
+  return TES_SITES.findIndex((names) => names.some((n) => n.toUpperCase() === want));
+}
 var PROTOCOLS = {};
 var PROTOCOL_IDS = [];
 var ZONES = [];
@@ -471,10 +501,12 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   }
 }
 export {
+  tesSiteCode,
   loadLibrary,
   buildModalities,
   buildLibrary,
   ZONES,
+  TES_SITES,
   PROTOCOL_IDS,
   PROTOCOLS,
   LOAD_REPORT

@@ -17,7 +17,7 @@ np_hub_status_t np_chan_decl_admit(uint8_t hardware_version)
     return (np_hw_profile_find(hardware_version) != NULL) ? NP_HUB_OK : NP_HUB_ERR_NO_LAYOUT;
 }
 
-np_hub_status_t np_chan_decl_check_areas(const np_session_desc_t *desc)
+np_hub_status_t np_chan_decl_check_profile(const np_session_desc_t *desc)
 {
     if (desc == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
@@ -30,7 +30,18 @@ np_hub_status_t np_chan_decl_check_areas(const np_session_desc_t *desc)
         const np_session_cmd_t *c = &desc->cmds[i];
         if (c->mod_type == NP_MOD_TDCS && c->params_len >= sizeof(np_mod_tdcs_params_t)) {
             const np_mod_tdcs_params_t *p = (const np_mod_tdcs_params_t *)(const void *)c->params;
+            /* REQ-FWHUB-106: the pad area is the profile's. */
             if (p->electrode_area_mcm2 != hw->tes_pad_area_mcm2) {
+                return NP_HUB_ERR_HW_PROFILE_MISMATCH;
+            }
+            /* REQ-FWHUB-135: each site is one of the profile's.  The core writes no other code, so one past the end was
+             * compiled against another site list, and the hub would drive a site nobody chose. */
+            if (p->anode_site >= hw->tes_site_count || p->cathode_site >= hw->tes_site_count) {
+                return NP_HUB_ERR_HW_PROFILE_MISMATCH;
+            }
+        } else if (c->mod_type == NP_MOD_BES_TACS && c->params_len >= sizeof(np_mod_bes_tacs_params_t)) {
+            const np_mod_bes_tacs_params_t *p = (const np_mod_bes_tacs_params_t *)(const void *)c->params;
+            if (p->site_a >= hw->tes_site_count || p->site_b >= hw->tes_site_count) {
                 return NP_HUB_ERR_HW_PROFILE_MISMATCH;
             }
         }

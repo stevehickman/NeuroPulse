@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-64 (a) and (b), whether a commit made while the research record is unreadable is "saying stop", and how much of a closed invitation or decided expansion is kept
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by the principal: Q1 A, Q2 agreed (§0). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
@@ -14,6 +14,20 @@ and M8 of `NP-PRIV-ANALYSIS-007`). Drafted 2026-12-10, after the fixes of 2026-1
 
 **Response needed:** an option for Q1, agreement or a change for Q2 (§3), a short rationale (`CLAUDE.md` §18), anything
 that would reopen either, and a name, role and date.
+
+## 0. Rulings (the principal, 2026-12-11)
+
+The principal accepted the recommendation (§4) on 2026-12-11, in a design session, so its reasons are the rationale.
+No condition that would reopen either answer was given; §6's examples stand. The questions below this section are kept
+as the trail.
+
+| Q | Ruling |
+|---|--------|
+| Q1 | **A: not a stop.** A commit made while the research record is unreadable, with blanket consent (L3) off and categories ticked, is a fresh choice of categories. No withdrawal is recorded; research analytics and the portal token are still removed, as built (`REQ-CONSENT-20` (c)). `REQ-CONSENT-04` (e) is unchanged. Whether a tick made after a withdrawal counts, in general, was not asked and is not ruled. |
+| Q2 | **Agreed, with "held" read as "while the grant's record is kept, active or revoked".** (i) Once an invitation is closed, its descriptor has expired and no active participation needs its categories, it is reduced to the study id, the posture, the decision and its day. (ii) A decided expansion is kept while its grant's record is kept, active or revoked (`REQ-CONSENT-26`), as that grant's audit record. |
+
+**What follows** is §5, under Q1 A and Q2: the ruling cited in `REQ-CONSENT-20` (c); a requirement row for Q2 beside
+`REQ-CONSENT-20` and `REQ-CONSENT-26`; the reduction in `ConsentStore`; tests. None of it is done yet.
 
 ## 1. The question
 
