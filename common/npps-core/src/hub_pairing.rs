@@ -35,7 +35,7 @@
 //! status the table gives it goes back sealed with the hub's own proof; the app keeps the hub's key only when the table took
 //! the entry. **Every rule of an entry is the table's** (the roles, the signing key only for the admin, at most one admin, at
 //! most eight entries): `np_pairing_add` applies them, and this module decides none of them, so it passes an admin's Ed25519
-//! key on as sent. The table refuses only an all-zero one, not the other small-order keys (NP-SIM-FW-001 §38.2).
+//! key on as sent. Refusing a small-order one is the table's too (NP-SIM-FW-001 §38.2).
 //!
 //! **Not here, and not built:** the session handshake of stage 3 (Noise IK; the crate question, §14 Q6, is recorded in
 //! NP-SIM-FW-001 §38.4) and the record layer; the hub's own build of this module (`no_std` Rust on the main processor, the

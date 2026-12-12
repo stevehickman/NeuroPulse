@@ -1283,8 +1283,9 @@ offers no reset after a lockout (§38.2).
 **Every rule of an entry is the table's.** The module hands the table the entry as sent, and `np_pairing_add`
 (`REQ-FWHUB-94` to `REQ-FWHUB-96`) decides the role, the signing key, the one admin and the eight entries; its status goes
 back sealed, and the app keeps the hub's key only when the table took the entry. **The admin's Ed25519 key is passed on
-as sent, and the table refuses only an all-zero one** (§38.2): any other small-order key, the identity point's encoding
-`01 00…00` among them, is one whose signatures anyone can forge, so an app that sent one would open the reset to everyone.
+as sent, and refusing a weak one is the table's** (§38.2): a small-order key, the identity point's encoding `01 00…00`
+among them, is one whose signatures anyone can forge, so a table that took one would open the reset to everyone. When this
+change was made the table refused only the all-zero key; pull request #1430 refuses every small-order one.
 The wire marks a user by an all-zero signing key, and the hub passes it to `np_pairing_add` as `NULL`, which that function
 asks of a user (`TableEntry::signing_key`).
 
@@ -1297,11 +1298,12 @@ asks of a user (`TableEntry::signing_key`).
   is the principal's, raised in the pull request. **Until it is chosen, ten attempts in a row that never prove the code
   lock pairing for good**, and anyone in range of an open window can send them. A proved code resets the count (design §7,
   built), but no code can be proved at the limit.
-- **Small-order Ed25519 keys (found 2026-12-11, outside this change).** `np_pairing_add` and the reset verifier
-  (`np_proto_verify_signature`) refuse only the all-zero Ed25519 key. Every other small-order key passes, the identity
-  point's encoding `01 00…00` among them, and a signature under one can be forged for any message, so a hub paired with one
-  would take a reset from anyone. Refusing them is the table's or the verifier's (`REQ-FWHUB-94` to `REQ-FWHUB-96`,
-  `REQ-FWHUB-102`); this module passes the key on as sent. Raised in the pull request.
+- **Small-order Ed25519 keys (found 2026-12-11, outside this change; the fix is pull request #1430).** When this change
+  was made, `np_pairing_add` and the reset verifier (`np_proto_verify_signature`) refused only the all-zero Ed25519 key.
+  Every other small-order key passed, the identity point's encoding `01 00…00` among them, and a signature under one can be
+  forged for any message, so a hub paired with one would take a reset from anyone. Refusing them is the table's and the
+  verifiers' (`REQ-FWHUB-76`, `REQ-FWHUB-94`, `REQ-FWHUB-96`, `REQ-FWHUB-102`), and pull request #1430 refuses every
+  small-order encoding at both, and in `np_ed25519_verify`, which the safety MCU uses. This module passes the key on as sent.
 - **Whether the admin signs its Ed25519 key.** HomeKit's controller signs its long-term key at pairing, which proves it
   holds that key; this pairing proves the X25519 key only (§38.1). A signature would catch an app that sends a signing key
   it does not hold, which leaves the hub with no reset anyone but that key's holder can sign. The principal's choice,
@@ -1377,7 +1379,7 @@ A read of the reworked version, again without the author's conclusions, found no
 
 | Finding | Change |
 |---|---|
-| A small-order Ed25519 admin key is one whose signatures anyone can forge, and the table and the reset verifier refuse only the all-zero one; §38.1 said a key one does not hold gives the power to sign only to its holder | §38.1 corrected; refusing such keys is the table's or the verifier's, outside this change (§38.2) |
+| A small-order Ed25519 admin key is one whose signatures anyone can forge, and the table and the reset verifier refuse only the all-zero one; §38.1 said a key one does not hold gives the power to sign only to its holder | §38.1 corrected; refusing such keys is the table's or the verifier's, outside this change (§38.2); the fix is pull request #1430 |
 | The store could not fail closed: a count that could not be read had to be made up | A store that cannot read its count says so, and the attempt is refused; the count is read again just before it is stored |
 | The test of `REQ-SIMFW-41` (d) passed with a proved attempt writing back the count it read earlier | The overlapping-attempts test holds an attempt with the right code open and checks every value stored |
 | The count never reset, a departure from design §7 ("a successful pairing resets the counter") that was not recorded, and ten unanswered attempts locked pairing for good | A proved code resets the count; the lockout's cost until a reset action is chosen is stated (§38.2) |
