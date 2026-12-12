@@ -863,6 +863,19 @@ static void test_the_eeg_adaptive_frequency_is_the_dominant_frequency_not_a_band
     check(np_pbm_drive_map_eeg_freq(-3.0f, 10000U, &n) == NP_PBM_FREQ_NO_CHANGE && n == 0U, "a negative frequency changes nothing");
     n = 2U;
     check(np_pbm_drive_map_eeg_freq(1.0e10f, 10000U, &n) == NP_PBM_FREQ_NO_CHANGE && n == 0U, "a frequency past 32 bits of mHz changes nothing");
+    /* NaN and both infinities, built from their bits (OI-SIMFW-31).  This target is built without -ffast-math, so it pins
+     * the behaviour; np_stim_xcheck_nonfinite_tests shows that np_float_is_finite holds under the device's flags. */
+    static const struct { uint32_t bits; const char *name; } NOT_FINITE[] = {
+        { 0x7FC00000UL, "a NaN frequency changes nothing" },
+        { 0x7F800000UL, "+infinity changes nothing"       },
+        { 0xFF800000UL, "-infinity changes nothing"       },
+    };
+    for (size_t i = 0U; i < sizeof NOT_FINITE / sizeof NOT_FINITE[0]; i++) {
+        float f;
+        memcpy(&f, &NOT_FINITE[i].bits, sizeof f);
+        n = 2U;
+        check(np_pbm_drive_map_eeg_freq(f, 10000U, &n) == NP_PBM_FREQ_NO_CHANGE && n == 0U, NOT_FINITE[i].name);
+    }
 }
 
 extern void np_pbm_hal_stub_refuse_freq(bool refuse);
