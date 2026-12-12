@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Oblivious HTTP relay's reference configuration keeps no log and passes no address on (NP-INFRA-001 §3.3b, §3.3f;
-REQ-SHDR-07 (g), REQ-CONSENT-42 (g)).
+REQ-SHDR-07 (g), REQ-CONSENT-42 (g), (h)).
 
 `infra/fleet/relay/Caddyfile` is the reference relay for the fleet upload and for the study request delivery service (one relay,
 ruled 2026-12-11, `OI-PRIV-68`). The relay is the half of Oblivious HTTP that sees the phone's address, so the only things that
@@ -18,19 +18,23 @@ than its own place. This reads the file and fails if any of these no longer hold
       route carries `Content-Type message/ohttp-req`;
   R4  the request body of every POST route is capped (`request_body` with `max_size`);
   R5  the site address and every upstream are parse-time {$VAR}s: the fleet gateway's for the fleet's routes and the delivery
-      service's for its own.
+      service's for its own;
+  R6  exactly the supersede and subscribe routes are limited (the principal, 2026-12-12), each by a rate_limit of its own:
+      one zone, named for the route, keyed by the address the relay sees (`{remote_host}`), an IPv6 address counted by its /64
+      (`ipv6_prefix 64`), and its figures the operator's parse-time {$VAR}s; and beside the zone `disable_metrics` and nothing
+      else, so no `log_key`, `distributed` or `storage`, and the limiter keeps no address anywhere but its own memory.
 
 It cannot check that the relay is run by someone other than the gateways' operator, which is the other half of the protection,
-nor the per-address limits, which are the relay operator's (stock Caddy has none). `--self-test` proves each check goes red on a
-copy broken in exactly that way. Run: python3 ci/test_fleet_relay_config.py [--self-test]
+nor that the limits refuse calls, which needs the plugin running (ci/test_fleet_relay_limits.py). `--self-test` proves each
+check goes red on a copy broken in exactly that way. Run: python3 ci/test_fleet_relay_config.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_relay_config.py --self-test
 CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and breaks the copy in one way, so the real file is the base the mutants are made from
-CI-Scans: the fleet relay reference Caddyfile, for logs, forwarded headers, the five routes and where each goes, the body caps and the site address (R1-R5)
+CI-Scans: the fleet relay reference Caddyfile, for logs, forwarded headers, the five routes and where each goes, the body caps, the site address and the two limits (R1-R6)
 CI-Scan-Paths: infra/fleet/relay/Caddyfile
 """
-# @verifies-file REQ-SHDR-07#g REQ-SHDR-20#d REQ-CONSENT-42#g
+# @verifies-file REQ-SHDR-07#g REQ-SHDR-20#d REQ-CONSENT-42#g,h
 import pathlib
 import re
 import sys
@@ -48,6 +52,11 @@ ROUTES = {
     "@portal_supersede": (POST_OHTTP + ["path /portal/supersede"], "/gateway/supersede", "{$PORTAL_UPSTREAM}"),
     "@portal_subscribe": (POST_OHTTP + ["path /portal/subscribe"], "/gateway/subscribe", "{$PORTAL_UPSTREAM}"),
 }
+# The two limited routes (R6): the zone each one's limit is kept in, and the stem of the parse-time {$VAR}s for its figures.
+LIMITS = {
+    "@portal_supersede": ("portal_supersede", "SUPERSEDE_LIMIT"),
+    "@portal_subscribe": ("portal_subscribe", "SUBSCRIBE_LIMIT"),
+}
 
 
 def code_of(text):
@@ -64,6 +73,18 @@ def blocks(text, opener):
             i += 1
         out.append(text[m.end():i - 1])
     return out
+
+
+def top_level(body):
+    """A block body's own lines, and the headers of the blocks nested in it; a {placeholder} on a line opens nothing."""
+    depth, lines, headers = 0, [], []
+    for t in (" ".join(l.split()) for l in body.splitlines()):
+        if not t:
+            continue
+        if depth == 0:
+            (headers if t.endswith("{") else lines).append(t)
+        depth += t.count("{") - t.count("}")
+    return lines, headers
 
 
 def problems(text):
@@ -109,6 +130,27 @@ def problems(text):
     allowed = {u for _, _, u in ROUTES.values()}
     if not upstreams or any(u not in allowed for u in upstreams):
         out.append(f"R5 an upstream is not one of the parse-time {sorted(allowed)} (found {upstreams})")
+    found = blocks(code, r"^\s*rate_limit\s*\{")
+    if len(found) != len(LIMITS):
+        out.append(f"R6 expected a rate_limit on each of the {len(LIMITS)} limited routes and nowhere else, found {len(found)}")
+    for name in ROUTES:
+        mine = blocks((blocks(code, rf"^\s*handle\s+{re.escape(name)}\s*\{{") or [""])[0], r"^\s*rate_limit\s*\{")
+        if name not in LIMITS:
+            if mine:
+                out.append(f"R6 the route {name} is limited; only the supersede and subscribe routes are")
+            continue
+        zone, var = LIMITS[name]
+        if len(mine) != 1:
+            out.append(f"R6 the route {name} has {len(mine)} rate_limit blocks, not one")
+            continue
+        lines, headers = top_level(mine[0])
+        if headers != [f"zone {zone} {{"] or lines != ["disable_metrics"]:
+            out.append(f"R6 the route {name}'s limit is not one zone, {zone}, beside disable_metrics alone (found {headers + lines})")
+        want = sorted(["key {remote_host}", f"events {{${var}_EVENTS}}", f"window {{${var}_WINDOW}}", "ipv6_prefix 64"])
+        body = (blocks(mine[0], rf"^\s*zone\s+{re.escape(zone)}\s*\{{") or [""])[0]
+        got = sorted(" ".join(l.split()) for l in body.splitlines() if l.strip())
+        if got != want:
+            out.append(f"R6 the route {name}'s limit is not keyed by the address, IPv6 by its /64, with the operator's figures (found {got})")
     return out
 
 
@@ -168,6 +210,21 @@ def self_test(text):
     expect("literal delivery upstream", text.replace("{$PORTAL_UPSTREAM}", "https://portal.example"), "R5")
     expect("subscriptions passed to the fleet gateway", nth(text, "{$PORTAL_UPSTREAM}", "{$GATEWAY_UPSTREAM}", 3), "R5")
     expect("fleet uploads passed to the delivery service", nth(text, "{$GATEWAY_UPSTREAM}", "{$PORTAL_UPSTREAM}", 1), "R5")
+    keep = "\t\t\tdisable_metrics\n"
+    expect("a limit logs the address", nth(text, keep, keep + "\t\t\tlog_key\n", 1), "R6")
+    expect("a limit counts calls per address in metrics", nth(text, keep, "", 2), "R6")
+    expect("a limit shares its state", nth(text, keep, keep + "\t\t\tdistributed\n", 2), "R6")
+    expect("a limit stores its state", nth(text, keep, keep + "\t\t\tdistributed {\n\t\t\t\tread_interval 5s\n\t\t\t}\n", 1), "R6")
+    expect("a limit keyed by a header", nth(text, "key {remote_host}", "key {http.request.header.X-Forwarded-For}", 1), "R6")
+    expect("a limit with a figure written in", text.replace("events {$SUPERSEDE_LIMIT_EVENTS}", "events 10"), "R6")
+    expect("an IPv6 address counted alone", nth(text, "\t\t\t\tipv6_prefix 64\n", "", 2), "R6")
+    expect("the subscribe route unlimited",
+           re.sub(r"\t\trate_limit \{\n\t\t\tzone portal_subscribe \{.*?\n\t\t\}\n", "", text, flags=re.S), "R6")
+    expect("the general delivery route limited", text.replace(
+        "\t\trewrite * /gateway\n\t\treverse_proxy {$PORTAL_UPSTREAM}",
+        "\t\trate_limit {\n\t\t\tzone portal {\n\t\t\t\tkey {remote_host}\n\t\t\t\tevents 1\n\t\t\t\twindow 1h\n\t\t\t}\n"
+        "\t\t\tdisable_metrics\n\t\t}\n\t\trewrite * /gateway\n\t\treverse_proxy {$PORTAL_UPSTREAM}"), "R6")
+    expect("the two limits in one zone", text.replace("zone portal_subscribe {", "zone portal_supersede {"), "R6")
     for f in failures:
         print("FAIL " + f, file=sys.stderr)
     print("SELF-TEST " + ("FAIL" if failures else "PASS — each check goes red on an input broken in its way"))
@@ -182,5 +239,5 @@ if __name__ == "__main__":
     for p in found:
         print("FAIL " + p, file=sys.stderr)
     print("scanned: 1 file (infra/fleet/relay/Caddyfile)")
-    print("fleet relay: " + (f"{len(found)} problem(s)" if found else "R1-R5 hold"))
+    print("fleet relay: " + (f"{len(found)} problem(s)" if found else "R1-R6 hold"))
     sys.exit(1 if found else 0)

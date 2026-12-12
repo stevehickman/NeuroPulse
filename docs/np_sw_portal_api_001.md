@@ -254,10 +254,11 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > relay, run by the fleet relay's operator. (3) `supersede` has a relay route of its own. (4) So do `subscribe` and
 > `unsubscribe`, on which the relay's operator limits calls per address; a push token is checked at `subscribe` once the
 > push senders exist. (5) The server reads the signed descriptor's expiry day and keeps the request until that day has
-> passed. (6) A subscriber chooses by age how much earlier data it takes, rather than only none or all (call 3b). Built in
-> `infra/portal/delivery`, the reference relay and `StudyRequestChannel` (`REQ-CONSENT-40` (f), (g), `REQ-CONSENT-42` (d)
-> to (g), `REQ-SW03-79` (b), (d), (e)). Not built: the relay's two limits (its operator's), the token check, and the app's
-> `cursors`, push registration and choice of when to subscribe.
+> passed. (6) A subscriber chooses by age how much earlier data it takes, rather than only none or all (call 3b). On
+> 2026-12-12 the principal chose that the reference relay carry both per-address limits itself; their figures stay the
+> operator's. Built in `infra/portal/delivery`, the reference relay and `StudyRequestChannel` (`REQ-CONSENT-40` (f), (g),
+> `REQ-CONSENT-42` (d) to (h), `REQ-SW03-79` (b), (d), (e)). Not built: the token check, and the app's `cursors`, push
+> registration and choice of when to subscribe.
 
 **What the server keeps, and nothing else:** the push channels of subscribed devices (platform and token), and the
 superseded notices it has been sent (public key, key id, count, signature), each with a sequence number: for each
@@ -273,8 +274,8 @@ database.
    2026-12-11): the push channel. A device subscribes only while it is current for at least one of its users, once,
    however many users it holds. No signature: the channel is the device's own, and holding it is the whole claim, so the
    server cannot check who subscribes. The relay's operator therefore limits how many calls one address makes on this
-   route (ruled 2026-12-11, question 4 of PR #1396), and once the push senders exist the server checks a token with its
-   push service before it keeps it (ruled; not built).
+   route (ruled 2026-12-11, question 4 of PR #1396; the reference relay carries the limit, 2026-12-12), and once the push
+   senders exist the server checks a token with its push service before it keeps it (ruled; not built).
 2. **`unsubscribe`** (device to server, on the same route): the same channel. A device current for no one unsubscribes.
    A channel the push service reports invalid is dropped by the server.
 3. **`publish`** (server to every subscribed channel, the same to all): **a wake and nothing else.** The push

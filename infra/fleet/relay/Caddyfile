@@ -16,18 +16,27 @@
 # (OI-PRIV-68, questions 2 and 4 of PR #1396) that the delivery service's routes are on this relay, run by this relay's
 # operator, so that operator sees an address's fleet uploads and its delivery calls together.
 #
-# The delivery routes are three so that this relay's operator can set a per-address limit on notices (POST /portal/supersede,
-# ruled 2026-11-21) and one on subscriptions (POST /portal/subscribe, ruled 2026-12-11), each on its own route, and so that
-# neither limits the other calls; the delivery service answers each call only on its own route. Stock Caddy has no rate
-# limit, so neither limit is in this file: both, and their figures, are the operator's, and each figure is a row in
-# docs/status/unjustified-choices.md once it is set (CLAUDE.md §19).
+# The delivery routes are three so that each per-address limit is set on one route and limits no other call: one on notices
+# (POST /portal/supersede, ruled 2026-11-21) and one on subscriptions (POST /portal/subscribe, ruled 2026-12-11); the delivery
+# service answers each call only on its own route. Stock Caddy has no rate limit, so this relay is built with one plugin,
+# mholt/caddy-ratelimit (./Dockerfile; the principal, 2026-12-12). Each limit's figures, how many calls in how long, are the
+# operator's: they have no default, so the relay does not start until they are set, and each is a row in
+# docs/status/unjustified-choices.md once it is (CLAUDE.md §19).
 #
-# Run, with RELAY_HOST, GATEWAY_UPSTREAM and PORTAL_UPSTREAM set (parse-time {$VAR}s, because a site address cannot use the
-# runtime {env.VAR}):
-#   RELAY_HOST=relay.example GATEWAY_UPSTREAM=https://gateway.example PORTAL_UPSTREAM=https://portal.example \
-#     caddy run --config infra/fleet/relay/Caddyfile
+# The plugin can keep addresses in three ways, and this file shuts each: it counts calls per address in metrics
+# (disable_metrics in each limit), it logs the address of every call it refuses (the default logger below discards
+# everything), and it can share its state through storage (no distributed block). What a per-address limit must hold, each
+# limited address's recent calls for one window, it holds in memory only.
 #
-# Check it: python3 ci/test_fleet_relay_config.py   (CI: fleet-infra-ci.yml)
+# Build ./Dockerfile, then run it with RELAY_HOST, GATEWAY_UPSTREAM, PORTAL_UPSTREAM, SUPERSEDE_LIMIT_EVENTS,
+# SUPERSEDE_LIMIT_WINDOW, SUBSCRIBE_LIMIT_EVENTS and SUBSCRIBE_LIMIT_WINDOW set (parse-time {$VAR}s, because a site address
+# cannot use the runtime {env.VAR}; an events figure is a whole number of calls, a window a duration such as 1h):
+#   docker build -t neurone-relay infra/fleet/relay
+#   docker run -p 443:443 -e RELAY_HOST=relay.example -e GATEWAY_UPSTREAM=https://gateway.example \
+#     -e PORTAL_UPSTREAM=https://portal.example -e SUPERSEDE_LIMIT_EVENTS=... -e SUPERSEDE_LIMIT_WINDOW=... \
+#     -e SUBSCRIBE_LIMIT_EVENTS=... -e SUBSCRIBE_LIMIT_WINDOW=... neurone-relay
+#
+# Check it: python3 ci/test_fleet_relay_config.py; python3 ci/test_fleet_relay_limits.py   (CI: fleet-infra-ci.yml)
 
 {
 	# No access log is configured, and Caddy's runtime log (which writes the client address with an error) goes nowhere.
@@ -104,6 +113,19 @@
 		request_body {
 			max_size 1MB
 		}
+		# The operator's per-address limit on notices (ruled 2026-11-21). An IPv6 address is counted by its /64: the network
+		# sets those bits, and the host chooses the rest and may change them at will (RFC 4291 §2.5.1, RFC 8981). An IPv4
+		# address is counted alone, though carrier-grade NAT can put many phones behind one, which the operator weighs in its
+		# figures.
+		rate_limit {
+			zone portal_supersede {
+				key {remote_host}
+				events {$SUPERSEDE_LIMIT_EVENTS}
+				window {$SUPERSEDE_LIMIT_WINDOW}
+				ipv6_prefix 64
+			}
+			disable_metrics
+		}
 		rewrite * /gateway/supersede
 		reverse_proxy {$PORTAL_UPSTREAM} {
 			header_up -X-Forwarded-For
@@ -122,6 +144,16 @@
 	handle @portal_subscribe {
 		request_body {
 			max_size 1MB
+		}
+		# The operator's per-address limit on subscriptions and unsubscriptions (ruled 2026-12-11), counted as notices are.
+		rate_limit {
+			zone portal_subscribe {
+				key {remote_host}
+				events {$SUBSCRIBE_LIMIT_EVENTS}
+				window {$SUBSCRIBE_LIMIT_WINDOW}
+				ipv6_prefix 64
+			}
+			disable_metrics
 		}
 		rewrite * /gateway/subscribe
 		reverse_proxy {$PORTAL_UPSTREAM} {
