@@ -7,39 +7,18 @@
 # one (B3). Never add an entry to admit a new citation: a lost row is restored, a new item is raised.
 # The owning item's row (NP-CONV-001 §9) names these IDs by group, never in full: a citation there would keep an entry
 # cited after its last real citation was corrected, and B1 could not see the repair.
+# 2026-12-12: twenty-three entries removed, each given its definition (OI-CONV-11). The eleven left need their owner's
+# decision, not a lookup; each line says which.
 #
 # <ID>  <open item that owns its repair>  <why it has no definition>
-OI-AND-BLE-01      OI-CONV-11  coined as a follow-up in app/android/ISA.md and in app code; never raised in a document
-OI-AND-COMPOSE-01  OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
-OI-AND-LIMITS-01   OI-CONV-11  coined as a follow-up in app/android/ISA.md and in app code; never raised in a document
-OI-AND-MODEDIT-01  OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
-OI-AND-OTA-01      OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
-OI-AND-SIGN-01     OI-CONV-11  coined in app/android/ISA.md and app code, never raised, yet cited by all eleven tutorial locales and docs/external-facing/
-OI-AND-WIRE-02     OI-CONV-11  named in prose on the open-items page beside OI-AND-WIRE-01's item, and in firmware/hub_control; no item of its own
-OI-ANON-AES-01     OI-CONV-11  HAL seam family OI-ANON-AES-01 to -05: firmware/anon/include/np_anon_scratch.h labels 02 to 05, not 01; no row
-OI-CVNS-HUB-02     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
-OI-CVNS-HUB-03     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
-OI-CVNS-HUB-04     OI-CONV-11  HAL seam labelled in firmware/hub_control/modules/np_mod_cvns.c; OI-CVNS-HUB-01 is on the open-items page, so documents own the family and the label does not count; no row
-OI-CVNS-HUB-05     OI-CONV-11  HAL seam labelled in np_mod_cvns.c; documents own the OI-CVNS-HUB family (OI-CVNS-HUB-01 on the open-items page), so the label does not count; no row
-OI-CVNS-HUB-06     OI-CONV-11  HAL seam labelled in np_mod_cvns.c; documents own the OI-CVNS-HUB family (OI-CVNS-HUB-01 on the open-items page), so the label does not count; no row
-OI-CVNS-HUB-07     OI-CONV-11  named in firmware/hub_control (np_mod_cvns.c, np_hub_control_main.c) and completed-decisions.md; no item or label
-OI-CVNS-HUB-08     OI-CONV-11  named in firmware/hub_control (np_mod_cvns.c, np_hub_control_main.c, its tests) and completed-decisions.md; documents own the family; no row
-OI-CVNS-HUB-09     OI-CONV-11  hub-side impedance seam labelled in np_mod_cvns.c and cited by NP-FMEA-001 and NP-SW-CI-001; documents own the family; no row
-OI-CVNS-HUB-10     OI-CONV-11  named only in completed-decisions.md (the 2026-07-11 entry); no item
-OI-CVNS-HUB-11     OI-CONV-11  the per-electrode impedance report, cited by firmware and six documents; NP-FMEA-001 opens a paragraph with it ("delta"), which is not a row
-OI-PBM-07          OI-CONV-11  T2 API stub named inside OI-PBM-06's row of NP-FW-PBM1064-001 and labelled in firmware/pbm; documents own the family; no row of its own
-OI-PBM-08          OI-CONV-11  T2 API stub named inside OI-PBM-06's row of NP-FW-PBM1064-001 and labelled in firmware/pbm; documents own the family; no row of its own
-OI-PBM-HAL-05      OI-CONV-11  named in a comment of firmware/platform/include/np_sw02_platform_hal.h, not as a label; no item
-OI-PBM-HAL-06      OI-CONV-11  named in a comment of firmware/platform/include/np_sw02_platform_hal.h, not as a label; no item
-OI-PROTO-01        OI-CONV-11  labelled "HAL stub OI-PROTO-01:" in firmware/hub_control/src/np_protocol.c, a form the gate does not read as a definition; no item
-OI-PROTO-02        OI-CONV-11  labelled "HAL stub OI-PROTO-02:" in np_protocol.c and cited on the open-items page and in completed-decisions.md; no item
-OI-PWRSRC-24       OI-CONV-11  "Recorded as OI-PWRSRC-24" in a note of NP-PWRSRC-001; its open-items table ends at OI-PWRSRC-23
-OI-RES-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-RES-01"); never raised
-OI-SEC-01          OI-CONV-11  cited by NP-PRIV-AUDIT-001 for GATT access control and never filed, as OI-SEC-02's item on the open-items page records
-OI-SES-05          OI-CONV-11  named only in docs/status/document-register.md (frozen), as the end of the range "OI-SES-01 through OI-SES-05"; no row
-OI-TEL-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 and never raised, yet cited by NP-APP-TELEMETRY-001 and manual test MT-02
-OI-TEL-02          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-02"); never raised
-OI-TEL-03          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-03"); never raised
-OI-UHDRK-01        OI-CONV-11  UHDR key-scheme seam cited on the open-items page and in firmware; firmware/uhdr_key labels other members of the family, not 01; no row
-OI-UHDRK-08        OI-CONV-11  the on-flash record's layout question, cited in NP-FW-EMMC-002 and np_uhdr_key_types.h; no row or label
-OI-UHDRK-14        OI-CONV-11  the np_uhdr_hal_file_kdf seam, cited in NP-FW-EMMC-002 and np_uhdr_seal.h; no row or label
+OI-AND-BLE-01      OI-CONV-11  coined in app/android/ISA.md (2026-07-06) for an Android BleCentral, since written (AndroidBleCentral.kt); never raised. Closing it, or re-pointing its citations to OI-UI-KMP-03, is the app owner's decision
+OI-AND-COMPOSE-01  OI-CONV-11  coined as a deferred follow-up in app/android/ISA.md (deeper per-layer tuning in the composer); never raised. Whether it is still wanted, and where, is the app owner's decision
+OI-AND-LIMITS-01   OI-CONV-11  coined in app/android/ISA.md and cited by the shared UI (the remaining modality fields, per-profile limit editing); never raised. Raising what is left is the app owner's decision
+OI-AND-MODEDIT-01  OI-CONV-11  coined and marked closed in app/android/ISA.md, a historical record and its only citation; never raised. Raising a closed item or leaving the record as it is is the app owner's decision
+OI-AND-OTA-01      OI-CONV-11  coined in app/android/ISA.md (a host-side firmware download and flash service); never raised. Whether OI-OTA-01 now carries it is the app owner's decision
+OI-AND-SIGN-01     OI-CONV-11  coined in app/android/ISA.md and app code, never raised, yet cited by the open-items page, all eleven tutorial locales and docs/external-facing/. The persisted key was built under OI-UI-KMP-07 on 2026-12-11, so those texts may be stale; raising, closing or re-pointing it is the app owner's decision
+OI-RES-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-RES-01"); never raised. The audit's AUDIT-11 row tracks the same study; raising it or re-pointing the citations is the audit owner's decision
+OI-SEC-01          OI-CONV-11  cited by NP-PRIV-AUDIT-001 for GATT access control as if it existed, and never filed, as OI-SEC-02's item on the open-items page records; raising it or re-pointing the citation is the audit owner's decision
+OI-TEL-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 and cited by NP-APP-TELEMETRY-001 §6 and manual test MT-02 as the record of the crash-reporter check (AUDIT-08); never raised. Where that record is kept is the audit owner's decision
+OI-TEL-02          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-02"); never raised. The audit's AUDIT-01 to AUDIT-03 rows track the same gate; raising it or re-pointing the citations is the audit owner's decision
+OI-TEL-03          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-03"); never raised. The audit's AUDIT-04 and AUDIT-05 rows track the same filings; raising it or re-pointing the citation is the audit owner's decision

@@ -105,6 +105,10 @@
       "b": "how many of those sockets are filled, which is known at runtime",
       "c": "the power and heat limits in force at that moment, determined at runtime from the power sources and how they are being used",
       "d": "no count fixed at build time, and no array sized for a typical session, is a limit: capacity is the 7-bit address domain"
+    },
+    "REQ-SW03-85": {
+      "a": "The desktop central's event thread only reads the radio library's queue and posts each event to the main thread, where the event is handled, the held device released and the remembered hub written",
+      "b": "The Android central asks for its GATT callbacks on the main looper (connectGatt with a main-looper handler)"
     }
   },
   "nonTest": {

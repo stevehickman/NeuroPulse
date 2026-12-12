@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 41
+**Revision:** 42
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -273,7 +273,7 @@
 >    all three. On-module non-volatile storage appears in none of them. It is **already specified**:
 >    `NP-HW-HEXTILE-001` **D-3** fits a tinyAVR 2-series MCU (`U1`, ATtiny426/427-class) to *every*
 >    tile type, and `NP-MOD-ID-001` **MODID-4** already specifies the odometer that lives in its
->    128 bytes of EEPROM, with a four-slot layout, a CRC bound to the module's own UID, and a
+>    128 bytes of EEPROM, with a two-slot layout, a CRC bound to the module's own UID, and a
 >    write-endurance budget. **Map 4 exists, is designed, and costs nothing.** §10.
 > 2. **The module-change power cut is not a hub power cut.** `SAFE_EN[n]` gates a cluster's 24 V
 >    high-side load switch (`NP-DRV-SHELL-002` §6) — it removes the *emitter rail*, not `VCC_3V3`
@@ -969,7 +969,7 @@ So there are two atomicity problems, with different owners and different answers
 
 | Write | Loses power when | Owner | Answer |
 |---|---|---|---|
-| **Map 4**, on-module EEPROM | The tile's contact breaks — every removal, by design | `U1` module firmware | **Already solved.** `NP-MOD-ID-001` §5.3: four 32-byte slots written round-robin, newest valid CRC wins, and §5.3 states explicitly that *"the four-slot rotation is not an endurance measure — endurance is a non-issue — it is a crash-safety measure"* |
+| **Map 4**, on-module EEPROM | The tile's contact breaks — every removal, by design | `U1` module firmware | **Already solved.** `NP-MOD-ID-001` §5.3: two 64-byte slots written alternately (four of 32 bytes until its Rev 9), newest valid CRC wins, and §5.3 states explicitly that *"the two-slot rotation is not an endurance measure — endurance is a non-issue — it is a crash-safety measure"* |
 | **Map 3 + inventory**, hub Config partition | USB-C disconnect; power-bank depletion in Autonomous operation; brownout; watchdog reset | This HAL | §4.2 |
 
 **The hub-side case is the harder one precisely because it is uncorrelated with anything.** A
@@ -1429,7 +1429,7 @@ before that write, and §4.3.1 shows that no warning can move the write earlier.
 Map 4 misses the `session_count` increment and the session's `emitter_on_seconds`,
 `thermal_seconds_over_threshold` and `throttle_events`. It misses `peak_ntc_celsius_ever` only if the
 session set a new lifetime peak. `pd_ratio_last` stays one session stale. Nothing earlier is at risk,
-because no write is in progress and the four-slot rotation holds the last good record. **Each
+because no write is in progress and the two-slot rotation holds the last good record. **Each
 extraction costs at most one session's contribution.** The number of such losses cannot exceed the
 number of extractions, which is the module's mate-cycle count.
 
@@ -2428,7 +2428,7 @@ Scales per `NP-RM-001` §4. Status: **MITIGATED** (controls in place, residual a
 | **RISK-NVRAM-07** | MEDIUM | Map 3 outgrows the file it shares with the inventory | `file_max` on Config is 65,536 B; the blob takes 14,012 at 80 sockets, leaving 644 B/module and no warning until a write fails | Silent truncation or a run-time write failure mid-session | **D-5** separate file with an explicit stated bound; **D-12** degrade-with-flag when it is reached | FW | **MITIGATED — bound not yet chosen (`OI-NVRAM-13`)** *(Rev 18: Map 3 is a fixed 12,288-byte record in files of its own, so it can neither outgrow nor share a file; the bound is fixed, §3.3.1.6)* |
 | **RISK-NVRAM-08** | MEDIUM | An interrupted factory reset is not detected | `NP_SNVS_RESET_IN_PROGRESS` survives a warm reset, not a power removal, and there is no `VBAT` rail | Device boots with UHDR/SHDR/Config half-erased — the exact outcome `np_main.c` says must not happen | **D-27**: a durable Config marker written before the first erase; the boot check completes the reset on the marker or on a Config with no filesystem, and never on an unreadable one. Power-cut simulation at every step and a 24-cut sweep of the marker write | FW + Privacy | **MITIGATED — implemented and host-tested (Rev 3, §3.4.1). Residual: called at bring-up since Rev 9 (`OI-NVRAM-17` closed), but every boot refuses UHDR/SHDR until #340 binds a block device; a refused boot admits no session (`OI-NVRAM-19`, option b); target eMMC behaviour unverified (`OI-LFS-07`)** |
 | **RISK-NVRAM-09** | MEDIUM | The filesystem every durability claim rests on is unmanaged SOUP | `NP-SW-001` §9.4 lists LittleFS as *"2.x"*, Class B, verification *"Power-loss testing per LittleFS test suite"* — no vendored copy, no pinned tag, no SHA, no §7.1.2 anomaly evaluation, and nothing under `firmware/vendor/` | Every atomicity property in §4 is asserted against a component with no configuration identity | None yet | FW + Quality | **OPEN — `OI-NVRAM-12`, BLOCKING** |
-| **RISK-NVRAM-10** | LOW | Map 4's layout does not fit the part actually fitted | `NP-MOD-ID-001` §5.2 sizes four 32-byte slots at **exactly** 128 B, against ATtiny424/426/427; CLAUDE.md §3 still names the retired design's **ATtiny402** for the on-module MCU | Fewer slots than the crash-safety argument assumes, or no room for a version field | `NP-HW-HEXTILE-001` §6.2 selects ATtiny426/427-class, which is the governing document | FW + EE | **MITIGATED — documentation drift only (`OI-NVRAM-14`)** |
+| **RISK-NVRAM-10** | LOW | Map 4's layout does not fit the part actually fitted | `NP-MOD-ID-001` §5.2 sizes two 64-byte slots at **exactly** 128 B (four of 32 bytes until its Rev 9), against ATtiny424/426/427; CLAUDE.md §3 still names the retired design's **ATtiny402** for the on-module MCU | Fewer slots than the crash-safety argument assumes, or no room for a version field | `NP-HW-HEXTILE-001` §6.2 selects ATtiny426/427-class, which is the governing document | FW + EE | **MITIGATED — documentation drift only (`OI-NVRAM-14`)** |
 
 ---
 
@@ -2624,3 +2624,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 39 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 40 | 2026-12-09 | NeurOne Firmware + Data Architecture | **§3.3.1.7, `OI-NVRAM-31`: the goggles' channel count is fixed at 24, exactly a ports row's four slots plus 20 spare, so the record does not change; the item stays open for the bit-to-channel map and the driver's lit-channel report.** |
 | 41 | 2026-12-11 | NeurOne Firmware Engineering | **§8.5 and §8.5.1: the 5 °F bands read "built Rev 30 with its gate shut", as §8.1 already did. `np_work_env.c` runs on every hub, but no sensor is fitted and `NP_WENV_DEMONSTRATION_PASSED` is 0, so nothing is stored or reported (`NP-FW-HUB-001` `REQ-FWHUB-100`). The who-sees table is corrected; the Rev 21 amendment, the opening of §8.5.1 and the Rev 26 ruling bullet are annotated in place, keeping "no sensor may feed SHDR today" and leaving the ruling unchanged.** |
+| 42 | 2026-12-12 | NeurOne Firmware Engineering | **The opening READ FIRST note, §4.1, §6.5.1 and §12 `RISK-NVRAM-10`: Map 4, the tile odometer, is two 64-byte slots, following `NP-MOD-ID-001` Rev 9. No NVRAM design changes.** |
