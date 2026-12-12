@@ -785,7 +785,9 @@ typedef struct {
 /*
  * init:     Called once when module is detected; allocates HAL resources.
  * control:  Called by session runner when a command becomes due.
- *           params==NULL, params_len==0 → graceful stop (with ramp-down).
+ *           params==NULL, params_len==0 → stop.  For tDCS a cut, not a
+ *           ramp-down: its enable request is withdrawn at once
+ *           (np_mod_stim.c); only a pause ramps tDCS down.
  * telemetry:Called by telemetry task; fills *out with a snapshot.
  * shutdown: Called on session abort or module removal; immediate stop.
  */

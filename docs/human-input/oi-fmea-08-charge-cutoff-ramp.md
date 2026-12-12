@@ -58,9 +58,12 @@ once, as every other safety cutoff does?**
   (`CLAUDE.md` §4.2; `NP-SW-001` §6.2).
 - **Thermal, fault and cardiac** cutoffs clear lines; the cardiac cutoff clears only the cervical VNS lines
   (`np_spi_watchdog.c:116-142`).
-- **Abort and panic** cut tDCS at once. `SWR-SS-05`: a stop or abort during a pause's ramp-down "cuts it at once".
+- **Abort and panic** cut tDCS at once, and so does a person's stop, which is an abort (`np_session_stop.c`): the
+  driver's stop asks the hardware for a 30 s ramp to zero but withdraws the enable request in the same call
+  (`np_mod_stim_control`), so the line goes at the next heartbeat. Only a pause ramps tDCS down. `SWR-SS-05`: a stop
+  or abort during a pause's ramp-down "cuts it at once".
   `SWR-SS-09` (the principal, 2026-11-05): the panic control cuts all stimulation "with no ramp-down". The hub's driver
-  says the same (`np_mod_stim.c:150`).
+  says the same (`np_mod_stim.c:153-154`).
 
 None of them ramps.
 
