@@ -154,14 +154,9 @@
 #define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
 #define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
 
-/* ── SNVS_LPGPR2 — anonymization in-progress flag ────────────────────────── */
-/* Set while the research anonymization pipeline holds an encrypted extract in */
-/* the Scratch partition (NP-FW-EMMC-002 §D).  WARM-RESET ONLY, like LPGPR1.  */
-/* Power-loss recovery does not depend on it: zero_scratch_partition() erases */
-/* Scratch on EVERY boot (EMMC-SCR-01), and the per-run key was SRAM-only.    */
-/* The flag is redundant, not wrong (NP-FW-NVRAM-001 §3.4, OI-NVRAM-05).      */
-#define NP_SNVS_LPGPR2          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x70U))
-#define NP_SNVS_ANON_IN_PROGRESS   (1UL << 0U)
+/* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */
+/* flag (NP-FW-EMMC-002 §D.6), removed with firmware/anon/ (NP-FW-ANON-001    */
+/* OI-ANON-07).                                                               */
 
 /* ── eMMC user-area partition map (512-byte LBA sectors) ─────────────────── */
 /* All offsets are from LBA 0 of the eMMC user area.                          */

@@ -788,7 +788,7 @@ Two callers were written against the stronger property:
 | Caller | What it assumes | Why that is not available |
 |---|---|---|
 | `np_config.h`, `NP_SNVS_RESET_IN_PROGRESS` | *"If set on boot, a reset was interrupted **by power loss**; re-run SANITIZE"* (`np_main.c` re-erases UHDR/SHDR/Config on it) | A power loss clears the flag, so the interrupted reset is **not** detected and the device boots with data half-erased — the outcome the comment says must never happen |
-| `np_main.c`, `NP_SNVS_ANON_IN_PROGRESS` | Recovery from *"a research anonymization run interrupted by power loss"* (`NP-FW-EMMC-002` §D.6) | Same. Here the residual is benign — Scratch is zeroed on every boot anyway by `EMMC-SCR-01` — so the flag is redundant rather than wrong |
+| `np_main.c`, `NP_SNVS_ANON_IN_PROGRESS` (removed at Rev {NP-FW-NVRAM-001 to}, §3.4.1) | Recovery from *"a research anonymization run interrupted by power loss"* (`NP-FW-EMMC-002` §D.6) | Same. Here the residual is benign — Scratch is zeroed on every boot anyway by `EMMC-SCR-01` — so the flag is redundant rather than wrong |
 
 Neither is this document's to fix, and the first is a factory-reset correctness question rather than a
 storage-layer one. Both are recorded: **`OI-NVRAM-05`**, and it is blocking for the factory-reset
@@ -809,6 +809,12 @@ really cover, a watchdog or software reset mid-sequence. No behaviour changed.
 boot (`EMMC-SCR-01`, `zero_scratch_partition()`), and the per-run key was SRAM-only, so a power loss
 mid-run leaves nothing readable and nothing to detect. `LPGPR2` is redundant, as the table above
 said, and now its comments say so.
+
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — the anonymisation flag and its caller are gone.** Research
+> anonymisation runs in the app (the user, 2026-12-11, `NP-FW-ANON-001` §1), and `firmware/anon/` was
+> removed under `NP-FW-ANON-001` `OI-ANON-07`. The bootloader's recovery branch in `np_main.c` and
+> `NP_SNVS_ANON_IN_PROGRESS` went with it, so `LPGPR2` is unused. `EMMC-SCR-01` still erases Scratch on
+> every boot, which OTA staging relies on. The factory-reset half below is unchanged.
 
 **The factory-reset half is open, and this is what it costs.** A cable pull between R-3 and R-11
 boots with `LPGPR1` clear. The bootloader does not resume, and the device comes up in whatever state

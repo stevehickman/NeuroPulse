@@ -15,8 +15,8 @@
     "burst": "burst_seconds"
   },
   "intensity_alias": {
-    "$comment": "`intensity` is context-dependent (NP-NPPS-REF-001 §4). Optical modalities refuse it and pbm_deep_1170nm has no `intensity` at all: its field is intensity_mw_cm2.",
-    "intensity_milliamps": ["bes_tacs", "tdcs", "vns_hrv", "clinical_tacs", "hd_tdcs", "cervical_vns", "tms"],
+    "$comment": "`intensity` is context-dependent (NP-NPPS-REF-001 §4). Optical modalities refuse it and pbm_deep_1170nm has no `intensity` at all: its field is intensity_mw_cm2. Nor has tms: its intensity is intensity_percent_mt, a percentage of the person's motor threshold (§4.10). It was listed under intensity_milliamps, which is not a tms field, so the value was dropped and the block ran at the default 110 % MT. A modality listed here must have the field it is listed under (common/npps-core/tests/intensity_alias.rs).",
+    "intensity_milliamps": ["bes_tacs", "tdcs", "vns_hrv", "clinical_tacs", "hd_tdcs", "cervical_vns"],
     "intensity_g": ["vibrotactile_40hz"]
   },
   "percent_refused": {
