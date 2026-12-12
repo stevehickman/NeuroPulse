@@ -449,7 +449,7 @@ typedef struct {
     np_pbm_shdr_summary_t pbm1064_shdr; /* 1064nm device health metrics        */
 
     /* 1170nm device health metrics (device condition — no user biology) */
-    uint8_t  tec_throttle_events;       /* count of TEC temp threshold crossings    */
+    uint32_t tec_throttle_events;       /* count of TEC temp threshold crossings; 32-bit, never saturates (OI-UINT16-01) */
     uint8_t  laser_fault_flag;          /* 1 = 1170nm module reported a fault       */
     uint8_t  sloreta_session_flag;      /* 1 = sLORETA target was read at start      */
     /* abort_reason and duration_s removed 2026-11-23 (OI-PRIV-40,

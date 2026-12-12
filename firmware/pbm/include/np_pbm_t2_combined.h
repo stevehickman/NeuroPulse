@@ -141,6 +141,22 @@ np_t2_stage_t np_pbm_t2_stage(const np_pbm_t2_ctx_t *ctx);
 const np_t2_combined_uhdr_record_t *np_pbm_t2_get_combined_record(
     const np_pbm_t2_ctx_t *ctx);
 
+/*
+ * Build the SHDR summary the combined session writes at its end
+ * (NP-SES-1064-001 §6.7): the inner 1064nm summary, the TEC throttle count,
+ * the 1170nm fault flag and the sLORETA flag.  The one function that decides
+ * what the record holds, split out from the stubbed write as
+ * np_pbm_session_build_shdr_summary() is, so a host test can see it.
+ *
+ * The TEC throttle count is the UHDR record's throttle_events_1170, copied
+ * whole: both are 32 bits (OI-UINT16-01).
+ *
+ * No-op if ctx or out is NULL.
+ */
+void np_pbm_t2_build_shdr_summary(const np_pbm_t2_ctx_t         *ctx,
+                                  np_pbm_fault_t                 fault_reason,
+                                  np_t2_combined_shdr_summary_t *out);
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * T2 combined descriptor wire encode/decode — mirrors
  * np_pbm_session_desc_wire_len() / _signed_len() / _serialize() / _parse()
