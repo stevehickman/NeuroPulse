@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 44
+**Revision:** 53
 
-**Date:** 2026-12-09
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -69,12 +69,144 @@ Generated at first device activation (first successful USB-C pairing with the Ne
 > the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
 > function, and whether that holds once H is known is part of the same item.
 
+> **Rev 48 (2026-12-10) — the one exception to "never replaced", specified and built (`OI-PRIV-108`;
+> `NP-FW-HUB-001` §4.8; `REQ-FWHUB-110`, `REQ-FWHUB-111`).** §A.4a (3)'s new-token command is a signed blob on the protocol
+> upload path, magic `"NPHT"`, signed by the admin pairing's Ed25519 key and naming the token the registry refused. The hub
+> replaces the token only if that named token is the one it holds **and can read**: a token that cannot be read, or is
+> refused, is still never overwritten, by this command or any other path. The new token comes from the same TRNG and health
+> tests as the first, and `wtoken.rec` is the only record written. A failed write writes the old record back and drops the
+> hub's RAM copy, so the hub never reports a token its store does not hold. **No hub accepts one yet:** the `OI-SIMFW-71`
+> channel that fills the admin pairing entry is not built, so every blob is refused at its signer check.
+
 ### A.4 Warranty registration flow
 
 1. App sends the warranty token (not the device serial number, not the user's email) to the warranty registration API.
 2. Warranty registration system stores: `{warranty_token: <256-bit>, registered_name: <string>, registered_email: <string>, registered_address: <string>, serial_number: <string>, registration_date: <date>}`.
 3. The warranty registration database and the SHDR fleet database are **separate database instances with no cross-database foreign keys**. The warranty_token is present in both, but joining them is prohibited in production.
 4. A database-level constraint (enforced in the SHDR fleet DB schema) ensures the SHDR fleet DB contains no columns of types `VARCHAR(name)`, `VARCHAR(email)`, `VARCHAR(address)`, or any column whose name contains the strings `name`, `email`, `address`, `phone`, or `postal` (enforced at schema creation and validated in CI).
+
+### A.4a The warranty registration API (ruled 2026-12-09; specified, not built)
+
+> **Rev 45 (2026-12-10) — the user's ruling on `OI-PRIV-104`, accepting every recommendation of
+> `docs/human-input/oi-priv-104-warranty-registration-api.md` (§11 there).** This section is the API that registering and
+> ending a registration call, so that registration and reports are one choice (`OI-PRIV-101`; `REQ-SW03-23` (c);
+> `REQ-WARR-08`). §A.4 (1) to (3) stand. **Nothing here is built:** the registry service and its edge (`OI-PRIV-109`),
+> the hub's new-token command (`OI-PRIV-108`) and the app's screens (`OI-PRIV-103` (1)) are each owed.
+
+> **Rev 47 (2026-12-10) — the purchase date comes from NeurOne's sale record, and the first registration is
+> proved by the purchase transaction ID (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10;
+> `docs/human-input/oi-priv-110-warranty-terms.md` §7a, §7b).** (1) drops the typed purchase date and carries the ID;
+> Every helmet shipped to an end user carries an ID, money or not; an override is authorized only by a NeurOne or
+> partner employee, never a would-be owner. (3) and (6) follow. **Not built, and not designed:** the sale record, the resellers' reports that feed it, the check
+> against it, and the manual override and its record (`OI-PRIV-111`).
+
+> **Rev 50 (2026-12-11) — the manual override and registrations processed by staff (the principal's ruling on
+> `OI-PRIV-111`, 2026-12-10; `docs/human-input/oi-priv-111-override-record.md` §11).** (7) is new: an individual login for
+> every employee who processes a registration, with override authority set by each organisation; the override as a flag
+> and a justification on the registration; every registration an employee processes linked to that employee's login; a
+> reissued gift receipt; who reads what; and keeping a registration until its owner ends it (corrected the same day on
+> Q1, Q2 and Q6, brief §11d). **Parts that meet locked rules are not in force** until `OI-PRIV-112`, `OI-PRIV-113` and
+> `OI-PRIV-114` settle them; the rules they meet stand until then. Not built.
+
+> **Rev 49 (2026-12-10) — the registry service, its edge and its live-token list are built (`OI-PRIV-109`).**
+> (1), (2) and (5) below are `infra/warranty/registry` (`REQ-WARR-12` to `REQ-WARR-16`, tested on a live PostgreSQL),
+> its edge `infra/warranty/Caddyfile` (`REQ-WARR-17`), the end and list forms in `common/npps-core` `warranty_registry`,
+> and the ingest's side of the list (`REQ-SHDR-16`). The owner's public key is stored in the registration and removed with
+> the identity; an accepted end leaves the SHA-256 of its signature, so the app's resend of a queued end (4) is
+> recognised once the key has gone. The email link (2) is kept as a digest and works until the end of the day after it
+> was issued (`UC-273`). **Not built:** the mail sender and the page the link opens (a seam: the service answers recovery
+> `503` until one exists), the carriage of the list between the projects, and the Privacy Lead's sign-off on the export
+> (`OI-PRIV-109` (7)). With no warranty term for any configuration (6), the deployed service refuses every registration.
+> **Behind (1) as Rev 47 rewrote it:** the service still takes the owner's typed purchase date; the purchase transaction
+> ID, its check against NeurOne's sale record and the manual override are not built, and the sale record and the override
+> are not designed (`OI-PRIV-111`).
+
+1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
+   fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
+   token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
+   (address optional), the market, the **purchase transaction ID** printed on the receipt and the shipping documents (a gift
+   receipt shows it too; every helmet shipped to an end user has one, whether or not money changes hands) and the retailer
+   (optional), the support-contact choice (unticked by default, `REQ-WARR-01`), and the owner's public key
+   ((2) below). **The owner gives no purchase date** (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`,
+   2026-12-10). The registry asks NeurOne's sale record whether the ID belongs to the serial; the answer is a match or
+   not, and the purchase date. The registry stores that date as `purchase_date` and **never stores the ID**, and the sale
+   record marks the ID spent and learns nothing about who registered. The sale record holds NeurOne's own sales and shipments and the
+   sales resellers report. No date stands in for the ID, since several helmets can ship on one day; a helmet whose sale
+   was never reported has no ID in the sale record, so its first registration comes by the override below. **The ID proves the
+   first registration only.** A later registration comes by transfer from the registered owner (`OI-SVC-10`) or by a
+   **manual override**, authorized only by a NeurOne or service-partner employee and never by a warranty owner: no one
+   authorizes an override on a helmet they want to own. The employee verifies the registrant (for example as the person
+   who made the purchase), and the registry records that the registration was an override and names the employee who
+   authorized it. How the override is done, and its record, are (7) below. The path is **HTTPS, TLS 1.3, with the registry's
+   certificate pinned** as the fleet relay's is (`NP-INFRA-001` §3.5), to an edge that writes **no client address and no
+   request header** in any log (`NP-INFRA-001` §3.3e). Oblivious HTTP is not used: the body names its owner, so hiding
+   the network address adds little. The answer is `registered`, or a refusal the app can explain: the token is already
+   registered, the token's registration has ended, the transaction ID does not match the serial or has already been used
+   (the app then names transfer and the override), the market has no retention period (`REQ-WARR-05` (b)), or a field is
+   malformed. `CLAUDE.md` §23 governs the hub-to-phone reads of the token and serial (`NP-FW-HUB-001` §2.5), not this
+   phone-to-registry call.
+2. **Proving the owner when ending (Q2).** At registration the owner's app makes an **Ed25519 owner key** (in
+   `common/npps-core`, `CLAUDE.md` §22). Its private half is kept in the warranty owner's store (`REQ-SHDR-10`), sealed
+   under the owner's key and opened only at the owner's login (`CLAUDE.md` §6.0); its public half is stored in the
+   registration and removed with the identity when the registration ends or transfers. **An end request is signed by the
+   owner key, and the registry refuses an end it cannot verify.** If the store is lost, the owner asks for an end by the
+   **registered email**: the registry sends a one-time link there, and the end happens when it is followed. The link's
+   expiry is chosen when the registry is built and registered then (`CLAUDE.md` §19; registered as `UC-273`). **The registry answers nothing to
+   a request that carries only a token:** no end, no read-back, no change and no claim. This is `OI-PRIV-33` Q3 answered
+   "never" for this API; who the hub releases the token to (that item's Q1) is still open. Ending needs neither the token
+   nor the helmet, so an owner who sold or lost it can still end.
+3. **Registering again without a factory reset (Q3).** The registry keeps **one token per registration**: the token stays
+   `UNIQUE` and an end stays final (`REQ-WARR-08`). When the registry answers "token already registered" or "registration
+   ended", the app, on the admin pairing's session (`NP-FW-HUB-001` §2.6), offers to give the helmet a new token, says that
+   the helmet's earlier reports stay under the old token until the fleet links them (`OI-PRIV-105`), and on the owner's
+   choice sends a **new-token command signed by the admin pairing's Ed25519 key**. The hub draws a new token from the TRNG
+   (§A.3) and changes no other record. This is the one exception to §A.3's rule that a readable token is never replaced:
+   an explicit, admin-signed command, never an automatic one. The app then registers the new token. The transaction ID is spent by then ((1)), so that registration comes by
+   transfer or by the override, never by the ID again. A new registration for
+   the same serial under a new token is a transfer (`REQ-WARR-07`), so a previous owner's identity leaves the registry with
+   no new registry code. The command's format and verification are `OI-PRIV-108`; it needs the `OI-SIMFW-71` channel.
+   Until then a second registration under the same token stays refused.
+4. **The registry unreachable (Q4).** **Registering is online only:** reports turn on only when the registry answers
+   `registered`. If it cannot be reached, the app keeps nothing, leaves reports off, and says that nothing was registered.
+   **Ending is not held up:** the app stops this install's reports at once, keeps the signed end request in the owner's
+   store and sends it again until the registry answers. Until then the screen says the end is pending, and the dialog says
+   the owner's record will be erased as soon as NeurOne receives the request, not that it has been (`REQ-SW03-23` (c)).
+5. **What stops the reports on every install (Q5).** The gate is per install (`REQ-SHDR-08`), so ending on the owner's
+   phone stops only that phone. **The registry publishes the set of live tokens, one way, to the fleet ingest,** which
+   refuses an upload under any token not in it with an answer that tells the phone to drop the record rather than keep it.
+   Tokens cross; no identity does. This is the stated-purpose flow between the two projects that §A.5 (as reworded)
+   admits, and it gives `NP-INFRA-001` §3.4 item 4 its mechanism (`NP-INFRA-001` §3.3e; `OI-PRIV-109`). The Privacy
+   Lead's sign-off on the deployed export is owed with it.
+6. **Not settled here.** `warranty_expires` is required by the registry and only Home Premium has a written warranty
+   term (`docs/reference/commercial-model.md` §2.1), so the registry cannot compute it for the other configurations
+   (`OI-PRIV-110`). The purchase date it is counted from comes from the sale record ((1)), which is not yet designed.
+7. **The manual override, and registrations processed by staff** (the principal's ruling on `OI-PRIV-111`, 2026-12-10;
+   `docs/human-input/oi-priv-111-override-record.md` §11). Not built.
+   - **Staff logins.** Every NeurOne or partner employee who uses the warranty registration system has an individual login
+     (user ID and password) and is logged in to process a registration. NeurOne and each partner choose which of their own
+     logins carry override authority. **The employee enters what the warranty owner tells them, the choice to register
+     included,** so the registration stays the owner's consent to SHDR upload (`OI-PRIV-101`, `REQ-SHDR-08`).
+   - **The override.** An employee whose login carries override authority overrides by selecting *Override* and giving a
+     justification. The justification is one from a list (the purchaser's details matched against identity documents the
+     person presents; card details matched; more may be added) or a typed reason. The employee may consult the sale
+     record's purchaser details to decide whether an override is warranted: no rule keeps the purchaser and the registrant
+     apart, and (1)'s rule that the registry keeps no transaction ID and the sale side learns nothing about who registered
+     governs only the automated call.
+   - **The record.** The override is a flag and its justification on the registration itself, in the warranty registry,
+     never in the SHDR or the fleet (§A.5). **Every registration an employee processes, override or not, stores a
+     reference to that employee's login.** A registration the owner makes from their own app with the transaction ID ((1))
+     has no employee and stores none.
+   - **Gifts.** A gift recipient with no receipt registers on proof from the original purchaser. The purchaser may ask for
+     an additional gift receipt, which shows the transaction ID, to be generated and forwarded to the recipient.
+   - **Readers.** NeurOne reads every registration. A partner reads the registrations its own employees processed.
+   - **Kept until the warranty owner ends it.** A registration stays until its owner ends it, and the end erases the
+     owner's identity at once (`REQ-WARR-08`).
+   - **Not in force, because each meets a locked rule** (the rule stands until the item settles it):
+     - an owner key for a registration an employee enters, which has none ((2)), so its owner can end it only by the
+       email link: `OI-PRIV-112`;
+     - card details in the check, and a typed justification beside the owner's identity (`REQ-WARR-02`): `OI-PRIV-113`;
+     - keeping a live registration past the date `REQ-WARR-05` computes from `warranty_expires`, and a transfer
+       (`REQ-WARR-07`) ending a registration its owner did not end: `OI-PRIV-114`.
 
 ### A.5 No-join production rule
 
@@ -111,6 +243,8 @@ On factory reset (see §B below), the warranty token is cleared from the Config 
 
 
 > **The warranty registry on transfer (the principal, 2026-11-30, `OI-PRIV-54` Q4; `REQ-WARR-07`).** When the new owner registers the new token for the same serial number, the previous owner's registration is marked transferred, its support contact is turned off and its name, email and address are removed; the rest of it (token, serial, dates, claims) is kept until its own retention date, as the SHDR record is archived rather than deleted. A claim of it under legal hold defers the removal until the hold ends. Built as a trigger in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`.
+
+> **Rev 46 (2026-12-10): the fleet knows a helmet across tokens by its serial number (the principal, 2026-12-09, `OI-PRIV-105`: Q1 option A, Q3 to Q5 as recommended; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The ruling of `OI-PRIV-101` links a new registration to the helmet's earlier SHDR, and the reset above gives the helmet a new token. So the hub writes the device serial, read from the factory region a reset does not touch (`OI-RESET-07`), into every SHDR record, and the fleet database groups the eras of one helmet by it, inside the fleet, with no flow from the warranty registry. The token is still replaced at every reset (§B.3 R-9), and an earlier owner's registration still loses its identity as above. **This reverses the de-linking §A.6 was written for**: the old token's records are no longer an identity with no path to the new one. When the link is built, `devices.device_transferred` is redefined as "this token's era has ended" (or retired) and the schema's comments stop calling the re-link a defect; `OI-EMMC2-08` keeps only the links this ruling does not address (Q4, row below). **A link is made only on a record signed with the helmet's own key** (Q3), the key the recall record needs (`REQ-WARR-10` (d), `OI-PRIV-106` (2)), verified against the helmet's public key from a list kept by serial at manufacture; a record whose serial is unsigned, or whose signature fails, joins no eras and its rows stay under their token alone. **A new owner receives only the advice and reminders the earlier eras feed** (Q5), never their records or counts. The same link covers a new token taken without a reset (§A.4a, `OI-PRIV-104` Q3). **Not built** (`OI-PRIV-103` (4)): the record has no wire format yet (`OI-FLEET-02`), the factory region is not specified (`OI-RESET-07`), the helmet's signing key does not exist (`OI-PRIV-106`), and the fleet schema holds no serial.
 ---
 
 ## §B — Device Factory Reset Procedure
@@ -933,8 +1067,8 @@ a failed or incomplete export makes no receipt.
 **Receipts (`NP-FW-HUB-001` §4.7.4 step 10).** A complete export records `{profile id, SHA-256}` in a RAM table of at
 most 24 entries (48 bytes each), replacing an earlier receipt for the same profile. A 25th profile is refused rather
 than evicting one, so the reset fails closed. The table is cleared at reboot and by
-`np_uhdr_export_receipts_clear()`, which the link layer is to call at disconnect. **Not wired:** that call, because the
-link layer that owns disconnect (`np_gatt_server.c`) is not changed here.
+`np_uhdr_export_receipts_clear()`, which the link layer calls at disconnect
+(`np_gatt_server.c`, `REQ-FWHUB-102` (k); wired in #1146).
 
 **List.** `np_uhdr_export_list()` returns every profile, LIVE or DORMANT, as its slot, its opaque id and its export's
 size bucket: no data, no state, no label (§B.2 Rev 22: the owner's app keeps its own labels). A record or file list
@@ -987,6 +1121,13 @@ slot with files is refused until it has.
 ---
 
 ## §D — Scratch Partition Encryption for Research Anonymisation
+
+> **Rev 53 (2026-12-12) — §D has no research user now.** The user ruled on 2026-12-11 that research
+> anonymisation runs in the app, not on the hub (`NP-FW-ANON-001` §1, §2; brief
+> `docs/human-input/np-fw-anon-001-engine-placement.md`), so nothing on the hub stages UHDR for research. §D still
+> describes code that is built (`firmware/anon/`, `REQ-SW02-01`), which nothing calls. Retiring that code, and keeping
+> whatever of the Scratch handling another user needs, is `NP-FW-ANON-001` `OI-ANON-07`. The two invariants of §D.5 (no
+> partial extract; always tear down) carry over to the engine in the app (`NP-FW-ANON-001` §2).
 
 ### D.1 Rationale
 
@@ -1252,7 +1393,7 @@ The following are locked design decisions for IRLT (808-830nm bilateral retinal 
 2. ~~**Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.~~ **Retired 38 (2026-12-03, the principal):** until counsel specifically directs that IRLT needs a consent of its own (RISK-03 Q-13 (c), `NP-PRIV-REM-001` STEP-18), IRLT is covered by the one consent to treatment, as part of visual stimulation (`NP-SW-001` §6.3.10, `SWR-TC-01` (e)). That screen names the feature and says what it does (`NP-IFU-001` `IFU-42`); the dose range and the IEC 62471 assessment are added to it when they exist (`OI-HLIM-12`).
 3. ~~**App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.~~ **Retired 38 (2026-12-03, the principal):** a protocol (`.npps`) may use any modality, IRLT included, and there is no per-device IRLT toggle. Until item 6's opinion arrives the compiler refuses an IRLT block (`NP-NPPS-REF-001` `REQ-NPPS-35`), so item 1 still holds: no shipping firmware runs it.
 4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
-5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
+5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session, and IRLT operation beyond the daily IEC 62471 limit is prevented. ~~The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.~~ **Reworded Rev 52 (2026-12-11):** the headset keeps no clock (no RTC backup, `CLAUDE.md` §4.5), so it cannot tell where a calendar day ends, and no counter on it can reset at midnight. The day's total is kept in the app, from session history, where `OI-HLIM-01` Q3 A (the principal, 2026-11-13) keeps every per-day total; the dose the headset delivers is logged to UHDR (§F.2, §F.3). **Not decided (`OI-HLIM-12`):** what enforces the limit, given that the app is not the safety boundary (`CLAUDE.md` §4.2) and that a session started with no app connected (Autonomous, §4.6) is counted by no app. Until it is, item 6 keeps IRLT compiled out, and the limit is a placeholder that blocks IRLT (§F.2, `UC-174`).
 6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
 
 ### F.2 Firmware constants
@@ -1275,7 +1416,7 @@ The following are locked design decisions for IRLT (808-830nm bilateral retinal 
 
 /* UHDR session classification */
 /* IRLT active status is logged to UHDR: eye_open_during_irlt: bool per 1-min interval */
-/* Daily cumulative dose counter is logged to UHDR: irlt_daily_dose_j_cm2 */
+/* IRLT dose delivered is logged to UHDR; the day's total is kept by the app (§F.1 item 5) */
 /* No IRLT data goes to SHDR */
 ```
 
@@ -1860,6 +2001,15 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 42 | 2026-12-04 | **§B.3: a callout records the principal's decision (2026-12-04): the device serial, factory calibration and wrapped SHDR key move out of Config to a write-protected factory region that no reset step touches, and R-7 stays a full wipe (`OI-RESET-07`). If `OI-PRIV-32` adopts the fused-key path, the SHDR key is derived on the device and never stored, ending `EMMC-SHDR-05`'s re-derivation by NeurOne, to be confirmed then (`OI-RESET-08`). R-5 to R-12 are unchanged.** |
 | 43 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 44 | 2026-12-09 | **§B.2, §C.8.3, §C.8.4, §C.8.5, §C.8.8: the `guest` holder (the user, 2026-12-08, `OI-PRIV-83` (2) and (3), brief Q1 to Q4 A).** A guest log is sealed in the §C.8.7 format under a helmet-held guest key `GK`, wrapped under the fused key alone and regenerated at every factory reset, and a claim re-seals it under the claimant's profile key; the guest list is served only to an app with a profile open; `guest` takes no profile slot and has no credential, recovery code, export or receipt; the owner's backup leaves guest logs out; a factory reset shows them as one counted row, always erased. Not built. |
+| 45 | 2026-12-10 | **§A.4a (new): the warranty registration API (the user's ruling on `OI-PRIV-104`): a registry service in the warranty project by pinned HTTPS; an Ed25519 owner key in the warranty owner's store signs an end, the registered email recovers, and nothing is answered to a token alone; a new token on an admin-signed command, the one exception to §A.3's never-replace rule; registering online only and ending queued; the registry's live tokens exported one way to the ingest. Not built (`OI-PRIV-108`, `OI-PRIV-109`, `OI-PRIV-103` (1)); warranty terms open (`OI-PRIV-110`).** |
+| 46 | 2026-12-10 | **§A.6 and the `OI-EMMC2-08` row: the principal's ruling on `OI-PRIV-105` (2026-12-09; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The hub writes the device serial, from the factory region, into every SHDR record, and the fleet groups a helmet's warranty tokens by it with no flow from the registry (Q1, option A); a link is made only on a record signed with the helmet's own key (Q3); the de-linking of a reset is retired for resale and `OI-EMMC2-08` keeps only pooled modules, the T1 to T2 carry-over and the mate-cycle counters (Q4); a new owner receives only the advice earlier eras feed (Q5). Not built (`OI-PRIV-103` (4)). |
+| 47 | 2026-12-10 | **§A.4a (1), (3), (6): the registration call carries the purchase transaction ID and no typed purchase date; every helmet shipped to an end user has an ID on its shipping documents, money or not; the registry takes the date from NeurOne's sale record (its own shipments and resellers' reported sales; no date stands in for the ID), keeps the date and never the ID, and the sale record learns no owner; the ID proves the first registration only, so a new token's registration and every later one come by transfer (`OI-SVC-10`) or a manual override authorized only by a NeurOne or partner employee, never a would-be owner, and recorded naming that employee (`OI-PRIV-111`); a spent or unmatched ID is refused (the principal's Q3′ and the user's Q3″ rulings on `OI-PRIV-110`, 2026-12-10). Not built; the sale record is not designed.** |
+| 48 | 2026-12-10 | **§A.3: a note that §A.4a (3)'s new-token command is specified (`NP-FW-HUB-001` §4.8) and built, that a token which cannot be read is still never overwritten, and that no hub accepts the command until the `OI-SIMFW-71` channel exists (`OI-PRIV-108`).** |
+| 49 | 2026-12-10 | **§A.4a: the registry service, its edge and its live-token list built (`OI-PRIV-109`; `REQ-WARR-12` to `REQ-WARR-17`): the owner's public key stored and removed with the identity, an end refused unless its signature verifies, a receipt so a resent end is recognised, the email link kept as a digest and live to the end of the next day (`UC-273`). Not built: the mail sender, the carriage of the list between the projects, the Privacy Lead's sign-off.** |
+| 50 | 2026-12-11 | **§A.4a (7) (new): the manual override and registrations processed by staff (the principal's ruling on `OI-PRIV-111`, 2026-12-10). Every employee who processes a registration has an individual login, with override authority set by each organisation, and enters what the warranty owner tells them, so the consent stays the owner's; an override is a flag and a justification on the registration, and the employee may consult the sale record's purchaser details; every registration an employee processes stores that employee's login; a gift recipient with no receipt registers on proof from the purchaser, who may ask for an additional gift receipt; NeurOne reads every registration, a partner the ones its own employees processed; a registration is kept until its owner ends it. Not in force, because each meets a locked rule: the owner key on an employee-entered registration (`OI-PRIV-112`), card details and a typed justification (`OI-PRIV-113`), and keeping a live registration past the date `REQ-WARR-05` computes, with the transfer rule (`OI-PRIV-114`). §A.4a (1) points at (7). Not built.** |
+| 51 | 2026-12-11 | **§C.8.8: the receipt table is cleared at disconnect by the link layer, as wired in `np_gatt_server.c` (#1146, `REQ-FWHUB-102` (k)); the note that the call was not wired is removed. Nothing else changes.** |
+| 52 | 2026-12-11 | **§F.1 item 5: the IRLT dose counter no longer "resets at midnight UTC". The headset keeps no clock (`CLAUDE.md` §4.5), so the day's total is kept in the app from session history (`OI-HLIM-01` Q3 A); the item still requires that IRLT never run past the daily IEC 62471 limit, and records as not decided what enforces it, since the app is not the safety boundary and an Autonomous session is counted by no app (`OI-HLIM-12`). §F.2's comment follows. IRLT stays compiled out; no limit changes.** |
+| 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
 
 Open items created by this document:
 
@@ -1872,7 +2022,7 @@ Open items created by this document:
 | ~~OI-EMMC2-05~~ | ✅ **CLOSED 2026-07-14 (commit `81f5bf5`; status recorded here 2026-09-26).** `firmware/edf/tests/np_edf_tests.c` `test_write_100_headers()` generates 100 EDF+ headers from 100 distinct UHDR tokens with `np_edf_write_header()` and asserts each passes `np_edf_validate_privacy_header()`. It runs as ctest `np_edf_tests` (host-test partition B, `firmware-cross-build.yml`), and it passed 100/100 on 2026-09-26. ~~EDF+ writer unit test: generate 100 EDF+ files and confirm all pass header validator~~ | — (closed) |
 | OI-EMMC2-06 | No-join CI test: confirm warranty_db × shdr_db join fails with authorisation error. **Rev 24 (2026-11-29, `OI-PRIV-55`):** the live join test is not required, because the join is allowed for a stated purpose (§A.5 note). What stands is the static gate `ci/test_warranty_nojoin.py` (no cross-schema reference, no personal-data column in SHDR) | STEP-01 completion |
 | ~~OI-EMMC2-07~~ | ✅ **CLOSED 2026-06-05 (GitHub #100; PRs #102, #103, #110, #111; status recorded here 2026-09-26).** `ci/test_shdr_schema.py` parses `ci/shdr/shdr_fleet_schema.sql` and is run by `shdr-schema-ci.yml`. It has grown well past §G.5's sketch: on 2026-09-26 it ran 15 checks over 227 columns in 23 tables with 0 violations. `ci/test_shdr_schema_selftest.py` (5/5) proves the no-raw-accelerometer assertion can fail (#201). **Closing this item does not clear the schema freeze.** `OI-EMMC2-08` and `OI-EMMC2-11` still block it, and neither is detectable by this gate, which matches names and types. ~~SHDR schema CI test: confirm no prohibited accelerometer column types or names in fleet DB schema~~ | — (closed; the freeze is still blocked by `OI-EMMC2-08`, `-11`) |
-| OI-EMMC2-08 | **Module UID re-linking channel — principal decision required.** Schema Rev 4 (2026-08-10) re-keys PBM and thermal fleet telemetry on `(socket_number, module_uid)`, storing the raw 8-byte module UID so a module's degradation history follows the part across sockets **and across devices** (clinic pools). Consequence: a persistent per-module hardware UID **defeats the factory-reset de-linking mechanism** that `devices.device_transferred` exists to provide — after a reset the device re-uploads the same ~80 module UIDs, and joining the old token's `module_inventory` to the new token's on `module_uid` re-links the two pseudonymous identities with ~80-way corroboration. It equally links a clinic's devices to each other and a resold device to its previous owner's token. **Neither CI gate can detect this**: both are name/type matchers, and OI-EMMC2-06 guards SHDR↔warranty joins while saying nothing about SHDR↔SHDR self-joins across tokens. Mitigations already applied in Rev 4: `module_life` is keyed `(warranty_token, module_uid)` so no row spans devices, and the linkage is device↔device never device↔person (warranty_token→person still requires the consented warranty_db). **Conservative alternative, costed and not taken:** store `module_ref = HMAC(device-local key, uid)` — stable within a device, incomparable across devices — which closes the channel entirely at the cost of the cross-device part history that motivated Rev 4. Drop-in column swap if the principal judges the channel unacceptable. Secondary, same class: `*_mate_cycles_observed` are cumulative physical-handling counters, structurally the same object as the `drop_count` this schema bans by name, and the placement-event rate distinguishes a clinic swapping modules between patients from a home user who never touches them. **Same class, recorded 2026-11-22 (`OI-PRIV-58`, `NP-PRIV-ANALYSIS-005` F8):** a join on ordinary fields neither gate can see. The warranty registry keeps `serial_number` and `device_model`; SHDR's `devices` row keeps `device_model`, `hw_revision`, `factory_id` and the date of manufacture. The serial format is not defined, and if it encodes the factory, line or date of manufacture the two narrow each other with no shared identifier. Since SHDR schema Rev G the manufacture dates (`devices.manufacture_date`, `module_life.module_manufacture_date`) are month-granular by CHECK, so the most such a serial can do is pick out the devices of one model, revision and factory made in one month; a serial that encodes nothing about manufacture removes even that. | **BLOCKING for SHDR fleet DB schema freeze** |
+| OI-EMMC2-08 | **Module UID re-linking channel — principal decision required.** **Narrowed (the principal, 2026-12-09, `OI-PRIV-105` Q4; the §A.6 callout of Rev 46):** linking a resold or reset helmet's tokens is no longer a defect, because the fleet now links them by design, by the helmet's signed serial. What this item still decides is only what that ruling did not address: a clinic's pooled modules joining its helmets to each other, a module carried from a T1 to its owner's T2, and the mate-cycle counters below. The text that follows is kept as written. Schema Rev 4 (2026-08-10) re-keys PBM and thermal fleet telemetry on `(socket_number, module_uid)`, storing the raw 8-byte module UID so a module's degradation history follows the part across sockets **and across devices** (clinic pools). Consequence: a persistent per-module hardware UID **defeats the factory-reset de-linking mechanism** that `devices.device_transferred` exists to provide — after a reset the device re-uploads the same ~80 module UIDs, and joining the old token's `module_inventory` to the new token's on `module_uid` re-links the two pseudonymous identities with ~80-way corroboration. It equally links a clinic's devices to each other and a resold device to its previous owner's token. **Neither CI gate can detect this**: both are name/type matchers, and OI-EMMC2-06 guards SHDR↔warranty joins while saying nothing about SHDR↔SHDR self-joins across tokens. Mitigations already applied in Rev 4: `module_life` is keyed `(warranty_token, module_uid)` so no row spans devices, and the linkage is device↔device never device↔person (warranty_token→person still requires the consented warranty_db). **Conservative alternative, costed and not taken:** store `module_ref = HMAC(device-local key, uid)` — stable within a device, incomparable across devices — which closes the channel entirely at the cost of the cross-device part history that motivated Rev 4. Drop-in column swap if the principal judges the channel unacceptable. Secondary, same class: `*_mate_cycles_observed` are cumulative physical-handling counters, structurally the same object as the `drop_count` this schema bans by name, and the placement-event rate distinguishes a clinic swapping modules between patients from a home user who never touches them. **Same class, recorded 2026-11-22 (`OI-PRIV-58`, `NP-PRIV-ANALYSIS-005` F8):** a join on ordinary fields neither gate can see. The warranty registry keeps `serial_number` and `device_model`; SHDR's `devices` row keeps `device_model`, `hw_revision`, `factory_id` and the date of manufacture. The serial format is not defined, and if it encodes the factory, line or date of manufacture the two narrow each other with no shared identifier. Since SHDR schema Rev G the manufacture dates (`devices.manufacture_date`, `module_life.module_manufacture_date`) are month-granular by CHECK, so the most such a serial can do is pick out the devices of one model, revision and factory made in one month; a serial that encodes nothing about manufacture removes even that. | **BLOCKING for SHDR fleet DB schema freeze** |
 | OI-EMMC2-09 | **§G.2's two thresholds are unvalidated placeholders.** `NP_ACCEL_DROP_THRESHOLD_G = 15.0f` and `NP_ACCEL_MAINT_THRESHOLD = 3` were chosen before any hardware existed and have never been compared against a device that failed. Labelled as placeholders in this document, `firmware/shdr/include/np_accel_shdr.h` and `ci/shdr/shdr_fleet_schema.sql`. Closed only by the §H.4 review gate | §H.4 review gate; production threshold values |
 | OI-EMMC2-10 | **The rolling maintenance window's unit changed from days to session gaps.** Rev 1 specified "3 drops in any rolling 7-day window"; that is not implementable, because the headset has no clock that survives a disconnect (§H.3.1). `firmware/shdr/` counts `NP_ACCEL_MAINT_WINDOW_GAPS = 7` gaps instead, which approximates 7 days only for a once-daily user and is about half a day for a clinic. **This changes what `maintenance_alert` means.** §H.4 must resolve the unit along with the values | §H.4 review gate |
 | OI-EMMC2-11 | **§G.3's prohibition is already defeated by aggregation, independently of §H.** `shdr_accel_records` is append-per-gap with a non-unique `warranty_token`, so `count(*) FILTER (WHERE drop_detected)` per token IS the prohibited "drop count as an integer", and the `gap_index` values where it is true ARE the prohibited inter-drop timing. A column-level control cannot express a row-set-level hazard. **Principal decision required**: the obvious remedy (collapse to one upserted row per device, as `consumable_counts` does) would destroy the per-gap sequencing §H is built on, so the two must be decided together. See §H.7 | SHDR fleet DB schema freeze; decide with §H.4 |

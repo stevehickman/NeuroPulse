@@ -190,6 +190,17 @@ fun ProtocolMenuScreen(
                     TextButton(onClick = { editor = ProtocolEditor.Compose }) { Text(stringResource(Res.string.protocol_menu_compose)) }
                     TextButton(onClick = { editor = ProtocolEditor.New }) { Text(stringResource(Res.string.protocol_menu_new)) }
                 }
+                // The shipped library did not load whole, so none of it is offered (REQ-NPPS-34 (c)): the person is told, and can
+                // have it loaded again from its manifest (d).
+                val shippedFailed = remember(version) { library.predefinedLoadFailures.isNotEmpty() }
+                if (shippedFailed) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(stringResource(Res.string.protocol_menu_library_not_loaded), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { library.retryPredefinedLoad(); version++ }) {
+                            Text(stringResource(Res.string.protocol_menu_library_retry))
+                        }
+                    }
+                }
                 if (fileTransfer != null) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {

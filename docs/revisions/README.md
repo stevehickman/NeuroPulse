@@ -150,12 +150,14 @@ text: - [ ] **`OI-PRIV-42`** …
 - A hunk is found by the text of the lines it replaces, never by line number or by its neighbours, so a PR that changes
   the next item does not disturb it. A hunk's lines are widened only when they would not occur exactly once.
 - At merge the workflow applies the hunks in place. `check-revision-fragments` rule M fails a PR that edits the page
-  directly, and rule N dry-runs every pending fragment's hunks (other PRs' first, this one's last): a hunk written
+  directly, and rule N dry-runs every pending fragment's hunks (other PRs' first, this one's last; a queued fragment this PR edits, such as a
+  repair to a stuck one, keeps its place in the queue): a hunk written
   against an older page, because another PR changed the same item, fails on the PR, which then merges `main`, runs
   `--expand-open`, redoes the edit and converts again. With `main` requiring a branch to be up to date, N runs again
-  whenever another PR's edit lands first. In the merge queue (`NP-SW-CI-001` §6.19) N also runs on the merge-group
-  commit, after the fragments of the pull requests queued ahead, provided the queue merges by `MERGE`. With `strict`
-  off (`NP-SW-CI-001` §6.20) N does not re-run when another PR lands first: two PRs that edit the same item can both
+  whenever another PR's edit lands first. N also fails a hunk that applies but leaves a table row on its page with the
+  wrong cell count (`check-md-tables`), so a row short a `|` fails on the PR, not in `assign-revisions` on `main`.
+  In the merge queue (`NP-SW-CI-001` §6.19) N also runs on the merge-group commit, after the fragments of the pull
+  requests queued ahead, provided the queue merges by `MERGE`. With `strict` off (`NP-SW-CI-001` §6.20) N does not re-run when another PR lands first: two PRs that edit the same item can both
   merge, the second's hunk then fails in `assign-revisions` on `main`, which emails the owner, and it is fixed by hand.
 - A revision token in a hunk's `text:` lines (`Rev {NP-FW-EMMC-002 to}`) is resolved at merge, after the hunk's
   `was:` / `after:` / `before:` lines are matched, so the page gets the number and the hash still matches. Before
@@ -234,7 +236,9 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   cause and run it again (Actions → Assign revisions → Run workflow, or any change to the workflow file or the policy);
   nothing is lost. A "Re-run" of the failed run uses the workflow file as it was then, so it cannot pick up a fix. `main` shows new content under the old revision until then.
 - **`check-dhf-index` or `check-md-tables` fails after an assignment:** the script stops before committing, so nothing is
-  pushed, the fragment stays, and the log shows the failure.
+  pushed, the fragment stays, and the log shows the failure. Every fragment behind it waits too. Fix the fragment's
+  text on `main` by a PR (a pull request that changes the fragment or the workflow's scripts starts the workflow
+  again). The 2026-12-09 case: an `## INPUT` row one `|` short of the table, which rule N now refuses before merge.
 - **A fragment names a document that does not exist:** the run stops with nothing changed.
 - **A document's `**Revision:**` is behind its own history** (two hand-numbered changes once set the same line and each added a
   row): the assigner takes the newest history row as the current revision, so the next number is never one the history
@@ -242,9 +246,50 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
 - **An `## OPEN` or `## INPUT` hunk does not apply on `main`** (rule N passed, but something changed the page between the check and
   the merge): the run stops with nothing changed. Expand that edit by hand from the fragment on `main`, or revert the
   fragment, and run it again.
+- **A fragment comes back after it was applied** (a PR stacked on another's branch squash-merges, and its diff still
+  holds the first PR's fragment, which the workflow has already applied and deleted): its `was:` hunks fail on their
+  own, but its insertions still find their anchors and would add their items a second time. So an insertion (`after:` /
+  `before:`) one of whose lines is already on the page is refused, by rule N on every pull request and by the workflow
+  on `main`; lines with no letter or digit (blank, `>`, `|---|`) are layout and may repeat. Delete the fragment.
+  *Why:* #1341, stacked on #1338, brought back #1338's fragment raising `OI-SVC-01` to `OI-SVC-09` (applied and
+  deleted in `6bae6b70`) in its squash merge `748f5af4`, and nothing caught it; the CI job checks out two commits,
+  so the check reads the page, not git history.
+
+  That guard covers only the insertions. A brought-back fragment's other sections would apply a second time too: its
+  documents bumped again, its `## LOG` entries appended to the decision log again, its `## CLAUDE.md` entry numbered
+  again. So on `main`, where the workflow has the whole history, `assign-revisions.ts --peek` and `--next` refuse a
+  fragment whose text, at that path, an earlier commit already deleted, name that commit, and change nothing; the
+  workflow goes red. Delete the fragment on `main` (`git rm docs/revisions/pending/<slug>.md` in a PR) and run the
+  workflow again. *Why the text and not the path:* a worktree branch names its fragment after itself and opens one PR
+  after another, so the same path is added, assigned and added again with new text (35 times across 11 paths by
+  2026-12-10; one path 9 times). Only `748f5af4` ever re-added text a commit had deleted, and the workflow applied it
+  (`5595c4fd`) 71 s before #1357's guard merged. A brought-back fragment whose text was edited after the stacked branch
+  was cut does not match and is not refused here; its insertions are still caught by the guard above. Self-test: "a
+  whole fragment applied, deleted, and brought back" in `assign-revisions.ts --self-test`.
+- **Two open items carry one ID** (two PRs in flight each raised the next free number, as #1340 and #1342 each raised a
+  different `OI-SVC-10`): two insertions anchored on different lines both apply, so rule N passes both.
+  `scripts/check-open-item-ids.ts` reads `pending-decisions.md` with every pending fragment's hunks applied and fails
+  when two items carry one ID, on the PR that adds the second and on `main` (with `strict` off both can merge, and then
+  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row). A
+  group label that opens with several IDs defines every one of them (`` `OI-PRES-01` to `OI-PRES-05` ``,
+  `` `OI-UPG-01`, `-02`, `-04`…`-08` ``, `OI-FAULTMSG-02…04`), so `OI-PRES-03` raised again on a line of its own
+  fails; an ID the label cites later in its text is not one of them. A word after the ID is not part of the key
+  (`OI-CHARGE-01 CLOSED: …` is `OI-CHARGE-01`, `` `OI-HEXTILE-09` scoping `` is `OI-HEXTILE-09`), so a new item that
+  reuses a closed item's ID fails too. The exception is a part of an item kept on a line of its own, which the
+  script's `PARTS` list names with the reason (`` `OI-UI-KMP-11` M12 space ``, the only one): it is a key apart from
+  its item, and a new part is added to that list. The gate does not pick which item keeps the number: the items'
+  owner decides, and one is renumbered through a PR's `## OPEN` edit (`--convert-open`), with its citations elsewhere.
 - **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
   added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that
   PR). If the callout should keep the first PR's number, the second PR leaves the token line alone or writes the
   number by hand after the first is assigned.
 - **One fragment that cannot be assigned stops the ones behind it** (the numbers are a counter and the order matters): fix
   the cause and run it again.
+- **A PR that repairs a fragment already on `main`** edits it, and needs no fragment of its own for that edit. The
+  fragment stays the other PR's: the workflow takes it by the commit that added it, `check-revision-fragments` rule N
+  dry-runs it in that place and not last (#1363), and rule G counts only the fragments a PR adds, so one PR can repair
+  several, or repair one and carry its own. A document the repairing PR changes is named by a fragment it adds (rule J),
+  never by the one it edits. *Why:* counted as the repairing PR's own, a repair to #1340's fragment that carried a
+  second repair failed G (2026-12-10). In the CI job's two-commit checkout the commits that added the fragments on
+  `main` are not fetched, so N takes those fragments in name order, the workflow's order only while their names sort in
+  the order they were added.

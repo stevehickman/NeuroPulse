@@ -164,6 +164,39 @@ static void test_a_gain_code_outside_the_wire_definition_is_refused_and_writes_n
     (void)stop();
 }
 
+/* A notch byte the wire does not name used to be stored as authored (OI-FWHUB-52 (3)); once the filter is built it
+ * would be read as one nobody defined.  The four the wire names are accepted, the measured mains included. */
+/* @verifies REQ-FWHUB-120#a,d */
+static void test_a_notch_value_the_wire_does_not_name_is_refused_and_writes_nothing(void)
+{
+    setup();
+    np_mod_eeg_params_t p = PARAMS;
+    const int writes = g_writes;
+    p.notch = (uint8_t)(NP_EEG_NOTCH_MAINS + 1U);
+    check(np_mod_eeg_control(NP_HUB_SLOT_EEG, &p, (uint16_t)sizeof p) == NP_HUB_ERR_INVALID_ARG,
+          "notch: 4, one above the measured mains, is refused");
+    p.notch = 0xFFU;
+    check(np_mod_eeg_control(NP_HUB_SLOT_EEG, &p, (uint16_t)sizeof p) == NP_HUB_ERR_INVALID_ARG, "notch: 0xFF is refused");
+    check(g_writes == writes && g_starts == 0 && !g_running, "notch: no register was written and acquisition was not started");
+
+    static const uint8_t NAMED[] = { NP_EEG_NOTCH_NONE, NP_EEG_NOTCH_50HZ, NP_EEG_NOTCH_60HZ, NP_EEG_NOTCH_MAINS };
+    unsigned accepted = 0U;
+    for (unsigned i = 0U; i < (unsigned)sizeof NAMED; i++) {
+        p.notch = NAMED[i];
+        if (np_mod_eeg_control(NP_HUB_SLOT_EEG, &p, (uint16_t)sizeof p) == NP_HUB_OK && g_running) { accepted++; }
+    }
+    check(accepted == (unsigned)sizeof NAMED && g_starts == 1,
+          "notch: none, 50 Hz, 60 Hz and the measured mains are each accepted, and acquisition starts once");
+
+    /* A refused command changes nothing, not even the fields beside the notch: a narrower channel mask is not applied. */
+    p.notch = (uint8_t)(NP_EEG_NOTCH_MAINS + 1U);
+    p.channel_mask = 0x0FU;
+    const int after = g_writes;
+    check(np_mod_eeg_control(NP_HUB_SLOT_EEG, &p, (uint16_t)sizeof p) == NP_HUB_ERR_INVALID_ARG && g_writes == after && g_running,
+          "notch: a refused command leaves a running acquisition and its channel registers as they were");
+    (void)stop();
+}
+
 int main(void)
 {
     test_a_clean_start_and_stop_are_unchanged();
@@ -172,6 +205,7 @@ int main(void)
     test_shutdown_reports_and_retries();
     test_a_command_while_a_stop_is_lost_does_not_restart();
     test_a_gain_code_outside_the_wire_definition_is_refused_and_writes_nothing();
+    test_a_notch_value_the_wire_does_not_name_is_refused_and_writes_nothing();
     printf("\n%s (%d failure(s))\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -1,6 +1,6 @@
 # Principal decision: OI-FWHUB-48 part 3, which keys sign and verify a session protocol
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 by the principal, in the design session (§7). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet (to be opened for `OI-FWHUB-48`).
 
@@ -88,5 +88,20 @@ STM32G071 be measured before the OTP layout is fixed?
 2. The conditions that would reopen them.
 3. The name, role and date of each person ruling.
 
-The ruling goes into `NP-FW-HUB-001` §7.3 and the decision log. Nothing in the repository acts as if an answer has been
-given.
+The ruling goes into `NP-FW-HUB-001` §7.3 and the decision log.
+
+## 7. Rulings (2026-12-09)
+
+The principal answered Q1 to Q4 on 2026-12-09, in the design session, by choosing among the options put to them, and
+raised a fifth point. Reviewer: the principal (name not given to the design session). Written into `NP-FW-HUB-001` §7.3.
+
+| Q | Ruling | Rationale | Reopens if |
+|---|--------|-----------|-----------|
+| 1 Option and scope | **Option C, built on the secure channel's pairing.** Each app paired with the helmet (`NP-FW-HUB-001` §2.6: the printed code, opened by a physical action) has its own Ed25519 protocol-signing key and sends the public half at pairing. The key is per app installation, not per person or per fleet. | It is the only option under which NeurOne sees no protocol (constraint 1) and signing needs no NeurOne service, so the device stays offline-capable. One recovered key reaches one app's pairings, not a fleet. | The pairing channel cannot carry the key (`OI-SIMFW-71`), or the clinical review finds that a patient must hold their own pairing (the secure-channel design §14 Q8). |
+| 2 Private keys | The private key is made and kept on the app's device and never leaves it (its storage is `OI-UI-KMP-07`). **NeurOne holds no protocol-signing private key and never sees a protocol in order to sign it.** | `CLAUDE.md` §5.1 and §23. | A use is found that needs NeurOne to sign. |
+| 3 MCU independence | **The safety MCU keeps its own key list in its own flash, and adds a key only while it senses a physical action at the helmet on an input wired to the MCU itself, not reported by the hub.** The OTP root no longer verifies protocols. | A hub that misbehaves cannot add a key at any other moment, so the Class C check stays its own (constraint 2). Accepted limit: during the action, such a hub could pass its own key in place of the app's. | No input to the MCU can carry the action (an EE finding), or the risk analysis finds that limit unacceptable. |
+| 4 Post-quantum | **Reserve OTP room now** for the 32-byte SHA-256 of a future ML-DSA root key beside the Ed25519 one, and **measure ML-DSA-44 verification time and RAM on the STM32G071 before the OTP layout is fixed.** | OTP is written once (constraint 3). Whether the MCU can verify ML-DSA at all is unmeasured (constraint 4). | The measurement shows ML-DSA cannot be verified on the part. |
+| 5 (raised in the session) What the MCU's check binds | The MCU receives only the digest and the signature, never the protocol, and keeps no replay record, so a hub that misbehaves could present an old signed digest while running something else. **A new open item.** | This gap holds whichever key is chosen, so it is a separate decision. | — |
+
+**Follow-on items:** `OI-FWHUB-49` (build the arrangement), `OI-FWHUB-50` (bind the MCU's check to the protocol it
+runs), `OI-FWHUB-51` (the OTP room and the ML-DSA measurement).

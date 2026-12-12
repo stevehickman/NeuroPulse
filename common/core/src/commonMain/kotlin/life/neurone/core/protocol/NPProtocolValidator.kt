@@ -3,6 +3,7 @@ package life.neurone.core.protocol
 import kotlin.concurrent.Volatile
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.toNppsCoreItem
+import life.neurone.core.npps.toNppsCoreJson
 import life.neurone.core.npps.toNppsCoreLimitsJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -151,6 +152,13 @@ class NPProtocolValidator(
      * profile for is one error issue, and the protocol may not run.
      */
     private val hardwareVersion: Int = DEFAULT_HARDWARE_VERSION,
+    /**
+     * The pulse shapes a protocol may name (`REQ-NPPS-43` (e)): the library's, the shipped and the person's own. A protocol naming
+     * a shape that is not among them, or naming one by a hash it no longer has, or whose shape's edges do not fit its pulse rate,
+     * is then an error (`REQ-NPPS-36`); with null, a named shape is not looked up and a shape defined nowhere passes, as every
+     * validation here did until `OI-UI-KMP-05` (5).
+     */
+    private val pulseShapes: List<NPPulseShapeDefinition>? = null,
 ) {
     companion object {
         /** The version a validation is for when no helmet has said otherwise, as for a compile (SWR-HV-07). */
@@ -190,6 +198,7 @@ class NPProtocolValidator(
             }
             put("limitSources", limitSources ?: JsonNull)
             put("hardwareVersion", hardwareVersion)
+            pulseShapes?.let { shapes -> put("pulseShapes", JsonArray(shapes.map { it.toNppsCoreJson() })) }
         }
         val out = NppsCore.validate(request)
         val result = NPValidationResult()

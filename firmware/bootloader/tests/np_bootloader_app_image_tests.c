@@ -519,8 +519,8 @@ static void test_staged_bounds_and_null(void)
 }
 
 /* T11 — every small-order key is refused, including the shipped placeholder,
- * and a forgery that a cofactorless verify would accept under the identity key
- * never reaches it.  The list in np_signature.c is re-derived here from first
+ * and a forgery that Monocypher's cofactored check accepts on every message,
+ * under any of them (the control below uses the identity), never reaches it.  The list in np_signature.c is re-derived here from first
  * principles only by its members' defining property: each is a public key
  * under which R = S*B verifies for S = 0 on any message. */
 /* @verifies REQ-SW02-06 */

@@ -734,6 +734,13 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
         let json_name = f["json"].as_str().unwrap_or("");
         let default_owned = f.get("default").cloned().map(norm);
         let default = default_owned.as_ref();
+        // An enumerated field holds one of its listed values or the block is refused; it is never given its default in
+        // place of a value that was written (REQ-NPPS-49).
+        if let Some(v) = raw.get(key) {
+            if let Some(msg) = table().enum_refusal(type_name, f, v) {
+                return Err(ParseError::at(msg, line));
+            }
+        }
         match f["kind"].as_str().unwrap_or("") {
             "number" => {
                 // A required number is authored, never defaulted. The default stays in the table for the
@@ -781,14 +788,16 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
                 }
             }
             "pairs" => {
+                // Each pair is kept as written, its labels as text: a pair that is not two labels, or a label that is not
+                // a site, is the compiler's and the validator's to refuse by name (REQ-NPPS-65). This used to replace a
+                // malformed pair with Fp1-Fp2 and drop every label after the second, so the descriptor carried a montage
+                // nobody wrote.
                 let v = match raw.get(key) {
                     Some(Value::Array(a)) => Value::Array(
                         a.iter()
                             .map(|p| match p {
-                                Value::Array(pa) if pa.len() >= 2 => {
-                                    json!([value_string(&pa[0]), value_string(&pa[1])])
-                                }
-                                _ => json!(["Fp1", "Fp2"]),
+                                Value::Array(pa) => Value::Array(pa.iter().map(|x| Value::String(value_string(x))).collect()),
+                                other => other.clone(),
                             })
                             .collect(),
                     ),

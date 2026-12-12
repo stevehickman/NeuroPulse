@@ -249,8 +249,9 @@ static void test_channels_and_sessions_are_independent(void)
 
 static void test_ramp_down_crosses_a_session_boundary(void)
 {
-    /* The runner waits 5 s at shutdown; the tDCS stop ramp takes 30 s.  A
-     * session started in between must not flag the previous one's ramp. */
+    /* The runner waits 5 s at shutdown; a tDCS stop sets a 30 s ramp-down hold
+     * (np_mod_stim.c; the stop itself cuts the line at the next heartbeat).  A
+     * session started in between must not flag the previous one's hold. */
     np_stim_xcheck_clear();
     np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
     (void)observe_n(NP_MOD_TDCS, 2000.0f, 100000U, 3U);   /* old session clock */
@@ -259,8 +260,8 @@ static void test_ramp_down_crosses_a_session_boundary(void)
 
     np_stim_xcheck_reset();                                /* new session, clock 0 */
     check(observe_n(NP_MOD_TDCS, 1500.0f, 0U, 20U) == 0,
-          "boundary: the previous session's ramp-down is not flagged in the "
-          "next session");
+          "boundary: the previous session's ramp-down hold is not flagged in "
+          "the next session");
     check(observe_n(NP_MOD_TDCS, 1500.0f, 31000U, NP_STIM_XCHECK_CONSECUTIVE) == 1,
           "boundary: the re-anchored hold still ends; a driver still on "
           "after it is flagged");

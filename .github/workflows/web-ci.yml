@@ -104,6 +104,8 @@ jobs:
         app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ModalityEditorScreen.kt
         app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolComposerScreen.kt
         app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ProtocolEditorScreen.kt
+        # webBleScript.test.ts runs the browser central's Web Bluetooth script, which it reads from the Kotlin source (OI-PRIV-17).
+        app/NeurOneUI/web/src/wasmJsMain/kotlin/life/neurone/web/WebBleCentral.kt
         app/NeurOneShared/TestData/npps-resolve-golden.json
         # The golden checks, and the simulator runtime bundle build-simulator-runtime.ts --check compares.
         scripts/gen-npps-parse-golden.ts

@@ -186,9 +186,9 @@ static void test_default_and_injected_answers_are_marked(void)
 static void test_a_module_answers_only_for_itself(void)
 {
     setup();
-    run("stim_add 0 5.0");                          /* a stimulation pair with the same index 0 */
+    run("stim_add 0 3 5 5.0");                          /* a stimulation pair with the same index 0 */
     run("fail 0 eeg_start -17 1");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(np_sim_find(NP_SIM_KIND_STIM_PAIR, 0)->driven, "isolation: a fault armed on the front end does not touch the pair at index 0");
     run("fail 0 stim_dac_set -17 1");
     run("eeg 0xFF 6 0 0 0");

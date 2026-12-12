@@ -28,20 +28,23 @@ export const NPHardwareLimits = {
   // tDCS (consumer: Cortical Priming Stimulation)
   TDCS_MIN_MILLIAMPS: 0.1,
   TDCS_MAX_MILLIAMPS: 2.0,
-  // Per electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
-  // hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor and the
-  // safety MCU derives its charge limit from it, so the app and the enforcer divide by one transmitted number
-  // (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the hardware profiles: a pad is a
-  // part of the product, not a protocol choice (OI-CHARGE-07). OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND
-  // RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a misnomer that concealed a 1000× divergence —
-  // `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40 mC/cm² while the safety MCU enforced 40 µC/cm².
-  // The name now states the unit AND the period, because both were ambiguous and each hid a different defect: the
-  // unit hid the 1000×, and the missing period hid that a per-phase pulsed figure was being applied to a DC
-  // session dose. 150 mC/cm² per session per electrode, derived rather than asserted (the old 40 had no source
-  // anywhere in the tree — the citation chain was circular). Bounds the conventional large-pad human tDCS
-  // envelope: the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017
-  // at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat epicranial DC
-  // lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+  // The DC ceiling: tDCS and HD-tDCS (CLAUDE.md §3). The Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001
+  // §7.4) reads it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2. The safety MCU keeps its own copy,
+  // NP_CHARGE_DC_LIMIT_MC_CM2 in np_safety_config.h; a firmware name has one definition
+  // (check-firmware-constants.ts), so the two names differ. Per electrode, divided by the pad area of the target
+  // helmet's hardware profile (TES_PAD_AREA_CM2, hardware/profiles/hw-v<N>.json). The compiler writes that area
+  // into the signed session descriptor and the safety MCU derives its charge limit from it, so the app and the
+  // enforcer divide by one transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09
+  // until the hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
+  // OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a
+  // misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40
+  // mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND the period, because both were
+  // ambiguous and each hid a different defect: the unit hid the 1000×, and the missing period hid that a per-phase
+  // pulsed figure was being applied to a DC session dose. 150 mC/cm² per session per electrode, derived rather
+  // than asserted (the old 40 had no source anywhere in the tree — the citation chain was circular). Bounds the
+  // conventional large-pad human tDCS envelope: the most-exposed large RCT protocol in docs/tdcs_database_full.csv
+  // is Brunoni ELECT-TDCS 2013/2017 at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz
+  // 2009's measured rat epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
   TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2: 150.0,
   // Per-PHASE ceiling for the charge-balanced biphasic modalities — BES/tACS, VNS, cervical VNS, clinical tACS
   // (OI-CHARGE-05 (b)). 40 µC/cm² is a real and correct figure in this form (Shannon 1992 / McCreery 1990 pulsed
@@ -55,7 +58,15 @@ export const NPHardwareLimits = {
   VNS_DEFAULT_PULSE_WIDTH_SECONDS: 0.00025,
   // hardware-enforced minimum ramp
   TDCS_RAMP_SECONDS: 30,
+  // The pairs the language allows a tdcs block (CLAUDE.md §3). What the helmet drives is the hardware profile's
+  // TDCS_DRIVEN_PAIRS, one on every version so far, and a block naming more than that is refused (NP-NPPS-REF-001
+  // REQ-NPPS-68).
   TDCS_MAX_ELECTRODE_PAIRS: 3,
+  // The scalp sites a T1 tES pad can be placed at, each the list of its 10-20 names; a site's code on the wire is
+  // its place in the list. A hardware design constant (OI-HWPROF-01 (3)): its value is the hardware profiles'
+  // (hardware/profiles/hw-v<N>.json, where its reasons are), filled in while every profile agrees on it. The
+  // compiler and the validator read it per version, from the profile of the helmet they compile or check for.
+  TES_SITES: [["Fp1"],["Fp2"],["F7"],["F3"],["Fz"],["F4"],["F8"],["T7","T3"],["C3"],["Cz"],["C4"],["T8","T4"],["P7","T5"],["P3"],["Pz"],["P4"],["P8","T6"],["O1"],["O2"]],
   // Auricular VNS current ceiling, 40 mA. NOT a clinical or sensory limit and not traced to a standard: it is the
   // strictest current the safety MCU's 40 µC/cm² per-phase charge limit already permits at any allowed pulse
   // width. I_max = 40 µC/cm² × A / PW = 40 µC/cm² × 0.5 cm² ÷ 500 µs = 40 mA, at the longest authored pulse width
@@ -81,6 +92,17 @@ export const NPHardwareLimits = {
   // The upper end of the range above: the predicate's fixed 25 Hz. Same reason, same cost of change (see
   // CERVICAL_VNS_MIN_HZ).
   CERVICAL_VNS_MAX_HZ: 25.0,
+  // The cervical VNS library's ramp-up, seconds: every cervical block ramps the current up for this long
+  // (NP_CVNS_RAMP_UP_S, firmware/cervical_vns/include/np_cvns_config.h; NP-FW-CVNS-001 section 3). FIXED because
+  // the library fixes it: no protocol field states a ramp, and the descriptor's ramp field is not read
+  // (np_hub_types.h). Held equal to the firmware's by scripts/check-hub-wire-format.ts. It is here so the compiler
+  // can refuse, before signing, the cervical block the hub refuses at upload for being no longer than the two
+  // ramps (cervical_vns_ramps_s; REQ-FWHUB-78 (k), OI-NPPS-CLAMP-01 (h)). NO DERIVATION: the library gives only
+  // 'comfort and vagal adaptation' (register row UC-057).
+  CERVICAL_VNS_RAMP_UP_SECONDS: 10,
+  // The cervical VNS library's ramp-down, seconds (NP_CVNS_RAMP_DOWN_S, np_cvns_config.h). Same standing, same
+  // gate and same use as CERVICAL_VNS_RAMP_UP_SECONDS; no derivation (UC-057).
+  CERVICAL_VNS_RAMP_DOWN_SECONDS: 5,
   // Authored auricular VNS pulse width, µs. ASSUMED (UC-071): the range the published taVNS studies span (Matsuoka
   // 2025 Table 3b, 50–500 µs), not a derived or standard limit. The charge ceiling (40 µC/cm² per phase) is what
   // bounds the dose; this bounds the encoding to what has been studied. 0 on the wire still means the firmware
@@ -133,9 +155,11 @@ export const NPHardwareLimits = {
   HD_TDCS_MAX_MILLIAMPS_PER_ELECTRODE: 2.0,
   // Bikson lab 3.5mm electrode safety limit
   HD_TDCS_MAX_CURRENT_DENSITY_A_M2: 6.0,
-  // Per-phase ceiling on the HD electrode (µC/cm²); Class B np_hd_stim.c aborts at 95% of it. Same quantity as
-  // pulsedMaxPhaseChargeDensityUCcm2, kept separate because the T2 software abort is a distinct control from the
-  // Class C interlock.
+  // Per-phase ceiling on the HD electrode (µC/cm²), for the charge-balanced waveforms the 3.5 mm cap electrodes
+  // carry (clinical tACS, NP-HW-TCAP-001 §4.2); the same quantity as PULSED_MAX_PHASE_CHARGE_DENSITY_UC_CM2. It is
+  // NOT the HD-tDCS ceiling: HD-tDCS is DC, so its ceiling is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2, per session
+  // (CLAUDE.md §3). Class B np_hd_stim.c compared its session charge with this per-phase figure, in coulombs,
+  // until 2026-12-12 (NP-FW-HD-001 §7.4); it now uses the session ceiling, and nothing reads this one.
   HD_TDCS_MAX_CHARGE_DENSITY_UC_CM2: 40.0,
   // Cervical VNS (T2 accessory, cardiac interlock always active)
   CERVICAL_VNS_MAX_MILLIAMPS: 2.0,

@@ -68,6 +68,11 @@ export const ERROR_CASES: Record<string, string> = {
   zone_bad_sockets: 'zone "Z" {\n  sockets: [0, 99, "x", 2.5, true, 3]\n}\n',
   zone_one_bad_socket: 'zone "Z" {\n  sockets: [1, 81]\n}\n',
   family_id_not_an_id: 'protocol "T" {\n  family_id: "not-an-id"\n}\n',
+  // REQ-NPPS-49: an enumerated field is run as authored or refused, never given a default.
+  enum_unknown_band: blk('eeg_neurofeedback', '    band: zzz'),
+  enum_rear_channels: blk('eeg_neurofeedback', '    channels: rear'),
+  enum_old_hrv_spelling: blk('vns_hrv', '    frequency: 25Hz\n    intensity: 0.5mA\n    hrv_protocol: tavnsSync'),
+  enum_not_a_string: blk('visual_stimulation', '    frequency: 10Hz\n    mode: 3'),
   family_id_wrong_grouping: 'protocol "T" {\n  family_id: "0123456789abcdef0123456789abcdef"\n}\n',
   hardware_version_zero: 'protocol "T" {\n}\n',
   hardware_version_fraction: 'protocol "T" {\n  hardware_version: 1.5\n}\n',

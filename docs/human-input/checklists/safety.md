@@ -3,21 +3,31 @@
 **Who:** the requests name three safety roles, and each entry says which it asks: the **safety lead**, the **embedded
 safety team**, and the **safety MCU owner** (`SW-01`, IEC 62304 Class C). No name is assigned in any file.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (17)
+## Not yet answered (23)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
   - **Others:** Clinical sets the acceptable rate (question 1).
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Safety MCU owner (lead).**
+  - **Asked of you:** Q1, is the question confined to the DC class (tDCS, HD-tDCS)? Q2, a Class C margin with a ramp to zero then a latch (A), or a charge cutoff abrupt by design, with the 30 s ramp binding only a person's stop and pause (B)? Q4, only if A: the margin derived per channel from current, ramp, area and ceiling (no fixed 95 %), how the ramp request reaches the hub (the reply's status byte has no free bit), what the rest of the session does during the ramp, and what bounds the ramp.
+  - **With:** the Quality Lead (Q2, Q3); Risk consulted on Q5.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** with Risk (lead) and Clinical/HFE, does the app's Stop or Pause need a latency bound (A, B, or an out-of-cycle heartbeat, C)?
 - [ ] **`OI-FWHUB-36`**, the device-only electrode impedance test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** Q3, where pass or fail is decided: the in-session gate unchanged (A, recommended, with two loads per channel), the safety MCU returning ohms to the hub (B, a Class C change), or the safety MCU reading the presence signal itself (C, the largest Class C change).
   - **Lead:** Electrical and Mechanical Engineering (Q1, Q2, Q4, Q5).
+- [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Safety.**
+  - **Asked of you:** (f), who writes the table of immutable rules and where each is enforced (recommended: Safety, with Software tracing each row to the code), and whether each missing rule goes into the compiler or the pre-signing check (`OI-HEXTILE-31`).
+  - **Lead:** Software Engineering, with Hardware Engineering.
+- [ ] **`OI-NPPS-IRLT-01`** (2), whether the RISK-03 opinion must also cover retinal PBM: [oi-npps-irlt-01-retinal-pbm-opinion-scope.md](../oi-npps-irlt-01-retinal-pbm-opinion-scope.md). *DRAFT, not sent; recommends Q2 (a) A and Q2 (b) B.* Added 2026-12-10, after the snapshot. **Safety.**
+  - **Asked of you:** Q1 with Regulatory, is retinal PBM's exposure the one the IRLT gate exists for? Q2 (a), does the compiler's fixed 50 % level stand as a recorded default (`UC-380`)? Q2 (b), should the compiler write 808 nm, which is what the hub drives?
+  - **Lead:** Regulatory on Q1; Clinical consulted.
 - [ ] **`OI-NPPS-VNS-01`** (a), the movement cue: [oi-npps-vns-01-movement-cue.md](../oi-npps-vns-01-movement-cue.md). *DRAFT, ready to send.* **Safety.**
   - **Asked of you:** with Firmware (hub) and a clinical adviser, Q1 to Q4: the cue's source, what the descriptor bounds, what happens when a cue is wrong, the latency and reliability needed.
 - [ ] **`OI-PRIV-25`**, the cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent; recommends Q1 A, Q2 yes, Q3 A.* **The RISK-25 owner.**
@@ -47,6 +57,15 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** with Quality, correct the 31-row reading of what in SW-01 or SW-02 independently enforces each refusal, and rule each "app only" row a gap or an accepted residual risk.
 - [ ] **`OI-UPG-08`**, scoping the factory step: [oi-upg-08-factory-step-scoping.md](../oi-upg-08-factory-step-scoping.md). *DRAFT, ready to send.* **Safety firmware.**
   - **Asked of you:** with the principal, Manufacturing, Security and Quality, the seven decisions. The file does not split them by owner; the one closest to the safety firmware is Q7, whether the placeholder key may be replaced by a production key before a silicon run of the lock (read-out protection, step 7).
+- [ ] **`OI-FWHUB-42`**, the control that starts an Autonomous session: [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q3, with Firmware, confirm what each Autonomous run checks again (every admission check but the upload challenge, and the helmet's state now).
+  - **Lead:** the principal (Q1); Firmware (Q2 to Q4).
+- [ ] **`OI-FWHUB-50`**, the safety MCU's signature check and the protocol that runs: [oi-fwhub-50-signature-binds-protocol.md](../oi-fwhub-50-signature-binds-protocol.md). *DRAFT, not sent; recommends Q1 A (GitHub #1408). Safety-sensitive: options A and B change Class C code.* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q4, which hazard this is recorded against and whether any residual is acceptable before Q1 is built. The safety MCU owner also answers Q1 to Q3, with hub firmware.
+  - **With:** hub firmware and the safety MCU firmware owner.
+- [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
+  - **Asked of you (with Quality):** Q1 to Q5 of the merged-result ceiling review: merging PBM channels from two layers before the sum check exists, the averaging window, where the check lives, the hazard record, and whether the charge and visual limits need anything composite-specific.
+  - **Others:** the principal (Q6, Q7).
 
 ## Partly answered: what is left for you (4)
 

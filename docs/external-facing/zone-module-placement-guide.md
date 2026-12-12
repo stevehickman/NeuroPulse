@@ -128,5 +128,5 @@ seated but still not identified after re-seating, treat it as faulty and follow 
 
 ## What this guide does not cover
 
-Taking a module out (the eject lever and extraction force), cleaning the helmet, and the spoken read-back while the helmet is worn are
+Taking a module out (releasing the cluster clamp, which needs the bowls open, and lifting the module on its spring), cleaning the helmet, and the spoken read-back while the helmet is worn are
 described in the maintenance and service documents. This guide is about placing a module correctly.
