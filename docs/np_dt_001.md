@@ -353,7 +353,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-SW-05 | Source | firmware/cervical_vns/ — Cervical VNS stimulation + cardiac interlock (np_cvns_interlock Pan-Tompkins, np_cvns_stim biphasic, np_cvns_session UHDR/SHDR) | — | Active | T2 |
 | DO-SW-06 | Source | firmware/pbm/ — 1064 nm PBM session orchestrator (smart module detect, LPI2C3 driver, duty-cycle ceiling, dose accumulator, T2 combined np_pbm_t2_combined) | — | Active | T1+T2 |
 | DO-SW-07 | Source | firmware/hub_control/ — FreeRTOS hub application (SW02-M09..M12: np_hub_module_registry, np_hub_session_runner, np_hub_session_log, np_hub_safety_spi) | — | Active | T1+T2 |
-| DO-SW-08 | Source | firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE) | — | Active | T1+T2 |
+| DO-SW-08 | Source | RETIRED ({date}, NP-DT-001 Rev {NP-DT-001 to}: removed with its tests under NP-FW-ANON-001 OI-ANON-07; the engine runs in the app, in `common/npps-core`, the user, 2026-12-11, NP-FW-ANON-001 §1) — ~~firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE)~~ | — | Retired | T1+T2 |
 | DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display in Connected, Programming and Download, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
 
 ### §4.4 Integration, risk, and regulatory outputs
@@ -397,7 +397,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-PERF-16 | Visual 108 LEDs 0.5–100 Hz EMDR | DO-HW-07, DO-FW-08, DO-SW-07 | Lens tooling; hub control | VE-08 | Partial |
 | DI-PERF-17 | Autonomous closed-loop | DO-FW-08, DO-SW-07 | Hub control session runner NPPS Ed25519 | VE-05 | Partial |
 | DI-PERF-18 | 4 operating modes <1 ms / <5 s | DO-FW-01, DO-FW-08, DO-SW-01, DO-SW-07 | eMMC spec; hub control; bootloader | VE-02, VE-05 | Partial |
-| DI-PERF-19 | UHDR/SHDR AES-256 biometric key | DO-FW-01, DO-FW-02, DO-SW-01, DO-SW-08, DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; bootloader; anon; iOS | VE-09 | Partial |
+| DI-PERF-19 | UHDR/SHDR AES-256 biometric key | DO-FW-01, DO-FW-02, DO-SW-01, ~~DO-SW-08~~ (retired), DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; bootloader; ~~anon~~; iOS | VE-09 | Partial |
 | DI-PERF-20 | 8 GB eMMC 9-partition LittleFS | DO-FW-01, DO-SW-01 | eMMC spec Rev 1 §4; bootloader source | VE-02 | Traced |
 | DI-PERF-21 | Dual-bank OTA Ed25519 + DFU | DO-FW-01, DO-SW-01 | eMMC spec §8 9-step; bootloader source | VE-02 | Traced |
 | DI-PERF-22 | 4-layer EMF + active Helmholtz (L4 deleted 2026-09-23) | DO-HW-06, DO-RISK-01 | Shell tooling palladium fabric; risk register RISK-10 | VE-08 | Partial |
@@ -435,7 +435,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-REG-08 | ISO 14971 risk management | DO-RISK-01, DO-RISK-02, DO-RISK-03 | Risk register + risk plan + FMEA SW-01 | VE-10 | Traced |
 | DI-REG-09 | 21 CFR Part 820 QSR | DO-RISK-02, DO-TEST-02 | Risk plan; coord checklist gate structure | VE-11 | Open |
 | DI-REG-10 | FDA cybersecurity OTA Ed25519 | DO-FW-01, DO-SW-01 | eMMC spec §8 signing; bootloader np_signature.c | VE-02 | Partial |
-| DI-REG-11 | HIPAA UHDR biometric key | DO-FW-01, DO-FW-02, DO-SW-08, DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; anon fw; iOS key mgr | VE-09 | Partial |
+| DI-REG-11 | HIPAA UHDR biometric key | DO-FW-01, DO-FW-02, ~~DO-SW-08~~ (retired), DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; ~~anon fw~~; iOS key mgr | VE-09 | Partial |
 | DI-REG-12 | GDPR Art. 13(2)(f) adaptive transparency | DO-FW-08, DO-SW-07, DO-SW-09 | Hub np_adaptation_log.h; hub control; iOS AdaptiveAdjustmentsCard | VE-09 | Traced |
 | DI-INT-01 | USB-C PD any-charger compliance | DO-HW-02, DO-FW-08 | Hub PCB Rev B PD negotiation; hub control power mgr | VE-05 | Partial |
 | DI-INT-02 | BT 5.3 LE Audio GATT custom service | DO-SW-09 | iOS app BLE GATT session service | VE-05 | Partial |

@@ -39,7 +39,7 @@ if(CMAKE_CROSSCOMPILING)
 
     # ../bootloader/include: np_config.h (the partition map) and
     # np_emmc_erase_range.h (the erase-group check R-5 applies), as
-    # hub_control and anon already include it (OI-PRIV-27 (g)).
+    # hub_control already includes it (OI-PRIV-27 (g)).
     target_include_directories(np_factory_reset
         PUBLIC  include
         PRIVATE ${NP_PLATFORM_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include

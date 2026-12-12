@@ -7178,7 +7178,7 @@
   },
   "deep_has_no_intensity": {
    "source": "protocol \"T\" {\n  duration: 5m\n  pbm_deep_1170nm {\n    intensity: 500\n  }\n}\n",
-   "error": "Line 5: pbm_deep_1170nm: 'intensity' is not a field of this modality"
+   "error": "Line 4: pbm_deep_1170nm: 'intensity' is not a field of this modality. Its fields are duty_cycle_percent, frequency_hz, intensity_mw_cm2. The protocol is refused, not run with that field ignored."
   },
   "unitless_volume": {
    "source": "protocol \"T\" {\n  duration: 5m\n  audio_entrainment {\n    volume: 70\n  }\n}\n",
@@ -7218,7 +7218,11 @@
   },
   "intensity_on_unknown_field": {
    "source": "protocol \"T\" {\n  duration: 5m\n  eeg_neurofeedback {\n    intensity: 1mA\n  }\n}\n",
-   "error": "Line 5: eeg_neurofeedback: 'intensity' is not a field of this modality"
+   "error": "Line 4: eeg_neurofeedback: 'intensity' is not a field of this modality. Its fields are band, channels, closed_loop_enabled, custom_channels, reference. The protocol is refused, not run with that field ignored."
+  },
+  "tms_has_no_intensity": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  tms {\n    intensity: 120\n  }\n}\n",
+   "error": "Line 4: tms: 'intensity' is not a field of this modality. Its fields are frequency_hz, intensity_percent_mt, pulse_count, target, tms_protocol. The protocol is refused, not run with that field ignored."
   },
   "negative_start": {
    "source": "protocol \"T\" {\n  duration: 5m\n  bes_tacs {\n    start: -5s\n  }\n}\n",

@@ -34,8 +34,8 @@ static np_transport_src_t s_complete_src;     /* who sent the latched blob      
 /* ── Non-elidable zeroing (OI-PRIV-39, REQ-FWHUB-84) ─────────────────────────────
  * memset_explicit() is C23 and the firmware is built -std=c11: call memset
  * through a volatile function pointer the compiler cannot prove dead, as
- * firmware/uhdr_key and firmware/anon do, so a clear of a buffer that is not
- * read again is not removed. */
+ * firmware/uhdr_key does, so a clear of a buffer that is not read again is not
+ * removed. */
 static void *(*const volatile np_transport_memset_fn)(void *, int, size_t) = memset;
 
 static void wipe(void *dst, size_t len)

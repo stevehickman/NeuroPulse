@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 669
+**Revision:** 670
 
 **Date:** 2026-12-12
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 669 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 670 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 286 | 2026-12-12 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -326,7 +326,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 16 | 2026-12-12 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 12 | 2026-12-11 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 4 | 2026-12-06 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
-| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 16 | 2026-12-11 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
+| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 17 | 2026-12-12 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
 | NP-MAN-OPS-001 | NeurOne Operations Manual | 11 | 2026-12-06 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
 | NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 9 | 2026-12-12 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor | 3 | 2026-12-06 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
@@ -373,7 +373,7 @@ Under IEC 62304 and 21 CFR §820.30, software source code and associated build a
 | Two-layer UHDR key scheme (UKMD + WKMD; Argon2id + hardware binding) | Class B | NP-FW-EMMC-002 Rev 1 §C | [firmware/uhdr_key/](../firmware/uhdr_key/) |
 | SHDR accelerometer processing — §G standing rule (two derived booleans) + §H characterisation window (coarsened impact histogram, record-denominated fail-closed expiry) | Class B | NP-FW-EMMC-002 Rev 2 §G, §H | [firmware/shdr/](../firmware/shdr/) |
 | Device factory reset (SANITIZE + SHDR wipe + warranty-token clear) | Class B | NP-FW-EMMC-002 Rev 1 §B | [firmware/factory_reset/](../firmware/factory_reset/) |
-| Research-anonymization Scratch encryption (AES-256-CTR, SRAM-only key, SANITIZE post-run) | Class B | NP-FW-EMMC-002 Rev 1 §D | [firmware/anon/](../firmware/anon/) |
+| ~~Research-anonymization Scratch encryption (AES-256-CTR, SRAM-only key, SANITIZE post-run)~~ removed, see the note below | ~~Class B~~ | ~~NP-FW-EMMC-002 Rev 1 §D~~ (§D retired) | — (removed; in git history) |
 | EDF+ privacy header writer + validator (opaque token; sex/DOB/name = 'X') | Class B | NP-FW-EMMC-002 Rev 1 §E | [firmware/edf/](../firmware/edf/) |
 
 Each firmware directory is under git version control. Git commit hashes constitute the version record for source code. Release candidates must be tagged per NP-SW-001 §9.
@@ -382,7 +382,7 @@ Each firmware directory is under git version control. Git commit hashes constitu
 
 **Note on `firmware/cmake/`:** This directory contains the CMake toolchain and cross-compilation configuration for the arm-none-eabi build environment. It is build infrastructure, not a firmware module, and is not a separate DHF record. It is covered implicitly by the build reproducibility requirement in NP-SW-001 §9.3.
 
-**Note on privacy-related firmware modules (NP-FW-EMMC-002):** Four of the modules specified in NP-FW-EMMC-002 Rev 1 are now authored and are listed as DHF source-code records in the table above: **§B device factory reset** ([firmware/factory_reset/](../firmware/factory_reset/)), **§C two-layer UHDR key scheme** ([firmware/uhdr_key/](../firmware/uhdr_key/)), **§D research-anonymization Scratch encryption** ([firmware/anon/](../firmware/anon/)), and **§E EDF+ privacy header writer/validator** ([firmware/edf/](../firmware/edf/)). Each has an `include/`, `src/`, and host-testable `tests/` tree under git version control, with the NP-FW-EMMC-002 section cited in the module headers. The remaining two — **§A warranty token** and **§F IRLT** — do not yet have dedicated source directories: the warranty-token linkage is currently realised app-side (`SHDRUploader` Keychain token) pending the hub GATT characteristic, and IRLT is a compile-gated code path inside `firmware/hub_control/` (`NP_IRLT_REGULATORY_CLEARED`), not a standalone module. When either gains a dedicated directory it will be added to the table. The specification in NP-FW-EMMC-002 Rev 1 remains the design input for all six.
+**Note on privacy-related firmware modules (NP-FW-EMMC-002):** Three of the modules specified in NP-FW-EMMC-002 Rev 1 are authored and are listed as DHF source-code records in the table above: **§B device factory reset** ([firmware/factory_reset/](../firmware/factory_reset/)), **§C two-layer UHDR key scheme** ([firmware/uhdr_key/](../firmware/uhdr_key/)), and **§E EDF+ privacy header writer/validator** ([firmware/edf/](../firmware/edf/)). A fourth, **§D research-anonymization Scratch encryption** (`firmware/anon/`), was authored and has been removed with its tests: research anonymisation runs in the app, written once in Rust in `common/npps-core` (the user, 2026-12-11, NP-FW-ANON-001 §1), so nothing called the hub module. NP-FW-ANON-001 `OI-ANON-07` removed it and retired §D (NP-FW-EMMC-002 §D), and its row above is struck; the source is in git history. Each authored module has an `include/`, `src/`, and host-testable `tests/` tree under git version control, with the NP-FW-EMMC-002 section cited in the module headers. The remaining two — **§A warranty token** and **§F IRLT** — do not yet have dedicated source directories: the warranty-token linkage is currently realised app-side (`SHDRUploader` Keychain token) pending the hub GATT characteristic, and IRLT is a compile-gated code path inside `firmware/hub_control/` (`NP_IRLT_REGULATORY_CLEARED`), not a standalone module. When either gains a dedicated directory it will be added to the table. The specification in NP-FW-EMMC-002 remains the design input for the other five; §D is retired.
 
 ### 6b. iOS Application Source Code Records (SW-03, IEC 62304 Class B)
 

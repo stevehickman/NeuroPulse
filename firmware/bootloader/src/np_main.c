@@ -326,20 +326,12 @@ void Bootloader_Reset(void)
     /* B-1: Zero the Scratch partition (power-loss safety) ──────────────── */
     zero_scratch_partition();
 
-    /* Anonymization reset recovery (NP-FW-EMMC-002 §D.6) ────────────────── */
-    /* If a research anonymization run was interrupted by a WARM reset, the  */
-    /* SNVS_LPGPR2 in-progress flag is still set.  A POWER LOSS clears it —  */
-    /* there is no VBAT rail (NP-FW-NVRAM-001 §3.4) — and that case is       */
-    /* covered by zero_scratch_partition() above, which runs on every boot.  */
-    /* The per-run AES key lived only in SRAM and is gone either way, so the */
-    /* staged Scratch ciphertext is already unreadable; erase Scratch anyway */
-    /* and clear the flag.                                                   */
-    /* This must run before the OTA_PENDING check so recovery is unconditional*/
-    /* with respect to the boot path taken below.                            */
-    if (NP_SNVS_LPGPR2 & NP_SNVS_ANON_IN_PROGRESS) {
-        np_emmc_erase(NP_SCRATCH_LBA_START, NP_SCRATCH_SIZE_LBA);
-        NP_SNVS_LPGPR2 &= ~NP_SNVS_ANON_IN_PROGRESS;
-    }
+    /* No anonymisation recovery step.  The SNVS_LPGPR2 in-progress check of */
+    /* NP-FW-EMMC-002 §D.6 went with firmware/anon/, the only code that set   */
+    /* the flag (NP-FW-ANON-001 OI-ANON-07): research anonymisation runs in   */
+    /* the app.  B-1 above still erases Scratch on every boot (EMMC-SCR-01),  */
+    /* for OTA staging.                                                       */
+
     /* Check for interrupted factory reset — re-run SANITIZE before completing boot */
     if (NP_SNVS_LPGPR1 & NP_SNVS_RESET_IN_PROGRESS) {
         /* A WARM reset (watchdog, software) interrupted factory reset R-4..R-9.

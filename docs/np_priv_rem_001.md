@@ -275,7 +275,8 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
    **Superseded 2026-12-11:** the engine is one Rust module in `common/npps-core`, reached by every app
    (NP-FW-ANON-001 §1, §2; `CLAUDE.md` §22). The four parts are the same, and the noise takes its random bytes from the
-   app, not the TRNG (§6.4). The hub's `firmware/anon/` is retired under NP-FW-ANON-001 `OI-ANON-07`.
+   app, not the TRNG (§6.4). The hub's `firmware/anon/` was removed with its tests under NP-FW-ANON-001 `OI-ANON-07`
+   (closed, NP-PRIV-REM-001 Rev {NP-PRIV-REM-001 to}, {date}).
 
 3. **Engage external DP reviewer** before implementing §6 (Laplace mechanism). Required sign-off on:
    - ε=1.0 total privacy budget is sufficient for the intended use (EEG spectral features + HRV aggregates)
