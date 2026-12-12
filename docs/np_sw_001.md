@@ -273,7 +273,7 @@ trace to. They add no figure.
 
 | ID | Requirement | Traced to |
 |---|---|---|
-| `REQ-SW02-01` | The on-device anonymization pipeline sets its flag and key at initialisation, clears its secrets on completion, resumes after a power loss, and aborts with nothing emitted when any stage, transform or validation fails or an argument is null. *Fails without it:* a partial or keyed extract leaves the device. | `CLAUDE.md` §5.3; `NP-FW-EMMC-002` §D |
+| `REQ-SW02-01` | The on-device anonymization pipeline sets its flag and key at initialisation, clears its secrets on completion, resumes after a power loss, and aborts with nothing emitted when any stage, transform or validation fails or an argument is null. *Fails without it:* a partial or keyed extract leaves the device. **The hub runs no anonymisation (the user, 2026-12-11; `NP-FW-ANON-001` §1):** the engine is the app's (`SW03-M03`), so this row describes `firmware/anon/`, which nothing calls, and is retired with it under `NP-FW-ANON-001` `OI-ANON-07`. | `CLAUDE.md` §5.3; `NP-FW-EMMC-002` §D |
 | `REQ-SW02-02` | An EDF+ export carries no real name, date of birth or sex: the validator rejects them, the patient code has the anonymous prefix, and the anonymity gate refuses every file that fails and does not abort the batch. *Fails without it:* a recording leaves the device identifying the person. | `CLAUDE.md` §5.1, §5.3; `NP-FW-EMMC-002` §E |
 | `REQ-SW02-03` | The UHDR key is derived from the user's credential and hardware binding and is never held by NeurOne: provisioning, unlock (right and wrong credential), credential change, parameter rollback refusal, AAD binding and nonce uniqueness hold, and an early exit scrubs the key material. *Fails without it:* the UHDR is readable without the user, or a key stays in memory after a failed unlock. | `CLAUDE.md` §5.1; `NP-FW-EMMC-002` §C |
 | `REQ-SW02-04` | The extended SHDR accelerometer record is emitted only for an enrolled, consenting device inside its budget, is consumed only by emission, closes on a programme-ID mismatch or a corrupt enrolment, and carries no prohibited field; the standard record is identical whether or not the device is enrolled. *Fails without it:* the enrolment state of the wearer is readable from the SHDR stream, or the record carries user biology. | `CLAUDE.md` §5.1, §5.2; `docs/reference/data-architecture-detail.md` §5.2 |
@@ -301,7 +301,7 @@ trace to. They add no figure.
 |---|---|---|---|
 | SW03-M01 | Session protocol builder and signer | `app/` | Constructs session descriptor; Ed25519 signs with the installation's key (`REQ-SW03-73`) |
 | SW03-M02 | UHDR management | `app/` | Encrypted UHDR partition access; backup; consent enforcement |
-| SW03-M03 | Research anonymisation | `app/` | On-device anonymisation per study descriptor; k≥10 |
+| SW03-M03 | Research anonymisation | `common/npps-core`, reached from `app/` | On-device anonymisation per study descriptor; k≥10. The one engine: `NP-FW-ANON-001` (the user, 2026-12-11; the hub runs none) |
 | SW03-M04 | Clinician consent engine | `app/` | Use case library; UHDR element mapper; consent document display |
 | SW03-M05 | Predictive maintenance alerts | `app/` | SHDR trend analysis; reminder engine; consumable tracking |
 | SW03-M06 | ~~Apple Watch sync~~ **RETIRED 2026-10-21 (Rev 103)** — the Watch app is retired and its code deleted | `app/` | ~~BLE GATT + WatchConnectivity; haptic/audio/visual sync~~ |

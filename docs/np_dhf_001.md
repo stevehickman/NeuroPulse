@@ -154,7 +154,6 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-FW-EMMC-001 | eMMC Partition Architecture and Storage Encryption | 3 | 2026-09-24 | [np_fw_emmc_001.docx](./np_fw_emmc_001.docx) | ACTIVE | SPEC-FW |
 | NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 52 | 2026-12-11 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
-| NP-FW-ANON-001 | Research Anonymisation Engine Firmware Specification | 5 | 2026-12-06 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | SPEC-FW |
 | NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 145 | 2026-12-11 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
 | NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 8 | 2026-12-11 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HRV-001 | HRV Biofeedback Protocol Firmware Specification | 9 | 2026-12-09 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
@@ -169,8 +168,6 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 **Note on NP-FW-EMMC-002:** Delta specification created by the privacy analysis programme. All sections take precedence over NP-FW-EMMC-001 Rev 1. §G (SHDR accelerometer reclassification) was added 2026-06-03 by NP-PRIV-001 Rev 2 finding MEDIUM-06; it is BLOCKING for SHDR fleet DB schema freeze (OI-EMMC2-07 CI test must pass before schema is frozen). NP-FW-EMMC-001 Rev 2 will incorporate all delta sections and this document will then be marked INCORPORATED.
 
-**Note on NP-FW-ANON-001:** This specification was created as a direct remediation of NP-PRIV-001 Rev 1 HIGH-02 (k-anonymity insufficient). It supersedes the informally-described anonymisation architecture in CLAUDE.md §5.3 for all firmware implementation purposes. OI-ANON-01 (external DP reviewer sign-off on ε and Δ values) is required before any firmware implementation begins and before FAI-ANON-04/09 can be executed.
-
 ### 5.5 Session, Protocol, and Application Specifications
 
 | Doc number | Title | Rev | Date | File | Status | Category |
@@ -180,12 +177,15 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 11 | 2026-12-11 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 32 | 2026-12-11 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
+| NP-FW-ANON-001 | Research Anonymisation Engine Specification | 5 | 2026-12-06 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
 | NP-NPPS-REF-001 | NPPS Language Reference | 79 | 2026-12-11 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 8 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 82 | 2026-12-11 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
 
 **Note on NP-APP-ROADMAP-001 Rev 2:** The §9 Privacy Constraints added in Rev 2 are binding engineering constraints enforceable under NP-QMS-DC-001. They cannot be overridden without a formal design change order with Privacy Lead sign-off. Open items OI-PA-01 through OI-PA-04 must be resolved before the corresponding features ship.
+
+**Note on NP-FW-ANON-001:** Created as a direct remediation of NP-PRIV-001 Rev 1 HIGH-02 (k-anonymity insufficient). Indexed in this section, not under §5.4, since NP-FW-ANON-001 Rev {NP-FW-ANON-001 to}: the user ruled on 2026-12-11 that the engine runs in the app, as locked CLAUDE.md §5.3 says, so the serial's `FW` is historical (brief `docs/human-input/np-fw-anon-001-engine-placement.md`). Until then this note said the specification superseded CLAUDE.md §5.3 for firmware purposes, which it could not do while §5.3 is locked. OI-ANON-01 (external DP reviewer sign-off on ε and Δ values) is required before the engine is built and before FAI-ANON-04/09 can be executed.
 
 **Note on NP-SIM-001 v0.3.0:** The helmet simulator is a software design output (browser-based Three.js application). It is not a DHF record in the medical device regulatory sense — it is a design tool, marketing asset, and protocol development aid. It is listed here for completeness as a versioned design output under git control. The simulator source is at `simulator/` in the repository root. v0.1.0 (PR #76): initial 3D scene, session engine, 9 NPPS protocol templates. v0.2.0 (PR #84, PR #85): WebSocket device API (Node.js server ws://localhost:9000); intranasal Y-probe animated insertion/removal; ACCESSORY_CONFIG message type; HOWTO v2.1 (Issues #77, #78 CLOSED). v0.3.0 (branch claude/add-t2-tms-coil-dLbh7): T2 TMS focal figure-8 coil added at DLPFC_L position; CFRP non-conductive window ring; blue-white pulse animation at rTMS rep rate; TMS modality pill in status bar; HOWTO v2.2 (Issue #79 CLOSED). Open sub-issue: #80 (geometry update pending shell CAD finalisation).
 

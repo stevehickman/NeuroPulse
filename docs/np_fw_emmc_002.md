@@ -1124,6 +1124,13 @@ slot with files is refused until it has.
 
 ## §D — Scratch Partition Encryption for Research Anonymisation
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — §D has no research user now.** The user ruled on 2026-12-11 that research
+> anonymisation runs in the app, not on the hub (`NP-FW-ANON-001` §1, §2; brief
+> `docs/human-input/np-fw-anon-001-engine-placement.md`), so nothing on the hub stages UHDR for research. §D still
+> describes code that is built (`firmware/anon/`, `REQ-SW02-01`), which nothing calls. Retiring that code, and keeping
+> whatever of the Scratch handling another user needs, is `NP-FW-ANON-001` `OI-ANON-07`. The two invariants of §D.5 (no
+> partial extract; always tear down) carry over to the engine in the app (`NP-FW-ANON-001` §2).
+
 ### D.1 Rationale
 
 NP-PRIV-001 Rev 1 MEDIUM-04 identified that the Scratch partition's unencrypted nature creates a cleartext UHDR window during research anonymisation. During the anonymisation task, UHDR data is decrypted and written to Scratch for processing. If the device loses power mid-process, this plaintext data persists until next boot.

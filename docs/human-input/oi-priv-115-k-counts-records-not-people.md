@@ -7,7 +7,9 @@ one unasked.
 
 **From:** NeurOne Software Engineering (`OI-PRIV-115` in `docs/status/pending-decisions.md`). Drafted 2026-12-11, from an
 analysis of where research anonymisation runs (2026-12-10). That analysis also weighs the hub against the app for the
-extract; that question is the principal's and is not asked here.
+extract; that question is the principal's and is not asked here. **It was answered 2026-12-11: the app** (the user;
+`docs/human-input/np-fw-anon-001-engine-placement.md`), so the device in this file is the person's app, which holds
+their sessions from every helmet. Grouping there still counts one person's records, so the question below stands.
 
 **To:**
 - the Privacy Lead, on what the guarantee means and how it is shown to hold;
