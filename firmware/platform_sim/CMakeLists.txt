@@ -220,6 +220,10 @@ set_source_files_properties(../hub_control/src/np_proto_verify.c PROPERTIES
 add_library(np_sim_pbm STATIC
     src/np_sim_bus.c
     src/np_sim_kernel.c               # the hub's task layer on a virtual clock (OI-SIMFW-45, OI-SIMFW-50)
+    src/np_sim_clock.c                # the clock domains derived from the one timeline (OI-SIMFW-04, REQ-SIMFW-22)
+    src/np_sim_clock_harness.c        # their named scenarios: hub_drift, sysclk_drift, lsi_spread
+    src/np_sim_save.c                 # saved copies of a run, on request (OI-SIMFW-05, REQ-SIMFW-21 (c) to (o))
+    src/np_sim_save_harness.c         # their commands, and the launch settings
     src/np_sim_log_wrap.c             # fw_log events for the logger calls, then the device's own logger
     src/np_sim_hub.c                  # hub_boot, hub_run, hub_status: the hub's own boot path and task set
     src/np_sim_port_shim.c            # xPortIsInsideInterrupt, which the POSIX port lacks (OI-SIMFW-03)
@@ -314,6 +318,12 @@ target_compile_definitions(np_sim_hub_run_tests PRIVATE NP_SIM_RESET_GOLDEN_JSON
 add_executable(np_sim_hrv_tests tests/np_sim_hrv_tests.c)
 target_link_libraries(np_sim_hrv_tests PRIVATE np_sim_pbm)
 target_compile_options(np_sim_hrv_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
+# Saved copies of a run (OI-SIMFW-05, REQ-SIMFW-21): the launch checks run the spike itself, so the suite names it.
+add_executable(np_sim_save_tests tests/np_sim_save_tests.c)
+target_link_libraries(np_sim_save_tests PRIVATE np_sim_pbm)
+target_compile_options(np_sim_save_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
+target_compile_definitions(np_sim_save_tests PRIVATE NP_SIM_SPIKE_BIN="$<TARGET_FILE:np_sim_pbm_spike>")
+add_dependencies(np_sim_save_tests np_sim_pbm_spike)
 add_custom_target(np_sim_run_tests
     COMMAND np_sim_pbm_tests
     COMMAND np_sim_stim_tests
@@ -328,5 +338,6 @@ add_custom_target(np_sim_run_tests
     COMMAND np_sim_hub_safety_tests
     COMMAND np_sim_hub_run_tests
     COMMAND np_sim_hrv_tests
-    DEPENDS np_sim_pbm_tests np_sim_stim_tests np_sim_eeg_tests np_sim_vns_tests np_sim_audio_tests np_sim_visual_tests np_sim_intranasal_tests np_sim_stubs_tests np_sim_cvns_tests np_sim_safety_tests np_sim_hub_safety_tests np_sim_hub_run_tests np_sim_hrv_tests
+    COMMAND np_sim_save_tests
+    DEPENDS np_sim_save_tests np_sim_pbm_tests np_sim_stim_tests np_sim_eeg_tests np_sim_vns_tests np_sim_audio_tests np_sim_visual_tests np_sim_intranasal_tests np_sim_stubs_tests np_sim_cvns_tests np_sim_safety_tests np_sim_hub_safety_tests np_sim_hub_run_tests np_sim_hrv_tests
     COMMENT "Running the simulator scenario tests")

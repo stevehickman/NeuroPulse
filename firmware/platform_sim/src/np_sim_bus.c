@@ -3,6 +3,7 @@
  * HOST ONLY; see np_sim_bus.h.
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -39,13 +40,13 @@ const char *np_sim_op_name(np_sim_op_t op)
 }
 
 static bool     g_virtual;
-static uint32_t g_vnow_ms;
+static uint64_t g_vnow_ms;   /* 64 bits, so the timeline never wraps; np_sim_now_ms() is its low 32, as a 32-bit tick is */
 
-static uint32_t real_now_ms(void)
+static uint64_t real_now_ms(void)
 {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint32_t)((uint64_t)t.tv_sec * 1000U + (uint64_t)t.tv_nsec / 1000000U);
+    return (uint64_t)t.tv_sec * 1000U + (uint64_t)t.tv_nsec / 1000000U;
 }
 
 np_sim_kind_t np_sim_op_kind(np_sim_op_t op)
@@ -68,7 +69,9 @@ int np_sim_op_from_name(const char *name)
     return -1;
 }
 
-uint32_t np_sim_now_ms(void) { return g_virtual ? g_vnow_ms : real_now_ms(); }
+uint64_t np_sim_now_ms64(void) { return g_virtual ? g_vnow_ms : real_now_ms(); }
+
+uint32_t np_sim_now_ms(void) { return (uint32_t)np_sim_now_ms64(); }
 
 static np_sim_tick_fn g_tick_hook;
 
@@ -96,7 +99,12 @@ void np_sim_advance_ms(uint32_t ms)
     np_sim_advance_ms_raw(ms);
 }
 
-void np_sim_use_real_clock(void) { g_virtual = false; }
+/* Back to the host's clock, and every clock domain back to exact: a scenario that starts here starts with no rate (np_sim_clock.h). */
+void np_sim_use_real_clock(void)
+{
+    g_virtual = false;
+    np_sim_clock_reset();
+}
 
 void np_sim_set_sink(np_sim_sink_fn fn) { g_sink = fn; }
 

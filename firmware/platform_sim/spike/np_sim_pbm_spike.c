@@ -31,6 +31,10 @@
  *   vis_add <seated> <eye> <mpe> | vis <mode> <freq> <duty> <wl> <zlo> <zhi> <emdr> <irlt> <shade> | vis_lift | vis_ppx
  * Audio (np_sim_audio_harness.c lists them all):
  *   audio_add <mesh_ohm> | audio <mode> <carrier_hz> <beat_mhz> <level_half_db> <bone> <adaptive> | audio_stop | audio_eeg_freq <mhz>
+ * Clock domains (np_sim_clock_harness.c): clock_scenario <hub_drift|sysclk_drift|lsi_spread> <num> <den> | clock_exact | clock_status
+ * Saved copies (np_sim_save_harness.c): save_id <hex> | save | save_as | save_status | saved_list | saved_delete <n>; the save directory, the
+ *   retention period and a save asked for at launch come from the environment (NP_SIM_SAVE_DIR, NP_SIM_SAVE_RETENTION, NP_SIM_SAVE_ID,
+ *   NP_SIM_CONTAINER), never from a command, and one that cannot be applied stops the twin before it is ready (np_sim_save.h)
  * EEG front end (np_sim_eeg_harness.c lists them all):
  *   eeg_add [id] | eeg_init | eeg <chmask> <gain> <notch> <ref_mode> <adaptive> | eeg_stop | eeg_sample | eeg_regs
  *   status                          every module, the dispatch table, requested enables
@@ -54,9 +58,12 @@ int main(void)
 {
     static char line[16384];   /* a protocol upload is one hex line: NP_HUB_PROTO_BLOB_MAX bytes is under 8 KB of hex (OI-SIMFW-38) */
     np_simh_init();
+    const int stop = np_simh_save_launch();
+    if (stop != 0) { return stop; }
     np_sim_emit("{\"ev\":\"ready\",\"spike\":\"pbm\",\"firmware\":\"np_socket_dispatch,np_module_map,"
                 "np_protocol,np_mod_pbm,np_pbm_socket_telem,np_safety_spi,"
                 "np_mod_stim,np_stim_xcheck,np_ramp_plan,np_mod_eeg,np_mod_vns,np_hrv_session,np_mod_audio,np_mod_visual,np_mod_intranasal,np_mod_t2_stubs,np_mod_cvns,np_cvns_library\"}");
+    np_simh_save_announce();
     while (fgets(line, sizeof line, stdin) != NULL) { np_simh_line(line); }
     return 0;
 }

@@ -87,6 +87,7 @@ typedef struct {
     uint32_t iterations;
     uint32_t spi_overruns;
     uint32_t spi_discarded;
+    uint32_t heartbeat_frames;      /* heartbeat transfers the hub clocked into the MCU: how often the hub beat, on whichever clock it keeps */
     uint16_t lines_enabled_mask;    /* bit n set: the line is LOW (stimulation enabled); n indexes np_sim_safety_line_name */
     uint16_t last_reply_granted;
     uint8_t  last_reply_status;

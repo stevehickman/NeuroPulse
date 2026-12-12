@@ -21,6 +21,7 @@
  *   re-enable     gate 3's fresh impedance verdict is the scenario's pass flag.
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include "np_sw02_platform_hal.h"
 #include "np_cvns_reenable.h"
@@ -50,12 +51,12 @@ bool np_cvns_hal_accessory_present(void)
     return true;
 }
 
-uint32_t np_mod_cvns_hal_now_ms(void) { return np_sim_now_ms(); }
+uint32_t np_mod_cvns_hal_now_ms(void) { return np_sim_hub_now_ms(); }   /* the hub's clock (REQ-SIMFW-22) */
 
 uint32_t np_mod_cvns_hal_now_unix(void)
 {
     const np_sim_module_t *m = np_sim_find(NP_SIM_KIND_CVNS, 0U);
-    return (m != NULL ? m->cvns_unix_base_s : 0U) + np_sim_now_ms() / 1000U;
+    return (m != NULL ? m->cvns_unix_base_s : 0U) + np_sim_hub_now_ms() / 1000U;   /* the hub keeps Unix time on its own clock */
 }
 
 np_hub_status_t np_cvns_hal_impedance_measure_start(void)

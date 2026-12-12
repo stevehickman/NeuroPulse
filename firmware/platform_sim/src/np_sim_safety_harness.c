@@ -14,7 +14,7 @@
  *   safety_imp <ch> <ohm>                a contact impedance (0 VNS_HRV, 1 tDCS, 2 BES_TACS, 3 CVNS); safety_cvns_el <e> <ohm>
  *   safety_rpeak                         an R-peak edge now
  *   safety_beat <state>                  one heartbeat (state: np_session_state_t value; 3 is RUNNING)
- *   safety_run <ms> <state> [bpm]        heartbeats every 200 ms for <ms>, R-peaks at <bpm> if given
+ *   safety_run <ms> <state> [bpm]        heartbeats every 200 ms of the hub's clock for <ms> of the timeline, R-peaks at <bpm> if given
  *   safety_sig good|bad                  the session signature command
  *   safety_limits <ch> <area_mcm2>       one channel's electrode area; safety_wave <ch> <class> <phase_us>
  *   safety_enable <mask> | safety_disable <mask> | safety_current <ch> <ua>   the hub's own request and commanded-current state
@@ -24,11 +24,13 @@
  *   safety_status
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
 
 #include "np_hub_types.h"
 #include "np_safety_spi.h"
+#include "np_shared_constants.h"   /* NP_SAFETY_HEARTBEAT_MS: the period the MCU expects */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -140,12 +142,18 @@ bool np_simh_safety_line(const char *cmd, char *a, char *b, char *c)
             g_next_peak_ms = (double)np_sim_now_ms() + period;
         }
         int rc = 0;
-        for (long t = 0; t < total; t += 200) {
-            rc = beat((np_session_state_t)atoi(b));
-            for (int ms = 0; ms < 200 && (t + ms) < total; ms++) {
-                np_sim_advance_ms(1U);
-                if (period > 0.0 && (double)np_sim_now_ms() >= g_next_peak_ms) { np_sim_safety_rpeak(); g_next_peak_ms += period; }
+        /* The run is `total` timeline ms.  The heartbeat task is the hub's: a beat every NP_SAFETY_HEARTBEAT_MS of the hub's clock, so a hub
+         * that runs fast or slow beats early or late against the safety MCU's clocks (REQ-SIMFW-22).  The R-peaks are the heart's, on the
+         * timeline.  With the hub's domain exact, the beats fall where they always did: at 0, 200, 400 ... ms of the run. */
+        const uint64_t t_end = np_sim_now_ms64() + (uint64_t)(total > 0 ? total : 0);
+        uint64_t next_beat = np_sim_clock_ms64(NP_SIM_CLOCK_HUB);
+        while (np_sim_now_ms64() < t_end) {
+            while (np_sim_clock_ms64(NP_SIM_CLOCK_HUB) >= next_beat) {
+                rc = beat((np_session_state_t)atoi(b));
+                next_beat += NP_SAFETY_HEARTBEAT_MS;
             }
+            np_sim_advance_ms(1U);
+            if (period > 0.0 && (double)np_sim_now_ms() >= g_next_peak_ms) { np_sim_safety_rpeak(); g_next_peak_ms += period; }
         }
         state_event("safety_state", cmd, rc);
     } else if (strcmp(cmd, "safety_sig") == 0 && a) {

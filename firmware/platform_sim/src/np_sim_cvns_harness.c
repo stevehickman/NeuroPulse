@@ -27,6 +27,7 @@
  *   cvns_reenable_pass 0|1                    gate 3's fresh impedance verdict
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_pbm_harness.h"
 
 #include "np_hub_types.h"
@@ -73,7 +74,7 @@ void np_simh_cvns_init(void) { g_ms_since_beat = 0.0; }
 static void state_event(const char *ev, const char *cmd, int code)
 {
     np_ramp_report_t r;
-    np_mod_cvns_ramp(np_sim_now_ms(), &r);
+    np_mod_cvns_ramp(np_sim_hub_now_ms(), &r);   /* the ramp is the hub's, timed on its clock */
     np_sim_emit("{\"ev\":\"%s\",\"cmd\":\"%s\",\"code\":%d,\"t\":%u,\"stage\":%d,\"interlock\":%d,\"active\":%s,"
                 "\"enable_requested\":%s,\"requested_enables\":%u,\"granted_enables\":%u,\"ramp_phase\":%d,\"ramp_pct\":%u,"
                 "\"rpeak_pulses\":%u,\"baseline_valid\":%s,\"baseline_beats\":%u,\"baseline_hr\":%.1f,\"abort_reason\":%u,\"fault_reason\":%u,\"safety_mcu\":\"scenario\"}",
@@ -97,12 +98,13 @@ void np_simh_cvns_status(void)
                 (unsigned)cur[NP_SAFETY_CH_CVNS]);
 }
 
-/* One 5 ms sample of the pulse train: a smooth pulse per beat on a flat baseline. */
-static uint32_t ppg_sample(int bpm)
+/* One sample of the pulse train, `world_ms` of the timeline after the last: a smooth pulse per beat on a flat baseline.  The heart beats on the
+ * timeline; the hub samples it every 5 ms of its own clock, which is 5 timeline ms while the hub's domain is exact (REQ-SIMFW-22). */
+static uint32_t ppg_sample(int bpm, uint32_t world_ms)
 {
     if (bpm <= 0) { return 2000U; }
     const double period = 60000.0 / (double)bpm;
-    g_ms_since_beat += (double)CVNS_PPG_STEP_MS;
+    g_ms_since_beat += (double)world_ms;
     if (g_ms_since_beat >= period) { g_ms_since_beat -= period; }
     const double d = (g_ms_since_beat - 40.0) / 25.0;
     return (uint32_t)(2000.0 + 1500.0 * exp(-d * d));
@@ -152,11 +154,16 @@ bool np_simh_cvns_line(const char *cmd, char *a, char *b, char *c, char *d, char
     } else if (strcmp(cmd, "cvns_run") == 0 && a && b) {
         const long total = atol(a);
         const int bpm = atoi(b);
-        for (long t = 0; t < total; t += (long)CVNS_PPG_STEP_MS) {
-            np_sim_advance_ms(CVNS_PPG_STEP_MS);
-            if (bpm >= 0) { np_mod_cvns_push_ppg(ppg_sample(bpm), np_sim_now_ms()); }
-            if (((t + (long)CVNS_PPG_STEP_MS) % (long)CVNS_TICK_MS) == 0L) {
-                np_mod_cvns_tick(np_sim_now_ms(), np_mod_cvns_hal_now_unix());
+        /* The run is `total` timeline ms (np_sim_hub_advance_to); the PPG sampling and the stimulation tick inside it are the hub's, every
+         * 5 ms and 100 ms of its clock, and the firmware is handed the hub's clock.  The last sample is the first at or past the end, as it was. */
+        const uint64_t t_end = np_sim_now_ms64() + (uint64_t)(total > 0 ? total : 0);
+        const uint64_t h0 = np_sim_clock_ms64(NP_SIM_CLOCK_HUB);
+        for (uint64_t k = 1U; np_sim_now_ms64() < t_end; k++) {
+            const uint64_t h = h0 + k * CVNS_PPG_STEP_MS;
+            const uint32_t moved = np_sim_hub_advance_to(h);
+            if (bpm >= 0) { np_mod_cvns_push_ppg(ppg_sample(bpm, moved), (uint32_t)h); }
+            if ((k * CVNS_PPG_STEP_MS) % CVNS_TICK_MS == 0U) {
+                np_mod_cvns_tick((uint32_t)h, np_mod_cvns_hal_now_unix());
             }
         }
         state_event("cvns_state", cmd, 0);

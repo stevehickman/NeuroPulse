@@ -15,8 +15,8 @@
  * yet (firmware/platform/ traps), so the twin gives the seam the behaviour its contract states (np_log_backend.h: an exclusive create of one
  * session file on UHDR, one append-mode file on SHDR).  Nothing here changes a firmware source (REQ-SIMFW-03).
  *
- * Not modelled: the eMMC's timing, wear and power loss, a flush to the disk (a sync moves no bytes to it), encryption at rest, and a save or
- * a retention period for the file (REQ-SIMFW-21 (c) and (e) to (o), which `OI-SIMFW-05` still owns).
+ * Not modelled: the eMMC's timing, wear and power loss, a flush to the disk (a sync moves no bytes to it) and encryption at rest.  A save of
+ * what the partitions hold, to a named copy the person asked for, is np_sim_save.h (REQ-SIMFW-21 (c) to (o), NP-SIM-FW-001 §37).
  */
 #ifndef NP_SIM_STORAGE_H
 #define NP_SIM_STORAGE_H
@@ -61,6 +61,23 @@ bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_
 
 /* Unmount and mount a log partition again: littlefs's RAM state is lost and what comes back is what is in the file.  False if it cannot. */
 bool np_sim_storage_remount_log(np_sim_store_t which);
+
+/* The blocks a partition has had programmed since its medium was made, in index order: what a saved copy holds (np_sim_save.c, REQ-SIMFW-21).
+ * Sets the partition's block size and count and the number written; calls `fn` once per written block with its index and bytes, or only
+ * counts when `fn` is NULL.  A partition not brought up has no blocks (sizes 0).  False if a read fails or `fn` returns false. */
+typedef bool (*np_sim_block_fn)(void *ctx, uint32_t index, const uint8_t *data, uint32_t size);
+bool np_sim_storage_written_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *written,
+                                   np_sim_block_fn fn, void *ctx);
+
+/* The same walk over only the blocks programmed since the last save that landed whole (np_sim_storage_saved): what the next saved record
+ * holds (REQ-SIMFW-21 (n)).  Sets `fresh` when the partition's medium was made since that save, so that nothing saved before it applies to the
+ * partition and a reader starts it again from zeros; a medium made and not yet written is fresh with no blocks.  False as above. */
+bool np_sim_storage_unsaved_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *unsaved, bool *fresh,
+                                   np_sim_block_fn fn, void *ctx);
+
+/* A saved record landed whole: every block programmed so far is in a saved copy, and no medium is new since it.  Called by the save only after
+ * the record is on the disk, so a save that fails leaves its blocks to the next one. */
+void np_sim_storage_saved(void);
 
 #ifdef __cplusplus
 }

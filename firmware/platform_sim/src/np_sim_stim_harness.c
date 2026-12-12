@@ -26,6 +26,7 @@
  *   stim_raw <slot> <len>                        a command of the wrong size, or for a slot that is not this driver's
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_safety.h"
 #include "np_sim_pbm_harness.h"
 
@@ -51,9 +52,10 @@ extern np_hub_status_t np_mod_stim_detect(uint8_t slot, np_hub_mod_type_t *type_
 extern np_hub_status_t np_mod_stim_shutdown(uint8_t slot);
 extern uint32_t        np_mod_stim_tdcs_ramp_up_ms(const void *params, uint16_t len);
 
-/* The runner's clock is session-relative: milliseconds since the session began, here since the harness was initialised. */
+/* The runner's clock is session-relative: milliseconds since the session began, here since the harness was initialised, on the hub's own
+ * clock (REQ-SIMFW-22). */
 static uint32_t g_session_base_ms;
-static uint32_t session_ms(void) { return np_sim_now_ms() - g_session_base_ms; }
+static uint32_t session_ms(void) { return np_sim_hub_now_ms() - g_session_base_ms; }
 
 /* The runner ticks the driver about every loop pass, so the driver's clock is current when a command arrives.  The same
  * here: tick before a command, or the driver would time a ramp from a clock that is stale by however long the scenario
@@ -62,7 +64,7 @@ static void tick_driver(void) { np_mod_stim_tick(session_ms()); }
 
 void np_simh_stim_init(void)
 {
-    g_session_base_ms = np_sim_now_ms();
+    g_session_base_ms = np_sim_hub_now_ms();
     (void)np_mod_stim_init(NP_HUB_SLOT_BES_TACS);
     np_stim_xcheck_clear();
     np_safety_spi_clear_channel_currents();
