@@ -143,7 +143,8 @@ for such an artifact after the re-baseline, under an artifact-prefixed ID (`NP-R
 |---|---|---|---|
 | RISK-25 | Cervical VNS cardiac reflex | A14 cervical VNS accessory | `NP-ART-001` OI-ART-04, OI-ART-05 |
 | — | Intranasal probe, audio cup and auricular clip hazards are **not assessed at all**. `NP-RISK-001` never covered them, and their absence was invisible while the file was zone-module-shaped. | A11, A12, A13 | `NP-ART-001` OI-ART-04 |
-| `RISK-VIBPAD-01` | Low-frequency head vibration from the pad reaching the vestibular system: dizziness, nystagmus, headache. **Unscored** (§4.5) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`); the rating is open (`OI-ACC-12` (a)) |
+| `RISK-VIBPAD-01` | Low-frequency head vibration from the pad reaching the vestibular system: dizziness, nystagmus, headache. **Unscored** (§4.5) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`); unrated, and the rating is not a release gate (the principal, 2026-12-11) |
+| `RISK-VIBPAD-02` | The pad's contact with the skin of the temple: vibration, the contact face's material, the actuator's heat. **Unscored** (§4.6) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`) |
 
 > **This is a gap in the ISO 14971 file, not merely in the documentation.** Three shipping T1
 > modalities — intranasal PBM, neural audio entrainment, auricular VNS/HRV — have had no hazard
@@ -473,9 +474,9 @@ profile switching a likely response, 25-c is re-scored, and the device-wide lock
 
 **Why it is here.** A19, the 40 Hz vibrotactile pad (`NP-ART-001`), has no specification and no risk register, so its
 hazard is held in this file under §4, as RISK-25 is. `OI-ACC-12` (a) asked for it in `NP-RM-001`, whose §8.1 names
-this file, with `NP-RISK-003` and `NP-RISK-004`, as the risk file of record. The entry is half of the pad's second
-release gate (`NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`, closed 2026-12-07); the other half is the pad's limits
-(`OI-HLIM-15`, open).
+this file, with `NP-RISK-003` and `NP-RISK-004`, as the risk file of record. Being in this file meets the risk-file half
+of the pad's second release gate, rated or not (the principal, 2026-12-11; `NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`,
+closed 2026-12-07); the other half is the pad's limits (`OI-HLIM-15`, open).
 
 | ID | Hazard | Sequence of events | Harm reported |
 |---|---|---|---|
@@ -498,10 +499,29 @@ labyrinth.
 
 **Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
 rating are separate acts (§4.1; `NP-RM-001` §8.2). The rating is Clinical and Safety's (`OI-ACC-12`), approved by the
-Quality Lead (`NP-RM-001` §8.2 item 3). Until it is rated, nothing here supports the pad's release.
+Quality Lead (`NP-RM-001` §8.2 item 3). Release gate (2) does not wait for the rating (the principal, 2026-12-11).
 
-**Not entered.** Skin effects at the pad's contact, which the study in `OI-ACC-12` (b) measures, are a separate hazard
-that (a) did not ask for, and are left to the risk owner.
+**The skin at the pad's contact** is entered beside it as `RISK-VIBPAD-02` (§4.6; the principal, 2026-12-11).
+
+### 4.6 A19 vibrotactile pad: the skin at the contact, entered unscored (Rev {NP-RISK-002 to}, {date}, the principal, 2026-12-11)
+
+**Why it is here.** `OI-ACC-12` (a) asked only for the vestibular hazard (§4.5), and the principal asked on 2026-12-11
+for the skin at the pad's contact as well. It is held under §4 for the same reason: A19 has no specification and no
+register. Every fact below is from `docs/reference/accessories-roadmap.md`, the pad's only description, which is
+provisional.
+
+| ID | Hazard | Sequence of events | Harm |
+|---|---|---|---|
+| `RISK-VIBPAD-02` | The pad's contact with the skin of the temple | (1) The pad vibrates against the skin at 0.6–1.2 G peak, sine, continuously, for a 20-minute session target. (2) A Shore 30A silicone face rests on the skin for the session. (3) A voice-coil actuator (the bench shortlist, `NP-ACC-PRIORITY-001` `OI-ACC-11`) dissipates power behind that face, and its draw is unmeasured (`OI-ACC-11` (d)) | No source in the document set characterises one. The candidates are those these sequences carry on any part in contact with skin: irritation, redness or abrasion (1); a contact reaction to the material (2); heating of the skin (3) |
+
+| Control or verification | State |
+|---|---|
+| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)) |
+| Biocompatibility of the contact face for skin contact (ISO 10993-1) | Not evaluated: A19 has no specification, and no material is chosen beyond "Shore 30A silicone" |
+| Skin temperature at the contact (IEC 60601-1's limits for applied parts) | Not measured: the actuator is not chosen, and its draw is unmeasured (`OI-ACC-11` (d)) |
+
+**Not rated**, as for §4.5: no severity, probability or rating is entered. The rating is Clinical and Safety's, approved
+by the Quality Lead (`NP-RM-001` §8.2 item 3).
 
 ## 5. Risks the architecture change created
 
