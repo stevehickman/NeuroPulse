@@ -38,9 +38,10 @@ that is safe enough to tell a wearer "unplugging the cable is a safe way to stop
 
 **Two facts that bear on how serious "bypassing the ramp" is**
 - **An abrupt end is already the designed fail-safe for faults.** The safety MCU cuts every stimulation enable in
-  under 50 ms once its 1.5 s heartbeat watchdog expires (`CLAUDE.md` §4.2), and shutdown disables the enables *first*, "the
-  graceful ramp is a comfort and dose consideration layered on top of a cut that has already been requested"
-  (`NP-FW-HUB-001` §5.5). So an uncontrolled stop is not new. What is new here is that the cut is not
+  under 50 ms once its 1.5 s heartbeat watchdog expires (`CLAUDE.md` §4.2), and shutdown disables the enables *first*,
+  so the next heartbeat takes every line away whatever a module's stop asks of its hardware: "A stop is therefore a
+  cut, tDCS included" (`NP-FW-HUB-001` §5.5; corrected 2026-12-12, it had called a graceful ramp a comfort layered on
+  top of the cut). So an uncontrolled stop is not new. What is new here is that the cut is not
   commanded: the rails fall while the output stages are still driving.
 - **The 30 s tDCS ramp has no recorded source.** The register records "no source found" for it (`UC-057`).
   Whether the ramp protects against a hazard or only against sensation is not stated anywhere read. That

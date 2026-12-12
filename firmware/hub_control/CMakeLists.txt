@@ -772,9 +772,12 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_pairing_table_tests PRIVATE
         include
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-94 (f), -96 (d))
     )
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    # np_pairing_table.c asks np_crypto whether an admin signing key is of small order (np_ed25519_pubkey_is_small_order).
+    target_link_libraries(np_pairing_table_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset — a hold of the rear toggle that clears
     # the pairing table and nothing else.  Real: the hold detector and the pairing table.  Doubles: the
@@ -790,6 +793,7 @@ if(NP_BUILD_TESTS)
     )
     target_compile_options(np_pairing_reset_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_pairing_reset_tests PRIVATE np_crypto)   # np_pairing_table.c: the small-order check
 
     # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
     # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
@@ -813,6 +817,7 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b), -102 (o))
     )
     target_compile_definitions(np_reset_cmd_tests PRIVATE
         NP_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
@@ -845,6 +850,7 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b))
     )
     target_include_directories(np_token_cmd_tests PRIVATE
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked

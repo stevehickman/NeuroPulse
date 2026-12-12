@@ -278,7 +278,7 @@ static void test_a_pause_a_resume_and_a_stop_reach_the_runner_and_the_lease_is_r
     check(runner_is("running") && elapsed() > at_pause, "a resume was accepted and the session ran on");
     run("gatt_write 15 01");
     hub_run_ms(500);
-    check(runner_is("stopping"), "a stop moved the runner to stopping (modules ramp down for up to 5 s)");
+    check(runner_is("stopping"), "a stop moved the runner to stopping (its 5 s shutdown wait; every enable request was withdrawn first)");
     hub_run_ms(5500);
     check(runner_is("fault"), "then the runner ended in the state the device's runner gives any abort, a stop included (np_runner_run_tests.c pins it)");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"idle\"") != NULL && count2("\"ev\":\"hub_led\"", "\"led\":\"fault\"") == 0,
