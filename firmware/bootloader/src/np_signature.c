@@ -213,13 +213,14 @@ static int ct_memcmp(const uint8_t *a, const uint8_t *b, size_t n)
 }
 
 /*
- * Small-order public keys.  crypto_ed25519_check() uses the cofactorless
- * equation, so under a key A of order dividing 8 a forger picks any S, sets
- * R = S*B, and the equation holds for every message whose H*A is the
- * identity — for the identity itself, every message.  A key-injection step
- * that wrote such a key (the identity is one flipped byte away from the
- * placeholder above) would make the bootloader accept forged firmware, so
- * these keys are refused outright.
+ * Small-order public keys.  crypto_ed25519_check() uses the cofactored
+ * equation, [8](S*B - H*A - R) = identity (Monocypher 4.0.2,
+ * crypto_eddsa_check_equation), so under a key A of order dividing 8, where
+ * [8]*H*A is the identity whatever H is, a forger picks any S, sets R = S*B,
+ * and the equation holds for every message, under every one of these keys and
+ * not only the identity.  A key-injection step that wrote such a key (the
+ * identity is one flipped byte away from the placeholder above) would make
+ * the bootloader accept forged firmware, so these keys are refused outright.
  *
  * The seven y-encodings of the eight torsion points, canonical and not; the
  * sign bit (byte 31, bit 7) is masked off before comparison, which covers the
