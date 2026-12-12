@@ -16,7 +16,6 @@ OI-AND-MODEDIT-01  OI-CONV-11  coined as a follow-up in app/android/ISA.md; neve
 OI-AND-OTA-01      OI-CONV-11  coined as a follow-up in app/android/ISA.md; never raised in a document
 OI-AND-SIGN-01     OI-CONV-11  coined in app/android/ISA.md and app code, never raised, yet cited by all eleven tutorial locales and docs/external-facing/
 OI-AND-WIRE-02     OI-CONV-11  named in prose on the open-items page beside OI-AND-WIRE-01's item, and in firmware/hub_control; no item of its own
-OI-ANON-AES-01     OI-CONV-11  HAL seam family OI-ANON-AES-01 to -05: firmware/anon/include/np_anon_scratch.h labels 02 to 05, not 01; no row
 OI-CVNS-HUB-02     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
 OI-CVNS-HUB-03     OI-CONV-11  a residual named in OI-CVNS-HUB-01's closed item (open-items page) and in firmware; no item or firmware label of its own
 OI-CVNS-HUB-04     OI-CONV-11  HAL seam labelled in firmware/hub_control/modules/np_mod_cvns.c; OI-CVNS-HUB-01 is on the open-items page, so documents own the family and the label does not count; no row

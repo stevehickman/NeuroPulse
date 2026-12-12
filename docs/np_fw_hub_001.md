@@ -2337,7 +2337,7 @@ The partitions encrypt below the logger (§6.5), so a record is plaintext only i
 UHDR key is dropped. A copy kept after it is needed is readable by anyone who can read RAM afterwards: over a debug
 port, from a later fault that dumps memory, or by code that reads a buffer it does not own. **Every buffer that holds a
 protocol, a session record or the person's signal is zeroed at the point it stops being needed.** The clear is a call
-to `memset` through a `volatile` function pointer (the `firmware/uhdr_key` and `firmware/anon` convention, because
+to `memset` through a `volatile` function pointer (the `firmware/uhdr_key` convention, because
 `memset_explicit()` is C23 and the firmware is C11), so the compiler cannot remove it as a dead store.
 
 | Buffer | Holds | Zeroed when | Where |
