@@ -231,7 +231,7 @@ static void test_stop_uses_the_right_channel(void)
     check(g_disabled_bits == NP_SAFETY_EN_TDCS,
           "stop: a tDCS stop de-requests the tDCS bit, not the BES bit");
     check(g_dc_ramp_calls == 1 && g_dac_stop_calls == 0,
-          "stop: a tDCS stop ramps down rather than cutting the AC waveform");
+          "stop: a tDCS stop asks the DC output for a ramp to zero, not the AC waveform for a stop");
 }
 
 /* Independent state: stopping one channel must not stop the other. */
@@ -435,7 +435,7 @@ static void test_tdcs_ramp_downs_keep_the_commands_poles(void)
     (void)np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
     check(g_dc_ramp_calls == 1 && g_dc_target_ua == 0U &&
           g_dc_anode == SITE_FP2 && g_dc_cathode == SITE_C3,
-          "poles: a stop ramps down between the command's own anode and cathode");
+          "poles: a stop asks for its ramp to zero between the command's own anode and cathode");
 }
 
 /* OI-FMEA-09: the driver hands the cross-check the same number it publishes
@@ -476,8 +476,9 @@ static void test_driver_feeds_the_cross_check(void)
           "xcheck wiring: 1.5 mA delivered against the 1 mA BES command "
           "is flagged");
 
-    /* tDCS 2 mA, then stopped: delivery ramps down over 30 s, so 1.9 mA
-     * shortly after the stop is the ramp, not a divergence. */
+    /* tDCS 2 mA, then stopped: the stop tells the cross-check of a 30 s ramp
+     * to zero (the line itself is cut at the next heartbeat), so 1.9 mA
+     * shortly after the stop is inside the hold, not a divergence. */
     np_stim_xcheck_clear();
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
@@ -493,15 +494,15 @@ static void test_driver_feeds_the_cross_check(void)
     for (uint32_t t = 1000U; t <= 5000U; t += 1000U) {
         raised = np_stim_xcheck_observe(&ramping, t) || raised;
     }
-    check(!raised, "xcheck wiring: a tDCS stop's 30 s ramp-down is not "
-                   "flagged as delivery above the new zero command");
+    check(!raised, "xcheck wiring: a reading inside a tDCS stop's 30 s hold is "
+                   "not flagged as delivery above the new zero command");
 
-    /* ...but still delivering 1.9 mA well after the ramp is a stuck driver. */
+    /* ...but still delivering 1.9 mA well after the hold is a stuck driver. */
     for (uint32_t t = 40000U; t <= 42000U; t += 1000U) {
         raised = np_stim_xcheck_observe(&ramping, t) || raised;
     }
-    check(raised, "xcheck wiring: tDCS still delivering after its ramp-down "
-                  "window is flagged (driver stuck on)");
+    check(raised, "xcheck wiring: tDCS still delivering after the stop's 30 s "
+                  "hold is flagged (driver stuck on)");
 }
 
 

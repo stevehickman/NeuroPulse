@@ -1,6 +1,6 @@
 # OI-SIMFW-27 — a proposed interruption policy: outage length, flapping, ramps, and what is logged and delivered
 
-**Status:** PARTLY ANSWERED 2026-11-10 by the principal, all eight original questions: **Q1 A, Q2 A, Q3 C, Q4 A, Q5 A, Q6 B, Q7 A (widened), Q8 C** (recorded in §4 and in `docs/status/completed-decisions.md`). **The safety MCU owner's review is pending**, and every parameter value is still open. Not yet sent to the safety MCU's owner; the owner may still object to any answer. **Q9 (§8) added 2026-11-11, not answered.**
+**Status:** PARTLY ANSWERED 2026-11-10 by the principal, all eight original questions: **Q1 A, Q2 A, Q3 C, Q4 A, Q5 A, Q6 B, Q7 A (widened), Q8 C** (recorded in §4 and in `docs/status/completed-decisions.md`). **The safety MCU owner's review is pending**, and every parameter value is still open. Not yet sent to the safety MCU's owner; the owner may still object to any answer. **Q9 (§8) added 2026-11-11, not answered.** **Premise corrected 2026-12-12:** PR-4 said a stop ramps tDCS to zero over 30 s. It does not: a stop cuts tDCS at once, as an abort or a panic does, and only a pause ramps it down. No question or option changed.
 
 **From:** NeurOne Software Engineering (drafted with the principal's direction, 2026-11-09).
 
@@ -91,7 +91,8 @@ The reset cause must be readable on the part; if it is not, this option falls ba
 ### PR-4 — one rule for a ramp interrupted by any cause
 
 Today two modules ramp (tDCS, at the protocol's slope and at least 30 s; cervical VNS, 10 s up and 5 s down) and they are interrupted
-in several ways: a pause (ramp down at the slope, then a resume that reverses it from where it got), a stop (tDCS ramps to zero over 30 s), an abort or panic (cuts at once),
+in several ways: a pause (ramp down at the slope, then a resume that reverses it from where it got), a stop, an abort or a panic (each cuts at once: a tDCS stop asks
+the hardware for a 30 s ramp to zero but withdraws the enable request in the same call, so the safety MCU takes the line away at the next heartbeat, `np_mod_stim_control`),
 a withheld or withdrawn grant, a heartbeat outage, a reset. The rule, for all of them:
 
 > **The level a resume starts from is the level the delivery actually has at that instant. The ramp rises from there at the
