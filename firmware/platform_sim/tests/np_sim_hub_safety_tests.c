@@ -117,8 +117,8 @@ static void test_a_tdcs_command_is_granted_after_its_declaration_and_meets_the_c
 {
     boot();
     np_sim_safety_set_impedance_ohm(1U, 5000U);
-    run("stim_add 0 5.0");
-    run("tdcs 0 2000 0 30 1000");                 /* 2 mA, a declared 1 cm2 electrode: a 150 mC session ceiling */
+    run("stim_add 0 3 5 5.0");
+    run("tdcs 3 5 2000 30 1000");                 /* 2 mA, a declared 1 cm2 electrode: a 150 mC session ceiling */
     sign_in();
     run("safety_wave 6 1 0");                     /* the runner's declaration, sent after the session starts */
     run("safety_limits 6 1000");

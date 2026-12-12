@@ -184,8 +184,8 @@ static void hardware(void)
     run("safety_tier 1 1");
     run("safety_attach");
     for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }   /* every contact in contact */
-    run("stim_add 0 5");
-    run("stim_add 1 5");
+    run("stim_add 0 3 5 5");
+    run("stim_add 1 13 15 5");
 }
 
 static void hub_run_ms(unsigned ms)

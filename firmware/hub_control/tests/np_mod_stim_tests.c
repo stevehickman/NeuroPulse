@@ -24,6 +24,7 @@
 #include "../include/np_hub_types.h"
 #include "../include/np_stim_xcheck.h"
 #include "../include/np_ramp_plan.h"
+#include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-133: the sites are the profile's TES_SITES codes */
 
 /* The doubles below define symbols declared in np_sw02_platform_hal.h.
  * Including it is what makes drift from the production contract a compile
@@ -57,11 +58,23 @@ uint32_t np_mod_stim_tdcs_ramp_up_ms(const void *params, uint16_t len);
 
 /* ── HAL + seam stubs: record what the driver asked the hardware to do ────────── */
 
+/* Sites are TES_SITES codes of hardware version 1 (np_hw_profiles.h, generated from hardware/profiles/hw-v1.json). */
+enum {
+    SITE_F3 = NP_HW_V1_TES_SITE_F3, SITE_F4 = NP_HW_V1_TES_SITE_F4,
+    SITE_P3 = NP_HW_V1_TES_SITE_P3, SITE_P4 = NP_HW_V1_TES_SITE_P4,
+    SITE_FP2 = NP_HW_V1_TES_SITE_FP2, SITE_C3 = NP_HW_V1_TES_SITE_C3,
+};
+
 static int      g_dac_set_calls,  g_dac_stop_calls;
 static int      g_dc_ramp_calls;
 static uint16_t g_dac_freq_mhz,   g_dac_amp_ua;
 static uint16_t g_dc_target_ua,   g_dc_ramp_s;
 static uint16_t g_enabled_bits,   g_disabled_bits;
+/* The sites the last call of each kind named, in the order it named them (REQ-FWHUB-133, REQ-FWHUB-134). */
+static uint8_t  g_dac_set_a,  g_dac_set_b;
+static uint8_t  g_dac_stop_a, g_dac_stop_b;
+static uint8_t  g_dc_anode,   g_dc_cathode;
+static uint8_t  g_read_a,     g_read_b;
 
 static void reset_stubs(void)
 {
@@ -69,41 +82,49 @@ static void reset_stubs(void)
     g_dac_freq_mhz = g_dac_amp_ua = 0;
     g_dc_target_ua = g_dc_ramp_s = 0;
     g_enabled_bits = g_disabled_bits = 0;
+    g_dac_set_a = g_dac_set_b = g_dac_stop_a = g_dac_stop_b = 0xFFU;
+    g_dc_anode = g_dc_cathode = g_read_a = g_read_b = 0xFFU;
 }
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                         uint16_t freq_mhz, uint16_t amp_ua)
 {
-    (void)pair; (void)waveform;
+    (void)waveform;
     g_dac_set_calls++;
+    g_dac_set_a    = site_a;
+    g_dac_set_b    = site_b;
     g_dac_freq_mhz = freq_mhz;
     g_dac_amp_ua   = amp_ua;
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair; g_dac_stop_calls++; return NP_HUB_OK;
+    g_dac_stop_calls++;
+    g_dac_stop_a = site_a;
+    g_dac_stop_b = site_b;
+    return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua, uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site, uint16_t current_ua)
 {
-    (void)pair; (void)current_ua; (void)polarity; return NP_HUB_OK;
+    (void)anode_site; (void)cathode_site; (void)current_ua; return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                        uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                        uint16_t target_ua, uint16_t ramp_s)
 {
-    (void)pair; (void)polarity;
     g_dc_ramp_calls++;
+    g_dc_anode     = anode_site;
+    g_dc_cathode   = cathode_site;
     g_dc_target_ua = target_ua;
     g_dc_ramp_s    = ramp_s;
     return NP_HUB_OK;
 }
 
-float    np_mod_stim_hal_read_impedance(uint8_t pair) { (void)pair; return 5.0f; }
-float    np_mod_stim_hal_read_current(uint8_t pair)   { (void)pair; return 500.0f; }
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)    { (void)pair; return 10U; }
+float    np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b) { g_read_a = site_a; g_read_b = site_b; return 5.0f; }
+float    np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)   { g_read_a = site_a; g_read_b = site_b; return 500.0f; }
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)    { g_read_a = site_a; g_read_b = site_b; return 10U; }
 
 void np_safety_spi_request_enable(uint16_t bits)  { g_enabled_bits  |= bits; }
 void np_safety_spi_request_disable(uint16_t bits) { g_disabled_bits |= bits; }
@@ -155,10 +176,10 @@ static void test_control_routes_by_slot(void)
 {
     np_mod_stim_init(NP_HUB_SLOT_BES_TACS);
 
-    /* tACS: 10 Hz, 800 µA, sinusoidal on pair 0. */
+    /* tACS: 10 Hz, 800 µA, sinusoidal between F3 and F4. */
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
-    bes.electrode_pair = NP_TES_PAIR_F3_F4;
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.freq_mhz       = 10000U;
     bes.amplitude_ua   = 800U;
 
@@ -172,10 +193,10 @@ static void test_control_routes_by_slot(void)
     check(g_enabled_bits == NP_SAFETY_EN_BES_TACS,
           "control: BES requests the BES safety-MCU enable bit only");
 
-    /* tDCS: 1500 µA with a 60 s ramp on pair 1. */
+    /* tDCS: 1500 µA with a 60 s ramp, anode P3 and cathode P4. */
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
-    tdcs.electrode_pair = NP_TES_PAIR_P3_P4;
+    tdcs.anode_site = SITE_P3; tdcs.cathode_site = SITE_P4;
     tdcs.current_ua     = 1500U;
     tdcs.ramp_s         = 60U;
     tdcs.electrode_area_mcm2 = 35000U;   /* OI-CHARGE-04: 35 cm² sponge pad */
@@ -198,7 +219,7 @@ static void test_stop_uses_the_right_channel(void)
 
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
-    tdcs.electrode_pair = NP_TES_PAIR_P3_P4;
+    tdcs.anode_site = SITE_P3; tdcs.cathode_site = SITE_P4;
     tdcs.current_ua     = 1000U;
     tdcs.ramp_s         = 30U;
     tdcs.electrode_area_mcm2 = 35000U;
@@ -221,12 +242,14 @@ static void test_channels_hold_independent_state(void)
 
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.freq_mhz = 10000U;
     bes.amplitude_ua = 500U;
     np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes);
 
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
+    tdcs.anode_site = SITE_P3; tdcs.cathode_site = SITE_P4;
     tdcs.current_ua = 1000U;
     tdcs.ramp_s = 30U;
     tdcs.electrode_area_mcm2 = 35000U;
@@ -244,19 +267,21 @@ static void test_channels_hold_independent_state(void)
 /*
  * Exact length, not "at least". A payload that is not exactly the struct is a
  * producer disagreeing about the wire contract; reinterpreting it delivers the
- * wrong parameters. This is what pins hubCompiler.ts's encodeBESTacs to 7
- * bytes — np_mod_bes_tacs_params_t is packed and has no alignment padding.
+ * wrong parameters. This is what pins the core's encode_bes to 8 bytes
+ * (REQ-FWHUB-133 put the two site codes where the three-pair code was) —
+ * np_mod_bes_tacs_params_t is packed and has no alignment padding.
  */
 /* @verifies REQ-FWHUB-59 */
 static void test_param_length_is_exact(void)
 {
     np_mod_stim_init(NP_HUB_SLOT_BES_TACS);
 
-    check(sizeof(np_mod_bes_tacs_params_t) == 7U,
-          "layout: np_mod_bes_tacs_params_t is 7 bytes (packed, no padding)");
+    check(sizeof(np_mod_bes_tacs_params_t) == 8U,
+          "layout: np_mod_bes_tacs_params_t is 8 bytes (packed, no padding; two site codes)");
     check(sizeof(np_mod_tdcs_params_t) == 8U,
           "layout: np_mod_tdcs_params_t is 8 bytes (OI-CHARGE-04 added "
-          "electrode_area_mcm2; hubCompiler.ts encodeTDCS is pinned to this)");
+          "electrode_area_mcm2; REQ-FWHUB-133 named the anode and cathode "
+          "sites; the core's encode_tdcs is pinned to this)");
 
     uint8_t buf[16];
     memset(buf, 0, sizeof buf);
@@ -280,9 +305,137 @@ static void test_unowned_slot_is_refused(void)
 {
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     check(np_mod_stim_control(NP_HUB_SLOT_VISUAL, &bes, sizeof bes)
           == NP_HUB_ERR_INVALID_ARG,
           "control: a slot this driver does not own is refused");
+}
+
+/* ── Sites: the command's own two, in its own order ──────────────────────────── */
+
+/* The three-pair code let a command name only F3-F4, P3-P4 or Fz-Pz, with a polarity byte saying which end was the
+ * anode, and the compiler wrote any other pair as F3-F4.  A tDCS command now names its anode and its cathode, and the
+ * driver hands the hardware both in that order, so the same two sites the other way round are the opposite current. */
+/* @verifies REQ-FWHUB-133 REQ-FWHUB-134 */
+static void test_tdcs_sites_reach_the_hal_anode_first(void)
+{
+    np_mod_stim_init(NP_HUB_SLOT_TDCS);
+    np_stim_xcheck_clear();
+
+    np_mod_tdcs_params_t t;
+    memset(&t, 0, sizeof t);
+    t.anode_site = SITE_F4; t.cathode_site = SITE_F3;      /* clinical-35: anode F4, cathode F3 */
+    t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+
+    reset_stubs();
+    check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_OK &&
+          g_dc_anode == SITE_F4 && g_dc_cathode == SITE_F3,
+          "sites: a tDCS command's anode and cathode reach the ramp as the command named them");
+    (void)np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
+
+    t.anode_site = SITE_F3; t.cathode_site = SITE_F4;      /* the same two sites, the other way round */
+    reset_stubs();
+    check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_OK &&
+          g_dc_anode == SITE_F3 && g_dc_cathode == SITE_F4,
+          "sites: swapping the two sites swaps the anode and the cathode the hardware is given");
+
+    np_telem_record_t r;
+    memset(&r, 0, sizeof r);
+    (void)np_mod_stim_telemetry(NP_HUB_SLOT_TDCS, &r);
+    check(g_read_a == SITE_F3 && g_read_b == SITE_F4,
+          "sites: telemetry reads the running command's two sites, anode first");
+    (void)np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
+}
+
+/* @verifies REQ-FWHUB-133 REQ-FWHUB-134 */
+static void test_bes_sites_reach_the_hal_as_carried(void)
+{
+    np_mod_stim_init(NP_HUB_SLOT_BES_TACS);
+    np_stim_xcheck_clear();
+
+    np_mod_bes_tacs_params_t bes;
+    memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_C3; bes.site_b = SITE_FP2;
+    bes.freq_mhz = 10000U; bes.amplitude_ua = 500U;
+
+    reset_stubs();
+    check(np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes) == NP_HUB_OK &&
+          g_dac_set_a == SITE_C3 && g_dac_set_b == SITE_FP2,
+          "sites: a BES command's two sites reach the waveform DAC as carried");
+    reset_stubs();
+    (void)np_mod_stim_control(NP_HUB_SLOT_BES_TACS, NULL, 0U);
+    check(g_dac_stop_calls == 1 && g_dac_stop_a == SITE_C3 && g_dac_stop_b == SITE_FP2,
+          "sites: a BES stop names the two sites the running command drove");
+}
+
+/* Two pads at one site are no pair and an anode and a cathode at one site are no current path.  The check is the
+ * driver's own as well as load's, so a descriptor the core did not make still starts nothing. */
+/* @verifies REQ-FWHUB-136 */
+static void test_one_site_twice_is_refused_and_starts_nothing(void)
+{
+    np_mod_stim_init(NP_HUB_SLOT_BES_TACS);
+    np_stim_xcheck_clear();
+    reset_stubs(); memset(g_chan_ua, 0, sizeof g_chan_ua);
+
+    np_mod_bes_tacs_params_t bes;
+    memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F3;
+    bes.freq_mhz = 10000U; bes.amplitude_ua = 500U;
+    check(np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes) == NP_HUB_ERR_INVALID_ARG,
+          "one site: a BES command with both pads at F3 is refused");
+
+    np_mod_tdcs_params_t t;
+    memset(&t, 0, sizeof t);
+    t.anode_site = SITE_C3; t.cathode_site = SITE_C3;
+    t.current_ua = 1000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_ERR_INVALID_ARG,
+          "one site: a tDCS command with its anode and its cathode both at C3 is refused");
+    check(np_mod_stim_tdcs_ramp_up_ms(&t, sizeof t) == 0U,
+          "one site: and the runner is told it has no ramp to wait for");
+    check(g_dac_set_calls == 0 && g_dc_ramp_calls == 0 && g_enabled_bits == 0U &&
+          g_chan_ua[NP_SAFETY_CH_BES_TACS] == 0U && g_chan_ua[NP_SAFETY_CH_TDCS] == 0U,
+          "one site: nothing was driven, enabled or published to the safety MCU");
+}
+
+/* The stop's ramp-down passed polarity 0 ("anode at the pair's first site") whatever the command had said, so stopping
+ * a command whose anode was the pair's second site asked the hardware for a ramp-down with the poles reversed. */
+/* @verifies REQ-FWHUB-137 */
+static void test_tdcs_ramp_downs_keep_the_commands_poles(void)
+{
+    np_mod_stim_init(NP_HUB_SLOT_TDCS);
+    np_stim_xcheck_clear();
+
+    np_mod_tdcs_params_t t;
+    memset(&t, 0, sizeof t);
+    t.anode_site = SITE_FP2; t.cathode_site = SITE_C3;     /* clinical-36: anode Fp2, cathode C3 */
+    t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    np_mod_stim_tick(0U);
+    (void)np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t);
+    np_mod_stim_tick(31000U);   /* ramp-up done */
+
+    reset_stubs();
+    check(np_mod_stim_tdcs_pause() && g_dc_ramp_calls == 1 && g_dc_target_ua == 0U &&
+          g_dc_anode == SITE_FP2 && g_dc_cathode == SITE_C3,
+          "poles: a pause ramps down between the command's own anode and cathode");
+
+    np_mod_stim_tick(41000U);   /* 10 s into the ramp-down */
+    np_mod_tdcs_params_t swapped = t;
+    swapped.anode_site = SITE_C3; swapped.cathode_site = SITE_FP2;
+    check(np_mod_stim_tdcs_ramp_up_ms(&swapped, sizeof swapped) == 30000U,
+          "poles: the opposite current is not a resume of the ramp-down: it ramps up in full");
+    check(np_mod_stim_tdcs_ramp_up_ms(&t, sizeof t) == 10000U,
+          "poles: the same command is (it reverses the 10 s the ramp-down covered)");
+
+    reset_stubs();
+    check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_OK &&
+          g_dc_anode == SITE_FP2 && g_dc_cathode == SITE_C3 && g_dc_ramp_s == 10U,
+          "poles: a resume ramps back up the same way round");
+
+    reset_stubs();
+    (void)np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
+    check(g_dc_ramp_calls == 1 && g_dc_target_ua == 0U &&
+          g_dc_anode == SITE_FP2 && g_dc_cathode == SITE_C3,
+          "poles: a stop ramps down between the command's own anode and cathode");
 }
 
 /* OI-FMEA-09: the driver hands the cross-check the same number it publishes
@@ -308,6 +461,7 @@ static void test_driver_feeds_the_cross_check(void)
     /* BES commanded at the 1 mA limit: the check's bound is 1 mA. */
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.freq_mhz     = 10000U;
     bes.amplitude_ua = 1000U;
     check(np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes) == NP_HUB_OK,
@@ -327,6 +481,7 @@ static void test_driver_feeds_the_cross_check(void)
     np_stim_xcheck_clear();
     np_mod_tdcs_params_t tdcs;
     memset(&tdcs, 0, sizeof tdcs);
+    tdcs.anode_site = SITE_P3; tdcs.cathode_site = SITE_P4;
     tdcs.current_ua          = 2000U;
     tdcs.ramp_s              = 30U;
     tdcs.electrode_area_mcm2 = 35000U;
@@ -364,6 +519,7 @@ static void test_bes_above_the_limit_is_refused_and_starts_nothing(void)
 
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.freq_mhz     = 10000U;
     bes.amplitude_ua = 1001U;
     check(np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes) == NP_HUB_ERR_INVALID_ARG,
@@ -392,6 +548,7 @@ static void test_a_refused_bes_command_leaves_a_running_one_as_it_was(void)
 
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.freq_mhz     = 10000U;
     bes.amplitude_ua = 600U;
     (void)np_mod_stim_control(NP_HUB_SLOT_BES_TACS, &bes, sizeof bes);
@@ -425,6 +582,7 @@ static void test_bes_frequency_outside_its_range_is_refused_and_starts_nothing(v
 
     np_mod_bes_tacs_params_t bes;
     memset(&bes, 0, sizeof bes);
+    bes.site_a = SITE_F3; bes.site_b = SITE_F4;
     bes.amplitude_ua = 500U;
 
     bes.freq_mhz = 499U;
@@ -455,7 +613,7 @@ static void test_tdcs_outside_its_limits_is_refused_and_starts_nothing(void)
 
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = NP_TES_PAIR_P3_P4; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.anode_site = SITE_P3; t.cathode_site = SITE_P4; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
 
     t.current_ua = 2001U;
     check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_ERR_INVALID_ARG, "tDCS limit: 2001 uA is refused");
@@ -495,7 +653,7 @@ static void test_a_refused_tdcs_command_leaves_a_running_one_as_it_was(void)
 
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = NP_TES_PAIR_P3_P4; t.current_ua = 2500U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.anode_site = SITE_P3; t.cathode_site = SITE_P4; t.current_ua = 2500U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
     check(np_mod_stim_control(NP_HUB_SLOT_TDCS, &t, sizeof t) == NP_HUB_ERR_INVALID_ARG,
           "tDCS running: a later command above the limit is refused");
     check(g_dc_ramp_calls == 0 && g_disabled_bits == 0U && g_chan_ua[NP_SAFETY_CH_TDCS] == 2000U,
@@ -511,7 +669,7 @@ static np_mod_tdcs_params_t tdcs_2ma(void)
 {
     np_mod_tdcs_params_t t;
     memset(&t, 0, sizeof t);
-    t.electrode_pair = NP_TES_PAIR_P3_P4; t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
+    t.anode_site = SITE_P3; t.cathode_site = SITE_P4; t.current_ua = 2000U; t.ramp_s = 30U; t.electrode_area_mcm2 = 35000U;
     return t;
 }
 
@@ -617,6 +775,10 @@ int main(void)
     test_channels_hold_independent_state();
     test_param_length_is_exact();
     test_unowned_slot_is_refused();
+    test_tdcs_sites_reach_the_hal_anode_first();
+    test_bes_sites_reach_the_hal_as_carried();
+    test_one_site_twice_is_refused_and_starts_nothing();
+    test_tdcs_ramp_downs_keep_the_commands_poles();
     test_driver_feeds_the_cross_check();
     test_bes_above_the_limit_is_refused_and_starts_nothing();
     test_a_refused_bes_command_leaves_a_running_one_as_it_was();

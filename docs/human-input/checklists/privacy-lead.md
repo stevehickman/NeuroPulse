@@ -9,21 +9,19 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (12)
+## Not yet answered (7)
 
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the User Health Data Record (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
-- [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *DRAFT, ready to send; leans to "no" on Q3.*
-  - **Asked of you:** with the principal (lead), Q1 to Q7, what the backup location can still learn (padding, object names, the claim and confirmation, the clear header, and the two follow-ons from the epoch). Q8 (added 2026-12-10, `OI-BACKUP-01` (3)), whether a deletion reaches the backup, is answered once, with `OI-PRIV-80` (2) below.
-- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *DRAFT, not sent; recommends B.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *ANSWERED 2026-12-11 by the principal: B, every folder backup the app can open; counsel's BIPA view, still asked, did not hold it up.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** with the principal (lead), the option, and what the published retention policy (`NP-PRIV-NOTICE-001` §10) and the release say deleting reaches under it.
-- [ ] **`OI-PRIV-64`** (a) and (b), a commit made while the research record is unreadable, and what is kept after a decision: [oi-priv-64-quarantined-commit-and-retention.md](../oi-priv-64-quarantined-commit-and-retention.md). *DRAFT, not sent; recommends (a) A, (b) agree.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-PRIV-64`** (a) and (b), a commit made while the research record is unreadable, and what is kept after a decision: [oi-priv-64-quarantined-commit-and-retention.md](../oi-priv-64-quarantined-commit-and-retention.md). *ANSWERED 2026-12-11 by the principal: Q1 A, not a stop (as built); Q2 agreed, "held" read as while the grant's record is kept, active or revoked.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** with the principal (lead), Q1 ("saying stop") and Q2 (the reduced invitation and the expansion kept with its grant's record).
 - [ ] **`OI-CONSENT-07`** (Q4), whether per-zone PBM dose logs and sequences of session times may leave in an extract: [oi-consent-07-study-signing-key-and-extract-elements.md](../oi-consent-07-study-signing-key-and-extract-elements.md). *DRAFT, not sent; recommends Q4 B.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** with the principal (lead), Q4 (finding M7), as the privacy adviser the open item names, unless another is named.
-- [ ] **`OI-BACKUP-02`**, Android backup folders that show when each backup ran: [oi-backup-02-android-folder-file-times.md](../oi-backup-02-android-folder-file-times.md). *DRAFT, not sent; recommends A.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-BACKUP-02`**, Android backup folders that show when each backup ran: [oi-backup-02-android-folder-file-times.md](../oi-backup-02-android-folder-file-times.md). *ANSWERED 2026-12-11 by the principal: A, the times accepted and the backup screen says so.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** with the principal (lead), whether a folder chosen through Android's folder dialog may show when each backup file was written, if the backup screen says so.
-- [ ] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *ANSWERED 2026-12-11 by the principal ("ok", read as the recommendation): Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** with the principal (lead), Q1 (what Documents holds) and Q2 (sealing the recordings at rest).
 - [ ] **`OI-PRIV-115`**, k-anonymity counts a device's records, not people: [oi-priv-115-k-counts-records-not-people.md](../oi-priv-115-k-counts-records-not-people.md). *DRAFT, not sent; recommends Q1 A, Q2 A.* Added 2026-12-11, after the snapshot.
   - **Asked of you:** with the principal (who rules), Q1 (what k≥10 promises) and Q2 (who counts people), and how the guarantee is shown to hold.
@@ -54,6 +52,11 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-ACC-05`**, measuring mesh fouling in the audio cup: [oi-acc-05-mesh-fouling-measurement.md](../oi-acc-05-mesh-fouling-measurement.md). *DRAFT, not sent; no recommendation until the bench answers exist (GitHub #1411).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** Q4, whether a reading from the in-cup microphone, which includes the wearer's ear canal, is UHDR, with only a derived pass or fail eligible for SHDR.
   - **Lead:** Hardware (Q1 to Q3).
+
+## Partly answered: what is left for you (1)
+
+- [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *PARTLY ANSWERED 2026-12-11: Q8 answered by the `OI-PRIV-80` (2) ruling (B); Q1 to Q7 DRAFT, ready to send; leans to "no" on Q3.*
+  - **Left for you:** with the principal (lead), Q1 to Q7, what the backup location can still learn (padding, object names, the claim and confirmation, the clear header, and the two follow-ons from the epoch).
 
 ## Noted, not counted
 
