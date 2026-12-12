@@ -7,7 +7,8 @@
  * (np_log_backend.h), so a saved record has blocks in it.
  *
  * What these tests are, and are not: they show the twin's saved-copy rules as built; a pass is NOT verification evidence of the device
- * (REQ-SIMFW-06), and the rules marked PROVISIONAL in np_sim_save.h are the build's choices, not decisions.
+ * (REQ-SIMFW-06).  The rules the principal ruled on 2026-12-11 are decisions without a derivation (UC-345 to UC-348); the two np_sim_save.h
+ * still marks PROVISIONAL are the build's choices.
  */
 #include "np_sim_bus.h"
 #include "np_sim_pbm_harness.h"
@@ -20,10 +21,12 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -195,11 +198,13 @@ static void test_a_saved_record_holds_every_block_the_partitions_have_had_writte
     uint32_t seen = 0U;
     for (unsigned p = 0U; p < 3U && same; p++) {
         const np_sim_store_t which = (p == 0U) ? NP_SIM_STORE_CONFIG : (p == 1U) ? NP_SIM_STORE_UHDR : NP_SIM_STORE_SHDR;
-        cmp_t c = { r, at + 13U, le32(&r[at + 1U]), true, 0U };
-        const uint32_t written = le32(&r[at + 9U]);
+        cmp_t c = { r, at + 14U, le32(&r[at + 2U]), true, 0U };
+        const uint32_t written = le32(&r[at + 10U]);
         uint32_t bs = 0U, bc = 0U, w = 0U;
-        same = (r[at] == p) && np_sim_storage_written_blocks(which, &bs, &bc, &w, cmp_block, &c) && c.same && c.seen == written &&
-               w == written && le32(&r[at + 5U]) == bc;
+        /* The run's first save: each partition that is up (the log partitions; Config is not brought up here) is marked new. */
+        same = (r[at] == p) && r[at + 1U] == (p == 0U ? 0U : 1U) &&
+               np_sim_storage_written_blocks(which, &bs, &bc, &w, cmp_block, &c) && c.same && c.seen == written && w == written &&
+               le32(&r[at + 6U]) == bc;
         at = c.at;
         seen += written;
     }
@@ -406,6 +411,221 @@ static void test_save_as_closes_the_open_file_for_good_and_starts_another(void)
     check(n1 == n0 && memcmp(before, after, n0) == 0, "and the file the save as closed is never written again");
 }
 
+/* ── (n): what each save holds ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+static const np_sim_store_t STORE_OF[3] = { NP_SIM_STORE_CONFIG, NP_SIM_STORE_UHDR, NP_SIM_STORE_SHDR };
+
+/* A partition rebuilt from saved records as a reader would rebuild it: each record applied in order, a block's latest bytes winning, and a
+ * record that marks the partition new starting it again from nothing.  The bytes stay in the file buffers they were read into. */
+#define REPLAY_MAX 4096U
+typedef struct { uint32_t n; uint32_t bs; uint32_t index[REPLAY_MAX]; const uint8_t *data[REPLAY_MAX]; } replay_t;
+static replay_t g_replay[3];
+
+static bool replay_put(replay_t *p, uint32_t index, const uint8_t *data)
+{
+    for (uint32_t k = 0U; k < p->n; k++) { if (p->index[k] == index) { p->data[k] = data; return true; } }
+    if (p->n == REPLAY_MAX) { return false; }
+    p->index[p->n] = index;
+    p->data[p->n] = data;
+    p->n++;
+    return true;
+}
+
+/* Apply every record of one file, in order; each record's block count (all partitions) goes to blocks[], up to max.  The records walked, or
+ * -1 when the file is not records end to end with every CRC checking. */
+static int replay_file(const uint8_t *file, size_t n, uint32_t *blocks, unsigned max)
+{
+    size_t off = 64U;
+    int records = 0;
+    while (off < n) {
+        const uint8_t *r = &file[off];
+        if (off + 12U > n || memcmp(r, "NPSR", 4) != 0) { return -1; }
+        const uint64_t len = le64(&r[4]);
+        if (len < 4U || len > n - off - 12U || le32(&r[12U + len - 4U]) != crc32_ieee(r, (size_t)(12U + len - 4U)) || r[32] != 3U) {
+            return -1;
+        }
+        size_t at = 33U;
+        uint32_t total = 0U;
+        for (unsigned p = 0U; p < 3U; p++) {
+            if (r[at] != p) { return -1; }
+            const uint32_t bs = le32(&r[at + 2U]);
+            const uint32_t count = le32(&r[at + 10U]);
+            if (r[at + 1U] != 0U) { g_replay[p].n = 0U; }
+            if (bs != 0U) { g_replay[p].bs = bs; }
+            at += 14U;
+            for (uint32_t k = 0U; k < count; k++) {
+                if (!replay_put(&g_replay[p], le32(&r[at]), &r[at + 4U])) { return -1; }
+                at += 4U + bs;
+            }
+            total += count;
+        }
+        if (at + 4U != 12U + len) { return -1; }
+        if (blocks != NULL && (unsigned)records < max) { blocks[records] = total; }
+        records++;
+        off += 12U + (size_t)len;
+    }
+    return records;
+}
+
+typedef struct { const replay_t *p; bool same; uint32_t seen; } match_t;
+
+static bool match_block(void *ctx, uint32_t index, const uint8_t *data, uint32_t size)
+{
+    match_t *m = ctx;
+    bool found = false;
+    for (uint32_t k = 0U; k < m->p->n && !found; k++) {
+        if (m->p->index[k] == index) {
+            found = true;
+            m->same = m->same && size == m->p->bs && memcmp(m->p->data[k], data, size) == 0;
+        }
+    }
+    m->same = m->same && found;
+    m->seen++;
+    return true;
+}
+
+/* Every block each partition holds is in the rebuilt partition with the same bytes, and the rebuilt partition holds nothing else. */
+static bool replay_matches_partitions(void)
+{
+    for (unsigned p = 0U; p < 3U; p++) {
+        match_t m = { &g_replay[p], true, 0U };
+        uint32_t bs = 0U, bc = 0U, w = 0U;
+        if (!np_sim_storage_written_blocks(STORE_OF[p], &bs, &bc, &w, match_block, &m) || !m.same || m.seen != g_replay[p].n) { return false; }
+    }
+    return true;
+}
+
+static uint32_t count_blocks(bool unsaved)
+{
+    uint32_t total = 0U;
+    for (unsigned p = 0U; p < 3U; p++) {
+        uint32_t bs = 0U, bc = 0U, k = 0U;
+        bool fresh = false;
+        if (unsaved) { (void)np_sim_storage_unsaved_blocks(STORE_OF[p], &bs, &bc, &k, &fresh, NULL, NULL); }
+        else         { (void)np_sim_storage_written_blocks(STORE_OF[p], &bs, &bc, &k, NULL, NULL); }
+        total += k;
+    }
+    return total;
+}
+
+/* @verifies REQ-SIMFW-21#n */
+static void test_each_save_appends_only_what_was_programmed_since_the_last_save(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(2U, 0x51U);
+    const uint32_t first = count_blocks(true);
+    check(save(false) == NP_SIM_SAVE_OK && count_blocks(true) == 0U, "a first save leaves nothing programmed and unsaved");
+    log_bytes(3U, 0x52U);
+    const uint32_t second = count_blocks(true);
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "a second save appends to the file");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "and a third, with nothing programmed since, appends too");
+    static uint8_t file[8U * 1024U * 1024U];
+    const size_t n = read_file(g_name, file, sizeof file);
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t blocks[4] = { 0U, 0U, 0U, 0U };
+    check(replay_file(file, n, blocks, 4U) == 3 && blocks[0] == first && blocks[1] == second && blocks[2] == 0U,
+          "each record holds the blocks programmed since the save before it, and the third holds none");
+    check(second > 0U && second < count_blocks(false), "so the second record is not the whole run again");
+    check(replay_matches_partitions(), "and the records applied in order give every block each partition holds, and nothing else");
+}
+
+/* @verifies REQ-SIMFW-21#n,k */
+static void test_save_as_starts_its_file_with_only_what_came_after_the_last_save_and_loses_nothing(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(2U, 0x61U);
+    (void)save(false);
+    char first[NP_SIM_SAVE_NAME_MAX + 1U];
+    (void)snprintf(first, sizeof first, "%s", g_name);
+    log_bytes(3U, 0x62U);
+    const uint32_t since = count_blocks(true);
+    g_now += 1000U;
+    check(save(true) == NP_SIM_SAVE_OK && strcmp(g_name, first) != 0, "a save as starts a second file");
+    log_bytes(1U, 0x63U);
+    const uint32_t later = count_blocks(true);
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "and the next save appends to it");
+    static uint8_t f1[8U * 1024U * 1024U], f2[8U * 1024U * 1024U];
+    const size_t n1 = read_file(first, f1, sizeof f1);
+    const size_t n2 = read_file(g_name, f2, sizeof f2);
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t b1[2] = { 0U, 0U }, b2[2] = { 0U, 0U };
+    const int r1 = replay_file(f1, n1, b1, 2U);
+    const int r2 = replay_file(f2, n2, b2, 2U);
+    check(r1 == 1 && r2 == 2 && b2[0] == since && b2[1] == later && since > 0U && since < count_blocks(false),
+          "the save as file's first record holds only what was programmed after the last save, not the whole run");
+    check(replay_matches_partitions(), "and the two files, read in order, hold every block each partition holds and nothing else");
+}
+
+/* @verifies REQ-SIMFW-21#n */
+static void test_a_save_that_fails_leaves_its_blocks_to_the_next(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(2U, 0x71U);
+    (void)save(false);
+    const long before = file_size(g_name);
+    log_bytes(3U, 0x72U);
+    const uint32_t pending = count_blocks(true);
+    /* The host refuses to let the file grow: a file-size limit just above it (the record cannot fit), its signal ignored. */
+    (void)signal(SIGXFSZ, SIG_IGN);
+    struct rlimit was;
+    const bool got = getrlimit(RLIMIT_FSIZE, &was) == 0;
+    struct rlimit cap = { (rlim_t)before + 16U, got ? was.rlim_max : RLIM_INFINITY };
+    const bool capped = got && setrlimit(RLIMIT_FSIZE, &cap) == 0;
+    g_now += 1000U;
+    const np_sim_save_status_t rc = save(false);
+    if (got) { (void)setrlimit(RLIMIT_FSIZE, &was); }
+    check(capped && rc == NP_SIM_SAVE_ERR_IO && file_size(g_name) == before, "a save the host cannot write fails, and the file is as it was");
+    check(pending > 0U && count_blocks(true) == pending, "every block it was to hold is still waiting for a save");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "the next save succeeds");
+    static uint8_t file[8U * 1024U * 1024U];
+    const size_t n = read_file(g_name, file, sizeof file);
+    memset(g_replay, 0, sizeof g_replay);
+    uint32_t blocks[2] = { 0U, 0U };
+    check(replay_file(file, n, blocks, 2U) == 2 && blocks[1] == pending && replay_matches_partitions(),
+          "and holds what the failed one would have, so nothing programmed is lost");
+}
+
+/* @verifies REQ-SIMFW-21#n */
+static void test_a_partition_made_again_since_the_last_save_is_marked_so_nothing_saved_before_applies(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    (void)np_sim_save_set_id("bench");
+    log_bytes(1U, 0x81U);
+    check(np_sim_storage_up() == NP_HUB_OK && save(false) == NP_SIM_SAVE_OK, "a first save with all three partitions up");
+    check(np_sim_storage_up() == NP_HUB_OK, "the Config partition brought up again in the same run (gatt_init, then hub_boot): a new medium");
+    g_now += 1000U;
+    check(save(false) == NP_SIM_SAVE_OK, "a second save");
+    static uint8_t file[8U * 1024U * 1024U];
+    const size_t n = read_file(g_name, file, sizeof file);
+    const uint8_t *r1 = &file[64];
+    const uint8_t *r2 = (n > 64U + 12U) ? &file[64U + 12U + (size_t)le64(&r1[4])] : r1;
+    /* Config is the first partition of a record (33 bytes in); UHDR and SHDR follow it, after Config's blocks. */
+    check(r1[33] == 0U && r1[34] == 1U && r2[33] == 0U && r2[34] == 1U,
+          "the first record marks Config new, and so does the second, since its medium was made again after the first save");
+    size_t at = 33U + 14U + (size_t)le32(&r2[33U + 10U]) * (4U + le32(&r2[33U + 2U]));
+    const bool logs_kept = r2[at] == 1U && r2[at + 1U] == 0U;
+    at += 14U + (size_t)le32(&r2[at + 10U]) * (4U + le32(&r2[at + 2U]));
+    check(logs_kept && r2[at] == 2U && r2[at + 1U] == 0U, "the log partitions, whose media were not made again, are not marked new");
+    memset(g_replay, 0, sizeof g_replay);
+    check(replay_file(file, n, NULL, 0U) == 2 && replay_matches_partitions(),
+          "and the records applied in order give each partition as it is, nothing of the old Config medium kept");
+}
+
 /* ── (j): a save asked for at launch, and by command ──────────────────────────────────────────────────────────────────────────── */
 
 /* @verifies REQ-SIMFW-21#j */
@@ -544,6 +764,10 @@ int main(void)
     in_child(test_a_save_never_writes_over_a_file_that_has_the_name);
     in_child(test_save_appends_to_the_open_file_and_makes_no_second_file);
     in_child(test_save_as_closes_the_open_file_for_good_and_starts_another);
+    in_child(test_each_save_appends_only_what_was_programmed_since_the_last_save);
+    in_child(test_save_as_starts_its_file_with_only_what_came_after_the_last_save_and_loses_nothing);
+    in_child(test_a_save_that_fails_leaves_its_blocks_to_the_next);
+    in_child(test_a_partition_made_again_since_the_last_save_is_marked_so_nothing_saved_before_applies);
     in_child(test_a_save_asked_for_at_launch_makes_its_file_then_and_keeps_the_run_at_a_normal_exit);
     in_child(test_a_save_by_command_takes_the_id_only_as_hex_and_no_command_names_a_directory);
     in_child(test_in_a_container_the_directory_is_fixed_and_a_setting_naming_another_is_refused);

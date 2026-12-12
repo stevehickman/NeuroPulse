@@ -22,21 +22,26 @@
  *   (l) save appends to the file the session has open, and makes no second file.
  *   (m) In a container (NP_SIM_CONTAINER) the save directory is the fixed NP_SIM_CONTAINER_SAVE_DIR, never one a person or a client names; a
  *       local run uses the directory the person names at launch (NP_SIM_SAVE_DIR).
+ *   (n) Each record holds only the blocks programmed since the previous save that landed whole: a 'save' appends them to the open file, and
+ *       a 'save as' starts its new file with them (the content since the last save, confirmed by the principal 2026-12-11), so the run's files,
+ *       read in order, hold what was programmed without a gap and without a record repeating an earlier one.  A save that fails leaves its
+ *       blocks to the next.  The format, and how a reader rebuilds a partition from it, are in np_sim_save.c.
  *   (o) In a container the twin checks at launch that the save directory is a mount from the host; when it is not, the twin does not
  *       continue (simulator/launcher/launch.ts maps one, making a default host directory when none is named).
  *
  * Not built, and why: (b), the session's length (a session is one run of this process here; the principal's "the duration of a login" and
- * what it means for option D are open, N1 to N4); (n), what a save's content is beyond "it appends" (each record here is a full snapshot of
- * every block written so far, which holds whatever the content since the last save is; whether a 'save as' file holds only that, reading (A),
- * or the whole session, reading (B), is the principal's to confirm); encryption at rest and who holds its key (questions H to K and Q4 of
+ * what it means for option D are open, N1 to N4); encryption at rest and who holds its key (questions H to K and Q4 of
  * docs/human-input/oi-simfw-05-*.md: a copy is written in the clear, acceptable only because everything in it is synthetic, REQ-SIMFW-08); a
  * name the person picks in place of the default; the remembered directory; opening a saved copy; a host that is not POSIX.
  *
- * PROVISIONAL, each a question in the pull request that built it and none a decision: the extension; the header and record format; the
- * timestamp's form (UTC, ISO 8601 basic, to the millisecond); the characters an id may hold; refusing a save whose name exists; the first save
- * of a session creating the file; a save requested at launch creating the file at launch and saving again at a normal exit; the period counted
- * from the last save in the file and judged by the host's wall clock; the list being a scan of the save directory; the twin exiting when a
- * container's directory is not mapped; the fixed path's name.
+ * Ruled by the principal on 2026-12-11, each still without a derivation (UC-345 to UC-348): the extension and the format's version; the fixed
+ * path's name and the launcher's default host directory, owner-only; refusing a save whose name exists; the first save of a session creating
+ * the file; a save requested at launch creating the file at launch and saving again at a normal exit; the period counted from the last save
+ * in the file and judged by the host's wall clock; the list being a scan of the save directory; the twin exiting when a container's directory
+ * is not mapped (with NP_SIM_SAVE_EXIT_LAUNCH).
+ *
+ * PROVISIONAL, and not among the questions ruled: the timestamp's form (UTC, ISO 8601 basic, to the millisecond); the characters an id may
+ * hold.
  */
 #ifndef NP_SIM_SAVE_H
 #define NP_SIM_SAVE_H
@@ -49,8 +54,8 @@
 extern "C" {
 #endif
 
-#define NP_SIM_SAVE_EXT              ".npsim"            /* PROVISIONAL: question C of docs/human-input/oi-simfw-05-saved-file.md */
-#define NP_SIM_CONTAINER_SAVE_DIR    "/neurone/saved"    /* PROVISIONAL: the fixed path's name is open; simulator/launcher/launch.ts names it too */
+#define NP_SIM_SAVE_EXT              ".npsim"            /* the principal, 2026-12-11 (question C of oi-simfw-05-saved-file.md); UC-345 */
+#define NP_SIM_CONTAINER_SAVE_DIR    "/neurone/saved"    /* the principal, 2026-12-11; UC-346.  simulator/launcher/launch.ts names it too */
 #define NP_SIM_SAVE_STAMP_LEN        20U                 /* "20261211T130150.123Z": the timestamp in a default name */
 #define NP_SIM_SAVE_NAME_MAX         255U                /* the longest file name Linux and macOS take (NAME_MAX) */
 /* The longest pseudonymous id: what a file name has room for beside the "-", the timestamp and the extension.  Derived from the name limit, so

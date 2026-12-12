@@ -69,6 +69,16 @@ typedef bool (*np_sim_block_fn)(void *ctx, uint32_t index, const uint8_t *data, 
 bool np_sim_storage_written_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *written,
                                    np_sim_block_fn fn, void *ctx);
 
+/* The same walk over only the blocks programmed since the last save that landed whole (np_sim_storage_saved): what the next saved record
+ * holds (REQ-SIMFW-21 (n)).  Sets `fresh` when the partition's medium was made since that save, so that nothing saved before it applies to the
+ * partition and a reader starts it again from zeros; a medium made and not yet written is fresh with no blocks.  False as above. */
+bool np_sim_storage_unsaved_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *unsaved, bool *fresh,
+                                   np_sim_block_fn fn, void *ctx);
+
+/* A saved record landed whole: every block programmed so far is in a saved copy, and no medium is new since it.  Called by the save only after
+ * the record is on the disk, so a save that fails leaves its blocks to the next one. */
+void np_sim_storage_saved(void);
+
 #ifdef __cplusplus
 }
 #endif

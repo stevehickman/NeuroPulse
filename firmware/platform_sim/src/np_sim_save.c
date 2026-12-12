@@ -2,16 +2,22 @@
  * Saved copies of a run (NP-SIM-FW-001 §37, OI-SIMFW-05, REQ-SIMFW-21).  HOST ONLY, POSIX only; see np_sim_save.h for what each part does,
  * what is not built and what is provisional.
  *
- * THE FILE (PROVISIONAL, version 1; little-endian throughout):
+ * THE FILE (version 1, the principal, 2026-12-11, UC-345; little-endian throughout):
  *   header, 64 bytes:  "NPSIMSAV" | u32 version (1) | u32 header length (64) | 16 random bytes naming the session that wrote it |
  *                      u64 Unix ms it was made | u64 retention period in force then, seconds | 16 bytes zero
  *   record, appended by each save:
  *                      "NPSR" | u64 length of what follows | u32 sequence (1, 2, ...) | u64 Unix ms of the save | u64 retention period
- *                      in force at the save, seconds | u8 partitions (3) | per partition: u8 id (0 Config, 1 UHDR, 2 SHDR), u32 block
- *                      size, u32 block count, u32 blocks written, then each written block as u32 index and its bytes | u32 CRC-32 (IEEE)
- *                      of the record from "NPSR" up to the CRC
- * A record holds every block the partition has had written since its medium was made: it is a full snapshot, whole by itself.  A record cut
- * short (the host stopped part-way through an append) is shorter than its length says, and a reader takes the file to end before it.
+ *                      in force at the save, seconds | u8 partitions (3) | per partition: u8 id (0 Config, 1 UHDR, 2 SHDR), u8 1 when
+ *                      the partition's medium was made since the previous save (nothing saved before applies to it, and it starts again
+ *                      from zeros) or 0, u32 block size, u32 block count, u32 blocks in this record, then each as u32 index and its
+ *                      bytes | u32 CRC-32 (IEEE) of the record from "NPSR" up to the CRC
+ * A record holds only the blocks programmed since the previous save that landed whole, whichever file that save went to (REQ-SIMFW-21 (n):
+ * a 'save as' file holds the content since the last save, the principal, 2026-11-11, confirmed 2026-12-11; a 'save' appends the same way,
+ * since a record that repeated what an earlier one holds would repeat content already saved).  A partition's state at a save is therefore
+ * every earlier record of the run applied in order, a block's latest bytes winning, from the last record that marks the partition new: the
+ * files of one run carry the same 16 session bytes and are ordered by the time each was made, and a 'save as' file is not whole by itself.
+ * The first save of a run marks every partition that is up as new, so its record holds everything programmed so far.  A record cut short
+ * (the host stopped part-way through an append) is shorter than its length says, and a reader takes the file to end before it.
  */
 #include "np_sim_save.h"
 
@@ -245,10 +251,11 @@ static const np_sim_store_t STORES[3] = { NP_SIM_STORE_CONFIG, NP_SIM_STORE_UHDR
 static bool write_record(int fd)
 {
     uint32_t bs[3], bc[3], wr[3];
+    bool fresh[3];
     uint64_t len = RECORD_MIN_LEN;
     for (unsigned i = 0U; i < 3U; i++) {
-        if (!np_sim_storage_written_blocks(STORES[i], &bs[i], &bc[i], &wr[i], NULL, NULL)) { return false; }
-        len += 1U + 4U + 4U + 4U + (uint64_t)wr[i] * (4U + (uint64_t)bs[i]);
+        if (!np_sim_storage_unsaved_blocks(STORES[i], &bs[i], &bc[i], &wr[i], &fresh[i], NULL, NULL)) { return false; }
+        len += 1U + 1U + 4U + 4U + 4U + (uint64_t)wr[i] * (4U + (uint64_t)bs[i]);
     }
     const off_t at = lseek(fd, 0, SEEK_END);
     sink_t s = { fd, 0U, true };
@@ -261,14 +268,16 @@ static bool write_record(int fd)
     head[32] = 3U;
     put(&s, head, sizeof head);
     for (unsigned i = 0U; i < 3U && s.ok; i++) {
-        uint8_t part[13];
+        uint8_t part[14];
         part[0] = (uint8_t)i;
-        put32(&part[1], bs[i]);
-        put32(&part[5], bc[i]);
-        put32(&part[9], wr[i]);
+        part[1] = fresh[i] ? 1U : 0U;
+        put32(&part[2], bs[i]);
+        put32(&part[6], bc[i]);
+        put32(&part[10], wr[i]);
         put(&s, part, sizeof part);
         uint32_t b2, c2, w2;
-        if (s.ok && !np_sim_storage_written_blocks(STORES[i], &b2, &c2, &w2, put_block, &s)) { s.ok = false; }
+        bool f2;
+        if (s.ok && !np_sim_storage_unsaved_blocks(STORES[i], &b2, &c2, &w2, &f2, put_block, &s)) { s.ok = false; }
         if (s.ok && w2 != wr[i]) { s.ok = false; }      /* the partition changed between the count and the copy: never a short record */
     }
     uint8_t crc[4];
@@ -280,6 +289,7 @@ static bool write_record(int fd)
         return false;
     }
     g.records++;                                        /* a copy a person asked to keep is on the disk before the save says so */
+    np_sim_storage_saved();                             /* only now: a record that failed above leaves its blocks to the next save (n) */
     return true;
 }
 
