@@ -61,13 +61,18 @@ class DesktopBleCentralTest {
         val tasks = LinkedBlockingQueue<Runnable>()
         override fun execute(command: Runnable) { tasks += command }
 
-        /** Waits until [n] tasks are posted, then runs them here in the order posted. */
-        fun runPosted(n: Int) {
+        /** Waits until [n] tasks are posted, running none of them; fails if they are not posted within 2 s. */
+        fun awaitPosted(n: Int) {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
             while (tasks.size < n) {
                 check(System.nanoTime() < deadline) { "${tasks.size} of $n events posted to the main thread within 2 s" }
                 Thread.sleep(5)
             }
+        }
+
+        /** Waits until [n] tasks are posted, then runs them here in the order posted. */
+        fun runPosted(n: Int) {
+            awaitPosted(n)
             repeat(n) { tasks.remove().run() }
         }
     }
@@ -236,8 +241,9 @@ class DesktopBleCentralTest {
     }
 
     // The listener, and the stores it writes, are used from the main thread only (REQ-SW03-85): the event thread posts each event and
-    // handles none, so while the main thread is busy with a screen's write no event can run alongside it. A read of the hub's serial is
-    // the event that writes the limits store (the active user's tag migration, REQ-FAULTMSG-01 (c)).
+    // handles none, so while the main thread is busy with a screen's write no event can run alongside it. The events here are the
+    // kinds that reach the stores through the manager (a read is how the hub's serial arrives, which starts the active user's tag
+    // migration, REQ-FAULTMSG-01 (c)); the listener is a recorder, so the stores themselves are not part of this test.
     // @verifies REQ-SW03-85#a
     @Test fun every_event_is_handled_on_the_main_thread_in_order_and_none_while_it_is_busy() {
         val link = FakeLink()
@@ -253,9 +259,8 @@ class DesktopBleCentralTest {
         link.events += byteArrayOf(5) + bytes(a) + bytes(b)
         link.events += byteArrayOf(7) + bytes(a) + byteArrayOf(5)
         link.events += byteArrayOf(4) + "hub-1".encodeToByteArray()
-        // The event thread has taken all five; the main thread has not run them, so the listener has heard none.
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-        while (main.tasks.size < 5 && System.nanoTime() < deadline) Thread.sleep(5)
+        // The event thread has taken all five and posted them; the main thread has not run them, so the listener has heard none.
+        main.awaitPosted(5)
         assertEquals(emptyList(), rec.log.toList(), "no event is handled before the main thread runs it")
 
         main.runPosted(5)
