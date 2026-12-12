@@ -913,6 +913,8 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
+          rust: 'true'
+          rust-targets: thumbv7em-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
 
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
