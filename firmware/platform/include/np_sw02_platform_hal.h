@@ -20,8 +20,8 @@
  *
  * It is not the whole SW-02 platform contract.  Further symbols are declared in
  * the module header that owns them and are already single-sourced there —
- * np_anon_hal_* (np_anon_scratch.h), np_cvns_hal_impedance_{start,poll}
- * (np_cvns_reenable.h), np_factory_reset_hal_* (np_factory_reset.h),
+ * np_cvns_hal_impedance_{start,poll} (np_cvns_reenable.h),
+ * np_factory_reset_hal_* (np_factory_reset.h),
  * np_log_hal_part_* (np_log_backend.h), np_pbm_hal_* (np_pbm_hal.h),
  * np_cvfs_hal_load/_save (np_cvns_fault_summary.h), np_gatt_hal_*
  * (np_gatt_server.h), np_safety_hal_spi_transfer (np_safety_spi.h),
@@ -176,8 +176,15 @@ extern "C" {
  * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
+ *
+ * 124 → 120 on 2026-12-12 (NP-FW-ANON-001 OI-ANON-07): firmware/anon/ is
+ * removed, and with it its four trapped seams, np_anon_hal_aes_ctr_crypt(),
+ * _emmc_write_scratch(), _emmc_read_scratch() and _emmc_sanitize_scratch().
+ * Research anonymisation runs in the app (NP-FW-ANON-001 §1, §2); nothing on
+ * the hub calls them.  Its driven TRNG seam, np_anon_hal_trng_generate(),
+ * went too, outside this count.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

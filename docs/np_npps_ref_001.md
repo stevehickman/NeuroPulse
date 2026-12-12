@@ -202,6 +202,8 @@
 >
 > **Rev 80 (2026-12-12) — §7, `REQ-NPPS-63` and `REQ-NPPS-64` (new): only the clinician and researcher app may let a session go past a limit a limits set states, and only on a T2 helmet (the principal, 2026-12-11; `OI-HLIM-16`).** On a T1 helmet, or from the consumer app, a session past a limit is an error that no acknowledgement clears, because a consumer must be assumed not to know enough of the safety risks to consent to them. This answers whether a per-day or per-week limit should ask for an acknowledgement instead (`REQ-NPPS-63`). Nothing in the code changes: the validator already reports every limit it checks as an error and offers no way past it, the four per-day and per-week fields are still not checked, and neither the tier gate (`OI-UPG-08`) nor a clinician and researcher app exists.
 >
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §4, §4.10 and §12: `intensity` is refused on a `tms` block, and §4.10 states the field the compiler reads and the descriptor carries.** §4.10 mapped `intensity` to `intensity_milliamps`, with values in tesla, and the alias table (`common/npps/fields.json`) listed `tms` under `intensity_milliamps`. A `tms` block has no such field: the compiler reads `intensity_percent_mt` (`encode_tms`) and the hub's command carries `intensity_pct_mt` (`np_mod_tms_params_t`). So the parser put the value where nothing read it, and the block ran at the default 110 % MT, whether the author wrote `intensity: 120` or `intensity: 0.3`. `intensity` is now refused on `tms` at the line it is written, with the block's fields (`REQ-NPPS-24`), and the parser checks every `intensity` that way, so an alias that names a field the block does not have is refused, never dropped. It is refused rather than read as % MT because the row gave it in tesla (the coil's field range, `CLAUDE.md` §3, which no protocol field states) and in % MT in the app, so a value written to it cannot be read without guessing which (`REQ-NPPS-16`). The `intensity` error on a modality with no intensity field (`eeg_neurofeedback`, `pbm_deep_1170nm` and the rest) now names the line `intensity` is written on and lists the block's fields, where it named the block's closing line. §4.10's `pulse_count` row said the frequency travels in 16 bits of mHz (at most 65.535 Hz); it travels in 32 (`OI-UINT16-01`), as the `frequency` row and `np_mod_tms_params_t` say. No shipped protocol writes `intensity` in a `tms` block.
+>
 > **Rev {NP-NPPS-REF-001 to} ({date}) — §4.5 and §12: the 30 s tDCS ramp minimum is no longer called hardware-enforced, and §4.5 names the DC charge ceiling the safety MCU enforces, 150 mC/cm² per session, where it named the retired 40 µC/cm².** The validator, the compiler and the hub enforce the ramp minimum; the safety MCU slope check of `OI-SIMFW-27` Q6 B is not built (`NP-DT-001` `DI-SAFE-07`). No requirement or behaviour changes: the 150 mC/cm² is the ceiling already in force (`OI-CHARGE-05`).
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
@@ -576,7 +578,7 @@ The following short names are accepted anywhere and map to the canonical name:
 | `ramp` | `ramp_seconds` |
 | `emdr_cadence` | `emdr_cadence_hz` |
 
-The `intensity` alias is context-dependent: it maps to `intensity_milliamps` for electrical modalities (`bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`, `tms`). **It is refused on the optical modalities** (`pbm_transcranial`, `pbm_intranasal`, `visual_stimulation`): their intensity is `irradiance` (§4.1b), and `visual_stimulation` has no percentage intensity and, so far, no absolute one. For `pbm_deep_1170nm` use `intensity_mw_cm2:` directly; for `vibrotactile_40hz` use `intensity_g:` directly.
+The `intensity` alias is context-dependent: it maps to `intensity_milliamps` for electrical modalities (`bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`). **It is refused on the optical modalities** (`pbm_transcranial`, `pbm_intranasal`, `visual_stimulation`): their intensity is `irradiance` (§4.1b), and `visual_stimulation` has no percentage intensity and, so far, no absolute one. **It is refused on `tms`**, at the line it is written and with the block's fields, as any key a block does not have is (`REQ-NPPS-24`): a TMS block's intensity is `intensity_percent_mt`, a percentage of the person's measured motor threshold (§4.10). For `pbm_deep_1170nm` use `intensity_mw_cm2:` directly; for `vibrotactile_40hz` use `intensity_g:` directly.
 
 ### Enumerated values are refused, never defaulted *(Rev 76)*
 
@@ -1096,12 +1098,12 @@ T2 only. Focal figure-8 coil, rTMS and TBS.
 
 | Field | Canonical | Type | Values |
 |-------|-----------|------|--------|
-| `intensity` | `intensity_milliamps` | number | 0.1–0.5 T (expressed as % MT in app) |
+| `intensity` | — | — | **Refused** (`REQ-NPPS-24`): a TMS block has no `intensity` field. Its intensity is `intensity_percent_mt`, below |
 | `tms_protocol` | `tms_protocol` | string | `rTMS` (the default when absent) `TBS` `iTBS`; any other value is refused (`REQ-NPPS-49`) |
 | `frequency` | `frequency_hz` | number | Above 0 (the former 1–50 was a default with no source, `UC-082`); the descriptor carries up to 4,294,967.295 Hz and an rTMS period must fit 65,535 ms |
-| `intensity_percent_mt` | `intensity_percent_mt` | number | % motor threshold, 80–120 typical |
+| `intensity_percent_mt` | `intensity_percent_mt` | number | % of the person's measured motor threshold, 80–120 typical. The compiler reads this field (`encode_tms`), and the descriptor carries it in one byte (`intensity_pct_mt`, `np_mod_tms_params_t`) as a whole percent: a value is rounded to the nearest whole percent, and one below 0, one that rounds above 255 and one above 0 that rounds to 0 are refused (`REQ-NPPS-33`) |
 | `target` | `target` | string | `DLPFC_L` (the default when absent) `DLPFC_R` `VLPFC_L` `ACC` `MPFC` `M1_L` `M1_R`; any other value is refused, where it became `DLPFC_L` (`REQ-NPPS-49`) |
-| `pulse_count` | `pulse_count` | int | total pulses per session. A whole number, at most 4294967295 (the 32-bit descriptor field, widened from 65535 by `OI-UINT16-01`); above it, or not whole, the compiler refuses. The frequency travels as mHz in 16 bits (at most 65.535 Hz), and an `rTMS` frequency under 0.016 Hz gives an inter-train interval the field cannot carry and is refused (`REQ-NPPS-33` (a)) |
+| `pulse_count` | `pulse_count` | int | total pulses per session. A whole number, at most 4294967295 (the 32-bit descriptor field, widened from 65535 by `OI-UINT16-01`); above it, or not whole, the compiler refuses. An `rTMS` block's inter-train interval is written as one period, 1000 / frequency ms, in a 16-bit field, so an `rTMS` frequency under 0.016 Hz gives an interval the field cannot carry and is refused (`REQ-NPPS-33` (a)) |
 
 ```
 tms {
@@ -2067,11 +2069,11 @@ Reading the table:
 | `id` | Metadata field | `protocol`, `composite`, `zone`, `condition` | Stable UUID. Its **presence marks the entry as predefined** (shipped, read-only). |
 | `individual` | Enum value | `limits` → `level` | Per-user limits; the most specific level, overrides `helmet`. Requires `individual_id`. |
 | `individual_id` | Limits field | `limits` | User ID the limits block applies to, when `level: individual`. |
-| `intensity` | Modality field (alias) | electrical modalities | **Electrical only.** Maps to `intensity_milliamps` (§4, Field aliases). **Refused** on `pbm_transcranial`, `pbm_intranasal` and `visual_stimulation` (Rev 18, §4.1b): use `irradiance`. Not available on `pbm_deep_1170nm` or `vibrotactile_40hz`. |
+| `intensity` | Modality field (alias) | electrical modalities | **Electrical only.** Maps to `intensity_milliamps` (§4, Field aliases). **Refused** on `pbm_transcranial`, `pbm_intranasal` and `visual_stimulation` (Rev 18, §4.1b): use `irradiance`. **Refused** on `tms` (`REQ-NPPS-24`): use `intensity_percent_mt` (§4.10). Not available on `pbm_deep_1170nm` or `vibrotactile_40hz`. |
 | `irradiance` | Modality field (alias) | `pbm_transcranial`, `pbm_intranasal` | Alias of `irradiance_mw_cm2` — peak irradiance at the scalp. The unit suffix `mW_cm2` is **required** (`irradiance: 300mW_cm2`); `%` and a bare number are errors (§4.1b). |
 | `irradiance_mw_cm2` | Modality field (canonical) | `pbm_transcranial`, `pbm_intranasal` | Peak irradiance at the scalp for the block's wavelength, mW/cm². Required. A bare number. |
 | `intensity_g` | Modality field | `vibrotactile_40hz` | Drive amplitude in G (acceleration), 0.6–1.2. Use directly — `intensity` does not alias to it. |
-| `intensity_milliamps` | Modality field (canonical) | electrical modalities | Canonical name `intensity` resolves to for `bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`, `tms`. |
+| `intensity_milliamps` | Modality field (canonical) | electrical modalities | Canonical name `intensity` resolves to for `bes_tacs`, `tdcs`, `vns_hrv`, `clinical_tacs`, `hd_tdcs`, `cervical_vns`. Not a `tms` field (§4.10). |
 | `intensity_mw_cm2` | Modality field | `pbm_deep_1170nm` | Irradiance in mW/cm², ≤1000. Use directly — `intensity` does not alias to it. |
 | `intensity_percent` | Retired field | optical modalities | *(Rev 18)* Refused. A percentage of an unnamed baseline; replaced by `irradiance_mw_cm2` (§4.1b). |
 | `intensity_percent_mt` | Modality field | `tms` | Stimulator output as % of motor threshold, 80–120 typical. |
