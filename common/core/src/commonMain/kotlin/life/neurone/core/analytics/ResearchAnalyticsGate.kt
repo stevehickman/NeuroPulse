@@ -24,6 +24,11 @@ class ResearchAnalyticsGate(
     private val erasureQueue: AnalyticsErasureQueue? = null,
     /** Runs the erasure request after a withdrawal; null runs none (the queue is drained at the next launch). */
     private val scope: kotlinx.coroutines.CoroutineScope? = null,
+    /**
+     * Every analytics ID this install holds, whoever's it is (`REQ-SW03-47` (a)): each person has their own, and [backend] answers only
+     * for the open person's. Null when the install keeps one ID ([backend]'s). The erase and the device-replacement clear reach every one.
+     */
+    private val everyId: (() -> List<String>)? = null,
 ) {
     /** Idempotency flag so configure() only ever starts the SDK once. */
     private var isConfigured = false
@@ -76,6 +81,8 @@ class ResearchAnalyticsGate(
     suspend fun resetForErase(): Int {
         forgetAndQueue()
         val queue = erasureQueue ?: return 0
+        // Every other person's ID too: the wipe removes them all, and an ID left out could never be asked about again.
+        everyId?.let { ids -> runCatching(ids).getOrDefault(emptyList()).forEach { queue.enqueue(it) } }
         backend.awaitCaptures()
         val queuedAtRelay = queue.drain()
         return queue.pending.count { it !in queuedAtRelay }
@@ -86,7 +93,8 @@ class ResearchAnalyticsGate(
      * one and any still queued by an earlier withdrawal. **Changes nothing**: the person has not withdrawn, and a clear the core
      * refuses must not rotate a consenting person's ID. The per-install keys never move to the new phone, so these IDs end here.
      */
-    fun idsOnThisInstall(): List<String> = (listOfNotNull(backend.distinctId) + (erasureQueue?.pending ?: emptyList())).distinct()
+    fun idsOnThisInstall(): List<String> =
+        ((everyId?.let { runCatching(it).getOrNull() } ?: listOfNotNull(backend.distinctId)) + (erasureQueue?.pending ?: emptyList())).distinct()
 
     /**
      * Ask the relay to erase [ids], after the core has accepted the clear and the store is wiped. Returns how many it did not

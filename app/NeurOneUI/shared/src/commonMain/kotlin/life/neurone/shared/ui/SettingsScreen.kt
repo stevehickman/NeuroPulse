@@ -130,6 +130,7 @@ fun SettingsScreen(
                 onDone = { showProfiles = false },
                 modifier = modifier,
                 stealthLockedByOwner = app.stealthForbidden(hub),
+                onRemove = { app.removeProfile(it) },
             )
         }
         showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)

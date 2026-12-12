@@ -263,6 +263,18 @@ class ConsentStore(
         heldChanges?.done(HELD_STORE)
     }
 
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a), (b)): the store reads the newly open person's consent in place of the
+     * last person's, so one person's grants and withdrawals are never shown or applied as another's. Nothing is replayed here: a change
+     * held while locked was applied at the unlock, to the profile open then. Does nothing while locked, when nothing is held in memory.
+     */
+    fun personChanged() {
+        if (!writable()) return
+        forget()
+        load()
+        loaded = true
+    }
+
     /** Whether a write can reach the store now. */
     private fun writable(): Boolean = lock == null || lock.isUnlocked
 
