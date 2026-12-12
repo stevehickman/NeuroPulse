@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "np_cfg_store.h"
+#include "np_crypto.h"          /* np_ed25519_pubkey_is_small_order: the admin signing key (REQ-FWHUB-94 (f)) */
 
 _Static_assert(NP_PAIRING_RECORD_LEN == 524U, "the record layout in np_pairing_table.h");
 _Static_assert(NP_PAIRING_RECORD_LEN <= NP_CFG_REPLICA_TABLE_MAX_PAYLOAD,
@@ -111,8 +112,8 @@ static bool decode(const uint8_t *rec, table_t *t)
             return false;
         }
         if (s[0] == (uint8_t)NP_PAIRING_ROLE_ADMIN) {
-            if (key_zero(ed)) {
-                return false;
+            if (np_ed25519_pubkey_is_small_order(ed)) {
+                return false;   /* the all-zero key is one */
             }
             admins++;
         } else if (s[0] == (uint8_t)NP_PAIRING_ROLE_USER) {
@@ -207,7 +208,7 @@ bool np_pairing_trusted(void)
 
 bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    if (key == NULL || !s_trusted || key_zero(key)) {
+    if (key == NULL || !s_trusted || np_ed25519_pubkey_is_small_order(key)) {
         return false;
     }
     const int a = find_admin(&s_t);
@@ -260,7 +261,7 @@ np_pairing_status_t np_pairing_add(np_pairing_role_t role,
         return NP_PAIRING_ERR_INVALID_ARG;
     }
     if (role == NP_PAIRING_ROLE_ADMIN) {
-        if (ed25519_pub == NULL || key_zero(ed25519_pub)) {
+        if (ed25519_pub == NULL || np_ed25519_pubkey_is_small_order(ed25519_pub)) {
             return NP_PAIRING_ERR_INVALID_ARG;
         }
     } else if (role == NP_PAIRING_ROLE_USER) {

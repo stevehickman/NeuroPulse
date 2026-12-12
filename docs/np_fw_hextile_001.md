@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HEXTILE-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -108,7 +108,7 @@ lists the tests this specification needs.
 |---|---|
 | `NP-FW-PBM1064-001` §5.1–§5.5 | Register addresses `0x00`–`0x0D`, their encodings (the frequency codes are retired: `FREQ_A/B/C` at `0x12`–`0x1D`, §5.2), ~~and `NP_PBM_DUTY_MAX_REG` = `0x32`~~ (Rev 2: not binding on the tile, §5.5). **The hub code is written against this map** (`firmware/pbm/src/np_pbm_drive.c`), so this document keeps every address and encoding and defines only what was left undefined |
 | `NP-HEX-ZM-001` §4.1 | The identity block at `0x40`, byte for byte (§7) |
-| `NP-MOD-ID-001` §5.2, §5.3, §5.3.1 | The odometer record, its four-slot rotation, its CRC over UID ‖ payload, and MODID-4a (§8) |
+| `NP-MOD-ID-001` §5.2, §5.3, §5.3.1 | The odometer record, its two-slot rotation, its CRC over UID ‖ payload, and MODID-4a (§8) |
 | `NP-HW-HEXTILE-001` §8.3 | ≤ 2 mA standby, ≤ 25 mA active per module on `VCC_3V3` (§10) |
 | `NP-HW-HEXTILE-001` R-9, CLAUDE.md §4.2 | A per-tile response at 62 °C that does not depend on the bus (§6) |
 | `NP-HW-HEXTILE-001` D-9 | U3 caps the on-current and U4 caps the conducting fraction, in hardware. The firmware is inside those bounds and is not one of them (§4, §5.4) |
@@ -196,12 +196,13 @@ column is what this document adds.
 | `0x1A`–`0x1D` | FREQ_C | R/W | `40000` (40 Hz) | CH_C pulse frequency, as FREQ_A |
 | `0x1E`–`0x3F` | — | — | `0x00` | reserved |
 | `0x40`–`0xCD` | IDENTITY | R | factory | `NP-HEX-ZM-001` §4.1, at most 142 bytes (§7). Bytes past the block's own end read `0xFF` |
-| `0xCE`–`0xDF` | — | — | `0x00` | reserved |
-| `0xE0`–`0xFF` | ODOMETER | R/W | EEPROM | The newest valid 32-byte record, `NP-MOD-ID-001` §5.2 layout (§8) |
+| `0xCE`–`0xDB` | — | — | `0x00` | reserved |
+| `0xDC`–`0xFF` | ODOMETER | R/W | EEPROM | The newest valid 36-byte record, `NP-MOD-ID-001` §5.2 layout (§8). *Rev 7: `0xE0`–`0xFF`, 32 bytes, until `mate_cycles_observed` and `throttle_events` went to 32 bits* |
 
 The identity block's worst case ends at `0x40` + 142 − 1 = `0xCD`, which is the bound
-`np_hexmap_inventory.h` asserts at compile time. The odometer window is exactly one 32-byte record,
-so one transaction reads or writes it.
+`np_hexmap_inventory.h` asserts at compile time. The odometer window is exactly one 36-byte record,
+so one transaction reads or writes it. It can grow down as far as `0xCE`: 50 bytes is the largest record one
+transaction can read or write without moving the identity block (Rev 7).
 
 **5.2a The pulse frequency (`OI-PBMTILE-01`, the principal, 2026-11-21).** The tile takes the frequency itself, in millihertz, and not one of six codes (the codes of `NP-FW-PBM1064-001` §5.2 are retired). Which millihertz values the tile can realise follows from its timer's clock and width, and **that range and resolution are not yet stated** (`OI-PBMTILE-03`: the tile firmware is not in this repository). Until they are, the tile's rule is: a value it can realise to within its timer's resolution is kept; any other is refused, and the register keeps its previous value (`REQ-FWTILE-15`). It never rounds to a frequency nobody authored. The hub reads each `FREQ_x` back after writing it and fails the command on a mismatch (`np_pbm_drive.c`, `NP_PBM_ERR_FREQ_REFUSED`), so a refusal is never mistaken for a start. Base (T1-A) tiles have no MCU: their PWM comes from the cluster controller, whose design range is 2–40 Hz (`NP-HW-HUB-001` §3.2), and a frequency outside what that seam can generate is refused by `np_mod_pbm_hal_socket_pwm_set()` with an error and drives nothing.
 
@@ -381,7 +382,7 @@ little-endian) over bytes 0…9+n. Its layout is owned there and not restated he
 | Rule | Why |
 |---|---|
 | **The block is written at manufacture, whole, CRC included, and U1 serves those bytes.** U1 never computes the served CRC and never rewrites any byte of the block | A CRC U1 computed at boot would certify whatever its memory held, and a corrupted UID or element list would then pass the hub's check. The seal is only worth something if it was computed by the tool that wrote the data |
-| **Storage is flash, outside the application image**, write-protected after manufacture | EEPROM is fully taken by the odometer (4 × 32 = 128 bytes), and the user row is too small for a T1-A block (10 + ~93 + 4 bytes). A firmware update must not be able to change a tile's identity |
+| **Storage is flash, outside the application image**, write-protected after manufacture | EEPROM is fully taken by the odometer (2 × 64 = 128 bytes, `NP-MOD-ID-001` §5.2), and the user row is too small for a T1-A block (10 + ~93 + 4 bytes). A firmware update must not be able to change a tile's identity |
 | **UID never all-`0x00` or all-`0xFF`** | The hub treats those as "empty" and "floating bus" (`NP-HEX-ZM-001` §4.1). The factory tool refuses them |
 | **Reads past the block's end return `0xFF`; writes to the region are ignored** | The hub reads the header, then the whole block, and never past `10 + n + 4` |
 | **U1 checks its own block's CRC at boot** and treats every channel as unpopulated if it fails (§5.3) | U1 reads its channel population from the block. A tile whose identity is corrupt must not emit, and the hub will already have applied its socket as empty |
@@ -392,14 +393,14 @@ little-endian) over bytes 0…9+n. Its layout is owned there and not restated he
 
 ### 8.1 The record
 
-U1 keeps the 32-byte record of `NP-MOD-ID-001` §5.2 in its 128-byte EEPROM, as four slots written
-round-robin. **The newest slot whose CRC is valid wins.** The CRC covers the tile's own UID followed
+U1 keeps the 36-byte record of `NP-MOD-ID-001` §5.2 in its 128-byte EEPROM, in two 64-byte slots written
+alternately (Rev 7: a 32-byte record in four slots until then). **The newest slot whose CRC is valid wins.** The CRC covers the tile's own UID followed
 by the payload, so a record transplanted between tiles fails.
 
 | Operation | Behaviour |
 |---|---|
-| **Read** `0xE0`–`0xFF` | The newest valid record, CRC included, so the hub can check it itself. With no valid slot, all 32 bytes read `0x00`. The zero `magic` makes that detectable |
-| **Write** 32 bytes starting at `0xE0` in one transaction | U1 checks `magic` and `version`. It **replaces** the hub's `mate_cycles_observed` with its own value (§8.2), computes the CRC over its UID ‖ payload itself, and commits to the next slot at the STOP. Any other write shape (a different start, a short write, a length past 32) is discarded |
+| **Read** `0xDC`–`0xFF` | The newest valid record, CRC included, so the hub can check it itself. With no valid slot, all 36 bytes read `0x00`. The zero `magic` makes that detectable |
+| **Write** 36 bytes starting at `0xDC` in one transaction | U1 checks `magic` and `version`. It **replaces** the hub's `mate_cycles_observed` with its own value (§8.2), computes the CRC over its UID ‖ payload itself, and commits to the next slot at the STOP. Any other write shape (a different start, a short write, a length past 36) is discarded |
 | **Regression refused** | A write whose `session_count`, `emitter_on_seconds`, `thermal_seconds_over_threshold`, `peak_ntc_celsius_ever` or `throttle_events` is below the stored value is discarded, and `CMD_STATUS` reads `0x80` |
 
 **Why the hub never supplies the CRC.** The CRC's job is to bind a record to one tile's UID. A hub
@@ -621,3 +622,4 @@ Nothing below has been run, because no tile firmware exists.
 | 4 | 2026-11-11 | NeurOne Firmware Engineering, NeurOne Software Engineering | **§5.5: the hub row of the duty table and the paragraph under it say the hub refuses a duty above 25 % (it clamped until 2026-11-11, NP-FW-HUB-001 REQ-FWHUB-78); the compiler still clamps. No tile requirement changes. Shared core (#843): §5.5: the compiler refuses a duty above 25 % where it clamped, and so refuses a CW block, which it used to sign with the duty register at 0x32. The paragraph on what can reach a tile is corrected to say so. No tile requirement changes.** |
 | 5 | 2026-11-21 | NeurOne Firmware Engineering | **§5.2, §5.2a, `REQ-FWTILE-15`: `PWM_FREQ_A/B/C` (`0x05`–`0x07`) are retired and reserved; `FREQ_A/B/C` at `0x12`, `0x16`, `0x1A` hold a 32-bit millihertz frequency (0 = CW, reset 40000). A frequency the tile cannot realise is refused and the previous value kept; the range and resolution are open (`OI-PBMTILE-03`).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-12 | NeurOne Firmware Engineering | **§2, §5.2, §7 and §8.1: the odometer record is 36 bytes in two 64-byte slots (`NP-MOD-ID-001` Rev 9). Its window moves from `0xE0`–`0xFF` to `0xDC`–`0xFF`, still one transaction, and the reserved range above the identity block shrinks to `0xCE`–`0xDB`. The window can grow down to `0xCE`, a 50-byte record, without moving the identity block.** |
