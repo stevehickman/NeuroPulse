@@ -35,7 +35,7 @@ This document is the operational reference for every external service the NeurOn
 | Service | Domain / Host | First required |
 |---------|--------------|----------------|
 | SHDR fleet database | `fleet.neurone.internal` | T1 launch |
-| OTA firmware distribution | `firmware.neurone.ai` | T1 launch |
+| OTA firmware distribution | `firmware.neurone.live` | T1 launch |
 | Consumable shop | `neurone.life` | TestFlight beta |
 | Analytics | `eu.i.posthog.com` (PostHog EU cloud) | TestFlight beta |
 
@@ -50,7 +50,7 @@ Purchase these domains from your registrar (Namecheap, Cloudflare Registrar, etc
 | Domain | Why | Notes |
 |--------|-----|-------|
 | `neurone.life` | Customer-facing shop, consumable reorder links | Primary brand domain. Also register `.io`, `.co`, `.health` as defensive registrations |
-| `neurone.ai` | OTA firmware distribution subdomain (`firmware.neurone.ai`) | Required for T1 launch. Also useful as AI-adjacent brand domain |
+| `neurone.live` | OTA firmware distribution subdomain (`firmware.neurone.live`) | Required for T1 launch. The user's choice, 2026-12-11, in place of `neurone.ai` |
 
 `fleet.neurone.internal` is an internal hostname resolved by private DNS — no registrar purchase required. Configure in your private DNS zone (e.g. Route53 private hosted zone, Cloudflare Zero Trust, or /etc/hosts in development).
 
@@ -287,14 +287,22 @@ Replace `pinnedHashes` in `SHDRFleetPinningDelegate` with at least two hashes: t
 
 ---
 
-## 4. OTA firmware distribution — `firmware.neurone.ai`
+## 4. OTA firmware distribution — `firmware.neurone.live`
+
+> **Which apps use this host.** The host's name is the user's (2026-12-11). Since the user's ruling B
+> (2026-12-10), the Android and iOS apps carry the firmware inside the app release and fetch nothing
+> from this host (`NP-SW-001` `REQ-SW03-74`). Which apps fetch from it, and how, is open
+> (`OI-OTA-01`): the desktop and browser apps have no firmware source yet. The client this section
+> describes, the Swift `FirmwareUpdateService` with its manifest model and its pins, was retired with
+> the Swift app (`app/ios` is deleted), and the shared app has no network source and no pins
+> (`UC-102`, retired). §4.2's client and §4.6 therefore describe no current code.
 
 **Source file:** [`app/ios/NeurOne/OTA/FirmwareUpdateService.swift`](../app/ios/NeurOne/OTA/FirmwareUpdateService.swift)  
 **Related:** [`app/ios/NeurOne/Models/OTAModels.swift`](../app/ios/NeurOne/Models/OTAModels.swift)
 
 ### 4.1 Purpose
 
-The app periodically fetches a manifest from `firmware.neurone.ai` to check whether a hub firmware update is available. If a newer version exists, the app downloads the signed `.npfw` binary and transfers it to the hub over BLE. The hub independently verifies the Ed25519 signature before flashing (dual-layer security: TLS pinning on the download + Ed25519 on the image).
+The app periodically fetches a manifest from `firmware.neurone.live` to check whether a hub firmware update is available. If a newer version exists, the app downloads the signed `.npfw` binary and transfers it to the hub over BLE. The hub independently verifies the Ed25519 signature before flashing (dual-layer security: TLS pinning on the download + Ed25519 on the image).
 
 ### 4.2 Architecture
 
@@ -315,13 +323,13 @@ iOS App (FirmwareUpdateService)
 
 ### 4.3 Domain and CDN setup
 
-1. **Register `neurone.ai`** with your domain registrar.
+1. **Register `neurone.live`** with your domain registrar.
 
 2. **Create a CDN distribution** (AWS CloudFront, Cloudflare R2, Fastly, or GCS with custom domain):
    - Object storage origin bucket: `neurone-firmware` (or equivalent)
-   - Create a CNAME: `firmware.neurone.ai` → CDN distribution domain
+   - Create a CNAME: `firmware.neurone.live` → CDN distribution domain
 
-3. **Enable HTTPS** on the CDN distribution. Obtain a TLS certificate for `firmware.neurone.ai` (e.g. ACM on AWS, or Cloudflare Universal SSL).
+3. **Enable HTTPS** on the CDN distribution. Obtain a TLS certificate for `firmware.neurone.live` (e.g. ACM on AWS, or Cloudflare Universal SSL).
 
 4. **Public read access:** all objects under `/manifest.json` and `/firmware/` must be publicly readable (no auth required — privacy design decision, see §4.2).
 
@@ -331,7 +339,7 @@ iOS App (FirmwareUpdateService)
 
 ### 4.4 Manifest format
 
-The manifest is a JSON object at `https://firmware.neurone.ai/manifest.json`. It is decoded by `FirmwareManifest: Decodable` in `OTAModels.swift`.
+The manifest is a JSON object at `https://firmware.neurone.live/manifest.json`. It is decoded by `FirmwareManifest: Decodable` in `OTAModels.swift`.
 
 ```json
 {
@@ -359,10 +367,10 @@ The manifest is a JSON object at `https://firmware.neurone.ai/manifest.json`. It
 
 Images are hosted at:
 ```
-https://firmware.neurone.ai/firmware/main-<version>.npfw
+https://firmware.neurone.live/firmware/main-<version>.npfw
 ```
 
-Example: `https://firmware.neurone.ai/firmware/main-1.2.3.npfw`
+Example: `https://firmware.neurone.live/firmware/main-1.2.3.npfw`
 
 The file is the Ed25519-signed binary produced by the secure build pipeline (manufacturing root key — see NP-FW-EMMC-001 Rev 1 §8.1 and `firmware/bootloader/src/np_signature.c`). The manufacturing root Ed25519 private key must be stored in an HSM and never exposed in CI.
 
@@ -390,7 +398,7 @@ The firmware endpoint is SPKI-pinned in `FirmwarePinningDelegate`. Placeholder z
 **Before launch:**
 
 ```bash
-openssl s_client -connect firmware.neurone.ai:443 2>/dev/null \
+openssl s_client -connect firmware.neurone.live:443 2>/dev/null \
   | openssl x509 -noout -pubkey \
   | openssl pkey -pubin -outform DER \
   | openssl dgst -sha256 -binary \
@@ -535,7 +543,7 @@ When the self-hosted stack (NP-ANALYTICS-001 Rev 1, `docs/np_analytics_001.md`) 
 ### T1 launch (required before App Store submission)
 
 - [ ] **Fleet:** `fleet.neurone.internal` server provisioned; `POST /v1/shdr` endpoint operational; SPKI hashes derived and replaced in `SHDRFleetPinningDelegate.pinnedHashes`; no-join CI test passing (OI-EMMC2-07)
-- [ ] **OTA:** `firmware.neurone.ai` CDN live; first signed `manifest.json` uploaded; first `.npfw` binary uploaded; SPKI hashes derived and replaced in `FirmwareUpdateService.pinnedSPKIHashes`; OTA tested end-to-end on physical device
+- [ ] **OTA:** `firmware.neurone.live` CDN live; first signed `manifest.json` uploaded; first `.npfw` binary uploaded; SPKI hashes derived and replaced in `FirmwareUpdateService.pinnedSPKIHashes` (retired with the Swift app; which client fetches from the host is open, §4); OTA tested end-to-end on physical device
 - [ ] **Consumables shop:** subscription billing configured for intranasal sleeves ($19/mo) and electrode tips ($9.99/mo)
 - [ ] **PostHog:** PostHog DPA executed (if still on EU cloud) or self-hosted stack deployed in EU region
 - [ ] **Trademark clearance:** `neurone` cleared before domains are publicly associated with marketing material (docs/status/pending-decisions.md §13.1)
