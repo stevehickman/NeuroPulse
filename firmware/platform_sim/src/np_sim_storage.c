@@ -207,6 +207,45 @@ np_hub_status_t np_log_hal_part_close(np_log_part_t part)
     return (lfs_file_close(&l->lfs, &l->file) == 0) ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
 }
 
+/* REQ-FWHUB-123: the session count's copy, a file of its own beside the SHDR log, replaced whole by each write.  It is
+ * opened and closed within each call with its own static file configuration, so the log file keeps its one handle and no
+ * file ever has two (OI-LFS-06).  littlefs commits a file at close, so a power loss part way leaves the previous value. */
+static const char *const SHDR_COUNT_FILE = "/shdr.cnt";
+static struct lfs_file_config g_count_fcfg;
+static uint8_t                g_count_fbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
+
+static np_hub_status_t count_open(lfs_file_t *f, int flags)
+{
+    const np_hub_status_t rc = log_up(NP_LOG_PART_SHDR);
+    if (rc != NP_HUB_OK) { return rc; }
+    memset(&g_count_fcfg, 0, sizeof g_count_fcfg);
+    g_count_fcfg.buffer = g_count_fbuf;
+    return (lfs_file_opencfg(&g_log[NP_LOG_PART_SHDR].lfs, f, SHDR_COUNT_FILE, flags, &g_count_fcfg) == 0) ? NP_HUB_OK
+                                                                                                          : NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    lfs_file_t f;
+    const np_hub_status_t rc = count_open(&f, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC);
+    if (rc != NP_HUB_OK) { return rc; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const bool wrote  = (lfs_file_write(fs, &f, buf, (lfs_size_t)NP_LOG_COUNT_COPY_LEN) == (lfs_ssize_t)NP_LOG_COUNT_COPY_LEN);
+    const bool closed = (lfs_file_close(fs, &f) == 0);
+    return (wrote && closed) ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    lfs_file_t f;
+    const np_hub_status_t rc = count_open(&f, LFS_O_RDONLY);
+    if (rc != NP_HUB_OK) { return rc; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const bool whole = (lfs_file_read(fs, &f, buf, (lfs_size_t)NP_LOG_COUNT_COPY_LEN) == (lfs_ssize_t)NP_LOG_COUNT_COPY_LEN);
+    (void)lfs_file_close(fs, &f);
+    return whole ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
+}
+
 /* ── inspection ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out)

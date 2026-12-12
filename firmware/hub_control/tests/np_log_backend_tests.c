@@ -677,6 +677,38 @@ static void test_logger_names_no_file_when_the_trng_fails(void)
     np_log_session_end(&g_rec, &shdr);
 }
 
+/* @verifies REQ-FWHUB-121#f */
+static void test_a_session_whose_file_fails_keeps_its_id(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(0U);
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t one = 0x01;
+
+    np_log_test_fail_next_open(NP_LOG_PART_UHDR);       /* the medium refuses this session's file: not full, not a name in use */
+    np_log_session_start(&g_rec);
+    check(np_log_test_open_count(NP_LOG_PART_UHDR) == 0U && np_log_hal_uhdr_append(&one, 1U) != NP_HUB_OK,
+          "id kept: no file was created, and the session's UHDR appends fail closed");
+    check(np_log_session_uhdr_id(id) && g_trng_draws == 1U && memcmp(id, g_trng_first, sizeof id) == 0,
+          "id kept: the session keeps the one ID it drew, though no file has it, so a fault in it can be named");
+    np_log_session_end(&g_rec, &shdr);
+
+    g_trng_repeat = NP_LOG_SESSION_PROBE_MAX;            /* every try names the first session's ID, which no file has... */
+    np_log_test_reset();                                 /* ...so make one have it: a file with that ID exists */
+    (void)np_log_backend_init();
+    (void)np_log_backend_session_begin(g_trng_first);
+    (void)np_log_backend_session_end();
+    np_log_session_start(&g_rec);
+    check(!np_log_session_uhdr_id(id),
+          "id kept: an ID that named an existing file on every try is another session's, and is never kept");
+    np_log_session_end(&g_rec, &shdr);
+    trng_reset();
+}
+
 /* ── OI-LFS-12: commit before create, and a reboot seeded from the record ─ */
 
 static uint32_t g_committed[8];
@@ -735,6 +767,147 @@ static void test_count_committed_before_file(void)
 #define EEG_HDR_BYTES   7U
 #define OPEN_REC_BYTES  (1U + sizeof(uint32_t))
 #define CMD_HDR_BYTES   (1U + sizeof(uint32_t) + 4U + sizeof(uint16_t))
+
+/* ── REQ-FWHUB-123: the count is saved twice, and a boot starts from the larger ─ */
+
+static np_hub_status_t failing_commit(uint32_t count)
+{
+    (void)count;
+    return NP_HUB_ERR_STORE_IO;
+}
+
+static uint32_t le32_at(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+#define UNSAVED_REC_BYTES (1U + sizeof(uint32_t) + 1U)   /* tag, the count, which save failed */
+
+/* At the session's first write to the medium, on either partition: were both saves of the count already made? */
+static bool     g_first_write_seen;
+static bool     g_saved_before_first_write;
+static uint32_t g_count_expected;
+
+static void saves_before_first_write_hook(np_log_part_t part, bool sync)
+{
+    (void)part;
+    (void)sync;
+    if (g_first_write_seen) { return; }
+    g_first_write_seen = true;
+    uint32_t copy = 0U;
+    g_saved_before_first_write = (g_n_commits == 1U) && (g_committed[0] == g_count_expected) &&
+                                 np_log_test_count_copy(&copy) && (copy == g_count_expected);
+}
+
+/* @verifies REQ-FWHUB-123#a,b */
+static void test_a_lost_count_record_brings_no_count_back(void)
+{
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(40U);
+    g_n_commits = 0U;
+    np_log_set_count_commit(fake_commit);
+    uint32_t copy = 0U;
+    g_first_write_seen = false;
+    g_saved_before_first_write = false;
+    g_count_expected = 41U;
+    np_log_test_set_io_hook(saves_before_first_write_hook);
+
+    np_log_session_start(&g_rec);
+    np_log_test_set_io_hook(NULL);
+    check(np_log_session_count() == 41U && g_n_commits == 1U && g_committed[0] == 41U &&
+          np_log_test_count_copy(&copy) && copy == 41U,
+          "count: the new count is saved to Config and beside the SHDR log at session start");
+    check(g_first_write_seen && g_saved_before_first_write && g_opens_at_commit[0] == 0U,
+          "count: both saves are made before the session's file is created and before any of it is written");
+    np_log_session_end(&g_rec, &shdr);
+    np_log_set_count_commit(NULL);
+
+    (void)np_log_backend_init();                         /* restart, the Config record lost: it seeds 0 */
+    np_log_init(0U);
+    check(np_log_session_count() == 41U, "count: a lost Config record seeds 0, and the copy keeps the count at 41");
+    np_log_session_start(&g_rec);
+    check(np_log_session_count() == 42U, "count: the next session is 42, so no count comes back");
+    np_log_session_end(&g_rec, &shdr);
+
+    (void)np_log_backend_init();                         /* restart, Config ahead of the copy: the larger is in force */
+    np_log_init(50U);
+    check(np_log_session_count() == 50U, "count: the count in force is the larger of the Config record and the copy");
+}
+
+/* @verifies REQ-FWHUB-123#b,c */
+static void test_a_failed_commit_before_a_restart_repeats_no_count(void)
+{
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(9U);                                     /* the Config record holds 9 */
+    np_log_set_count_commit(failing_commit);
+
+    const size_t before = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    np_log_session_start(&g_rec);                        /* session 10: the Config commit fails; the copy holds 10 */
+    const uint8_t *s = np_log_test_captured(NP_LOG_PART_SHDR) + before;
+    check(np_log_test_captured_len(NP_LOG_PART_SHDR) - before == OPEN_REC_BYTES + UNSAVED_REC_BYTES &&
+          s[0] == NP_LOG_TAG_SHDR_SESSION_OPEN && le32_at(s + 1) == 10U &&
+          s[OPEN_REC_BYTES] == NP_LOG_TAG_SHDR_COUNT_UNSAVED && le32_at(s + OPEN_REC_BYTES + 1U) == 10U &&
+          s[OPEN_REC_BYTES + 5U] == NP_LOG_COUNT_UNSAVED_CONFIG,
+          "count: a failed commit is recorded right after the SESSION_OPEN marker, the count and which save failed only");
+    check(np_log_test_synced_len(NP_LOG_PART_SHDR) == np_log_test_captured_len(NP_LOG_PART_SHDR),
+          "count: the record is durable before the session runs, as the marker is");
+    np_log_session_end(&g_rec, &shdr);
+    np_log_set_count_commit(NULL);
+
+    (void)np_log_backend_init();                         /* restart before a later commit succeeds: Config still holds 9 */
+    np_log_init(9U);
+    np_log_session_start(&g_rec);
+    check(np_log_session_count() == 11U, "count: a commit that failed before a restart brings no count back");
+    np_log_session_end(&g_rec, &shdr);
+}
+
+/* @verifies REQ-FWHUB-123#c,d */
+static void test_a_failed_copy_is_recorded_and_a_refused_boot_reads_none(void)
+{
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(0U);
+    g_n_commits = 0U;
+    np_log_set_count_commit(fake_commit);                /* Config takes the count; the copy does not */
+    np_log_test_fail_next_count_write();
+
+    const size_t before = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    np_log_session_start(&g_rec);
+    const uint8_t *s = np_log_test_captured(NP_LOG_PART_SHDR) + before;
+    uint32_t copy = 0U;
+    check(np_log_test_captured_len(NP_LOG_PART_SHDR) - before == OPEN_REC_BYTES + UNSAVED_REC_BYTES &&
+          s[OPEN_REC_BYTES] == NP_LOG_TAG_SHDR_COUNT_UNSAVED && s[OPEN_REC_BYTES + 5U] == NP_LOG_COUNT_UNSAVED_COPY &&
+          !np_log_test_count_copy(&copy),
+          "count: a copy that could not be written is recorded too, and says which save failed");
+    np_log_session_end(&g_rec, &shdr);
+
+    np_log_session_start(&g_rec);                        /* both saves succeed: no record */
+    const size_t mid = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    check(np_log_test_count_copy(&copy) && copy == 2U &&
+          np_log_test_captured(NP_LOG_PART_SHDR)[mid - OPEN_REC_BYTES] == NP_LOG_TAG_SHDR_SESSION_OPEN,
+          "count: a session whose count was saved twice writes no COUNT_UNSAVED record");
+    np_log_session_end(&g_rec, &shdr);
+    np_log_set_count_commit(NULL);
+
+    np_log_backend_refuse();                             /* the boot check refused SHDR: the copy is not read */
+    np_log_init(5U);
+    uint32_t loaded = 7U;
+    check(np_log_session_count() == 5U && np_log_backend_count_load(&loaded) == NP_HUB_ERR_STORE_IO && loaded == 0U &&
+          np_log_backend_count_save(9U) == NP_HUB_ERR_STORE_IO && np_log_test_count_copy(&copy) && copy == 2U,
+          "count: after a refused boot the copy is neither read nor written");
+    (void)np_log_backend_init();
+}
 
 static void logger_session_open(void)
 {
@@ -1664,7 +1837,11 @@ int main(void)
     test_logger_names_files_by_a_random_id();
     test_logger_draws_again_when_the_id_exists();
     test_logger_names_no_file_when_the_trng_fails();
+    test_a_session_whose_file_fails_keeps_its_id();
     test_count_committed_before_file();
+    test_a_lost_count_record_brings_no_count_back();
+    test_a_failed_commit_before_a_restart_repeats_no_count();
+    test_a_failed_copy_is_recorded_and_a_refused_boot_reads_none();
     test_eeg_block_keeps_time_order();
     test_flush_syncs_eeg_blocks();
     test_eeg_block_refused_from_isr();

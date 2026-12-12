@@ -643,12 +643,13 @@ static void cvns_session_end_cb(const np_cvns_session_record_t *record,
             sides = np_cvfs_pad_side_mask(record->impedance_left_kohm,
                                           record->impedance_right_kohm);
         }
-        /* REQ-FWHUB-122 (OI-PRIV-41 Q1): the fault names the session by the
-         * random ID of its UHDR file, never the device count, which is SHDR's.
-         * A session whose ID could not be drawn has no UHDR file and names
-         * nothing, so it adds no record: the summary loses an explanation, never
-         * a control (the safety MCU holds the cutoff and its report still sets
-         * the frame's flags). */
+        /* REQ-FWHUB-122 (OI-PRIV-41 Q1): the fault names the session by its
+         * random ID, never the device count, which is SHDR's.  The ID names the
+         * session even when its UHDR file could not be created (REQ-FWHUB-121
+         * (f)).  Only a session whose ID could not be drawn names nothing, and it
+         * adds no record: the summary loses an explanation, never a control (the
+         * safety MCU holds the cutoff and its report still sets the frame's
+         * flags). */
         uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
         if (np_log_session_uhdr_id(id)) {
             (void)np_cvfs_record_fault(id,

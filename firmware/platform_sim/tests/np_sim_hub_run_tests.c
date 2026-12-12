@@ -28,6 +28,7 @@
 #include "np_cfg_store.h"
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
+#include "np_log_backend.h"
 #include "np_hexmap_inventory.h"
 #include "np_module_usage.h"
 #include "np_module_map.h"
@@ -568,6 +569,24 @@ static void test_the_session_count_and_the_module_map_are_kept_in_the_config_fil
           "and reads back as a blob the module map's own check accepts");
 }
 
+/* @verifies REQ-FWHUB-123#e */
+static void test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log(void)
+{
+    run_a_short_session();
+    uint32_t copy = 99U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U,
+          "the twin saves the session count beside the SHDR log too: the copy holds 1 after one session");
+    uint32_t shdr_before = 0U;
+    check(np_sim_storage_shdr_size(&shdr_before) && shdr_before > 0U, "and the SHDR log file holds the session's records");
+    (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
+    check(np_sim_storage_remount_log(NP_SIM_STORE_SHDR), "the SHDR log instance unmounts and mounts again: littlefs's RAM state is gone");
+    copy = 99U;
+    uint32_t shdr_after = 0U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U && np_sim_storage_shdr_size(&shdr_after) &&
+          shdr_after == shdr_before,
+          "and the copy comes back from its own file, the log file beside it unchanged");
+}
+
 /* @verifies REQ-SIMFW-25#d */
 static void test_a_medium_that_cannot_be_made_refuses_the_boot(void)
 {
@@ -811,6 +830,7 @@ int main(void)
     in_child(test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them);
     in_child(test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows);
     in_child(test_the_session_count_and_the_module_map_are_kept_in_the_config_file);
+    in_child(test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log);
     in_child(test_a_medium_that_cannot_be_made_refuses_the_boot);
     in_child(test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole);
     in_child(test_a_socket_poll_stops_at_the_unrouted_register_tunnel_and_fails_closed);

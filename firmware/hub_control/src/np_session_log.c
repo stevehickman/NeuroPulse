@@ -54,11 +54,12 @@ static void *(*const volatile np_log_memset_fn)(void *, int, size_t) = memset;
 
 static uint32_t s_device_session_count = 0U;
 
-/* REQ-FWHUB-121 (OI-PRIV-41 Q1): the random name of the current (or last) session's UHDR file, and whether it has one.
- * Kept until the next session starts, as the count is, so a cervical fault reported after the session's end still
- * names it.  Never written to SHDR. */
+/* REQ-FWHUB-121 (OI-PRIV-41 Q1): the random ID of the current (or last) session, and whether it has one.  It names the
+ * session's UHDR file, or, when that file could not be created, the session all the same (REQ-FWHUB-121 (f)).  Kept
+ * until the next session starts, as the count is, so a cervical fault reported after the session's end still names it.
+ * Never written to SHDR. */
 static uint8_t s_uhdr_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
-static bool    s_uhdr_session_named = false;
+static bool    s_uhdr_session_has_id = false;
 
 /* ── The logger lock (OI-FWHUB-19) ────────────────────────────────────────────── */
 
@@ -224,12 +225,12 @@ bool np_log_session_uhdr_id(uint8_t out[NP_LOG_UHDR_SESSION_ID_LEN])
 {
     if (out == NULL) { return false; }
     const uint32_t saved = crit_enter();
-    const bool named = s_uhdr_session_named;
-    if (named) {
+    const bool has_id = s_uhdr_session_has_id;
+    if (has_id) {
         memcpy(out, s_uhdr_session_id, NP_LOG_UHDR_SESSION_ID_LEN);
     }
     crit_exit(saved);
-    return named;
+    return has_id;
 }
 
 void np_log_set_count_commit(np_log_count_commit_fn fn)
@@ -242,13 +243,20 @@ void np_log_init(uint32_t device_session_count)
     take();
     s_uhdr_pos             = 0U;
     s_shdr_pos             = 0U;
+    /* REQ-FWHUB-123 (b): the count in force is the larger of the Config record's and the copy beside the SHDR log.
+     * A Config commit that failed before a restart leaves the copy ahead; a lost Config record seeds 0.  A copy that
+     * cannot be read adds nothing. */
+    uint32_t copy = 0U;
+    if ((np_log_backend_count_load(&copy) == NP_HUB_OK) && (copy > device_session_count)) {
+        device_session_count = copy;
+    }
     s_device_session_count = device_session_count;
     uint32_t saved = crit_enter();
     s_fq_head    = 0U;
     s_fq_len     = 0U;
     s_fq_dropped = 0U;
     np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);   /* no session since boot names nothing */
-    s_uhdr_session_named = false;
+    s_uhdr_session_has_id = false;
     crit_exit(saved);
     give();
 }
@@ -261,22 +269,35 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
     /* Anything still buffered belongs to the previous session's file. */
     uhdr_drain();
 
-    /* EMMC-SHDR-09: the count increments at session start, persisted first
+    /* EMMC-SHDR-09: the count increments at session start, and is saved first
      * (OI-LFS-12).  It is SHDR only: it no longer names the UHDR file
-     * (REQ-FWHUB-121; OI-PRIV-41 Q1, the principal, 2026-11-23). */
+     * (REQ-FWHUB-121; OI-PRIV-41 Q1, the principal, 2026-11-23), so no file
+     * name steps it past a count already used.  It is saved twice, to Config
+     * and beside the SHDR log, and np_log_init() starts from the larger at the
+     * next boot (REQ-FWHUB-123 (a), (b)).  A failed save does not stop the
+     * session; it is recorded below, after the SESSION_OPEN marker. */
     s_device_session_count++;
-    if (s_count_commit != NULL) {
-        (void)s_count_commit(s_device_session_count);
+    uint8_t unsaved = 0U;
+    if ((s_count_commit != NULL) && (s_count_commit(s_device_session_count) != NP_HUB_OK)) {
+        unsaved |= NP_LOG_COUNT_UNSAVED_CONFIG;
+    }
+    if (np_log_backend_count_save(s_device_session_count) != NP_HUB_OK) {
+        unsaved |= NP_LOG_COUNT_UNSAVED_COPY;
     }
 
     /* REQ-FWHUB-121: this session's UHDR file is named by a random 128-bit ID.
      * A file that already has the name gets a fresh draw, never a reopen
      * (OI-LFS-11).  A failed or degenerate draw names nothing: the backend ends
      * the previous file and opens none, so this session's UHDR log fails closed
-     * and no other name stands in for the random one. */
+     * and no other name stands in for the random one.  A drawn ID whose file
+     * could not be created for another reason (UHDR not mounted, full, an I/O
+     * error) still names the session: no file has it, so it joins to nothing,
+     * and a cervical fault in the session is still recorded under it
+     * (REQ-FWHUB-121 (f), REQ-FWHUB-122 (a)).  An ID that named an existing
+     * file on every try is another session's, and is never kept. */
     {
         uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
-        bool    named = false;
+        bool    has_id = false;
         for (uint32_t probe = 0U; probe < NP_LOG_SESSION_PROBE_MAX; probe++) {
             if (!draw_uhdr_session_id(id)) {
                 (void)np_log_backend_session_begin(NULL);
@@ -284,19 +305,19 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
             }
             const np_hub_status_t rc = np_log_backend_session_begin(id);
             if (rc != NP_HUB_ERR_LOG_EXISTS) {
-                named = (rc == NP_HUB_OK);
+                has_id = true;
                 break;
             }
         }
         /* Published whole under the critical section: a cervical fault reported from another task reads the previous
          * session's ID or this one's, never a mix (np_log_session_uhdr_id()). */
         const uint32_t saved = crit_enter();
-        if (named) {
+        if (has_id) {
             memcpy(s_uhdr_session_id, id, sizeof s_uhdr_session_id);
         } else {
             np_log_memset_fn(s_uhdr_session_id, 0, sizeof s_uhdr_session_id);
         }
-        s_uhdr_session_named = named;
+        s_uhdr_session_has_id = has_id;
         crit_exit(saved);
         np_log_memset_fn(id, 0, sizeof id);
     }
@@ -310,6 +331,14 @@ void np_log_session_start(const np_session_uhdr_record_t *rec)
     /* SHDR: the dirty-session marker (OI-FMEA-09).  The count only. */
     shdr_u8(NP_LOG_TAG_SHDR_SESSION_OPEN);
     shdr_write(&s_device_session_count, sizeof(s_device_session_count));
+
+    /* REQ-FWHUB-123 (c): a save of the count that failed, so service sees it.
+     * The count and which save failed: nothing about the person or the session. */
+    if (unsaved != 0U) {
+        shdr_u8(NP_LOG_TAG_SHDR_COUNT_UNSAVED);
+        shdr_write(&s_device_session_count, sizeof(s_device_session_count));
+        shdr_u8(unsaved);
+    }
 
     /* Both durable before the caller starts stimulating: a marker that could
      * be lost with the session it marks would mark nothing. */

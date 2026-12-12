@@ -130,6 +130,20 @@ np_hub_status_t np_log_backend_session_begin(const uint8_t *uhdr_session_id);
  */
 np_hub_status_t np_log_backend_session_end(void);
 
+/*
+ * np_log_backend_count_save / np_log_backend_count_load — the copy of the device
+ * session count kept beside the SHDR log (REQ-FWHUB-123).  np_log_session_start()
+ * saves each new count here as well as in Config, and np_log_init() starts from
+ * the larger of the two, so a count used and not saved to Config, or a lost
+ * Config record, does not bring a count back.  The value is 4 bytes,
+ * little-endian, in a file of its own on the SHDR partition, never in the log
+ * file: a value replaced whole does not belong in an append-only log.  After
+ * np_log_backend_refuse() both refuse with NP_HUB_ERR_STORE_IO without touching
+ * the medium.  _count_load sets `*out` to 0 and fails when no copy can be read.
+ */
+np_hub_status_t np_log_backend_count_save(uint32_t count);
+np_hub_status_t np_log_backend_count_load(uint32_t *out);
+
 /* ── Session-logger HAL entry points (OI-LOG-01..04) ──────────────────────────
  *
  * Implemented in np_log_backend.c; also declared (identically) in
@@ -189,6 +203,16 @@ extern np_hub_status_t np_log_hal_part_sync(np_log_part_t part);
 /* OI-LFS-11: sync and close the open log file on `part` (lfs_file_close).       */
 extern np_hub_status_t np_log_hal_part_close(np_log_part_t part);
 
+/* REQ-FWHUB-123: write and read the session count's copy, NP_LOG_COUNT_COPY_LEN
+ * bytes, in its own file on the SHDR partition (/shdr.cnt).  A write replaces the
+ * whole value and is durable when it returns; a power loss part way leaves the
+ * previous value.  The file is opened and closed within each call, so it never
+ * holds a second handle to the log file or to itself (OI-LFS-06).  A read of a
+ * copy that was never written fails.                                            */
+#define NP_LOG_COUNT_COPY_LEN 4U
+extern np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN]);
+extern np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN]);
+
 #ifdef NPTEST_HOST
 /* ── Host-test inspection hooks (NPTEST_HOST only) ────────────────────────────
  * Let the unit tests read back what the backend committed and how many syncs
@@ -201,6 +225,13 @@ unsigned    np_log_test_sync_count(np_log_part_t part);
 /* Captured length at the last sync: the prefix that sync made durable. */
 size_t      np_log_test_synced_len(np_log_part_t part);
 void        np_log_test_fail_next_append(np_log_part_t part); /* inject 1 error  */
+/* The next HAL open on `part` fails with NP_HUB_ERR_STORE_IO (REQ-FWHUB-121 (f)). */
+void        np_log_test_fail_next_open(np_log_part_t part);
+/* REQ-FWHUB-123: the next write of the count's copy fails; the copy as it stands (false when none was written); and
+ * a copy put in place, as an earlier boot would have left it.  np_log_test_reset() clears the copy. */
+void        np_log_test_fail_next_count_write(void);
+bool        np_log_test_count_copy(uint32_t *out);
+void        np_log_test_set_count_copy(uint32_t count);
 void        np_log_test_set_capacity(np_log_part_t part, uint64_t bytes);
 void        np_log_test_set_segment_cap(np_log_part_t part, uint64_t bytes);
 unsigned    np_log_test_open_count(np_log_part_t part);   /* HAL opens        */
