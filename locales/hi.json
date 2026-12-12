@@ -375,7 +375,7 @@
   "EEG_RECORDINGS_DELETE_TITLE": "Delete EEG recordings?",
   "EEG_RECORDINGS_HEADING": "EEG recordings",
   "EEG_RECORDINGS_NONE": "There are no EEG recordings on this device.",
-  "EEG_RECORDINGS_SUMMARY": "Recordings already made stay until you delete them. Withdrawing your EEG consent does not delete them, and deleting them does not change your consent.",
+  "EEG_RECORDINGS_SUMMARY": "Recordings already made stay until you delete them. Deleting them also removes them from the backups this app keeps in a folder, at once or at the next backup or restore there, but not from your headset. Withdrawing your EEG consent does not delete them, and deleting them does not change your consent.",
   "EEG_REVOKED_BODY": "EEG recording, EEG neurofeedback and closed-loop protocols are off from now on. Withdrawing your consent does not delete recordings already made: they stay on this device, on your headset and in any backup. Deleting them is a separate step, under EEG recordings in Settings.",
   "EEG_REVOKED_TITLE": "EEG consent withdrawn",
   "ELEMENT_DUAL_ELECTRODE": "dual EEG/tES electrode",
