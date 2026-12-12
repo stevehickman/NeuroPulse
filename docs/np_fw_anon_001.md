@@ -300,7 +300,7 @@ np_status_t np_anon_ldiversity_check(
 );
 ```
 
-Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev 6): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
+Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev 6): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1), and is 32 bits wherever it is kept (the principal, 2026-12-11; it was `uint16` as the SHDR field; Rev {NP-FW-ANON-001 to}). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
 
 ---
 
@@ -379,7 +379,7 @@ typedef struct {
     float    eeg_gamma_ratio;       /* [0,1] or NAN if not in descriptor */
     float    hrv_rmssd_ms;          /* [0,300] or NAN if not in descriptor */
     float    hrv_coherence;         /* [0,10] or NAN if not in descriptor */
-    uint16_t session_count;         /* integer; DP noise applied (rounded to int) */
+    uint32_t session_count;         /* integer; DP noise applied (rounded to int); 32-bit (the principal, 2026-12-11) */
     uint8_t  session_count_tier;    /* enum 0-3: 1-10/11-50/51-200/201+ */
     uint8_t  protocol_category;     /* enum 0-7: see §3.2 */
     float    pbm_dose_j_cm2;        /* [0,60] or NAN */
