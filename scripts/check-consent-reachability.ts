@@ -162,16 +162,24 @@ const SURFACE: Record<string, Reach> = {
   exportWithdrawals: {
     kind: "ingest",
     via: {
-      android: "common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt",
+      android: "common/core/src/commonMain/kotlin/life/neurone/core/profile/ProfileConsentMigrationAdapter.kt",
     },
-    note: "SWR-MG-04: the withdrawal records go into a bundle through the migration item, not a control the user operates",
+    note: "SWR-MG-04: the withdrawal records go into a bundle through the migration item, each person's under their profile (REQ-SW03-47 (a)), not a control the user operates",
   },
   applyWithdrawals: {
     kind: "ingest",
     via: {
-      android: "common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt",
+      android: "common/core/src/commonMain/kotlin/life/neurone/core/profile/ProfileConsentMigrationAdapter.kt",
     },
-    note: "SWR-MG-04: a restore applies a later withdrawal through the migration item. It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
+    note: "SWR-MG-04: a restore applies a later withdrawal through the migration item, to the person it is theirs (REQ-SW03-47 (a)). It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
+  },
+  // ── Several people on one install (REQ-SW03-47 (a), OI-PRIV-59).
+  personChanged: {
+    kind: "ingest",
+    via: {
+      android: "app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/AppServices.kt",
+    },
+    note: "REQ-SW03-47 (a): another profile was opened, or none, and the store reads that person's consent in place of the last person's. The composition root calls it when the open profile changes and after a restore; it changes no consent, so no control calls it",
   },
   grantResearchAnalytics: {
     kind: "ui",

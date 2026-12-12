@@ -15,7 +15,7 @@ import life.neurone.core.common.SecretKeyUnavailableException
  * research consent and its records, treatment consent, the biometric release, the age declaration, the history, the analytics identity
  * and its gate, and the research portal token. Every other key is the install's and passes straight through to [base].
  *
- * **A per-person key keeps its fixed name and its value is a map by profile id**, `{"np.profiles": {id: value}}`, so it stays sealed with
+ * **A per-person key keeps its fixed name and its value is a map by profile id**, `{"@profiles": {id: value}}`, so it stays sealed with
  * the list it is in (a key with a suffix would match nothing on the sealed list and be stored in the clear, as the old cervical ledger
  * keys were) and the gate still lists fixed keys (`scripts/check-migration-keys.ts`). [whose] says whose entry a read or write is for:
  *  - a profile: its own entry only, so one person's grant, withdrawal or history is never another's;
@@ -25,7 +25,7 @@ import life.neurone.core.common.SecretKeyUnavailableException
  *    [SecretKeyUnavailableException], which every store already treats as "the person's data cannot be reached now" and holds the change for.
  *
  * **A value stored before profiles existed is kept apart** (`REQ-SW03-47` (f)): it is no profile's, so no profile reads it, and the first
- * write for a profile keeps it beside the profiles' entries (`np.apart`) rather than replacing it. [ProfileUpgrade] then gives the history
+ * write for a profile keeps it beside the profiles' entries (`@apart`) rather than replacing it. [ProfileUpgrade] then gives the history
  * to the only profile and applies the shared record's withdrawals to every profile. A clear or an erase removes the whole key, entries and
  * all; the migration bundle carries a carried key's whole value, every person's entry keyed by their profile.
  */
@@ -131,8 +131,10 @@ internal data class Slots(val people: Map<String, JsonElement>, val apart: JsonE
 
 /** The stored form of a per-person value (`REQ-SW03-47` (a)). Anything that is not this form is a value from before profiles. */
 internal object PerPersonValue {
-    const val PEOPLE = "np.profiles"
-    const val APART = "np.apart"
+    // Field names no value from before profiles has (none of their fields or ids begins with '@'), and that no gate reads as a stored
+    // key (`scripts/check-migration-keys.ts` reads an `np.` or `ble.` literal as one).
+    const val PEOPLE = "@profiles"
+    const val APART = "@apart"
 
     fun parse(text: String?): Slots? {
         if (text == null) return null
