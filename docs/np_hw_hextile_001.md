@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 34
+**Revision:** 35
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -804,7 +804,7 @@ The on-module MCU firmware is a new software item. It implements the register ma
 
 **The local throttle is a hardware-adjacent Class C-adjacent function and must be independent of hub commands** — a tile must throttle itself on over-temperature even if the I2C bus is silent. The safety MCU's independent backstop is the per-cluster VLED gate (§8.4), not per-socket, because an STM32G071 does not have 80 spare GPIOs. This two-level arrangement — fine-grained on-module, coarse hardware cut at the cluster — is proposed as the resolution to NP-HEX-ZM-001 §7 **OI-HUB-SOCKET-01**, which currently states that socket-addressed commands are dropped because `NP_SAFETY_EN_PBM_ZONE_0..4` is per-zone-slot.
 
-Firmware specification is **not** in this document; it is **OI-HEXTILE-07** (successor to the retired NP-FW-ZM-TINY402-001, which had no open item of its own; before Rev {NP-HW-HEXTILE-001 to} this sentence also named `OI-PBM-08`, which is `NP-FW-PBM1064-001`'s T2 laser readback seam).
+Firmware specification is **not** in this document; it is **OI-HEXTILE-07** (successor to the retired NP-FW-ZM-TINY402-001, which had no open item of its own; before Rev 35 this sentence also named `OI-PBM-08`, which is `NP-FW-PBM1064-001`'s T2 laser readback seam).
 
 **Rev 24: it is `NP-FW-HEXTILE-001` (`docs/np_fw_hextile_001.md`), which closes `OI-HEXTILE-07`.** Two premises of the paragraphs above do not survive D-4's non-adoption, and that document says so: there are no PD1/PD2 ADC readback registers, and the local throttle needs a temperature input U1 does not have (`OI-FWTILE-01`).
 
@@ -1596,3 +1596,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 32 | 2026-12-11 | NeurOne Systems Engineering | **§11: `OI-HEXTILE-18` and `OI-HEXTILE-19` restored, as they stood at Rev 5; Rev 6 (GitHub #279) dropped both rows in error while §8.1.1, the Rev 4 note and `UC-021` still cite them. `-18` notes that `OI-HEXTILE-24` (c) now carries the dropout half; the figures stay with the EE Lead. §8.1.1: the paragraph under the string table no longer says the last two rows are the only datasheet reads (Rev 20 added the GH CSSRM5.24, SFH 4718A and L1IZ-0850 rows; the last is a bracket). `OI-HEXTILE-09`: the SH2-DRC-02b half is marked done.** |
 | 33 | 2026-12-11 | NeurOne Systems Engineering | **§7: 20-position socket (P-6, OI-MMSOCK-12). Pin 20 ELEC_REC, the T1-B's recording-only electrode, under the shared ELEC_SHLD, numbered so SEAT# stays pin 19; pin 17 scoped by P-1; ELEC_REC joins mating group 3; contact force 6.0–10.0 N per module. A 10 + 10 staggered array centred on the tile is symmetric under a 180° rotation, so the row split and pad position (HT-DRC-22, CAD) carry the mis-key check. §4.5, D-5, HT-DRC-09, HT-DRC-22 and HT-DRC-23 follow. Both tiers (REQ-UPG-03).** |
 | 34 | 2026-12-11 | NeurOne Firmware Engineering | **§8.4.2: per-cluster policy at 27 channels would take the heartbeat from 66 to about 120 bytes (13 more channels at 4 bytes each, and 2 more for a 32-bit enable word); it read 38 to about 64, at the 16-bit current that `OI-UINT16-01` replaced.** |
+| 35 | 2026-12-12 | NeurOne Systems Engineering | **§6.5: the successor sentence no longer cites `OI-PBM-08` for the never-written ATtiny402 firmware specification `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam, and that specification had no open item.** `NP-CONV-001` `OI-CONV-11`. No other change. |

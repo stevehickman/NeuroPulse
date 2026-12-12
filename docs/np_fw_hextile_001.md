@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HEXTILE-001
 
-**Revision:** 7
+**Revision:** 8
 
 **Date:** 2026-12-12
 
@@ -18,7 +18,7 @@
 
 **References:** NP-HW-HEXTILE-001 Rev 24 (§6.2 driver topology, §6.5 firmware boundary, §7.2 pinout, §7.3 mating order, §8.3 3.3 V budget, §8.4 safety gating, D-3, D-4 not adopted, D-7, D-8, D-9); NP-FW-PBM1064-001 Rev 5 §5 (register map 0x00–0x0D, frequency codes, duty ceiling, hub startup and poll); NP-HEX-ZM-001 Rev 9 §4.1 (tile identity block); NP-MOD-ID-001 §5 (on-module odometer, MODID-4a mate count); NP-SOUP-LFS-001 §13.14 (`REQ-TDRV-01`/`-02`); NP-FEAS-PBMCH-001 (`OI-PBMCH-01`); NP-DRV-SHELL-002 §3.3a (front end on the cluster controller), REQ-EMI-03/-04; NP-SES-PWR-001 (`OI-SESPWR-03`); NP-SW-001 Rev 11; CLAUDE.md Rev 59 §3, §4.2, §18
 
-**Related Issues:** — (closes `NP-HW-HEXTILE-001` `OI-HEXTILE-07`; successor to the never-written NP-FW-ZM-TINY402-001, which had no open item: the `OI-PBM-08` this field named before Rev {NP-FW-HEXTILE-001 to} is `NP-FW-PBM1064-001`'s T2 laser readback seam)
+**Related Issues:** — (closes `NP-HW-HEXTILE-001` `OI-HEXTILE-07`; successor to the never-written NP-FW-ZM-TINY402-001, which had no open item: the `OI-PBM-08` this field named before Rev 8 is `NP-FW-PBM1064-001`'s T2 laser readback seam)
 
 **Gate:** GATE-2 (PBM coupling bench) — module bring-up
 
@@ -623,3 +623,4 @@ Nothing below has been run, because no tile firmware exists.
 | 5 | 2026-11-21 | NeurOne Firmware Engineering | **§5.2, §5.2a, `REQ-FWTILE-15`: `PWM_FREQ_A/B/C` (`0x05`–`0x07`) are retired and reserved; `FREQ_A/B/C` at `0x12`, `0x16`, `0x1A` hold a 32-bit millihertz frequency (0 = CW, reset 40000). A frequency the tile cannot realise is refused and the previous value kept; the range and resolution are open (`OI-PBMTILE-03`).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-12 | NeurOne Firmware Engineering | **§2, §5.2, §7 and §8.1: the odometer record is 36 bytes in two 64-byte slots (`NP-MOD-ID-001` Rev 9). Its window moves from `0xE0`–`0xFF` to `0xDC`–`0xFF`, still one transaction, and the reserved range above the identity block shrinks to `0xCE`–`0xDB`. The window can grow down to `0xCE`, a 50-byte record, without moving the identity block.** |
+| 8 | 2026-12-12 | NeurOne Firmware Engineering | **Front matter, Related Issues: no longer cites `OI-PBM-08` for the never-written `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam.** `NP-CONV-001` `OI-CONV-11`. No other change. |
