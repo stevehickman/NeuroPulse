@@ -101,11 +101,14 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | Constant | Value | Description |
 |----------|-------|-------------|
 | `NP_HD_MAX_CURRENT_UA` | 2000 µA | Per-electrode limit; safety MCU HW |
-| `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` | 40 µC/cm² | Per-phase charge density |
+| `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` | 40 µC/cm² | Per-phase charge density, for the charge-balanced waveforms the cap also carries (clinical tACS). **Not the HD-tDCS ceiling**: HD-tDCS is DC |
 | `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` | 6 A/m² | Tissue current density limit |
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
-| `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | 40 µC/cm² × 0.0962 cm² |
+| `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev {NP-FW-HD-001 to}; it was the literal 3.85). Charge-balanced waveforms only |
+| `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` |
+| `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
+| `NP_HD_CHARGE_TRIP_PERCENT` | 95 % | The software check's trip point (§7.4). No derivation (`UC-381`); whether any margin is kept is `OI-FMEA-08` |
 
 ### 3.4 Electrode geometry
 
@@ -116,6 +119,7 @@ Ag/AgCl sintered 3.5 mm diameter dual-rated electrodes (simultaneous EEG + tDCS)
 | `NP_HD_ELECTRODE_DIAM_MM` | 3.5 mm |
 | `NP_HD_ELECTRODE_AREA_CM2` | 0.0962 cm² |
 | `NP_HD_ELECTRODE_AREA_M2` | 9.621 × 10⁻⁶ m² |
+| `NP_HD_ELECTRODE_AREA_MCM2` | 96 milli-cm², floored, as the hub declares it to the safety MCU |
 
 ---
 
@@ -376,36 +380,80 @@ RAMP_UP (30 s linear: 0 → I_target)
   │  30 s elapsed
   ▼
 STEADY (duration_s − 60 s)
-  │  charge density monitor: abort if > 95% of limit
   │  steady_end_ms reached
   ▼
 RAMP_DOWN (30 s linear: I_target → 0)
   │  0 reached
   ▼
 DONE
+
+RAMP_UP, STEADY or RAMP_DOWN
+  │  session charge reaches the trip point (§7.4), or the safety MCU refuses the enable
+  ▼
+FAULT (every channel off; held until the session aborts)
 ```
 
 Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
+
+`DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
+the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev {NP-FW-HD-001 to}, the fault path called `np_hd_stim_stop()`, which
+set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached the session as a normal end.
 
 ### 7.3 Safety MCU interaction
 
 All stimulation GPIO are owned by the STM32G071 safety MCU (CLAUDE.md §4.2). Main processor requests enable via SPI; safety MCU independently:
 1. Checks electrode impedance via AC injection at 1 kHz
-2. Validates charge density per phase vs 40 µC/cm² limit
+2. Counts the commanded charge on each electrode against the DC ceiling, 150 mC/cm² per session (`np_charge_monitor.c`; HD-tDCS is DC, `CLAUDE.md` §3). The 40 µC/cm² per-phase ceiling applies when the same channel carries clinical tACS, a charge-balanced waveform
 3. Monitors 200 ms heartbeat — watchdog cutoff at 1.5 s
 
 Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`.
 
-### 7.4 Charge density monitoring (software layer)
+### 7.4 Session charge monitoring (software layer)
 
-In addition to safety MCU hardware enforcement, `np_hd_stim_tick()` tracks accumulated charge at the anode electrode:
+> **Rev {NP-FW-HD-001 to} ({date}) — the check measures the right quantity against the right ceiling.** Until this
+> revision it ran in the steady phase only and took µA × ms ÷ 10⁹, which is coulombs, as µC. It then compared the
+> result with the 40 µC/cm² per-phase ceiling, the class `CLAUDE.md` §3 forbids for a DC session total. The two errors
+> nearly cancelled: at 1 mA the check tripped after about 61 minutes of steady phase, at about 250 times the DC
+> ceiling, and its trip reached the session as a normal end (§7.2).
+
+| ID | Requirement | Fails if not met | Traces to |
+|---|---|---|---|
+| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
+
+In addition to the safety MCU's enforcement (`np_charge_monitor.c`, Class C), `np_hd_stim_tick()` counts the charge
+each electrode has carried this session and stops the session before it reaches the DC ceiling. HD-tDCS is DC, so its
+ceiling is **per session** (`CLAUDE.md` §3), never the 40 µC/cm² per-phase ceiling of §3.3, which belongs to the
+charge-balanced waveforms the cap also carries (clinical tACS).
 
 ```
-charge_ua_s += I_actual × 0.1 s    (per 100 ms tick)
-density_uc_cm2 = charge_ua_s / (area_cm2 × 1000)
+charge_nc[i] += |I_i| (µA) × (now_ms − last_ms)     every tick of RAMP_UP, STEADY and RAMP_DOWN
+limit_nc      = NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × 1000 × NP_HD_ELECTRODE_AREA_MCM2   14,400,000 nC on 96 milli-cm²
+trip_nc       = limit_nc × NP_HD_CHARGE_TRIP_PERCENT / 100                       13,680,000 nC at 95 %
+density_mc_cm2 = charge_nc[0] / (1000 × NP_HD_ELECTRODE_AREA_MCM2)               np_hd_stim_charge_density_mc_cm2()
 ```
 
-If density exceeds 95% of `NP_HD_MAX_CHARGE_DENSITY_UC_CM2`, stimulation is immediately stopped and session is aborted. This is a software belt-and-suspenders; the safety MCU provides the primary hardware enforcement.
+The driver holds the current a tick sets until the next tick, so the charge over an interval is that current times the
+interval: the count is exact in integers, as the safety MCU's is. When any electrode's count reaches `trip_nc`, every
+driver channel is turned off at once and the phase is left `NP_HD_STIM_FAULT` (§7.2). The ceiling is
+`TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h` as
+`NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` in
+`np_safety_config.h`; a firmware name has one definition (`scripts/check-firmware-constants.ts`), so the two are spelled
+differently. The area is the one the hub declares to the safety MCU, floored to whole milli-cm², so the two layers
+divide by one number. This is a software belt-and-suspenders;
+the safety MCU provides the primary hardware enforcement. The anode's count is the UHDR record's `total_charge_ua_s`
+(§8.2), in µC.
+
+Parts (a) to (c) are tested in `tests/np_hd_fai_tests.c`. Part (d) is read from `np_hd_session.c`, which aborts on
+`NP_HD_STIM_FAULT` (§7.2), and is not tested: a test cannot grant a session's enable, because
+`np_hd_session_safety_mcu_response()` and the stim callback the session installs call each other without end
+(`OI-HD-08`, §10).
+
+**What it does to a session today.** The trip point is 13.68 mC on the 3.5 mm electrode. A 30 s ramp up carries the
+charge of 15 s at the target current, so any target above 912 µA trips during the ramp up: the default 1 mA session
+faults about 28.7 s in, before it reaches its current. Below that, a session completes only if I × (length − 30 s)
+stays under 13.68 mC: up to about 167 s at 0.1 mA, and no length at all above about 456 µA, because the shortest
+session (two ramps, 60 s) carries I × 30 s. This is the conflict `OI-CHARGE-06` records for this electrode, and the `OI-FMEA-08` brief
+(§2.5) works through; it follows from the ceiling and the area, not from this check.
 
 ---
 
@@ -481,6 +529,7 @@ Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. V
 | OI-HD-05 | `platform_safety_mcu_request_impedance()` | STM32G071 SPI | Impedance check |
 | OI-HD-06 | `platform_safety_mcu_request_enable()` | STM32G071 SPI | Stimulation start |
 | OI-HD-07 | `platform_safety_mcu_disable()` | STM32G071 SPI | Stim abort |
+| OI-HD-08 | `np_hd_session_safety_mcu_response()` and `stim_safety_cb()` (`np_hd_session.c`) call each other without end: the first forwards a safety MCU reply to `np_hd_stim_safety_mcu_response()`, which calls the callback the session installed, which forwards the reply to the first again. Any impedance or enable reply to a session overflows the stack. Found 2026-12-12 writing the `REQ-FWHD-01` tests, which is why part (d) is untested. Not a live hazard while the T2 drivers are stubs | None (firmware defect) | Every session reply; the session test of `REQ-FWHD-01` (d) |
 
 ---
 
