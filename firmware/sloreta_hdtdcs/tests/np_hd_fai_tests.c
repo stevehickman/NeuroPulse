@@ -1815,14 +1815,9 @@ static np_hd_mni_t privw_mni[NP_HD_SLORETA_N_VOXELS];
 static float       privw_epoch[NP_HD_SLORETA_N_CH][NP_HD_SLORETA_FFT_SIZE];
 static void privw_end_cb(const np_hd_session_record_t *r, np_hd_status_t s) { (void)r; (void)s; }
 
-/*
- * OI-PRIV-39 (NP-FW-HUB-001 REQ-FWHUB-84 (f)): a session that has computed its
- * sLORETA map leaves no EEG statistic and no source power in RAM once it ends.
- */
-/* @verifies REQ-FWHUB-84#f */
-static void test_privacy_session_end_wipes_eeg_statistics(void)
+/* A session's inputs: a weight matrix, the voxels' coordinates and one EEG epoch, enough for sLORETA to find a peak. */
+static void privw_inputs(void)
 {
-    printf("[OI-PRIV-39] a session's EEG statistics and source map are zeroed at its end\n");
     for (uint32_t v = 0U; v < NP_HD_SLORETA_N_VOXELS; v++) {
         privw_W[v * NP_HD_SLORETA_N_CH + (v % NP_HD_SLORETA_N_CH)] = 1.0f;
         privw_mni[v].x = (int16_t)(v % 60); privw_mni[v].y = 0; privw_mni[v].z = 40;
@@ -1832,6 +1827,17 @@ static void test_privacy_session_end_wipes_eeg_statistics(void)
             privw_epoch[c][i] = 10.0f * sinf(6.2831853f * (float)((c + 3U) * i) / (float)NP_HD_SLORETA_FFT_SIZE);
         }
     }
+}
+
+/*
+ * OI-PRIV-39 (NP-FW-HUB-001 REQ-FWHUB-84 (f)): a session that has computed its
+ * sLORETA map leaves no EEG statistic and no source power in RAM once it ends.
+ */
+/* @verifies REQ-FWHUB-84#f */
+static void test_privacy_session_end_wipes_eeg_statistics(void)
+{
+    printf("[OI-PRIV-39] a session's EEG statistics and source map are zeroed at its end\n");
+    privw_inputs();
     np_hd_session_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
     cfg.stim_current_ua = 1000U;
@@ -1977,12 +1983,7 @@ static void test_hd_charge_trips_at_the_dc_session_ceiling(void)
     ASSERT(ok.charge_nc[0] < NP_HD_CHARGE_TRIP_NC, "it finished under the trip point");
 }
 
-/*
- * The session's side of (c), that np_hd_session aborts on FAULT, is read from
- * np_hd_session.c and not run here: a test cannot grant a session's enable,
- * because np_hd_session_safety_mcu_response() and the stim callback it installs
- * call each other without end (OI-HD-08, NP-FW-HD-001 §10).
- */
+/* The session's side, that np_hd_session aborts on the FAULT, is part (d): test_hd_session_aborts_on_a_charge_trip(). */
 /* @verifies REQ-FWHD-01#c */
 static void test_hd_charge_trip_is_a_held_fault(void)
 {
@@ -2007,6 +2008,122 @@ static void test_hd_charge_trip_is_a_held_fault(void)
     ASSERT_EQ(ctx.elec[0].actual_current_ua, 0);
 }
 
+/* ── A whole session, its safety MCU replies delivered to it (NP-FW-HD-001 §7.3, §8.2) ──
+ *
+ * These run np_hd_session as the platform will: the impedance reply and the enable grant go to the session, through
+ * np_hd_session_safety_mcu_response(), never to its stim module.  Until OI-HD-08 was closed, that function and the
+ * callback the session installs called each other without end, so the first reply overflowed the stack and no test
+ * could take a session past its impedance check.
+ */
+static uint32_t               ses_end_calls;
+static np_hd_status_t         ses_end_result;
+static np_hd_session_record_t ses_end_record;
+
+static void ses_end_cb(const np_hd_session_record_t *r, np_hd_status_t s)
+{
+    ses_end_calls++;
+    ses_end_result = s;
+    ses_end_record = *r;
+}
+
+/* One session on the DLPFC_L 4×1 ring: EEG, sLORETA, montage, the impedance check and its reply, stimulation from
+ * t = 210 s and its grant, then 100 ms ticks until end_cb has been called.  Returns the stage the session ended in;
+ * end_cb's arguments are left in ses_end_*.  The stim module is started and ticked at the same intervals as chg_start()
+ * and chg_run() drive one of their own, so a reference context run by those counts exactly what this session's does. */
+static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
+{
+    privw_inputs();
+    ses_end_calls = 0U;
+    ses_end_result = NP_HD_OK;
+    memset(&ses_end_record, 0, sizeof ses_end_record);
+
+    np_hd_session_config_t cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.montage_type    = NP_HD_MONTAGE_RING_4X1;
+    cfg.target          = NP_HD_TARGET_DLPFC_L;
+    cfg.stim_current_ua = current_ua;
+    cfg.stim_duration_s = duration_s;
+    np_hd_session_t *sess = np_hd_session_create(privw_W, privw_mni, &cfg, NULL, ses_end_cb);
+    ASSERT(sess != NULL, "session created");
+    if (!sess) {
+        return NP_HD_STAGE_IDLE;
+    }
+    ASSERT_OK(np_hd_session_start_eeg(sess, 0U));
+    for (uint32_t e = 0U; e < NP_HD_SLORETA_EPOCHS; e++) {
+        np_hd_session_push_eeg(sess, (const float (*)[NP_HD_SLORETA_FFT_SIZE])privw_epoch,
+                               (uint16_t)NP_HD_SLORETA_FFT_SIZE, e * 2000U);
+    }
+    ASSERT_OK(np_hd_session_compute_sloreta(sess, 200000U));
+    ASSERT_OK(np_hd_session_select_montage(sess, 200000U));
+    ASSERT_OK(np_hd_session_check_impedance(sess, 200000U));
+
+    const float imp[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
+    np_hd_session_safety_mcu_response(sess, true, imp);     /* impedance reply: every electrode under 10 kΩ */
+    uint32_t t = 210000U;
+    ASSERT_OK(np_hd_session_start_stim(sess, t));
+    np_hd_session_safety_mcu_response(sess, true, NULL);    /* enable granted */
+    ASSERT_EQ(np_hd_session_stage(sess), NP_HD_STAGE_STIMULATION);
+
+    const uint32_t until = t + (uint32_t)duration_s * 1000U + 1000U;
+    while (ses_end_calls == 0U && t < until) {
+        t += 100U;
+        np_hd_session_tick(sess, t);
+    }
+    const np_hd_stage_t end = np_hd_session_stage(sess);
+    np_hd_session_destroy(sess);
+    return end;
+}
+
+/* @verifies REQ-FWHD-01#d */
+static void test_hd_session_aborts_on_a_charge_trip(void)
+{
+    printf("[REQ-FWHD-01 (d)] a session whose charge trips aborts; one inside the ceiling completes\n");
+
+    /* Today the default 1 mA session trips in its ramp up (OI-CHARGE-06, test_hd_charge_trip_is_a_held_fault()).  The
+     * session reads the FAULT as an abort: end_cb once, with the abort's reason, and never NP_HD_OK. */
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_calls, 1U);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
+    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_SAFETY_REJECTED));
+
+    /* The control: 100 µA for 120 s stays under the trip point and completes, so the abort above is the trip's. */
+    ASSERT_EQ(ses_run(100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT_EQ(ses_end_calls, 1U);
+    ASSERT_EQ(ses_end_result, NP_HD_OK);
+    ASSERT_EQ(ses_end_record.abort_reason, 0U);
+}
+
+/* @verifies REQ-FWHD-02#a */
+static void test_hd_session_record_carries_a_completed_sessions_charge(void)
+{
+    printf("[REQ-FWHD-02 (a)] a completed session's record carries the charge its anode carried\n");
+    np_hd_stim_ctx_t ref;
+    uint32_t         t = 0U;
+    ASSERT(chg_start(&ref, 100U, 120U), "the reference session starts");
+    ASSERT_EQ(chg_run(&ref, &t, 130000U, NULL), NP_HD_STIM_DONE);
+
+    ASSERT_EQ(ses_run(100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT(ses_end_record.total_charge_ua_s > 0.0f, "the record carries a charge");
+    ASSERT_APPROX(ses_end_record.total_charge_ua_s, ref.elec[0].charge_ua_s, 0.5f);   /* µC: the anode's count */
+}
+
+/* @verifies REQ-FWHD-02#b */
+static void test_hd_session_record_carries_an_aborted_sessions_charge(void)
+{
+    printf("[REQ-FWHD-02 (b)] an aborted session's record carries the charge its anode carried before the abort\n");
+    np_hd_stim_ctx_t ref;
+    uint32_t         t = 0U;
+    ASSERT(chg_start(&ref, (uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), "the reference session starts");
+    ASSERT_EQ(chg_run(&ref, &t, 600000U, NULL), NP_HD_STIM_FAULT);
+
+    /* np_hd_session_abort() used to leave the field as np_hd_session_create() zeroed it: 0 µC, for a session that had
+     * carried the trip point's 13.68 mC. */
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT(ses_end_record.total_charge_ua_s >= (float)NP_HD_CHARGE_TRIP_NC / 1000.0f,
+           "the record carries at least the trip point's charge");
+    ASSERT_APPROX(ses_end_record.total_charge_ua_s, ref.elec[0].charge_ua_s, 0.5f);   /* µC: the anode's count */
+}
+
 int main(void)
 {
     printf("=== NP-FW-HD-001 §12 — sLORETA-guided HD-tDCS FAI item checks ===\n");
@@ -2028,6 +2145,9 @@ int main(void)
     test_hd_charge_counts_every_phase_in_nc();
     test_hd_charge_trips_at_the_dc_session_ceiling();
     test_hd_charge_trip_is_a_held_fault();
+    test_hd_session_aborts_on_a_charge_trip();
+    test_hd_session_record_carries_a_completed_sessions_charge();
+    test_hd_session_record_carries_an_aborted_sessions_charge();
 
     printf("=== Results: %d total failure(s) ===\n", g_fail_count);
 

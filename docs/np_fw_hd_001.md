@@ -406,7 +406,12 @@ All stimulation GPIO are owned by the STM32G071 safety MCU (CLAUDE.md §4.2). Ma
 2. Counts the commanded charge on each electrode against the DC ceiling, 150 mC/cm² per session (`np_charge_monitor.c`; HD-tDCS is DC, `CLAUDE.md` §3). The 40 µC/cm² per-phase ceiling applies when the same channel carries clinical tACS, a charge-balanced waveform
 3. Monitors 200 ms heartbeat — watchdog cutoff at 1.5 s
 
-Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`.
+Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`. A session's replies
+reach it through `np_hd_session_safety_mcu_response()`, which hands each one to `np_hd_stim_safety_mcu_response()` once;
+the stim module applies it and calls the callback the session installed, which records the session's part (the mean
+impedance) and returns. Until Rev {NP-FW-HD-001 to} that callback handed the reply back to
+`np_hd_session_safety_mcu_response()`, so the two called each other without end and the first reply to a session
+overflowed the stack (`OI-HD-08`, closed, §10).
 
 ### 7.4 Session charge monitoring (software layer)
 
@@ -443,10 +448,9 @@ divide by one number. This is a software belt-and-suspenders;
 the safety MCU provides the primary hardware enforcement. The anode's count is the UHDR record's `total_charge_ua_s`
 (§8.2), in µC.
 
-Parts (a) to (c) are tested in `tests/np_hd_fai_tests.c`. Part (d) is read from `np_hd_session.c`, which aborts on
-`NP_HD_STIM_FAULT` (§7.2), and is not tested: a test cannot grant a session's enable, because
-`np_hd_session_safety_mcu_response()` and the stim callback the session installs call each other without end
-(`OI-HD-08`, §10).
+Parts (a) to (c) are tested on the stim module, and part (d) on a whole session whose impedance reply and enable grant
+are delivered to it (`tests/np_hd_fai_tests.c`). Part (d) went untested until Rev {NP-FW-HD-001 to}, because no reply
+could reach a session (`OI-HD-08`, §7.3).
 
 **What it does to a session today.** The trip point is 13.68 mC on the 3.5 mm electrode. A 30 s ramp up carries the
 charge of 15 s at the target current, so any target above 912 µA trips during the ramp up: the default 1 mA session
@@ -492,6 +496,17 @@ Written to UHDR partition at session end via `end_cb`. Caller commits to eMMC vi
 | `total_charge_ua_s` | Total delivered charge | Dose metric → UHDR |
 | `abort_reason` | 0 = normal | Safety event → UHDR |
 
+> **Rev {NP-FW-HD-001 to} ({date}) — an aborted session's record carries its charge.** Until this revision
+> `np_hd_session_abort()` left `total_charge_ua_s` as `np_hd_session_create()` zeroed it, so a session that ended in a
+> fault, a charge trip included, was recorded as having delivered nothing.
+
+| ID | Requirement | Fails if not met | Traces to |
+|---|---|---|---|
+| `REQ-FWHD-02` | The UHDR record `np_hd_session` passes to `end_cb` carries in `total_charge_ua_s` the charge the session delivered, the anode's count of §7.4 in µC: (a) when the session completes; (b) when it aborts, the count as it stood at the abort | A session that ends in a fault leaves a record of the person's session that says no charge was delivered, when up to the trip point's 13.68 mC was | This table (`total_charge_ua_s` is the total delivered charge, and the record is written at every session's end, an abort included: `end_cb`, `np_hd_session.h`); §7.4 (the count) |
+
+The count is the one the charge check keeps, brought up to date at each tick: an abort between ticks leaves out at
+most one tick period (100 ms) of the current the last tick set. A session that ends before stimulation records zero.
+
 #### SHDR: none (Rev 7, `OI-PRIV-75` (NP-PRIV-ANALYSIS-004))
 
 The session writes no SHDR record. It used to keep `np_hd_shdr_summary_t` "for the caller to write to SHDR", with `montage_type`, `center_electrode`, `stim_duration_s`, `anode_current_ua`, `mean_impedance_kohm`, `impedance_check_pass` and `abort_reason`. Every one of those is UHDR. The UHDR table above lists all but the pass flag, and the pass flag is the in-session impedance check's result, which the principal ruled UHDR on 2026-11-23 (`data-architecture-detail.md` §5.1, "In-session electrode impedance check"). None of them describes the device's condition, so the struct was removed rather than reshaped. Nothing read it and no SHDR write used it, so no byte had reached SHDR.
@@ -529,7 +544,7 @@ Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. V
 | OI-HD-05 | `platform_safety_mcu_request_impedance()` | STM32G071 SPI | Impedance check |
 | OI-HD-06 | `platform_safety_mcu_request_enable()` | STM32G071 SPI | Stimulation start |
 | OI-HD-07 | `platform_safety_mcu_disable()` | STM32G071 SPI | Stim abort |
-| OI-HD-08 | `np_hd_session_safety_mcu_response()` and `stim_safety_cb()` (`np_hd_session.c`) call each other without end: the first forwards a safety MCU reply to `np_hd_stim_safety_mcu_response()`, which calls the callback the session installed, which forwards the reply to the first again. Any impedance or enable reply to a session overflows the stack. Found 2026-12-12 writing the `REQ-FWHD-01` tests, which is why part (d) is untested. Not a live hazard while the T2 drivers are stubs | None (firmware defect) | Every session reply; the session test of `REQ-FWHD-01` (d) |
+| ~~OI-HD-08~~ | ~~`np_hd_session_safety_mcu_response()` and `stim_safety_cb()` (`np_hd_session.c`) call each other without end: the first forwards a safety MCU reply to `np_hd_stim_safety_mcu_response()`, which calls the callback the session installed, which forwards the reply to the first again. Any impedance or enable reply to a session overflows the stack. Found 2026-12-12 writing the `REQ-FWHD-01` tests, which is why part (d) is untested. Not a live hazard while the T2 drivers are stubs~~ **CLOSED {date} (Rev {NP-FW-HD-001 to}).** `stim_safety_cb()` records the session's part of a reply and returns, and `np_hd_session_safety_mcu_response()` hands each reply to the stim module once (§7.3). The tests of `REQ-FWHD-01` (d) and `REQ-FWHD-02` deliver both replies to a whole session; on the old code they overflow the stack | None (firmware defect) | ~~Every session reply; the session test of `REQ-FWHD-01` (d)~~ Nothing |
 
 ---
 
