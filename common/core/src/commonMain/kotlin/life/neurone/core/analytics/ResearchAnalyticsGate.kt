@@ -2,6 +2,7 @@ package life.neurone.core.analytics
 
 import kotlinx.coroutines.launch
 import life.neurone.core.common.KeyValueStore
+import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.protocol.PersistedKeys
 
 /**
@@ -116,7 +117,12 @@ class ResearchAnalyticsGate(
         // The launch count goes with the ID (OI-PRIV-05 (g), REQ-SW03-25 (f)): kept, it would give a person who consents again an
         // `engagement_tier` already earned under the old ID, a link between the two. Cleared whether or not an ID existed, so
         // nothing about the clear depends on what the vendor held.
-        store.remove(EngagementTier.LAUNCH_COUNT_KEY)
+        try {
+            store.remove(EngagementTier.LAUNCH_COUNT_KEY)
+        } catch (_: SecretKeyUnavailableException) {
+            // The count is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked. The withdrawal that called this is held, and its replay at the unlock removes the count with the person's ID.
+        }
         if (withdrawnId == null || erasureQueue == null) return false
         erasureQueue.enqueue(withdrawnId)
         return true

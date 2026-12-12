@@ -234,6 +234,8 @@ class ConsentStore(
             "declineInvitation" -> declineInvitation(str("studyId"))
             "askQuestionAboutInvitation" -> askQuestionAboutInvitation(str("studyId"))
             "withdrawFromStudy" -> withdrawFromStudy(str("studyId"))
+            "forgetPortalIdentity" -> forgetPortalIdentity()
+            "revokeResearchAnalytics" -> revokeResearchAnalytics()
         }
     }
 
@@ -728,7 +730,13 @@ class ConsentStore(
      * store take the token off the suggestions it holds.
      */
     private fun forgetPortalIdentity() {
-        store.remove(ResearchSuggestionStore.TOKEN_KEY)
+        try {
+            store.remove(ResearchSuggestionStore.TOKEN_KEY)
+        } catch (e: SecretKeyUnavailableException) {
+            // The token is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked, so it is removed at the unlock. Nothing can read or use it before then.
+            if (!deferred("forgetPortalIdentity") { forgetPortalIdentity() }) throw e
+        }
         onPortalIdentityWithdrawn()
     }
 
@@ -760,11 +768,20 @@ class ConsentStore(
      * nothing, so a blanket withdrawal by someone who never turned analytics on does not read as "said stop" to analytics.
      */
     fun revokeResearchAnalytics() {
-        if (store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)) {
-            store.putString(RESEARCH_ANALYTICS_WITHDRAWN_KEY, WithdrawalMark.next(store.getString(RESEARCH_ANALYTICS_WITHDRAWN_KEY), today()))
+        val unheld = try {
+            if (store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)) {
+                store.putString(RESEARCH_ANALYTICS_WITHDRAWN_KEY, WithdrawalMark.next(store.getString(RESEARCH_ANALYTICS_WITHDRAWN_KEY), today()))
+            }
+            store.remove(PersistedKeys.RESEARCH_ANALYTICS_KEY)
+            null
+        } catch (e: SecretKeyUnavailableException) {
+            // The choice is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked. The gate reads closed until the unlock, and the teardown below acts now; the removal, with its withdrawal mark
+            // and the queueing of the person's analytics ID, is made at the unlock, before the gate can open again.
+            e.takeUnless { deferred("revokeResearchAnalytics") { revokeResearchAnalytics() } }
         }
-        store.remove(PersistedKeys.RESEARCH_ANALYTICS_KEY)
         researchAnalyticsGate.reset()
+        unheld?.let { throw it }
     }
 
     fun setCategoryConsent(category: ResearchCategory, granted: Boolean) {

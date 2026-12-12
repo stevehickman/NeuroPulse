@@ -213,6 +213,9 @@ class SessionHistoryStore(
     /** Sessions that finished while the history could not be read, oldest first. They join it at the next unlock, in this order. */
     private val waiting = mutableListOf<CompletedSessionSummary>()
 
+    /** A clear asked for while locked, when whose history it is was not known (`REQ-SW03-47` (a)): made when the person's history is read. */
+    private var clearWhenRead = false
+
     init {
         if (lock == null || lock.isUnlocked) load()
         lock?.onStateChanged { state -> if (state == PresenceState.LOCKED) forget() else reload() }
@@ -260,7 +263,9 @@ class SessionHistoryStore(
 
     /**
      * Destroy the history. It works locked: a removal discloses nothing and needs no presence (`REQ-PRES-01` (b)), and a session
-     * that was waiting to join the history is dropped with it.
+     * that was waiting to join the history is dropped with it. On an install that holds several people the history is the open
+     * person's (`REQ-SW03-47` (a)), and whose profile is open is not known while locked: the clear is then held, and made on the
+     * history of the person who opens at the unlock before anything that finished after it is added.
      */
     fun clearHistory() {
         records = emptyList()
@@ -268,9 +273,28 @@ class SessionHistoryStore(
         waiting.clear()
         // A session already written to the held-change record goes with the history too: the unlock must not bring it back.
         heldChanges?.void(HELD_STORE)
+        try {
+            removeHistory()
+        } catch (e: SecretKeyUnavailableException) {
+            if (lock == null) throw e
+            clearWhenRead = true
+            heldChanges?.hold(HELD_STORE, "clear", JsonObject(emptyMap()))
+        }
+    }
+
+    private fun removeHistory() {
         store.remove(PersistedKeys.SESSION_HISTORY_KEY)
         // A history kept because it could not be read is part of the history, and goes with it.
         store.remove(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY)
+    }
+
+    /** Make a clear held while locked on the history just read, before anything that finished after it joins the history. */
+    private fun clearIfHeld(changes: List<HeldChange>) {
+        if (!clearWhenRead && changes.none { it.op == "clear" }) return
+        clearWhenRead = false
+        records = emptyList()
+        nextInsertionIndex = 0
+        removeHistory()
     }
 
     // ── Presence ─────────────────────────────────────────────────────────
@@ -292,6 +316,7 @@ class SessionHistoryStore(
         if (lock != null && !lock.isUnlocked) return
         forget()
         load()
+        if (loaded && hasPerson()) clearIfHeld(emptyList())
     }
 
     // ── The history from before profiles (REQ-SW03-47 (f)) ──────────────
@@ -367,12 +392,17 @@ class SessionHistoryStore(
         // From the held-change record first, by the id each was written under: a replay after a process that ended before the record
         // was emptied finds the session already there and adds nothing (`REQ-PRES-12` (a)). Then what was kept in memory only.
         if (!hasPerson()) {
-            // REQ-SW03-47 (b): the unlock opened no profile, so what finished while locked is recorded to no one.
+            // REQ-SW03-47 (b): the unlock opened no profile, so what finished while locked is recorded to no one. A clear held while
+            // locked waits, in memory, for the person who opens a profile in this run.
+            if (heldChanges?.takeFor(HELD_STORE).orEmpty().any { it.op == "clear" }) clearWhenRead = true
             waiting.clear()
             heldChanges?.done(HELD_STORE)
             return
         }
-        val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().mapNotNull { c -> decode(c)?.let { c.id to it } }
+        val changes = heldChanges?.takeFor(HELD_STORE).orEmpty()
+        // A clear made while locked comes first: what it voided is not read back, and what finished after it is added below.
+        clearIfHeld(changes)
+        val recorded = changes.mapNotNull { c -> decode(c)?.let { c.id to it } }
             .filter { (id, _) -> records.none { it.id == id } }
         if (recorded.isEmpty() && waiting.isEmpty()) { heldChanges?.done(HELD_STORE); return }
         recorded.forEach { (id, session) -> append(session, id) }
