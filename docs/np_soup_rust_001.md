@@ -49,12 +49,12 @@ record says so, so it does not read as "no known hazardous anomaly".
 
 ## 2. Direct dependencies
 
-The core (`common/npps-core/Cargo.toml`) names fifteen crates. The FFI crate adds none to the tree: it names `zeroize` directly (`common/npps-ffi/Cargo.toml`, `OI-PRIV-12`), the version the core already pins, to wipe a buffer in `npps_free`. The JNI crate adds `jni`.
+The core (`common/npps-core/Cargo.toml`) names fifteen third-party crates, and the first-party `neurone-npps-boot` (§2b). The FFI crate adds none to the tree: it names `zeroize` directly (`common/npps-ffi/Cargo.toml`, `OI-PRIV-12`), the version the core already pins, to wipe a buffer in `npps_free`. The JNI crate adds `jni`.
 
 | Crate | Version | Features | Role in the core | Licence |
 |-------|---------|----------|------------------|---------|
 | serde_json | 1.0.157 | default | Every operation of the core takes and returns JSON (`api.rs`, `library.rs`, `migration.rs`, `bundle_key.rs`); also a build dependency, reading `common/npps/constants.json` | MIT OR Apache-2.0 |
-| sha2 | 0.10.9 | default | SHA-256: the protocol identity hash (`identity.rs`), the bundle hash a migration claim and confirmation carry, the recovery code's check characters, and the SHA-256 of the canonical request in the AWS Signature Version 4 signer (`sigv4.rs`) | MIT OR Apache-2.0 |
+| sha2 | 0.10.9 | default (and default features off in `neurone-npps-boot`, §2b) | SHA-256: the protocol identity hash (`identity.rs`), the bundle hash a migration claim and confirmation carry, the recovery code's check characters, and the SHA-256 of the canonical request in the AWS Signature Version 4 signer (`sigv4.rs`) | MIT OR Apache-2.0 |
 | aes-gcm | 0.10.3 | `aes`, `alloc`, `zeroize` (added for `SWR-MG-28` (c): the cipher wipes its key schedule and GHASH key when dropped; it enables `aes/zeroize` and links no crate that was not already in the tree); default features **off** | AES-256-GCM sealing and opening of a migration or backup bundle (`migration.rs`, `SWR-MG-02`). Default features are off so the `getrandom` crate is not linked: the WebAssembly build stays free of a random source, and the core takes its key and nonce as arguments | Apache-2.0 OR MIT |
 | argon2 | 0.5.3 | `alloc`, `zeroize`; default features **off** (no `std`, no `password-hash` string API, no `rand`) | Argon2id (RFC 9106, version 0x13) at the fixed cost of the bundle key: 64 MiB, 4 passes, 1 lane, 32 bytes out (`bundle_key.rs`, `derive_key`, `SWR-MG-02`). One implementation for every app; the device-bound UHDR key is derived here too on Kotlin (`derive_uhdr_key`, 64 bytes out, `REQ-SW03-08`); the Swift app uses it too since Rev 8, and its vendored PHC argon2 is gone; a known-answer test pins the output to that reference (`NP-FW-EMMC-001` §6). Pulls `blake2`, `base64ct` and `password-hash` | MIT OR Apache-2.0 |
 | zeroize | 1.9.1 | default | The derived key and the secret are `Zeroizing` buffers, cleared when dropped (`bundle_key.rs`). Since `SWR-MG-28` (`OI-PRIV-12`): so are a key decoded from a request (`at_rest.rs`, `archive.rs`, `migration.rs`, `link.rs`), a normalised passphrase (`bundle_key.rs`), the AWS signing-key chain (`sigv4.rs`) and the pairing's random bytes and keys (`link.rs`); and **`common/npps-ffi` names the crate directly**, to overwrite a buffer in `npps_free` before releasing it. What it does not reach: a `String` or `Vec` that grew by reallocating before it was wrapped, a JSON value, and anything on the far side of the boundary **Also a direct dependency of `common/npps-jni`** (same version, same lock entry), which wipes the copy of the secrets it reads from a Java array (`SWR-MG-32`); and the allocator both binding libraries install wipes every block with it (`wipe_alloc.rs`, `SWR-MG-28` (g)) | Apache-2.0 OR MIT |
@@ -66,12 +66,34 @@ The core (`common/npps-core/Cargo.toml`) names fifteen crates. The FFI crate add
 | hpke | 0.13.0 | `alloc`, `x25519`; default features **off** (no `p256`, no `std`) | HPKE (RFC 9180) for Oblivious HTTP (RFC 9458): DHKEM(X25519, HKDF-SHA256) with HKDF-SHA256 and AES-128-GCM seals the fleet upload to the gateway's key and opens it at the gateway, and exports the secret the answer is sealed under (`ohttp.rs`, `REQ-SHDR-07`). The ephemeral key comes from the host's entropy, never from the operating system | MIT OR Apache-2.0 |
 | getrandom (`wasm32` only) | 0.2.17 | `custom` | Not used for entropy: `hpke`'s dependency `chacha20poly1305` asks `getrandom` for an operating-system source, which a `wasm32-unknown-unknown` build lacks, so the core registers one that always refuses (`ohttp.rs`). The core takes no entropy from the platform | MIT OR Apache-2.0 |
 | rand_core (as `rand_core09`) | 0.9.5 | default features off | The `RngCore` and `CryptoRng` traits of the version `hpke` takes; `ohttp.rs` implements them over the 32 bytes the host supplied and stops rather than repeat them | MIT OR Apache-2.0 |
-| hmac | 0.12.1 | default | HMAC-SHA-256 over the two SPAKE2 messages: each phone's proof that it holds the shared key (`link.rs`), and the key chain and the signature of the AWS Signature Version 4 signer (`sigv4.rs`; checked against four of Amazon's published S3 signing examples) | MIT OR Apache-2.0 |
+| hmac | 0.12.1 | default (and default features off in `neurone-npps-boot`, §2b) | HMAC-SHA-256 over the two SPAKE2 messages: each phone's proof that it holds the shared key (`link.rs`), and the key chain and the signature of the AWS Signature Version 4 signer (`sigv4.rs`; checked against four of Amazon's published S3 signing examples) | MIT OR Apache-2.0 |
 | hkdf | 0.12.4 | default | HKDF-SHA-256: the two directions' keys of the sealed link, from the shared key (`link.rs`) | MIT OR Apache-2.0 |
 | ed25519-dalek | 2.2.0 | `alloc`, `zeroize`; default features **off** (no `std`, no `rand_core`, no `pkcs8` or `serde` feature) | Ed25519 (RFC 8032): the public key of a seed, the signature of the hub descriptor's signed region, and the strict verification of a study descriptor's signature (`primitives.rs`), and the signature and strict verification of a superseded notice, with its key id the SHA-256 of the public key (`current_device.rs`, `SWR-MG-34`, `OI-PRIV-68`; no new crate and no new version). Verification uses `verify_strict`, which also refuses a weak or small-order key, **except in `tier_record.rs`**, which uses the plain `verify` on purpose, to give the verdict the safety MCU's Monocypher check gives (Rev 14). The secret is created inside the call from a seed the driver supplied, and the signing key is zeroized when dropped | BSD-3-Clause |
 
 The JNI crate (`common/npps-jni`) also links `jni` 0.21.1 (MIT / Apache-2.0), the JNI surface. The first-party core contains
 no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, as that is what they are.
+
+### 2b. The bootloader's crate, `neurone-npps-boot` (`OI-SW02-01`)
+
+`common/npps-boot` is first-party: the RPMB frame MAC, HMAC-SHA256, written once for the hub bootloader and for the
+core's factory model (`rpmb_provision.rs`), because the principal chose `no_std` Rust for the bootloader's MAC on
+2026-12-10 (`OI-SW02-01`, `CLAUDE.md` §22). It names two crates, both already listed in §2 and §5 at the same versions,
+so it adds no crate to the tree: **`hmac` 0.12.1 and `sha2` 0.10.9, each with default features off** (no `std`). On
+`thumbv7em-none-eabihf` the tree it links is `hmac`, `sha2`, `digest`, `block-buffer`, `crypto-common`,
+`generic-array`, `typenum`, `subtle` and `cfg-if` (`cargo tree --target thumbv7em-none-eabihf`, 2026-12-10;
+`cpufeatures` is an x86 and aarch64 dependency only).
+
+**This is the first use of this record's crates on the helmet.** The bootloader (SW-02, Class B) links the crate as a
+static library, built by `firmware/bootloader/CMakeLists.txt` with `--locked` and the `bootloader` profile (opt-level
+"s"). The firmware SOUP register, `NP-SW-001` §9.4, has a row for it that points here. The crate's own `unsafe` is the C
+entry `np_rpmb_hmac_sha256`, which checks every pointer and length before use. Its tests reproduce RFC 4231's
+HMAC-SHA-256 vectors (`common/npps-boot/tests/rpmb_mac.rs`), and the bootloader's CI job asserts the linked image holds
+no reachable panic.
+
+**The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
+panic) cannot arise there: on `thumbv7em-none-eabihf` a panic aborts and cannot be caught, and no panic is reachable from
+the entry. §6.1b (`curve25519-dalek`, AVX-512 only) is not in this crate's tree. Read from the advisories and the crate's
+source; not tested by forcing a panic on the device.
 
 ### 2a. The fleet gateway's own crates (Rev 19, `OI-PRIV-49`)
 
@@ -101,7 +123,7 @@ is not made here.
 ## 4. Where the lock file is used
 
 The WebAssembly (`scripts/build-npps-wasm.sh`), iOS (the Gradle cinterop build; `scripts/build-npps-xcframework.sh` was deleted with `app/ios`, `OI-UI-KMP-05`), Android host and device
-(`common/core/build.gradle.kts`, `app/android/app/build.gradle.kts`) builds and the Rust test job (`web-ci.yml`) all
+(`common/core/build.gradle.kts`, `app/android/app/build.gradle.kts`) builds, the hub bootloader's build of `neurone-npps-boot` (`firmware/bootloader/CMakeLists.txt`, §2b) and the Rust test job (`web-ci.yml`) all
 pass `--locked`, so the versions below are the versions shipped and a dependency moves only in a commit that changes
 `common/Cargo.lock`. The Windows project (`app/windows/NeurOne/NeurOne.csproj`), which stated the same in a comment but ran no
 cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the shared desktop app, whose JNI library the Gradle build makes.

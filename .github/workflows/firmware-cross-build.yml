@@ -328,6 +328,11 @@ jobs:
         firmware/application/**
         firmware/CMakeLists.txt
         firmware/cmake/arm-none-eabi.cmake
+        # The bootloader links the RPMB MAC from the shared Rust core (common/npps-boot, OI-SW02-01): its sources, the
+        # workspace manifest cargo reads (every member's), and the lock that pins hmac and sha2.
+        common/npps-boot/**
+        common/Cargo.toml
+        common/Cargo.lock
         # Run by firmware/platform/CMakeLists.txt as a `cmake -P` script (the SW-02
         # platform trap census), so no include() edge shows it to the scope gate.
         # Listed by name, not as firmware/cmake/**, so a Class C toolchain edit
@@ -382,6 +387,7 @@ jobs:
             echo "ok: $2 → $got"
           }
           assert true  firmware/bootloader/src/np_main.c
+          assert true  common/npps-boot/src/lib.rs
           assert true  firmware/crypto/np_sha256.c
           assert false firmware/safety_mcu/src/np_gpio_mgr.c
           assert false docs/np_sw_ci_001.md
@@ -702,10 +708,14 @@ jobs:
         if: ${{ inputs.trace_reads }}
         uses: ./.github/actions/trace-reads
 
+      # Rust as well (OI-SW02-01): the RPMB MAC is no_std Rust from
+      # common/npps-boot, built for the Cortex-M7 by the bootloader's CMake.
       - name: Install ARM GNU toolchain
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
+          rust: 'true'
+          rust-targets: thumbv7em-none-eabihf
 
       # Pinned rather than `latest` so a toolchain change is a reviewable commit
       # and not an unexplained red build.  Must satisfy the
@@ -813,6 +823,35 @@ jobs:
           done
           echo "ok: the linker script's FlexRAM partition symbols are present"
 
+      # OI-SW02-01, REQ-SW02-16 (e).  The RPMB MAC must be the Rust one from
+      # common/npps-boot, and no panic may be reachable from it: the crate's
+      # panic handler spins, so a reachable panic would be a way to hang the
+      # bootloader.  --gc-sections keeps the handler only if something can
+      # call it, so its absence from the linked image is the proof.  Written
+      # to a file before grepping (see the step above).
+      - name: Assert the RPMB MAC is the Rust one and cannot panic
+        if: success()
+        run: |
+          set -euo pipefail
+          elf=$(find build/cross -name 'np_bootloader.elf' -type f | head -1)
+          [ -n "$elf" ] || { echo "::error::np_bootloader.elf missing."; exit 1; }
+          arm-none-eabi-nm "$elf" > /tmp/np-bl-mac-syms.txt
+          grep -qE '^[0-9a-f]+ T np_rpmb_hmac_sha256$' /tmp/np-bl-mac-syms.txt || {
+            echo "::error::np_rpmb_hmac_sha256 is not in the bootloader image (OI-SW02-01)."
+            exit 1; }
+          # The link map names the archive member each kept section came from.
+          map=$(find build/cross -name 'np_bootloader.map' -type f | head -1)
+          [ -n "$map" ] || { echo "::error::np_bootloader.map missing."; exit 1; }
+          grep -F 'libneurone_npps_boot.a(' "$map" > /tmp/np-bl-mac-map.txt || {
+            echo "::error::nothing in the bootloader image comes from common/npps-boot: its RPMB MAC is not the Rust one (OI-SW02-01)."
+            exit 1; }
+          if grep -qE 'rust_begin_unwind|panic' /tmp/np-bl-mac-syms.txt; then
+            echo "::error::a Rust panic path is reachable in the bootloader image:"
+            grep -E 'rust_begin_unwind|panic' /tmp/np-bl-mac-syms.txt
+            exit 1
+          fi
+          echo "ok: np_rpmb_hmac_sha256 is common/npps-boot's, and no panic is reachable"
+
       - name: Upload map and logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -874,6 +913,8 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
+          rust: 'true'
+          rust-targets: thumbv7em-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
 
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version

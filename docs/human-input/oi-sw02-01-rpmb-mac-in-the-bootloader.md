@@ -1,6 +1,6 @@
 # Decision brief: OI-SW02-01: how the C bootloader computes the RPMB MAC (HMAC-SHA256)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-10 by the principal (§6). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960) (shared with `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), which this item unblocks)
 
@@ -46,3 +46,12 @@ Whichever is chosen, the seam stays, and its contract does not change: an error 
 - If A: whether the exception also covers the bootloader's existing C SHA-256 and Monocypher, and its revisit trigger.
 
 Once answered, the answer is recorded in `OI-SW02-01` and in `docs/status/completed-decisions.md`, and the device build's `np_rpmb_mac_unbuilt.c` is replaced. Nothing in the repository acts on it before then.
+
+## 6. Response (2026-12-10)
+
+**Answer: B, `no_std` Rust from the shared core.** Given by the principal, in the session that built it, on 2026-12-10. Name and role: the principal, recorded as such; no other name is given.
+
+- **Reason** (`CLAUDE.md` §18; the recommendation as put to the principal, who chose it without adding one of their own): it meets §22 as written, one implementation of the primitive for every platform and the helmet, and the Rust toolchain was coming to the main-processor firmware anyway: the `no_std` Ed25519 signer `OI-PRIV-106` needs on the hub, and the post-quantum signature verification `OI-PRIV-73` Q4 and `OI-FWHUB-51` point at. Asked whether the recent cryptography findings change the choice, the answer was that none does: HMAC-SHA256 is fixed by JESD84 for the RPMB and keeps about 128-bit strength against a quantum adversary; `OI-PRIV-107` (no CAAM on the part) weakens C further; and the two accepted Rust findings (`NP-SOUP-RUST-001` §6.1a, §6.1b) do not reach a bare-metal build (a panic aborts and cannot be caught, and the AVX-512 backend is x86 only).
+- **What would reopen it** (proposed by Firmware; the principal named none): a bootloader size budget the Rust MAC no longer fits, or a defect in the RustCrypto `hmac` or `sha2` crates that the C SHA-256 does not share.
+- **Built:** `common/npps-boot` (HMAC-SHA256 on `hmac` 0.12 and `sha2` 0.10, default features off, the versions already pinned in `common/Cargo.lock`), linked into the bootloader as a static library for `thumbv7em-none-eabihf` at opt-level "s" (`firmware/bootloader/CMakeLists.txt`); `np_rpmb_mac_unbuilt.c` is deleted. The factory model (`common/npps-core/src/rpmb_provision.rs`) calls the same function. Checked against RFC 4231 (`common/npps-boot/tests/rpmb_mac.rs`, `REQ-SW02-16` (e)). Measured on 2026-12-10: the MAC alone links to about 5.5 KB, against about 12 KB of headroom in the 48 KiB bootloader (CI run 48672286098: the image ended 37,016 bytes past the start of OCRAM); the linker's ASSERT remains the gate. CI asserts the linked image takes its MAC from the crate and holds no reachable panic.
+- **Not changed:** the bootloader's C SHA-256 (`np_signature.c`) and the vendored Monocypher still hash and verify images; moving them is not part of this answer. The device build still refuses every image until the RPMB key source is built (`docs/human-input/oi-priv-32-rpmb-key-source.md`).

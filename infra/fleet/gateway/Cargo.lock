@@ -561,6 +561,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "neurone-npps-boot"
+version = "0.1.0"
+dependencies = [
+ "hmac",
+ "sha2",
+]
+
+[[package]]
 name = "neurone-npps-core"
 version = "0.1.0"
 dependencies = [
@@ -571,6 +579,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "hpke",
+ "neurone-npps-boot",
  "qrcodegen",
  "rand_core 0.6.4",
  "rand_core 0.9.5",
