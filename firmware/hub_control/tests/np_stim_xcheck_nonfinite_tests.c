@@ -12,15 +12,20 @@
  * code the compiler picked for the magnitude comparison.  GCC 13.2.1 picks one
  * that flags NaN; clang for Cortex-M7 picks one that does not (the run is reset
  * as in-bound).  The check was right on the shipped toolchain by accident.  It
- * now tests the float's exponent bits.
+ * then tested the float's exponent bits, which Apple clang -O2 -ffast-math
+ * folds as well: it reduced that test to `true`, and the non-finite cases here
+ * failed on macOS.  It now calls np_float_is_finite (np_float_class.h), which
+ * reads the bits back through a volatile so that no compiler can fold them.
  *
  * THIS TARGET IS BUILT WITH THE DEVICE'S FLOATING-POINT FLAGS (-O2 -ffast-math
  * -fno-math-errno -ffreestanding; CMakeLists.txt), unlike np_stim_xcheck_tests
  * (-O0), so it is the build that can show the folding.  The guard below fails
- * the compile if the flags are lost.  On a host x86 gcc or clang the unfixed
- * driver happens to pass these tests too (the comparison there is unordered-safe);
- * the failing build is Cortex-M7 clang, run under qemu-system-arm (NP-FW-HUB-001
- * §8.3.1, OI-SIMFW-31).  What this test pins on every host is the behaviour.
+ * the compile if the flags are lost.  A test can show a fold only on a compiler
+ * that makes one.  Apple clang folds a plain bit test.  Cortex-M7 clang made
+ * isfinite() useless, shown under qemu-system-arm (NP-FW-HUB-001 §8.3.1,
+ * OI-SIMFW-31).  Host x86 gcc keeps the plain bit test, and with isfinite()
+ * its comparison happened to flag NaN anyway.  On gcc these tests check the
+ * behaviour only.
  *
  * Non-finite values are built from bits: NAN and INFINITY are undefined under
  * -ffinite-math-only, and a compiler may constant-fold them away.
@@ -35,6 +40,7 @@
 #include <string.h>
 
 #include "../include/np_stim_xcheck.h"
+#include "../../common/include/np_float_class.h"
 
 #ifndef __FINITE_MATH_ONLY__
 #error "np_stim_xcheck_nonfinite_tests must be built with -ffast-math, as the hub is"
@@ -208,11 +214,58 @@ static void test_finite_readings_are_judged_as_before(void)
           "finite: a very large finite reading is flagged");
 }
 
+/* A float the optimiser cannot see: its bits are read back through a volatile.
+ * A test on it is made at run time, so it cannot be folded to a constant, right
+ * or wrong.  It stands for a reading, which is all the finite test ever gets. */
+static float opaque_float(uint32_t bits)
+{
+    volatile uint32_t held = bits;
+    const uint32_t    b    = held;
+    float f;
+    memcpy(&f, &b, sizeof(f));
+    return f;
+}
+
+/* np_float_is_finite is the finiteness test that the cross-check, the auricular
+ * VNS contact check, the cervical pad mask, the module map's calibration check,
+ * the PBM frequency map and the HRV pacer all rely on.  Built with the device's
+ * flags, a compiler that assumes no NaN or infinity may fold a plain bit test to
+ * `true` (Apple clang -O2 -ffast-math does): every non-finite case below then
+ * fails.  The finite cases sit at the edges of the exponent field. */
+/* @verifies REQ-FWHUB-41 */
+static void test_the_finite_test_is_not_folded_under_fast_math(void)
+{
+    for (unsigned i = 0U; i < NONFINITE_COUNT; i++) {
+        char msg[112];
+        snprintf(msg, sizeof msg, "np_float_is_finite: %s is not finite under -ffast-math",
+                 NONFINITE_CASES[i].name);
+        check(!np_float_is_finite(opaque_float(NONFINITE_CASES[i].bits)), msg);
+    }
+
+    static const struct {
+        uint32_t    bits;
+        const char *name;
+    } FINITE_CASES[] = {
+        { 0x00000000UL, "+0"                      },
+        { 0x80000000UL, "-0"                      },
+        { 0x00000001UL, "the smallest denormal"   },
+        { 0x3F800000UL, "1.0"                     },
+        { 0x7F7FFFFFUL, "the largest float"       },
+        { 0xFF7FFFFFUL, "the most negative float" },
+    };
+    for (unsigned i = 0U; i < sizeof(FINITE_CASES) / sizeof(FINITE_CASES[0]); i++) {
+        char msg[112];
+        snprintf(msg, sizeof msg, "np_float_is_finite: %s is finite", FINITE_CASES[i].name);
+        check(np_float_is_finite(opaque_float(FINITE_CASES[i].bits)), msg);
+    }
+}
+
 int main(void)
 {
     test_a_non_finite_reading_is_flagged_on_both_channels();
     test_a_non_finite_reading_counts_like_any_excess();
     test_finite_readings_are_judged_as_before();
+    test_the_finite_test_is_not_folded_under_fast_math();
 
     if (g_failures == 0) {
         printf("\nALL TESTS PASSED\n");
