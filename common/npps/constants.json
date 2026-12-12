@@ -93,7 +93,13 @@
         {
           "name": "TDCS_MAX_ELECTRODE_PAIRS",
           "value": 3,
-          "int": true
+          "int": true,
+          "note": "The pairs the language allows a tdcs block (CLAUDE.md §3). What the helmet drives is the hardware profile's TDCS_DRIVEN_PAIRS, one on every version so far, and a block naming more than that is refused (NP-NPPS-REF-001 REQ-NPPS-68)."
+        },
+        {
+          "name": "TES_SITES",
+          "fromProfile": true,
+          "note": "The scalp sites a T1 tES pad can be placed at, each the list of its 10-20 names; a site's code on the wire is its place in the list. A hardware design constant (OI-HWPROF-01 (3)): its value is the hardware profiles' (hardware/profiles/hw-v<N>.json, where its reasons are), filled in while every profile agrees on it. The compiler and the validator read it per version, from the profile of the helmet they compile or check for."
         },
         {
           "name": "VNS_MAX_MILLIAMPS",
@@ -109,6 +115,18 @@
           "name": "CERVICAL_VNS_MAX_HZ",
           "value": 25.0,
           "note": "The upper end of the range above: the predicate's fixed 25 Hz. Same reason, same cost of change (see CERVICAL_VNS_MIN_HZ)."
+        },
+        {
+          "name": "CERVICAL_VNS_RAMP_UP_SECONDS",
+          "value": 10,
+          "int": true,
+          "note": "The cervical VNS library's ramp-up, seconds: every cervical block ramps the current up for this long (NP_CVNS_RAMP_UP_S, firmware/cervical_vns/include/np_cvns_config.h; NP-FW-CVNS-001 section 3). FIXED because the library fixes it: no protocol field states a ramp, and the descriptor's ramp field is not read (np_hub_types.h). Held equal to the firmware's by scripts/check-hub-wire-format.ts. It is here so the compiler can refuse, before signing, the cervical block the hub refuses at upload for being no longer than the two ramps (cervical_vns_ramps_s; REQ-FWHUB-78 (k), OI-NPPS-CLAMP-01 (h)). NO DERIVATION: the library gives only 'comfort and vagal adaptation' (register row UC-057)."
+        },
+        {
+          "name": "CERVICAL_VNS_RAMP_DOWN_SECONDS",
+          "value": 5,
+          "int": true,
+          "note": "The cervical VNS library's ramp-down, seconds (NP_CVNS_RAMP_DOWN_S, np_cvns_config.h). Same standing, same gate and same use as CERVICAL_VNS_RAMP_UP_SECONDS; no derivation (UC-057)."
         },
         {
           "name": "VNS_MIN_PULSE_WIDTH_US",

@@ -2,9 +2,10 @@
  * NeurOne Firmware-in-the-Loop Simulator — stimulation seams (NP-SIM-FW-001 §8 step 3, REQ-SIMFW-13)
  * HOST ONLY; see np_sim_bus.h.
  *
- * Defines the seven np_mod_stim_hal_* seams of np_sw02_platform_hal.h for an electrode pair of the
- * stimulation DAC.  np_mod_stim.c, np_stim_xcheck.c, np_ramp_plan.c and np_safety_spi.c are the device's
- * own sources; this file is only the silicon they talk to.
+ * Defines the seven np_mod_stim_hal_* seams of np_sw02_platform_hal.h for a pair of stimulation pads.  Each
+ * seam names the command's two sites (TES_SITES codes, REQ-FWHUB-133), and the pair is the one the scenario
+ * placed at those two sites, in either order (np_sim_find_stim_pair).  np_mod_stim.c, np_stim_xcheck.c,
+ * np_ramp_plan.c and np_safety_spi.c are the device's own sources; this file is only the silicon they talk to.
  *
  * The default model is the least that answers honestly, and it states what it does not know:
  *
@@ -16,11 +17,13 @@
  *   charge             DC: the integral of the delivered magnitude, in microcoulombs, returned in the
  *                          32 bits the seam carries (OI-UINT16-01).  AC: 0.  The seam's comment says "session total" and does
  *                          not say what a charge-balanced waveform's total is; the model does not invent one.
- *   polarity           reported as a magnitude.  The seam does not define what polarity 0 and 1 mean.
+ *   polarity           DC: the command's first site is the anode, recorded as stim_dc_anode; current and charge
+ *                          are reported as magnitudes, because the seam does not define their sign (OI-SIMFW-15).
  *   impedance          the value the scenario gave the pair.  No default.
  *
- * A pair the scenario never added answers NOT_PRESENT for a command, and a non-finite reading (NaN) for a
- * read: np_stim_xcheck counts a non-finite reading against the bound, so an absent DAC is not read as safe.
+ * Two sites at which the scenario placed no pads answer NOT_PRESENT for a command, and a non-finite reading
+ * (NaN) for a read: np_stim_xcheck counts a non-finite reading against the bound, so an absent pair is not
+ * read as safe.
  */
 #include "np_sim_bus.h"
 
@@ -29,11 +32,19 @@
 #include <math.h>
 #include <stdio.h>
 
-static np_sim_module_t *resolve(uint8_t pair, const char *op_name)
+static np_sim_module_t *resolve(uint8_t site_a, uint8_t site_b, const char *op_name)
 {
-    np_sim_module_t *m = np_sim_find(NP_SIM_KIND_STIM_PAIR, pair);
-    if (m == NULL || !m->present) {
-        np_sim_report_absent(NP_SIM_KIND_STIM_PAIR, pair, op_name);
+    np_sim_module_t *m = np_sim_find_stim_pair(site_a, site_b);
+    if (m == NULL) {
+        /* No pads at these sites: no handle to name, so the event names the sites. */
+        np_sim_emit("{\"ev\":\"hal\",\"t\":%u,\"id\":\"%s\",\"sites\":[%u,%u],\"op\":\"%s\",\"code\":%d,"
+                    "\"source\":\"absent\"}",
+                    (unsigned)np_sim_now_ms(), np_sim_kind_name(NP_SIM_KIND_STIM_PAIR), (unsigned)site_a,
+                    (unsigned)site_b, op_name, (int)NP_HUB_ERR_NOT_PRESENT);
+        return NULL;
+    }
+    if (!m->present) {
+        np_sim_report_absent(NP_SIM_KIND_STIM_PAIR, m->index, op_name);
         return NULL;
     }
     return m;
@@ -77,9 +88,9 @@ static void charge_update(np_sim_module_t *m)
     m->stim_charge_mark_ms = now;
 }
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform, uint16_t freq_mhz, uint16_t amp_ua)
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform, uint16_t freq_mhz, uint16_t amp_ua)
 {
-    np_sim_module_t *m = resolve(pair, "stim_dac_set");
+    np_sim_module_t *m = resolve(site_a, site_b, "stim_dac_set");
     if (m == NULL) { return NP_HUB_ERR_NOT_PRESENT; }
 
     char args[96];
@@ -97,9 +108,9 @@ np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform, uint16_t
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    np_sim_module_t *m = resolve(pair, "stim_dac_stop");
+    np_sim_module_t *m = resolve(site_a, site_b, "stim_dac_stop");
     if (m == NULL) { return NP_HUB_ERR_NOT_PRESENT; }
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_DAC_STOP, &code)) {
@@ -113,19 +124,19 @@ np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua, uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site, uint16_t current_ua)
 {
-    np_sim_module_t *m = resolve(pair, "stim_dc_set");
+    np_sim_module_t *m = resolve(anode_site, cathode_site, "stim_dc_set");
     if (m == NULL) { return NP_HUB_ERR_NOT_PRESENT; }
     char args[48];
-    (void)snprintf(args, sizeof args, "[%u,%u]", current_ua, polarity);
+    (void)snprintf(args, sizeof args, "[%u,%u,%u]", anode_site, cathode_site, current_ua);
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_DC_SET, &code)) {
         np_sim_report_hal(m, NP_SIM_OP_STIM_DC_SET, args, code, "injected");
         return (np_hub_status_t)code;
     }
     charge_update(m);
-    m->stim_dc = true; m->stim_polarity = polarity;
+    m->stim_dc = true; m->stim_dc_anode = anode_site;
     m->stim_dc_from_ua = current_ua; m->stim_dc_to_ua = current_ua;
     m->stim_ramp_s = 0U; m->stim_seg_start_ms = np_sim_now_ms();
     m->driven = (current_ua != 0U);
@@ -133,12 +144,12 @@ np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua, uint8_
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua, uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site, uint16_t target_ua, uint16_t ramp_s)
 {
-    np_sim_module_t *m = resolve(pair, "stim_dc_ramp");
+    np_sim_module_t *m = resolve(anode_site, cathode_site, "stim_dc_ramp");
     if (m == NULL) { return NP_HUB_ERR_NOT_PRESENT; }
     char args[64];
-    (void)snprintf(args, sizeof args, "[%u,%u,%u]", target_ua, polarity, ramp_s);
+    (void)snprintf(args, sizeof args, "[%u,%u,%u,%u]", anode_site, cathode_site, target_ua, ramp_s);
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_DC_RAMP, &code)) {
         np_sim_report_hal(m, NP_SIM_OP_STIM_DC_RAMP, args, code, "injected");
@@ -146,7 +157,7 @@ np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua, uint8_
     }
     charge_update(m);
     const uint16_t here = m->stim_dc ? (uint16_t)(dc_level_at(m, np_sim_now_ms()) + 0.5) : 0U;
-    m->stim_dc = true; m->stim_polarity = polarity;
+    m->stim_dc = true; m->stim_dc_anode = anode_site;
     m->stim_dc_from_ua = here; m->stim_dc_to_ua = target_ua;
     m->stim_ramp_s = ramp_s; m->stim_seg_start_ms = np_sim_now_ms();
     m->driven = (here != 0U || target_ua != 0U);
@@ -154,9 +165,9 @@ np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua, uint8_
     return NP_HUB_OK;
 }
 
-float np_mod_stim_hal_read_impedance(uint8_t pair)
+float np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b)
 {
-    np_sim_module_t *m = resolve(pair, "stim_read_impedance");
+    np_sim_module_t *m = resolve(site_a, site_b, "stim_read_impedance");
     if (m == NULL) { return NAN; }
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_READ_IMPEDANCE, &code)) {
@@ -171,9 +182,9 @@ float np_mod_stim_hal_read_impedance(uint8_t pair)
     return v;
 }
 
-float np_mod_stim_hal_read_current(uint8_t pair)
+float np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)
 {
-    np_sim_module_t *m = resolve(pair, "stim_read_current");
+    np_sim_module_t *m = resolve(site_a, site_b, "stim_read_current");
     if (m == NULL) { return NAN; }
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_READ_CURRENT, &code)) {
@@ -188,9 +199,9 @@ float np_mod_stim_hal_read_current(uint8_t pair)
     return v;
 }
 
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)
 {
-    np_sim_module_t *m = resolve(pair, "stim_read_charge");
+    np_sim_module_t *m = resolve(site_a, site_b, "stim_read_charge");
     if (m == NULL) { return 0U; }
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_STIM_READ_CHARGE, &code)) {

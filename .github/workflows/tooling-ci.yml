@@ -161,6 +161,7 @@ jobs:
       pbmmodel: ${{ steps.scope.outputs.pbmmodel }}
       sharedplace: ${{ steps.scope.outputs.sharedplace }}
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
+      analyticstrack: ${{ steps.scope.outputs.analyticstrack }}
       toolchainpins: ${{ steps.scope.outputs.toolchainpins }}
       releasepins: ${{ steps.scope.outputs.releasepins }}
       userdocs: ${{ steps.scope.outputs.userdocs }}
@@ -292,6 +293,8 @@ jobs:
         firmware/hub_control/include/**
         # Section F diffs the compiler's HRV protocol values against the library's np_hrv_protocol_t.
         firmware/hrv_biofeedback/include/np_hrv_types.h
+        # Section E holds the compiler's cervical ramps to the cervical library's (REQ-NPPS-61).
+        firmware/cervical_vns/include/np_cvns_config.h
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-boot/**
@@ -439,6 +442,16 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The analytics track-caller gate (REQ-SW03-63, OI-PRIV-05 (c) and (e)). The edit that breaks it is a call to `track`
+      # added in any app or in the shared code, or a §7 term or property name changed in common/npps/analytics-properties.json,
+      # so app/** and common/**. It opens no document.
+      NP_SCOPE_ANALYTICSTRACK: |
+        app/**
+        common/**
+        scripts/check-analytics-track-callers.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       # The toolchain-pin gate. It reads every workflow, the setup-toolchain action and the pins file, so the edit that
       # breaks it is any of those: a workflow that hardcodes a macOS image or a version, or a floating pin.
       NP_SCOPE_TOOLCHAINPINS: |
@@ -543,6 +556,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_PBMMODEL" > scope.pbmmodel.paths
           printf '%s\n' "$NP_SCOPE_SHAREDPLACE" > scope.sharedplace.paths
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
+          printf '%s\n' "$NP_SCOPE_ANALYTICSTRACK" > scope.analyticstrack.paths
           printf '%s\n' "$NP_SCOPE_TOOLCHAINPINS" > scope.toolchainpins.paths
           printf '%s\n' "$NP_SCOPE_RELEASEPINS" > scope.releasepins.paths
           printf '%s\n' "$NP_SCOPE_USERDOCS" > scope.userdocs.paths
@@ -555,7 +569,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -718,6 +732,16 @@ jobs:
           assert scope.migrationkeys.paths false docs/np_art_001.md
           assert scope.migrationkeys.paths false firmware/hub_control/src/np_session_log.c
 
+          # The analytics track-caller gate. A caller can be added in any app or in the shared core, and the policy file holds
+          # the §7 terms; the telemetry policy itself and firmware are outside what it opens.
+          assert scope.analyticstrack.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/ResearchAnalyticsGate.kt
+          assert scope.analyticstrack.paths true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/AppServices.kt
+          assert scope.analyticstrack.paths true  app/NeurOneUI/iosApp/NeurOneUI/NeurOneUIApp.swift
+          assert scope.analyticstrack.paths true  common/npps/analytics-properties.json
+          assert scope.analyticstrack.paths true  scripts/check-analytics-track-callers.ts
+          assert scope.analyticstrack.paths false docs/np_app_telemetry_001.md
+          assert scope.analyticstrack.paths false firmware/hub_control/src/np_session_log.c
+
           # The toolchain-pin gate. Any workflow, the action and the pins file are in; a document is not.
           assert scope.toolchainpins.paths true  .github/workflows/android-ci.yml
           assert scope.toolchainpins.paths true  .github/actions/setup-toolchain/action.yml
@@ -838,6 +862,7 @@ jobs:
           emit pbmmodel  scope.pbmmodel.paths
           emit sharedplace scope.sharedplace.paths
           emit migrationkeys scope.migrationkeys.paths
+          emit analyticstrack scope.analyticstrack.paths
           emit toolchainpins scope.toolchainpins.paths
           emit releasepins scope.releasepins.paths
           emit userdocs  scope.userdocs.paths
@@ -1165,6 +1190,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Two commits: on a pull_request run HEAD is the merge of the PR into its base, and the open-item reference
+          # guard below compares its baseline with HEAD^1's (the base tip), so the list can only shrink.
+          fetch-depth: 2
       - name: Trace the files this job reads (traced dispatch only, §6.22.9)
         if: ${{ inputs.trace_reads }}
         uses: ./.github/actions/trace-reads
@@ -1202,6 +1231,16 @@ jobs:
 
       - name: Every front-matter field starts on its own line, after a blank line
         run: bun scripts/check-front-matter-lines.ts
+
+      # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
+      # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
+      # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and
+      # the guard rides this job. The IDs undefined when it was added are in ci/open-item-refs-baseline.txt (OI-CONV-11).
+      - name: Guard self-test (prove the open-item reference rules can fail)
+        run: bun scripts/check-open-item-refs.ts --self-test
+
+      - name: Every cited open-item ID is defined somewhere, and the baseline only shrinks
+        run: bun scripts/check-open-item-refs.ts
 
   simulator-syntax:
     name: simulator/ parses (ESM + CJS)
@@ -1743,6 +1782,33 @@ jobs:
       - name: Every stored key is in one list of common/npps/migration-keys.json
         run: bun scripts/check-migration-keys.ts
 
+  analytics-track-callers:
+    name: no analytics event before the sealed relay, and no §7 term at a call site (REQ-SW03-63)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.analyticstrack != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      # No `bun install`: the checker reads source text with node builtins.
+
+      - name: Gate self-test (prove a caller on each platform, a §7 term at a call site and a stale exemption can fail)
+        run: bun scripts/check-analytics-track-callers.ts --self-test
+
+      # The principal ruled on 2026-11-20 that no analytics event ships before the relay (OI-PRIV-05 (c)). That held only
+      # because nothing called `track`; this fails the first caller until OI-PRIV-05's two conditions are met.
+      - name: No call to the analytics track outside the tests, and none naming a §7 term
+        run: bun scripts/check-analytics-track-callers.ts
+
   release-pins:
     name: a release build cannot ship the placeholder fleet certificate pins (REQ-SHDR-04)
     runs-on: ubuntu-latest
@@ -1850,7 +1916,7 @@ jobs:
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, release-pins, shared-placement, user-docs]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

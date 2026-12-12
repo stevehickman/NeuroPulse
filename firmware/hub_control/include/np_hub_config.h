@@ -224,7 +224,8 @@
  * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
  * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
  * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
- * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench. */
+ * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench.  Any
+ * value above NP_EEG_NOTCH_MAINS is not one the wire names, and is refused at load and at dispatch (REQ-FWHUB-120). */
 #define NP_EEG_NOTCH_NONE           0U
 #define NP_EEG_NOTCH_50HZ           1U
 #define NP_EEG_NOTCH_60HZ           2U
@@ -245,18 +246,14 @@
 #define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
 #define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
 
-/* np_mod_bes_tacs_params_t.electrode_pair and np_mod_tdcs_params_t.electrode_pair: the 10-20 sites of the pair */
-#define NP_TES_PAIR_F3_F4           0U
-#define NP_TES_PAIR_P3_P4           1U
-#define NP_TES_PAIR_FZ_PZ           2U
+/* np_mod_bes_tacs_params_t.site_a and site_b, np_mod_tdcs_params_t.anode_site and cathode_site: a site code, the site's
+ * place in the hardware profile's TES_SITES for the descriptor's version (NP_HW_V<N>_TES_SITE_*, np_hw_profiles.h).  No
+ * code is defined here: the codes are the profile's, one list per hardware version.  The three-pair code (F3-F4, P3-P4,
+ * Fz-Pz) and the polarity byte it needed are gone; the order of the two sites is the polarity (REQ-FWHUB-133). */
 
 /* np_mod_bes_tacs_params_t.waveform */
 #define NP_BES_WAVE_SINE            0U
 #define NP_BES_WAVE_BIPHASIC_SQUARE 1U
-
-/* np_mod_tdcs_params_t.polarity: which electrode of the pair is the anode */
-#define NP_TDCS_ANODE_AT_PAIR_A     0U
-#define NP_TDCS_CATHODE_AT_PAIR_A   1U
 
 /* np_mod_vns_hrv_params_t.side: the auricular clip */
 #define NP_VNS_SIDE_LEFT            0U

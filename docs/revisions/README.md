@@ -273,8 +273,11 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row). A
   group label that opens with several IDs defines every one of them (`` `OI-PRES-01` to `OI-PRES-05` ``,
   `` `OI-UPG-01`, `-02`, `-04`…`-08` ``, `OI-FAULTMSG-02…04`), so `OI-PRES-03` raised again on a line of its own
-  fails; an ID the label cites later in its text is not one of them. A sub-item that names itself after the ID
-  (`` `OI-UI-KMP-11` M12 space ``) is a different key. The gate does not pick which item keeps the number: the items'
+  fails; an ID the label cites later in its text is not one of them. A word after the ID is not part of the key
+  (`OI-CHARGE-01 CLOSED: …` is `OI-CHARGE-01`, `` `OI-HEXTILE-09` scoping `` is `OI-HEXTILE-09`), so a new item that
+  reuses a closed item's ID fails too. The exception is a part of an item kept on a line of its own, which the
+  script's `PARTS` list names with the reason (`` `OI-UI-KMP-11` M12 space ``, the only one): it is a key apart from
+  its item, and a new part is added to that list. The gate does not pick which item keeps the number: the items'
   owner decides, and one is renumbered through a PR's `## OPEN` edit (`--convert-open`), with its citations elsewhere.
 - **A second PR edited the first's token line before either fragment was assigned:** the line as it now reads was
   added by the second PR, so it takes the second PR's revision and date (an edit to a token line is an edit by that

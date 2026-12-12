@@ -3,13 +3,17 @@
 **Who:** the risk lead or reviewer (ISO 14971, `NP-RM-001`), the risk owner where a request names one. No name is
 assigned in any file.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (13)
+## Not yet answered (15)
 
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Consulted on Q5.**
+  - **Asked of you:** Q5, does the effect chosen need a hazard row? Under B, tDCS and every other modality stop at once mid-protocol; under A, current continues for up to the ramp time after the margin, under the hub's control. No row in `NP-RM-001` or `NP-RISK-002` to `-004` names either effect. Yes, with severity and probability left to you, or no, with the reason.
+  - **Lead:** the safety MCU owner, with the Quality Lead.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.*
   - **Asked of you (lead):** does the app's Stop or Pause need a latency bound, and from which hazard: no bound, recording the timing (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
   - **With:** Clinical/HFE and the safety MCU owner.
@@ -34,7 +38,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** with the safety MCU owner and the principal, is the hub trusted for the electrode area and phase the charge monitor uses?
 - [ ] **`OI-SIMFW-35`**, the uncommitted compaction: [oi-simfw-35-uncommitted-compaction.md](../oi-simfw-35-uncommitted-compaction.md). *DRAFT, not sent; recommends option A.*
   - **Asked of you:** with the safety MCU owner (lead), is withholding cervical VNS from every user after a compaction that lost its COMMIT intended?
-- [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *DRAFT, not sent.* Added 2026-12-09, after the snapshot.
+- [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *PARTLY ANSWERED 2026-12-09 by the user (§14); your R2 is still open.* Added 2026-12-09, after the snapshot.
   - **Asked of you:** R2 (§6.3): is the recall check a risk control under ISO 14971 for the defect it blocks? Since 2026-12-09 the check lives in the updated app only (brief §14), so the question is whether an app-side check, which an autonomous helmet or an older app bypasses, is an acceptable control, and at what software safety class.
 - [ ] **`OI-SIMFW-41`**, the open NTC: [oi-simfw-41-open-ntc.md](../oi-simfw-41-open-ntc.md). *DRAFT, not sent; recommends option B.*
   - **Asked of you:** with the safety MCU owner (lead), must an open NTC be detected? `FMEA-M04-02` claims the control; `REQ-SW01-05` and a passing test pin its absence.
@@ -43,7 +47,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-ZONE-01`**, the safety zones: [oi-zone-01-safety-zones.md](../oi-zone-01-safety-zones.md). *DRAFT, ready to send.*
   - **Asked of you:** with Clinical, Part A, Q1 to Q3 (the placeholder boundaries as app-side advisories, a danger boundary on the safety MCU, the acknowledgement design).
 
-## Partly answered: what is left for you (5)
+## Partly answered: what is left for you (4)
 
 - [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.*
   - **Left for you:** with Clinical (lead) and FW Hub / Safety, item 2 (the acceptable miss and false-halt rates) and item 3 (the source of the zone's bounds). The principal has since sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`); the file does not say whether that settles item 3.

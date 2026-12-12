@@ -128,6 +128,9 @@ jobs:
         # copied: docs/np_ifu_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
         # copied: docs/np_priv_notice_001.md (checked by tooling-ci.yml/user-docs): staged unchanged into every package
         scripts/stage-user-docs.ts
+        # The browser distribution's pages are held to REQ-SW03-39 (a) and (b) once built; the gate reads the pages
+        # under app/NeurOneUI/web (listed above) and the build output.
+        scripts/check-web-page-policy.ts
         .github/workflows/android-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -236,6 +239,12 @@ jobs:
         with:
           bun: 'true'
 
+      # The page-policy gate run on the browser distribution below, proven able to fail first: each rule of
+      # REQ-SW03-39 (a) and (b) against a page that breaks it, and both shipped policies passing.
+      - name: Page-policy gate self-test (prove each policy and referrer rule can fail)
+        working-directory: .
+        run: bun scripts/check-web-page-policy.ts --self-test
+
       # :desktop:test builds common/btle-jni, whose btleplug links libdbus on Linux (BlueZ).
       - name: Install libdbus (btleplug on Linux)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
@@ -304,6 +313,12 @@ jobs:
           ls "$d" | grep -q '\.wasm$'
           test -f "$d/user-docs/MANIFEST.txt"
           test -f "$d/user-docs/docs/external-facing/install-guide.md"
+
+      # REQ-SW03-39 (a) and (b) on what a browser is given: every page of the built distribution carries the
+      # Content-Security-Policy and the no-referrer rule (NP-SW-001 §5.3.1).
+      - name: The built pages keep their policy and send no referrer
+        working-directory: .
+        run: bun scripts/check-web-page-policy.ts --dist app/NeurOneUI/web/build/dist/wasmJs/productionExecutable
 
       - name: Upload the browser distribution
         uses: actions/upload-artifact@v4

@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 50
+**Revision:** 53
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -1069,8 +1069,8 @@ a failed or incomplete export makes no receipt.
 **Receipts (`NP-FW-HUB-001` §4.7.4 step 10).** A complete export records `{profile id, SHA-256}` in a RAM table of at
 most 24 entries (48 bytes each), replacing an earlier receipt for the same profile. A 25th profile is refused rather
 than evicting one, so the reset fails closed. The table is cleared at reboot and by
-`np_uhdr_export_receipts_clear()`, which the link layer is to call at disconnect. **Not wired:** that call, because the
-link layer that owns disconnect (`np_gatt_server.c`) is not changed here.
+`np_uhdr_export_receipts_clear()`, which the link layer calls at disconnect
+(`np_gatt_server.c`, `REQ-FWHUB-102` (k); wired in #1146).
 
 **List.** `np_uhdr_export_list()` returns every profile, LIVE or DORMANT, as its slot, its opaque id and its export's
 size bucket: no data, no state, no label (§B.2 Rev 22: the owner's app keeps its own labels). A record or file list
@@ -1123,6 +1123,13 @@ slot with files is refused until it has.
 ---
 
 ## §D — Scratch Partition Encryption for Research Anonymisation
+
+> **Rev 53 (2026-12-12) — §D has no research user now.** The user ruled on 2026-12-11 that research
+> anonymisation runs in the app, not on the hub (`NP-FW-ANON-001` §1, §2; brief
+> `docs/human-input/np-fw-anon-001-engine-placement.md`), so nothing on the hub stages UHDR for research. §D still
+> describes code that is built (`firmware/anon/`, `REQ-SW02-01`), which nothing calls. Retiring that code, and keeping
+> whatever of the Scratch handling another user needs, is `NP-FW-ANON-001` `OI-ANON-07`. The two invariants of §D.5 (no
+> partial extract; always tear down) carry over to the engine in the app (`NP-FW-ANON-001` §2).
 
 ### D.1 Rationale
 
@@ -1388,7 +1395,7 @@ The following are locked design decisions for IRLT (808-830nm bilateral retinal 
 2. ~~**Consent requirement:** IRLT is a separately named, separately consented feature. It may not be enabled as part of general session consent. The consent screen must name the feature ("Invisible Retinal Light Therapy"), describe what it does (continuous NIR light during normal wear), state the dose range, and link to the IEC 62471 assessment.~~ **Retired 38 (2026-12-03, the principal):** until counsel specifically directs that IRLT needs a consent of its own (RISK-03 Q-13 (c), `NP-PRIV-REM-001` STEP-18), IRLT is covered by the one consent to treatment, as part of visual stimulation (`NP-SW-001` §6.3.10, `SWR-TC-01` (e)). That screen names the feature and says what it does (`NP-IFU-001` `IFU-42`); the dose range and the IEC 62471 assessment are added to it when they exist (`OI-HLIM-12`).
 3. ~~**App toggle:** A dedicated per-device IRLT toggle exists in the app's device settings. Default: OFF. The toggle is not exposed in general session configuration.~~ **Retired 38 (2026-12-03, the principal):** a protocol (`.npps`) may use any modality, IRLT included, and there is no per-device IRLT toggle. Until item 6's opinion arrives the compiler refuses an IRLT block (`NP-NPPS-REF-001` `REQ-NPPS-35`), so item 1 still holds: no shipping firmware runs it.
 4. **Ambient indicator — hardware:** When IRLT is active, the right temple amber LED enters a **triple-pulse pattern**: 3 pulses at 150ms on / 150ms off, followed by a 2-second pause, then repeat. This pattern is distinct from the normal in-session single-pulse pattern (which mirrors session frequency, per §4.7 of CLAUDE.md). The triple-pulse pattern is not suppressible by stealth mode — it is a safety indicator, not a status indicator.
-5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session. The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.
+5. **IEC 62471 cumulative dose:** The IEC 62471 retinal exposure assessment for IRLT must be calculated as **cumulative daily dose across all IRLT wear time per calendar day**, not as peak pulsed power per session, and IRLT operation beyond the daily IEC 62471 limit is prevented. ~~The firmware dose counter for IRLT (`irlt_daily_joules_per_cm2`) resets at midnight UTC and prevents IRLT operation beyond the daily IEC 62471 limit.~~ **Reworded Rev 52 (2026-12-11):** the headset keeps no clock (no RTC backup, `CLAUDE.md` §4.5), so it cannot tell where a calendar day ends, and no counter on it can reset at midnight. The day's total is kept in the app, from session history, where `OI-HLIM-01` Q3 A (the principal, 2026-11-13) keeps every per-day total; the dose the headset delivers is logged to UHDR (§F.2, §F.3). **Not decided (`OI-HLIM-12`):** what enforces the limit, given that the app is not the safety boundary (`CLAUDE.md` §4.2) and that a session started with no app connected (Autonomous, §4.6) is counted by no app. Until it is, item 6 keeps IRLT compiled out, and the limit is a placeholder that blocks IRLT (§F.2, `UC-174`).
 6. **Regulatory gate:** IRLT must not be enabled in any shipping firmware until the RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions (see NP-REG-PBM1064-001 Rev 2, Q-13). A firmware build flag `NP_IRLT_REGULATORY_CLEARED = 0` must be set to `1` by the firmware gating process only after the opinion letter is received and reviewed.
 
 ### F.2 Firmware constants
@@ -1411,7 +1418,7 @@ The following are locked design decisions for IRLT (808-830nm bilateral retinal 
 
 /* UHDR session classification */
 /* IRLT active status is logged to UHDR: eye_open_during_irlt: bool per 1-min interval */
-/* Daily cumulative dose counter is logged to UHDR: irlt_daily_dose_j_cm2 */
+/* IRLT dose delivered is logged to UHDR; the day's total is kept by the app (§F.1 item 5) */
 /* No IRLT data goes to SHDR */
 ```
 
@@ -2002,6 +2009,9 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 48 | 2026-12-10 | **§A.3: a note that §A.4a (3)'s new-token command is specified (`NP-FW-HUB-001` §4.8) and built, that a token which cannot be read is still never overwritten, and that no hub accepts the command until the `OI-SIMFW-71` channel exists (`OI-PRIV-108`).** |
 | 49 | 2026-12-10 | **§A.4a: the registry service, its edge and its live-token list built (`OI-PRIV-109`; `REQ-WARR-12` to `REQ-WARR-17`): the owner's public key stored and removed with the identity, an end refused unless its signature verifies, a receipt so a resent end is recognised, the email link kept as a digest and live to the end of the next day (`UC-273`). Not built: the mail sender, the carriage of the list between the projects, the Privacy Lead's sign-off.** |
 | 50 | 2026-12-11 | **§A.4a (7) (new): the manual override and registrations processed by staff (the principal's ruling on `OI-PRIV-111`, 2026-12-10). Every employee who processes a registration has an individual login, with override authority set by each organisation, and enters what the warranty owner tells them, so the consent stays the owner's; an override is a flag and a justification on the registration, and the employee may consult the sale record's purchaser details; every registration an employee processes stores that employee's login; a gift recipient with no receipt registers on proof from the purchaser, who may ask for an additional gift receipt; NeurOne reads every registration, a partner the ones its own employees processed; a registration is kept until its owner ends it. Not in force, because each meets a locked rule: the owner key on an employee-entered registration (`OI-PRIV-112`), card details and a typed justification (`OI-PRIV-113`), and keeping a live registration past the date `REQ-WARR-05` computes, with the transfer rule (`OI-PRIV-114`). §A.4a (1) points at (7). Not built.** |
+| 51 | 2026-12-11 | **§C.8.8: the receipt table is cleared at disconnect by the link layer, as wired in `np_gatt_server.c` (#1146, `REQ-FWHUB-102` (k)); the note that the call was not wired is removed. Nothing else changes.** |
+| 52 | 2026-12-11 | **§F.1 item 5: the IRLT dose counter no longer "resets at midnight UTC". The headset keeps no clock (`CLAUDE.md` §4.5), so the day's total is kept in the app from session history (`OI-HLIM-01` Q3 A); the item still requires that IRLT never run past the daily IEC 62471 limit, and records as not decided what enforces it, since the app is not the safety boundary and an Autonomous session is counted by no app (`OI-HLIM-12`). §F.2's comment follows. IRLT stays compiled out; no limit changes.** |
+| 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
 
 Open items created by this document:
 

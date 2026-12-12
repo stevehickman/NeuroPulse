@@ -90,12 +90,13 @@ const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
 const QEEG_REF_LINKED_EAR: u8 = 0;
 const QEEG_REF_CZ: u8 = 1;
 const QEEG_REF_AVERAGE: u8 = 2;
-const TES_PAIR_F3_F4: u8 = 0;
-const TES_PAIR_P3_P4: u8 = 1;
-const TES_PAIR_FZ_PZ: u8 = 2;
 const BES_WAVE_SINE: u8 = 0;
 const BES_WAVE_BIPHASIC_SQUARE: u8 = 1;
-const TDCS_ANODE_AT_PAIR_A: u8 = 0;
+/// The two sites BES/tACS is delivered between. The language gives a `bes_tacs` block no site field, so every BES block
+/// has had one montage: F3 and F4, the sites the three-pair code's 0 named, which the compiler always wrote. The wire now
+/// names the two sites (`REQ-FWHUB-133`), and the compiler writes these, unchanged (`REQ-NPPS-69`). A way for a block
+/// to choose its sites is `OI-NPPS-TES-03`. Nothing derives the montage (`UC-396`).
+const BES_SITES: (&str, &str) = ("F3", "F4");
 const VNS_SIDE_LEFT: u8 = 0;
 const VNS_SIDE_RIGHT: u8 = 1;
 const VNS_SIDE_BILATERAL: u8 = 2;
@@ -678,7 +679,9 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         }
         blob[28..28 + serial.len()].copy_from_slice(serial);
     }
-    blob[60..64].copy_from_slice(&wire_ms(session_len_ms, "The session length")?.to_le_bytes());
+    let session_wire_ms = wire_ms(session_len_ms, "The session length")?;
+    cvns_block_lengths(&cmds, &times, session_wire_ms)?;
+    blob[60..64].copy_from_slice(&session_wire_ms.to_le_bytes());
     // The helmet hardware version, then three reserved bytes that stay zero (SWR-HV-08, NP-FW-HUB-001 §4.2).
     blob[64] = opts.hardware_version;
     // The wavelength-rules stamp, inside the signed region, and not in the protocol's content hash (`SWR-HV-01`).
@@ -704,6 +707,51 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         off += c.params.len();
     }
     Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp })
+}
+
+/// The time the cervical VNS library's two ramps take, in seconds: every cervical block ramps up and then down
+/// (`NP_CVNS_RAMP_UP_S`, `NP_CVNS_RAMP_DOWN_S`), so a block whose whole seconds are no more than this never holds the
+/// authored level, and the hub refuses it at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT`, `REQ-FWHUB-78` (k)). A function of
+/// the two ramps, never a figure written beside them (`CLAUDE.md` §18): it moves when either ramp moves. The ramps are fixed
+/// because the library fixes them (`CERVICAL_VNS_RAMP_UP_SECONDS` in `common/npps/constants.json`).
+pub fn cervical_vns_ramps_s(ramp_up_s: f64, ramp_down_s: f64) -> f64 {
+    ramp_up_s + ramp_down_s
+}
+
+/// The longest cervical VNS block the library can represent, in seconds: its length field is 16 bits
+/// (`np_cvns_session_config_t.duration_s`), so a longer block is refused at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_LONG`,
+/// `REQ-FWHUB-78` (k)). The width of a field, not a limit.
+const CVNS_BLOCK_MAX_S: u64 = u16::MAX as u64;
+
+/// Each cervical VNS block's length as the hub measures it at upload (`np_cmd_limits_admit`), from the times the descriptor
+/// carries: the command's own duration, or, when that is 0, the rest of the session (`np_cmd_authored_ms`), in whole seconds
+/// rounded up (`np_cvns_block_s`). A block the cervical library cannot represent is refused here, before signing, never
+/// lengthened or cut to fit (`OI-NPPS-CLAMP-01` (h), `REQ-NPPS-61`).
+fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<()> {
+    let (up, down) = (hw::CERVICAL_VNS_RAMP_UP_SECONDS, hw::CERVICAL_VNS_RAMP_DOWN_SECONDS);
+    let ramps_s = cervical_vns_ramps_s(up, down);
+    for (c, &(start, duration)) in cmds.iter().zip(times) {
+        if c.mod_type != MOD_CVNS || c.params.is_empty() {
+            continue;
+        }
+        let authored_ms = if duration != 0 { duration } else { session_ms.saturating_sub(start) };
+        let block_s = u64::from(authored_ms).div_ceil(1000);
+        let n = c.block + 1;
+        if block_s as f64 <= ramps_s {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, and the cervical VNS library ramps up for {} s and down for {} s in every block, so a block must be longer than {} s to reach the authored level. The protocol is refused, not lengthened to fit; the helmet would refuse it at upload (cervical_block_too_short).",
+                num_string(up),
+                num_string(down),
+                num_string(ramps_s)
+            ));
+        }
+        if block_s > CVNS_BLOCK_MAX_S {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, longer than the {CVNS_BLOCK_MAX_S} s the cervical VNS library's 16-bit length field carries. The protocol is refused, not cut to fit; the helmet would refuse it at upload (cervical_block_too_long)."
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Compile a composite (`OI-NPPS-COMP-01`): its layers are laid on one timeline by `composite::plan`, and the descriptor
@@ -896,14 +944,7 @@ fn build_commands(ty: &str, p: &Value, interval: &Value, session_ms: f64, defaul
 
 fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, default_repeats: Option<f64>, opts: &CompileOptions) -> R<Vec<Cmd>> {
     let enc = encode(ty, p, opts)?;
-    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
-    if session_ms > 0.0 && offset_ms >= session_ms {
-        return Err(format!(
-            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
-            num_string(offset_ms / 1000.0),
-            num_string(session_ms / 1000.0)
-        ));
-    }
+    let windows = block_windows(interval, session_ms, default_repeats)?;
     let mk = |start: f64, dur: f64, params: Vec<u8>| Cmd {
         block: 0,
         mod_type: enc.mod_type,
@@ -912,9 +953,36 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         duration_ms: dur,
         params,
     };
+    let mut out = Vec::new();
+    for (start, dur) in windows {
+        out.push(mk(start, dur, enc.params.clone()));
+        if dur == 0.0 {
+            continue; // no interval: the block runs until the session ends, and has no stop of its own
+        }
+        let stop = start + dur;
+        if session_ms == 0.0 || stop < session_ms {
+            out.push(mk(stop, 0.0, vec![]));
+        }
+    }
+    Ok(out)
+}
+
+/// One block's drive windows on the session clock, `(start, duration)` in ms, before any composite cut: one per on-interval,
+/// or a single window of duration 0 (run until the session ends) for a block with no interval. `session_ms` 0 is an
+/// interval-count session, which has no end of its own. The compiler builds its commands from these, and `session_run_ms`
+/// measures a session from them, so the validator and the compiler cannot disagree on how long a session runs.
+fn block_windows(interval: &Value, session_ms: f64, default_repeats: Option<f64>) -> R<Vec<(f64, f64)>> {
+    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
+    if session_ms > 0.0 && offset_ms >= session_ms {
+        return Err(format!(
+            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
+            num_string(offset_ms / 1000.0),
+            num_string(session_ms / 1000.0)
+        ));
+    }
     let on_s = f(interval, "intervalOnSeconds");
     if on_s == 0.0 {
-        return Ok(vec![mk(offset_ms, 0.0, enc.params.clone())]);
+        return Ok(vec![(offset_ms, 0.0)]);
     }
     let on_ms = on_s * 1000.0;
     let off_ms = f(interval, "intervalOffSeconds") * 1000.0;
@@ -932,18 +1000,42 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         if session_ms > 0.0 && start >= session_ms {
             break;
         }
-        out.push(mk(start, on_ms, enc.params.clone()));
-        let stop = start + on_ms;
-        if session_ms == 0.0 || stop < session_ms {
-            out.push(mk(stop, 0.0, vec![]));
-        }
-        if out.len() > CMD_MAX + 2 {
-            // The caller refuses past CMD_MAX; stop expanding so an unbounded repeat cannot run away.
+        out.push((start, on_ms));
+        if out.len() > CMD_MAX {
+            // Each window is at least one command and the caller refuses past CMD_MAX; stop expanding so an unbounded
+            // repeat cannot run away.
             break;
         }
         i += 1.0;
     }
     Ok(out)
+}
+
+/// How long a protocol's session runs, in ms, as the descriptor will carry it: a duration protocol's stated length, or, for
+/// an `interval_count` protocol, the end of its last command (as `compile_protocol` computes it). `None` when the compiler
+/// would sign no finite length: a duration of zero or less, a count that is not a whole number of 1 or more, a block start
+/// it refuses, or an enabled block that never stops; it refuses each of those with its own message. A composite is not
+/// measured here: its layers are checked one by one.
+pub fn session_run_ms(proto: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let ms = f(timing, "seconds") * 1000.0;
+        return (ms > 0.0).then_some(ms);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let mut end = 0.0_f64;
+    for m in proto["modalities"].as_array()?.iter().filter(|m| m["enabled"] != false) {
+        for (start, dur) in block_windows(&m["interval"], 0.0, Some(n)).ok()? {
+            if dur == 0.0 {
+                return None;
+            }
+            end = end.max(start + dur);
+        }
+    }
+    (end > 0.0).then_some(end)
 }
 
 // ── parameter encoding ───────────────────────────────────────────────────────
@@ -962,7 +1054,7 @@ fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
         "eeg_neurofeedback" => encode_eeg(p),
-        "bes_tacs" => encode_bes(p),
+        "bes_tacs" => encode_bes(p, opts),
         "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
@@ -1112,7 +1204,7 @@ fn encode_eeg(p: &Value) -> R<Encoded> {
     Ok(slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_MAINS, reference, adaptive]))
 }
 
-fn encode_bes(p: &Value) -> R<Encoded> {
+fn encode_bes(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
     let wf = match choice(p, "bes_tacs", "waveform") {
@@ -1125,28 +1217,24 @@ fn encode_bes(p: &Value) -> R<Encoded> {
             ))
         }
     };
-    let mut buf = vec![0u8; 7];
-    put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
-    put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
-    buf[5] = wf;
+    // The sites are the target helmet's TES_SITES codes. A profile without F3 or F4 cannot deliver the one montage BES
+    // has, so the protocol is refused there rather than given other sites.
+    let hw_profile = profile(opts)?;
+    let site = |label: &str| {
+        crate::tes_sites::site_code(hw_profile, label).ok_or_else(|| {
+            format!(
+                "BES/tACS: hardware version {} has no tES site {label}, and a bes_tacs block is delivered between {} and {} (the language gives it no site field). The protocol is refused.",
+                opts.hardware_version, BES_SITES.0, BES_SITES.1
+            )
+        })
+    };
+    let mut buf = vec![0u8; 8];
+    buf[0] = site(BES_SITES.0)?;
+    buf[1] = site(BES_SITES.1)?;
+    put16(&mut buf, 2, freq_mhz, "BES/tACS frequencyHz")?;
+    put16(&mut buf, 4, amp_ua, "BES/tACS intensityMilliamps")?;
+    buf[6] = wf;
     Ok(slot(MOD_BES_TACS, SLOT_BES_TACS, buf))
-}
-
-fn resolve_electrode_pair(p: &Value) -> u8 {
-    let pair = p["electrodePairs"].get(0).and_then(Value::as_array);
-    let Some(pair) = pair else { return TES_PAIR_F3_F4 };
-    let a = pair.first().and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let bb = pair.get(1).and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let is = |x: &str, y: &str| (a == x && bb == y) || (a == y && bb == x);
-    if is("F3", "F4") {
-        TES_PAIR_F3_F4
-    } else if is("P3", "P4") {
-        TES_PAIR_P3_P4
-    } else if is("FZ", "PZ") {
-        TES_PAIR_FZ_PZ
-    } else {
-        TES_PAIR_F3_F4
-    }
 }
 
 fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
@@ -1179,10 +1267,27 @@ fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
         ));
     }
     let ramp = carried(p, "rampSeconds", "tDCS", 1.0, 65535.0, "s")?;
+    // The montage is the author's: each label a site of the target helmet's profile, the first of a pair the anode
+    // (REQ-NPPS-65 to REQ-NPPS-68). A label that is not a site, a pair at one site, or more pairs than the helmet drives
+    // is refused by name. The three-pair code this replaces wrote every pair but P3-P4 and Fz-Pz as F3-F4, anode first,
+    // whatever the author had written.
+    let hw_profile = profile(opts)?;
+    let (pairs, problems) = crate::tes_sites::check_pairs(hw_profile, &p["electrodePairs"]);
+    if let Some(first) = problems.first() {
+        return Err(crate::tes_sites::describe(first, hw_profile, opts.hardware_version));
+    }
+    // A tDCS command carries one anode and one cathode. check_pairs has refused more than the profile drives; a profile
+    // that drove more would need a descriptor that can carry them, which this one cannot (OI-NPPS-TES-01).
+    let [pair] = pairs[..] else {
+        return Err(format!(
+            "tDCS: the descriptor's tDCS command carries one anode-cathode pair and the protocol names {}. The protocol is refused.",
+            pairs.len()
+        ));
+    };
     let mut buf = vec![0u8; 8];
-    buf[0] = resolve_electrode_pair(p);
-    put16(&mut buf, 1, cur_ua, "tDCS intensityMilliamps")?;
-    buf[3] = TDCS_ANODE_AT_PAIR_A;
+    buf[0] = pair.anode;
+    buf[1] = pair.cathode;
+    put16(&mut buf, 2, cur_ua, "tDCS intensityMilliamps")?;
     put16(&mut buf, 4, ramp, "tDCS rampSeconds")?;
     put16(&mut buf, 6, area, "tDCS pad area")?;
     Ok(slot(MOD_TDCS, SLOT_TDCS, buf))
@@ -1514,9 +1619,20 @@ fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
 }
 
 fn encode_cvns(p: &Value) -> R<Encoded> {
-    // 25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
-    // higher frequency would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
-    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, 25000.0, "Hz")?;
+    // 1–25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
+    // frequency outside it would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
+    // The floor is refused here by name and not left to the validator: a definition built in an editor never passes the
+    // validator, and the hub refuses below it at upload, after signing (np_cmd_limits_check, NP_CVNS_FREQ_HZ_MIN;
+    // OI-NPPS-CLAMP-01 (e), REQ-NPPS-60).
+    let hz = required(p, "frequencyHz", "Cervical VNS")?;
+    if hz < hw::CERVICAL_VNS_MIN_HZ {
+        return Err(format!(
+            "Cervical VNS: frequencyHz {} Hz is below the {} Hz minimum (CERVICAL_VNS_MIN_HZ). The protocol is refused, not raised to fit.",
+            num_string(hz),
+            num_string(hw::CERVICAL_VNS_MIN_HZ)
+        ));
+    }
+    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, hw::CERVICAL_VNS_MAX_HZ * 1000.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Cervical VNS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 10];
     // The grammar has no side field, so every cervical block runs on the right alone (OI-CVNS-16).

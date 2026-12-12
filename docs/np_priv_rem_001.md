@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -257,7 +257,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 ---
 
 #### STEP-11 — Research anonymisation: l-diversity + differential privacy spec
-**Document:** NP-FW-ANON-001 Rev 1 (COMPLETE — authored 2026-06-03); firmware/anon/ (to implement)  
+**Document:** NP-FW-ANON-001 Rev 1 (COMPLETE — authored 2026-06-03); `common/npps-core` (to implement; the engine runs in the app, the user, 2026-12-11, NP-FW-ANON-001 §1; it was `firmware/anon/` until then)  
 **Finding:** HIGH-02 (k-anonymity alone is insufficient)  
 **Trigger:** Before the research anonymisation engine is implemented; must precede first study descriptor deployment.  
 **Target milestone:** G1 (Month 6)  
@@ -273,6 +273,10 @@ The window closes by itself. It is denominated in **records**, not calendar time
    - `np_anon_session.h/c` — main pipeline orchestration (§2 of spec)
    - `np_anon_output.h/c` — output formatting, signing, queue management (§7 of spec)
 
+   **Superseded 2026-12-11:** the engine is one Rust module in `common/npps-core`, reached by every app
+   (NP-FW-ANON-001 §1, §2; `CLAUDE.md` §22). The four parts are the same, and the noise takes its random bytes from the
+   app, not the TRNG (§6.4). The hub's `firmware/anon/` is retired under NP-FW-ANON-001 `OI-ANON-07`.
+
 3. **Engage external DP reviewer** before implementing §6 (Laplace mechanism). Required sign-off on:
    - ε=1.0 total privacy budget is sufficient for the intended use (EEG spectral features + HRV aggregates)
    - Δ values per element in NP-FW-ANON-001 §3.2 are correct (especially HRV RMSSD Δ=200ms)
@@ -283,7 +287,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 5. **FAI execution:** All FAI-ANON-01 through FAI-ANON-09 must pass before any study descriptor is deployed to a real device. FAI-ANON-09 (adversarial re-identification) requires the external DP reviewer.
 
-**Performer:** Firmware engineer (DSP/signal processing background preferred) + external DP reviewer  
+**Performer:** Software engineer for the Rust core (a firmware engineer until 2026-12-11) + external DP reviewer  
 **Authority required:** External DP reviewer sign-off required. Quality Lead sign-off on full FAI report.  
 **Automation:** FAI-ANON-01 through FAI-ANON-08 are fully automatable as CI tests. FAI-ANON-09 requires human reviewer.  
 **External party:** External DP reviewer (OI-ANON-01). Also feeds into IRB protocol (STEP-20) and Expert Determination certification (STEP-31).
@@ -1087,7 +1091,7 @@ docs/status/pending-decisions.md §13.4 updates applied in Session 2:
 | STEP-08 | CEO + Legal + IT | CEO approval | Yes | Yes | No | No | Partial (deletion job) | Yes (counsel) |
 | STEP-09 | Engineering lead + Privacy Lead | CEO approval | Partial | Yes | No | No | Partial (linting) | Yes (vendor DPA) |
 | STEP-10 | Firmware engineer + data architect | CEO sign-off (design change) | No | Yes | No | No | Yes | No |
-| STEP-11 | Firmware + privacy engineer | Qualified DP reviewer | No | Yes | No | No | Yes (test suite) | Yes (DP reviewer) |
+| STEP-11 | Software (Rust core) + privacy engineer | Qualified DP reviewer | No | Yes | No | No | Yes (test suite) | Yes (DP reviewer) |
 | STEP-12 | CEO + EU privacy counsel | CEO certification | Yes | No | No | Yes | Partial (annual alert) | Yes (counsel, IIDRP) |
 | STEP-13 | Healthcare legal counsel | CEO execution | Yes | No | No | Partial | Partial (e-sig) | Yes (counsel) |
 | STEP-14 | Clinical informatics + Privacy | Privacy Lead sign-off | No | Yes | Partial | No | Yes (CI validation) | Optional (HL7 consultant) |
@@ -1135,3 +1139,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |

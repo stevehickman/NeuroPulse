@@ -400,15 +400,23 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t channel_mask;  /* bit n = 1 → enable channel n (n=0..7: Fp1/2 F3/4 C3/4 P3/4) */
     uint8_t gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24×; a code above 6 is refused (REQ-FWHUB-78) */
-    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz, 60 Hz, or the mains the helmet measures */
+    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz, 60 Hz, or the mains the helmet measures; any other is refused (REQ-FWHUB-120) */
     uint8_t ref_mode;      /* NP_EEG_REF_*: linked ear (A1+A2) or CSD; not the 21-channel cap's NP_QEEG_REF_* */
     uint8_t adaptive_out;  /* NP_EEG_ADAPT_* bits: the PBM frequency, the audio frequency, both or neither follow the EEG */
 } np_mod_eeg_params_t;
 
 /* ── BES / tACS (NP_MOD_BES_TACS) ─────────────────────────────────────────────── */
 
+/* The two pad sites of a tES command are site codes: each a place in the hardware profile's TES_SITES list for the
+ * descriptor's hardware version (hardware/profiles/hw-v<N>.json; NP_HW_V<N>_TES_SITE_* in np_hw_profiles.h), so the wire
+ * names any site the pads can be placed at, not one of three fixed pairs (REQ-FWHUB-133, REQ-FWHUB-134).  The hub refuses
+ * a code past the end of the version's list at load (REQ-FWHUB-135) and a command naming one site twice at load and at
+ * dispatch (REQ-FWHUB-136). */
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* NP_TES_PAIR_*: F3-F4, P3-P4 or Fz-Pz (see pinout) */
+    uint8_t  site_a;         /* TES_SITES code of one pad */
+    uint8_t  site_b;         /* TES_SITES code of the other.  A charge-balanced waveform has no anode, so the order states
+                              * nothing.  The language gives BES no site field, so the compiler always writes F3 and F4,
+                              * the sites the three-pair code's 0 named (NP-NPPS-REF-001 REQ-NPPS-69, OI-NPPS-TES-03) */
     uint16_t freq_mhz;       /* frequency in milli-Hz (1000=1Hz, 40000=40Hz); 500..40000, refused outside (REQ-FWHUB-78) */
     uint16_t amplitude_ua;   /* peak amplitude µA; ≤ 1000 (1mA), refused above, never clamped (REQ-FWHUB-78) */
     uint8_t  waveform;       /* NP_BES_WAVE_*: sinusoidal or biphasic square */
@@ -418,14 +426,15 @@ typedef struct __attribute__((packed)) {
 /* ── tDCS (NP_MOD_TDCS) ─────────────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* NP_TES_PAIR_*, as for BES / tACS */
+    uint8_t  anode_site;     /* TES_SITES code of the anode: the first site of the pair the protocol wrote */
+    uint8_t  cathode_site;   /* TES_SITES code of the cathode: the second.  The order is the polarity; there is no
+                              * polarity field, so the direction of the current is the author's (REQ-FWHUB-133) */
     uint16_t current_ua;     /* DC current µA; ≤ 2000 (2mA), refused above, never clamped (REQ-FWHUB-78) */
-    uint8_t  polarity;       /* NP_TDCS_*_AT_PAIR_A: the anode or the cathode at pair-A */
     uint16_t ramp_s;         /* ramp duration; ≥ 30 s, refused below, never lengthened (REQ-FWHUB-78) */
     /* OI-CHARGE-04: area of ONE electrode, milli-cm² (1 unit = 0.001 cm²).
-     * electrode_pair names 10-20 SITES (F3-F4, P3-P4, Fz-Pz) and says nothing
-     * about pad size, so the geometry the 40µC/cm² limit divides by has to be
-     * authored.  Delivered to the safety MCU on NP_SAFETY_CH_TDCS via
+     * The sites name 10-20 positions and say nothing about pad size, so the
+     * geometry the charge ceiling divides by is the profile's pad area, carried
+     * here and checked at load (REQ-FWHUB-106).  Delivered to the safety MCU on NP_SAFETY_CH_TDCS via
      * np_safety_chan_limit_cmd_t; the density constant stays on the MCU.
      * 0 = not declared, which the OI-CHARGE-04 geometry gate treats as
      * fail-CLOSED (tDCS is never granted), not as "use the 25cm² default". */
@@ -522,7 +531,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint32_t channel_mask;  /* 21 LSBs; bit n = channel n; 0x1FFFFF = all */
     uint8_t  gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24× */
-    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset */
+    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset; any other is refused at load (REQ-FWHUB-120) */
     uint8_t  ref_mode;      /* NP_QEEG_REF_*: linked ear (A1+A2), Cz or average; not the headset's NP_EEG_REF_* */
     uint8_t  sloreta_en;    /* 1=run sLORETA source imaging (buffers on-chip, §4.13) */
 } np_mod_qeeg_21ch_params_t;

@@ -4,9 +4,9 @@
 
 **Document:** NP-MOD-ID-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -184,7 +184,7 @@ Layout: **four 32-byte slots**, written round-robin.
 | `version` | 1 | format version |
 | `seq` | 1 | monotonic; newest valid slot wins |
 | `session_count` | 4 | uint32 |
-| `mate_cycles_observed` | 2 | uint16; ≥500 rating, ample headroom; a lower bound, incremented per §5.3.1 |
+| `mate_cycles_observed` | 2 | uint16; ≥500 rating, ample headroom; a lower bound, incremented per §5.3.1. **To be 32 bits** (the principal, 2026-12-11); the slot has no room yet (`OI-MODID-10`) |
 | `emitter_on_seconds` | 4 | uint32 — see §7, characterisation-window field |
 | `thermal_seconds_over_threshold` | 4 | uint32 |
 | `peak_ntc_celsius_ever` | 1 | uint8, offset-encoded |
@@ -738,6 +738,7 @@ item is unaffected and remains a live judgment.
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
 | **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev 6:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
+| **OI-MODID-10** | *(added 2026-12-12, Rev 8, the principal's ruling of 2026-12-11)* **`mate_cycles_observed` is to be 32 bits, and §5.2's slot has no room for it.** Widening it takes two bytes, and the 32-byte slot has one reserved byte. `throttle_events`, the slot's other 16-bit counter, is the same case. The four-slot rotation is a power-loss measure, not an endurance one (§5.3), and two slots give the same protection, so the slot can grow at the cost of copies (two of 64 bytes, or three of 40), or keep 32 bytes by giving up bytes elsewhere (a CRC-16 for the CRC-32 that binds the record to its module, a one-byte magic), or the tile's MCU can change to one with more EEPROM. Not chosen | Module firmware release |
 | **OI-MODID-09** | *(added 2026-09-28, found while closing NP-FW-NVRAM-001 OI-NVRAM-18)* **`distinct_socket_count` has no specified computation.** §5.2 carries it as a uint8, but the odometer holds net totals only, never history. So `U1` has no socket list to tell a new socket from a revisited one, and it cannot see its socket number at all unless the hub tells it. Specify who computes the count and from what, or retire the field under CLAUDE.md §18 if nothing requires it. Keep D-20 in view: a per-socket list would be a placement history | Module firmware release |
 
 ## 10. Verification
@@ -975,3 +976,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-11-26 | NeurOne Firmware Engineering | **§7.3's firmware stop and §7.5's bundled-consent argument stand for the whole extended content, Map 3's totals included; the §7.4 review gate sets general SHDR consent's ongoing content, and the owner is asked again when an app update carries its result; the Rev 4 notes that recorded them as superseded in part are marked replaced. §7.2's note corrected to match.** |
 | 6 | 2026-12-01 | NeurOne Firmware Engineering | **§7.3's own window replaced by NP-FW-EMMC-002 §H's; §7.5's argument for a granular opt-in of its own marked superseded in part, with the principal's ruling and reason (2026-12-01, NP-FW-NVRAM-001 D-43); Appendix A.3 becomes input to the one enrolment screen (OI-EMMC2-12); OI-MODID-01 and OI-MODID-05 notes.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-12 | NeurOne Systems Engineering | **§5.2 and §9: `mate_cycles_observed` is to be 32 bits (the principal, 2026-12-11), and the 32-byte slot has one spare byte; new `OI-MODID-10` holds the layout choice, with `throttle_events` the same case.** |

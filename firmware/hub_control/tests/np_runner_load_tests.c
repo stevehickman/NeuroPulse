@@ -858,16 +858,25 @@ static void blob_bes(blob_t *b, uint16_t amplitude_ua)
 {
     np_mod_bes_tacs_params_t p;
     memset(&p, 0, sizeof p);
+    p.site_a = NP_HW_V1_TES_SITE_F3; p.site_b = NP_HW_V1_TES_SITE_F4;   /* the montage the core writes for BES (REQ-NPPS-69) */
     p.freq_mhz = 10000U; p.amplitude_ua = amplitude_ua;
     blob_make(b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, (const uint8_t *)&p, sizeof p);
 }
 
-static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2)
+static void blob_tdcs_sites(blob_t *b, uint8_t anode_site, uint8_t cathode_site, uint16_t current_ua, uint16_t ramp_s,
+                            uint16_t area_mcm2)
 {
     np_mod_tdcs_params_t p;
     memset(&p, 0, sizeof p);
+    p.anode_site = anode_site; p.cathode_site = cathode_site;
     p.current_ua = current_ua; p.ramp_s = ramp_s; p.electrode_area_mcm2 = area_mcm2;
     blob_make(b, 1U, 60000U, NP_MOD_TDCS, NP_HUB_SLOT_TDCS, (const uint8_t *)&p, sizeof p);
+}
+
+/* Anode F3, cathode Fp2: the montage of 08-adhd-focus and clinical-29. */
+static void blob_tdcs_area(blob_t *b, uint16_t current_ua, uint16_t ramp_s, uint16_t area_mcm2)
+{
+    blob_tdcs_sites(b, NP_HW_V1_TES_SITE_F3, NP_HW_V1_TES_SITE_FP2, current_ua, ramp_s, area_mcm2);
 }
 
 /* A tDCS command as the shared core compiles it for version 1: the profile's pad area (REQ-NPPS-05, REQ-FWHUB-106). */
@@ -892,6 +901,54 @@ static void test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_le
     expect_nothing_left_behind("tdcs 35");
     fresh(); blob_tdcs_area(&b, 2000U, 30U, pad);
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tdcs area: the same command with the profile's area loads");
+}
+
+static void blob_bes_sites(blob_t *b, uint8_t site_a, uint8_t site_b)
+{
+    np_mod_bes_tacs_params_t p;
+    memset(&p, 0, sizeof p);
+    p.site_a = site_a; p.site_b = site_b;
+    p.freq_mhz = 10000U; p.amplitude_ua = 500U;
+    blob_make(b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, (const uint8_t *)&p, sizeof p);
+}
+
+/* A site code past the end of the version's TES_SITES was compiled against another site list. */
+/* @verifies REQ-FWHUB-135 */
+static void test_a_site_the_profile_does_not_have_is_refused_at_upload_and_leaves_nothing(void)
+{
+    const uint16_t pad = np_hw_profile_find(1U)->tes_pad_area_mcm2;
+    const uint8_t n = np_hw_profile_find(1U)->tes_site_count;
+    blob_t b;
+    fresh(); blob_tdcs_sites(&b, n, NP_HW_V1_TES_SITE_FP2, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tes sites: a tDCS anode past the profile's last site is refused at load, as a profile mismatch");
+    expect_nothing_left_behind("tdcs site");
+    check(held_duration_ms(NULL) == 0U, "tes sites: the descriptor is cleared, not left installed");
+    fresh(); blob_bes_sites(&b, NP_HW_V1_TES_SITE_F3, 0xFFU);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_HW_PROFILE_MISMATCH,
+          "tes sites: a BES pad at a code the profile does not have is refused at load");
+    expect_nothing_left_behind("bes site");
+    fresh(); blob_tdcs_sites(&b, (uint8_t)(n - 1U), NP_HW_V1_TES_SITE_FP1, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "tes sites: the profile's first and last sites load");
+}
+
+/* Two pads at one site are no pair; an anode and a cathode at one site are no current path.  Load refuses either as a
+ * value outside a limit (the drivers' own predicate, which refuses it again at dispatch). */
+/* @verifies REQ-FWHUB-136 */
+static void test_one_site_twice_is_refused_at_upload_and_leaves_nothing(void)
+{
+    const uint16_t pad = np_hw_profile_find(1U)->tes_pad_area_mcm2;
+    blob_t b;
+    fresh(); blob_tdcs_sites(&b, NP_HW_V1_TES_SITE_C3, NP_HW_V1_TES_SITE_C3, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT,
+          "one site: a tDCS command with its anode and its cathode both at C3 is refused at load");
+    expect_nothing_left_behind("tdcs one site");
+    fresh(); blob_bes_sites(&b, NP_HW_V1_TES_SITE_F4, NP_HW_V1_TES_SITE_F4);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_OUTSIDE_LIMIT,
+          "one site: a BES command with both pads at F4 is refused at load");
+    expect_nothing_left_behind("bes one site");
+    fresh(); blob_tdcs_sites(&b, NP_HW_V1_TES_SITE_FP2, NP_HW_V1_TES_SITE_C3, 2000U, 30U, pad);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "one site: two different sites load");
 }
 
 static void blob_vns(blob_t *b, uint16_t amplitude_ua)
@@ -982,6 +1039,7 @@ static void blob_bes_at(blob_t *b, uint16_t freq_mhz)
 {
     np_mod_bes_tacs_params_t p;
     memset(&p, 0, sizeof p);
+    p.site_a = NP_HW_V1_TES_SITE_F3; p.site_b = NP_HW_V1_TES_SITE_F4;
     p.freq_mhz = freq_mhz; p.amplitude_ua = 500U;
     blob_make(b, 1U, 60000U, NP_MOD_BES_TACS, NP_HUB_SLOT_BES_TACS, (const uint8_t *)&p, sizeof p);
 }
@@ -1067,6 +1125,43 @@ static void test_bes_frequency_eeg_gain_and_the_clinical_tacs_floor_are_refused_
     blob_clin_tacs(&b, 499U); expect_loads(&b, true, "clinical tACS: 0.499 Hz");
     blob_clin_tacs(&b, 500U); expect_loads(&b, true, "clinical tACS: exactly 0.5 Hz");
     blob_clin_tacs(&b, 70000U); expect_loads(&b, true, "clinical tACS: 70 Hz, above what 16 bits of mHz could carry");
+}
+
+/* REQ-FWHUB-120 (OI-FWHUB-52 (3)): the notch byte of either EEG block must be one of the four values the wire names. */
+static void blob_eeg_notch(blob_t *b, uint8_t notch)
+{
+    uint8_t p[sizeof EEG_PARAMS];
+    memcpy(p, EEG_PARAMS, sizeof p);
+    p[2] = notch;
+    blob_make(b, 1U, 60000U, NP_MOD_EEG, NP_HUB_SLOT_EEG, p, sizeof p);
+}
+
+static void blob_qeeg_notch(blob_t *b, uint8_t notch)
+{
+    np_mod_qeeg_21ch_params_t p;
+    memset(&p, 0, sizeof p);
+    p.channel_mask = 0x1FFFFFU; p.gain = 6U; p.notch = notch; p.ref_mode = NP_QEEG_REF_LINKED_EAR;
+    blob_make(b, 1U, 60000U, NP_MOD_QEEG_21CH, NP_HUB_SLOT_QEEG, (const uint8_t *)&p, sizeof p);
+}
+
+/* @verifies REQ-FWHUB-120#b,c,d */
+static void test_a_notch_the_wire_does_not_name_is_refused_at_upload_on_both_eeg_blocks(void)
+{
+    blob_t b;
+    blob_eeg_notch(&b, (uint8_t)(NP_EEG_NOTCH_MAINS + 1U));  expect_refused_at_load(&b, false, "EEG: notch 4");
+    blob_eeg_notch(&b, 0xFFU);                                expect_refused_at_load(&b, false, "EEG: notch 0xFF");
+    blob_qeeg_notch(&b, (uint8_t)(NP_EEG_NOTCH_MAINS + 1U)); expect_refused_at_load(&b, true, "qEEG: notch 4");
+    blob_qeeg_notch(&b, 0xFFU);                               expect_refused_at_load(&b, true, "qEEG: notch 0xFF");
+
+    static const uint8_t NAMED[] = { NP_EEG_NOTCH_NONE, NP_EEG_NOTCH_50HZ, NP_EEG_NOTCH_60HZ, NP_EEG_NOTCH_MAINS };
+    static const char *const NAME[] = { "none", "50 Hz", "60 Hz", "the measured mains" };
+    char msg[96];
+    for (unsigned i = 0U; i < (unsigned)sizeof NAMED; i++) {
+        snprintf(msg, sizeof msg, "EEG: notch %s", NAME[i]);
+        blob_eeg_notch(&b, NAMED[i]);  expect_loads(&b, false, msg);
+        snprintf(msg, sizeof msg, "qEEG: notch %s", NAME[i]);
+        blob_qeeg_notch(&b, NAMED[i]); expect_loads(&b, true, msg);
+    }
 }
 
 /* The predicate itself, for the commands a slot-target blob cannot carry (socket-addressed PBM) and for one bad
@@ -1205,6 +1300,7 @@ static void test_the_load_time_limit_refusal_has_a_status_of_its_own(void)
     /* The driver-level predicate is unchanged: one command outside a limit is INVALID_ARG there. */
     np_mod_bes_tacs_params_t p;
     memset(&p, 0, sizeof p);
+    p.site_a = NP_HW_V1_TES_SITE_F3; p.site_b = NP_HW_V1_TES_SITE_F4;
     p.freq_mhz = 10000U; p.amplitude_ua = 1001U;
     check(np_cmd_limits_check(NP_MOD_BES_TACS, &p, sizeof p) == NP_HUB_ERR_INVALID_ARG,
           "status: the predicate the drivers call at dispatch still answers INVALID_ARG");
@@ -1243,11 +1339,14 @@ int main(void)
     test_the_limit_predicate_refuses_pbm_duty_and_any_one_bad_command();
     test_audio_and_cervical_vns_outside_their_ranges_are_refused_at_upload();
     test_bes_frequency_eeg_gain_and_the_clinical_tacs_floor_are_refused_at_upload();
+    test_a_notch_the_wire_does_not_name_is_refused_at_upload_on_both_eeg_blocks();
     test_the_load_time_limit_refusal_has_a_status_of_its_own();
     test_a_cervical_block_of_any_authored_length_loads_and_one_that_cannot_run_is_refused();
     test_a_goggles_mode_the_hub_does_not_define_is_refused_at_upload();
     test_a_reserved_zone_mask_bit_is_refused_at_upload();
     test_a_tdcs_area_other_than_the_profiles_is_refused_at_upload_and_leaves_nothing();
+    test_a_site_the_profile_does_not_have_is_refused_at_upload_and_leaves_nothing();
+    test_one_site_twice_is_refused_at_upload_and_leaves_nothing();
 
     if (g_unexpected != 0U) {
         printf("FAIL: np_runner_load() reached %u run-loop seam call(s)\n", g_unexpected);
