@@ -176,7 +176,12 @@ write/erase cycles** with **40-year retention at 55 °C**
 **net totals only, never history**. That constraint and the requirement agree:
 what must travel with a part is its odometer reading, not its logbook.
 
-Layout: **four 32-byte slots**, written round-robin.
+Layout: **two 64-byte slots**, written alternately. Each holds one 36-byte record at its start; its last
+28 bytes are outside the record and its CRC, and nothing reads them. *(Rev {NP-MOD-ID-001 to}, {date},
+`OI-MODID-10`, the principal, 2026-12-11: four 32-byte slots until then, which left no room for
+`mate_cycles_observed` and `throttle_events` at 32 bits. §5.3 says why two slots are enough. The record can grow
+into the unused bytes only as far as the tile's register window reaches: 50 bytes in one transaction,
+`NP-FW-HEXTILE-001` §5.2.)*
 
 | Field | Bytes | Notes |
 |---|---|---|
@@ -184,18 +189,18 @@ Layout: **four 32-byte slots**, written round-robin.
 | `version` | 1 | format version |
 | `seq` | 1 | monotonic; newest valid slot wins |
 | `session_count` | 4 | uint32 |
-| `mate_cycles_observed` | 2 | uint16; ≥500 rating, ample headroom; a lower bound, incremented per §5.3.1. **To be 32 bits** (the principal, 2026-12-11); the slot has no room yet (`OI-MODID-10`) |
+| `mate_cycles_observed` | 4 | uint32 (the principal, 2026-12-11; Rev {NP-MOD-ID-001 to}: it was uint16, which held the ≥500 rating with headroom); a lower bound, incremented per §5.3.1 |
 | `emitter_on_seconds` | 4 | uint32 — see §7, characterisation-window field |
 | `thermal_seconds_over_threshold` | 4 | uint32 |
 | `peak_ntc_celsius_ever` | 1 | uint8, offset-encoded |
-| `throttle_events` | 2 | uint16 |
+| `throttle_events` | 4 | uint32 (the principal, 2026-12-11; Rev {NP-MOD-ID-001 to}: it was uint16) |
 | `manufacture_day` | 2 | uint16, days since 2026-01-01 |
 | `pd_ratio_last` | 2 | uint16 fixed-point |
 | `flags` | 1 | derate / retirement / mate-limit |
 | `distinct_socket_count` | 1 | uint8 |
 | `reserved` | 1 | must be zero |
 | `crc32` | 4 | over UID ‖ payload — binds the record to its module |
-| **Total** | **32** | ×4 slots = 128 B exactly |
+| **Total** | **36** | the record, in a 64-byte slot; ×2 slots = 128 B exactly |
 
 The CRC covers the module's own UID as well as the payload, so a record
 physically transplanted between modules fails validation rather than silently
@@ -208,14 +213,19 @@ power-up (§5.3.1).
 
 | Case | Sessions/yr | Writes/slot/yr | Years to 100,000 |
 |---|---|---|---|
-| Home, 1/day | 365 | 91 | **1,096** |
-| Home heavy, 3/day | 1,095 | 274 | **365** |
-| Clinic, 12/day | 4,380 | 1,095 | **91** |
+| Home, 1/day | 365 | 182.5 | **548** |
+| Home heavy, 3/day | 1,095 | 547.5 | **183** |
+| Clinic, 12/day | 4,380 | 2,190 | **46** |
 
-Even without slot rotation the clinic case reaches 22.8 years. **The four-slot
+*Rev {NP-MOD-ID-001 to}: two slots halve these figures. With four slots they were 1,096, 365 and 91 years.*
+
+Even without slot rotation the clinic case reaches 22.8 years. **The two-slot
 rotation is therefore not an endurance measure — endurance is a non-issue — it
 is a crash-safety measure.** A write interrupted by power loss corrupts at most
-one slot, and `newest valid CRC wins` recovers the previous good record. Stating
+one slot, and `newest valid CRC wins` recovers the previous good record. Two
+slots give all of that protection: a write goes to the slot that does not hold
+the newest valid record, so the other slot always holds the last good one. The
+four slots used before Rev {NP-MOD-ID-001 to} added only older copies. Stating
 this plainly matters, because a future reviewer who reads the rotation as an
 endurance workaround may "optimise" it away and remove the power-loss
 protection with it.
@@ -258,7 +268,7 @@ increment, at most once per power-up.
    repeat one.
 3. **The hub sends `U1` one mate-increment command** after that module's UID and
    odometer read succeed (§8.3). `U1` increments `mate_cycles_observed` and writes
-   the full record to the next slot at once, through the same four-slot rotation
+   the full record to the next slot at once, through the same two-slot rotation
    and CRC. It does not wait for session end, because waiting is the gap this
    rule closes.
 4. **`U1` honours the command at most once per power-up** and replies with
@@ -266,8 +276,8 @@ increment, at most once per power-up.
    `U1` (group 3 carries its supply), so the latch loses no real mate. It makes a
    retried or duplicated command idempotent, and it bounds the mate writes to one
    per power-up. The endurance of §5.3's table is unchanged in any realistic
-   case. At the 500-cycle rating, the mate writes add 125 writes per slot over
-   the part's life.
+   case. At the 500-cycle rating, the mate writes add 250 writes per slot over
+   the part's life (125 with the four slots used before Rev {NP-MOD-ID-001 to}).
 5. **The hub keeps nothing about the event.** It sends the command and writes no
    log row, no Map 3 field and no timestamp (NP-FW-NVRAM-001 **D-20**). The count
    exists only as `U1`'s running total. What reaches SHDR, and whether
@@ -713,7 +723,7 @@ Consequences for §7.4:
 
 | Area | Work |
 |---|---|
-| On-module (U1) | Odometer record, 4-slot rotation, CRC over UID ‖ payload, I2C read/write commands; mate-increment command honoured at most once per power-up (§5.3.1) |
+| On-module (U1) | Odometer record, 2-slot rotation, CRC over UID ‖ payload, I2C read/write commands; mate-increment command honoured at most once per power-up (§5.3.1) |
 | `hub_control` | Odometer read at inventory, baseline seeding, coarsening before SHDR write; mate detection from the previous observation of each socket, never from a first observation (§5.3.1) |
 | Config partition | `fleet_key` record; enrolment import/export |
 | Factory reset | No new step — R-7 already destroys the key (§4.3). Add a **test** asserting it does |
@@ -738,7 +748,7 @@ item is unaffected and remains a live judgment.
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
 | **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev 6:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
-| **OI-MODID-10** | *(added 2026-12-12, Rev 8, the principal's ruling of 2026-12-11)* **`mate_cycles_observed` is to be 32 bits, and §5.2's slot has no room for it.** Widening it takes two bytes, and the 32-byte slot has one reserved byte. `throttle_events`, the slot's other 16-bit counter, is the same case. The four-slot rotation is a power-loss measure, not an endurance one (§5.3), and two slots give the same protection, so the slot can grow at the cost of copies (two of 64 bytes, or three of 40), or keep 32 bytes by giving up bytes elsewhere (a CRC-16 for the CRC-32 that binds the record to its module, a one-byte magic), or the tile's MCU can change to one with more EEPROM. Not chosen | Module firmware release |
+| ~~**OI-MODID-10**~~ | ✅ **CLOSED {date} (Rev {NP-MOD-ID-001 to}; the principal, 2026-12-11): two 64-byte slots, and `mate_cycles_observed` and `throttle_events` are 32 bits (§5.2).** The record is 36 bytes, so the tile's odometer window grows from 32 bytes to 36, and one transaction still reads or writes it (`NP-FW-HEXTILE-001` §5.2, §8.1). Two slots keep all of the power-loss protection, and endurance halves, to 46 years in the clinic case (§5.3). Original text: ~~*(added 2026-12-12, Rev 8, the principal's ruling of 2026-12-11)* **`mate_cycles_observed` is to be 32 bits, and §5.2's slot has no room for it.** Widening it takes two bytes, and the 32-byte slot has one reserved byte. `throttle_events`, the slot's other 16-bit counter, is the same case. The four-slot rotation is a power-loss measure, not an endurance one (§5.3), and two slots give the same protection, so the slot can grow at the cost of copies (two of 64 bytes, or three of 40), or keep 32 bytes by giving up bytes elsewhere (a CRC-16 for the CRC-32 that binds the record to its module, a one-byte magic), or the tile's MCU can change to one with more EEPROM. Not chosen~~ | — |
 | **OI-MODID-09** | *(added 2026-09-28, found while closing NP-FW-NVRAM-001 OI-NVRAM-18)* **`distinct_socket_count` has no specified computation.** §5.2 carries it as a uint8, but the odometer holds net totals only, never history. So `U1` has no socket list to tell a new socket from a revisited one, and it cannot see its socket number at all unless the hub tells it. Specify who computes the count and from what, or retire the field under CLAUDE.md §18 if nothing requires it. Keep D-20 in view: a per-socket list would be a placement history | Module firmware release |
 
 ## 10. Verification
