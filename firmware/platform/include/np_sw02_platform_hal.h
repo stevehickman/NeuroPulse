@@ -176,8 +176,13 @@ extern "C" {
  * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
+ *
+ * 124 → 126 on 2026-12-12 (NP-FW-HUB-001 REQ-FWHUB-123, OI-PRIV-41 point 9 of
+ * NP-PRIV-ANALYSIS-004): np_log_hal_count_write() and _count_read(), declared
+ * in np_log_backend.h: the session count's copy beside the SHDR log, which the
+ * board's file layer will keep with the log itself (OI-LOG-05..07).
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   126
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

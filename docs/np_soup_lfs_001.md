@@ -1435,7 +1435,7 @@ UHDR partition, so the log would have stopped with two thirds of the partition f
 | Partition | Layout | Why |
 |---|---|---|
 | UHDR | **one file per session**, `/uhdr/sessions/<count>` with the count zero-padded to 20 digits (`EMMC-UHDR-12`, `-13`); since Rev {NP-SOUP-LFS-001 to}, `/uhdr/sessions/<id>`, the session's random 128-bit ID as 32 hex digits, which joins to nothing in SHDR (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1); 32 characters is within the log instance's `name_max` of 255 | a session cannot approach 2 GiB (≈49 h at the EEG rate), and a per-session file is the unit `EMMC-UHDR-12`'s record format, the backup manifest and `EMMC-WE-01`'s *"max file size in /uhdr/sessions/"* telemetry already assume |
-| SHDR | **one file**, unchanged | the whole partition is 512 MiB, so no file on it can reach `file_max`; `EMMC-SHDR-08`'s per-category directories are a separate matter the logger does not yet split by |
+| SHDR | **one file**, unchanged; since Rev {NP-SOUP-LFS-001 to}, with the session count's copy beside it, `/shdr.cnt`, 4 bytes replaced whole at each session start (`NP-FW-HUB-001` `REQ-FWHUB-123`) | the whole partition is 512 MiB, so no file on it can reach `file_max`; `EMMC-SHDR-08`'s per-category directories are a separate matter the logger does not yet split by |
 
 **What changed in the code.**
 
@@ -1453,7 +1453,10 @@ UHDR partition, so the log would have stopped with two thirds of the partition f
   file it names; `np_log_session_end()` writes the end records, drains, and closes. **The count is not
   persisted anywhere** (`OI-LFS-12`), so after a reboot it can repeat. The logger steps past any count
   whose file exists — up to `NP_LOG_SESSION_PROBE_MAX` (1,024) — so counts stay unique and monotonic
-  and no session is lost to a stale count.
+  and no session is lost to a stale count. *(Rev {NP-SOUP-LFS-001 to}: no longer. The file is named by the session's random
+  ID, and a name that exists gets a fresh draw where the count was stepped past, so no file steps the
+  count (`NP-FW-HUB-001` `REQ-FWHUB-121`). The count is kept from repeating by a second copy beside the SHDR log; bring-up
+  starts from the larger of it and the Config record (`REQ-FWHUB-123`).)*
 - Lower HAL: `np_log_hal_part_open(part, segment)` (UHDR: exclusive create of the session file; SHDR:
   the single file) and a new seam, `np_log_hal_part_close(part)` — SW-02 platform census **98 → 99**,
   which the cross-build asserts.
@@ -1583,8 +1586,8 @@ past existing files, and SHDR records could carry a count that jumped.
 |---|---|
 | `NP_CFG_FILE_SESSION_COUNT` | a new Config file, **`REPLICATED`** — two enveloped copies in two metadata pairs, the higher generation winning — because the count must never go backwards and must survive one lost entry. It bounds nothing, so `REQ-LFS-01` does not reach it; the gate's R4 sees its row |
 | `np_session_count` | `np_session_count_load()` / `_commit()`: 4 bytes, little-endian, through `np_cfg_store_replicated_*`. Absent (a new device) or unreadable seeds **0** |
-| `np_session_log` | `np_log_set_count_commit(fn)`: at each session start the new count is **committed, then** the session's UHDR file is created. A power loss between the two costs an unused count — a gap, never a reused one. A failed commit does not stop the session; the step-past (§13.10) remains the backstop |
-| bring-up | `np_session_count_load()` seeds `np_log_init()`; `np_session_count_commit` is registered as the hook |
+| `np_session_log` | `np_log_set_count_commit(fn)`: at each session start the new count is **committed, then** the session's UHDR file is created. A power loss between the two costs an unused count — a gap, never a reused one. A failed commit does not stop the session; the step-past (§13.10) remains the backstop. *(Rev {NP-SOUP-LFS-001 to}: the step-past is gone with the count-named file (`REQ-FWHUB-121`). The backstop is the count's copy beside the SHDR log, saved after the commit, and a failed save of either is recorded in SHDR, `0x89` `COUNT_UNSAVED` (`REQ-FWHUB-123`).)* |
+| bring-up | `np_session_count_load()` seeds `np_log_init()`; `np_session_count_commit` is registered as the hook. *(Rev {NP-SOUP-LFS-001 to}: `np_log_init()` starts from the larger of the seed and the copy, so a lost record or a commit that failed before a restart brings no count back, `REQ-FWHUB-123`.)* |
 | cervical fault summary | `np_mod_cvns` records `np_log_session_count()` — the current session — instead of the boot-time seam value, which had stamped every fault of a boot with the same number |
 | platform | `np_hal_get_device_session_count()` (`OI-HUB-MAIN-03`) **retired**: the count is first-party data in a first-party store, not a driver. SW-02 census **99 → 98**, asserted by the cross-build |
 
@@ -1596,7 +1599,9 @@ no stepping. **Falsified:** creating the file before committing fails the order 
 writes nothing fails five assertions.
 
 **What remains.** Losing **both** copies of the record resets the seed to 0; the step-past then keeps
-UHDR files unique, but SHDR counts would restart. That is the same exposure every replicated record
+UHDR files unique, but SHDR counts would restart. *(Rev {NP-SOUP-LFS-001 to}: UHDR file names no longer depend on the count
+(`REQ-FWHUB-121`), and the count restarts only if the copy beside the SHDR log, on another partition,
+is lost too (`REQ-FWHUB-123`).)* That is the same exposure every replicated record
 has, and it is observable (the `repairs` and `integrity_fails` counters in `np_cfg_store_stats`).
 Nothing here is integrated until the Config block device exists (`OI-LOG-05..07`).
 
@@ -1905,7 +1910,7 @@ acknowledgement. The analysis is per file, and is against the writers that exist
 | `npmp.bin` (REBUILD) | **none** — `np_hexmap_nvram_write()` is an unimplemented extern (`OI-HEXMAP-01`) | when written: the same device's earlier blob | **yes — the only one** | bounded by the power-on poll, **`REQ-LFS-02`** below |
 | `map3.jrn` (TAIL_ADDITIVE) | none | acknowledged records lost | no — `REQ-LFS-01`, enforced by R4–R6 | history loss. `L-4`'s bound is broken from above, not below. `RISK-LFS-09`. *(Rev 18: the file is removed, never written, `OI-NVRAM-21`. Map 3 is `modusage.rec`, `REPLICATED`, so E4 gives the previous session end's totals, like the other replicated rows; whether it is guarded from limit consumers is `OI-LFS-15`; Rev 19: it is, by R8, §13.5)* |
 | `ukmd.rec` (REPLICATED) | none in `firmware/` yet | two pairs, and the newer generation wins (`np_cfg_store.c:681`). One pair rolled back is **repaired** from the other; both rolled back gives the old envelope | no | the same as a power loss before the write. §5.1's `RISK-LFS-07` covers its absence |
-| `sesscnt.rec` (REPLICATED) | `np_session_count.c` | the count repeats | no (`REQ-LFS-01`, §13.13) | the logger steps past an existing session file (§13.10). **SHDR's only time-like reference can repeat**: `RISK-LFS-09` |
+| `sesscnt.rec` (REPLICATED) | `np_session_count.c` | the count repeats | no (`REQ-LFS-01`, §13.13) | the logger steps past an existing session file (§13.10). **SHDR's only time-like reference can repeat**: `RISK-LFS-09`. *(Rev {NP-SOUP-LFS-001 to}: no file steps the count now (`REQ-FWHUB-121`). Bring-up starts from the larger of this record and the count's copy beside the SHDR log, so E4 here gives a count that does not repeat unless the copy is rolled back too (`REQ-FWHUB-123`).)* |
 | consumables (REPLICATED) | `np_consumables.c` | per-kind session counts go back | no | exposure-count prompts (CLAUDE.md §2.3) are **delayed**, by up to every increment since the last durable write. Under systematic E4 they never fire. `RISK-LFS-09` |
 | warranty token (REPLICATED) | `np_warranty_token.c` | if the first provisioning is rolled back in both copies, the next boot finds **no token and provisions a new one** (`np_warranty_token.c:81`) | no | the device's SHDR identity changes. Under systematic E4 it changes **every boot**, which breaks the warranty-owner link that SHDR consent rests on (CLAUDE.md §6.0). `RISK-LFS-09` |
 | reset marker (REPLICATED) | `np_reset_marker.c` | a marker acknowledged at R-3 reads **absent** after a power loss in R-5…R-7 | no | **the one case where acting on the acknowledgement is irreversible.** R-5 sanitizes UHDR on the strength of the marker, and R-6/R-7 have not run. The device boots half-reset: UHDR gone as intended, and SHDR, the warranty token and Config kept. A new owner's device then carries the previous warranty owner's identity. That defeats `OI-NVRAM-05`'s reason for the marker. **Mitigated in Rev 14: R-3 reads the marker back and refuses to start R-5 unless it reads PRESENT.** `RISK-LFS-09` |

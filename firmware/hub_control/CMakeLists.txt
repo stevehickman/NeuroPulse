@@ -561,11 +561,19 @@ if(NP_BUILD_TESTS)
         # host model of the lower HAL.
         src/np_session_log.c
         src/np_adaptation_log.c
+        # REQ-FWHUB-122 (a): the ID the logger keeps for a session whose file
+        # failed reaches the cervical fault summary, both real.  The summary
+        # links the transport and the upload challenge, as in its own test.
+        src/np_cvns_fault_summary.c
+        src/np_transport.c
+        src/np_upload_challenge.c
     )
     target_include_directories(np_log_backend_tests PRIVATE
         include
         ${NP_BOOTLOADER_INCLUDE_DIR}   # np_config.h: partition sizes
         ../hrv_biofeedback/include     # np_log_hrv.h: the HRV session record (OI-HRV-03)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns/include   # np_cvns_types.h, np_cvns_config.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
     )
     target_compile_options(np_log_backend_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)

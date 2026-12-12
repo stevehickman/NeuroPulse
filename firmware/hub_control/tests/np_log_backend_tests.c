@@ -43,6 +43,7 @@
 
 #include "../include/np_log_backend.h"
 #include "../include/np_session_log.h"
+#include "../include/np_cvns_fault_summary.h"   /* REQ-FWHUB-122 (a): the summary the kept ID reaches */
 #include "../include/np_session_fitting.h"
 #include "../include/np_log_hrv.h"
 
@@ -707,6 +708,49 @@ static void test_a_session_whose_file_fails_keeps_its_id(void)
           "id kept: an ID that named an existing file on every try is another session's, and is never kept");
     np_log_session_end(&g_rec, &shdr);
     trng_reset();
+}
+
+/* ── REQ-FWHUB-122 (a): the kept ID reaches the cervical fault summary ─────────────
+ * The cervical module's own test stubs the logger, so it cannot see a file fail; here the real logger and the real
+ * summary meet.  The summary's seams: nothing is loaded, saved, notified or posted in this test. */
+np_hub_status_t np_cvfs_hal_load(uint8_t *buf, size_t cap, size_t *len_out)
+{
+    (void)buf; (void)cap;
+    *len_out = 0U;
+    return NP_HUB_OK;
+}
+np_hub_status_t np_cvfs_hal_save(const uint8_t *buf, size_t len) { (void)buf; (void)len; return NP_HUB_OK; }
+void            np_cvfs_hal_notify(const uint8_t *frame, size_t len) { (void)frame; (void)len; }
+np_hub_status_t np_hub_set_active_user(uint32_t user_tag) { (void)user_tag; return NP_HUB_OK; }
+np_hub_status_t np_hub_cvns_reenable_confirm(void) { return NP_HUB_OK; }
+
+/* @verifies REQ-FWHUB-122#a */
+static void test_a_fault_in_a_session_whose_file_failed_is_still_summarised(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    trng_reset();
+    np_log_init(0U);
+    np_cvfs_init_unpersisted();
+    np_cvfs_set_user(0x2AU);
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+
+    np_log_test_fail_next_open(NP_LOG_PART_UHDR);       /* the session's file cannot be created */
+    np_log_session_start(&g_rec);
+    uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(np_log_session_uhdr_id(id) && np_log_test_open_count(NP_LOG_PART_UHDR) == 0U,
+          "summary: no file was created, and the session still holds its ID");
+    check(np_cvfs_record_fault(id, NP_CVNS_FAULT_HR_CHANGE, 0U) == NP_HUB_OK,
+          "summary: the fault summary takes the ID the logger kept");
+    uint8_t frame[NP_CVFS_FRAME_MAX];
+    size_t  len = 0U;
+    check(np_cvfs_build_frame(0U, false, 0U, frame, sizeof frame, &len) == NP_HUB_OK &&
+          len == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN && frame[2] == 1U &&
+          memcmp(&frame[NP_CVFS_HEADER_LEN], id, NP_CVFS_SESSION_ID_LEN) == 0 &&
+          frame[NP_CVFS_HEADER_LEN + NP_CVFS_SESSION_ID_LEN] == (uint8_t)NP_CVNS_FAULT_HR_CHANGE,
+          "summary: the frame names the fault's session by that ID, with its kind, as for a session with a file");
+    np_log_session_end(&g_rec, &shdr);
 }
 
 /* ── OI-LFS-12: commit before create, and a reboot seeded from the record ─ */
@@ -1838,6 +1882,7 @@ int main(void)
     test_logger_draws_again_when_the_id_exists();
     test_logger_names_no_file_when_the_trng_fails();
     test_a_session_whose_file_fails_keeps_its_id();
+    test_a_fault_in_a_session_whose_file_failed_is_still_summarised();
     test_count_committed_before_file();
     test_a_lost_count_record_brings_no_count_back();
     test_a_failed_commit_before_a_restart_repeats_no_count();
