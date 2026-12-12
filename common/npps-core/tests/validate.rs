@@ -99,6 +99,9 @@ const ADDED: &[&str] = &[
     // REQ-NPPS-23 (a): the ranges of NP-NPPS-REF-001 §4 that have a documented reason (the breathing range).
     "VALIDATE_MSG_VNS_HRV_BREATHINGRATE",
     "VALIDATE_MSG_BES_TACS_INTENSITYMILLIAMPS_NEGATIVE",
+    // REQ-NPPS-70: an rTMS block's pulses against the time it runs; the web validator never compared them, so the golden's
+    // clinical-15 (1,200 pulses at 1 Hz in 15 minutes) has none. tests/tms_pulses_fit.rs holds it.
+    "VALIDATE_MSG_TMS_PULSES_TIME",
 ];
 
 /// An issue the frozen web golden holds and the core no longer gives: the 2 mA auricular VNS hardware ceiling, replaced
