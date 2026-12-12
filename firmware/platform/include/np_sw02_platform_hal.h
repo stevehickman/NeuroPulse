@@ -264,8 +264,9 @@ extern np_hub_status_t np_mod_pbm_hal_socket_pwm_set(uint16_t socket_id,
 
 /* The socket's NTC in °C, from the cluster frame (NP-HW-HUB-001 §9.2, §9.3).
  * NP_HUB_OK with *temp_c_out set, or an error with it untouched; a caller
- * treats an unreadable NTC as too hot.  OI-PBM-HAL-05 (np_mod_pbm.c pre-drive
- * check, np_pbm_socket_telem.c dose tick). */
+ * treats an unreadable NTC as too hot.
+ * OI-PBM-HAL-05 (np_mod_pbm.c pre-drive check, np_pbm_socket_telem.c dose
+ * tick). */
 extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
                                                       float   *temp_c_out);
 
@@ -277,7 +278,7 @@ extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
  * a dock the hub detects from hardware, never on a head (principal 2026-09-27)
  * — a path that does not exist yet (OI-FWHUB-20), so nothing calls it today
  * and the target implementation must not be reachable any other way.
- * OI-PBM-HAL-06. */
+ * OI-PBM-HAL-06 (the LED-emission maintenance test, NP-FW-HUB-001 §6.9). */
 extern np_hub_status_t np_mod_pbm_hal_socket_selftest_pd1(uint16_t  socket_id,
                                                           uint8_t   wl_idx,
                                                           uint16_t *counts_out);
