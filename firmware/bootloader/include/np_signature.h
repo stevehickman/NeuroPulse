@@ -34,8 +34,9 @@ np_status_t np_signature_verify(const np_image_header_t *header,
 void np_sha256(const uint8_t *data, size_t len, uint8_t out[NP_SHA256_SIZE]);
 
 /* Nonzero if `pk` encodes a point of order dividing 8 (either sign bit,       */
-/* canonical or not).  np_signature_verify() refuses every such key: under a   */
-/* cofactorless verify they admit forged signatures.  Exposed for the test.    */
+/* canonical or not).  np_signature_verify() refuses every such key:           */
+/* Monocypher's check is cofactored, so under each of them one forged          */
+/* signature verifies every message.  Exposed for the test.                    */
 int np_signature_key_is_small_order(const uint8_t pk[NP_ED25519_PUBKEY_SIZE]);
 
 /* CRC32 (IEEE 802.3) over `len` bytes starting at `data`.                   */
