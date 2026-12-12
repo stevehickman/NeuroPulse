@@ -1,9 +1,0 @@
-## DHF
-author: NeurOne Software Engineering
-text: **{NP-DT-001 from → to}, {NP-SW-001 from → to}: claims of safety MCU controls that firmware/safety_mcu/ does not have now say what is built. DI-SAFE-07 keeps its 30 s ramp requirement and records that the safety MCU has no ramp or slope code: the validator and the hub enforce the 30 s, and the MCU slope check of OI-SIMFW-27 Q6 B is not built. NP-SW-001 §6.2 and §8.2 item 3 no longer claim a 95% abort: the charge monitor cuts at 100% within one 200 ms tick, and whether a margin is added stays OI-FMEA-08, open. No requirement is retired and no firmware behaviour changes.**
-## NP-DT-001
-author: NeurOne Software Engineering
-text: **§3.2 DI-SAFE-07: the requirement stands and is recorded as not built as stated. The safety MCU has no ramp or slope code; the validator refuses an authored tDCS ramp under 30 s before signing, and the hub refuses one at load and dispatch (NP-FW-HUB-001 REQ-FWHUB-78 (b)) and commands the ramp, on the main processor the row says must not be able to override it. The MCU slope check the principal chose on 2026-11-10 (OI-SIMFW-27 Q6 B) is not built, and whether the ramp-down binds a safety cutoff is OI-FMEA-08. §5: its trace row names the hub and the validator and says no FMEA row analyses a ramp. §4.4 DO-RISK-03: SW01-M01 is the enable lines, not a tDCS ramp.**
-## NP-SW-001
-author: NeurOne Software Engineering
-text: **§6.2 and §8.2 item 3: the 95% charge abort within one PWM period is no longer claimed. The charge monitor cuts and latches a channel at 100% of the derived limit within one 200 ms heartbeat tick, as the §5.1 note under SW01-M03 has said since Rev 8; whether a margin and a ramp-down are added is OI-FMEA-08, open, not decided here. §5.1: that note names OI-FMEA-08, where it said OI-FMEA-07, and says the 30 s ramp-down is the hub's (NP-DT-001 DI-SAFE-07).**

@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 285
+**Revision:** 286
 
 **Date:** 2026-12-12
 
@@ -398,7 +398,7 @@ Currently documented SW-01 safety requirements with response times:
 - HR change >15 BPM → cervical VNS cutoff: **≤100ms** (spec: <5.1ms worst-case, NP-FW-CVNS-001)
 - Photoparoxysmal EEG → goggle LED cutoff: **≤200ms** (spec: Oz electrode pathway, SW-02 driven)
 - Impedance check fail → session block: **before any stimulation pulse** (synchronous check at session start)
-- Charge at 100% of the derived limit (`>=`; DC per session and pulsed per phase, per electrode against the declared area, `DI-SAFE-01` and `DI-SAFE-01a`) → that channel cut and latched off for the session: **within one heartbeat tick, up to 200 ms** (the monitor runs on the 200 ms SPI loop; SW01-M03 and the note under it in §5.1). The cut is abrupt: there is no 95% abort margin and no ramp-down inside it, and whether either is added is `OI-FMEA-08`, open. *(Until Rev {NP-SW-001 to} this line read "Charge density ≥95% of limit → stimulation abort: within one PWM period (<25µs at 40kHz)", which the §5.1 note had contradicted since Rev 8.)*
+- Charge at 100% of the derived limit (`>=`; DC per session and pulsed per phase, per electrode against the declared area, `DI-SAFE-01` and `DI-SAFE-01a`) → that channel cut and latched off for the session: **within one heartbeat tick, up to 200 ms** (the monitor runs on the 200 ms SPI loop; SW01-M03 and the note under it in §5.1). The cut is abrupt: there is no 95% abort margin and no ramp-down inside it, and whether either is added is `OI-FMEA-08`, open. *(Until Rev 286 this line read "Charge density ≥95% of limit → stimulation abort: within one PWM period (<25µs at 40kHz)", which the §5.1 note had contradicted since Rev 8.)*
 - Loss of forced convection / scalp-facing surface over-temp → PBM duty limited to natural-convection-safe ceiling: **≤ T_resp (thermal-class, ~10 s; < k·τ_face per THERM-1a)**, face temperature ≤ 42 °C maintained (NP-REQ-FANHEALTH-001)
 
 **SR-FAN-01 … SR-FAN-06 — forced-convection (fan) health thermal interlock** (accepted from NP-REQ-FANHEALTH-001 under change control, 2026-07-22; source hazard FMEA-G07-01 / NP-FMEA-GEOM-001):
@@ -636,7 +636,7 @@ Each SW-01 module (SW01-M01 through SW01-M08) requires:
 Integration tests verify the interfaces between modules. Priority integration tests:
 1. SPI heartbeat: SW-02 stops heartbeat → SW-01 fires all-cutoff within 1.5s + <50ms GPIO
 2. Session signing: SW-03 signs descriptor → SW-01 verifies → stimulation enabled; unsigned descriptor → rejected
-3. Charge density: simulated overdose scenario → SW-01 cuts and latches the channel at 100% of the derived limit, within one heartbeat tick (§6.2; it said "aborts at 95% threshold" until Rev {NP-SW-001 to}). A margin below 100% would be `OI-FMEA-08`'s to add, and it is open.
+3. Charge density: simulated overdose scenario → SW-01 cuts and latches the channel at 100% of the derived limit, within one heartbeat tick (§6.2; it said "aborts at 95% threshold" until Rev 286). A margin below 100% would be `OI-FMEA-08`'s to add, and it is open.
 4. Cervical VNS cardiac interlock: simulated HR spike >15 BPM → SW-01 cutoff within spec
 5. Dual-bank OTA: corrupted firmware image → bootloader rejects (Ed25519 fail) and reverts
 
@@ -1054,3 +1054,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 283 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-85`: every call a BLE central makes to the GATT manager comes on the app's main thread, one at a time and in the order the platform reported it; (a) the desktop event thread only posts, (b) Android asks for its GATT callbacks on the main looper. The manager and the stores it writes hold no lock, so a callback run elsewhere could lose a profile edit or the tag-migration record of `REQ-FAULTMSG-01` (c).** |
 | 284 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-86`: the Android central acts on a GATT callback only from the one `BluetoothGatt` it holds; (a) connecting releases (disconnects, then closes) the handle held before the next is opened, (b) a callback from any other handle changes nothing the central holds, reaches nothing in the GATT manager and releases that handle, (c) the handle held is released once it reports its link down. Found in the cross-vendor review of `REQ-SW03-85`.** |
 | 285 | 2026-12-12 | NeurOne Software Engineering | **§5.2.2: new REQ-SW02-22, the T2 combined SHDR summary carries the session's TEC throttle count whole (32 bits, as wide as the UHDR count it copies), restating the principal's 2026-11-13 rule that a counter may saturate only for a reason written beside it (OI-UINT16-01). Tested by np_pbm_session_desc_tests.** |
+| 286 | 2026-12-12 | NeurOne Software Engineering | **§6.2 and §8.2 item 3: the 95% charge abort within one PWM period is no longer claimed. The charge monitor cuts and latches a channel at 100% of the derived limit within one 200 ms heartbeat tick, as the §5.1 note under SW01-M03 has said since Rev 8; whether a margin and a ramp-down are added is OI-FMEA-08, open, not decided here. §5.1: that note names OI-FMEA-08, where it said OI-FMEA-07, and says the 30 s ramp-down is the hub's (NP-DT-001 DI-SAFE-07).** |
