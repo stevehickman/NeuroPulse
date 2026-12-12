@@ -804,7 +804,7 @@ The on-module MCU firmware is a new software item. It implements the register ma
 
 **The local throttle is a hardware-adjacent Class C-adjacent function and must be independent of hub commands** — a tile must throttle itself on over-temperature even if the I2C bus is silent. The safety MCU's independent backstop is the per-cluster VLED gate (§8.4), not per-socket, because an STM32G071 does not have 80 spare GPIOs. This two-level arrangement — fine-grained on-module, coarse hardware cut at the cluster — is proposed as the resolution to NP-HEX-ZM-001 §7 **OI-HUB-SOCKET-01**, which currently states that socket-addressed commands are dropped because `NP_SAFETY_EN_PBM_ZONE_0..4` is per-zone-slot.
 
-Firmware specification is **not** in this document; it is **OI-HEXTILE-07** (successor to the retired NP-FW-ZM-TINY402-001 / OI-PBM-08).
+Firmware specification is **not** in this document; it is **OI-HEXTILE-07** (successor to the retired NP-FW-ZM-TINY402-001, which had no open item of its own; before Rev {NP-HW-HEXTILE-001 to} this sentence also named `OI-PBM-08`, which is `NP-FW-PBM1064-001`'s T2 laser readback seam).
 
 **Rev 24: it is `NP-FW-HEXTILE-001` (`docs/np_fw_hextile_001.md`), which closes `OI-HEXTILE-07`.** Two premises of the paragraphs above do not survive D-4's non-adoption, and that document says so: there are no PD1/PD2 ADC readback registers, and the local throttle needs a temperature input U1 does not have (`OI-FWTILE-01`).
 
