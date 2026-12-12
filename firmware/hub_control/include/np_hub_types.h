@@ -543,7 +543,11 @@ typedef struct __attribute__((packed)) {
     uint8_t  target;            /* NP_STIM_TARGET_*: left or right DLPFC, left VLPFC, ACC, MPFC, left or right M1 */
     uint32_t freq_mhz;          /* stim freq mHz (10000=10Hz, 50000=50Hz for TBS); 32 bits, no frequency the descriptor can author is
                                  * cut off (a 16-bit field topped out at 65.535 Hz: OI-UINT16-01) */
-    uint8_t  intensity_pct_mt;  /* % motor threshold; safety MCU enforces ceiling */
+    uint8_t  intensity_pct_mt;  /* % motor threshold.  No ceiling is enforced here or on the safety MCU, which gates the TMS
+                                 * enable line (NP_SAFETY_EN_TMS) and reads no intensity.  The validator refuses a value above
+                                 * a limits block's max_intensity_pct_mt and warns above TMS_HIGH_INTENSITY_PERCENT_MT (UC-067);
+                                 * the compiler refuses one above 255, the field's width.  No patient-facing TMS limit is
+                                 * specified yet (NP-HW-TMS-001 OI-TMS-03). */
     uint32_t pulse_count;       /* total pulses this command; 32-bit so no count can overflow (OI-UINT16-01) */
     uint16_t inter_train_ms;    /* inter-train interval ms */
     uint8_t  tbs_burst_hz;      /* burst freq for TBS/iTBS (50); 0 for rTMS */

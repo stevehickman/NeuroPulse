@@ -216,9 +216,10 @@ Each module listed constitutes a **software unit** requiring individual unit ver
 > **There is no 95% abort margin in this module, and this document used to claim one.** The trip
 > is at 100% (`>=` the derived limit). The 95% margin exists only in Class B HD-tDCS
 > (`np_hd_stim.c`). Whether Class C should carry one is an open question rather than an
-> implemented control: with tDCS's 30 s enforced ramp-down, a 100% trip leaves no budget to ramp
+> implemented control: with tDCS's 30 s ramp-down (the hub's; the safety MCU has no ramp code,
+> `NP-DT-001` `DI-SAFE-07`), a 100% trip leaves no budget to ramp
 > within, so the honest options are a margin here or an acknowledgement that a charge cutoff is
-> abrupt by design. Recorded as part of `OI-FMEA-07`; **do not read the table above as specifying
+> abrupt by design. Recorded as `OI-FMEA-08`, raised while closing `OI-FMEA-07`; **do not read the table above as specifying
 > a margin.**
 >
 > **Response time is up to 200 ms**, not the *"<25 µs at 40 kHz"* an earlier revision claimed:
@@ -395,7 +396,7 @@ Currently documented SW-01 safety requirements with response times:
 - HR change >15 BPM → cervical VNS cutoff: **≤100ms** (spec: <5.1ms worst-case, NP-FW-CVNS-001)
 - Photoparoxysmal EEG → goggle LED cutoff: **≤200ms** (spec: Oz electrode pathway, SW-02 driven)
 - Impedance check fail → session block: **before any stimulation pulse** (synchronous check at session start)
-- Charge density ≥95% of limit → stimulation abort: **within one PWM period** (<25µs at 40kHz)
+- Charge at 100% of the derived limit (`>=`; DC per session and pulsed per phase, per electrode against the declared area, `DI-SAFE-01` and `DI-SAFE-01a`) → that channel cut and latched off for the session: **within one heartbeat tick, up to 200 ms** (the monitor runs on the 200 ms SPI loop; SW01-M03 and the note under it in §5.1). The cut is abrupt: there is no 95% abort margin and no ramp-down inside it, and whether either is added is `OI-FMEA-08`, open. *(Until Rev {NP-SW-001 to} this line read "Charge density ≥95% of limit → stimulation abort: within one PWM period (<25µs at 40kHz)", which the §5.1 note had contradicted since Rev 8.)*
 - Loss of forced convection / scalp-facing surface over-temp → PBM duty limited to natural-convection-safe ceiling: **≤ T_resp (thermal-class, ~10 s; < k·τ_face per THERM-1a)**, face temperature ≤ 42 °C maintained (NP-REQ-FANHEALTH-001)
 
 **SR-FAN-01 … SR-FAN-06 — forced-convection (fan) health thermal interlock** (accepted from NP-REQ-FANHEALTH-001 under change control, 2026-07-22; source hazard FMEA-G07-01 / NP-FMEA-GEOM-001):
@@ -633,7 +634,7 @@ Each SW-01 module (SW01-M01 through SW01-M08) requires:
 Integration tests verify the interfaces between modules. Priority integration tests:
 1. SPI heartbeat: SW-02 stops heartbeat → SW-01 fires all-cutoff within 1.5s + <50ms GPIO
 2. Session signing: SW-03 signs descriptor → SW-01 verifies → stimulation enabled; unsigned descriptor → rejected
-3. Charge density: simulated overdose scenario → SW-01 aborts at 95% threshold
+3. Charge density: simulated overdose scenario → SW-01 cuts and latches the channel at 100% of the derived limit, within one heartbeat tick (§6.2; it said "aborts at 95% threshold" until Rev {NP-SW-001 to}). A margin below 100% would be `OI-FMEA-08`'s to add, and it is open.
 4. Cervical VNS cardiac interlock: simulated HR spike >15 BPM → SW-01 cutoff within spec
 5. Dual-bank OTA: corrupted firmware image → bootloader rejects (Ed25519 fail) and reverts
 
