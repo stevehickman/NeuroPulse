@@ -20,11 +20,12 @@
  *     as floor 0. A restore from NeurOne's registry, if one is built, only
  *     ever raises the floor (brief §4.1, §8).
  *
- * The store's own seams are still unbuilt in the device build and fail: the
- * RPMB key (np_rpmb_key.h), the HMAC-SHA256 primitive (np_rpmb_mac.h,
- * OI-SW02-01) and the nonce entropy (np_entropy.h, OI-SW02-03). Until all three
- * are built the read fails, so the device installs no firmware update and no
- * DFU image. np_bootloader_rollback_tests links a fake store;
+ * The store has three seams. The nonce entropy (np_entropy.h, the TRNG,
+ * OI-SW02-03) and the HMAC-SHA256 primitive (np_rpmb_mac.h, no_std Rust from
+ * common/npps-boot, OI-SW02-01) are built. The RPMB key (np_rpmb_key.h) is
+ * not: its device source fails, so the read fails and the device installs no
+ * firmware update and no DFU image until the key source is built
+ * (docs/human-input/oi-priv-32-rpmb-key-source.md). np_bootloader_rollback_tests links a fake store;
  * np_bootloader_rpmb_tests runs the RPMB store against a fake RPMB device.
  */
 #ifndef NP_ROLLBACK_STORE_H

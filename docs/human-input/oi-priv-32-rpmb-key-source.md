@@ -100,6 +100,8 @@ A blank or wrong-key RPMB refuses every image (first brief §8, Q1 conditions). 
 
 **Recommendation: whatever `OI-SW02-01` decides for the MAC.** Either way the DCP calls stay in C, because they are register access, not cryptography.
 
+**`OI-SW02-01` was answered on 2026-12-10 (the principal): B, `no_std` Rust.** The MAC is built in `common/npps-boot` and linked into the bootloader, so this recommendation now reads as (b): the derivation's software half goes into that crate beside the MAC. Q3 itself is still the principal's to answer.
+
 ## 6. What this change has built (no decision was needed)
 
 - **The seam.** `firmware/bootloader/include/np_rpmb_key.h` declares `np_status_t np_rpmb_key_get(uint8_t key[32]);`, the signature the RPMB floor store (PR #1030) calls; that PR created the header, and this one adds the no-key-material-on-error clause and the `REQ-RPMBK-01` reference.

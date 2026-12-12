@@ -716,8 +716,8 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
-**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or Rust for the KDF and the RPMB MAC
-in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
+**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or Rust for the KDF in the bootloader (Q3,
+which follows `OI-SW02-01`: the RPMB MAC is `no_std` Rust from `common/npps-boot`, the principal, 2026-12-10); the factory-side write of the first floor record in
 step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
 the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
 station, fixture and authorisation that let a unit enter the step; and the three reference-manual checks option A needs.

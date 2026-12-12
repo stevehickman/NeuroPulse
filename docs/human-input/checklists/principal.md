@@ -112,7 +112,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-SINK-10`**, the re-loft's thermal cost: [oi-sink-10-reloft-thermal.md](../oi-sink-10-reloft-thermal.md). *DRAFT, ready to send.*
   - **Asked of you:** accept the slightly worse scalp-side figure from the 3 mm re-loft, take the re-loft on the inner face only, or wait for `THERM-1b`.
   - **With:** Thermal and Mechanical Engineering.
-- [ ] **`OI-SW02-01`**, the RPMB MAC in the bootloader: [oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md). *DRAFT, not sent.*
+- [x] **`OI-SW02-01`**, the RPMB MAC in the bootloader: [oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md). *ANSWERED 2026-12-10 by the principal: B, `no_std` Rust from the shared core; built in `common/npps-boot`.*
   - **Asked of you:** HMAC-SHA256 in C on the existing SHA-256 as a recorded `CLAUDE.md` §22 exception (A), `no_std` Rust from `common/npps-core` (B), or the DCP hash engine (C). The device build refuses every image until it is decided; Firmware builds the answer.
 - [ ] **`OI-UI-KMP-10`**, release and variant rules: [oi-ui-kmp-10-release-and-variant-rules.md](../oi-ui-kmp-10-release-and-variant-rules.md). *DRAFT, ready to send.*
   - **Asked of you:** must a protocol's `version` be `major.minor`; is a variant unique within a release or within a family; what happens to two entries of one release for one hardware version; what an import does with content the family already holds.
