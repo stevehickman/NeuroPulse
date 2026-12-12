@@ -307,20 +307,27 @@ extern void     np_mod_eeg_hal_self_calibrate(void);
  * any caller in-tree, so unlike its six siblings it does not appear as an
  * unresolved symbol at link; it is part of the contract regardless.
  *
- * `polarity` is np_mod_tdcs_params_t.polarity passed through unchanged
- * (np_hub_types.h): 0 = anode at pair-A, 1 = cathode at pair-A.  NOT defined
- * here, and open (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries
- * for DC, and what np_mod_stim_hal_read_charge totals. */
-extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+ * Every seam names the command's two pad sites, each a code of the hardware
+ * profile's TES_SITES for the helmet's hardware version (np_hw_profiles.h
+ * NP_HW_V<N>_TES_SITE_*), exactly as the command carries them (REQ-FWHUB-133,
+ * REQ-FWHUB-134).  For DC the first is the anode and the second the cathode,
+ * so there is no polarity argument: the direction of the current is the order
+ * the protocol wrote.  The hub has refused a code past the end of the list and
+ * two codes that are one site before any seam is called (REQ-FWHUB-135,
+ * REQ-FWHUB-136); routing a site to a pad lead is the HAL's (OI-MMSOCK-11:
+ * where the T1 pads connect is not specified).  NOT defined here, and open
+ * (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries for DC, and
+ * what np_mod_stim_hal_read_charge totals. */
+extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                                uint16_t freq_mhz, uint16_t amp_ua);
-extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair);
-extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                              uint8_t polarity);
-extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                               uint8_t polarity, uint16_t ramp_s);
-extern float    np_mod_stim_hal_read_impedance(uint8_t pair);
-extern float    np_mod_stim_hal_read_current(uint8_t pair);
-extern uint32_t np_mod_stim_hal_read_charge(uint8_t pair);
+extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b);
+extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                              uint16_t current_ua);
+extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                               uint16_t target_ua, uint16_t ramp_s);
+extern float    np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b);
+extern float    np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b);
+extern uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b);
 
 /* ── Auricular VNS + PPG/HRV (np_mod_vns.c) ─────────────────────────────── */
 extern float           np_mod_vns_hal_impedance_check(void);

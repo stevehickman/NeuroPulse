@@ -102,8 +102,9 @@ const HRV_TYPES = "firmware/hrv_biofeedback/include/np_hrv_types.h";
 const CVNS_CONFIG = "firmware/cervical_vns/include/np_cvns_config.h";
 /** F: the compiler constants that are values of an enumerated parameter field, by name prefix. */
 const ENUM_PREFIXES = [
-  "PBM_CH_", "INS_SIDE_", "EEG_NOTCH_", "EEG_REF_", "EEG_ADAPT_", "QEEG_REF_", "TES_PAIR_", "BES_WAVE_", "TDCS_ANODE_",
-  "TDCS_CATHODE_", "VNS_SIDE_", "HRV_PROTO_", "AUDIO_MODE_", "VISUAL_MODE_", "VISUAL_WL_", "VISUAL_SHADE_", "CVNS_SIDE_",
+  // A tES site code is not a compiler constant: it is a place in the hardware profile's TES_SITES, generated into both ends
+  // (np_hw_profiles.h, the core's profile), so the TES_PAIR_ and TDCS_ANODE_ codes it replaced are gone (REQ-FWHUB-133).
+  "PBM_CH_", "INS_SIDE_", "EEG_NOTCH_", "EEG_REF_", "EEG_ADAPT_", "QEEG_REF_", "BES_WAVE_", "VNS_SIDE_", "HRV_PROTO_", "AUDIO_MODE_", "VISUAL_MODE_", "VISUAL_WL_", "VISUAL_SHADE_", "CVNS_SIDE_",
   "TMS_PROTO_", "STIM_TARGET_", "CLIN_TACS_WAVE_", "HD_MONTAGE_", "VIBRO_SYNC_",
 ];
 /** A hub limit that restates a shared constant: the firmware macro, the JSON constant, and the factor from the JSON's unit to the wire's. */

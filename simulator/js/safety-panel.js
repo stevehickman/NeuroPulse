@@ -11,6 +11,10 @@
  * Text is set with textContent: nothing a firmware event carries is parsed as HTML.
  */
 import { HUB_MODULE_LIST, LINES, SCRIPTS, TEST_AID, FAULTS, FAULTS_UNAVAILABLE, outageScript, OUTAGE_MIN_MS } from './safety.js';
+import { tesSiteCode } from './vendor/npps-runtime.js';
+
+// The pads the panel places and commands: F3 and F4, as codes of the helmet's tES site list; for tDCS F3 is the anode.
+const STIM_SITES = Object.freeze([tesSiteCode('F3'), tesSiteCode('F4')]);
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -115,9 +119,9 @@ export class SafetyPanel {
       this._btn('Release', null, () => this.run(SCRIPTS.release(this._lineSel)))));
 
     aid.append(this._row('Hub command',
-      this._btn('BES on', 'Command stimulation pair 0 as BES / tACS through the hub\'s driver', () => this.run(SCRIPTS.hubStim('bes'))),
+      this._btn('BES on', 'Command stimulation pair 0 as BES / tACS through the hub\'s driver', () => this.run(SCRIPTS.hubStim('bes', STIM_SITES))),
       this._btn('BES off', null, () => this.run(SCRIPTS.hubStimStop('bes'))),
-      this._btn('tDCS on', null, () => this.run(SCRIPTS.hubStim('tdcs'))),
+      this._btn('tDCS on', null, () => this.run(SCRIPTS.hubStim('tdcs', STIM_SITES))),
       this._btn('tDCS off', null, () => this.run(SCRIPTS.hubStimStop('tdcs')))));
 
     const mod = el('select', 'select safety-select');

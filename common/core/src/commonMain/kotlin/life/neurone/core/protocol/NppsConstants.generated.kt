@@ -58,7 +58,16 @@ object NPHardwareLimits {
     const val VNS_DEFAULT_PULSE_WIDTH_SECONDS: Double = 0.00025
     // hardware-enforced minimum ramp
     const val TDCS_RAMP_SECONDS: Int = 30
+    // The pairs the language allows a tdcs block (CLAUDE.md §3). What the helmet drives is the hardware
+    // profile's TDCS_DRIVEN_PAIRS, one on every version so far, and a block naming more than that is
+    // refused (NP-NPPS-REF-001 REQ-NPPS-68).
     const val TDCS_MAX_ELECTRODE_PAIRS: Int = 3
+    // The scalp sites a T1 tES pad can be placed at, each the list of its 10-20 names; a site's code on
+    // the wire is its place in the list. A hardware design constant (OI-HWPROF-01 (3)): its value is the
+    // hardware profiles' (hardware/profiles/hw-v<N>.json, where its reasons are), filled in while every
+    // profile agrees on it. The compiler and the validator read it per version, from the profile of the
+    // helmet they compile or check for.
+    val TES_SITES: List<List<String>> = listOf(listOf("Fp1"), listOf("Fp2"), listOf("F7"), listOf("F3"), listOf("Fz"), listOf("F4"), listOf("F8"), listOf("T7", "T3"), listOf("C3"), listOf("Cz"), listOf("C4"), listOf("T8", "T4"), listOf("P7", "T5"), listOf("P3"), listOf("Pz"), listOf("P4"), listOf("P8", "T6"), listOf("O1"), listOf("O2"))
     // Auricular VNS current ceiling, 40 mA. NOT a clinical or sensory limit and not traced to a standard:
     // it is the strictest current the safety MCU's 40 µC/cm² per-phase charge limit already permits at any
     // allowed pulse width. I_max = 40 µC/cm² × A / PW = 40 µC/cm² × 0.5 cm² ÷ 500 µs = 40 mA, at the

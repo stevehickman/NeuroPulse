@@ -277,6 +277,9 @@ class AppServices(
                 // Where the screens and the token's collector write the owner's store, the main thread: the upload's own steps on that
                 // store run there too, so none of them interleaves with a custody end or a revoke (`REQ-SHDR-08`, `REQ-SHDR-09` (d)).
                 storeContext = FleetUploadWiring.storeContext(scope),
+                // The gateway's signed key list, fetched through the relay on the same pinned transport and kept in the install's
+                // own store, not the owner's (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`). The upload reads it off the store context.
+                keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
             )
         }
     val consentStore: ConsentStore = ConsentStore(

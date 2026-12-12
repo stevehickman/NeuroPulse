@@ -324,13 +324,13 @@ fn a_value_at_each_hub_limit_compiles_to_a_register_the_hub_admits_and_one_step_
     // BES / tACS amplitude: np_cmd_limits_check refuses amplitude_ua > STIM_MAX_AMP_BES_UA.
     let bes_max = hub_const(LIMITS_H, "STIM_MAX_AMP_BES_UA");
     let bes = |ua: u32| json!({ "frequencyHz": 10, "intensityMilliamps": f64::from(ua) / 1000.0, "waveform": "sinusoidal" });
-    assert_eq!(u32::from(u16_at(&ok("bes_tacs", bes(bes_max)), 3)), bes_max);
+    assert_eq!(u32::from(u16_at(&ok("bes_tacs", bes(bes_max)), 4)), bes_max);   // [site_a, site_b, freq, amp, ...]
     refused(compile("bes_tacs", bes(bes_max + 1)), &["BES/tACS", "intensityMilliamps"]);
 
     // tDCS current and ramp: refuses current_ua > STIM_MAX_AMP_TDCS_UA or ramp_s < STIM_MIN_RAMP_S.
     let (tdcs_max, ramp_min) = (hub_const(LIMITS_H, "STIM_MAX_AMP_TDCS_UA"), hub_const(SHARED_H, "NP_TDCS_MIN_RAMP_S"));
     let p = ok("tdcs", tdcs(f64::from(tdcs_max) / 1000.0, json!(ramp_min)));
-    assert_eq!(u32::from(u16_at(&p, 1)), tdcs_max);
+    assert_eq!(u32::from(u16_at(&p, 2)), tdcs_max);   // [anode, cathode, current, ramp, area]
     assert_eq!(u32::from(u16_at(&p, 4)), ramp_min);
     refused(compile("tdcs", tdcs(f64::from(tdcs_max + 1) / 1000.0, json!(ramp_min))), &["tDCS", "intensityMilliamps"]);
     refused(compile("tdcs", tdcs(1.0, json!(ramp_min - 1))), &["tDCS", "rampSeconds"]);
