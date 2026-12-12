@@ -14,7 +14,7 @@
 
 #include "../../common/include/np_shared_constants.h"
 #include "../../common/include/np_hw_profiles.h"   /* OI-HWPROF-01 (1): NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 */
-#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS */
+#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS; NP_CHARGE_DC_LIMIT_MC_CM2 */
 
 /* ── EEG acquisition ────────────────────────────────────────────────────────── */
 #define NP_HD_EEG_CHANNELS          21U     /* T2 21-ch qEEG wet gel cap         */
@@ -82,6 +82,10 @@
  * computed from it, never stated beside it (CLAUDE.md §18). */
 #define NP_HD_ELECTRODE_AREA_CM2    NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2
 #define NP_HD_ELECTRODE_AREA_M2     (NP_HD_ELECTRODE_AREA_CM2 * 1.0e-4f) /* for A/m² computation */
+/* The same area in milli-cm², FLOORED (96), as the hub declares it to the safety MCU (np_safety_chan_limit_cmd_t in
+ * np_spi_wire_types.h): a smaller area is a smaller charge budget, so the floor is the strict direction.  The session
+ * charge budget below is computed on it, so this module's check and the safety MCU's interlock divide by one number. */
+#define NP_HD_ELECTRODE_AREA_MCM2   NP_HW_V1_HD_TDCS_ELECTRODE_AREA_MCM2
 
 /* ── Safety limits (enforced by safety MCU — app cannot override) ───────────── */
 /*
@@ -105,6 +109,10 @@
  * 3.5 mm HD electrodes) is an EE + Clinical decision — do not pick one here.
  */
 #define NP_HD_MAX_CURRENT_UA        2000U   /* 2 mA per electrode                */
+/* µC/cm² per PHASE: the ceiling for the charge-balanced waveforms these electrodes carry (clinical tACS on the T2 cap,
+ * NP-HW-TCAP-001 §4.2).  It is NOT the HD-tDCS ceiling.  HD-tDCS is DC, and CLAUDE.md §3 gives a DC channel its charge
+ * per SESSION; comparing a session total with a per-phase limit is the error np_hd_stim.c made until 2026-12-12.  The
+ * HD-tDCS ceiling is NP_HD_SESSION_CHARGE_LIMIT_NC below. */
 #define NP_HD_MAX_CHARGE_DENSITY_UC_CM2   40.0f /* µC/cm² per phase (charge-balanced) */
 /* OI-TCAP-02: this macro and NP_HD_ELECTRODE_AREA_M2 have NO production
  * consumer.  The only reference in the tree asserts that this constant is
@@ -119,9 +127,39 @@
 _Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is under the hardware minimum tDCS ramp");
 #define NP_HD_RAMP_MS               ((uint32_t)NP_HD_RAMP_DURATION_S * 1000U)   /* the one place the ramp is read in ms */
 
-/* Charge per phase limit (hardware enforcement):                                */
-/* Q_ph = 40 µC/cm² × 0.0962 cm² = 3.85 µC                                     */
-#define NP_HD_MAX_CHARGE_PER_PHASE_UC   3.85f
+/* Charge per phase on one electrode, µC: the per-phase density times the area (3.85 µC today).  Computed from the two,
+ * never stated beside them (CLAUDE.md §18): it used to be the literal 3.85f, which would not have moved with either.
+ * Charge-balanced waveforms only, like the density it comes from. */
+#define NP_HD_MAX_CHARGE_PER_PHASE_UC   (NP_HD_MAX_CHARGE_DENSITY_UC_CM2 * NP_HD_ELECTRODE_AREA_CM2)
+
+/* ── HD-tDCS session charge (DC) — NP-FW-HD-001 §7.4, REQ-FWHD-01 ─────────── */
+/*
+ * HD-tDCS is DC, so its charge ceiling is the per-session one (CLAUDE.md §3: 150 mC/cm² per session per electrode,
+ * derived in NP-DT-001 §3.2.1 and DI-SAFE-01, still awaiting regulatory sign-off under OI-CHARGE-06).
+ * NP_CHARGE_DC_LIMIT_MC_CM2 is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 in common/npps/constants.json, which
+ * scripts/sync-constants.ts writes into np_app_wire_constants.h under the name the safety MCU gives the same ceiling
+ * (np_safety_config.h, np_charge_monitor.c).
+ *
+ * The budget on one electrode, in nC, is computed from it and the area exactly as np_charge_monitor.c's
+ * session_limit_nc() computes the safety MCU's:
+ *
+ *   mC/cm² × (area_mcm2 / 1000) cm² × 10⁶ nC/mC  =  NP_CHARGE_DC_LIMIT_MC_CM2 × 1000 × area_mcm2
+ *
+ * That is 14,400,000 nC (14.4 mC) on the 3.5 mm electrode today, which 1 mA carries in 14.4 s.  The 30 s ramp up of a
+ * 1 mA session (NP_HD_DEFAULT_CURRENT_UA) carries 15 mC by itself, so no such session can finish inside the ceiling.
+ * That is the open conflict of OI-CHARGE-06 (and the OI-FMEA-08 brief §2.5), not a property of this check.
+ */
+#define NP_HD_SESSION_CHARGE_LIMIT_NC \
+    ((uint64_t)NP_CHARGE_DC_LIMIT_MC_CM2 * 1000ULL * (uint64_t)NP_HD_ELECTRODE_AREA_MCM2)
+
+/*
+ * The software check stops the session at 95 % of that budget.  NOT DERIVED (UC-381): no source or derivation for the
+ * 95 % was found, and whether any margin is kept, and whether a charge cutoff should ramp down rather than stop at once,
+ * is OI-FMEA-08 (docs/human-input/oi-fmea-08-charge-cutoff-ramp.md).  It reserves no room for a ramp: on reaching it,
+ * every channel is turned off at once.  The trip point is floored to a whole nC, the strict direction.
+ */
+#define NP_HD_CHARGE_TRIP_PERCENT   95U
+#define NP_HD_CHARGE_TRIP_NC        (NP_HD_SESSION_CHARGE_LIMIT_NC * (uint64_t)NP_HD_CHARGE_TRIP_PERCENT / 100ULL)
 
 /* ── Montage configuration ──────────────────────────────────────────────────── */
 #define NP_HD_RING_CATHODE_COUNT    4U      /* 4×1: 4 return cathodes            */

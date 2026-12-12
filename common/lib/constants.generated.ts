@@ -28,6 +28,8 @@ export const NPHardwareLimits = {
   // tDCS (consumer: Cortical Priming Stimulation)
   TDCS_MIN_MILLIAMPS: 0.1,
   TDCS_MAX_MILLIAMPS: 2.0,
+  // The DC ceiling: tDCS and HD-tDCS (CLAUDE.md §3). The Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001
+  // §7.4) reads it as NP_CHARGE_DC_LIMIT_MC_CM2, the name the safety MCU gives its own copy (np_safety_config.h).
   // Per electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
   // hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor and the
   // safety MCU derives its charge limit from it, so the app and the enforcer divide by one transmitted number
@@ -152,9 +154,11 @@ export const NPHardwareLimits = {
   HD_TDCS_MAX_MILLIAMPS_PER_ELECTRODE: 2.0,
   // Bikson lab 3.5mm electrode safety limit
   HD_TDCS_MAX_CURRENT_DENSITY_A_M2: 6.0,
-  // Per-phase ceiling on the HD electrode (µC/cm²); Class B np_hd_stim.c aborts at 95% of it. Same quantity as
-  // pulsedMaxPhaseChargeDensityUCcm2, kept separate because the T2 software abort is a distinct control from the
-  // Class C interlock.
+  // Per-phase ceiling on the HD electrode (µC/cm²), for the charge-balanced waveforms the 3.5 mm cap electrodes
+  // carry (clinical tACS, NP-HW-TCAP-001 §4.2); the same quantity as PULSED_MAX_PHASE_CHARGE_DENSITY_UC_CM2. It is
+  // NOT the HD-tDCS ceiling: HD-tDCS is DC, so its ceiling is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2, per session
+  // (CLAUDE.md §3). Class B np_hd_stim.c compared its session charge with this per-phase figure, in coulombs,
+  // until 2026-12-12 (NP-FW-HD-001 §7.4); it now uses the session ceiling, and nothing reads this one.
   HD_TDCS_MAX_CHARGE_DENSITY_UC_CM2: 40.0,
   // Cervical VNS (T2 accessory, cardiac interlock always active)
   CERVICAL_VNS_MAX_MILLIAMPS: 2.0,

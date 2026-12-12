@@ -92,6 +92,12 @@ None of them ramps.
   driver channel off at once (`np_hd_stim.c:208-219`). It also compares a session total with the per-phase 40 µC/cm²
   ceiling, which `CLAUDE.md` §3 forbids. Its charge expression (µA × ms ÷ 10⁹) gives coulombs, while the variable and
   the comparison are in µC. These are reported as a follow-up, not asked here.
+- **Update, 2026-12-12: the follow-up is done, and the 95 % kept.** The check now counts the session charge in nC on
+  every electrode, ramps included, and compares it with the 150 mC/cm² per-session ceiling on the area the hub declares
+  to the safety MCU (`NP_HD_CHARGE_TRIP_PERCENT` in `np_hd_config.h`; `NP-FW-HD-001` §7.4, `REQ-FWHD-01`). On reaching
+  95 % it still turns every channel off at once, and its fault now reaches the session as an abort. Nothing in §1 or §4
+  changes. With the units and the class right, the HD-tDCS row of §2.5 is now what the check does: the default 1 mA
+  session faults about 28.7 s into its ramp up.
 
 ### 2.5 The reserve a ramp to zero would need (derived; illustrations, not proposed values)
 

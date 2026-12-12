@@ -343,6 +343,27 @@
 #define NP_CVNS_ELECTRODE_COUNT 2U
 
 /*
+ * TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 in common/npps/constants.json: The DC ceiling: tDCS and
+ * HD-tDCS (CLAUDE.md §3). The Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001 §7.4) reads it
+ * as NP_CHARGE_DC_LIMIT_MC_CM2, the name the safety MCU gives its own copy (np_safety_config.h). Per
+ * electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
+ * hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor
+ * and the safety MCU derives its charge limit from it, so the app and the enforcer divide by one
+ * transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the
+ * hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
+ * OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2:
+ * 40.0`, a misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the
+ * clients enforced 40 mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND
+ * the period, because both were ambiguous and each hid a different defect: the unit hid the 1000×, and
+ * the missing period hid that a per-phase pulsed figure was being applied to a DC session dose. 150
+ * mC/cm² per session per electrode, derived rather than asserted (the old 40 had no source anywhere in
+ * the tree — the citation chain was circular). Bounds the conventional large-pad human tDCS envelope:
+ * the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017
+ * at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat
+ * epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+ */
+#define NP_CHARGE_DC_LIMIT_MC_CM2 150U
+/*
  * VISUAL_HIGH_RISK_MIN_HZ in common/npps/constants.json: photoparoxysmal risk zone, lower edge
  * (inclusive), 1 Hz since 2026-11-29 (was 3; the principal, OI-FWHUB-38 part 2): photic driving from
  * here to VISUAL_HIGH_RISK_MAX_HZ is refused until the Oz detector is built and validated
