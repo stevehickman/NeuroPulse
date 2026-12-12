@@ -120,7 +120,8 @@ The fleet upload is Oblivious HTTP (RFC 9458). The phone seals the request (`POS
 | The internal network between gateway and ingest | No | No (TLS 1.3, Rev 9) |
 
 - **The relay and the gateway must be run by different parties.** One party running both can join the address to the record by timing and size, which is exactly the link this removes. Nothing in the repository, and no test, can check this; it is a deployment fact and a contract with whoever runs the relay, and until it is true §3.3a's notice must not be shown. A NeurOne-run relay beside a NeurOne-run gateway protects against a breach of one, not against NeurOne.
-- **The relay keeps no log.** `infra/fleet/relay/Caddyfile` configures no access log, discards the runtime log, strips every forwarded header and serves only `POST /relay` carrying `message/ohttp-req`, and `GET /keys`, the signed key list of §3.3c (`REQ-SHDR-07` (g), `ci/test_fleet_relay_config.py`).
+- **The relay keeps no log.** `infra/fleet/relay/Caddyfile` configures no access log, discards the runtime log, strips every forwarded header and serves only `POST /relay` carrying `message/ohttp-req`, `GET /keys`, the signed key list of §3.3c, and the three routes of the study request delivery service, `POST /portal`, `POST /portal/supersede` and `POST /portal/subscribe` (§3.3f item 1; ruled 2026-12-11) (`REQ-SHDR-07` (g), `REQ-CONSENT-42` (g), `ci/test_fleet_relay_config.py`).
+- **The relay's software** (`infra/fleet/relay/Dockerfile`; the principal, 2026-12-12). Caddy 2.11.9 with one plugin, `mholt/caddy-ratelimit` (Apache-2.0) at commit `5625512f`, for the two per-address limits of §3.3f item 5; the images are pinned by digest and the plugin by commit. The plugin's one tag, v0.1.0, predates the network-prefix keying the limits use, which needs Caddy 2.10 or later, so the relay runs a Caddy of its own, apart from the fleet edge's 2.8. It is in no SOUP document, because the relay is its operator's software, not NeurOne's (the first rule above): NeurOne ships it as a reference. **Read at that commit, the plugin can keep addresses in three ways, and the Caddyfile shuts each:** it counts calls per address in metrics, which it registers whenever Caddy has a metrics registry (`disable_metrics` on each limit); it logs, at Info, the address of every call it refuses (the default logger discards everything); and it can share its state through storage (no `distributed`). What a per-address limit must hold, each limited address's recent calls for one window, it holds in memory only (`REQ-CONSENT-42` (h); `ci/test_fleet_relay_config.py` R6 reads the file, `ci/test_fleet_relay_limits.py` runs the image).
 - **The gateway** is `infra/fleet/gateway` (Rust, on the shared core's `ohttp.rs`, `CLAUDE.md` §22). It forwards only `POST /v1/shdr`, with only the token and content-type headers, and answers anything else sealed to it with a sealed 403. It writes no per-request log. `neurone-fleet-gateway --generate <file>` makes its key (a file readable by its owner only: keep it as a secret, never in the repository); the key configuration it prints is what the apps carry as `GATEWAY_KEY_CONFIG_HEX`, and `GET /ohttp-keys` serves the same. It may hold several keys, and it serves the signed key list at `GET /keys` (§3.3c).
 - **The hop from the gateway to the ingest is mutual TLS 1.3** (Rev 9; `OI-PRIV-49`, the principal 2026-11-26, after `docs/human-input/oi-priv-49-gateway-to-ingest-transport.md`; `REQ-SHDR-07` (j)). What crosses it is every record with its permanent device token, the whole fleet database as it is written, so it is not left to the internal network's boundary as the analytics stack's traffic is (`OI-ANALYTICS-02` (4)). **The gateway** (`rustls`, `ring` provider, `NP-SOUP-RUST-001` §2a) trusts only the CA in `INGEST_TLS_CA_FILE` (no public roots), checks that the ingest's certificate names `INGEST_TLS_NAME` (sent as `Host` too), presents the client certificate and key in `INGEST_TLS_CERT_FILE` and `INGEST_TLS_KEY_FILE`, and completes the handshake before it writes a byte of the request. All four settings are required and **there is no plain mode**: a failed handshake is a sealed 502 to the phone, which keeps the record. **The ingest edge** (`infra/fleet/Caddyfile`) serves TLS 1.3 only with its certificate from the internal CA (§3.5) and requires and verifies a client certificate from `FLEET_CLIENT_CA`, so anything that is not a gateway is refused at the handshake, before a request is read (`ci/test_fleet_ingest_config.py` F6). **Certificates:** the fleet's internal CA issues the edge's server certificate (the one §3.5 already plans); a **separate CA that issues only gateway client certificates** is the client trust pool, because the edge accepts any certificate its pool issued. The gateway's private key is a secret beside its OHTTP key file, never in the repository. The certificate lifetimes and the renewal procedure are deployment choices with no derivation: each is registered (`CLAUDE.md` §19) when it is set, and neither exists yet (`OI-FLEET-01` (b)). **What it does not protect against:** a compromise of the gateway's or the ingest's host (each reads the record by design); a stolen gateway client key, until its certificate expires (no revocation list is configured); and a recording of the traffic decrypted later by a quantum computer, since the key exchange is classical like the rest of the fleet path (`OI-PRIV-73`).
 - **The phone** carries four build settings, one definition for every app (`FleetConfig`): the relay's host and its SPKI pins (§3.5, now the relay's certificate, not the fleet's), the gateway's key configuration, and the key-list public key of §3.3c (`KEY_LIST_PUBLIC_KEY_HEX`, empty until the signing key exists). With no key configuration, neither the build's nor a signed list's, the app sends nothing, and a release build refuses the build's empty (`scripts/check-release-pins.ts`, P4).
@@ -210,6 +211,13 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 > **Rev 15 (2026-12-11).** New. `NP-SW-PORTAL-API-001` §6a, which this serves, is DRAFT; the routes and JSON
 > below are the service's reading of it, because that document leaves them unspecified (its §7).
 
+> **Rev {NP-INFRA-001 to} ({date}) — ruled by the principal on the six questions of PR #1396.** The service stays its
+> own Oblivious HTTP gateway; its routes are on the fleet's relay, run by that relay's operator; `supersede` has a route
+> of its own, and so do `subscribe` and `unsubscribe`, each for a per-address limit, which the reference relay carries
+> with the operator's figures (2026-12-12, with the `caddy-ratelimit` plugin); a request is kept until its signed expiry
+> day has passed; each request and notice is kept with its UTC day, so a device can choose by age where it starts (items
+> 1, 4, 5 and 6; §3.3b). Checking a push token at `subscribe` waits for the push senders (`OI-PRIV-68`).
+
 The server half of §6a is `infra/portal/delivery` (Rust, on the shared core, `CLAUDE.md` §22): devices subscribe with a
 push channel, NeurOne publishes study requests, every subscribed channel is sent the same wake (the latest request and
 notice sequence numbers, nothing else), devices fetch what follows their cursors in pages, and a person's new device sends
@@ -217,32 +225,66 @@ a superseded notice, which the service verifies with the core's `supersededNotic
 per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyRequestChannel` in `common/core`
 (`REQ-SW03-77` to `REQ-SW03-79`). It is not deployed and nothing calls it.
 
-1. **Every device call is Oblivious HTTP, through the relay.** The service is the gateway for its own calls: it opens a
-   request sealed to its key at `POST /gateway`, answers the call inside it and seals the answer, padded to a whole number
-   of 1 KiB blocks (`UC-340`), so it sees the relay's address and never the phone's. No route answers a device call in the
-   clear. The relay and the gateway must be run by different parties and the relay must keep no log, as in §3.3b. **How the
-   existing relay reaches this service is open** (`UC-341`): the relay as configured passes one route to the fleet's
-   gateway, which forwards only `POST /v1/shdr`, so either the relay gains a route bound to this service (what the app
-   assumes) or the fleet gateway forwards these calls. `neurone-portal-delivery --generate <file>` makes its key, which the
-   apps carry as `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
+1. **Every device call is Oblivious HTTP, through the relay, and the service is its own gateway** (ruled 2026-12-11, the
+   principal; the fleet's gateway forwards only `POST /v1/shdr`). It opens a request sealed to its key, answers the call
+   inside it and seals the answer, padded to a whole number of 1 KiB blocks (`UC-340`), so it sees the relay's address and
+   never the phone's. No route answers a device call in the clear. **It has three gateway routes, one for each limit the
+   relay may set** (ruled 2026-12-11): `POST /gateway/supersede` answers `supersede` alone, `POST /gateway/subscribe`
+   answers `subscribe` and `unsubscribe` alone, and `POST /gateway` answers `cursors` and `fetch`; a call sealed into a
+   route not its own is refused inside the seal (`421 route`), so neither a `supersede` nor a `subscribe` can pass the
+   relay's limit on it by arriving on another route. **The relay is the fleet's, run by the fleet relay's operator**
+   (ruled 2026-12-11, question 2 of PR #1396): the reference relay (§3.3b) serves `POST /portal`, `POST /portal/supersede`
+   and `POST /portal/subscribe` on the fleet relay's host, each passed to the gateway route of the same name at
+   `PORTAL_UPSTREAM` (`REQ-CONSENT-42` (g)), and the app posts to them (`PortalConfig`, `UC-341`). One operator for both
+   flows is one contract, one no-log audit and the host the apps already pin; the cost is that the operator sees an
+   address's SHDR uploads and its calls here together, which is chiefly that the address sends `supersede` (every current
+   device subscribes and fetches). Who that operator is remains `OI-FLEET-01` (a). The relay and the gateway must be run by
+   different parties and the relay must keep no log, as in §3.3b.
+   `neurone-portal-delivery --generate <file>` makes the gateway's key, which the apps carry as
+   `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
 2. **Publishing is a second listener**, `POST /v1/requests` at `PORTAL_PUBLISH_LISTEN`, for NeurOne's study-review side
    only: whoever reaches it can wake every subscribed device, though a request nobody signed is refused on every device
-   (`OI-CONSENT-07`). It has no default address.
+   (`OI-CONSENT-07`). It has no default address. A request is the signed study descriptor as a JSON object
+   (`application/json`), of which the service reads only `expiresOnDay` (item 4).
 3. **No push sender is built.** Sending needs the platforms' credentials (an APNs key, an FCM service account), which are a
    deployment's. With none the service refuses to publish (`503 no_push`) rather than keep a request it cannot announce;
    subscriptions, fetches and notices still work.
 4. **What it keeps** is §6a's list and the published requests, which that list leaves out but the fetch needs, in a
    directory of its own (`PORTAL_STORE_DIR`), apart from the research store, the fleet database and the warranty
    database: the channels, written in sorted order with no time; the requests, appended and synced before a publish is
-   answered, and kept with no expiry, because the service does not read a descriptor and so cannot see its expiry day;
-   the notices, rewritten whole on each change. A store that does not read back, or holds a notice that no longer
+   answered; the notices, rewritten whole on each change. **A request is kept until its signed expiry day has passed**
+   (ruled 2026-12-11): the service reads the descriptor's `expiresOnDay`, the last day a device may act on it, which the
+   descriptor's signature covers (`NP-SW-PORTAL-API-001` §4a); it refuses a descriptor whose day cannot be read
+   (`400 malformed`) or has passed (`422 expired`), and on the first UTC day after the expiry day it drops the request from
+   every answer and from the disk. It cannot check the signature (no key exists, `OI-CONSENT-07`): a day changed after
+   signing is refused on every device, so the day it reads decides only how long it keeps the bytes. The request log is
+   then rewritten whole, starting with the latest sequence number and day, so no number a device has passed is used
+   again. **Each request and each notice is kept with the UTC day it was kept** (ruled 2026-12-11, for item 6), never a day
+   before the previous one's, and no finer time; a fetch does not send it. For a notice this is the day a person's latest
+   move reached the service, under their key id. A store that does not read back, or holds a notice that no longer
    verifies, stops the service at start; only a last request whose append never finished is cut off, because it was never
    answered or announced. Rewriting a whole file per change suits a reference service, not a fleet of millions.
 5. **Two figures are the operator's** (ruled 2026-11-21, `OI-PRIV-68`): the store's total (`PORTAL_MAX_NOTICES`) and the
-   page size (`PORTAL_PAGE_SIZE`). Neither has a default, and each is a register row when it is set (`CLAUDE.md` §19). The
-   relay's limit on `supersede` calls per address is the relay operator's and is not built; a relay that sees only sealed
-   messages cannot tell a `supersede` from a fetch unless the two use different routes, which would tell it which call
-   each address makes (asked in `OI-PRIV-68`).
+   page size (`PORTAL_PAGE_SIZE`). Neither has a default, and each is a register row when it is set (`CLAUDE.md` §19).
+   **The relay's two per-address limits are built into the reference relay** (the principal, 2026-12-12; §3.3b): one on
+   `supersede` calls, on `/portal/supersede` (ruled 2026-11-21), and one on `subscribe` and `unsubscribe` calls, on
+   `/portal/subscribe` (ruled 2026-12-11, question 4 of PR #1396), each counted apart and limiting no other route
+   (`REQ-CONSENT-42` (h)). Their figures, how many calls in how long (`SUPERSEDE_LIMIT_EVENTS`, `SUPERSEDE_LIMIT_WINDOW`,
+   `SUBSCRIBE_LIMIT_EVENTS`, `SUBSCRIBE_LIMIT_WINDOW`), are the operator's, with no default, so the relay does not start
+   without them; each is a register row when set. An IPv6 address is counted by its /64, because the network sets those
+   bits and the host chooses the rest and may change them at will (RFC 4291 §2.5.1, RFC 8981; both read against their text
+   on 2026-12-12); a client holding a wider prefix can still spread its calls. An IPv4 address is counted alone, although
+   carrier-grade NAT can put many phones behind one, which the operator weighs in its figures. Who may subscribe (a device current for at least one of its users)
+   limits nothing the service can check, because a subscription carries no user, consent or signature (ruled
+   2026-11-21); a token the push service reports invalid is dropped at the next publish (`REQ-CONSENT-40` (d)), and
+   checking a token at `subscribe` waits for the push senders (item 3).
+6. **Where a device starts is its own choice, by age** (ruled 2026-12-11). `POST /v1/cursors`, sealed on the general route,
+   takes a maximum age in days for requests and one for notices, each optional, and answers for each the cursor just
+   before the first one kept that recently, so the next fetch brings everything that recent and nothing older; without an
+   age, the cursor is the latest, and the device starts from now. The call carries nothing that names the device or its
+   channel. A device that holds people's keys must choose a notice age no shorter than the age of the counts it holds (the
+   day its backup was made, say): a notice it starts after can leave it current for a person who has moved
+   (`SWR-MG-35`). The service cannot check that. The app's side of this call is not built.
 
 ### 3.4 Infrastructure setup
 
