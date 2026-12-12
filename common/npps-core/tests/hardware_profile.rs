@@ -30,11 +30,11 @@ fn validate(def: &Value, version: Option<u64>) -> Result<Value, String> {
     validate_json(&req.to_string()).map(|s| serde_json::from_str(&s).unwrap())
 }
 
-/// The tDCS params of a descriptor: pair, current µA (u16), 0, ramp s (u16), pad area milli-cm² (u16). Found by the
-/// current and ramp the case authors (1 mA, 30 s), which no header field of these cases repeats.
+/// The tDCS params of a descriptor: anode site, cathode site, current µA (u16), ramp s (u16), pad area milli-cm² (u16).
+/// Found by the current and ramp the case authors (1 mA, 30 s), which no header field of these cases repeats.
 fn tdcs_area_mcm2(blob: &[u8]) -> u16 {
-    let at = blob.windows(5).position(|w| w == [0xE8, 0x03, 0x00, 0x1E, 0x00]).expect("the tDCS params are in the descriptor");
-    u16::from_le_bytes([blob[at + 5], blob[at + 6]])
+    let at = blob.windows(4).position(|w| w == [0xE8, 0x03, 0x1E, 0x00]).expect("the tDCS params are in the descriptor");
+    u16::from_le_bytes([blob[at + 4], blob[at + 5]])
 }
 
 // @verifies REQ-NPPS-05

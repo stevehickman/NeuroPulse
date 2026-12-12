@@ -1,11 +1,12 @@
 # Checklist: the principal
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (27)
+## Not yet answered (33)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -28,22 +29,19 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-NPPS-CLAMP-01`**, the refused library and resolution: [oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md). *DRAFT, not sent.*
   - **Asked of you:** Q1 to Q3: nine shipped CW protocols no longer compile with a duty above 25 % (leave refused, withdraw or re-author); is rounding to a whole Hz or register step acceptable; an audio beat of 66 to 100 Hz validates and cannot be carried.
   - **Note:** no clinical or regulatory addressee is named; the file says Q1 may need one.
-- [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *DRAFT, ready to send; leans to "no" on Q3.*
-  - **Asked of you:** Q1 to Q7: padding the bundle and the recordings, the object names, removing the claim and confirmation after a move, what leaves the clear header, showing a new phone which backup it was given, restoring an older bundle on purpose. Q8 (added 2026-12-10, `OI-BACKUP-01` (3)), whether a deletion reaches the backup, is answered once, with `OI-PRIV-80` (2) below.
-  - **With:** the Privacy Lead.
-- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *DRAFT, not sent; recommends B.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *ANSWERED 2026-12-11 by the principal: B, every folder backup the app can open; counsel's BIPA view, still asked, did not hold it up.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** one option: the device only, as built, with the screens corrected (A); every folder backup the app can open (B); ask each time (C); or mirror the device (D, not recommended). It also answers `OI-PRIV-09` Q8.
   - **With:** a BIPA legal view (counsel, on the Regulatory list), the Privacy Lead and Software (the App Lead).
-- [ ] **`OI-PRIV-64`** (a) and (b), a commit made while the research record is unreadable, and what is kept after a decision: [oi-priv-64-quarantined-commit-and-retention.md](../oi-priv-64-quarantined-commit-and-retention.md). *DRAFT, not sent; recommends (a) A, (b) agree.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-PRIV-64`** (a) and (b), a commit made while the research record is unreadable, and what is kept after a decision: [oi-priv-64-quarantined-commit-and-retention.md](../oi-priv-64-quarantined-commit-and-retention.md). *ANSWERED 2026-12-11 by the principal: Q1 A, not a stop (as built); Q2 agreed, "held" read as while the grant's record is kept, active or revoked.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1, whether a commit with blanket consent off and categories ticked, made while the record cannot be read, is "saying stop"; Q2, agreement to reducing a closed invitation to study id, posture, decision and day, and to keeping a decided expansion while its grant's record is kept.
   - **With:** the Privacy Lead and Software (the App Lead).
 - [ ] **`OI-CONSENT-07`**, the study-review signing key, and two elements an extract may carry: [oi-consent-07-study-signing-key-and-extract-elements.md](../oi-consent-07-study-signing-key-and-extract-elements.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A, Q4 B.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1, who holds the key; Q2, how it is changed; Q3, where the build takes the pinned key from; Q4, whether per-zone PBM dose logs and sequences of session times may leave in an extract (finding M7).
   - **With:** the App Lead and Security (Q1 to Q3); a privacy adviser (Q4).
-- [ ] **`OI-BACKUP-02`**, Android backup folders that show when each backup ran: [oi-backup-02-android-folder-file-times.md](../oi-backup-02-android-folder-file-times.md). *DRAFT, not sent; recommends A.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-BACKUP-02`**, Android backup folders that show when each backup ran: [oi-backup-02-android-folder-file-times.md](../oi-backup-02-android-folder-file-times.md). *ANSWERED 2026-12-11 by the principal: A, the times accepted and the backup screen says so.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** accept it and say so on the backup screen (A); write to a place the app controls and have the person move the file (B); or rewrite every file at each run (C).
   - **With:** the Privacy Lead, and Software, which owns the item.
-- [ ] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
+- [x] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *ANSWERED 2026-12-11 by the principal ("ok", read as the recommendation): Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1, what Documents holds; Q2, whether the app seals the recordings it keeps, on every host, writing plain EDF+ only on export; Q3, their protection class.
   - **With:** the Privacy Lead and Software (the App Lead).
 - [ ] **`OI-PRIV-115`**, k-anonymity counts a device's records, not people: [oi-priv-115-k-counts-records-not-people.md](../oi-priv-115-k-counts-records-not-people.md). *DRAFT, not sent; recommends Q1 A, Q2 A.* Added 2026-12-11, after the snapshot.
@@ -65,7 +63,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Others:** the cryptography reviewer (Q2 to Q4).
 - [ ] **`OI-PRIV-77`**, analytics and blanket consent: [oi-priv-77-analytics-and-blanket-consent.md](../oi-priv-77-analytics-and-blanket-consent.md). *DRAFT, not sent; recommends Q1 A, Q2 A.*
   - **Asked of you:** Q1, what app analytics requires: its own consent, independent of L1 to L4 (A), blanket consent (L3) (B), or any research consent (C); Q2, if A, does a withdrawal of blanket consent still turn analytics off?
-- [ ] **`OI-PRIV-81`**, User Health Data Record (UHDR) fields in the device API: [oi-priv-81-device-api-uhdr-fields.md](../oi-priv-81-device-api-uhdr-fields.md). *DRAFT, put to you in the session of 2026-11-27.*
+- [x] **`OI-PRIV-81`**, User Health Data Record (UHDR) fields in the device API: [oi-priv-81-device-api-uhdr-fields.md](../oi-priv-81-device-api-uhdr-fields.md). *ANSWERED 2026-12-06: option A (strict), with a gated live stream raised separately as `OI-PRIV-91`.*
   - **Asked of you:** Q1, how `NP-API-001` §4.3 and §4.4, whose session messages name fields `CLAUDE.md` §5.1 classes UHDR, are brought into line: no UHDR value on the session socket (A), every UHDR field behind the §2.3 gate (B), or some fields ruled device data, each with §5.1's positive demonstration (C).
 - [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table; §2a (the `OI-PRIV-101` ruling) added 2026-12-08.*
   - **Asked of you:** Q1 to Q8: how to read "says nothing about anyone's use" (condition passes, activity does not, recommended); whether any per-session or per-event record leaves the helmet; which month anchors stay; counts of use coarsened or removed; `module_ref` for module UIDs; accepting faults that reveal a modality; the characterisation window; what the warranty-contact role reads and may tell the owner; and a ruling per field (§5), or "accepted".
@@ -73,7 +71,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-PRIV-105`**, how the fleet knows one helmet across warranty tokens: [oi-priv-105-fleet-helmet-link.md](../oi-priv-105-fleet-helmet-link.md). *ANSWERED 2026-12-09 by the principal: Q1 A, the helmet reports its serial number; Q2 moot; Q3 to Q5 as recommended (GitHub #1345).* Added 2026-12-09, after the snapshot.
   - **Asked of you:** Q1, which value lets the fleet join a helmet's eras: its serial in SHDR (A), token lineage from the registry (B) or a random identifier of its own (C); Q2, whether "by its serial number" is the requirement or the means; Q3 to Q5, signing, `OI-EMMC2-08`, and what a new owner sees of earlier eras.
   - **With:** the Privacy Lead (Q3 to Q5); Firmware on the costs.
-- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
+- [x] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5, as recommended. Left for others: Clinical's and Regulatory's reading of Q5's wording, and the cryptography reviewer's check of Q1 (`OI-EMMC2-02`).*
   - **Asked of you:** Q1 to Q5: the key that seals a guest log until it is claimed; who may see the guest list; whether `guest` is a profile slot; unclaimed guest logs at a factory reset and in the owner's backup; whether the clinician grant, the research consent screens and the clinician's view say that a profile's records may not match who wore the helmet.
   - **With:** Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4); Clinical and Regulatory (Q5); the App Lead (Q2, Q5).
 - [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
@@ -121,8 +119,26 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-UPG-08`**, scoping the factory step: [oi-upg-08-factory-step-scoping.md](../oi-upg-08-factory-step-scoping.md). *DRAFT, ready to send.*
   - **Asked of you:** the seven decisions: key custody and the signing service, one key or a list, who keeps the released-versions list, how the board revision is read, every unit or a sample, a wrong-version unit's disposition, and whether the key may be replaced before a silicon run of the lock.
   - **With:** Manufacturing, Security, Safety (the safety firmware) and Quality (Q6 is Quality's to decide).
+- [ ] **`OI-FWHUB-42`**, the control that starts an Autonomous session: [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q1, which control starts a session: the rear toggle with a gesture of its own (it already clears the pairing table on a 10 s hold and may open pairing on a 3 s one), or a new control used only to start and stop (recommended).
+  - **With:** EE, ME and Firmware (Q2 to Q4), and Clinical or human factors (the actuation pattern and the stop). The part of Q3 that turns on who the person is points at `OI-PRIV-83`.
+- [ ] **`OI-FWHUB-43`**, pairing and uploads over Wi-Fi: [oi-fwhub-43-wifi-pairing-and-uploads.md](../oi-fwhub-43-wifi-pairing-and-uploads.md). *DRAFT, not sent (GitHub #1406).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q1 to Q8: station or access point; what the hub announces on a network; where a network's name and password are kept (they can locate a person) and who sets them; local network only; no Wi-Fi path before the `OI-SIMFW-71` channel; what Wi-Fi may carry before then; one session holder; Wi-Fi off by default.
+  - **With:** EE (Q9, the part and its processor) and the Privacy Lead (Q2, Q3).
+- [ ] **`OI-FWHUB-44`**, a wired network path through a USB-C Ethernet adapter: [oi-fwhub-44-usb-ethernet-path.md](../oi-fwhub-44-usb-ethernet-path.md). *DRAFT, not sent; recommends Q5 A (GitHub #1407).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q5 only: what NP-API-001's API key adds on the direct endpoint, with no NeurOne server (nothing, recommended).
+  - **Others:** EE and Firmware (Q1 to Q4), Regulatory (the isolation point of Q4).
+- [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q6 and Q7: allow, re-author or withdraw "Full Multi-Modal RCT" (withdraw recommended, since the trial it claims to replicate is not in the repository) and "Calm to Focus" (re-author without the overlap recommended).
+  - **Others:** Quality + Safety (Q1 to Q5, the merged-result ceiling review). Clinical is copied on Q6's claim.
+- [ ] **`OI-HEXTILE-06`** and **`OI-PWR-07`**, socket population and a whole-vault low-irradiance mode: [oi-hextile-06-socket-population.md](../oi-hextile-06-socket-population.md). *DRAFT, not sent; recommends deciding Q2 before Q1 (GitHub #1413). It sets no cost or price figure.* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q1, socket population and photodiodes (every socket, fewer, silicon on T1-A, one pair per cluster); Q2, with Product and Clinical, whether a whole-vault low-irradiance mode is a named non-dose feature; Q3, confirm that `OI-COST-01` is decided with Q1 and no price is set before both.
+  - **With:** Product and Clinical (Q2).
+- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Asked of you (service owner):** each row of §2 (what each procedure needs before it is issued) and the gaps G1 to G12 of §3. Nothing is issued or closed until you decide.
+  - **With:** Firmware, Hardware, Quality, Legal and Regulatory, where a row names them.
 
-## Partly answered: what is left for you (9)
+## Partly answered: what is left for you (12)
 
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** confirm or correct the agent's DRAFT reading of what the twelve mask bits mean per eye, which you asked for.
@@ -130,6 +146,9 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge (Q1) answered 2026-11-29 (1 Hz).*
   - **Left for you:** should the refusal reach 65 Hz rather than 60: keep 60 Hz (A), raise it to 65 Hz now (B), or keep 60 Hz until the 2005 review is read (C, recommended).
   - **With:** the risk owner (`NP-RM-001`) and a clinical reviewer.
+- [ ] **`OI-PRIV-09`**, backup metadata: [oi-priv-09-backup-metadata.md](../oi-priv-09-backup-metadata.md). *PARTLY ANSWERED 2026-12-11: Q8 answered by the `OI-PRIV-80` (2) ruling (B); Q1 to Q7 DRAFT, ready to send; leans to "no" on Q3.*
+  - **Left for you:** Q1 to Q7: padding the bundle and the recordings, the object names, removing the claim and confirmation after a move, what leaves the clear header, showing a new phone which backup it was given, restoring an older bundle on purpose.
+  - **With:** the Privacy Lead.
 - [ ] **`OI-PRIV-33`**, warranty token release: [oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md). *PARTLY ANSWERED 2026-11-26 and 2026-12-09; recommends A with B for Q1.*
   - **Left for you:** Q1, who the hub releases its warranty token to (options A to E). Q2 is answered: your answer to `OI-PRIV-27` Q10 (2026-11-26) says the warranty owner is the `OI-SIMFW-71` Q8 admin pairing and that it also answers this question. Q3 is answered "never": your ruling of 2026-12-09 on `OI-PRIV-104` Q2 has the registration API answer nothing to a request that carries only a token.
   - **With:** Firmware and Software, for the costs. The Privacy Lead only if you want a second reader.
@@ -148,6 +167,14 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Left for you:** question 5, whether the provisioning profile and App ID for `life.neurone.app` are in place with HealthKit off. Only the Apple Developer account shows it; it blocks a signed device build and TestFlight, not the deletion.
 - [ ] **`OI-UI-KMP-11`**, cloud storage, build or adopt: [oi-ui-kmp-11-cloud-storage-build-or-adopt.md](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** Q3, what must be shown before a cloud route carries a migration, and who creates the test accounts and registrations (or a statement that they are deferred). The Google Drive test waits on it.
+- [ ] **`OI-SWCI-54`** (token), the token that would read `main`'s bypass list: [oi-swci-54-ruleset-live-token.md](../oi-swci-54-ruleset-live-token.md). *Q1 ANSWERED 2026-12-11 (run the one-off trial); Q2 DRAFT, not sent, waits on the trial's result (GitHub #446).* Added 2026-12-11, after the snapshot.
+  - **Left for you:** Q2, which credential the weekly job uses, once the trial's result is in. The trial needs a fine-grained token you create, which never passes through a session's tools (§7 of the file).
+- [ ] **`OI-SVC-01`**, the warranty terms, the partner-app record and the Depot's terms: [oi-svc-01-warranty-and-depot-terms.md](../oi-svc-01-warranty-and-depot-terms.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Left for you (service owner):** A3 (the recommendations in section 0b), A5 (one point to confirm), the warranty period itself (A2, ruled as one rule for every configuration), and the new questions of section 0c (`OI-SVC-10`).
+  - **With:** counsel, for each market's statutory minimum (on the Regulatory list).
+- [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Left for you:** Q4 and Q7, with counsel. Q1, Q5, Q6 and Q8 are answered.
+  - **With:** counsel (Q2, Q3, Q4, Q7; on the Regulatory list). The Privacy Lead is consulted on Q4.
 
 ## Noted, not counted
 

@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { WL, IMPEDANCE_COLORS } from './colors.js';
 import { SOCKETS } from './sockets.generated.js';
-import { ZONES } from './vendor/npps-runtime.js';
+import { ZONES, TES_SITES, tesSiteCode } from './vendor/npps-runtime.js';
 
 // ── shell geometry parameters ────────────────────────────────────────────────
 const SHELL_R    = 1.02;
@@ -42,13 +42,26 @@ const EEG_POSITIONS = [
   { name: 'P4',  phi: -0.68 * Math.PI, theta: 0.46 * Math.PI },
 ];
 
-// The tDCS / tACS electrode pairs, indexed by the electrode_pair the firmware commands carry (np_hub_config.h NP_TES_PAIR_*: F3-F4,
-// P3-P4, Fz-Pz, in that order).  The sites are the 10-20 sites; Fz and Pz are not EEG pods here, so they carry their own positions.
-const STIM_PAIR_SITES = [
-  [{ name: 'F3', phi:  0.38 * Math.PI, theta: 0.28 * Math.PI }, { name: 'F4', phi: -0.38 * Math.PI, theta: 0.28 * Math.PI }],
-  [{ name: 'P3', phi:  0.68 * Math.PI, theta: 0.46 * Math.PI }, { name: 'P4', phi: -0.68 * Math.PI, theta: 0.46 * Math.PI }],
-  [{ name: 'Fz', phi: 0,               theta: 0.28 * Math.PI }, { name: 'Pz', phi: Math.PI,         theta: 0.46 * Math.PI }],
-];
+// Where a tES pad is drawn at each site of the helmet's site list (TES_SITES, keyed by a site's first name).  A firmware command names
+// its pads by site code (NP-FW-HUB-001 REQ-FWHUB-133), and the harness reports the sites each pair of pads was placed at.  These place
+// a disc on this stylised shell and nothing reads them as a measurement: the eight EEG pod sites keep the pods' positions above, Fz and
+// Pz the ones the old pair table gave them, and the rest follow the same rings.
+const PAD_POSITIONS = Object.freeze({
+  Fp1: { phi:  0.28 * Math.PI, theta: 0.14 * Math.PI }, Fp2: { phi: -0.28 * Math.PI, theta: 0.14 * Math.PI },
+  F7:  { phi:  0.30 * Math.PI, theta: 0.40 * Math.PI }, F8:  { phi: -0.30 * Math.PI, theta: 0.40 * Math.PI },
+  F3:  { phi:  0.38 * Math.PI, theta: 0.28 * Math.PI }, F4:  { phi: -0.38 * Math.PI, theta: 0.28 * Math.PI },
+  Fz:  { phi: 0,               theta: 0.28 * Math.PI },
+  T7:  { phi:  0.50 * Math.PI, theta: 0.52 * Math.PI }, T8:  { phi: -0.50 * Math.PI, theta: 0.52 * Math.PI },
+  C3:  { phi:  0.52 * Math.PI, theta: 0.38 * Math.PI }, C4:  { phi: -0.52 * Math.PI, theta: 0.38 * Math.PI },
+  Cz:  { phi: 0,               theta: 0 },
+  P7:  { phi:  0.75 * Math.PI, theta: 0.55 * Math.PI }, P8:  { phi: -0.75 * Math.PI, theta: 0.55 * Math.PI },
+  P3:  { phi:  0.68 * Math.PI, theta: 0.46 * Math.PI }, P4:  { phi: -0.68 * Math.PI, theta: 0.46 * Math.PI },
+  Pz:  { phi: Math.PI,         theta: 0.46 * Math.PI },
+  O1:  { phi:  0.88 * Math.PI, theta: 0.55 * Math.PI }, O2:  { phi: -0.88 * Math.PI, theta: 0.55 * Math.PI },
+});
+
+// A session's snapshot names no montage, so its BES or tDCS is drawn at F3 and F4, F3 the anode, as before the sites were coded.
+const SESSION_PAD_SITES = Object.freeze([tesSiteCode('F3'), tesSiteCode('F4')]);
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -898,8 +911,9 @@ export class HelmetModel {
   }
 
   /**
-   * The electrode pairs the firmware says are driven (or the session's BES / tDCS), at their 10-20 sites.  BES / tACS pulses in
-   * cyan; tDCS is steady, anode amber and cathode blue.  An undriven pair is not drawn.
+   * The electrode pairs the firmware says are driven (or the session's BES / tDCS), at the sites their pads were placed at.  BES /
+   * tACS pulses in cyan; tDCS is steady, the anode (the site the command named first) amber and the cathode blue.  An undriven pair
+   * is not drawn.
    */
   _drawStimElectrodes(t, snap) {
     const grp = this.parts.stimElectrodes;
@@ -910,40 +924,43 @@ export class HelmetModel {
     if (!on) return;
     let pairs;
     if (st.source === 'firmware') {
-      pairs = st.modules.filter((m) => m.drawnDriven).map((m) => ({ index: m.index, dc: m.detail?.dc === true }));
+      pairs = st.modules.filter((m) => m.drawnDriven && Array.isArray(m.detail?.sites))
+        .map((m) => ({ sites: m.detail.sites, dc: m.detail?.dc === true, anode: m.detail?.dc_anode }));
     } else {
-      pairs = [{ index: 0, dc: !!snap.tdcs?.active && !snap.bes?.active }];
+      pairs = [{ sites: SESSION_PAD_SITES, dc: !!snap.tdcs?.active && !snap.bes?.active, anode: SESSION_PAD_SITES[0] }];
     }
-    this._stimPairs.forEach((pair, i) => {
-      const p = pairs.find((q) => q.index === i);
-      pair.group.visible = !!p;
-      if (!p) return;
+    this._stimDiscs.forEach((d) => { if (d) d.visible = false; });
+    for (const p of pairs) {
       const pulse = p.dc ? 1 : (((t * (snap.bes?.frequency ?? 6)) % 1) < 0.5 ? 1 : 0.25);
-      pair.discs.forEach((d, k) => {
-        const col = p.dc ? (k === 0 ? 0xFFAA00 : 0x3388FF) : 0x00D4FF;
+      for (const site of p.sites) {
+        const d = this._stimDiscs[site];
+        if (!d) continue;                 // a code the list does not have: nothing to draw
+        const col = p.dc ? (site === p.anode ? 0xFFAA00 : 0x3388FF) : 0x00D4FF;
+        d.visible = true;
         d.material.color.setHex(col);
         d.material.emissive.setHex(col);
         d.material.emissiveIntensity = 0.9 * pulse;
-      });
-    });
+      }
+    }
   }
 
   _buildStimElectrodes() {
     const grp = new THREE.Group();
-    this._stimPairs = STIM_PAIR_SITES.map((sites) => {
-      const g = new THREE.Group();
-      const discs = sites.map((site) => {
-        const { x, y, z } = this._sph(SHELL_R * 1.03, site.phi, site.theta);
-        const mat = new THREE.MeshStandardMaterial({ color: 0x00D4FF, emissive: 0x00D4FF, emissiveIntensity: 0, roughness: 0.3, metalness: 0.2 });
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 24), mat);
-        disc.position.set(x, y, z);
-        disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize());
-        g.add(disc);
-        return disc;
-      });
-      g.visible = false;
-      grp.add(g);
-      return { group: g, discs };
+    // One disc per site of the list, in its order, so a site code indexes its disc.
+    this._stimDiscs = TES_SITES.map((names) => {
+      const site = PAD_POSITIONS[names[0]];
+      if (!site) {
+        console.warn(`helmet: no drawing position for tES site ${names[0]}; its pads are not drawn`);
+        return null;
+      }
+      const { x, y, z } = this._sph(SHELL_R * 1.03, site.phi, site.theta);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x00D4FF, emissive: 0x00D4FF, emissiveIntensity: 0, roughness: 0.3, metalness: 0.2 });
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 24), mat);
+      disc.position.set(x, y, z);
+      disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize());
+      disc.visible = false;
+      grp.add(disc);
+      return disc;
     });
     grp.visible = false;
     this.group.add(grp);
