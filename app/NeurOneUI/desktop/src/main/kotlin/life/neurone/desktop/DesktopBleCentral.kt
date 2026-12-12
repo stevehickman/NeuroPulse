@@ -1,5 +1,8 @@
 package life.neurone.desktop
 
+import java.util.concurrent.Executor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.UUID
 import life.neurone.core.protocol.PersistedKeys
@@ -11,8 +14,13 @@ import life.neurone.shared.ble.UnavailableBleCentral
 /**
  * The macOS / Windows (and Linux) [BleCentral], over btleplug (`common/btle-jni`): the OS Bluetooth
  * stack is reached by the Rust library, and this class only translates. Commands go down at once;
- * one daemon thread polls the library's event queue and calls the listener, which is the shared
- * `NeurOneGattManager`, so the hub link behaves as it does on every other platform.
+ * one daemon thread polls the library's event queue and hands each event, in order, to [mainThread],
+ * where the listener (the shared `NeurOneGattManager`) is called, so the hub link behaves as it does on
+ * every other platform.
+ *
+ * Threads (`REQ-SW03-85`): the listener, and the stores it writes, are used from the app's main thread
+ * only, so the event thread does nothing but read the queue and post. Everything an event does, the
+ * remembered hub's id and the held device included, runs on [mainThread].
  *
  * Pairing: btleplug has no pairing call. The hub's encrypted characteristics (`DEVICE_SERIAL`) rely
  * on the operating system pairing the link when one is touched, which CoreBluetooth does; whether
@@ -26,6 +34,11 @@ import life.neurone.shared.ble.UnavailableBleCentral
  */
 internal class DesktopBleCentral(
     private val link: BtleLink,
+    /**
+     * Where each event is handled and the listener called: the app's main thread (the app scope's dispatcher) in the app, a
+     * queue in a test. Must run what it is given one at a time, in the order given.
+     */
+    private val mainThread: Executor,
     /** Holds the last hub's device id; null keeps none until [useIdentityStore] gives one. The id is the OS's own. */
     identity: KeyValueStore? = null,
     private val preferenceWindowMs: Long = PREFERENCE_WINDOW_MS,
@@ -91,13 +104,26 @@ internal class DesktopBleCentral(
     private fun pollLoop() {
         while (running) {
             val bytes = link.poll(POLL_MS)
+            // No event and no device waiting for its window: nothing for the main thread to do.
+            if (bytes == null && held == null) continue
             try {
-                releaseHeld()
-                if (bytes != null) dispatch(bytes)
+                mainThread.execute { onMainThread(bytes) }
             } catch (e: Exception) {
-                // A malformed event or a listener fault must not end the thread that carries every later one.
+                // An executor that refuses one event must not end the thread that carries every later one.
                 System.err.println("neurone-ble: dropped an event: $e")
             }
+        }
+    }
+
+    /** One poll's work, on [mainThread]: release a held device whose window has passed, then handle the event. */
+    private fun onMainThread(bytes: ByteArray?) {
+        if (!running) return
+        try {
+            releaseHeld()
+            if (bytes != null) dispatch(bytes)
+        } catch (e: Exception) {
+            // A malformed event or a listener fault must not stop the events that follow it.
+            System.err.println("neurone-ble: dropped an event: $e")
         }
     }
 
@@ -167,5 +193,6 @@ internal class DesktopBleCentral(
  */
 internal fun createDesktopBleCentral(identity: KeyValueStore? = null): BleCentral {
     val link = JniBtleLink.open() ?: return UnavailableBleCentral()
-    return DesktopBleCentral(link, identity)
+    // The app scope's dispatcher (`createAppScope`), the Swing event thread here.
+    return DesktopBleCentral(link, Dispatchers.Main.asExecutor(), identity)
 }
