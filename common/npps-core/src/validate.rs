@@ -214,6 +214,38 @@ fn required_parameters(kind: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
+/// A tdcs block's electrode pairs against the target helmet's sites, each problem reported with the reason the compiler
+/// would refuse it (`REQ-NPPS-65` to `REQ-NPPS-68`; the reading is `tes_sites::check_pairs`, the compiler's own).
+/// `over_language_limit`: the block already has the language's "more than three pairs" error, so the helmet's lower
+/// count is not reported again.
+fn electrode_pairs(out: &mut Issues, p: &Value, profile: &HardwareProfile, over_language_limit: bool) {
+    use crate::tes_sites::{check_pairs, site_names, PairProblem};
+    let k = Some("tdcs");
+    let field = "electrodePairs";
+    let name = "VALIDATE_PARAM_ELECTRODE_PAIRS";
+    let pairs_value = &p[field];
+    for problem in check_pairs(profile, pairs_value).1 {
+        match problem {
+            PairProblem::NotAList => out.push(Sev::Error, k, field, name, s(pairs_value.to_string()), s(r#"[["F3", "Fp2"]]"#),
+                "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST", vec![])),
+            PairProblem::NoPair => out.push(Sev::Error, k, field, name, s("0"), s("1"), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE", vec![])),
+            PairProblem::MoreThanDriven { count, driven } if !over_language_limit => out.push(Sev::Error, k, field, name,
+                s(count.to_string()), s(format!("≤{driven}")), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN", vec![n(count as f64), n(driven as f64)])),
+            PairProblem::MoreThanDriven { .. } => {}
+            PairProblem::Shape { index } => out.push(Sev::Error, k, field, name, s(p[field][index].to_string()),
+                s(r#"["F3", "Fp2"]"#), "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE", vec![n((index + 1) as f64)])),
+            PairProblem::UnknownSite { index, label } => out.push(Sev::Error, k, field, name, s(label.clone()),
+                s(site_names(profile)), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE", vec![n((index + 1) as f64), s(label), s(site_names(profile))])),
+            PairProblem::SameSite { index, anode, cathode } => out.push(Sev::Error, k, field, name,
+                s(format!("{anode}, {cathode}")), s("≠"), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE", vec![n((index + 1) as f64), s(anode), s(cathode)])),
+        }
+    }
+}
+
 fn modality(kind: &str, p: &Value, session_s: Option<f64>, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
     use Sev::{Error, Warning};
     let k = Some(kind);
@@ -346,6 +378,7 @@ fn modality(kind: &str, p: &Value, session_s: Option<f64>, duration: Option<f64>
                     s(format!("≤{}", num_string(hw::TDCS_MAX_ELECTRODE_PAIRS))), "hardware",
                     msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS", vec![n(pairs), n(hw::TDCS_MAX_ELECTRODE_PAIRS)]));
             }
+            electrode_pairs(out, p, profile, pairs > hw::TDCS_MAX_ELECTRODE_PAIRS);
             if ramp < hw::TDCS_RAMP_SECONDS {
                 out.push(Error, k, "rampSeconds", "VALIDATE_PARAM_RAMP_TIME", s(format!("{}s", num_string(ramp))),
                     s(format!("{}s", num_string(hw::TDCS_RAMP_SECONDS))), "hardware",

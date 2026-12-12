@@ -66,6 +66,14 @@ fn resolve(i: &Value, en: &Value) -> Value {
 const ADDED: &[&str] = &[
     // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); tests/photic_zone.rs holds it.
     "VALIDATE_MSG_VISUAL_STIMULATION_IRLT",
+    // A tdcs pair is checked against the helmet's tES sites since OI-NPPS-CLAMP-01 (d) (REQ-NPPS-65, -66, -68); the web
+    // validator never looked at the labels, so the golden's clinical-34 (F3-TP3) case has none. tests/tdcs_sites.rs holds them.
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST",
     // The auricular VNS frequency check is now a floor only (OI-VNSCLIP-08); see `is_removed_vns_frequency`.
     "VALIDATE_MSG_VNS_HRV_FREQUENCYHZ",
     "VALIDATE_MSG_GENERAL_DURATION_3",

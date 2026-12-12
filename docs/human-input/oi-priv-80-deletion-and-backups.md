@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-80 (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by the principal: B (§0). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
@@ -18,6 +18,24 @@ role and date.
 
 **The same question as `OI-BACKUP-01` (3).** `docs/human-input/oi-priv-09-backup-metadata.md` Q8 points here. One
 answer serves both.
+
+## 0. Ruling (the principal, 2026-12-11)
+
+The principal accepted the recommendation (§4) on 2026-12-11, in a design session, so its reasons are the rationale.
+No condition that would reopen it was given; §6's examples stand. The questions below this section are kept as the
+trail.
+
+| Q | Ruling |
+|---|--------|
+| (2) Does deleting a person's recordings reach the backups? | **B, every folder backup the app can open.** The automatic backup at once: its sealed index drops the recordings, and their files go. A folder that cannot be reached now (an unplugged drive, a revoked folder grant): at its next run, from a sealed list of the recordings deleted, which is UHDR. A set made by hand, where the app holds no key: with its code or passphrase, or by removing all of that backup's recordings. The screens say what was deleted and what was not. |
+| The BIPA legal view | **The ruling does not wait on it** (§4). It is still asked of counsel, since the law may require more than B; nothing in B would have to be taken back. |
+
+**It also answers** Q8 of `oi-priv-09-backup-metadata.md` and `OI-BACKUP-01` (3).
+
+**Not reached:** a provider's bin (§2.4), and the headset's copies, point (3) of `OI-PRIV-80`, which waits on a hub
+delete over the `OI-SIMFW-71` channel.
+
+**What follows** is §5, under B. None of it is built: until it is, a restore still puts a deleted recording back (§2.2).
 
 ## 1. The question
 

@@ -53,8 +53,8 @@ fn an_out_of_range_value_is_refused_not_clamped() {
 #[test]
 fn an_in_range_value_still_compiles() {
     let b = compile("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sinusoidal" })).unwrap();
-    // params follow the 14-byte command header after the 123-byte descriptor header (68 + the 39-byte rules stamp + the 16-byte upload challenge): [0, freq mHz (LE), amp µA (LE), waveform].
-    assert_eq!(&b[123 + 14..123 + 14 + 5], &[0, 0x10, 0x27, 0xE8, 0x03]);
+    // params follow the 14-byte command header after the 123-byte descriptor header (68 + the 39-byte rules stamp + the 16-byte upload challenge): [site F3, site F4, freq mHz (LE), amp µA (LE), waveform, phase].
+    assert_eq!(&b[123 + 14..123 + 14 + 6], &[3, 5, 0x10, 0x27, 0xE8, 0x03]);
 }
 
 // @verifies REQ-NPPS-04

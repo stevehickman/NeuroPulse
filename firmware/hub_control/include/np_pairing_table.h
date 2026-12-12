@@ -19,6 +19,8 @@
  *                re-pairing an app that presents the same key replaces its entry.
  *   ed25519_pub  the admin's Ed25519 signing public key, 32 bytes, sent inside the SPAKE2
  *                channel at pairing (§4.7.3).  It verifies the owner's factory-reset blob.
+ *                Never one of small order (np_crypto.h, np_ed25519_pubkey_is_small_order):
+ *                anyone can sign anything under such a key (REQ-FWHUB-94 (f)).
  *                All zero for a user, which signs nothing.
  *
  * ── The rules (§14 Q8) ───────────────────────────────────────────────────────
@@ -61,6 +63,8 @@
  * The table stores and compares public keys.  It hashes, signs, verifies and derives
  * nothing (CLAUDE.md §22 lists what cryptographic work is); the constant-time comparison
  * keeps the time of np_pairing_is_admin_signing_key() independent of where a key differs.
+ * Whether a signing key is of small order it asks np_crypto (np_ed25519_pubkey_is_small_order(),
+ * the list the safety MCU's and the protocol verifier use), and holds no list of its own.
  *
  * ── Concurrency ──────────────────────────────────────────────────────────────
  * Not reentrant.  Every call is made from one task: the one that runs the reset verifier
@@ -104,8 +108,10 @@ typedef struct {
 
 typedef enum {
     NP_PAIRING_OK = 0,
-    NP_PAIRING_ERR_INVALID_ARG,     /* NULL, an all-zero key, a role that is not user or admin,
-                                       a signing key for a user or none for the admin */
+    NP_PAIRING_ERR_INVALID_ARG,     /* NULL, an all-zero X25519 key, an admin signing key of
+                                       small order (the all-zero key is one), a role that is
+                                       not user or admin, a signing key for a user or none for
+                                       the admin */
     NP_PAIRING_ERR_UNTRUSTED,       /* the record could not be read, was refused, or a write
                                        failed: no entry is trusted until a load succeeds */
     NP_PAIRING_ERR_FULL,            /* a new app, and the table holds NP_PAIRING_CAPACITY */
@@ -136,7 +142,8 @@ bool np_pairing_trusted(void);
 /*
  * The factory-reset verifier's check (NP-FW-HUB-001 §4.7.4 step 4): is `key` the Ed25519
  * signing key in the admin entry?  False when the table is untrusted, no admin is paired,
- * `key` is NULL, or `key` is all zero.  The comparison has no early exit.
+ * `key` is NULL, or `key` is of small order (the all-zero key among them; the table never
+ * holds one, REQ-FWHUB-96 (d)).  The comparison has no early exit.
  */
 bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN]);
 
@@ -174,7 +181,8 @@ np_pairing_status_t np_pairing_clear_all(void);
  *
  * Add the app `x25519_pub` with `role`.  NP_PAIRING_ERR_UNTRUSTED also when the record read
  * just before the change does not hold the table in RAM.  `ed25519_pub` is the admin's signing key and must
- * be NULL for a user.  An app already in the table (the same X25519 key) is replaced in
+ * be NULL for a user; one of small order is refused (NP_PAIRING_ERR_INVALID_ARG,
+ * REQ-FWHUB-94 (f)).  An app already in the table (the same X25519 key) is replaced in
  * place: its role and signing key are the new ones, and it takes no new slot.
  */
 np_pairing_status_t np_pairing_add(np_pairing_role_t role,

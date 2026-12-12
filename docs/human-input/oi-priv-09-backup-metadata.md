@@ -1,6 +1,6 @@
 # Principal decision for review: OI-PRIV-09, what the backup location can still learn from a backup (sizes, names, the clear header)
 
-**Status:** DRAFT, ready to send; not yet sent. Q8 added 2026-12-10 (`OI-BACKUP-01` (3)). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-11: Q8, added 2026-12-10 (`OI-BACKUP-01` (3)), is answered by the principal's ruling on `OI-PRIV-80` (2) (B). Q1 to Q7: DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that holds `OI-BACKUP-01`, which this item extends)
 
@@ -86,6 +86,10 @@ say a restore returns the recordings; B, it also removes them from every folder 
 chooses each time; D, the backup mirrors the phone, which is not recommended, since an empty phone would empty its backup.
 **Answer it once, there.** It is listed here because it is the one question about the backup folder this file did not
 ask, and Q2's padding and fixed count change how a removal would be written.
+
+**Answered 2026-12-11:** the principal accepted B in `oi-priv-80-deletion-and-backups.md` (§0). Deleting a person's
+recordings removes them from every folder backup the app can open, so Q2's padding and fixed count, when ruled, change
+how that removal is written.
 
 ## 4. What the sender needs back
 

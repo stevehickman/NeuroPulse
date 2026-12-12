@@ -69,6 +69,14 @@ describe('serializer wrapper', () => {
 const ADDED = new Set([
   // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c); common/npps-core/tests/photic_zone.rs).
   'VALIDATE_MSG_VISUAL_STIMULATION_IRLT',
+  // A tdcs pair is checked against the helmet's tES sites since OI-NPPS-CLAMP-01 (d) (REQ-NPPS-65, -66, -68); the web
+  // validator never read the labels. common/npps-core/tests/tdcs_sites.rs holds them.
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST',
   // The auricular VNS frequency check is a floor only now (OI-VNSCLIP-08); the old range issue is set aside below.
   'VALIDATE_MSG_VNS_HRV_FREQUENCYHZ',
   'VALIDATE_MSG_GENERAL_DURATION_3', 'VALIDATE_MSG_PBM_CW_DUTY', 'VALIDATE_MSG_PBM_SESSION_DOSE',

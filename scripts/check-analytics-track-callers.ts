@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * check-analytics-track-callers.ts — no analytics event is sent before OI-PRIV-05 clears the first one, and no call site
+ * check-analytics-track-callers.ts — no analytics event is sent before the sealed relay path is built, and no call site
  * names a term of the telemetry policy (NP-APP-TELEMETRY-001 §4.1 and §7; NP-SW-001 REQ-SW03-63; OI-PRIV-05 (c), (e), (5)).
  *
  * CI-Kind: gate
@@ -10,13 +10,14 @@
  *
  * The principal ruled on 2026-11-20 that no analytics event ships before the Oblivious HTTP relay is built (OI-PRIV-05 (c),
  * NP-APP-TELEMETRY-001 §4.1): the floor, NeurOne's edge forgetting the address, is not a basis for sending events. Until this
- * gate that held only because nothing called `track`, and nothing failed the first call. OI-PRIV-05 closes when the relay is
- * built and the Privacy Lead has reviewed the event names and error codes, "both before the first `track` call ships".
+ * gate that held only because nothing called `track`, and nothing failed the first call. The relay is the only condition:
+ * the principal ruled on 2026-12-11 that the Privacy Lead's review of the event names and error codes (OI-PRIV-05 (d)) does
+ * not hold the first call back.
  *
  * ── What it checks ───────────────────────────────────────────────────────────────────────────────
  *
  *   R1  NO EVENT BEFORE THE RELAY. A call to `track` (or a reference to it, `::track`) in a source outside the tests fails
- *       while either condition in RELEASE is false. Two calls are not events: the consent gate passing an event it has checked
+ *       while RELEASE.sealedRelayPath is false. Two calls are not events: the consent gate passing an event it has checked
  *       to its backend, which FORWARDERS names, and a declaration (`fun track(`, `func track(`, a TypeScript method).
  *   R2  NO §7 TERM AT A CALL SITE. A string literal in a call outside the tests, in the event name's or a property value's
  *       place, that contains a term of `forbiddenTerms` (case ignored), fails. It is checked whatever RELEASE says, so it is
@@ -47,14 +48,14 @@ import { dirname, join } from "path";
 import { tmpdir } from "os";
 
 /**
- * OI-PRIV-05's two conditions for the first call to `track`. The change that meets one sets it to true and cites it; R1 lets a
- * call through only when both are.
- *   sealedRelayPath    (a) the sealed path: events sealed to the gateway's key and sent through a relay run by another
- *                      party (NP-APP-TELEMETRY-001 §4.1; the principal, 2026-11-19 and 2026-11-20).
- *   privacyLeadReview  (d) the Privacy Lead's review of the event names and error codes the policy lists (§3.3, §3.4), which
- *                      the policy asks for before a name, a property or a value is added.
+ * The one condition for the first call to `track`. The change that builds the relay sets it to true and cites it.
+ *   sealedRelayPath  OI-PRIV-05 (a), the sealed path: events sealed to the gateway's key and sent through a relay run by
+ *                    another party (NP-APP-TELEMETRY-001 §4.1; the principal, 2026-11-19 and 2026-11-20).
+ * The Privacy Lead's review of the listed event names and error codes (OI-PRIV-05 (d)) is not a condition: the principal
+ * ruled on 2026-12-11 that the first call waits on the relay alone. The policy still asks for that review before a name, a
+ * property or a value is added (NP-APP-TELEMETRY-001 §3), which is a change to the allowlist, not to a call site.
  */
-export const RELEASE = { sealedRelayPath: false, privacyLeadReview: false };
+export const RELEASE = { sealedRelayPath: false };
 export type Release = typeof RELEASE;
 
 /** Calls to `track` that send no event of their own. Each must match exactly one call in its file (R3). */
@@ -290,16 +291,12 @@ export function audit(root: string, release: Release = RELEASE, forwarders = FOR
     matching.forEach((c) => forwarded.add(c));
   }
 
-  const missing = [
-    ...(release.sealedRelayPath ? [] : ["the sealed relay path (OI-PRIV-05 (a))"]),
-    ...(release.privacyLeadReview ? [] : ["the Privacy Lead's review of the event names and error codes (OI-PRIV-05 (d))"]),
-  ];
   for (const c of calls) {
     if (c.test || forwarded.has(c)) continue;
-    if (missing.length) {
+    if (!release.sealedRelayPath) {
       violations.push(
-        `R1 ${c.file}:${c.line}: \`${c.text}\` sends an analytics event, and none may ship before ${missing.join(" and ")} ` +
-          `(the principal, 2026-11-20; NP-APP-TELEMETRY-001 §4.1). The change that meets a condition sets it in RELEASE.`,
+        `R1 ${c.file}:${c.line}: \`${c.text}\` sends an analytics event, and none may ship before the sealed relay path ` +
+          `(OI-PRIV-05 (a); the principal, 2026-11-20; NP-APP-TELEMETRY-001 §4.1). The change that builds it sets RELEASE.sealedRelayPath.`,
       );
     }
     for (const lit of c.checked) {
@@ -354,7 +351,7 @@ if (process.argv.includes("--self-test")) {
     }
     return root;
   };
-  const OPEN: Release = { sealedRelayPath: true, privacyLeadReview: true };
+  const OPEN: Release = { sealedRelayPath: true };
   const expect = (label: string, r: Result, needles: string[]) => {
     for (const needle of needles) {
       if (!r.violations.some((v) => v.includes(needle))) failures.push(`${label}: no violation matching ${JSON.stringify(needle)} in ${JSON.stringify(r.violations)}`);
@@ -370,15 +367,14 @@ if (process.argv.includes("--self-test")) {
   if (!clean.calls.some((c) => c.test)) failures.push("the test call was not found, so the test exemption proved nothing");
 
   // R1.
-  expect("a call outside the tests fails while the relay is not built", audit(tree({ [APP]: 'fun f() { app.researchAnalyticsGate.track("app_opened", emptyMap()) }\n' })), [
+  const closed = audit(tree({ [APP]: 'fun f() { app.researchAnalyticsGate.track("app_opened", emptyMap()) }\n' }));
+  expect("a call outside the tests fails while the relay is not built", closed, [
     "R1 app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/Home.kt:1",
-    "the sealed relay path (OI-PRIV-05 (a))",
-    "OI-PRIV-05 (d)",
+    "the sealed relay path (OI-PRIV-05 (a)",
   ]);
-  expect("both conditions met: the call passes", audit(tree({ [APP]: 'fun f() { gate.track("app_opened", emptyMap()) }\n' }), OPEN), []);
-  const relayOnly = audit(tree({ [APP]: 'fun f() { gate.track("app_opened", emptyMap()) }\n' }), { sealedRelayPath: true, privacyLeadReview: false });
-  expect("the relay alone is not enough", relayOnly, ["OI-PRIV-05 (d)"]);
-  if (relayOnly.violations.some((v) => v.includes("OI-PRIV-05 (a)"))) failures.push("the relay alone: the met condition was still named as missing");
+  // The principal, 2026-12-11: the Privacy Lead's review does not hold the first call back, so R1 never names it.
+  if (closed.violations.some((v) => v.includes("Privacy Lead") || v.includes("OI-PRIV-05 (d)"))) failures.push("R1 names the Privacy Lead's review as a condition of the first call");
+  expect("the relay built: the call passes, with no other condition", audit(tree({ [APP]: 'fun f() { gate.track("app_opened", emptyMap()) }\n' }), OPEN), []);
   expect("a reference to track is a caller", audit(tree({ [APP]: "val send = gate::track\n" })), ["R1", "gate::track"]);
   expect("a Swift call is a caller", audit(tree({ "app/NeurOneUI/iosApp/NeurOneUI/Host.swift": 'func f() { gate.track(event: "app_opened", properties: [:]) }\n' })), ["R1 app/NeurOneUI/iosApp/NeurOneUI/Host.swift:1"]);
   expect("a script call is a caller", audit(tree({ "common/lib/emit.ts": 'export function f() { analytics.track("app_opened", {}); }\n' })), ["R1 common/lib/emit.ts:1"]);
@@ -407,7 +403,7 @@ if (process.argv.includes("--self-test")) {
     "common/core/src/androidUnitTest/kotlin/Y.kt": 'fun t() { gate.track("tdcs_on", emptyMap()) }\n',
   })), []);
 
-  // R2, with both conditions met so only R2 can fire.
+  // R2, with the relay built so only R2 can fire.
   expect("a §7 term in the event name fails", audit(tree({ [APP]: 'fun f() { gate.track("eeg_ready", emptyMap()) }\n' }), OPEN), ['carries "eeg_ready"', 'term "eeg"']);
   expect("a §7 term in a property value fails, case ignored", audit(tree({ [APP]: 'fun f() { gate.track("screen_viewed", mapOf("screen_name" to "TDCS_setup")) }\n' }), OPEN), ['carries "TDCS_setup"']);
   const keyOnly = audit(tree({ [APP]: 'fun f() { gate.track("screen_viewed", mapOf("screen_name" to "protocol_library", Pair("screen_name", "protocol_library"))) }\n' }), OPEN);
@@ -430,8 +426,8 @@ if (process.argv.includes("--self-test")) {
   writeFileSync(join(empty, POLICY), POLICY_JSON);
   expect("a tree with no source fails", audit(empty, RELEASE, []), ["R4 no source file"]);
 
-  // The conditions ship closed, and the one exemption names the gate's call.
-  if (RELEASE.sealedRelayPath || RELEASE.privacyLeadReview) failures.push("RELEASE ships with a condition met: only the change that meets it may set it");
+  // The condition ships closed, and the one exemption names the gate's call.
+  if (RELEASE.sealedRelayPath) failures.push("RELEASE ships with the relay marked built: only the change that builds it may set it");
   if (FORWARDERS.length !== 1 || FORWARDERS[0]!.path !== GATE) failures.push("FORWARDERS names more than the consent gate's one call");
 
   rmSync(box, { recursive: true, force: true });

@@ -50,6 +50,7 @@ pub mod shape_library;
 pub mod shape_trust;
 pub mod table;
 pub mod token_blob;
+pub mod tes_sites;
 pub mod tier_record;
 pub mod validate;
 pub mod warranty_registry;

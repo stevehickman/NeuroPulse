@@ -35,6 +35,8 @@
 #include "np_upload_challenge.h"
 #include "np_upload_check.h"
 #include "np_warranty_token.h"
+#include "monocypher-ed25519.h"                /* raw crypto_ed25519_check: shows each forgery is one */
+#include "np_ed25519_small_order_vectors.h"    /* firmware/crypto/tests: the fourteen small-order encodings */
 
 #ifndef NP_TOKEN_GOLDEN_JSON
 #error "NP_TOKEN_GOLDEN_JSON must name common/testdata/token-blob-golden.json"
@@ -651,6 +653,35 @@ static void test_verdict(void)
           "verdict: a failed write is published as a refusal, after the write (never ACCEPTED first)");
 }
 
+/*
+ * The new-token command calls the same signature check (REQ-FWHUB-76), so a token blob whose signer_key is of small
+ * order, carrying the forged signature R = [1]B, S = 1, is refused at its signature step even when the lookup double
+ * matches the key (the real table never holds one, REQ-FWHUB-96 (d)).  Without the refusal, anyone could replace the
+ * helmet's warranty token.
+ */
+/* @verifies REQ-FWHUB-76#b */
+static void test_a_token_blob_under_a_small_order_key_is_refused(void)
+{
+    char msg[200];
+    uint8_t k[32];
+
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        fixture();
+        const size_t len = blob("valid");
+        np_small_order_key(n, k);
+        memcpy(g_blob + NP_TOKEN_OFF_SIGNER, k, 32);
+        memcpy(g_admin_key, k, 32);
+        memcpy(g_blob + NP_TOKEN_MSG_LEN, np_small_order_forged_sig(), NP_HUB_PROTO_SIG_LEN);
+        (void)snprintf(msg, sizeof msg, "76b token: %s: the forged token blob passes Monocypher alone",
+                       np_small_order_name(n));
+        check(crypto_ed25519_check(g_blob + NP_TOKEN_MSG_LEN, k, g_blob, NP_TOKEN_MSG_LEN) == 0, msg);
+        (void)snprintf(msg, sizeof msg, "76b token: %s: refused (BAD_SIGNATURE); the token stays, nothing is written",
+                       np_small_order_name(n));
+        check(handle(len) == NP_HUB_ERR_BAD_SIGNATURE && holds(g_old_token) && g_writes == 0 && g_other_writes == 0
+              && g_token_draws == 0, msg);
+    }
+}
+
 int main(void)
 {
     printf("── np_token_cmd_tests (REQ-FWHUB-110, NP-FW-HUB-001 4.8) ──\n");
@@ -669,6 +700,7 @@ int main(void)
     test_fails_closed();
     test_lock();
     test_verdict();
+    test_a_token_blob_under_a_small_order_key_is_refused();
 
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;

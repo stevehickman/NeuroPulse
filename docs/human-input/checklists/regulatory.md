@@ -9,7 +9,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a T1 wellness ceiling for tDCS; Q2, does it apply to T2 HD-tDCS; Q3, should a current-density criterion sit beside it; Q4, how this relates to IEC 60601-2-10 and VE-11.
@@ -38,10 +38,6 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 - [ ] **`OI-PRIV-85`**, the warranty registry's retention periods per market: [oi-priv-85-warranty-retention-periods.md](../oi-priv-85-warranty-retention-periods.md). *DRAFT, not sent; the principal's P1 to P3 answered 2026-12-08. §3a (S1 to S7, `OI-PRIV-102`, SHDR ownership and the erasure when a registration ends) added 2026-12-08, not sent.* Added 2026-12-08, after the snapshot. **Privacy and consumer-law counsel** (P3), not the RISK-03 engagement; not yet named.
   - **Asked of you (counsel):** for the US, the EU/EEA (all member states at once), the UK and Canada, both tiers, R1 the registration period past warranty expiry, R2 the note period past a claim's resolution, R3 any recall or safety-notice duty that sets a floor, R4 to R6 (per tier, the notice, legal hold), and K1 to K3 (the market unit and which market a registration belongs to); each figure with its source, in the form of §6.
-  - **Lead:** the principal.
-
-- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *DRAFT, not sent; recommends B.* Added 2026-12-10, after the snapshot. **Counsel, for a BIPA legal view;** not yet named.
-  - **Asked of you (counsel):** whether BIPA's retention and destruction duty (740 ILCS 14/15(a)) reaches copies of EEG recordings that the person keeps in a place of their own choosing, which NeurOne never holds. The brief recommends a ruling that does not wait on the view (§4).
   - **Lead:** the principal.
 
 - [ ] **`OI-PRIV-106`**, the recall block's design (`REQ-WARR-10`): [oi-priv-106-recall-block-design.md](../oi-priv-106-recall-block-design.md). *PARTLY ANSWERED 2026-12-09 by the user (§14); your R1 is still open.* Added 2026-12-09, after the snapshot.
@@ -84,6 +80,12 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Lead:** the principal (service owner).
 - [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Left for you (counsel):** Q2, Q3, Q4 and Q7 (the principal also answers Q4 and Q7), under the RISK-03 engagement (GitHub #5).
+  - **Lead:** the principal.
+
+## Answered, legal view still asked (1)
+
+- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *ANSWERED 2026-12-11 by the principal: B, every folder backup the app can open, without waiting for this view (brief §0).* Added 2026-12-10, after the snapshot. **Counsel, for a BIPA legal view;** not yet named.
+  - **Still asked of you (counsel):** whether BIPA's retention and destruction duty (740 ILCS 14/15(a)) reaches copies of EEG recordings that the person keeps in a place of their own choosing, which NeurOne never holds. The principal ruled B without waiting for the view, as the brief recommended (§4); the view says whether the law requires more than B.
   - **Lead:** the principal.
 
 ## Noted, not counted
