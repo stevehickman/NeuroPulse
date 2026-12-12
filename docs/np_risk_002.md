@@ -4,7 +4,7 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 21
+**Revision:** 22
 
 **Date:** 2026-12-12
 
@@ -595,3 +595,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 20 | 2026-12-11 | NeurOne Quality | **§4 and new §4.5 (`OI-ACC-12` (a)): the A19 vibrotactile pad's vestibular hazard entered as `RISK-VIBPAD-01` and held under §4, since A19 has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2). The move off the mastoid is not counted as a control, and no control is in force (`OI-HLIM-15`, `OI-ACC-12` (b)).** |
 | 21 | 2026-12-12 | NeurOne Quality | **§4 and §4.5: an entry in this file meets the A19 pad's release gate (2), rated or not, so the rating of `RISK-VIBPAD-01` is not a gate (the principal, 2026-12-11). New §4.6: the skin at the pad's contact entered as `RISK-VIBPAD-02`, unscored, with its three sequences (vibration, the contact face's material, the actuator's heat) and the verification that does not exist yet (`OI-ACC-12` (b); ISO 10993-1; IEC 60601-1 applied-part temperatures).** |
+| 22 | 2026-12-12 | NeurOne Quality | **§4.3.5 and §4.4: §4.4 moved out of §4.3.5's rating table, where its Rev 16 insertion had split the table's separator line. §4.4 now follows §4.3.5 and renders as a section, and §4.3.5's table is whole again. No word is changed.** |
