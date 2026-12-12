@@ -4,10 +4,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
+import life.neurone.core.net.isLoopbackLiteral
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.CertificatePinner
 import okhttp3.CookieJar
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -22,21 +25,36 @@ import kotlin.coroutines.resume
 /**
  * Android's [HttpTransport]: OkHttp, with no cookies, no cache and no redirects. A request that is not answered (no network, a
  * timeout, a certificate that did not verify) gives null.
+ *
+ * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). A URL of any other scheme, plain `http` included, gives null and nothing is
+ * sent: no connection is opened and no name is looked up. Android refuses cleartext by default for an app that targets API 28 or later, and this
+ * one targets 35, but that is the system's rule and a network security configuration can change it: the transport keeps the rule itself, as
+ * the desktop's and iOS's do. A transport made with [pinnedClient] is `https` for a second reason: a plain request has no certificate for a
+ * pin to cover (`REQ-SHDR-04`).
  */
-class OkHttpTransport(
-    private val client: OkHttpClient = defaultClient(),
+class OkHttpTransport internal constructor(
+    private val client: OkHttpClient,
+    /**
+     * For the shared transport checks only, whose server is a plain-HTTP listener on this machine: plain `http` to a loopback **literal**
+     * (`isLoopbackLiteral`; no name, which the host may resolve elsewhere) and to no other host, the rule every test transport keeps
+     * (`SWR-MG-30` (f)). Internal, so nothing outside this module can make one, and nothing in the app does.
+     */
+    private val plainHttpToLoopback: Boolean,
 ) : HttpTransport {
+
+    /** The transport the app uses: [client] as given, `https` only. */
+    constructor(client: OkHttpClient = defaultClient()) : this(client, plainHttpToLoopback = false)
 
     override suspend fun post(request: HttpRequest): HttpResponse? = suspendCancellableCoroutine { cont ->
         val contentType = request.headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value
-        val builder = okhttp3.Request.Builder()
-        try {
-            builder.url(request.url)
-        } catch (e: IllegalArgumentException) {
-            // OkHttp's message quotes the address, which may hold a credential (the HttpTransport contract): no answer, and nothing thrown.
+        // OkHttp's own parse refuses a malformed address with a message that quotes it, which may hold a credential (the HttpTransport
+        // contract): an address it cannot parse, or one it may not send to, is no answer, and nothing is thrown or sent.
+        val url = request.url.toHttpUrlOrNull()
+        if (url == null || !sendable(url)) {
             cont.resume(null)
             return@suspendCancellableCoroutine
         }
+        val builder = okhttp3.Request.Builder().url(url)
         // Any method the caller names (the cloud object stores need PUT-style and DELETE calls); a GET or HEAD carries no body.
         if (request.method == "GET" || request.method == "HEAD") builder.method(request.method, null)
         else builder.method(request.method, request.body.toRequestBody(contentType?.toMediaTypeOrNull()))
@@ -56,6 +74,9 @@ class OkHttpTransport(
             }
         })
     }
+
+    /** `https`; or, for the tests' variant only, plain `http` to a loopback literal. OkHttp parses only those two schemes. */
+    private fun sendable(url: HttpUrl): Boolean = url.isHttps || (plainHttpToLoopback && isLoopbackLiteral(url.host))
 
     companion object {
         fun defaultClient(): OkHttpClient = baseClient().build()

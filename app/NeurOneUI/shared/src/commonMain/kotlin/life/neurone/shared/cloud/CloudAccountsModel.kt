@@ -20,11 +20,11 @@ class CloudServiceRow(val service: CloudService, val configured: Boolean, val ac
     val keepsDeletedFiles: Boolean get() = account != null && (service == CloudService.ONEDRIVE || service == CloudService.DROPBOX)
 
     /**
-     * For a service whose sign-in reaches the whole account and not one bucket or container, the service that reaches one only; null for
-     * every other service, and where this build cannot sign in to the service at all (SWR-MG-30 (i)). Google Cloud Storage's scope
-     * `devstorage.read_write` reaches every bucket in every project the Google account can reach, an employer's included, and Azure's
-     * `user_impersonation` every storage account the person can reach; neither provider offers a narrower one. The narrower routes are
-     * an HMAC key for one bucket, typed in as Amazon S3 keys at Google's endpoint (NP-SW-CLOUDSTORE-001 §4c.15), and a container's
+     * For a service whose sign-in reaches more than one bucket or container, the service that reaches one only; null for every other service,
+     * and where this build cannot sign in to the service at all (SWR-MG-30 (i)). Google Cloud Storage's scope `devstorage.read_write` reaches
+     * every bucket in every project the Google account can reach, an employer's included, and Google offers no narrower one. Azure's sign-in
+     * asks for one storage account (SWR-MG-30 (j)), whose tokens reach every container in it that the person's roles allow. The narrower
+     * routes are an HMAC key for one bucket, typed in as Amazon S3 keys at Google's endpoint (NP-SW-CLOUDSTORE-001 §4c.15), and a container's
      * access signature (§4c.14). The card says so whether or not the person has signed in.
      */
     val narrowerRoute: CloudService? get() = if (!configured) null else when (service) {
@@ -35,6 +35,9 @@ class CloudServiceRow(val service: CloudService, val configured: Boolean, val ac
 
     val signedIn: Boolean get() = account != null && !account.needsSignIn
     val needsSignIn: Boolean get() = account?.needsSignIn == true
+
+    /** The one storage account an Azure Blob sign-in is for (SWR-MG-30 (j)); null for every other service, and before a sign-in names one. */
+    val storageAccount: String? get() = account?.storageAccount
 }
 
 /**
@@ -67,6 +70,9 @@ enum class CloudNoticeKind {
     LOGIN_INVALID,
     SAS_SAVED,
     SAS_INVALID,
+
+    /** An Azure Blob sign-in was given a storage account that is not one: nothing was opened or sent (SWR-MG-30 (j)). */
+    STORAGE_ACCOUNT_INVALID,
 }
 
 class CloudNotice(val kind: CloudNoticeKind, val service: CloudService?)
@@ -119,12 +125,16 @@ class CloudAccountsModel(
      */
     suspend fun retryPendingRevocations() = auth.retryPendingRevocations()
 
-    suspend fun signIn(service: CloudService) {
+    /**
+     * Sign in to [service], or sign its refused account in again. An Azure Blob sign-in names the one storage account it asks Azure for
+     * ([storageAccount], SWR-MG-30 (j)); signing in again without one keeps the name the account has.
+     */
+    suspend fun signIn(service: CloudService, storageAccount: String? = null) {
         if (service.family == AccountFamily.AWS || service.family == AccountFamily.WEBDAV || service.family == AccountFamily.AZURE_SAS || !begin(service)) return
         try {
             val existing = _rows.value.firstOrNull { it.service == service }?.account
             if (existing != null && !existing.needsSignIn) return
-            val account = auth.signIn(service, replacing = existing?.id)
+            val account = auth.signIn(service, replacing = existing?.id, storageAccount = storageAccount)
             _notice.value = CloudNotice(saved(account, CloudNoticeKind.SIGNED_IN), service)
         } catch (e: CloudAuthException) {
             report(e, service)
@@ -222,7 +232,7 @@ class CloudAccountsModel(
                 AccountFamily.AWS -> CloudNoticeKind.KEYS_INVALID
                 AccountFamily.WEBDAV -> CloudNoticeKind.LOGIN_INVALID
                 AccountFamily.AZURE_SAS -> CloudNoticeKind.SAS_INVALID
-                else -> CloudNoticeKind.FAILED
+                else -> if (service == CloudService.AZURE_BLOB) CloudNoticeKind.STORAGE_ACCOUNT_INVALID else CloudNoticeKind.FAILED
             }
             CloudAuthProblem.STATE_MISMATCH, CloudAuthProblem.SIGN_IN_REQUIRED, CloudAuthProblem.PROVIDER, CloudAuthProblem.UNKNOWN_ACCOUNT -> CloudNoticeKind.FAILED
         }

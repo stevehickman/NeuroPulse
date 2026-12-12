@@ -41,3 +41,24 @@ class HttpResponse(val status: Int, val headers: Map<String, String>, val body: 
 interface HttpTransport {
     suspend fun post(request: HttpRequest): HttpResponse?
 }
+
+/**
+ * Whether [host], as a URL parser gave it, is a loopback address written as a literal: `::1` (with or without brackets), or `127.a.b.c` with
+ * each part a decimal from 0 to 255 written without a leading zero. **No name is one**, `localhost` included: a name is resolved by the host,
+ * which may send it anywhere, and so is a dotted string that is not a literal (`127.0.0.01` reads as octal to some parsers and as a name to
+ * others, and `127.1` as either), so each is refused, not guessed at.
+ *
+ * A test transport may send plain `http` to such a host and to no other (`SWR-MG-30` (f)). The app's own transports send plain `http` to none
+ * (`SWR-MG-30` (h)): this is the one exception their tests' variants make, so that the shared checks can run against a listener on this
+ * machine.
+ */
+fun isLoopbackLiteral(host: String?): Boolean {
+    val h = when {
+        host == null -> return false
+        host.startsWith("[") && host.endsWith("]") -> host.substring(1, host.length - 1)
+        else -> host
+    }
+    if (h == "::1") return true
+    val parts = h.split('.')
+    return parts.size == 4 && parts[0] == "127" && parts.all { p -> p.length in 1..3 && p.all { it in '0'..'9' } && (p == "0" || p[0] != '0') && p.toInt() <= 255 }
+}
