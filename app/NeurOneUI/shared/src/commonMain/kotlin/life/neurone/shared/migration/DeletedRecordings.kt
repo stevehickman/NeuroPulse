@@ -29,7 +29,7 @@ class DeletedRecordings(private val keys: KeyValueStore) {
     fun add(folders: Collection<String>, names: Collection<String>) {
         if (folders.isEmpty() || names.isEmpty()) return
         val held = read()
-        for (folder in folders) held[folder] = (held[folder].orEmpty() + names).toSortedSet()
+        for (folder in folders) held[folder] = held[folder].orEmpty() + names
         write(held)
     }
 
@@ -54,7 +54,7 @@ class DeletedRecordings(private val keys: KeyValueStore) {
             val left = listed - names.toSet()
             if (left.size == listed.size) continue
             changed = true
-            if (left.isEmpty()) held.remove(folder) else held[folder] = left.toSortedSet()
+            if (left.isEmpty()) held.remove(folder) else held[folder] = left
         }
         if (changed) write(held)
     }
@@ -76,7 +76,7 @@ class DeletedRecordings(private val keys: KeyValueStore) {
         }
         keys.putString(KEY, buildJsonObject {
             put("v", VERSION)
-            put("folders", buildJsonObject { held.toSortedMap().forEach { (f, n) -> put(f, JsonArray(n.sorted().map(::JsonPrimitive))) } })
+            put("folders", buildJsonObject { held.keys.sorted().forEach { f -> put(f, JsonArray(held.getValue(f).sorted().map(::JsonPrimitive))) } })
         }.toString())
     }
 
