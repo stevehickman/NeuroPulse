@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 12
+**Revision:** 13
 
 **Date:** 2026-12-12
 
@@ -775,3 +775,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 10 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 11 | 2026-12-12 | **§3.3, §3.4, §7.2, §7.3, §7.4, §10: REQ-FWHD-01 (new) states the session charge check: (a) the charge each electrode carries in every phase, ramps included, in nC; (b) compared with the DC session ceiling, NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × NP_HD_ELECTRODE_AREA_MCM2, never the per-phase one; (c) every channel off at once and the phase held at FAULT; (d) the session aborts on it. The check had taken coulombs for µC, used the per-phase ceiling and the steady phase only, and a trip set DONE over the FAULT. §7.4 states what the corrected check does to a session today (a 1 mA session faults about 28.7 s into its ramp up, OI-CHARGE-06). NP_HD_MAX_CHARGE_PER_PHASE_UC is computed, not stated. OI-HD-08 raised: the session's safety reply path recurses without end.** |
 | 12 | 2026-12-12 | **§7.3, §7.4, §8.2, §10: a session hands each safety MCU reply to the stim module once, and the callback the session installs records the session's part and returns (OI-HD-08 closed: the callback had handed each reply back, and the first reply overflowed the stack). REQ-FWHD-01 (d), the session aborting on a charge trip, is tested on a whole session whose replies are delivered to it. REQ-FWHD-02 (new): the UHDR record carries the anode's charge (a) when the session completes and (b) when it aborts, where it had recorded zero.** |
+| 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
