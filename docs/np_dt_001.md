@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-08
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -339,7 +339,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-FW-06 | FW Spec | NP-FW-CVNS-001 — Cervical VNS Safety Interlock Firmware (STM32G071 TIM6 ISR 5 ms, RPEAK_IN GPIO, baseline cross-validation, 30 s lockout, np_cvns_interlock + np_cvns_stim + np_cvns_session) | Rev 1 | Active | T2 |
 | DO-FW-07 | FW Spec | NP-FW-PBM1064-001 — 1064 nm Smart Zone Module Firmware (smart module detection 3.3 kΩ, LPI2C3 400 kHz, CH_A/B/C register map, dose metering, aggregate ceiling 600 mW/cm², T2 combined session) | Rev 1 | **Superseded 2026-07-28** — addressing retired, register map/calibration model reusable, see in-doc note | T1+T2 |
 | DO-FW-08 | FW Spec | NP-FW-HUB-001 — Hub Control Program (FreeRTOS i.MX RT1062; module registry, session runner, session log UHDR/SHDR routing, safety SPI heartbeat; NPPS Ed25519 deserialiser) | Rev 1 | Active | T1+T2 |
-| DO-FW-09 | FW Spec | NP-FW-ANON-001 — Research Anonymisation Engine (l-diversity l≥3, DP ε≤1.0, k-anonymity; runs in the app, in memory, since NP-FW-ANON-001 Rev {NP-FW-ANON-001 to}, the user, 2026-12-11; on the hub, in the Scratch workspace, until then) | Rev 1 | Active | T1+T2 |
+| DO-FW-09 | FW Spec | NP-FW-ANON-001 — Research Anonymisation Engine (l-diversity l≥3, DP ε≤1.0, k-anonymity; runs in the app, in memory, since NP-FW-ANON-001 Rev 6, the user, 2026-12-11; on the hub, in the Scratch workspace, until then) | Rev 1 | Active | T1+T2 |
 | DO-FW-10 | FW Spec | NP-FMEA-001 — SW-01 Safety MCU Unit-Level FMEA (SW01-M01 through SW01-M08 failure modes, potential harms, response times, mitigations) | Rev 1 | Active | T1+T2 |
 
 ### §4.3 Software source outputs
@@ -587,3 +587,4 @@ All changes must update the §10 revision history entry.
 | 11 | 2026-12-03 | NeurOne Systems Engineering | **DI-SAFE-11: the separate IRLT consent is retired (covered by the one consent to treatment, NP-SW-001 SWR-TC-01); its verification names the one consent screen.** |
 | 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 13 | 2026-12-08 | NeurOne Systems Engineering | **DO-SW-09: the iOS session display is described by operating mode name (Connected, Programming and Download), where it said Modes 1/2/4 (NP-CONV-001 §6.1).** |
+| 14 | 2026-12-12 | NeurOne Software Engineering | **DO-FW-09: the description says the engine runs in the app, in memory, since `NP-FW-ANON-001` Rev 6, and on the hub's Scratch workspace until then (the user, 2026-12-11).** |

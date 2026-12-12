@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-ANON-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -22,17 +22,17 @@
 
 **Gate:** —
 
-**IEC 62304 Class:** SW-03 Class B (the app — anonymisation does not control stimulation; SW-02, the main processor, until Rev {NP-FW-ANON-001 to})
+**IEC 62304 Class:** SW-03 Class B (the app — anonymisation does not control stimulation; SW-02, the main processor, until Rev 6)
 
 **Supersedes:** —
 
-**Parent Document:** NP-SW-001 (NP-FW-EMMC-001 until Rev {NP-FW-ANON-001 to})  
+**Parent Document:** NP-SW-001 (NP-FW-EMMC-001 until Rev 6)  
 
 ---
 
 ## 1. Purpose
 
-> **Rev {NP-FW-ANON-001 to} ({date}) — the engine runs in the app, not on the hub (the user, 2026-12-11; brief
+> **Rev 6 (2026-12-12) — the engine runs in the app, not on the hub (the user, 2026-12-11; brief
 > `docs/human-input/np-fw-anon-001-engine-placement.md`).** Until this revision §1 and §2 put the engine on the i.MX
 > RT1062 main processor, against locked `CLAUDE.md` §5.3 ("in the app"). The `NP-DHF-001` note also said this document
 > superseded §5.3 for firmware purposes, which a locked section does not allow. The hub cannot open a person's User
@@ -117,7 +117,7 @@ Study descriptor (signed Ed25519)
   Signed anonymised extract → BLE/USB-C to app → researcher
 ```
 
-~~All working data lives in the Scratch partition (AES-256-CTR encrypted, per NP-FW-EMMC-002 §D). The UKMD is held in SRAM only during the unlock window and zeroed immediately after the UHDR read completes. The Scratch session key (K_scratch) is also SRAM-only and is zeroed after the extract is written and Scratch is sanitised.~~ *Retired at Rev {NP-FW-ANON-001 to} with the hub pipeline above.*
+~~All working data lives in the Scratch partition (AES-256-CTR encrypted, per NP-FW-EMMC-002 §D). The UKMD is held in SRAM only during the unlock window and zeroed immediately after the UHDR read completes. The Scratch session key (K_scratch) is also SRAM-only and is zeroed after the extract is written and Scratch is sanitised.~~ *Retired at Rev 6 with the hub pipeline above.*
 
 ---
 
@@ -211,7 +211,7 @@ The original table follows, struck through in place.
 | ~~`pbm_dose_j_cm2`~~ | FLOAT [0,60] | Per-zone PBM dose | 60.0 |
 | ~~`age_decile`~~ | ENUM | User-entered age bucket | — (quasi-identifier) |
 
-**Hard limit:** A study descriptor may include at most 12 elements. The engine rejects descriptors exceeding this limit (the firmware, until Rev {NP-FW-ANON-001 to}).
+**Hard limit:** A study descriptor may include at most 12 elements. The engine rejects descriptors exceeding this limit (the firmware, until Rev 6).
 
 **Prohibited elements:** The following UHDR fields must never appear in any study descriptor. The engine rejects any descriptor containing them (since Rev 4 these are the five **Prohibited** rows of the table above, named by `wireName`; session timestamps are permitted only at the study's rounding, §4; raw impedance values have no shared element, so no descriptor can name them):
 - Raw EEG waveforms (any channel)
@@ -225,7 +225,7 @@ The original table follows, struck through in place.
 
 ## 4. Date Rounding
 
-> **The C in §4 to §6 is the hub design's, kept as a statement of each rule** (Rev {NP-FW-ANON-001 to}). The engine is
+> **The C in §4 to §6 is the hub design's, kept as a statement of each rule** (Rev 6). The engine is
 > written in Rust in `common/npps-core` (§1); each rule binds it as written, and the names and types are its own.
 
 Applied as the first transformation, before all other processing.
@@ -271,7 +271,7 @@ np_status_t np_anon_kgroup_apply(
 );
 ```
 
-> **Rev {NP-FW-ANON-001 to}: `NP_ANON_MAX_RECORDS` is retired with the Scratch partition.** The 2,000-record bound was
+> **Rev 6: `NP_ANON_MAX_RECORDS` is retired with the Scratch partition.** The 2,000-record bound was
 > the hub's Scratch budget, not something a study or a person needs, so the engine in the app has no record bound until
 > one is shown to be needed (`CLAUDE.md` §18). What a group counts, records or people, is `OI-PRIV-115`.
 
@@ -300,7 +300,7 @@ np_status_t np_anon_ldiversity_check(
 );
 ```
 
-Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev {NP-FW-ANON-001 to}): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
+Groups failing l-diversity are suppressed (all records excluded from the extract). ~~Suppression is logged to SHDR: `anon_groups_suppressed: uint16` (count only — no group content).~~ **Suppression is written to no System Health Data Record (SHDR)** (Rev 6): the app writes no SHDR (its uploader sends the hub's record as delivered, `REQ-SHDR-03` (c)), and the principal's ruling on `OI-PRIV-07` (2026-11-20) allows no count of research activity there. The count stays with the run, as `failed_step` does (`docs/reference/data-architecture-detail.md` §5.1). If more than 50% of records are suppressed, the entire extract is aborted and the task returns `NP_ERR_ANON_SUPPRESSION_EXCESSIVE`.
 
 ---
 
@@ -326,9 +326,9 @@ For each numeric element with sensitivity Δ and per-feature budget ε_f, a Lapl
 noise = (Δ / ε_f) × sgn(u) × ln(1 − 2|u|)
 ```
 
-where `u` is a uniform random variable in (−0.5, 0.5) exclusive, drawn from the random bytes the app supplies (§6.4; the i.MX RT1062 TRNG until Rev {NP-FW-ANON-001 to}).
+where `u` is a uniform random variable in (−0.5, 0.5) exclusive, drawn from the random bytes the app supplies (§6.4; the i.MX RT1062 TRNG until Rev 6).
 
-**The formula defines the distribution, not how to sample it** (Rev {NP-FW-ANON-001 to}, `OI-ANON-08`). Evaluated in
+**The formula defines the distribution, not how to sample it** (Rev 6, `OI-ANON-08`). Evaluated in
 floating point, this textbook inverse-CDF sampler leaves gaps in its output that tell neighbouring inputs apart, which
 breaks differential privacy within a few queries (I. Mironov, "On Significance of the Least Significant Bits for Differential Privacy", ACM CCS 2012). The engine uses a
 sampler without that flaw (Mironov's snapping mechanism, or a discrete Laplace or Gaussian mechanism, as in the OpenDP
@@ -362,7 +362,7 @@ ENUM elements (protocol_category, session_count_tier, age_decile) are not subjec
 
 Each noise draw takes fresh random bytes from the platform's cryptographic random source, supplied by the app: the core
 never asks for entropy itself (`common/npps-core`, as for every other random byte it uses). If the app cannot supply
-them, the run is aborted and nothing is emitted. ~~Each call to `np_anon_dp_laplace_noise` draws fresh bytes from the TRNG. The TRNG is seeded from the SNVS entropy source at system boot. If the TRNG health test fails, `np_anon_dp_laplace_noise` returns `NP_ERR_TRNG_HEALTH` and the anonymisation task is aborted.~~ *Retired at Rev {NP-FW-ANON-001 to}: the hub's TRNG, with the hub engine (`OI-ANON-02`).*
+them, the run is aborted and nothing is emitted. ~~Each call to `np_anon_dp_laplace_noise` draws fresh bytes from the TRNG. The TRNG is seeded from the SNVS entropy source at system boot. If the TRNG health test fails, `np_anon_dp_laplace_noise` returns `NP_ERR_TRNG_HEALTH` and the anonymisation task is aborted.~~ *Retired at Rev 6: the hub's TRNG, with the hub engine (`OI-ANON-02`).*
 
 ---
 
@@ -435,7 +435,7 @@ The `records_b64` field is encrypted with the study public key from the descript
 - **What it links.** Nothing: no two extracts can be joined through their tokens, within a study or across studies. A study that declared tracking (`OI-PRIV-70`) links a person's releases through its own per-study identifier, never through the token.
 - **Code.** Blind-signature code is cryptographic: it is written once in `common/npps-core` (`CLAUDE.md` §22), and any crate it uses is checked for its licence and joins `NP-SOUP-RUST-001`.
 
-**Not yet decided or built (`OI-PRIV-74`):** the batch size and period, the issuer's key rotation and how a device learns the current key, whether a token is bound to the extract it travels with, ~~what the device presents to the issuer to show it is genuine (the hub's own key, or the phone platform's app attestation, which depends on whether the extract is made in the hub, as §2 says, or in the app, as `CLAUDE.md` §5.3 says)~~ **the helmet attestation key** (ruled above at Rev {NP-FW-ANON-001 to}; still open: its provisioning at manufacture, the certificate the issuer trusts, its revocation, whether the issuer can recognise one helmet from one request to the next, what the issuer learns when one helmet collects for several apps, as a clinic's does, how the per-period cap counts then, and how the fixed schedule works when an app can collect only while a helmet is connected), the issuer and spent-list service in `NP-INFRA-001`, and the requirement rows and tests. Nothing in this section is built.
+**Not yet decided or built (`OI-PRIV-74`):** the batch size and period, the issuer's key rotation and how a device learns the current key, whether a token is bound to the extract it travels with, ~~what the device presents to the issuer to show it is genuine (the hub's own key, or the phone platform's app attestation, which depends on whether the extract is made in the hub, as §2 says, or in the app, as `CLAUDE.md` §5.3 says)~~ **the helmet attestation key** (ruled above at Rev 6; still open: its provisioning at manufacture, the certificate the issuer trusts, its revocation, whether the issuer can recognise one helmet from one request to the next, what the issuer learns when one helmet collects for several apps, as a clinic's does, how the per-period cap counts then, and how the fixed schedule works when an app can collect only while a helmet is connected), the issuer and spent-list service in `NP-INFRA-001`, and the requirement rows and tests. Nothing in this section is built.
 
 ---
 
@@ -443,7 +443,7 @@ The `records_b64` field is encrypted with the study public key from the descript
 
 ### 8.1 Per-person budget tracking
 
-The engine tracks cumulative privacy budget spent per study across all sessions. **Class (`OI-PRIV-07`, the principal, 2026-11-20): the budget record names a study and is therefore UHDR. It is never copied to SHDR.** It is kept with the person's UHDR in the app, under the presence gate; until Rev {NP-FW-ANON-001 to} it was a per-device record in the hub's Config partition.
+The engine tracks cumulative privacy budget spent per study across all sessions. **Class (`OI-PRIV-07`, the principal, 2026-11-20): the budget record names a study and is therefore UHDR. It is never copied to SHDR.** It is kept with the person's UHDR in the app, under the presence gate; until Rev 6 it was a per-device record in the hub's Config partition.
 
 ```c
 /* Per-study budget record, kept with the person's UHDR in the app */
@@ -460,7 +460,7 @@ If `epsilon_spent` would exceed 1.0 for a given study after a new extract, the e
 
 When the user withdraws research consent, the engine:
 1. Immediately stops processing any pending study descriptors
-2. Zeroes the person's budget record for that study (in the hub's Config partition until Rev {NP-FW-ANON-001 to})
+2. Zeroes the person's budget record for that study (in the hub's Config partition until Rev 6)
 3. ~~Issues `NP_ANON_CONSENT_WITHDRAWN` SHDR event (no study content — flag only)~~ **Retired 2026-11-20 (`OI-PRIV-07`, the principal):** under the device-linked token the flag still says the wearer had consented to research and then withdrew, so no SHDR event is issued. The withdrawal is recorded in the UHDR audit trail only (`REQ-CONSENT-24`).
 
 Per the research architecture, this makes future data flows impossible. Already-transmitted extracts cannot be recalled (disclosed at L3 consent and per-project invitation).
@@ -483,7 +483,7 @@ Per the research architecture, this makes future data flows impossible. Already-
 
 FAI-ANON-09 uses synthetic test data with known ground truth. The adversarial attack combines the extract with a synthetic "public dataset" containing 1,000 records with overlapping quasi-identifiers. The test passes if the target individual cannot be identified with probability > 0.05 (i.e., at most 1 in 20 re-identification attempts succeeds). This test requires the external DP reviewer (STEP-11/31).
 
-Since Rev {NP-FW-ANON-001 to} these are tests of the engine in `common/npps-core`, under `NP-SW-001` (SW-03) and IEC
+Since Rev 6 these are tests of the engine in `common/npps-core`, under `NP-SW-001` (SW-03) and IEC
 62304, not firmware tests.
 
 ---
@@ -493,13 +493,13 @@ Since Rev {NP-FW-ANON-001 to} these are tests of the engine in `common/npps-core
 | OI-ID | Description | Blocking for |
 |---|---|---|
 | OI-ANON-01 | External DP reviewer sign-off on ε=1.0 and Δ values (per element) | FAI-ANON-04, FAI-ANON-09; STEP-11 completion |
-| ~~OI-ANON-02~~ | ~~TRNG health test integration with SNVS entropy source on i.MX RT1062~~ **Retired (Rev {NP-FW-ANON-001 to}):** the engine runs in the app and takes its random bytes from the platform (§6.4), so the hub's TRNG has no part in research | — |
+| ~~OI-ANON-02~~ | ~~TRNG health test integration with SNVS entropy source on i.MX RT1062~~ **Retired (Rev 6):** the engine runs in the app and takes its random bytes from the platform (§6.4), so the hub's TRNG has no part in research | — |
 | OI-ANON-03 | study_public_key scheme selection — NaCl box vs AES-256-GCM+ECDH | Output format finalisation |
 | ~~OI-ANON-04~~ | ~~age_decile collection in app onboarding — voluntary bracket, no DOB~~ **Retired (Rev 4):** `age_decile` is retired (§3.2); the app collects no age, and none is asked for | — |
 | OI-ANON-05 | Expert Determination certification template (NP-ANON-CERT) finalised | STEP-32; IRB protocol approval |
-| OI-ANON-06 | **The extract's form per shared element, and the descriptor schema** (raised Rev 4, from aligning §3.2 with the app). (1) The extract record (§7.1) still holds the retired derived features; it is rewritten to the shared elements of §3.2, with the bound and sensitivity of each permitted numeric element (session duration and neurofeedback scores have none yet) and a defined form for outcome logs, which are not built. (2) No shared element names a derived EEG or HRV feature (the band-power ratios, per-session RMSSD and coherence), so no study can ask for one; whether to add research elements to `uhdr-elements.json` is a decision, because that table is also the clinician element table and the consent screens' list (`CLAUDE.md` §6.1, §17). (3) `NP-STUDY-DESCRIPTOR-V2` (`NP-SW-PORTAL-API-001` §4a) carries no `l_min`, `epsilon_total`, `delta`, quasi-identifiers, sensitive attributes or sensitivities, which §3.1, §5 and §6 rely on; the two schemas are brought together, or this engine takes its own fixed values (as suppression is the device's own rule, `CLAUDE.md` §5.3). (4) §5.2's quasi-identifiers lose `age_decile`; `session_count_tier` remains | First build of the engine (a firmware build until Rev {NP-FW-ANON-001 to}); any extract |
-| OI-ANON-07 | **Retire the hub's research module** (raised Rev {NP-FW-ANON-001 to}, from the user's ruling of 2026-12-11 that the engine runs in the app). `firmware/anon/` (the Scratch encryption and the atomic orchestrator; `REQ-SW02-01`; `NP-FW-EMMC-002` §D) was built for the hub engine. It is linked into the application and called by nothing. Remove it, or keep only what another Scratch user needs, and with it: retire `REQ-SW02-01` in place (`CLAUDE.md` §18); retire `NP-FW-EMMC-002` §D's research use; raise an ECR for `NP-FW-EMMC-001` §15, a `.docx` (`OI-CONV-04`); and move the citation of `np_anon_pipeline.h` in `docs/reference/data-architecture-detail.md` §5.1 to the engine. Check first what the bootloader's Scratch handling relies on (`NP_SNVS_ANON_IN_PROGRESS`, `EMMC-SCR-01`) | No research work; the firmware release that drops the module |
-| OI-ANON-08 | **The Laplace sampler** (raised Rev {NP-FW-ANON-001 to}). §6.2's inverse-CDF formula, sampled in floating point, breaks differential privacy (I. Mironov, ACM CCS 2012). Choose a sampler without the flaw with the reviewer of `OI-ANON-01` (the snapping mechanism, or a discrete Laplace or Gaussian mechanism; the OpenDP library, Rust under the MIT licence, has them, and would join `NP-SOUP-RUST-001` under `CLAUDE.md` §22), and state it in §6.2 | FAI-ANON-04; any extract |
+| OI-ANON-06 | **The extract's form per shared element, and the descriptor schema** (raised Rev 4, from aligning §3.2 with the app). (1) The extract record (§7.1) still holds the retired derived features; it is rewritten to the shared elements of §3.2, with the bound and sensitivity of each permitted numeric element (session duration and neurofeedback scores have none yet) and a defined form for outcome logs, which are not built. (2) No shared element names a derived EEG or HRV feature (the band-power ratios, per-session RMSSD and coherence), so no study can ask for one; whether to add research elements to `uhdr-elements.json` is a decision, because that table is also the clinician element table and the consent screens' list (`CLAUDE.md` §6.1, §17). (3) `NP-STUDY-DESCRIPTOR-V2` (`NP-SW-PORTAL-API-001` §4a) carries no `l_min`, `epsilon_total`, `delta`, quasi-identifiers, sensitive attributes or sensitivities, which §3.1, §5 and §6 rely on; the two schemas are brought together, or this engine takes its own fixed values (as suppression is the device's own rule, `CLAUDE.md` §5.3). (4) §5.2's quasi-identifiers lose `age_decile`; `session_count_tier` remains | First build of the engine (a firmware build until Rev 6); any extract |
+| OI-ANON-07 | **Retire the hub's research module** (raised Rev 6, from the user's ruling of 2026-12-11 that the engine runs in the app). `firmware/anon/` (the Scratch encryption and the atomic orchestrator; `REQ-SW02-01`; `NP-FW-EMMC-002` §D) was built for the hub engine. It is linked into the application and called by nothing. Remove it, or keep only what another Scratch user needs, and with it: retire `REQ-SW02-01` in place (`CLAUDE.md` §18); retire `NP-FW-EMMC-002` §D's research use; raise an ECR for `NP-FW-EMMC-001` §15, a `.docx` (`OI-CONV-04`); and move the citation of `np_anon_pipeline.h` in `docs/reference/data-architecture-detail.md` §5.1 to the engine. Check first what the bootloader's Scratch handling relies on (`NP_SNVS_ANON_IN_PROGRESS`, `EMMC-SCR-01`) | No research work; the firmware release that drops the module |
+| OI-ANON-08 | **The Laplace sampler** (raised Rev 6). §6.2's inverse-CDF formula, sampled in floating point, breaks differential privacy (I. Mironov, ACM CCS 2012). Choose a sampler without the flaw with the reviewer of `OI-ANON-01` (the snapping mechanism, or a discrete Laplace or Gaussian mechanism; the OpenDP library, Rust under the MIT licence, has them, and would join `NP-SOUP-RUST-001` under `CLAUDE.md` §22), and state it in §6.2 | FAI-ANON-04; any extract |
 
 ## Revision history
 
@@ -511,3 +511,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-11-23 | NeurOne Firmware Engineering | **§7.2: `device_warranty_token` and `device_signature` removed from the extract envelope, which now carries one `extract_token`; §7.3 added: the anonymous-token rules for proof of origin (the principal, 2026-11-23, `OI-PRIV-74` Q1 yes, Q2 A; GitHub #1025).** |
 | 4 | 2026-12-01 | NeurOne Software Engineering | **§3.1, §3.2, §5.2, §10: an element is named by its `wireName` in `uhdr-elements.json`, the signed descriptor's vocabulary; §3.2 is one table of the eleven shared elements (five prohibited: EEG waveforms, PPG optical signal, HRV time series, eye-state log, closed-loop adaptation events), the derived feature IDs retired in place, `age_decile` retired (the app collects no age, `OI-ANON-04` retired); new `OI-ANON-06` for the extract's form per element, derived EEG and HRV features, and the descriptor schema.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-12 | NeurOne Software Engineering | **§1, §2: the engine runs in the app, written once in Rust in `common/npps-core` (`NP-SW-001` `SW03-M03`), in memory and with the person present, not on the i.MX RT1062 (the user, 2026-12-11; brief `docs/human-input/np-fw-anon-001-engine-placement.md`); the title, class (SW-03 Class B) and parent (`NP-SW-001`) follow, and the hub pipeline is kept struck for the record. §5.1: the 2,000-record Scratch bound is retired. §5.3: suppression is written to no SHDR (`OI-PRIV-07`; `REQ-SHDR-03` (c)). §6.2: the formula defines the distribution, and the sampler is `OI-ANON-08`; §6.4: the random bytes come from the app. §7.3: a device shows the token issuer the helmet's own attestation key, relayed by the app, never the `OI-PRIV-106` (4) key (`OI-PRIV-74`). §8: the budget record is kept with the person's UHDR in the app. §9: the FAI tests are tests of the engine. §10: `OI-ANON-02` retired; `OI-ANON-07` (retire the hub's research module) and `OI-ANON-08` (the Laplace sampler) raised. The element table, date rounding, k, l, ε, the extract and its envelope are unchanged.** |

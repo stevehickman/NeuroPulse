@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 654
+**Revision:** 655
 
 **Date:** 2026-12-12
 
@@ -92,17 +92,17 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 654 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 655 | 2026-12-12 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 15 | 2026-12-09 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | IEC 62304 Software Development Plan | 281 | 2026-12-12 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | IEC 62304 Software Development Plan | 282 | 2026-12-12 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | Corrective and Preventive Action Procedure | 2 | 2026-12-06 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 2 | 2026-12-06 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
-| NP-DT-001 | Design Input/Output Traceability Matrix | 13 | 2026-12-08 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
+| NP-DT-001 | Design Input/Output Traceability Matrix | 14 | 2026-12-12 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
 | NP-HFE-001 | Human Factors Engineering Plan | 3 | 2026-12-06 | [np_hfe_001.md](./np_hfe_001.md) | ACTIVE | QMS |
 | NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 4 | 2026-12-06 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
 | NP-PMS-001 | Post-Market Surveillance Plan | 9 | 2026-12-10 | [np_pms_001.md](./np_pms_001.md) | ACTIVE | QMS |
-| NP-IRB-001 | IRB Protocol for Research Consent Architecture Validation | 5 | 2026-12-06 | [np_irb_001.md](./np_irb_001.md) | DRAFT | QMS |
+| NP-IRB-001 | IRB Protocol for Research Consent Architecture Validation | 6 | 2026-12-12 | [np_irb_001.md](./np_irb_001.md) | DRAFT | QMS |
 
 ### 5.2 Design Briefs and Product Specifications
 
@@ -153,7 +153,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-FW-EMMC-001 | eMMC Partition Architecture and Storage Encryption | 3 | 2026-09-24 | [np_fw_emmc_001.docx](./np_fw_emmc_001.docx) | ACTIVE | SPEC-FW |
-| NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 52 | 2026-12-11 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
+| NP-FW-EMMC-002 | Firmware Specification: Privacy Remediation Delta | 53 | 2026-12-12 | [np_fw_emmc_002.md](./np_fw_emmc_002.md) | ACTIVE | SPEC-FW |
 | NP-FW-HUB-001 | Hub Control Program — Firmware Specification | 145 | 2026-12-11 | [np_fw_hub_001.md](./np_fw_hub_001.md) · [../firmware/hub_control/](../firmware/hub_control/) | DRAFT | SPEC-FW |
 | NP-FW-MMSOCK-001 | Multi-Modality Drive at One Hex-Tile Socket — Design Study | 8 | 2026-12-11 | [np_fw_mmsock_001.md](./np_fw_mmsock_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HRV-001 | HRV Biofeedback Protocol Firmware Specification | 9 | 2026-12-09 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
@@ -177,7 +177,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 13 | 2026-12-06 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 12 | 2026-12-12 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 32 | 2026-12-11 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
-| NP-FW-ANON-001 | Research Anonymisation Engine Specification | 5 | 2026-12-06 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
+| NP-FW-ANON-001 | Research Anonymisation Engine Specification | 6 | 2026-12-12 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
 | NP-NPPS-REF-001 | NPPS Language Reference | 80 | 2026-12-12 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 8 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
@@ -185,7 +185,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 **Note on NP-APP-ROADMAP-001 Rev 2:** The §9 Privacy Constraints added in Rev 2 are binding engineering constraints enforceable under NP-QMS-DC-001. They cannot be overridden without a formal design change order with Privacy Lead sign-off. Open items OI-PA-01 through OI-PA-04 must be resolved before the corresponding features ship.
 
-**Note on NP-FW-ANON-001:** Created as a direct remediation of NP-PRIV-001 Rev 1 HIGH-02 (k-anonymity insufficient). Indexed in this section, not under §5.4, since NP-FW-ANON-001 Rev {NP-FW-ANON-001 to}: the user ruled on 2026-12-11 that the engine runs in the app, as locked CLAUDE.md §5.3 says, so the serial's `FW` is historical (brief `docs/human-input/np-fw-anon-001-engine-placement.md`). Until then this note said the specification superseded CLAUDE.md §5.3 for firmware purposes, which it could not do while §5.3 is locked. OI-ANON-01 (external DP reviewer sign-off on ε and Δ values) is required before the engine is built and before FAI-ANON-04/09 can be executed.
+**Note on NP-FW-ANON-001:** Created as a direct remediation of NP-PRIV-001 Rev 1 HIGH-02 (k-anonymity insufficient). Indexed in this section, not under §5.4, since NP-FW-ANON-001 Rev 6: the user ruled on 2026-12-11 that the engine runs in the app, as locked CLAUDE.md §5.3 says, so the serial's `FW` is historical (brief `docs/human-input/np-fw-anon-001-engine-placement.md`). Until then this note said the specification superseded CLAUDE.md §5.3 for firmware purposes, which it could not do while §5.3 is locked. OI-ANON-01 (external DP reviewer sign-off on ε and Δ values) is required before the engine is built and before FAI-ANON-04/09 can be executed.
 
 **Note on NP-SIM-001 v0.3.0:** The helmet simulator is a software design output (browser-based Three.js application). It is not a DHF record in the medical device regulatory sense — it is a design tool, marketing asset, and protocol development aid. It is listed here for completeness as a versioned design output under git control. The simulator source is at `simulator/` in the repository root. v0.1.0 (PR #76): initial 3D scene, session engine, 9 NPPS protocol templates. v0.2.0 (PR #84, PR #85): WebSocket device API (Node.js server ws://localhost:9000); intranasal Y-probe animated insertion/removal; ACCESSORY_CONFIG message type; HOWTO v2.1 (Issues #77, #78 CLOSED). v0.3.0 (branch claude/add-t2-tms-coil-dLbh7): T2 TMS focal figure-8 coil added at DLPFC_L position; CFRP non-conductive window ring; blue-white pulse animation at rTMS rep rate; TMS modality pill in status bar; HOWTO v2.2 (Issue #79 CLOSED). Open sub-issue: #80 (geometry update pending shell CAD finalisation).
 
@@ -275,7 +275,7 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-PRIV-001 | Privacy Analysis and Repair | 1 | 2026-06-02 (HIGH-01 conclusion: 2026-08-12) | [np_priv_001.pdf](./np_priv_001.pdf) | ACTIVE | PRIV |
-| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 11 | 2026-12-06 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
+| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 12 | 2026-12-12 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
 | NP-SEC-BR-001 | Breach Response Plan | 2 | 2026-12-06 | [np_sec_br_001.md](./np_sec_br_001.md) | ACTIVE | SEC |
 | NP-PROC-POA-001 | Healthcare Power of Attorney Upload Procedure | 2 | 2026-12-06 | [np_proc_poa_001.md](./np_proc_poa_001.md) | ACTIVE | PRIV |
 | NP-LEGAL-BAA-001 | Business Associate Agreement Template | 3 | 2026-12-08 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |

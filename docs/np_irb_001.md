@@ -4,9 +4,9 @@
 
 **Document:** NP-IRB-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -148,3 +148,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-11-21 | NeurOne Software Engineering | **§5 and the Type B row: NeurOne research infrastructure stores extracts keyed to study ID only, with no device identifier (OI-PRIV-67); a study that declares tracking sends an identifier unique to the person and the study, so its extracts are coded and the exemption argument does not yet cover it, under review by the IRB adviser (OI-PRIV-70).** |
 | 4 | 2026-11-25 | Steve Hickman (CEO, interim Quality authority) | **§3 table and §5 step 1: NP-CLIN-001 cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-12 | NeurOne Software Engineering | **§5 and §7 (Type B): anonymisation runs in the person's app, in memory, with the person present; the extract is encrypted to the study's key and sent through the Oblivious HTTP relay. §7 described the hub's Scratch workspace and a TLS transmission until now (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2).** |

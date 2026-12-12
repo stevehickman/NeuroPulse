@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 52
+**Revision:** 53
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -1124,7 +1124,7 @@ slot with files is refused until it has.
 
 ## §D — Scratch Partition Encryption for Research Anonymisation
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — §D has no research user now.** The user ruled on 2026-12-11 that research
+> **Rev 53 (2026-12-12) — §D has no research user now.** The user ruled on 2026-12-11 that research
 > anonymisation runs in the app, not on the hub (`NP-FW-ANON-001` §1, §2; brief
 > `docs/human-input/np-fw-anon-001-engine-placement.md`), so nothing on the hub stages UHDR for research. §D still
 > describes code that is built (`firmware/anon/`, `REQ-SW02-01`), which nothing calls. Retiring that code, and keeping
@@ -2011,6 +2011,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 50 | 2026-12-11 | **§A.4a (7) (new): the manual override and registrations processed by staff (the principal's ruling on `OI-PRIV-111`, 2026-12-10). Every employee who processes a registration has an individual login, with override authority set by each organisation, and enters what the warranty owner tells them, so the consent stays the owner's; an override is a flag and a justification on the registration, and the employee may consult the sale record's purchaser details; every registration an employee processes stores that employee's login; a gift recipient with no receipt registers on proof from the purchaser, who may ask for an additional gift receipt; NeurOne reads every registration, a partner the ones its own employees processed; a registration is kept until its owner ends it. Not in force, because each meets a locked rule: the owner key on an employee-entered registration (`OI-PRIV-112`), card details and a typed justification (`OI-PRIV-113`), and keeping a live registration past the date `REQ-WARR-05` computes, with the transfer rule (`OI-PRIV-114`). §A.4a (1) points at (7). Not built.** |
 | 51 | 2026-12-11 | **§C.8.8: the receipt table is cleared at disconnect by the link layer, as wired in `np_gatt_server.c` (#1146, `REQ-FWHUB-102` (k)); the note that the call was not wired is removed. Nothing else changes.** |
 | 52 | 2026-12-11 | **§F.1 item 5: the IRLT dose counter no longer "resets at midnight UTC". The headset keeps no clock (`CLAUDE.md` §4.5), so the day's total is kept in the app from session history (`OI-HLIM-01` Q3 A); the item still requires that IRLT never run past the daily IEC 62471 limit, and records as not decided what enforces it, since the app is not the safety boundary and an Autonomous session is counted by no app (`OI-HLIM-12`). §F.2's comment follows. IRLT stays compiled out; no limit changes.** |
+| 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
 
 Open items created by this document:
 
