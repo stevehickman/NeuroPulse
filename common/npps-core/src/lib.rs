@@ -25,6 +25,7 @@ pub mod current_device;
 pub mod error;
 pub mod identity;
 pub mod held;
+pub mod hub_pairing;
 pub mod js;
 pub mod lexer;
 pub mod library;
