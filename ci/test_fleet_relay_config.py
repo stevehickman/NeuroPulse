@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
-"""The Oblivious HTTP relay's reference configuration keeps no log and passes no address on (NP-INFRA-001 §3.3b; REQ-SHDR-07 (g)).
+"""The Oblivious HTTP relay's reference configuration keeps no log and passes no address on (NP-INFRA-001 §3.3b, §3.3f;
+REQ-SHDR-07 (g), REQ-CONSENT-42 (g)).
 
-`infra/fleet/relay/Caddyfile` is the reference relay for the fleet upload. The relay is the half of Oblivious HTTP that sees the
-phone's address, so the only things that can undo the protection in its own configuration are a log and a forwarded header. This
-reads the file and fails if any of these no longer holds:
+`infra/fleet/relay/Caddyfile` is the reference relay for the fleet upload and for the study request delivery service (one relay,
+ruled 2026-12-11, `OI-PRIV-68`). The relay is the half of Oblivious HTTP that sees the phone's address, so the only things that
+can undo the protection in its own configuration are a log, a forwarded header, and a route that passes a call somewhere other
+than its own place. This reads the file and fails if any of these no longer holds:
 
   R1  no `log` block other than the default logger, and the default logger's output is `discard` (no access log, no runtime log);
   R2  every upstream is handed no X-Forwarded-For, X-Real-IP, Forwarded, Cookie or Authorization (`header_up -NAME` in each
-      reverse_proxy block);
-  R3  exactly two routes are served, `POST /relay` with `Content-Type message/ohttp-req` and `GET /keys` (the gateway's signed
-      key list, NP-INFRA-001 §3.3c, REQ-SHDR-20 (d)), and everything else is `respond 404`;
-  R4  the request body is capped (`request_body` with `max_size`);
-  R5  the site address and every upstream are parse-time {$VAR}s.
+      reverse_proxy block, one block for each route);
+  R3  exactly the five routes of ROUTES are served, each matched by exactly its own lines and passed to its own path, and
+      everything else is `respond 404`: for the fleet, `POST /relay` and `GET /keys` (the gateway's signed key list,
+      NP-INFRA-001 §3.3c, REQ-SHDR-20 (d)); for the delivery service, `POST /portal`, `POST /portal/supersede` and
+      `POST /portal/subscribe`, passed to its `/gateway`, `/gateway/supersede` and `/gateway/subscribe`, so that the operator's
+      per-address limits on notices and on subscriptions are each set on one route (the principal, 2026-12-11); every POST
+      route carries `Content-Type message/ohttp-req`;
+  R4  the request body of every POST route is capped (`request_body` with `max_size`);
+  R5  the site address and every upstream are parse-time {$VAR}s: the fleet gateway's for the fleet's routes and the delivery
+      service's for its own.
 
-It cannot check that the relay is run by someone other than the gateway's operator, which is the other half of the protection.
-`--self-test` proves each check goes red on a copy broken in exactly that way. Run: python3 ci/test_fleet_relay_config.py [--self-test]
+It cannot check that the relay is run by someone other than the gateways' operator, which is the other half of the protection,
+nor the per-address limits, which are the relay operator's (stock Caddy has none). `--self-test` proves each check goes red on a
+copy broken in exactly that way. Run: python3 ci/test_fleet_relay_config.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_relay_config.py --self-test
 CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and breaks the copy in one way, so the real file is the base the mutants are made from
-CI-Scans: the fleet relay reference Caddyfile, for logs, forwarded headers, the one route, the body cap and the site address (R1-R5)
+CI-Scans: the fleet relay reference Caddyfile, for logs, forwarded headers, the five routes and where each goes, the body caps and the site address (R1-R5)
 CI-Scan-Paths: infra/fleet/relay/Caddyfile
 """
-# @verifies-file REQ-SHDR-07#g REQ-SHDR-20#d
+# @verifies-file REQ-SHDR-07#g REQ-SHDR-20#d REQ-CONSENT-42#g
 import pathlib
 import re
 import sys
@@ -30,6 +38,16 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CADDYFILE = ROOT / "infra" / "fleet" / "relay" / "Caddyfile"
 MUST_STRIP = ("X-Forwarded-For", "X-Real-IP", "Forwarded", "Cookie", "Authorization")
+POST_OHTTP = ["method POST", "header Content-Type message/ohttp-req"]
+# Each route the relay serves: its matcher's lines (exactly these), the path it is rewritten to (None: passed on as it came), and
+# its upstream. The delivery service's three are one per gateway route, so each per-address limit is set on one route (R3).
+ROUTES = {
+    "@relay": (POST_OHTTP + ["path /relay"], "/gateway", "{$GATEWAY_UPSTREAM}"),
+    "@keys": (["method GET", "path /keys"], None, "{$GATEWAY_UPSTREAM}"),
+    "@portal": (POST_OHTTP + ["path /portal"], "/gateway", "{$PORTAL_UPSTREAM}"),
+    "@portal_supersede": (POST_OHTTP + ["path /portal/supersede"], "/gateway/supersede", "{$PORTAL_UPSTREAM}"),
+    "@portal_subscribe": (POST_OHTTP + ["path /portal/subscribe"], "/gateway/subscribe", "{$PORTAL_UPSTREAM}"),
+}
 
 
 def code_of(text):
@@ -58,8 +76,8 @@ def problems(text):
     if not m or not re.search(r"^\s*output\s+discard\s*$", m.group(1), re.M):
         out.append("R1 the default logger's output is not `discard`")
     proxies = blocks(code, r"reverse_proxy\s+\S+\s*\{")
-    if len(proxies) != 2:
-        out.append(f"R2 expected a reverse_proxy for each of the two routes, found {len(proxies)}")
+    if len(proxies) != len(ROUTES):
+        out.append(f"R2 expected a reverse_proxy for each of the {len(ROUTES)} routes, found {len(proxies)}")
     for n, block in enumerate(proxies, 1):
         for h in MUST_STRIP:
             if not re.search(rf"^\s*header_up\s+-{re.escape(h)}\s*$", block, re.M):
@@ -67,28 +85,30 @@ def problems(text):
     for h in MUST_STRIP:
         if re.search(rf"^\s*header_up\s+{re.escape(h)}\s+\S", code, re.M):
             out.append(f"R2 the Caddyfile sets {h} to a value")
-    r = re.search(r"@relay\s*\{(.*?)\n\s*\}", code, re.S)
-    body = r.group(1) if r else ""
-    if not (re.search(r"^\s*method\s+POST\s*$", body, re.M) and re.search(r"^\s*path\s+/relay\s*$", body, re.M)
-            and re.search(r"^\s*header\s+Content-Type\s+message/ohttp-req\s*$", body, re.M)):
-        out.append("R3 the relay route is not exactly POST /relay with Content-Type message/ohttp-req")
-    k = re.search(r"@keys\s*\{(.*?)\n\s*\}", code, re.S)
-    keys = k.group(1) if k else ""
-    lines = [l.strip() for l in keys.strip().splitlines() if l.strip()]
-    if sorted(lines) != ["method GET", "path /keys"]:
-        out.append(f"R3 the key-list route is not exactly GET /keys (found {lines})")
+    handles = re.findall(r"^\s*handle\b\s*(\S*)\s*\{", code, re.M)
+    if sorted(handles) != sorted(["", *ROUTES]):
+        out.append(f"R3 more or fewer than the {len(ROUTES)} routes and the 404 are served (found {handles})")
+    for name, (lines, rewrite, upstream) in ROUTES.items():
+        m = re.search(rf"^\s*{re.escape(name)}\s*\{{(.*?)\n\s*\}}", code, re.M | re.S)
+        found = sorted(l.strip() for l in (m.group(1) if m else "").strip().splitlines() if l.strip())
+        if found != sorted(lines):
+            out.append(f"R3 the route {name} is not matched by exactly {sorted(lines)} (found {found})")
+        body = (blocks(code, rf"^\s*handle\s+{re.escape(name)}\s*\{{") or [""])[0]
+        rewrites = re.findall(r"^\s*rewrite\s+\*\s+(\S+)\s*$", body, re.M)
+        if rewrites != ([rewrite] if rewrite else []):
+            out.append(f"R3 the route {name} is not passed to {rewrite or 'the path it came by'} (it is rewritten to {rewrites})")
+        if "method POST" in lines and not re.search(r"request_body\s*\{[^}]*max_size\s+\S+", body, re.S):
+            out.append(f"R4 the request body of the route {name} is not capped")
+        if re.findall(r"reverse_proxy\s+(\S+)", body) != [upstream]:
+            out.append(f"R5 the route {name} is not passed to the parse-time {upstream}")
     if not re.search(r"^\s*handle\s*\{\s*respond\s+404\s*\}", code, re.M | re.S):
         out.append("R3 there is no catch-all `respond 404`")
-    handles = re.findall(r"^\s*handle\b\s*(\S*)\s*\{", code, re.M)
-    if sorted(handles) != ["", "@keys", "@relay"]:
-        out.append(f"R3 more or fewer than the relay route, the key-list route and the 404 are served (found {handles})")
-    if not re.search(r"request_body\s*\{[^}]*max_size\s+\S+", code, re.S):
-        out.append("R4 the request body is not capped")
     if not re.search(r"^\{\$RELAY_HOST\}\s*\{", code, re.M):
         out.append("R5 the site address is not the parse-time {$RELAY_HOST}")
     upstreams = re.findall(r"reverse_proxy\s+(\S+)", code)
-    if not upstreams or any(u != "{$GATEWAY_UPSTREAM}" for u in upstreams):
-        out.append(f"R5 an upstream is not the parse-time {{$GATEWAY_UPSTREAM}} (found {upstreams})")
+    allowed = {u for _, _, u in ROUTES.values()}
+    if not upstreams or any(u not in allowed for u in upstreams):
+        out.append(f"R5 an upstream is not one of the parse-time {sorted(allowed)} (found {upstreams})")
     return out
 
 
@@ -121,7 +141,8 @@ def self_test(text):
     expect("default log to a file", text.replace("output discard", "output file /var/log/caddy/r.log"), "R1")
     for h in MUST_STRIP:
         expect(f"{h} not stripped", re.sub(rf"^\s*header_up -{h}\n", "", text, flags=re.M), "R2")
-        expect(f"{h} not stripped on the key-list route", nth(text, f"\t\t\theader_up -{h}\n", "", 2), "R2")
+        for n, route in enumerate(ROUTES, 1):
+            expect(f"{h} not stripped on the route {route}", nth(text, f"\t\t\theader_up -{h}\n", "", n), "R2")
     expect("forwards the address", text.replace("header_up -X-Forwarded-For", "header_up X-Forwarded-For {remote_host}"), "R2")
     expect("any method", text.replace("method POST", "method GET"), "R3")
     expect("any path", text.replace("path /relay", "path /*"), "R3")
@@ -130,11 +151,23 @@ def self_test(text):
     expect("key list by any method", text.replace("\t\tmethod GET\n", ""), "R3")
     expect("key list by POST", text.replace("method GET", "method POST"), "R3")
     expect("key list at any path", text.replace("path /keys", "path /*"), "R3")
-    expect("a third route", text.replace("\thandle {\n\t\trespond 404", "\thandle /admin {\n\t\trespond 200\n\t}\n\thandle {\n\t\trespond 404"), "R3")
+    expect("another route", text.replace("\thandle {\n\t\trespond 404", "\thandle /admin {\n\t\trespond 200\n\t}\n\thandle {\n\t\trespond 404"), "R3")
+    expect("a delivery route at a prefix", text.replace("path /portal\n", "path /portal*\n"), "R3")
+    expect("the subscribe route by any method", text.replace("\t\tmethod POST\n\t\tpath /portal/subscribe", "\t\tpath /portal/subscribe"), "R3")
+    expect("the supersede route of any content type",
+           text.replace("path /portal/supersede\n\t\theader Content-Type message/ohttp-req\n", "path /portal/supersede\n"), "R3")
+    expect("notices passed to the general route", text.replace("rewrite * /gateway/supersede", "rewrite * /gateway"), "R3")
+    expect("subscriptions passed to the notice route", text.replace("rewrite * /gateway/subscribe", "rewrite * /gateway/supersede"), "R3")
+    expect("the general delivery route passed on as it came", nth(text, "\t\trewrite * /gateway\n", "", 2), "R3")
+    expect("no subscribe route", re.sub(r"\t# Subscriptions and unsubscriptions alone.*?(?=\thandle \{\n\t\trespond 404)", "", text, flags=re.S), "R3")
     expect("no body cap", re.sub(r"request_body \{\s*max_size 1MB\s*\}", "", text), "R4")
+    expect("no body cap on the subscribe route", nth(text, "\t\trequest_body {\n\t\t\tmax_size 1MB\n\t\t}\n", "", 4), "R4")
     expect("runtime site address", text.replace("{$RELAY_HOST} {", "{env.RELAY_HOST} {"), "R5")
     expect("literal upstream", text.replace("{$GATEWAY_UPSTREAM}", "https://gw.example"), "R5")
     expect("literal key-list upstream", nth(text, "{$GATEWAY_UPSTREAM}", "https://gw.example", 2), "R5")
+    expect("literal delivery upstream", text.replace("{$PORTAL_UPSTREAM}", "https://portal.example"), "R5")
+    expect("subscriptions passed to the fleet gateway", nth(text, "{$PORTAL_UPSTREAM}", "{$GATEWAY_UPSTREAM}", 3), "R5")
+    expect("fleet uploads passed to the delivery service", nth(text, "{$GATEWAY_UPSTREAM}", "{$PORTAL_UPSTREAM}", 1), "R5")
     for f in failures:
         print("FAIL " + f, file=sys.stderr)
     print("SELF-TEST " + ("FAIL" if failures else "PASS — each check goes red on an input broken in its way"))

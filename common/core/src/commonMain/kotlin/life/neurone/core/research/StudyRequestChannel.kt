@@ -21,28 +21,32 @@ import life.neurone.core.platform.toHex
 
 /**
  * The app's side of the study request delivery service (`NP-SW-PORTAL-API-001` §6a, DRAFT; `OI-PRIV-68`, `OI-PRIV-69`;
- * `REQ-SW03-77` to `REQ-SW03-79`): it fetches requests and superseded notices when a push wakes the app, and sends the
- * person's superseded notice after a move. Every call is Oblivious HTTP, sealed to the service's key and posted to the relay
- * ([PortalConfig]), so the service never sees the phone's address; a notice goes to the relay's `supersede` route and every
- * other call to its general route (ruled 2026-12-11). With no key configuration nothing is sent.
+ * `REQ-SW03-77` to `REQ-SW03-79`): it fetches requests and superseded notices when a push wakes the app, sends the
+ * person's superseded notice after a move, and subscribes and unsubscribes the device's push channel. Every call is
+ * Oblivious HTTP, sealed to the service's key and posted to the relay ([PortalConfig]), so the service never sees the
+ * phone's address; a notice goes to the relay's `supersede` route, a subscription or an unsubscription to its `subscribe`
+ * route, and every other call to its general route (ruled 2026-12-11). With no key configuration nothing is sent.
  *
  * **It fetches only on a wake** ([onWake] takes one). The app does not fetch on opening, which would be the poll the principal
  * ruled out, and a push that never arrives means the request is missed (deliver-once, ruled 2026-11-21).
  *
- * **Its calls say nothing about the person.** A fetch carries the two cursors; a notice the four signed fields. Nothing here
+ * **Its calls say nothing about the person.** A fetch carries the two cursors; a notice the four signed fields; a
+ * subscription the push channel, its platform and its token. Nothing here
  * reads the consent store: what to do with a request is decided after it arrives, on the device, user by user
  * (`REQ-CONSENT-25`).
  *
  * **Everything the service sends is untrusted.** Notices go through the core's `supersededCatchUp` against the keys the
  * device holds, and requests are handed on as bytes for the descriptor's signature to be checked on the device
- * (`StudyDescriptorVerifier`, `OI-CONSENT-07`). What is not built: the host's push receipt, the store of the cursors and
- * the held keys, and handing a request to `ConsentEngine.admit()`.
+ * (`StudyDescriptorVerifier`, `OI-CONSENT-07`). What is not built: the host's push registration and receipt, deciding when
+ * to subscribe, choosing where to start (`cursors`, §6a call 3b), the store of the cursors and the held keys, and handing a
+ * request to `ConsentEngine.admit()`.
  */
 class StudyRequestChannel(
     private val transport: HttpTransport,
     private val gatewayKeyConfigHex: String = PortalConfig.GATEWAY_KEY_CONFIG_HEX,
     private val relayUrl: String = PortalConfig.RELAY_URL,
     private val supersedeRelayUrl: String = PortalConfig.SUPERSEDE_RELAY_URL,
+    private val subscribeRelayUrl: String = PortalConfig.SUBSCRIBE_RELAY_URL,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
 ) {
     /** The push's payload: the latest request and notice sequence numbers, and nothing else (§6a call 3). */
@@ -92,6 +96,27 @@ class StudyRequestChannel(
         REFUSED,
 
         /** No answer the service itself gave: the relay's own error, an answer that does not open, or none. */
+        FAILED,
+
+        /** Nothing was sent: no key configuration. */
+        NOT_SENT,
+    }
+
+    /** The push service that issued a device's token (§6a call 1). */
+    enum class PushPlatform(val wire: String) {
+        APNS("apns"),
+        FCM("fcm"),
+    }
+
+    /** What became of a subscription or an unsubscription. */
+    enum class Subscription {
+        /** The service answered that it was done: subscribed, or unsubscribed (the same whether or not it held the channel). */
+        DONE,
+
+        /** The service answered with a refusal: the channel malformed, or the service unavailable. Nothing changed. */
+        REFUSED,
+
+        /** No answer the service itself gave that it was done: the relay's own answer, one that does not open, or none. */
         FAILED,
 
         /** Nothing was sent: no key configuration. */
@@ -175,6 +200,32 @@ class StudyRequestChannel(
             opened.status == 200 && b["result"] == JsonPrimitive("not_higher") -> Superseded.NOT_HIGHER
             opened.status != 200 && (b["refusal"] as? JsonPrimitive)?.isString == true -> Superseded.REFUSED
             else -> Superseded.FAILED
+        }
+    }
+
+    /**
+     * Subscribe this device's push channel, the [platform] and the [token] its push service issued (§6a call 1), on the
+     * relay's `subscribe` route, which the relay may limit per address (ruled 2026-12-11). Whether and when to subscribe
+     * (while the device is current for at least one of its users, once) is the caller's. The answer's sequence numbers move
+     * nothing here: where a device starts is its own choice by age (§6a call 3b), and starting at the latest notice could
+     * skip one it needs (`SWR-MG-35`).
+     */
+    suspend fun subscribe(platform: PushPlatform, token: String): Subscription =
+        channelCall(PortalConfig.SUBSCRIBE_PATH, platform, token, done = "subscribed")
+
+    /** Unsubscribe the same channel (§6a call 2), on the same route: a device current for no one unsubscribes. */
+    suspend fun unsubscribe(platform: PushPlatform, token: String): Subscription =
+        channelCall(PortalConfig.UNSUBSCRIBE_PATH, platform, token, done = "unsubscribed")
+
+    private suspend fun channelCall(path: String, platform: PushPlatform, token: String, done: String): Subscription {
+        if (gatewayKeyConfigHex.isEmpty()) return Subscription.NOT_SENT
+        val body = buildJsonObject { put("platform", platform.wire); put("token", token) }
+        val opened = call(subscribeRelayUrl, path, body) ?: return Subscription.FAILED
+        val b = opened.body ?: return Subscription.FAILED
+        return when {
+            opened.status == 200 && b["result"] == JsonPrimitive(done) -> Subscription.DONE
+            opened.status != 200 && (b["refusal"] as? JsonPrimitive)?.isString == true -> Subscription.REFUSED
+            else -> Subscription.FAILED
         }
     }
 

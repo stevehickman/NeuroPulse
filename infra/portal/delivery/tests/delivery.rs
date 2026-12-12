@@ -211,7 +211,7 @@ fn the_store_keeps_channels_in_sorted_order_with_no_time_and_nothing_a_call_carr
     // Arrival order z, a, m; the sealed calls carry a header the service must not keep.
     for token in ["zz99", "aa11", "mm55"] {
         let sealed = seal(&key, "/v1/subscribe", &[("x-device-id", "dev-77"), ("content-type", "application/json")], &json!({ "platform": "fcm", "token": token }).to_string());
-        assert_eq!(p.sealed_call(&key.gateway, Route::General, &unhex(sealed["request"].as_str().unwrap())).map(|r| opened(&sealed, &r).0), Ok(200));
+        assert_eq!(p.sealed_call(&key.gateway, Route::Subscribe, &unhex(sealed["request"].as_str().unwrap())).map(|r| opened(&sealed, &r).0), Ok(200));
     }
     let text = std::fs::read_to_string(dir.join("channels.json")).unwrap();
     assert_eq!(text, r#"{"channels":[["fcm","aa11"],["fcm","mm55"],["fcm","zz99"]],"v":1}"#, "sorted, not the order they arrived, and nothing else");
@@ -484,7 +484,7 @@ fn every_device_call_is_answered_inside_the_seal_and_never_in_the_clear() {
 
     // Through the gateway: subscribe, then a request published on the other listener, then a fetch.
     let sealed = seal(&key, "/v1/subscribe", &[JSON], &json!({ "platform": "apns", "token": "aa11" }).to_string());
-    let (status, response) = http(public, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+    let (status, response) = http(public, "POST", "/gateway/subscribe", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
     assert_eq!(status, 200);
     let (inner, v, len) = opened(&sealed, &response);
     assert_eq!((inner, v["result"].as_str()), (200, Some("subscribed")));
@@ -523,7 +523,7 @@ fn every_device_call_is_answered_inside_the_seal_and_never_in_the_clear() {
         "op": "ohttpSeal", "keyConfig": other["keyConfig"], "method": "POST", "scheme": "https", "authority": "portal.example",
         "path": "/v1/subscribe", "headers": [["content-type", "application/json"]], "body": hex(br#"{"platform":"fcm","token":"x"}"#), "entropy": hex(&[3u8; 32]),
     }));
-    assert_eq!(http(public, "POST", "/gateway", Some("message/ohttp-req"), &unhex(foreign["request"].as_str().unwrap())).0, 400);
+    assert_eq!(http(public, "POST", "/gateway/subscribe", Some("message/ohttp-req"), &unhex(foreign["request"].as_str().unwrap())).0, 400);
     assert_eq!(p.store().channels().len(), 1);
 }
 
@@ -534,7 +534,8 @@ fn inside_the_seal_only_the_five_calls_as_json_within_one_bucket_are_answered() 
     let key = test_key();
     let call = |path: &str, headers: &[(&str, &str)], body: &str| {
         let sealed = seal(&key, path, headers, body);
-        opened(&sealed, &p.sealed_call(&key.gateway, Route::General, &unhex(sealed["request"].as_str().unwrap())).unwrap())
+        let route = Route::of(path).unwrap_or(Route::General);
+        opened(&sealed, &p.sealed_call(&key.gateway, route, &unhex(sealed["request"].as_str().unwrap())).unwrap())
     };
     assert_eq!(call("/v1/fleet", &[JSON], "{}").1, json!({ "refusal": "not_found" }));
     assert_eq!(call("/v1/fetch", &[("content-type", "text/plain")], "{}").1, json!({ "refusal": "content_type" }));
@@ -728,6 +729,55 @@ fn the_relay_reaches_supersede_at_its_own_path() {
     }
     assert_eq!(http(public, "GET", "/gateway/supersede", None, b"").0, 405);
     assert_eq!(p.store().notice_count(), 1);
+}
+
+// @verifies REQ-CONSENT-42#f
+#[test]
+fn subscribe_and_unsubscribe_are_answered_only_on_their_own_route_and_that_route_answers_nothing_else() {
+    let (p, _) = with_push();
+    let key = test_key();
+    let call = |route: Route, path: &str, body: &Map<String, Value>| {
+        let sealed = seal(&key, path, &[JSON], &Value::Object(body.clone()).to_string());
+        opened(&sealed, &p.sealed_call(&key.gateway, route, &unhex(sealed["request"].as_str().unwrap())).unwrap())
+    };
+    let misrouted = json!({ "refusal": "route" });
+    for route in [Route::General, Route::Supersede] {
+        for path in ["/v1/subscribe", "/v1/unsubscribe"] {
+            let (status, v, _) = call(route, path, &channel("fcm", "f1"));
+            assert_eq!((status, &v), (421, &misrouted), "{path} on {route:?} would pass the relay's limit on subscriptions");
+        }
+    }
+    assert!(p.store().channels().is_empty());
+    for (path, body) in [
+        ("/v1/cursors", obj(json!({}))),
+        ("/v1/fetch", obj(json!({ "requestCursor": 0, "noticeCursor": 0 }))),
+        ("/v1/supersede", person(2).notice(1)),
+    ] {
+        assert_eq!(call(Route::Subscribe, path, &body).1, misrouted, "{path} on the subscribe route");
+    }
+    assert_eq!(p.store().notice_count(), 0);
+    assert_eq!(call(Route::Subscribe, "/v1/subscribe", &channel("fcm", "f1")).1["result"], "subscribed");
+    assert_eq!(p.store().channels().len(), 1);
+    assert_eq!(call(Route::Subscribe, "/v1/unsubscribe", &channel("fcm", "f1")).1, json!({ "result": "unsubscribed" }));
+    assert!(p.store().channels().is_empty());
+}
+
+// @verifies REQ-CONSENT-42#f
+#[test]
+fn the_relay_reaches_subscribe_at_its_own_path() {
+    let key = test_key();
+    let p = Arc::new(portal(Some(Arc::new(FakePush::default())), SETTINGS));
+    let (public, _) = serve("127.0.0.1:0", "127.0.0.1:0", p.clone(), test_key().gateway).unwrap();
+    let channel = json!({ "platform": "apns", "token": "ab12" }).to_string();
+    for (path, expected) in [("/gateway", 421), ("/gateway/supersede", 421), ("/gateway/subscribe", 200)] {
+        let sealed = seal(&key, "/v1/subscribe", &[JSON], &channel);
+        let (status, response) = http(public, "POST", path, Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+        assert_eq!(status, 200, "the outer answer is the gateway's, whatever is inside");
+        assert_eq!(opened(&sealed, &response).0, expected, "{path}");
+    }
+    assert_eq!(http(public, "GET", "/gateway/subscribe", None, b"").0, 405);
+    assert_eq!(http(public, "POST", "/gateway/other", Some("message/ohttp-req"), b"x").0, 404, "no other gateway route");
+    assert_eq!(p.store().channels().len(), 1);
 }
 
 // @verifies REQ-CONSENT-40#f

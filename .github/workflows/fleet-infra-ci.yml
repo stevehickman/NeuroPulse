@@ -181,6 +181,7 @@ jobs:
       - name: Relay Caddyfile is valid Caddy
         run: |
           docker run --rm -e RELAY_HOST=localhost -e GATEWAY_UPSTREAM=https://gateway.example \
+            -e PORTAL_UPSTREAM=https://portal.example \
             -v "$PWD/infra/fleet/relay/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Gateway against a fake ingest

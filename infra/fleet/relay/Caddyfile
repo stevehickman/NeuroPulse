@@ -9,11 +9,23 @@
 #   2. the relay keeps no log. A relay log of addresses and times, joined to the gateway's log of arrivals, links a phone to a
 #      device token by timing alone. So no access log is configured and the default (runtime) log is discarded.
 #
-# It serves two routes, POST /relay carrying message/ohttp-req and GET /keys (the gateway's signed key list, NP-INFRA-001 §3.3c),
-# and passes nothing the phone's connection added (no forwarded address, no cookie, no authorization) on to the gateway.
+# It serves five routes and passes nothing the phone's connection added (no forwarded address, no cookie, no authorization) on
+# to a gateway. For the fleet: POST /relay carrying message/ohttp-req, and GET /keys (the gateway's signed key list,
+# NP-INFRA-001 §3.3c). For the study request delivery service, which is its own gateway (NP-INFRA-001 §3.3f): POST /portal,
+# POST /portal/supersede and POST /portal/subscribe, each carrying message/ohttp-req. The principal ruled on 2026-12-11
+# (OI-PRIV-68, questions 2 and 4 of PR #1396) that the delivery service's routes are on this relay, run by this relay's
+# operator, so that operator sees an address's fleet uploads and its delivery calls together.
 #
-# Run, with RELAY_HOST and GATEWAY_UPSTREAM set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}):
-#   RELAY_HOST=relay.example GATEWAY_UPSTREAM=https://gateway.example caddy run --config infra/fleet/relay/Caddyfile
+# The delivery routes are three so that this relay's operator can set a per-address limit on notices (POST /portal/supersede,
+# ruled 2026-11-21) and one on subscriptions (POST /portal/subscribe, ruled 2026-12-11), each on its own route, and so that
+# neither limits the other calls; the delivery service answers each call only on its own route. Stock Caddy has no rate
+# limit, so neither limit is in this file: both, and their figures, are the operator's, and each figure is a row in
+# docs/status/unjustified-choices.md once it is set (CLAUDE.md §19).
+#
+# Run, with RELAY_HOST, GATEWAY_UPSTREAM and PORTAL_UPSTREAM set (parse-time {$VAR}s, because a site address cannot use the
+# runtime {env.VAR}):
+#   RELAY_HOST=relay.example GATEWAY_UPSTREAM=https://gateway.example PORTAL_UPSTREAM=https://portal.example \
+#     caddy run --config infra/fleet/relay/Caddyfile
 #
 # Check it: python3 ci/test_fleet_relay_config.py   (CI: fleet-infra-ci.yml)
 
@@ -54,6 +66,65 @@
 	}
 	handle @keys {
 		reverse_proxy {$GATEWAY_UPSTREAM} {
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	# The study request delivery service's three routes (NP-INFRA-001 §3.3f; REQ-CONSENT-42 (g)). Each passes to the gateway
+	# route of the same name on the delivery service and to nothing else. A sealed call is small; the cap is the fleet
+	# route's, because the delivery service caps its listener as the fleet gateway does (1 MiB).
+	@portal {
+		method POST
+		path /portal
+		header Content-Type message/ohttp-req
+	}
+	handle @portal {
+		request_body {
+			max_size 1MB
+		}
+		rewrite * /gateway
+		reverse_proxy {$PORTAL_UPSTREAM} {
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	# Superseded notices alone: the route the operator's per-address limit on notices is set on.
+	@portal_supersede {
+		method POST
+		path /portal/supersede
+		header Content-Type message/ohttp-req
+	}
+	handle @portal_supersede {
+		request_body {
+			max_size 1MB
+		}
+		rewrite * /gateway/supersede
+		reverse_proxy {$PORTAL_UPSTREAM} {
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	# Subscriptions and unsubscriptions alone: the route the operator's per-address limit on subscriptions is set on.
+	@portal_subscribe {
+		method POST
+		path /portal/subscribe
+		header Content-Type message/ohttp-req
+	}
+	handle @portal_subscribe {
+		request_body {
+			max_size 1MB
+		}
+		rewrite * /gateway/subscribe
+		reverse_proxy {$PORTAL_UPSTREAM} {
 			header_up -X-Forwarded-For
 			header_up -X-Real-IP
 			header_up -Forwarded

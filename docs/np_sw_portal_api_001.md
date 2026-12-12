@@ -249,13 +249,15 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > §7 still leaves the endpoint open, so a change here changes them. Not built: the push senders (the platforms'
 > credentials are a deployment's), the app's `subscribe`, the relay's route to the service and its `supersede` limit.
 
-> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — ruled by the principal on four of the six questions of PR #1396, and
-> written into the calls below.** (1) The delivery service is its own Oblivious HTTP gateway. (3) `supersede` has a
-> relay route of its own. (5) The server reads the signed descriptor's expiry day and keeps the request until that day
-> has passed. (6) A subscriber chooses by age how much earlier data it takes, rather than only none or all (call 3b).
-> Built in `infra/portal/delivery` (`REQ-CONSENT-40` (f), (g), `REQ-CONSENT-42` (d), (e)) and, for the route,
-> `StudyRequestChannel` (`REQ-SW03-79` (d)). Not yet ruled: who runs the relay's routes (2), and whether and how
-> `subscribe` is limited (4) (`OI-PRIV-68`).
+> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — ruled by the principal on the six questions of PR #1396, and written into
+> the calls below.** (1) The delivery service is its own Oblivious HTTP gateway. (2) Its relay routes are on the fleet's
+> relay, run by the fleet relay's operator. (3) `supersede` has a relay route of its own. (4) So do `subscribe` and
+> `unsubscribe`, on which the relay's operator limits calls per address; a push token is checked at `subscribe` once the
+> push senders exist. (5) The server reads the signed descriptor's expiry day and keeps the request until that day has
+> passed. (6) A subscriber chooses by age how much earlier data it takes, rather than only none or all (call 3b). Built in
+> `infra/portal/delivery`, the reference relay and `StudyRequestChannel` (`REQ-CONSENT-40` (f), (g), `REQ-CONSENT-42` (d)
+> to (g), `REQ-SW03-79` (b), (d), (e)). Not built: the relay's two limits (its operator's), the token check, and the app's
+> `cursors`, push registration and choice of when to subscribe.
 
 **What the server keeps, and nothing else:** the push channels of subscribed devices (platform and token), and the
 superseded notices it has been sent (public key, key id, count, signature), each with a sequence number: for each
@@ -267,11 +269,14 @@ database.
 
 **Six calls, all with fixed response shapes (§5).**
 
-1. **`subscribe`** (device to server): the push channel. A device subscribes only while it is current for at least one
-   of its users, once, however many users it holds. No signature: the channel is the device's own, and holding it is
-   the whole claim.
-2. **`unsubscribe`** (device to server): the same channel. A device current for no one unsubscribes. A channel the
-   push service reports invalid is dropped by the server.
+1. **`subscribe`** (device to server, through the relay, on a route of its own that it shares with `unsubscribe`; ruled
+   2026-12-11): the push channel. A device subscribes only while it is current for at least one of its users, once,
+   however many users it holds. No signature: the channel is the device's own, and holding it is the whole claim, so the
+   server cannot check who subscribes. The relay's operator therefore limits how many calls one address makes on this
+   route (ruled 2026-12-11, question 4 of PR #1396), and once the push senders exist the server checks a token with its
+   push service before it keeps it (ruled; not built).
+2. **`unsubscribe`** (device to server, on the same route): the same channel. A device current for no one unsubscribes.
+   A channel the push service reports invalid is dropped by the server.
 3. **`publish`** (server to every subscribed channel, the same to all): **a wake and nothing else.** The push
    carries the latest request sequence number and the latest notice sequence number and no descriptor (ruled
    2026-11-21, `OI-PRIV-68`: the smallest push limit found is 4096 bytes and a descriptor can exceed what is left of

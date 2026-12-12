@@ -14,22 +14,23 @@
 //! call in the clear. The relay must be run by a party other than the one that runs this service and keep no log, as for
 //! the fleet (`NP-INFRA-001` §3.3b); nothing here can check that.
 //!
-//! **`supersede` has a route of its own** (ruled 2026-12-11, the principal): it is answered only inside a request posted to
-//! `POST /gateway/supersede`, and that route answers nothing else, so the relay's limit on how many `supersede` calls one
-//! address makes (ruled 2026-11-21) can be set on that route alone and cannot be passed by sealing a `supersede` into the
-//! other one. Every other call is answered only inside a request posted to `POST /gateway`.
+//! **Three gateway routes, one for each limit the relay may set** (ruled 2026-12-11, the principal, questions 3 and 4 of PR
+//! #1396): `supersede` is answered only inside a request posted to `POST /gateway/supersede`, `subscribe` and `unsubscribe`
+//! only inside one posted to `POST /gateway/subscribe`, and `cursors` and `fetch` only inside one posted to `POST /gateway`.
+//! A route answers only its own calls, so the relay's per-address limits on notices (ruled 2026-11-21) and on
+//! subscriptions can each be set on one route and cannot be passed by sealing the call into another ([`Route`]).
 //!
 //! | Sealed request (`message/ohttp-req`) | Body (JSON) | Answer (JSON, sealed) |
 //! |---------|------|--------|
-//! | `POST /v1/subscribe` (in `/gateway`) | `platform` (`apns`, `fcm`), `token` | `{"result":"subscribed","requestSequence","noticeSequence"}` |
-//! | `POST /v1/unsubscribe` (in `/gateway`) | `platform`, `token` | `{"result":"unsubscribed"}`, whether or not it was subscribed |
+//! | `POST /v1/subscribe` (in `/gateway/subscribe` only) | `platform` (`apns`, `fcm`), `token` | `{"result":"subscribed","requestSequence","noticeSequence"}` |
+//! | `POST /v1/unsubscribe` (in `/gateway/subscribe` only) | `platform`, `token` | `{"result":"unsubscribed"}`, whether or not it was subscribed |
 //! | `POST /v1/cursors` (in `/gateway`) | `requestMaxAgeDays`, `noticeMaxAgeDays`, each optional | `{"requestCursor","noticeCursor","requestSequence","noticeSequence"}` |
 //! | `POST /v1/fetch` (in `/gateway`) | `requestCursor`, `noticeCursor` | `{"requestSequence","noticeSequence","requests":[{"sequence","descriptor"}],"notices":[{"sequence","keyId","count","signature"}]}` |
 //! | `POST /v1/supersede` (in `/gateway/supersede` only) | `publicKey`, `keyId`, `count`, `signature` | `{"result":"stored","sequence"}`, `{"result":"not_higher"}`, or a refusal |
 //!
 //! A refusal is `{"refusal": <code>}` (with `"field"` for `malformed`): `malformed` (400), `not_verified` (403),
-//! `not_found` (404), `method` (405), `too_large` (413), `content_type` (415), `route` (421, a call sealed into the other
-//! gateway route), `expired` (422, publish only), `full` and `unavailable` (503). **Every answer is padded with spaces to
+//! `not_found` (404), `method` (405), `too_large` (413), `content_type` (415), `route` (421, a call sealed into a gateway
+//! route not its own), `expired` (422, publish only), `full` and `unavailable` (503). **Every answer is padded with spaces to
 //! a multiple of the request's padding bucket** (the core's `PAD_TO`), so its length tells the relay no more than a
 //! request's does. `descriptor` and `signature` are hex.
 //!
@@ -83,15 +84,43 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// `UC-097`). Each of the four calls is far smaller, so a longer body is none of them.
 pub const MAX_CALL_BODY: usize = PAD_TO;
 
-/// The five device calls, as they arrive inside a sealed request.
-pub const CALLS: [&str; 5] = ["/v1/subscribe", "/v1/unsubscribe", "/v1/cursors", "/v1/fetch", "/v1/supersede"];
-
-/// The two gateway routes a relay posts sealed requests to: `POST /gateway/supersede` for `supersede` and nothing else,
-/// `POST /gateway` for every other call (ruled 2026-12-11).
+/// The three gateway routes a relay posts sealed requests to, one for each per-address limit the relay may set (ruled
+/// 2026-12-11): `POST /gateway/supersede` for `supersede`, `POST /gateway/subscribe` for `subscribe` and `unsubscribe`,
+/// and `POST /gateway` for `cursors` and `fetch`. Each call has exactly one route, and a route answers only its own calls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
     General,
     Supersede,
+    Subscribe,
+}
+
+impl Route {
+    /// Every route, in the order of the table above.
+    pub const ALL: [Route; 3] = [Route::General, Route::Supersede, Route::Subscribe];
+
+    /// The route a device call is answered on, or `None` for a path that is no device call.
+    pub fn of(call: &str) -> Option<Route> {
+        match call {
+            "/v1/supersede" => Some(Route::Supersede),
+            "/v1/subscribe" | "/v1/unsubscribe" => Some(Route::Subscribe),
+            "/v1/cursors" | "/v1/fetch" => Some(Route::General),
+            _ => None,
+        }
+    }
+
+    /// The path on the public listener that a relay posts this route's sealed requests to.
+    pub fn path(self) -> &'static str {
+        match self {
+            Route::General => "/gateway",
+            Route::Supersede => "/gateway/supersede",
+            Route::Subscribe => "/gateway/subscribe",
+        }
+    }
+
+    /// The route posted to at `path`, or `None` for a path that is no gateway route.
+    pub fn at(path: &str) -> Option<Route> {
+        Route::ALL.into_iter().find(|r| r.path() == path)
+    }
 }
 
 /// Today, as a day number counted from 1970-01-01 in UTC: the finest time the service keeps. A test gives its own.
@@ -412,13 +441,11 @@ impl Portal {
         done
     }
 
-    /// One opened device call: the gateway route it came in by, its method, path, content type and body. `supersede` is
-    /// answered only on its own route, and that route answers nothing else.
+    /// One opened device call: the gateway route it came in by, its method, path, content type and body. A call is
+    /// answered only on its own route ([`Route::of`]); sealed into another, it is refused `421 route`.
     pub fn device_call(&self, route: Route, method: &str, path: &str, content_type: Option<&str>, body: &[u8]) -> Answer {
-        if !CALLS.contains(&path) {
-            return self.refused(refusal(404, "not_found"));
-        }
-        if (path == "/v1/supersede") != (route == Route::Supersede) {
+        let Some(own) = Route::of(path) else { return self.refused(refusal(404, "not_found")) };
+        if own != route {
             return self.refused(refusal(421, "route"));
         }
         if method != "POST" {
@@ -440,7 +467,7 @@ impl Portal {
         }
     }
 
-    /// `POST /gateway` and `POST /gateway/supersede`: opens a sealed request, answers the call inside it as one that came
+    /// A `POST` to one of the three gateway routes: opens a sealed request, answers the call inside it as one that came
     /// in by `route`, and seals the answer. `Err` with a plain status when the request does not open (it was not sealed to
     /// this key, or was changed on the way).
     pub fn sealed_call(&self, key: &GatewayKey, route: Route, request: &[u8]) -> Result<Vec<u8>, u16> {
@@ -593,23 +620,20 @@ fn open(stream: &mut TcpStream) -> Result<Request, ()> {
     read_request(stream).map_err(|code| reply(stream, code, "text/plain", b""))
 }
 
-/// The public listener: the relay posts here. Only the two gateway routes, the key configuration and a health check.
+/// The public listener: the relay posts here. Only the three gateway routes, the key configuration and a health check.
 fn handle_public(mut stream: TcpStream, portal: &Portal, key: &GatewayKey) {
     let Ok(r) = open(&mut stream) else { return };
-    let route = match r.path.as_str() {
-        "/gateway/supersede" => Route::Supersede,
-        _ => Route::General,
-    };
-    match (r.method.as_str(), r.path.as_str()) {
-        ("GET", "/healthz") => reply(&mut stream, 200, "text/plain", b"ok"),
-        ("GET", "/ohttp-keys") => {
+    let route = Route::at(&r.path);
+    match (r.method.as_str(), r.path.as_str(), route) {
+        ("GET", "/healthz", _) => reply(&mut stream, 200, "text/plain", b"ok"),
+        ("GET", "/ohttp-keys", _) => {
             let config = store::unhex(&key.key_config_hex, key.key_config_hex.len()).unwrap_or_default();
             // `serve` refused a configuration longer than the 16-bit prefix can say, so this does not wrap.
             let mut out = (config.len() as u16).to_be_bytes().to_vec();
             out.extend(config);
             reply(&mut stream, 200, "application/ohttp-keys", &out)
         }
-        ("POST", "/gateway" | "/gateway/supersede") => {
+        ("POST", _, Some(route)) => {
             if r.content_type.as_deref() != Some("message/ohttp-req") {
                 return reply(&mut stream, 415, "text/plain", b"");
             }
@@ -621,7 +645,7 @@ fn handle_public(mut stream: TcpStream, portal: &Portal, key: &GatewayKey) {
                 Err(status) => reply(&mut stream, status, "text/plain", b""),
             }
         }
-        (_, "/gateway" | "/gateway/supersede" | "/ohttp-keys" | "/healthz") => reply(&mut stream, 405, "text/plain", b""),
+        (_, "/ohttp-keys" | "/healthz", _) | (_, _, Some(_)) => reply(&mut stream, 405, "text/plain", b""),
         _ => reply(&mut stream, 404, "text/plain", b""),
     }
 }

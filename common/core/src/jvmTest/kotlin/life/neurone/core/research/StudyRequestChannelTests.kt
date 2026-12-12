@@ -132,6 +132,7 @@ class StudyRequestChannelTests {
             gatewayKeyConfigHex = key,
             relayUrl = "https://relay.test/portal",
             supersedeRelayUrl = "https://relay.test/portal/supersede",
+            subscribeRelayUrl = "https://relay.test/portal/subscribe",
             randomBytes = { ByteArray(it) { 7 } },
         )
 
@@ -161,6 +162,8 @@ class StudyRequestChannelTests {
         assertFalse(r.complete)
         assertFalse(r.mayExtract, "a device behind the latest notice extracts for no one")
         assertEquals(StudyRequestChannel.Superseded.NOT_SENT, c.supersede(Person(1).seed, 1))
+        assertEquals(StudyRequestChannel.Subscription.NOT_SENT, c.subscribe(StudyRequestChannel.PushPlatform.FCM, "f1"))
+        assertEquals(StudyRequestChannel.Subscription.NOT_SENT, c.unsubscribe(StudyRequestChannel.PushPlatform.FCM, "f1"))
         assertTrue(nothing.seen.isEmpty())
     }
 
@@ -168,17 +171,27 @@ class StudyRequestChannelTests {
     @Test fun eachCallIsSealedToTheRelayAndCarriesOnlyItsOwnFields() = runBlocking {
         val a = Person(1)
         val service = FakeService { path, _ ->
-            if (path == PortalConfig.SUPERSEDE_PATH) 200 to buildJsonObject { put("result", "stored"); put("sequence", 1) }
-            else 200 to buildJsonObject { put("requestSequence", 0); put("noticeSequence", 0); put("requests", JsonArray(emptyList())); put("notices", JsonArray(emptyList())) }
+            when (path) {
+                PortalConfig.SUPERSEDE_PATH -> 200 to buildJsonObject { put("result", "stored"); put("sequence", 1) }
+                PortalConfig.SUBSCRIBE_PATH -> 200 to buildJsonObject { put("result", "subscribed"); put("requestSequence", 0); put("noticeSequence", 0) }
+                PortalConfig.UNSUBSCRIBE_PATH -> 200 to buildJsonObject { put("result", "unsubscribed") }
+                else -> 200 to buildJsonObject { put("requestSequence", 0); put("noticeSequence", 0); put("requests", JsonArray(emptyList())); put("notices", JsonArray(emptyList())) }
+            }
         }
         val c = channel(service)
         c.onWake(StudyRequestChannel.Wake(1, 0), 0, 0, listOf(a.held(1)))
         c.supersede(a.seed, 2)
-        assertEquals(listOf(PortalConfig.FETCH_PATH, PortalConfig.SUPERSEDE_PATH), service.seen.map { it.path })
+        c.subscribe(StudyRequestChannel.PushPlatform.APNS, "a1b2")
+        c.unsubscribe(StudyRequestChannel.PushPlatform.FCM, "f-9:x")
         assertEquals(
-            listOf("https://relay.test/portal", "https://relay.test/portal/supersede"),
+            listOf(PortalConfig.FETCH_PATH, PortalConfig.SUPERSEDE_PATH, PortalConfig.SUBSCRIBE_PATH, PortalConfig.UNSUBSCRIBE_PATH),
+            service.seen.map { it.path },
+        )
+        assertEquals(
+            listOf("https://relay.test/portal", "https://relay.test/portal/supersede", "https://relay.test/portal/subscribe", "https://relay.test/portal/subscribe"),
             service.seen.map { it.url },
-            "posted to the relay, never to the service: a notice on the supersede route, a fetch on the general one",
+            "posted to the relay, never to the service: a notice on the supersede route, a subscription and an " +
+                "unsubscription on the subscribe route, a fetch on the general one",
         )
         for (s in service.seen) {
             assertEquals("message/ohttp-req", s.outerType)
@@ -186,6 +199,8 @@ class StudyRequestChannelTests {
         }
         assertEquals(setOf("requestCursor", "noticeCursor"), service.seen[0].body.keys)
         assertEquals(setOf("publicKey", "keyId", "count", "signature"), service.seen[1].body.keys)
+        assertEquals(buildJsonObject { put("platform", "apns"); put("token", "a1b2") }, service.seen[2].body)
+        assertEquals(buildJsonObject { put("platform", "fcm"); put("token", "f-9:x") }, service.seen[3].body)
     }
 
     // @verifies REQ-SW03-79#c
@@ -328,6 +343,30 @@ class StudyRequestChannelTests {
         )) {
             val service = answering(200, stored).also { it.relay = relay }
             assertEquals(StudyRequestChannel.Superseded.FAILED, channel(service).supersede(a.seed, 2))
+        }
+    }
+
+    // @verifies REQ-SW03-79#e
+    @Test fun aSubscriptionCountsAsDoneOnlyOnTheServicesOwnAnswerThatItWasDone() = runBlocking {
+        val fcm = StudyRequestChannel.PushPlatform.FCM
+        fun answering(status: Int, json: JsonObject) = FakeService { _, _ -> status to json }
+        val subscribed = buildJsonObject { put("result", "subscribed"); put("requestSequence", 4); put("noticeSequence", 2) }
+        val unsubscribed = buildJsonObject { put("result", "unsubscribed") }
+        assertEquals(StudyRequestChannel.Subscription.DONE, channel(answering(200, subscribed)).subscribe(fcm, "f1"))
+        assertEquals(StudyRequestChannel.Subscription.DONE, channel(answering(200, unsubscribed)).unsubscribe(fcm, "f1"))
+        assertEquals(StudyRequestChannel.Subscription.FAILED, channel(answering(200, unsubscribed)).subscribe(fcm, "f1"), "the other call's answer")
+        assertEquals(StudyRequestChannel.Subscription.FAILED, channel(answering(200, subscribed)).unsubscribe(fcm, "f1"), "the other call's answer")
+        val malformed = buildJsonObject { put("refusal", "malformed"); put("field", "token") }
+        assertEquals(StudyRequestChannel.Subscription.REFUSED, channel(answering(400, malformed)).subscribe(fcm, "f1"))
+        assertEquals(StudyRequestChannel.Subscription.REFUSED, channel(answering(421, buildJsonObject { put("refusal", "route") })).unsubscribe(fcm, "f1"))
+        // The relay's own answers count for nothing, however they read.
+        for (relay in listOf<(ByteArray) -> HttpResponse?>(
+            { null },
+            { HttpResponse(200, mapOf("Content-Type" to "application/json"), """{"result":"subscribed"}""".encodeToByteArray()) },
+            { s -> HttpResponse(200, mapOf("Content-Type" to "message/ohttp-res"), s.copyOf().also { it[20] = (it[20] + 1).toByte() }) },
+        )) {
+            val service = answering(200, subscribed).also { it.relay = relay }
+            assertEquals(StudyRequestChannel.Subscription.FAILED, channel(service).subscribe(fcm, "f1"))
         }
     }
 }
