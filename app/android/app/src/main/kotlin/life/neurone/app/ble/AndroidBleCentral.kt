@@ -19,6 +19,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import java.util.UUID
@@ -58,10 +60,15 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     private var scanning = false
     private var serviceUuid: UUID? = null
 
-    // The ATT_MTU of the link: 23 until onMtuChanged says otherwise (OI-SIMFW-63).
-    @Volatile private var attMtu: Int = 23
+    // Every callback this class takes runs here: the GATT callbacks by the handler given to connectGatt, the scan results (the
+    // scanner's own handler is the main looper) and the adapter broadcast (a receiver registered with no handler). So the listener,
+    // the fields below and the commands the app sends all run on the main thread (REQ-SW03-85).
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Characteristics resolved after service discovery, keyed by UUID.
+    // The ATT_MTU of the link: 23 until onMtuChanged says otherwise (OI-SIMFW-63). Main thread only.
+    private var attMtu: Int = 23
+
+    // Characteristics resolved after service discovery, keyed by UUID. Main thread only.
     private val characteristics: MutableMap<UUID, BluetoothGattCharacteristic> = mutableMapOf()
 
     // Re-notify the manager when Bluetooth is turned on/off at the OS level.
@@ -121,7 +128,12 @@ class AndroidBleCentral(private val context: Context) : BleCentral {
     override fun connect(deviceId: String) {
         if (!hasBlePermissions()) return
         val device: BluetoothDevice = adapter?.getRemoteDevice(deviceId) ?: return
-        gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        // The callbacks run on the main looper, in the order the stack reports them (REQ-SW03-85). Without a handler they run "on an
+        // un-specified background thread" (BluetoothDevice.connectGatt), and the manager and the stores it writes are used from one
+        // thread only. PHY_LE_1M_MASK is what the shorter overload passes, so only the thread changes.
+        gatt = device.connectGatt(
+            context, false, gattCallback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, mainHandler,
+        )
     }
 
     override fun disconnect() {

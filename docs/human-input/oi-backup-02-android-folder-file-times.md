@@ -1,6 +1,6 @@
 # Question for the principal: OI-BACKUP-02, whether a backup in a folder chosen through Android's folder dialog may show when each backup ran
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by the principal: A (§0). Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that groups
 `OI-BACKUP-01`, `OI-BACKUP-02` and `OI-EDF-01`)
@@ -14,6 +14,19 @@ Drafted 2026-12-10.
 
 **Response needed:** an option (§3), a short rationale (`CLAUDE.md` §18), anything that would reopen it, and a name,
 role and date.
+
+## 0. Ruling (the principal, 2026-12-11)
+
+The principal agreed and accepted the recommendation (§4) on 2026-12-11, in a design session, so its reasons are the
+rationale. No condition that would reopen it was given; §6's examples stand. The questions below this section are kept
+as the trail.
+
+| Q | Ruling |
+|---|--------|
+| The file times a folder chosen through Android's dialog shows | **A: accepted, and the backup screen says so.** On Android, when the backup's place is a folder chosen through the system's dialog, the screen says that the folder shows when each backup ran, and so roughly the days of the person's sessions, and that the files' contents stay sealed. `REQ-SW03-29` (f) keeps its exception and cites this ruling. |
+
+**What follows** is §5, under A: the line in all eleven locales, shown only for that place, with its test; the citation
+in `REQ-SW03-29` (f). None of it is done yet.
 
 ## 1. The question
 

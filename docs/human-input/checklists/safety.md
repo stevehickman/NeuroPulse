@@ -3,12 +3,13 @@
 **Who:** the requests name three safety roles, and each entry says which it asks: the **safety lead**, the **embedded
 safety team**, and the **safety MCU owner** (`SW-01`, IEC 62304 Class C). No name is assigned in any file.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (20)
+## Not yet answered (23)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
@@ -56,6 +57,15 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
   - **Asked of you:** with Quality, correct the 31-row reading of what in SW-01 or SW-02 independently enforces each refusal, and rule each "app only" row a gap or an accepted residual risk.
 - [ ] **`OI-UPG-08`**, scoping the factory step: [oi-upg-08-factory-step-scoping.md](../oi-upg-08-factory-step-scoping.md). *DRAFT, ready to send.* **Safety firmware.**
   - **Asked of you:** with the principal, Manufacturing, Security and Quality, the seven decisions. The file does not split them by owner; the one closest to the safety firmware is Q7, whether the placeholder key may be replaced by a production key before a silicon run of the lock (read-out protection, step 7).
+- [ ] **`OI-FWHUB-42`**, the control that starts an Autonomous session: [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q3, with Firmware, confirm what each Autonomous run checks again (every admission check but the upload challenge, and the helmet's state now).
+  - **Lead:** the principal (Q1); Firmware (Q2 to Q4).
+- [ ] **`OI-FWHUB-50`**, the safety MCU's signature check and the protocol that runs: [oi-fwhub-50-signature-binds-protocol.md](../oi-fwhub-50-signature-binds-protocol.md). *DRAFT, not sent; recommends Q1 A (GitHub #1408). Safety-sensitive: options A and B change Class C code.* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** Q4, which hazard this is recorded against and whether any residual is acceptable before Q1 is built. The safety MCU owner also answers Q1 to Q3, with hub firmware.
+  - **With:** hub firmware and the safety MCU firmware owner.
+- [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
+  - **Asked of you (with Quality):** Q1 to Q5 of the merged-result ceiling review: merging PBM channels from two layers before the sum check exists, the averaging window, where the check lives, the hazard record, and whether the charge and visual limits need anything composite-specific.
+  - **Others:** the principal (Q6, Q7).
 
 ## Partly answered: what is left for you (4)
 

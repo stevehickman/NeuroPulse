@@ -1000,9 +1000,10 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
     }
 
     /* REQ-FWHUB-106 (the principal, 2026-12-09): the tDCS pad area a signed descriptor carries is the profile's, as the
-     * shared core compiles it (REQ-NPPS-05).  One that carries another was built against another copy of the profile, so
-     * it is refused whole rather than enforced at its own figure. */
-    rc = np_chan_decl_check_areas(&s_ctx.desc);
+     * shared core compiles it (REQ-NPPS-05); REQ-FWHUB-135: every tES site code it carries is one of the profile's sites
+     * (REQ-NPPS-65).  One that carries another figure or another site was built against another copy of the profile, so
+     * it is refused whole rather than enforced at its own figure or driven at a site nobody chose. */
+    rc = np_chan_decl_check_profile(&s_ctx.desc);
     if (rc != NP_HUB_OK) {
         memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
         s_ctx.state = NP_SESSION_IDLE;

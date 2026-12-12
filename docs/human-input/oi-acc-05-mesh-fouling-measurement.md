@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10. It asks for bench facts and makes no recommendation between the two
 routes until they exist. Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1411](https://github.com/stevehickman/NeuroPulse/issues/1411).
 
 **From:** NeurOne Firmware Engineering (`OI-ACC-05` in `docs/status/pending-decisions.md`; decision owner Product +
 Firmware). Drafted from the 2026-12-10 triage of open items.

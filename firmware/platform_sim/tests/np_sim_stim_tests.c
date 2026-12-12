@@ -30,14 +30,16 @@ static void check(int cond, const char *name)
 }
 
 
-/* Two electrode pairs.  The impedance is a test input, not a model default. */
+/* Two pairs of pads: handle 0 at F3 and F4, handle 1 at P3 and P4 (TES_SITES codes 3, 5, 13 and 15 of hardware
+ * version 1, np_hw_profiles.h).  The firmware names a pair by its two sites; the handle is the scenario's.  The impedance
+ * is a test input, not a model default. */
 static void setup(void)
 {
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("stim_add 0 5.0");
-    run("stim_add 1 5.0");
+    run("stim_add 0 3 5 5.0");
+    run("stim_add 1 13 15 5.0");
     np_sim_advance_ms(1000U);          /* virtual from here on */
     g_cap_n = 0;
 }
@@ -53,20 +55,20 @@ static void cur_ua(uint32_t out[]) { np_safety_spi_get_channel_currents(out); }
 static void test_a_number_that_does_not_fit_refuses_the_command(void)
 {
     setup();
-    run("bes 0 0 10000 65537");          /* 65537 does not fit the 16-bit amplitude: it used to become 1 and run */
+    run("bes 3 5 0 10000 65537");          /* 65537 does not fit the 16-bit amplitude: it used to become 1 and run */
     check(count("\"ev\":\"error\"") == 1 && count("\"ev\":\"result\"") == 0 && !pair(0)->driven,
           "refused: a 16-bit field given 65537 refuses the command, and nothing was driven");
     g_cap_n = 0;
-    run("bes 0 0 10000 -5");
+    run("bes 3 5 0 10000 -5");
     check(count("\"ev\":\"error\"") == 1 && count("\"ev\":\"result\"") == 0, "refused: a negative number is not a whole unsigned number");
     g_cap_n = 0;
-    run("bes 0 0 10000 5x");
+    run("bes 3 5 0 10000 5x");
     check(count("\"ev\":\"error\"") == 1 && count("\"ev\":\"result\"") == 0, "refused: trailing text is not a number");
     g_cap_n = 0;
-    run("bes 0 300 10000 500");           /* 300 does not fit the 8-bit waveform field */
+    run("bes 3 5 300 10000 500");           /* 300 does not fit the 8-bit waveform field */
     check(count("\"ev\":\"error\"") == 1 && count("\"ev\":\"result\"") == 0, "refused: an 8-bit field given 300 refuses the command");
     g_cap_n = 0;
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(count("\"ev\":\"error\"") == 0 && result_code_is(0), "refused: a valid line right after is taken as before");
 }
 
@@ -74,7 +76,7 @@ static void test_a_number_that_does_not_fit_refuses_the_command(void)
 static void test_bes_drive_and_stop(void)
 {
     setup();
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(result_code_is(0), "bes: a command is accepted");
     check(pair(0)->driven && !pair(0)->stim_dc && pair(0)->stim_amp_ua == 500, "bes: the pair holds the commanded AC drive");
     check((requested() & NP_SAFETY_EN_BES_TACS) != 0U, "bes: the hub requested the BES/tACS enable");
@@ -95,14 +97,14 @@ static void test_bes_drive_and_stop(void)
 static void test_bes_amplitude_above_the_limit_is_refused_before_the_dac(void)
 {
     setup();
-    run("bes 0 0 10000 1500");
+    run("bes 3 5 0 10000 1500");
     check(!result_code_is(0), "bes limit: 1.5 mA is refused, not clamped to 1 mA");
     check(!pair(0)->driven && pair(0)->stim_amp_ua == 0U, "bes limit: the DAC was never commanded");
     uint32_t c[NP_SAFETY_MAX_CHANNELS]; cur_ua(c);
     check(c[NP_SAFETY_CH_BES_TACS] == 0U && (requested() & NP_SAFETY_EN_BES_TACS) == 0U,
           "bes limit: no current was published to the safety channel and no enable requested");
     g_cap_n = 0;
-    run("bes 0 0 10000 1000");
+    run("bes 3 5 0 10000 1000");
     check(result_code_is(0) && pair(0)->stim_amp_ua == 1000U, "bes limit: exactly 1 mA is accepted and driven as authored");
 }
 
@@ -111,7 +113,7 @@ static void test_bes_dac_fault_leaves_nothing_enabled(void)
 {
     setup();
     run("fail 0 stim_dac_set -17 1");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(!result_code_is(0), "bes fault: the command reports a fault");
     check(!pair(0)->driven && (requested() & NP_SAFETY_EN_BES_TACS) == 0U,
           "bes fault: the pair is not driven and the enable was never requested");
@@ -123,11 +125,11 @@ static void test_an_absent_pair_is_refused(void)
 {
     setup();
     run("stim_absent 0");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(!result_code_is(0) && (requested() & NP_SAFETY_EN_BES_TACS) == 0U, "absent pair: the command fails and no enable is requested");
     check(count2("\"op\":\"stim_dac_set\"", "\"source\":\"absent\"") == 1, "absent pair: the firmware's write is reported as absent");
     run("stim_present 0");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(result_code_is(0) && pair(0)->driven, "absent pair: present again, it drives");
 }
 
@@ -137,7 +139,7 @@ static void test_an_absent_pair_is_refused(void)
 static void test_over_delivery_is_flagged_once(void)
 {
     setup();
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     run("reading 0 stim_read_current 900");
     for (int i = 0; i < 6; i++) { run("sample bes"); }
     check(count("\"divergence_flagged\":true") == 1, "xcheck: delivery above the commanded bound is flagged exactly once");
@@ -149,7 +151,7 @@ static void test_over_delivery_is_flagged_once(void)
 static void test_a_failed_current_read_counts_against_the_bound(void)
 {
     setup();
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     run("fail 0 stim_read_current 0 -1");
     for (int i = 0; i < 6; i++) { run("sample bes"); }
     check(count("\"divergence_flagged\":true") == 1, "xcheck: a read that fails (non-finite) is not read as safe");
@@ -161,7 +163,7 @@ static void test_a_failed_current_read_counts_against_the_bound(void)
 static void test_tdcs_ramp_up_and_charge(void)
 {
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     check(result_code_is(0), "tdcs: a command is accepted");
     check((requested() & NP_SAFETY_EN_TDCS) != 0U, "tdcs: the hub requested the tDCS enable");
     run("advance 15000");
@@ -184,15 +186,15 @@ static void test_tdcs_ramp_up_and_charge(void)
 static void test_tdcs_ramp_floor_and_area_are_enforced(void)
 {
     setup();
-    run("tdcs 0 1000 0 5 25000");
+    run("tdcs 3 5 1000 5 25000");
     check(!result_code_is(0) && !pair(0)->driven && (requested() & NP_SAFETY_EN_TDCS) == 0U,
           "tdcs floor: a 5 s ramp is refused, not lengthened to 30 s, and nothing is driven or enabled");
     g_cap_n = 0;
-    run("tdcs 0 2500 0 30 25000");
+    run("tdcs 3 5 2500 30 25000");
     check(!result_code_is(0) && !pair(0)->driven && (requested() & NP_SAFETY_EN_TDCS) == 0U,
           "tdcs limit: 2.5 mA is refused, not clamped to 2 mA, and nothing is driven or enabled");
     g_cap_n = 0;
-    run("tdcs 0 1000 0 30 0");
+    run("tdcs 3 5 1000 30 0");
     check(!result_code_is(0) && (requested() & NP_SAFETY_EN_TDCS) == 0U,
           "tdcs area: an undeclared pad area is refused and the enable never requested");
 }
@@ -201,7 +203,7 @@ static void test_tdcs_ramp_floor_and_area_are_enforced(void)
 static void test_tdcs_stop_ramps_down_under_the_hold(void)
 {
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
     run("stim_stop tdcs");
     check((requested() & NP_SAFETY_EN_TDCS) == 0U, "tdcs stop: the enable is dropped at once");
@@ -219,7 +221,7 @@ static void test_tdcs_stop_ramps_down_under_the_hold(void)
 static void test_tdcs_pause_and_resume_reverse_the_ramp(void)
 {
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 15000");
     run("tdcs_pause");
     check(result_code_is(1), "tdcs pause: the driver is ramping down with the enable held");
@@ -227,7 +229,7 @@ static void test_tdcs_pause_and_resume_reverse_the_ramp(void)
     run("sample tdcs");
     const double mid = field("\"ev\":\"stim_sample\"", "\"current_ua\":");
     check(mid > 300.0 && mid < 400.0, "tdcs pause: 5 s into the ramp-down the level fell from 500 to about 333 uA");
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     check(result_code_is(0), "tdcs resume: the same command during the ramp-down is accepted");
     run("advance 3000");
     run("sample tdcs");
@@ -239,7 +241,7 @@ static void test_tdcs_ramp_fault_leaves_nothing_enabled(void)
 {
     setup();
     run("fail 0 stim_dc_ramp -17 1");
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     check(!result_code_is(0) && (requested() & NP_SAFETY_EN_TDCS) == 0U, "tdcs fault: a failed ramp command leaves the enable unrequested");
 }
 
@@ -260,7 +262,7 @@ static void test_malformed_commands_probe_and_shutdown(void)
     check(field("\"ev\":\"stim_detect\"", "\"code\":") == 0.0, "probe: the tDCS slot is detected");
     run("stim_detect 3");
     check(field("\"ev\":\"stim_detect\"", "\"code\":") != 0.0, "probe: another slot is not this driver's");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     run("stim_shutdown bes");
     check(!pair(0)->driven && (requested() & NP_SAFETY_EN_BES_TACS) == 0U, "shutdown: the runner's end-of-session call stops a driven channel");
     run("stim_shutdown tdcs");
@@ -271,45 +273,45 @@ static void test_malformed_commands_probe_and_shutdown(void)
 static void test_ramp_up_wait_is_the_whole_ramp_or_the_rest_of_it(void)
 {
     setup();
-    run("stim_ramp_up_ms 0 1000 0 30");
+    run("stim_ramp_up_ms 3 5 1000 30");
     check(field("\"ev\":\"stim_ramp_up\"", "\"ms\":") == 30000.0 && field("\"ev\":\"stim_ramp_up\"", "\"bad_length_ms\":") == 0.0,
           "ramp wait: a fresh command waits the whole ramp, and a command of the wrong size waits for nothing");
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
     run("tdcs_pause");
     run("advance 10000");
-    run("stim_ramp_up_ms 0 1000 0 30");
+    run("stim_ramp_up_ms 3 5 1000 30");
     check(field("\"ev\":\"stim_ramp_up\"", "\"ms\":") == 10000.0, "ramp wait: a resume 10 s into the ramp-down waits only for the 10 s it fell");
-    run("stim_ramp_up_ms 0 1000 1 30");
-    check(field("\"ev\":\"stim_ramp_up\"", "\"ms\":") == 30000.0, "ramp wait: a resume with the other polarity is a new command and waits the whole ramp");
+    run("stim_ramp_up_ms 5 3 1000 30");
+    check(field("\"ev\":\"stim_ramp_up\"", "\"ms\":") == 30000.0, "ramp wait: a resume with the anode and the cathode swapped is a new command and waits the whole ramp");
 }
 
 /* @verifies-none Scenario: pause at steady state, at level 0, and when the ramp-down cannot be commanded; SWR-SS-05 is np_mod_stim_tests's. Simulator evidence only (REQ-SIMFW-06). */
 static void test_pause_edges(void)
 {
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("tdcs_pause");
     check(result_code_is(0) && (requested() & NP_SAFETY_EN_TDCS) == 0U, "pause edge: paused at level 0 there is nothing to ramp down, so the enable drops");
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
     run("tdcs_pause");
     check(result_code_is(1) && (requested() & NP_SAFETY_EN_TDCS) != 0U, "pause edge: paused at steady state the enable is held through the ramp-down");
     run("advance 30000");
     check((requested() & NP_SAFETY_EN_TDCS) == 0U, "pause edge: and the tick drops it when the ramp-down is over");
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
     run("fail 0 stim_dc_ramp -17 1");
     run("tdcs_pause");
     check(result_code_is(0) && (requested() & NP_SAFETY_EN_TDCS) == 0U,
           "pause edge: when the ramp-down cannot be commanded the driver falls back to a stop");
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
     run("tdcs_pause");
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     check(result_code_is(0) && pair(0)->stim_dc_to_ua == 1000U, "pause edge: a resume at the same instant has nothing to climb and is accepted");
 }
 
@@ -317,10 +319,10 @@ static void test_pause_edges(void)
 static void test_xcheck_envelope_across_commands_and_sessions(void)
 {
     setup();
-    run("tdcs 0 1000 0 30 25000");
+    run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
-    run("tdcs 0 600 0 30 25000");                  /* a lower command ramps down: 1000 is the bound for a while */
-    run("tdcs 0 300 0 30 25000");                  /* lower again: the higher of the two holds */
+    run("tdcs 3 5 600 30 25000");                  /* a lower command ramps down: 1000 is the bound for a while */
+    run("tdcs 3 5 300 30 25000");                  /* lower again: the higher of the two holds */
     run("advance 5000");
     run("sample tdcs");
     run("sample tdcs");
@@ -341,7 +343,7 @@ static void test_xcheck_envelope_across_commands_and_sessions(void)
 static void test_a_charge_above_16_bits_is_not_wrapped(void)
 {
     setup();
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     run("reading 0 stim_read_charge 100000");
     run("sample bes");
     check(count("\"charge_uc\":100000") == 1, "charge: 100000 uC is reported as 100000, not wrapped to 34464");
@@ -350,13 +352,53 @@ static void test_a_charge_above_16_bits_is_not_wrapped(void)
     check(count("\"charge_uc\":3750000") == 1, "charge: 3.75e6 uC, the DC ceiling on a 25 cm2 pad, is reported whole");
 }
 
+/* ── sites (REQ-FWHUB-133) ─────────────────────────────────────────────────── */
+
+/* @verifies-none Scenario: a tDCS command names its anode and cathode by site, and the hub drives the pads placed there with the first site as the anode; np_mod_stim_tests verifies the driver (REQ-FWHUB-133, REQ-FWHUB-134). Simulator evidence only (REQ-SIMFW-06). */
+static void test_tdcs_drives_the_pads_at_its_sites_with_the_first_as_anode(void)
+{
+    setup();
+    run("tdcs 5 3 1000 30 25000");                   /* anode F4, cathode F3: the pads of handle 0, the other way round */
+    check(result_code_is(0) && pair(0)->stim_dc && pair(0)->stim_dc_anode == 5U,
+          "sites: the pads at F3 and F4 are driven with F4, the command's first site, as the anode");
+    check(!pair(1)->driven, "sites: the pads at P3 and P4 are not touched");
+    run("stim_stop tdcs");
+    check(pair(0)->stim_dc_anode == 5U && pair(0)->stim_dc_to_ua == 0U,
+          "sites: the stop ramps down between the same anode and cathode");
+    run("advance 40000");
+    run("tdcs 13 15 1000 30 25000");                 /* anode P3, cathode P4 */
+    check(result_code_is(0) && pair(1)->stim_dc && pair(1)->stim_dc_anode == 13U,
+          "sites: a command for P3 and P4 drives the pads placed there, P3 the anode");
+}
+
+/* @verifies-none Scenario: a command for two sites where the scenario placed no pads; the firmware's answer is np_mod_stim's. Simulator evidence only (REQ-SIMFW-06). */
+static void test_a_command_for_sites_with_no_pads_is_reported_absent(void)
+{
+    setup();
+    run("bes 9 1 0 10000 500");                      /* Cz and Fp2: no pads there */
+    check(!result_code_is(0) && (requested() & NP_SAFETY_EN_BES_TACS) == 0U,
+          "no pads: a command for two sites with no pads fails and no enable is requested");
+    check(count2("\"op\":\"stim_dac_set\"", "\"sites\":[9,1]") == 1 && count2("\"op\":\"stim_dac_set\"", "\"source\":\"absent\"") == 1,
+          "no pads: the firmware's write is reported absent, naming the two sites it asked for");
+    check(!pair(0)->driven && !pair(1)->driven, "no pads: and no placed pair was driven");
+}
+
+/* @verifies-none Harness self-check: the scenario cannot place both pads of a pair at one site, which is no pair. */
+static void test_the_harness_refuses_two_pads_at_one_site(void)
+{
+    setup();
+    run("stim_add 2 8 8 5.0");
+    check(count2("\"ev\":\"error\"", "\"cmd\":\"stim_add\"") == 1 && pair(2) == NULL,
+          "harness: two pads at C3 are refused and no pair is placed");
+}
+
 /* ── the simulator's own properties ───────────────────────────────────────── */
 
 /* @verifies REQ-SIMFW-04 */
 static void test_default_and_injected_answers_are_marked(void)
 {
     setup();
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     run("sample bes");
     check(count2("\"op\":\"stim_dac_set\"", "\"source\":\"default\"") == 1 &&
           count2("\"op\":\"stim_read_current\"", "\"source\":\"default\"") == 1 &&
@@ -377,9 +419,9 @@ static void test_a_module_answers_only_for_itself(void)
     run("add 0 34.0");                              /* a PBM tile in socket 0: same index, other kind */
     run("fail 0 stim_dac_set -17 1");               /* the stimulation pair 0 */
     run("fail 1 socket_pwm_set -17 1");             /* a tile that does not exist; must not touch a pair */
-    run("bes 1 0 10000 500");
+    run("bes 13 15 0 10000 500");
     check(result_code_is(0) && pair(1)->driven, "isolation: a fault on pair 0 and on socket 1 does not touch pair 1");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(!result_code_is(0), "isolation: the fault armed on pair 0 fires on pair 0");
     check(np_sim_find(NP_SIM_KIND_PBM_BASE, 0)->driven == false, "isolation: and the tile at socket 0 never saw a stimulation command");
 }
@@ -398,6 +440,9 @@ int main(void)
     test_tdcs_stop_ramps_down_under_the_hold();
     test_tdcs_pause_and_resume_reverse_the_ramp();
     test_tdcs_ramp_fault_leaves_nothing_enabled();
+    test_tdcs_drives_the_pads_at_its_sites_with_the_first_as_anode();
+    test_a_command_for_sites_with_no_pads_is_reported_absent();
+    test_the_harness_refuses_two_pads_at_one_site();
     test_malformed_commands_probe_and_shutdown();
     test_ramp_up_wait_is_the_whole_ramp_or_the_rest_of_it();
     test_pause_edges();

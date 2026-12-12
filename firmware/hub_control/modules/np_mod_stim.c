@@ -16,17 +16,18 @@
  * The safety MCU's charge ceilings (40 µC/cm² per phase for BES/tACS, 150 mC/cm²
  * per session for tDCS) are independent of these and cannot be overridden by the app.
  *
- * HAL stubs:
- *   OI-STIM-01: np_mod_stim_hal_dac_set(pair, waveform, freq_mhz, amp_ua)
- *   OI-STIM-02: np_mod_stim_hal_dac_stop(pair)
- *   OI-STIM-03: np_mod_stim_hal_dc_set(pair, current_ua, polarity)
- *   OI-STIM-04: np_mod_stim_hal_dc_ramp(pair, target_ua, polarity, ramp_s)
- *   OI-STIM-05: np_mod_stim_hal_read_impedance(pair) → float kohm
- *   OI-STIM-06: np_mod_stim_hal_read_current(pair)   → float µA (actual delivered)
+ * HAL stubs.  Each names the command's two pad sites, TES_SITES codes of the descriptor's hardware version, as the
+ * command carries them (REQ-FWHUB-133, REQ-FWHUB-134); for DC the first is the anode, so there is no polarity argument:
+ *   OI-STIM-01: np_mod_stim_hal_dac_set(site_a, site_b, waveform, freq_mhz, amp_ua)
+ *   OI-STIM-02: np_mod_stim_hal_dac_stop(site_a, site_b)
+ *   OI-STIM-03: np_mod_stim_hal_dc_set(anode_site, cathode_site, current_ua)
+ *   OI-STIM-04: np_mod_stim_hal_dc_ramp(anode_site, cathode_site, target_ua, ramp_s)
+ *   OI-STIM-05: np_mod_stim_hal_read_impedance(site_a, site_b) → float kohm
+ *   OI-STIM-06: np_mod_stim_hal_read_current(site_a, site_b)   → float µA (actual delivered)
  *               For BES/tACS this is the PEAK magnitude over the sample window,
  *               the same quantity as the commanded amplitude_ua, because the
  *               OI-FMEA-09 cross-check (np_stim_xcheck.c) compares the two.
- *   OI-STIM-07: np_mod_stim_hal_read_charge(pair)    → uint32_t µC (session total)
+ *   OI-STIM-07: np_mod_stim_hal_read_charge(site_a, site_b)    → uint32_t µC (session total)
  */
 
 #include "np_hub_types.h"
@@ -53,11 +54,14 @@ typedef enum { TD_IDLE = 0, TD_UP, TD_STEADY, TD_DOWN } td_phase_t;
 
 typedef struct {
     np_hub_mod_type_t type;
-    uint8_t           active_pair;
+    /* The running command's two sites, as it carried them: BES's two pads, or tDCS's anode (site_a) and cathode (site_b).
+     * Every HAL call made for the command, its ramp-down and stop included, names these two in this order, so a tDCS
+     * ramp-down never runs with the poles the other way round (REQ-FWHUB-137). */
+    uint8_t           site_a;
+    uint8_t           site_b;
     bool              active;
     /* tDCS only */
     td_phase_t        phase;
-    uint8_t           polarity;
     uint16_t          target_ua;
     uint16_t          ramp_s;        /* the full-scale ramp, seconds, as commanded (a command below STIM_MIN_RAMP_S is refused) */
     uint16_t          seg_from_ua;   /* level at the start of the current segment */
@@ -156,9 +160,9 @@ bool np_mod_stim_tdcs_pause(void)
     if (level == 0U) { td_finish_off(st); return false; }
     const uint32_t ms = td_time_ms(st, level);
     const uint16_t s = ceil_s(ms);
-    if (np_mod_stim_hal_dc_ramp(st->active_pair, 0U, st->polarity, s) != NP_HUB_OK) {
+    if (np_mod_stim_hal_dc_ramp(st->site_a, st->site_b, 0U, s) != NP_HUB_OK) {
         /* cannot ramp it down: fall back to what a stop does */
-        (void)np_mod_stim_hal_dc_ramp(st->active_pair, 0U, 0U, STIM_MIN_RAMP_S);
+        (void)np_mod_stim_hal_dc_ramp(st->site_a, st->site_b, 0U, STIM_MIN_RAMP_S);
         td_finish_off(st);
         return false;
     }
@@ -190,7 +194,7 @@ uint32_t np_mod_stim_tdcs_ramp_up_ms(const void *params, uint16_t len)
     const uint16_t cur = p->current_ua;
     const uint16_t ramp_s = p->ramp_s;
     const np_mod_stim_state_t *st = &s_tdcs_state;
-    if (st->active && st->phase == TD_DOWN && st->active_pair == p->electrode_pair && st->polarity == p->polarity &&
+    if (st->active && st->phase == TD_DOWN && st->site_a == p->anode_site && st->site_b == p->cathode_site &&
         st->target_ua == cur && st->ramp_s == ramp_s) {
         const uint16_t level = td_level(st, s_now_ms);
         if (level >= cur) { return 0U; }
@@ -237,7 +241,7 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
     if (params == NULL || len == 0U) {
         if (st->active) {
             if (st->type == NP_MOD_BES_TACS) {
-                (void)np_mod_stim_hal_dac_stop(st->active_pair);
+                (void)np_mod_stim_hal_dac_stop(st->site_a, st->site_b);
                 np_safety_spi_request_disable(NP_SAFETY_EN_BES_TACS);
                 /* OI-CHARGE-05 (c): the published commanded current is cleared
                  * beside the enable it belongs to, so the heartbeat never
@@ -245,8 +249,10 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
                 np_safety_spi_set_channel_current(NP_SAFETY_CH_BES_TACS, 0U);
                 np_stim_xcheck_commanded(NP_SAFETY_CH_BES_TACS, 0U, 0U);
             } else {
-                /* tDCS ramp to zero over 30s before cutting */
-                (void)np_mod_stim_hal_dc_ramp(st->active_pair, 0U, 0U, STIM_MIN_RAMP_S);
+                /* tDCS ramp to zero over 30s before cutting, between the command's own anode and cathode.  This passed
+                 * polarity 0 ("anode at pair-A") whatever the command had said, so a ramp-down of a cathode-at-A
+                 * command was asked for with the poles reversed (REQ-FWHUB-137). */
+                (void)np_mod_stim_hal_dc_ramp(st->site_a, st->site_b, 0U, STIM_MIN_RAMP_S);
                 np_safety_spi_request_disable(NP_SAFETY_EN_TDCS);
                 np_safety_spi_set_channel_current(NP_SAFETY_CH_TDCS, 0U);
                 /* OI-FMEA-09: delivery ramps down over those 30 s, so the
@@ -275,12 +281,14 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
         }
         const uint16_t amp = p->amplitude_ua;
 
-        np_hub_status_t rc = np_mod_stim_hal_dac_set(p->electrode_pair,
+        np_hub_status_t rc = np_mod_stim_hal_dac_set(p->site_a,
+                                                       p->site_b,
                                                        p->waveform,
                                                        p->freq_mhz,
                                                        amp);
         if (rc != NP_HUB_OK) { return NP_HUB_ERR_MOD_FAULT; }
-        st->active_pair = p->electrode_pair;
+        st->site_a = p->site_a;
+        st->site_b = p->site_b;
         st->active = true;
         np_safety_spi_request_enable(NP_SAFETY_EN_BES_TACS);
         /* OI-CHARGE-05 (c): publish the commanded amplitude — the same number
@@ -321,8 +329,8 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
         uint16_t from = 0U;
         uint32_t seg_ms = (uint32_t)ramp_s * 1000U;
         uint16_t hal_s = ramp_s;
-        if (st->active && st->phase == TD_DOWN && st->active_pair == p->electrode_pair &&
-            st->polarity == p->polarity && st->target_ua == current && st->ramp_s == ramp_s) {
+        if (st->active && st->phase == TD_DOWN && st->site_a == p->anode_site &&
+            st->site_b == p->cathode_site && st->target_ua == current && st->ramp_s == ramp_s) {
             from = td_level(st, s_now_ms);
             if (from < current) {
                 hal_s  = ceil_s(td_time_ms(st, (uint32_t)current - from));
@@ -332,14 +340,14 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
             }
         }
 
-        np_hub_status_t rc = np_mod_stim_hal_dc_ramp(p->electrode_pair,
+        np_hub_status_t rc = np_mod_stim_hal_dc_ramp(p->anode_site,
+                                                       p->cathode_site,
                                                        current,
-                                                       p->polarity,
                                                        hal_s);
         if (rc != NP_HUB_OK) { return NP_HUB_ERR_MOD_FAULT; }
-        st->active_pair = p->electrode_pair;
+        st->site_a = p->anode_site;
+        st->site_b = p->cathode_site;
         st->active = true;
-        st->polarity = p->polarity;
         st->target_ua = current;
         st->ramp_s = ramp_s;
         td_segment(st, (seg_ms == 0U) ? TD_STEADY : TD_UP, from, current, seg_ms, s_now_ms);
@@ -368,9 +376,9 @@ np_hub_status_t np_mod_stim_telemetry(uint8_t slot, np_telem_record_t *out)
     out->slot      = slot;
 
     np_telem_stim_t *s = &out->data.stim;
-    s->current_ua    = np_mod_stim_hal_read_current(st->active_pair);
-    s->impedance_kohm= np_mod_stim_hal_read_impedance(st->active_pair);
-    s->charge_uC     = np_mod_stim_hal_read_charge(st->active_pair);
+    s->current_ua    = np_mod_stim_hal_read_current(st->site_a, st->site_b);
+    s->impedance_kohm= np_mod_stim_hal_read_impedance(st->site_a, st->site_b);
+    s->charge_uC     = np_mod_stim_hal_read_charge(st->site_a, st->site_b);
     s->ramp_active   = st->active;
 
     return NP_HUB_OK;

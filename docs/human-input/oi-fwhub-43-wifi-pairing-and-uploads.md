@@ -3,8 +3,7 @@
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending an answer to each of Q1 to Q8 (§5) and asking EE to name
 the Wi-Fi part (Q9). Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked.
+**GitHub issue:** [#1406](https://github.com/stevehickman/NeuroPulse/issues/1406).
 
 **From:** NeurOne Firmware Engineering (`OI-FWHUB-43` in `docs/status/pending-decisions.md`; owning entry
 `NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of open items.

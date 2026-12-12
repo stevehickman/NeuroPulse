@@ -24,6 +24,8 @@
 	# Error and runtime logs carry the client's address too, so they get the same filter and the same retention.
 	log default {
 		output file /var/log/caddy/registry-runtime.log {
+			# Rolled at 1 MiB as well as by age, as the fleet edge's: roll_keep_for deletes rolled files only (UC-335).
+			roll_size 1MiB
 			roll_keep_for 72h
 		}
 		format filter {
@@ -74,7 +76,9 @@
 
 	log {
 		output file /var/log/caddy/registry-access.log {
-			# Short retention for what is logged at all (the figure is provisional: UC-095, as the fleet edge's).
+			# Short retention for what is logged at all (the figure is provisional: UC-095, as the fleet edge's). The active
+			# file is rolled at 1 MiB, the smallest size Caddy rolls at, so it holds at most that much (UC-335).
+			roll_size 1MiB
 			roll_keep_for 72h
 		}
 		format filter {

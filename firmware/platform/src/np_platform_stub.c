@@ -421,56 +421,61 @@ void np_mod_eeg_hal_self_calibrate(void)
  * BES / tACS + tDCS drive
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                         uint16_t freq_mhz, uint16_t amp_ua)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     (void)waveform;
     (void)freq_mhz;
     (void)amp_ua;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                       uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                       uint16_t current_ua)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)current_ua;
-    (void)polarity;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                        uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                        uint16_t target_ua, uint16_t ramp_s)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)target_ua;
-    (void)polarity;
     (void)ramp_s;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_impedance(uint8_t pair)
+float np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_current(uint8_t pair)
+float np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
