@@ -114,6 +114,7 @@ jobs:
         common/testdata/**
         # The WebAssembly build (cargo -p neurone-npps-ffi): cargo reads every workspace member's manifest, and the
         # core's build.rs reads constants.json and the socket map; no cargo test runs, and the C header is iOS's.
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md

@@ -87,6 +87,7 @@ jobs:
         common/Cargo.toml
         common/Cargo.lock
         common/npps/**
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md

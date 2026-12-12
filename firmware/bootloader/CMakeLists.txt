@@ -5,6 +5,8 @@
 # Prerequisites:
 #   - ARM GNU Toolchain (arm-none-eabi-gcc ≥ 12.3)
 #   - CMake ≥ 3.20
+#   - Rust (cargo) with the thumbv7em-none-eabihf target, for the RPMB MAC
+#     (common/npps-boot, OI-SW02-01): rustup target add thumbv7em-none-eabihf
 #
 # Usage:
 #   cmake -B build -DCMAKE_TOOLCHAIN_FILE=../../cmake/arm-none-eabi.cmake
@@ -57,10 +59,11 @@ set(BOOTLOADER_SOURCES
     src/np_rollback_store_rpmb.c  # the floor in the RPMB (REQ-SW02-15, -16)
     src/np_trng.c                 # the TRNG and its health tests (REQ-SW02-20, OI-RESET-04)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
-    # Two seams, unbuilt, each failing so the floor is unreadable and every
-    # image is refused (fail closed) until it is built:
+    # One seam, unbuilt, failing so the floor is unreadable and every image is
+    # refused (fail closed) until it is built:
     src/np_rpmb_key_unbuilt.c     # RPMB key source: undecided (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
-    src/np_rpmb_mac_unbuilt.c     # HMAC-SHA256: OI-SW02-01 (CLAUDE.md §22 decision)
+    # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
+    # from common/npps-boot, linked below (OI-SW02-01, REQ-SW02-16 (e)).
 )
 
 # Monocypher 4.0.2 — Ed25519 verify for np_signature.c (NP-SW-CI-001
@@ -159,6 +162,50 @@ target_link_options(np_bootloader PRIVATE
     -Wl,-Map=${CMAKE_BINARY_DIR}/np_bootloader.map  # linker map for review
     -Wl,--no-warn-rwx-segments      # OCRAM is RWX by design for bootloader
 )
+
+# ── The RPMB MAC: no_std Rust from common/npps-boot (OI-SW02-01) ──────────
+# HMAC-SHA256 is cryptographic, so it is written once, in Rust, in the shared
+# core (CLAUDE.md §22); the principal chose to link it here as no_std Rust
+# (OI-SW02-01, 2026-12-10, option B of
+# docs/human-input/oi-sw02-01-rpmb-mac-in-the-bootloader.md). Cargo builds the
+# crate as a static library for the Cortex-M7 with the `bootloader` profile
+# (opt-level "s", common/Cargo.toml) and the C link takes it like any archive.
+#
+#   --locked   the versions in common/Cargo.lock, never a newer one
+#              (NP-SOUP-RUST-001 §4), so this build cannot move a crate.
+#   c-abi      exports np_rpmb_hmac_sha256; the apps' builds leave it off.
+#   target-cpu cortex-m7, the -mcpu above, so the archive's build attributes
+#              match the C objects'.
+#
+# The archive's memcpy/memset/memcmp/memmove are weak (Rust's
+# compiler_builtins), so np_mem.c's strong definitions win the link. No panic
+# path is reachable from the entry (common/npps-boot/src/lib.rs, header); the
+# workflow asserts the linked image holds no panic handler, so a change that
+# made one reachable fails CI.
+find_program(CARGO cargo REQUIRED)
+set(NP_BL_RUST_TARGET thumbv7em-none-eabihf)
+set(NP_BL_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
+set(NP_BL_RUST_DIR   ${CMAKE_BINARY_DIR}/npps-boot)
+set(NP_BL_RUST_LIB   ${NP_BL_RUST_DIR}/${NP_BL_RUST_TARGET}/bootloader/libneurone_npps_boot.a)
+file(GLOB NP_BL_RUST_SOURCES CONFIGURE_DEPENDS ${NP_BL_COMMON_DIR}/npps-boot/src/*.rs)
+add_custom_command(
+    OUTPUT ${NP_BL_RUST_LIB}
+    COMMAND ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-cpu=cortex-m7"
+            ${CARGO} build --locked
+                --manifest-path ${NP_BL_COMMON_DIR}/Cargo.toml
+                -p neurone-npps-boot --features c-abi
+                --target ${NP_BL_RUST_TARGET} --profile bootloader
+                --target-dir ${NP_BL_RUST_DIR}
+    DEPENDS ${NP_BL_RUST_SOURCES}
+            ${NP_BL_COMMON_DIR}/npps-boot/Cargo.toml
+            ${NP_BL_COMMON_DIR}/Cargo.toml
+            ${NP_BL_COMMON_DIR}/Cargo.lock
+    COMMENT "Building the RPMB MAC (common/npps-boot, no_std Rust) for ${NP_BL_RUST_TARGET}"
+    VERBATIM
+)
+add_custom_target(np_bootloader_npps_boot DEPENDS ${NP_BL_RUST_LIB})
+add_dependencies(np_bootloader np_bootloader_npps_boot)
+target_link_libraries(np_bootloader PRIVATE ${NP_BL_RUST_LIB})
 
 # ── Post-build: generate .bin and .hex ─────────────────────────────────────
 find_program(OBJCOPY arm-none-eabi-objcopy REQUIRED)

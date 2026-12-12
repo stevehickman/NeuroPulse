@@ -16,6 +16,9 @@ aes-gcm = { version = "0.10", default-features = false, features = ["aes", "allo
 spake2 = { version = "0.4", default-features = false }
 rand_core = "0.6"
 hmac = "0.12"
+# The RPMB frame MAC, shared with the hub bootloader (OI-SW02-01): rpmb_provision.rs proves a part with the same code the
+# bootloader checks the rollback floor with. A first-party crate in this workspace; no third-party crate is added.
+neurone-npps-boot = { path = "../npps-boot" }
 hkdf = "0.12"
 ed25519-dalek = { version = "2", default-features = false, features = ["alloc", "zeroize"] }
 hpke = { version = "0.13", default-features = false, features = ["alloc", "x25519"] }

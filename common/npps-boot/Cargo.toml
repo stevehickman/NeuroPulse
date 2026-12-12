@@ -1,0 +1,23 @@
+[package]
+name = "neurone-npps-boot"
+version = "0.1.0"
+edition = "2021"
+description = "The no_std part of the shared core that the hub bootloader links: the RPMB frame MAC (HMAC-SHA256). One implementation, used by the bootloader through its C ABI and by neurone-npps-core's factory model. OI-SW02-01."
+publish = false
+
+[lib]
+name = "neurone_npps_boot"
+# staticlib: the bootloader links it (firmware/bootloader/CMakeLists.txt, thumbv7em-none-eabihf).
+# rlib: neurone-npps-core depends on it, and this crate's own tests.
+crate-type = ["staticlib", "rlib"]
+
+[features]
+# The C symbol np_rpmb_hmac_sha256, for the bootloader only. Off by default, so the core's app libraries (which
+# depend on this crate as an rlib) export no bootloader symbol.
+c-abi = []
+
+# Default features off: neither crate may ask for std, because the bootloader has none. Both are already in
+# common/Cargo.lock at these versions through neurone-npps-core (NP-SOUP-RUST-001 §2), so this adds no crate.
+[dependencies]
+hmac = { version = "0.12", default-features = false }
+sha2 = { version = "0.10", default-features = false }
