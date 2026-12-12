@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 283
+**Revision:** 284
 
 **Date:** 2026-12-12
 
@@ -1050,3 +1050,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 281 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-63` (a): the relay in front of capture is the only condition for the first call to `track`; the Privacy Lead's review of the event names and error codes does not hold it back (the principal, 2026-12-11; `OI-PRIV-05`).** |
 | 282 | 2026-12-12 | NeurOne Software Engineering | **§5.2 `REQ-SW02-01`: a note that the hub runs no anonymisation, so the row describes `firmware/anon/`, which nothing calls, and is retired with it under `NP-FW-ANON-001` `OI-ANON-07`; §5.3 `SW03-M03`: the one engine, in `common/npps-core` (the user, 2026-12-11). No requirement changes.** |
 | 283 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-85`: every call a BLE central makes to the GATT manager comes on the app's main thread, one at a time and in the order the platform reported it; (a) the desktop event thread only posts, (b) Android asks for its GATT callbacks on the main looper. The manager and the stores it writes hold no lock, so a callback run elsewhere could lose a profile edit or the tag-migration record of `REQ-FAULTMSG-01` (c).** |
+| 284 | 2026-12-12 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-86`: the Android central acts on a GATT callback only from the one `BluetoothGatt` it holds; (a) connecting releases (disconnects, then closes) the handle held before the next is opened, (b) a callback from any other handle changes nothing the central holds, reaches nothing in the GATT manager and releases that handle, (c) the handle held is released once it reports its link down. Found in the cross-vendor review of `REQ-SW03-85`.** |
