@@ -23,7 +23,8 @@ import life.neurone.core.platform.toHex
  * The app's side of the study request delivery service (`NP-SW-PORTAL-API-001` §6a, DRAFT; `OI-PRIV-68`, `OI-PRIV-69`;
  * `REQ-SW03-77` to `REQ-SW03-79`): it fetches requests and superseded notices when a push wakes the app, and sends the
  * person's superseded notice after a move. Every call is Oblivious HTTP, sealed to the service's key and posted to the relay
- * ([PortalConfig]), so the service never sees the phone's address; with no key configuration nothing is sent.
+ * ([PortalConfig]), so the service never sees the phone's address; a notice goes to the relay's `supersede` route and every
+ * other call to its general route (ruled 2026-12-11). With no key configuration nothing is sent.
  *
  * **It fetches only on a wake** ([onWake] takes one). The app does not fetch on opening, which would be the poll the principal
  * ruled out, and a push that never arrives means the request is missed (deliver-once, ruled 2026-11-21).
@@ -41,6 +42,7 @@ class StudyRequestChannel(
     private val transport: HttpTransport,
     private val gatewayKeyConfigHex: String = PortalConfig.GATEWAY_KEY_CONFIG_HEX,
     private val relayUrl: String = PortalConfig.RELAY_URL,
+    private val supersedeRelayUrl: String = PortalConfig.SUPERSEDE_RELAY_URL,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
 ) {
     /** The push's payload: the latest request and notice sequence numbers, and nothing else (§6a call 3). */
@@ -166,7 +168,7 @@ class StudyRequestChannel(
             put("count", count)
             put("signature", signed.getValue("signature"))
         }
-        val opened = call(PortalConfig.SUPERSEDE_PATH, body) ?: return Superseded.FAILED
+        val opened = call(supersedeRelayUrl, PortalConfig.SUPERSEDE_PATH, body) ?: return Superseded.FAILED
         val b = opened.body ?: return Superseded.FAILED
         return when {
             opened.status == 200 && b["result"] == JsonPrimitive("stored") -> Superseded.STORED
@@ -183,7 +185,7 @@ class StudyRequestChannel(
     private class Applied(val cursor: Long, val mayExtract: Boolean, val held: List<HeldAfter>)
 
     private suspend fun fetchPage(requestCursor: Long, noticeCursor: Long): Page? {
-        val o = call(PortalConfig.FETCH_PATH, buildJsonObject { put(REQUEST_CURSOR, requestCursor); put(NOTICE_CURSOR, noticeCursor) }) ?: return null
+        val o = call(relayUrl, PortalConfig.FETCH_PATH, buildJsonObject { put(REQUEST_CURSOR, requestCursor); put(NOTICE_CURSOR, noticeCursor) }) ?: return null
         val b = o.body?.takeIf { o.status == 200 } ?: return null
         return Page(
             whole(b[REQUEST_SEQUENCE]) ?: return null,
@@ -212,11 +214,11 @@ class StudyRequestChannel(
     }
 
     /**
-     * One sealed call through the relay. `null` when there is no answer the service itself gave: the seal could not be made,
+     * One sealed call, posted to the relay route [url]. `null` when there is no answer the service itself gave: the seal could not be made,
      * the relay failed or answered something that is not `message/ohttp-res`, or the answer does not open. The response
      * secret stays in the core until the answer is opened, and is released here on every path.
      */
-    private suspend fun call(path: String, body: JsonObject): Opened? {
+    private suspend fun call(url: String, path: String, body: JsonObject): Opened? {
         val entropy = randomBytes(32)
         val sealed = try {
             NppsCore.migrationSecret(
@@ -242,7 +244,7 @@ class StudyRequestChannel(
         val secret = sealed["secret"] as? JsonObject ?: return null
         try {
             val request = sealed["request"]?.jsonPrimitive?.contentOrNull?.let(::unhex) ?: return null
-            val answer = transport.post(HttpRequest(relayUrl, mapOf("Content-Type" to FleetOhttp.REQUEST_MEDIA_TYPE), request))
+            val answer = transport.post(HttpRequest(url, mapOf("Content-Type" to FleetOhttp.REQUEST_MEDIA_TYPE), request))
             if (answer == null || answer.status !in 200..299 || answer.header("Content-Type") != FleetOhttp.RESPONSE_MEDIA_TYPE) return null
             val opened = try {
                 NppsCore.migration(

@@ -249,13 +249,23 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > §7 still leaves the endpoint open, so a change here changes them. Not built: the push senders (the platforms'
 > credentials are a deployment's), the app's `subscribe`, the relay's route to the service and its `supersede` limit.
 
+> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — ruled by the principal on four of the six questions of PR #1396, and
+> written into the calls below.** (1) The delivery service is its own Oblivious HTTP gateway. (3) `supersede` has a
+> relay route of its own. (5) The server reads the signed descriptor's expiry day and keeps the request until that day
+> has passed. (6) A subscriber chooses by age how much earlier data it takes, rather than only none or all (call 3b).
+> Built in `infra/portal/delivery` (`REQ-CONSENT-40` (f), (g), `REQ-CONSENT-42` (d), (e)) and, for the route,
+> `StudyRequestChannel` (`REQ-SW03-79` (d)). Not yet ruled: who runs the relay's routes (2), and whether and how
+> `subscribe` is limited (4) (`OI-PRIV-68`).
+
 **What the server keeps, and nothing else:** the push channels of subscribed devices (platform and token), and the
 superseded notices it has been sent (public key, key id, count, signature), each with a sequence number: for each
 key id, the notice with the highest count that verified (ruled 2026-11-26, `OI-PRIV-68`, option B). It never expires
-one (ruled 2026-11-21). No user, no consent, no study, no history of who subscribed when. It is kept apart from the research store, the SHDR fleet database and the warranty
+one (ruled 2026-11-21). The published requests, which the fetch needs, until their signed expiry day has passed
+(ruled 2026-12-11). Each request and notice with the UTC day it was kept, the finest time kept, so a device can choose
+by age where it starts (ruled 2026-12-11; call 3b). No user, no consent, no study, no history of who subscribed when. It is kept apart from the research store, the SHDR fleet database and the warranty
 database.
 
-**Five calls, all with fixed response shapes (§5).**
+**Six calls, all with fixed response shapes (§5).**
 
 1. **`subscribe`** (device to server): the push channel. A device subscribes only while it is current for at least one
    of its users, once, however many users it holds. No signature: the channel is the device's own, and holding it is
@@ -266,7 +276,11 @@ database.
    carries the latest request sequence number and the latest notice sequence number and no descriptor (ruled
    2026-11-21, `OI-PRIV-68`: the smallest push limit found is 4096 bytes and a descriptor can exceed what is left of
    it, and the push service then learns that something was published and not what). A request is published once and
-   is never re-published when a device becomes current (ruled).
+   is never re-published when a device becomes current (ruled). **The server reads the signed descriptor's expiry day**
+   (ruled 2026-12-11): it refuses a descriptor whose expiry day cannot be read or has passed, and drops a request from
+   every answer on the first UTC day after its expiry day. It cannot check the signature until the key of §4(a) exists;
+   a descriptor whose expiry day was changed after signing is refused on every device, so what the server reads decides
+   only how long it keeps the request.
 3a. **`fetch`** (device to server, through the relay): the device sends its cursors and receives the study
     descriptors and the notices after them, in pages (§6a, junk notices). It fetches only because a push woke it.
     The app does not fetch on opening, which would be a poll. A push that is dropped, or does not wake the app,
@@ -276,7 +290,17 @@ database.
     cursor whether or not it verifies, so junk cannot stall a device, and a person is retired only by a notice that
     verifies against the key the device holds and carries a higher count than the device knows. A device records its
     own move's count before it fetches, so its own notice, an equal count, retires no one.
-4. **`supersede`** (device to server, then broadcast to every subscribed channel): the signed form below. The
+3b. **`cursors`** (device to server, through the relay; ruled 2026-12-11): where a device starts. It sends a maximum age
+    in days for requests and one for notices, each optional, and receives for each the cursor just before the first one
+    the server kept that recently, so its next fetch brings everything that recent and nothing older; with no age, the
+    cursor is the latest, and it starts from now. The call names neither the device nor its channel, so the choice is
+    tied to no subscription. A device that holds people's keys chooses a notice age no shorter than the age of the
+    counts it holds, because a notice it starts after can leave it current for a person who has moved (`SWR-MG-35`); the
+    server cannot check that.
+4. **`supersede`** (device to server, on a relay route of its own (ruled 2026-12-11), then broadcast to every subscribed
+   channel): the signed form below. The server answers it only on that route and answers nothing else there, so the
+   relay's limit on `supersede` calls per address (junk notices, below) applies to it alone and cannot be passed by
+   sending a notice on the route the other calls use. The cost: the relay learns which addresses send a notice. The
    person's current-device key signs it, and the notice carries the public key beside the signed fields. **The server
    verifies before it stores** (ruled 2026-11-26, `OI-PRIV-68`, option B): the key id must be the SHA-256 of the public
    key sent and the signature must be valid under the strict check, the same check the devices run

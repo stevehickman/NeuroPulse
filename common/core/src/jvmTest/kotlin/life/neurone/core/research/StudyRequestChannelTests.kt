@@ -127,7 +127,13 @@ class StudyRequestChannelTests {
     }
 
     private fun channel(service: FakeService, key: String = service.keyConfig) =
-        StudyRequestChannel(service, gatewayKeyConfigHex = key, relayUrl = "https://relay.test/portal", randomBytes = { ByteArray(it) { 7 } })
+        StudyRequestChannel(
+            service,
+            gatewayKeyConfigHex = key,
+            relayUrl = "https://relay.test/portal",
+            supersedeRelayUrl = "https://relay.test/portal/supersede",
+            randomBytes = { ByteArray(it) { 7 } },
+        )
 
     private val nothing = FakeService { _, _ -> 200 to JsonObject(emptyMap()) }
 
@@ -158,7 +164,7 @@ class StudyRequestChannelTests {
         assertTrue(nothing.seen.isEmpty())
     }
 
-    // @verifies REQ-SW03-79#a,b
+    // @verifies REQ-SW03-79#a,b,d
     @Test fun eachCallIsSealedToTheRelayAndCarriesOnlyItsOwnFields() = runBlocking {
         val a = Person(1)
         val service = FakeService { path, _ ->
@@ -169,8 +175,12 @@ class StudyRequestChannelTests {
         c.onWake(StudyRequestChannel.Wake(1, 0), 0, 0, listOf(a.held(1)))
         c.supersede(a.seed, 2)
         assertEquals(listOf(PortalConfig.FETCH_PATH, PortalConfig.SUPERSEDE_PATH), service.seen.map { it.path })
+        assertEquals(
+            listOf("https://relay.test/portal", "https://relay.test/portal/supersede"),
+            service.seen.map { it.url },
+            "posted to the relay, never to the service: a notice on the supersede route, a fetch on the general one",
+        )
         for (s in service.seen) {
-            assertEquals("https://relay.test/portal", s.url, "posted to the relay, never to the service")
             assertEquals("message/ohttp-req", s.outerType)
             assertEquals(listOf("content-type"), s.headers.map { (it as JsonArray)[0].jsonPrimitive.content.lowercase() }, "no header but the content type")
         }

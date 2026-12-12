@@ -210,6 +210,11 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 > **Rev 15 (2026-12-11).** New. `NP-SW-PORTAL-API-001` §6a, which this serves, is DRAFT; the routes and JSON
 > below are the service's reading of it, because that document leaves them unspecified (its §7).
 
+> **Rev {NP-INFRA-001 to} ({date}) — ruled by the principal on the questions of PR #1396.** The service stays its own
+> Oblivious HTTP gateway; `supersede` has a route of its own; a request is kept until its signed expiry day has passed;
+> each request and notice is kept with its UTC day, so a device can choose by age where it starts (items 1, 4 and 6).
+> Who runs the relay's routes, and whether and how `subscribe` is limited, are not yet ruled (`OI-PRIV-68`).
+
 The server half of §6a is `infra/portal/delivery` (Rust, on the shared core, `CLAUDE.md` §22): devices subscribe with a
 push channel, NeurOne publishes study requests, every subscribed channel is sent the same wake (the latest request and
 notice sequence numbers, nothing else), devices fetch what follows their cursors in pages, and a person's new device sends
@@ -217,32 +222,50 @@ a superseded notice, which the service verifies with the core's `supersededNotic
 per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyRequestChannel` in `common/core`
 (`REQ-SW03-77` to `REQ-SW03-79`). It is not deployed and nothing calls it.
 
-1. **Every device call is Oblivious HTTP, through the relay.** The service is the gateway for its own calls: it opens a
-   request sealed to its key at `POST /gateway`, answers the call inside it and seals the answer, padded to a whole number
-   of 1 KiB blocks (`UC-340`), so it sees the relay's address and never the phone's. No route answers a device call in the
-   clear. The relay and the gateway must be run by different parties and the relay must keep no log, as in §3.3b. **How the
-   existing relay reaches this service is open** (`UC-341`): the relay as configured passes one route to the fleet's
-   gateway, which forwards only `POST /v1/shdr`, so either the relay gains a route bound to this service (what the app
-   assumes) or the fleet gateway forwards these calls. `neurone-portal-delivery --generate <file>` makes its key, which the
-   apps carry as `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
+1. **Every device call is Oblivious HTTP, through the relay, and the service is its own gateway** (ruled 2026-12-11, the
+   principal; the fleet's gateway forwards only `POST /v1/shdr`). It opens a request sealed to its key, answers the call
+   inside it and seals the answer, padded to a whole number of 1 KiB blocks (`UC-340`), so it sees the relay's address and
+   never the phone's. No route answers a device call in the clear. **It has two gateway routes** (ruled 2026-12-11):
+   `POST /gateway/supersede` answers `supersede` and nothing else, and `POST /gateway` answers every other call; a call
+   sealed into the other route is refused inside the seal (`421 route`), so a `supersede` cannot pass the relay's limit by
+   arriving on the general route. The relay therefore needs two routes bound to the service, one to each; the app assumes
+   `/portal` and `/portal/supersede` on the fleet relay's host (`UC-341`), and **who runs them is not yet ruled**. The relay
+   and the gateway must be run by different parties and the relay must keep no log, as in §3.3b.
+   `neurone-portal-delivery --generate <file>` makes the gateway's key, which the apps carry as
+   `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
 2. **Publishing is a second listener**, `POST /v1/requests` at `PORTAL_PUBLISH_LISTEN`, for NeurOne's study-review side
    only: whoever reaches it can wake every subscribed device, though a request nobody signed is refused on every device
-   (`OI-CONSENT-07`). It has no default address.
+   (`OI-CONSENT-07`). It has no default address. A request is the signed study descriptor as a JSON object
+   (`application/json`), of which the service reads only `expiresOnDay` (item 4).
 3. **No push sender is built.** Sending needs the platforms' credentials (an APNs key, an FCM service account), which are a
    deployment's. With none the service refuses to publish (`503 no_push`) rather than keep a request it cannot announce;
    subscriptions, fetches and notices still work.
 4. **What it keeps** is §6a's list and the published requests, which that list leaves out but the fetch needs, in a
    directory of its own (`PORTAL_STORE_DIR`), apart from the research store, the fleet database and the warranty
    database: the channels, written in sorted order with no time; the requests, appended and synced before a publish is
-   answered, and kept with no expiry, because the service does not read a descriptor and so cannot see its expiry day;
-   the notices, rewritten whole on each change. A store that does not read back, or holds a notice that no longer
+   answered; the notices, rewritten whole on each change. **A request is kept until its signed expiry day has passed**
+   (ruled 2026-12-11): the service reads the descriptor's `expiresOnDay`, the last day a device may act on it, which the
+   descriptor's signature covers (`NP-SW-PORTAL-API-001` §4a); it refuses a descriptor whose day cannot be read
+   (`400 malformed`) or has passed (`422 expired`), and on the first UTC day after the expiry day it drops the request from
+   every answer and from the disk. It cannot check the signature (no key exists, `OI-CONSENT-07`): a day changed after
+   signing is refused on every device, so the day it reads decides only how long it keeps the bytes. The request log is
+   then rewritten whole, starting with the latest sequence number and day, so no number a device has passed is used
+   again. **Each request and each notice is kept with the UTC day it was kept** (ruled 2026-12-11, for item 6), never a day
+   before the previous one's, and no finer time; a fetch does not send it. For a notice this is the day a person's latest
+   move reached the service, under their key id. A store that does not read back, or holds a notice that no longer
    verifies, stops the service at start; only a last request whose append never finished is cut off, because it was never
    answered or announced. Rewriting a whole file per change suits a reference service, not a fleet of millions.
 5. **Two figures are the operator's** (ruled 2026-11-21, `OI-PRIV-68`): the store's total (`PORTAL_MAX_NOTICES`) and the
    page size (`PORTAL_PAGE_SIZE`). Neither has a default, and each is a register row when it is set (`CLAUDE.md` §19). The
-   relay's limit on `supersede` calls per address is the relay operator's and is not built; a relay that sees only sealed
-   messages cannot tell a `supersede` from a fetch unless the two use different routes, which would tell it which call
-   each address makes (asked in `OI-PRIV-68`).
+   relay's limit on `supersede` calls per address is set on the relay's `supersede` route by the relay's operator, and is
+   not built. Whether `subscribe` is limited, and how, is not yet ruled (`OI-PRIV-68`).
+6. **Where a device starts is its own choice, by age** (ruled 2026-12-11). `POST /v1/cursors`, sealed on the general route,
+   takes a maximum age in days for requests and one for notices, each optional, and answers for each the cursor just
+   before the first one kept that recently, so the next fetch brings everything that recent and nothing older; without an
+   age, the cursor is the latest, and the device starts from now. The call carries nothing that names the device or its
+   channel. A device that holds people's keys must choose a notice age no shorter than the age of the counts it holds (the
+   day its backup was made, say): a notice it starts after can leave it current for a person who has moved
+   (`SWR-MG-35`). The service cannot check that. The app's side of this call is not built.
 
 ### 3.4 Infrastructure setup
 

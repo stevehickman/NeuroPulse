@@ -14,23 +14,43 @@
 //! call in the clear. The relay must be run by a party other than the one that runs this service and keep no log, as for
 //! the fleet (`NP-INFRA-001` §3.3b); nothing here can check that.
 //!
-//! | Sealed request (inside `POST /gateway`, `message/ohttp-req`) | Body (JSON) | Answer (JSON, sealed) |
+//! **`supersede` has a route of its own** (ruled 2026-12-11, the principal): it is answered only inside a request posted to
+//! `POST /gateway/supersede`, and that route answers nothing else, so the relay's limit on how many `supersede` calls one
+//! address makes (ruled 2026-11-21) can be set on that route alone and cannot be passed by sealing a `supersede` into the
+//! other one. Every other call is answered only inside a request posted to `POST /gateway`.
+//!
+//! | Sealed request (`message/ohttp-req`) | Body (JSON) | Answer (JSON, sealed) |
 //! |---------|------|--------|
-//! | `POST /v1/subscribe` | `platform` (`apns`, `fcm`), `token` | `{"result":"subscribed","requestSequence","noticeSequence"}` |
-//! | `POST /v1/unsubscribe` | `platform`, `token` | `{"result":"unsubscribed"}`, whether or not it was subscribed |
-//! | `POST /v1/fetch` | `requestCursor`, `noticeCursor` | `{"requestSequence","noticeSequence","requests":[{"sequence","descriptor"}],"notices":[{"sequence","keyId","count","signature"}]}` |
-//! | `POST /v1/supersede` | `publicKey`, `keyId`, `count`, `signature` | `{"result":"stored","sequence"}`, `{"result":"not_higher"}`, or a refusal |
+//! | `POST /v1/subscribe` (in `/gateway`) | `platform` (`apns`, `fcm`), `token` | `{"result":"subscribed","requestSequence","noticeSequence"}` |
+//! | `POST /v1/unsubscribe` (in `/gateway`) | `platform`, `token` | `{"result":"unsubscribed"}`, whether or not it was subscribed |
+//! | `POST /v1/cursors` (in `/gateway`) | `requestMaxAgeDays`, `noticeMaxAgeDays`, each optional | `{"requestCursor","noticeCursor","requestSequence","noticeSequence"}` |
+//! | `POST /v1/fetch` (in `/gateway`) | `requestCursor`, `noticeCursor` | `{"requestSequence","noticeSequence","requests":[{"sequence","descriptor"}],"notices":[{"sequence","keyId","count","signature"}]}` |
+//! | `POST /v1/supersede` (in `/gateway/supersede` only) | `publicKey`, `keyId`, `count`, `signature` | `{"result":"stored","sequence"}`, `{"result":"not_higher"}`, or a refusal |
 //!
 //! A refusal is `{"refusal": <code>}` (with `"field"` for `malformed`): `malformed` (400), `not_verified` (403),
-//! `not_found` (404), `method` (405), `too_large` (413), `content_type` (415), `full` and `unavailable` (503). **Every
-//! answer is padded with spaces to a multiple of the request's padding bucket** (the core's `PAD_TO`), so its length tells
-//! the relay no more than a request's does. `descriptor` and `signature` are hex.
+//! `not_found` (404), `method` (405), `too_large` (413), `content_type` (415), `route` (421, a call sealed into the other
+//! gateway route), `expired` (422, publish only), `full` and `unavailable` (503). **Every answer is padded with spaces to
+//! a multiple of the request's padding bucket** (the core's `PAD_TO`), so its length tells the relay no more than a
+//! request's does. `descriptor` and `signature` are hex.
+//!
+//! **Where a device starts is its choice, by age** (ruled 2026-12-11, the principal): `cursors` answers, for each kind it
+//! is given an age for, the cursor just before the first request or notice kept no more than that many days ago, and the
+//! latest sequence number for a kind it is given none for. It carries nothing that names the device, so the choice is not
+//! tied to a channel. A device that holds people's keys chooses its notice age from how old the counts it holds are, never
+//! less: a notice it starts after can leave it current for a person who has moved (`SWR-MG-35`); the service cannot check
+//! that, and does not try.
 //!
 //! | Plain route | |
 //! |---|---|
 //! | `GET /ohttp-keys` (public listener) | `200 application/ohttp-keys`: the key configuration, length-prefixed |
-//! | `POST /v1/requests` (publish listener) | the signed descriptor's bytes as `application/octet-stream`; `{"result":"published","sequence"}`, or `503 {"refusal":"no_push"}` with no push sender |
+//! | `POST /v1/requests` (publish listener) | the signed descriptor as a JSON object, `application/json`, of which the service reads only `expiresOnDay`; `{"result":"published","sequence"}`, `422 {"refusal":"expired"}` when that day has passed, or `503 {"refusal":"no_push"}` with no push sender |
 //! | `GET /healthz` (both) | `200` |
+//!
+//! **A request is kept until its signed expiry day has passed, then dropped** (ruled 2026-12-11, the principal): the
+//! service reads the descriptor's `expiresOnDay`, the last day a device may act on it, which its signature covers
+//! (`NP-SW-PORTAL-API-001` §4a), and drops the request from the store and from every answer on the first UTC day after it.
+//! It cannot check the signature (no key exists, `OI-CONSENT-07`); a descriptor whose expiry day was changed after it was
+//! signed is refused by every device, so the day the service reads decides only how long it keeps the bytes.
 //!
 //! **The publish listener is NeurOne's, never a device's.** It is a second address, reached from the study-review side
 //! only: whoever reaches it can wake every subscribed device, although a request nobody signed is refused on every device
@@ -63,8 +83,24 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// `UC-097`). Each of the four calls is far smaller, so a longer body is none of them.
 pub const MAX_CALL_BODY: usize = PAD_TO;
 
-/// The four device calls, as they arrive inside a sealed request.
-pub const CALLS: [&str; 4] = ["/v1/subscribe", "/v1/unsubscribe", "/v1/fetch", "/v1/supersede"];
+/// The five device calls, as they arrive inside a sealed request.
+pub const CALLS: [&str; 5] = ["/v1/subscribe", "/v1/unsubscribe", "/v1/cursors", "/v1/fetch", "/v1/supersede"];
+
+/// The two gateway routes a relay posts sealed requests to: `POST /gateway/supersede` for `supersede` and nothing else,
+/// `POST /gateway` for every other call (ruled 2026-12-11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Route {
+    General,
+    Supersede,
+}
+
+/// Today, as a day number counted from 1970-01-01 in UTC: the finest time the service keeps. A test gives its own.
+pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// The system's UTC day.
+pub fn system_day() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| (d.as_secs() / 86_400) as i64)
+}
 
 /// The two operational settings the principal left to whoever runs the service (ruled 2026-11-21, `OI-PRIV-68`): each is
 /// a row in `docs/status/unjustified-choices.md` when it is set, so neither has a value here.
@@ -96,6 +132,8 @@ pub struct Counters {
     pub dropped: AtomicU64,
     pub push_failed: AtomicU64,
     pub failed: AtomicU64,
+    /// Requests dropped once their expiry day had passed.
+    pub expired: AtomicU64,
 }
 
 /// What one broadcast did.
@@ -134,6 +172,11 @@ fn text<'a>(o: &'a Map<String, Value>, k: &str) -> Result<&'a str, Answer> {
     o.get(k).and_then(Value::as_str).ok_or_else(|| malformed(k))
 }
 
+/// `application/json`, with or without parameters.
+fn is_json(content_type: Option<&str>) -> bool {
+    content_type.is_some_and(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"))
+}
+
 /// The answer's JSON, padded with spaces to a multiple of [`PAD_TO`] (JSON allows trailing space).
 pub fn padded(v: &Value) -> Vec<u8> {
     let mut b = v.to_string().into_bytes();
@@ -145,17 +188,40 @@ pub struct Portal {
     store: Store,
     push: Option<Box<dyn Push>>,
     settings: Settings,
+    clock: Clock,
     pub counters: Counters,
     wake: (Mutex<bool>, Condvar),
 }
 
 impl Portal {
-    /// Both settings must be set, and above zero: there is no default (see [`Settings`]).
+    /// Both settings must be set, and above zero: there is no default (see [`Settings`]). Days are the system's.
     pub fn new(store: Store, push: Option<Box<dyn Push>>, settings: Settings) -> Result<Portal, String> {
+        Portal::with_clock(store, push, settings, Arc::new(system_day))
+    }
+
+    /// As [`Portal::new`], with the days taken from `clock`.
+    pub fn with_clock(store: Store, push: Option<Box<dyn Push>>, settings: Settings, clock: Clock) -> Result<Portal, String> {
         if settings.max_notices == 0 || settings.page_size == 0 {
             return Err("the store's total and the page size must each be set above zero".into());
         }
-        Ok(Portal { store, push, settings, counters: Counters::default(), wake: (Mutex::new(false), Condvar::new()) })
+        Ok(Portal { store, push, settings, clock, counters: Counters::default(), wake: (Mutex::new(false), Condvar::new()) })
+    }
+
+    fn today(&self) -> i64 {
+        (self.clock)()
+    }
+
+    /// Drops the requests whose expiry day has passed, before anything is answered from the store. A log that could not
+    /// be rewritten is tried again on the next call; what is answered is already without them.
+    fn drop_expired(&self) {
+        match self.store.prune(self.today()) {
+            Ok(n) => {
+                self.counters.expired.fetch_add(n as u64, Ordering::Relaxed);
+            }
+            Err(_) => {
+                self.counters.failed.fetch_add(1, Ordering::Relaxed);
+            }
+        }
     }
 
     pub fn store(&self) -> &Store {
@@ -231,6 +297,7 @@ impl Portal {
             (Ok(r), Ok(n)) => (r, n),
             (Err(a), _) | (_, Err(a)) => return self.refused(a),
         };
+        self.drop_expired();
         let page = self.store.page(rc, nc, self.settings.page_size);
         self.counters.fetched.fetch_add(1, Ordering::Relaxed);
         Answer(
@@ -242,6 +309,27 @@ impl Portal {
                 "notices": page.notices.iter().map(store::Notice::fetched).collect::<Vec<_>>(),
             }),
         )
+    }
+
+    /// Where a device starts (ruled 2026-12-11): for each kind given an age in days, the cursor just before the first one
+    /// kept no more than that many days ago; for a kind given none, or when nothing is that recent, the latest sequence
+    /// number. Takes nothing else, so the choice is tied to no channel.
+    pub fn cursors(&self, o: &Map<String, Value>) -> Answer {
+        if let Err(a) = only(o, &["requestMaxAgeDays", "noticeMaxAgeDays"]) {
+            return self.refused(a);
+        }
+        let age = |k: &str| match o.get(k) {
+            None => Ok(None),
+            Some(v) => v.as_u64().map(Some).ok_or_else(|| malformed(k)),
+        };
+        let (request_age, notice_age) = match (age("requestMaxAgeDays"), age("noticeMaxAgeDays")) {
+            (Ok(r), Ok(n)) => (r, n),
+            (Err(a), _) | (_, Err(a)) => return self.refused(a),
+        };
+        self.drop_expired();
+        let (rc, nc) = self.store.cursors(request_age, notice_age, self.today());
+        let (r, n) = self.store.latest();
+        Answer(200, json!({ "requestCursor": rc, "noticeCursor": nc, "requestSequence": r, "noticeSequence": n }))
     }
 
     /// §6a call 4. Verified by the core before anything is kept (ruled 2026-11-26, `OI-PRIV-68` option B); of those that
@@ -258,7 +346,7 @@ impl Portal {
         let Some(notice) = VerifiedNotice::check(key, id, count, sig) else {
             return self.refused(refusal(403, "not_verified"));
         };
-        match self.store.put_notice(notice, self.settings.max_notices) {
+        match self.store.put_notice(notice, self.settings.max_notices, self.today()) {
             Ok(Put::Stored(seq)) => {
                 self.counters.stored.fetch_add(1, Ordering::Relaxed);
                 self.wake_soon();
@@ -274,15 +362,21 @@ impl Portal {
 
     /// §6a call 3, from NeurOne's side: keeps a request's bytes with the next request sequence number and announces it. A
     /// request is published once and never again (ruled 2026-11-20). With no push sender it is refused before it is kept,
-    /// so nothing is kept that no device was woken for.
+    /// so nothing is kept that no device was woken for. Of the descriptor, a JSON object, only its signed expiry day is
+    /// read (ruled 2026-12-11): one that cannot be read is malformed, and one that has passed is refused as expired.
     pub fn publish(&self, descriptor: &[u8]) -> Answer {
         if self.push.is_none() {
             return self.refused(refusal(503, "no_push"));
         }
-        if descriptor.is_empty() {
-            return self.refused(malformed("descriptor"));
+        let Some(expires) = store::expiry_day(descriptor) else {
+            return self.refused(malformed("expiresOnDay"));
+        };
+        let today = self.today();
+        if expires < today {
+            return self.refused(refusal(422, "expired"));
         }
-        match self.store.add_request(descriptor) {
+        self.drop_expired();
+        match self.store.add_request(descriptor, expires, today) {
             Ok(seq) => {
                 self.counters.published.fetch_add(1, Ordering::Relaxed);
                 self.wake_soon();
@@ -318,16 +412,19 @@ impl Portal {
         done
     }
 
-    /// One opened device call: its method, path, content type and body.
-    pub fn device_call(&self, method: &str, path: &str, content_type: Option<&str>, body: &[u8]) -> Answer {
+    /// One opened device call: the gateway route it came in by, its method, path, content type and body. `supersede` is
+    /// answered only on its own route, and that route answers nothing else.
+    pub fn device_call(&self, route: Route, method: &str, path: &str, content_type: Option<&str>, body: &[u8]) -> Answer {
         if !CALLS.contains(&path) {
             return self.refused(refusal(404, "not_found"));
+        }
+        if (path == "/v1/supersede") != (route == Route::Supersede) {
+            return self.refused(refusal(421, "route"));
         }
         if method != "POST" {
             return self.refused(refusal(405, "method"));
         }
-        let json_type = content_type.map(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"));
-        if json_type != Some(true) {
+        if !is_json(content_type) {
             return self.refused(refusal(415, "content_type"));
         }
         if body.len() > MAX_CALL_BODY {
@@ -337,14 +434,16 @@ impl Portal {
         match path {
             "/v1/subscribe" => self.subscribe(&o),
             "/v1/unsubscribe" => self.unsubscribe(&o),
+            "/v1/cursors" => self.cursors(&o),
             "/v1/fetch" => self.fetch(&o),
             _ => self.supersede(&o),
         }
     }
 
-    /// `POST /gateway`: opens a sealed request, answers the call inside it and seals the answer. `Err` with a plain status
-    /// when the request does not open (it was not sealed to this key, or was changed on the way).
-    pub fn sealed_call(&self, key: &GatewayKey, request: &[u8]) -> Result<Vec<u8>, u16> {
+    /// `POST /gateway` and `POST /gateway/supersede`: opens a sealed request, answers the call inside it as one that came
+    /// in by `route`, and seals the answer. `Err` with a plain status when the request does not open (it was not sealed to
+    /// this key, or was changed on the way).
+    pub fn sealed_call(&self, key: &GatewayKey, route: Route, request: &[u8]) -> Result<Vec<u8>, u16> {
         let mut private_key = key.private_key.clone();
         let opened = ask_with_secrets(
             json!({ "op": "ohttpGatewayOpen", "keyConfig": key.key_config_hex, "privateKey": { "$secret": 0 }, "request": hex(request) }),
@@ -359,7 +458,7 @@ impl Portal {
             h.iter().find(|p| p[0].as_str().is_some_and(|n| n.eq_ignore_ascii_case("content-type"))).and_then(|p| p[1].as_str())
         });
         let body = o["body"].as_str().and_then(|b| store::unhex(b, b.len())).unwrap_or_default();
-        let Answer(status, value) = self.device_call(o["method"].as_str().unwrap_or(""), o["path"].as_str().unwrap_or(""), content_type, &body);
+        let Answer(status, value) = self.device_call(route, o["method"].as_str().unwrap_or(""), o["path"].as_str().unwrap_or(""), content_type, &body);
         let sealed = match response_secret.first() {
             Some(secret) => ask_with_secrets(
                 json!({
@@ -475,6 +574,8 @@ fn reply(stream: &mut TcpStream, status: u16, content_type: &str, body: &[u8]) {
         411 => "Length Required",
         413 => "Payload Too Large",
         415 => "Unsupported Media Type",
+        421 => "Misdirected Request",
+        422 => "Unprocessable Content",
         431 => "Request Header Fields Too Large",
         503 => "Service Unavailable",
         _ => "Error",
@@ -492,9 +593,13 @@ fn open(stream: &mut TcpStream) -> Result<Request, ()> {
     read_request(stream).map_err(|code| reply(stream, code, "text/plain", b""))
 }
 
-/// The public listener: the relay posts here. Only the gateway, its key configuration and a health check.
+/// The public listener: the relay posts here. Only the two gateway routes, the key configuration and a health check.
 fn handle_public(mut stream: TcpStream, portal: &Portal, key: &GatewayKey) {
     let Ok(r) = open(&mut stream) else { return };
+    let route = match r.path.as_str() {
+        "/gateway/supersede" => Route::Supersede,
+        _ => Route::General,
+    };
     match (r.method.as_str(), r.path.as_str()) {
         ("GET", "/healthz") => reply(&mut stream, 200, "text/plain", b"ok"),
         ("GET", "/ohttp-keys") => {
@@ -504,29 +609,29 @@ fn handle_public(mut stream: TcpStream, portal: &Portal, key: &GatewayKey) {
             out.extend(config);
             reply(&mut stream, 200, "application/ohttp-keys", &out)
         }
-        ("POST", "/gateway") => {
+        ("POST", "/gateway" | "/gateway/supersede") => {
             if r.content_type.as_deref() != Some("message/ohttp-req") {
                 return reply(&mut stream, 415, "text/plain", b"");
             }
             if !r.has_length {
                 return reply(&mut stream, 411, "text/plain", b"");
             }
-            match portal.sealed_call(key, &r.body) {
+            match portal.sealed_call(key, route, &r.body) {
                 Ok(sealed) => reply(&mut stream, 200, "message/ohttp-res", &sealed),
                 Err(status) => reply(&mut stream, status, "text/plain", b""),
             }
         }
-        (_, "/gateway" | "/ohttp-keys" | "/healthz") => reply(&mut stream, 405, "text/plain", b""),
+        (_, "/gateway" | "/gateway/supersede" | "/ohttp-keys" | "/healthz") => reply(&mut stream, 405, "text/plain", b""),
         _ => reply(&mut stream, 404, "text/plain", b""),
     }
 }
 
-/// The publish listener: NeurOne's study-review side posts a signed descriptor here.
+/// The publish listener: NeurOne's study-review side posts a signed descriptor here, as a JSON object.
 fn handle_publish(mut stream: TcpStream, portal: &Portal) {
     let Ok(r) = open(&mut stream) else { return };
     let Answer(status, body) = match (r.method.as_str(), r.path.as_str()) {
         ("GET", "/healthz") => return reply(&mut stream, 200, "text/plain", b"ok"),
-        ("POST", "/v1/requests") if r.content_type.as_deref() == Some("application/octet-stream") => portal.publish(&r.body),
+        ("POST", "/v1/requests") if is_json(r.content_type.as_deref()) => portal.publish(&r.body),
         ("POST", "/v1/requests") => refusal(415, "content_type"),
         (_, "/v1/requests" | "/healthz") => refusal(405, "method"),
         _ => refusal(404, "not_found"),
