@@ -370,6 +370,11 @@ I_cathode_k = −I_a / 4     (each of 4 cathodes, k = 0..3)
 Sum         = I_a − 4 × (I_a/4) = 0   (charge balanced at each instant)
 ```
 
+The 2-electrode montage (`NP_HD_MONTAGE_STANDARD_2E`, §4.2) has one return electrode, and this section does not say what
+it carries. `np_hd_stim.c` applies the ring's split to every montage, so that electrode is commanded −I_a/4 and the
+commanded currents sum to +3I_a/4, not zero. What it should carry is an open question, `OI-HD-09`
+(`docs/status/pending-decisions.md`); nothing here chooses an answer.
+
 ### 7.2 Ramp state machine
 
 ```
