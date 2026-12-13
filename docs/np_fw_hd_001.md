@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 14
+**Revision:** 15
 
 **Date:** 2026-12-13
 
@@ -409,7 +409,7 @@ Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target /
 
 `DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
 the second with the stim module's reason, `NP_HD_ERR_CHARGE_LIMIT` for a charge trip and `NP_HD_ERR_SAFETY_REJECTED`
-for a refused enable (`REQ-FWHD-03`, §8.2). Until Rev {NP-FW-HD-001 to} every fault was recorded as a refusal. Until Rev 11, the fault path called `np_hd_stim_stop()`, which
+for a refused enable (`REQ-FWHD-03`, §8.2). Until Rev 15 every fault was recorded as a refusal. Until Rev 11, the fault path called `np_hd_stim_stop()`, which
 set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached the session as a normal end.
 
 ### 7.3 Safety MCU interaction
@@ -520,7 +520,7 @@ Written to UHDR partition at session end via `end_cb`. Caller commits to eMMC vi
 The count is the one the charge check keeps, brought up to date at each tick: an abort between ticks leaves out at
 most one tick period (100 ms) of the current the last tick set. A session that ends before stimulation records zero.
 
-> **Rev {NP-FW-HD-001 to} ({date}) — the record says what the session measured and why it ended.** Until this revision
+> **Rev 15 (2026-12-13) — the record says what the session measured and why it ended.** Until this revision
 > the session averaged all five impedance entries whatever the montage, recorded every fault as
 > `NP_HD_ERR_SAFETY_REJECTED`, and on an abort counted `stim_duration_s` from the start of whichever stage it was in.
 
@@ -798,3 +798,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 12 | 2026-12-12 | **§7.3, §7.4, §8.2, §10: a session hands each safety MCU reply to the stim module once, and the callback the session installs records the session's part and returns (OI-HD-08 closed: the callback had handed each reply back, and the first reply overflowed the stack). REQ-FWHD-01 (d), the session aborting on a charge trip, is tested on a whole session whose replies are delivered to it. REQ-FWHD-02 (new): the UHDR record carries the anode's charge (a) when the session completes and (b) when it aborts, where it had recorded zero.** |
 | 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
 | 14 | 2026-12-13 | **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.** |
+| 15 | 2026-12-13 | **§7.2, §8.2 (REQ-FWHD-03): the record's mean impedance, abort reason and stimulation time. §6.3: the bilateral montage's mirror ring is selected but not driven, and what would drive it is not specified (OI-HD-10 raised).** |
