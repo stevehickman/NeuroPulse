@@ -1,8 +1,0 @@
-## DHF
-author: NeurOne Firmware Engineering
-text: **{NP-FW-HD-001 from → to}: the safety MCU takes its 150 mC/cm² DC session ceiling from common/npps/constants.json instead of a hand-written copy. scripts/sync-constants.ts writes it as NP_CHARGE_DC_LIMIT_MC_CM2 into np_safety_mcu_constants.h, a generated header that holds only what the Class C build reads, and np_safety_config.h asserts it is 150, so changing it stays a Class C change (the principal, 2026-12-12). The HD-tDCS check compiles the same macro.**
-## NP-FW-HD-001
-author: NeurOne Firmware Engineering
-text: **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.**
-## LOG
-text: **{date} — the safety MCU's DC session ceiling is generated from common/npps/constants.json (the principal, 2026-12-12).** NP_CHARGE_DC_LIMIT_MC_CM2, 150 mC/cm² per session per electrode, is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2, written by scripts/sync-constants.ts into firmware/common/include/np_safety_mcu_constants.h. That header holds only the constants marked safetyMcu, so a change to any other constant is no change to the Class C build. np_safety_config.h asserts the figure is 150, so it still moves only by a Class C change. The value is unchanged, and the HD-tDCS session check (NP-FW-HD-001 Rev {NP-FW-HD-001 to}) compiles the same macro. Not part of this decision: the per-phase ceiling, NP_CHARGE_PHASE_LIMIT_UC_CM2, is still written by hand.

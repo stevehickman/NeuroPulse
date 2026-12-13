@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** BASELINED
 
@@ -106,7 +106,7 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
 | `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev 11; it was the literal 3.85). Charge-balanced waveforms only |
-| `NP_CHARGE_DC_LIMIT_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_safety_mcu_constants.h`, the header the safety MCU compiles too, so both processors compile one figure. Until Rev {NP-FW-HD-001 to} the safety MCU wrote its own copy under this name, and this module read the generated figure as `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` |
+| `NP_CHARGE_DC_LIMIT_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_safety_mcu_constants.h`, the header the safety MCU compiles too, so both processors compile one figure. Until Rev 14 the safety MCU wrote its own copy under this name, and this module read the generated figure as `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` |
 | `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_CHARGE_DC_LIMIT_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
 | `NP_HD_CHARGE_TRIP_PERCENT` | 95 % | The software check's trip point (§7.4). No derivation (`UC-381`); whether any margin is kept is `OI-FMEA-08` |
 
@@ -446,7 +446,7 @@ The driver holds the current a tick sets until the next tick, so the charge over
 interval: the count is exact in integers, as the safety MCU's is. When any electrode's count reaches `trip_nc`, every
 driver channel is turned off at once and the phase is left `NP_HD_STIM_FAULT` (§7.2). The ceiling is
 `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_safety_mcu_constants.h` as
-`NP_CHARGE_DC_LIMIT_MC_CM2`, the header the safety MCU's charge monitor compiles too (Rev {NP-FW-HD-001 to}; it kept a
+`NP_CHARGE_DC_LIMIT_MC_CM2`, the header the safety MCU's charge monitor compiles too (Rev 14; it kept a
 hand-written copy until then), so the two layers compare against one figure. The area is the one the hub declares to
 the safety MCU, floored to whole milli-cm², so the two layers
 divide by one number. This is a software belt-and-suspenders;
@@ -776,3 +776,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 11 | 2026-12-12 | **§3.3, §3.4, §7.2, §7.3, §7.4, §10: REQ-FWHD-01 (new) states the session charge check: (a) the charge each electrode carries in every phase, ramps included, in nC; (b) compared with the DC session ceiling, NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × NP_HD_ELECTRODE_AREA_MCM2, never the per-phase one; (c) every channel off at once and the phase held at FAULT; (d) the session aborts on it. The check had taken coulombs for µC, used the per-phase ceiling and the steady phase only, and a trip set DONE over the FAULT. §7.4 states what the corrected check does to a session today (a 1 mA session faults about 28.7 s into its ramp up, OI-CHARGE-06). NP_HD_MAX_CHARGE_PER_PHASE_UC is computed, not stated. OI-HD-08 raised: the session's safety reply path recurses without end.** |
 | 12 | 2026-12-12 | **§7.3, §7.4, §8.2, §10: a session hands each safety MCU reply to the stim module once, and the callback the session installs records the session's part and returns (OI-HD-08 closed: the callback had handed each reply back, and the first reply overflowed the stack). REQ-FWHD-01 (d), the session aborting on a charge trip, is tested on a whole session whose replies are delivered to it. REQ-FWHD-02 (new): the UHDR record carries the anode's charge (a) when the session completes and (b) when it aborts, where it had recorded zero.** |
 | 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
+| 14 | 2026-12-13 | **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.** |
