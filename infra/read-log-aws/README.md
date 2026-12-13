@@ -3,9 +3,10 @@
 `NP-ANALYTICS-001` §7.7 and §7.8 · `OI-PRIV-47` · `REQ-SW03-42` (g). AWS and Amazon Cognito are working assumptions (the user,
 2026-11-27), and email to role addresses is the alert channel (2026-11-29).
 
-**Nothing here has been applied, and `terraform validate` has not been run on it.** The session that wrote it could not install
-Terraform. `ci/test_posthog_read_log_pipeline.py` checks the settings the policy depends on, by reading the text. Run
-`terraform init && terraform validate && terraform plan` before the first apply.
+**Nothing here has been applied.** CI checks it on every change: the `read-log-terraform` job of `posthog-infra-ci.yml` runs
+`terraform fmt -check`, `terraform init -backend=false` and `terraform validate`, with no backend and no AWS credentials, at the
+version in `.github/toolchain.json` (`OI-PRIV-47`). `ci/test_posthog_read_log_pipeline.py` checks the settings the policy depends
+on, by reading the text. Run `terraform init && terraform plan` in the account before the first apply.
 
 ## What it creates
 

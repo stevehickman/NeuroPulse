@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import life.neurone.core.analytics.EngagementTier
 import life.neurone.core.analytics.FleetConfig
+import life.neurone.core.analytics.FleetUploadGate
+import life.neurone.core.analytics.FleetUploadRecords
 import life.neurone.core.analytics.FleetUploadWiring
 import life.neurone.core.analytics.FleetUploader
 import life.neurone.core.analytics.SealedDeviceTokenStore
@@ -264,12 +266,20 @@ class AppServices(
     val fleetUploader: FleetUploader? =
         platform.fleetTransport(FleetConfig.RELAY_HOST, FleetConfig.PINNED_SPKI_HASHES)?.let {
             // The upload's own view of the owner's records: a past consent uploads on connection even when the owner has not logged in
-            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). The screens keep [warrantyOwnerStore], which the login closes.
+            // (`REQ-SHDR-10` (l); the principal, 2026-12-01). It opens the owner's consent, the hub token and the staged records, and
+            // nothing else of the owner's (the user, 2026-12-09, `OI-PRIV-89` Q4 A). The screens keep [warrantyOwnerStore], which the
+            // login closes.
             val uploadStore = protectedStorage.fleetUploadStore
             FleetUploader(
                 SealedDeviceTokenStore(uploadStore),
-                WarrantyAnalyticsGate(WarrantyOwnerStore(uploadStore, staging = platform.shdrStaging)),
+                FleetUploadGate(FleetUploadRecords(uploadStore, staging = platform.shdrStaging)),
                 it,
+                // Where the screens and the token's collector write the owner's store, the main thread: the upload's own steps on that
+                // store run there too, so none of them interleaves with a custody end or a revoke (`REQ-SHDR-08`, `REQ-SHDR-09` (d)).
+                storeContext = FleetUploadWiring.storeContext(scope),
+                // The gateway's signed key list, fetched through the relay on the same pinned transport and kept in the install's
+                // own store, not the owner's (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`). The upload reads it off the store context.
+                keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
             )
         }
     val consentStore: ConsentStore = ConsentStore(
@@ -329,8 +339,36 @@ class AppServices(
      * The automatic health-data backup (SWR-MG-03): off until the person turns it on while making a backup, then made again at launch
      * and hourly while the app stays open, whenever the last is over 20 hours old. Only the host's folder place can run unattended.
      */
+    /**
+     * The recordings the person deleted that a folder backup may still hold (`REQ-SW03-37` (b); `OI-PRIV-80` (2)): UHDR, in the person's own
+     * store. Every backup and restore leaves them out and removes them from the set it opens.
+     */
+    val deletedRecordings = life.neurone.shared.migration.DeletedRecordings(keyValueStore)
+
     /** The recordings in the UHDR folder, sealed beside each health-data backup and put back by its restore; null where the host keeps none. */
-    val waveformBackup: life.neurone.shared.migration.WaveformBackup? = platform.uhdrFolder?.let { life.neurone.shared.migration.WaveformBackup(it) }
+    val waveformBackup: life.neurone.shared.migration.WaveformBackup? =
+        platform.uhdrFolder?.let { life.neurone.shared.migration.WaveformBackup(it, deleted = deletedRecordings) }
+
+    /**
+     * Removing the recordings the person deletes from every folder backup the app can open (`REQ-SW03-37` (b); `OI-PRIV-80` (2), the
+     * principal, 2026-12-11): at once from a set the automatic backup's kept key opens, else at the next backup or restore there. Null where
+     * the host keeps no recordings.
+     */
+    val recordingsRemoval: life.neurone.shared.migration.BackupRecordingsRemoval? = waveformBackup?.let { waveforms ->
+        life.neurone.shared.migration.BackupRecordingsRemoval(::recordingFolders, { scheduledBackup.keptKey() }, waveforms, deletedRecordings)
+    }
+
+    /**
+     * The folder backups this app can open: on a host with folders, its default folder and the folder the person chose (kept even while
+     * it cannot be reached, so a drive plugged in again is still reached); otherwise the host's fixed place, where it can hold recordings.
+     * A cloud account holds none (SWR-MG-21), and a folder the person no longer uses is not known.
+     */
+    private fun recordingFolders(): List<life.neurone.shared.migration.RecordingsFolder> {
+        val places = platform.folderPlaces
+            ?: return listOfNotNull(platform.migrationPlace?.takeIf { it.carriesRecordings }?.let { p -> life.neurone.shared.migration.RecordingsFolder(p.id) { p } })
+        val chosen = keyValueStore.getString(life.neurone.shared.migration.BACKUP_FOLDER_KEY)?.takeIf { it.isNotBlank() }
+        return listOfNotNull(places.defaultFolder, chosen).distinct().map { f -> life.neurone.shared.migration.RecordingsFolder(f) { places.placeAt(f) } }
+    }
 
     val scheduledBackup = life.neurone.shared.migration.ScheduledBackup(
         { backupPlace.value }, keyValueStore, migrationItems, waveforms = waveformBackup, onChange = { syncBackgroundSchedule(); syncLoginItem() },
@@ -425,8 +463,18 @@ class AppServices(
      */
     suspend fun runBackgroundBackup(): life.neurone.shared.migration.ScheduledBackup.Outcome? {
         val outcome = if (savedDataUnreadable) null else scheduledBackup.runIfDue()
+        if (outcome != null) finishRecordingRemovals()
         syncBackgroundSchedule()
         return outcome
+    }
+
+    /**
+     * Try again to remove recordings the person deleted from a folder backup that still holds them (`REQ-SW03-37` (b)): a drive plugged in
+     * again is reached at the next run, without waiting for the next backup into it. Nothing is tried while the saved data cannot be read.
+     */
+    private suspend fun finishRecordingRemovals() {
+        val removal = recordingsRemoval ?: return
+        if (!savedDataUnreadable && removal.pending) removal.retry()
     }
     /** Given the lock, so it holds no history while locked and merges a session that finishes then (`REQ-PRES-01` (d)). */
     val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
@@ -439,16 +487,12 @@ class AppServices(
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
-     * Firmware updates (`DI-PERF-21`): the manifest and image come from the firmware host through a transport pinned to its
-     * certificate, and go to the hub over [gattManager]. A host that cannot pin (the browser) has no source, and the screen then
-     * says updates are unavailable; the hub verifies every image's signature whatever the source.
+     * Firmware updates (`DI-PERF-21`, `REQ-SW03-74`): the manifest and image are the ones this app release carries
+     * ([PlatformServices.firmwareSource], Android and iOS; the user's ruling B, 2026-12-10, `OI-OTA-01`), and go to the hub over
+     * [gattManager]. Nothing is fetched. A host with no source (the desktop and the browser, whose delivery is not settled) has the
+     * screen say updates are unavailable; the hub verifies every image's signature whatever carried it.
      */
-    val otaManager = life.neurone.shared.ota.OtaManager(
-        gattManager,
-        platform.fleetTransport(life.neurone.core.ota.FirmwareConfig.HOST, life.neurone.core.ota.FirmwareConfig.PINNED_SPKI_HASHES)
-            ?.let { life.neurone.core.ota.FirmwareUpdateService(it) },
-        scope,
-    )
+    val otaManager = life.neurone.shared.ota.OtaManager(gattManager, platform.firmwareSource, scope)
 
     /**
      * Download: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
@@ -505,11 +549,23 @@ class AppServices(
             )
         }
 
-    /** Programming upload: compile, sign with the platform's signer, chunk, write to the hub. */
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
 
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, platform.protocolSigner)
+    /**
+     * This installation's protocol-signing key (`NP-FW-HUB-001` §7.3 item 1, `OI-UI-KMP-07`, `REQ-SW03-73`): kept, wrapped under the data
+     * key of its tier, wherever this run's storage is sealed (Android, iOS and the desktop, whose keystores hold that key). A run whose
+     * storage is not sealed signs with the host's per-run signer, whose key is never kept: the browser always (it has no keystore), and a
+     * host whose keystore cannot be used on this run.
+     */
+    val protocolSigner: life.neurone.core.session.ProtocolSigner = encrypted?.let { sealing ->
+        life.neurone.core.session.InstallationProtocolSigner(
+            keyValueStore, sealing, readable = { protectedStorage.isReadable }, fallback = platform.protocolSigner,
+        )
+    } ?: platform.protocolSigner
+
+    /** Programming upload: compile, sign with [protocolSigner], chunk, write to the hub. */
+    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, protocolSigner)
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(
@@ -611,6 +667,9 @@ class AppServices(
                     syncLoginItem()
                     syncBackgroundSchedule()
                 }
+                // The cloud credentials are sealed with the rest, so a launch while locked could not read a sign-out the provider did not
+                // answer: it is asked again now (SWR-MG-30 (d)), in its own coroutine so nothing above can hold it up.
+                scope.launch { cloudAuth?.retryPendingRevocations() }
             }
         }
         if (presenceLock == null || presenceLock.isUnlocked) migrateLegacyFaultLedgers()
@@ -623,9 +682,13 @@ class AppServices(
         researchAnalyticsGate.configure()
         // A withdrawal made offline, or one the relay could not take, is retried at launch (REQ-SW03-19).
         scope.launch { analyticsErasureQueue.drain() }
+        // So is a cloud sign-out the provider did not answer (SWR-MG-30 (d)). On a locked launch the sealed record cannot be read and
+        // nothing is sent; the unlock asks instead.
+        scope.launch { cloudAuth?.retryPendingRevocations() }
         scope.launch {
             while (true) {
                 scheduledBackup.runIfDue()
+                finishRecordingRemovals()
                 kotlinx.coroutines.delay(BACKUP_CHECK_MILLIS)
             }
         }
@@ -667,7 +730,8 @@ class AppServices(
         scope.launch {
             // One attempt per notification of 0x01 (a repeat is a retry the hub asked for); attempts never overlap, as this collects in turn.
             gattManager.shdrUploadSignal.collect {
-                // One reading of the helmet names the consent, the token and the staged record (`REQ-SHDR-08` (f)).
+                // One reading of the helmet names the consent, the token and the staged record (`REQ-SHDR-08` (f)). The sealing and the
+                // post run on a background thread; the upload's steps on the owner's store come back to this scope's thread.
                 val hub = gattManager.hubIdentifier.value
                 kotlinx.coroutines.withContext(Dispatchers.Default) { uploader.uploadStaged(hub) }
             }

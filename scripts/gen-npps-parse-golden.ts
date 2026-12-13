@@ -60,6 +60,8 @@ export const ERROR_CASES: Record<string, string> = {
   bad_zone_selector: pbm('    zones: everything'),
   unknown_modality: blk('hologram', '    x: 1'),
   intensity_on_unknown_field: blk('eeg_neurofeedback', '    intensity: 1mA'),
+  // A tms block's intensity is intensity_percent_mt (NP-NPPS-REF-001 §4.10); `intensity` used to be dropped there and the block run at 110 % MT.
+  tms_has_no_intensity: blk('tms', '    intensity: 120'),
   negative_start: blk('bes_tacs', '    start: -5s'),
   unterminated_string: 'protocol "T {\n}\n',
   stray_minus: blk('bes_tacs', '    frequency: -'),
@@ -68,6 +70,11 @@ export const ERROR_CASES: Record<string, string> = {
   zone_bad_sockets: 'zone "Z" {\n  sockets: [0, 99, "x", 2.5, true, 3]\n}\n',
   zone_one_bad_socket: 'zone "Z" {\n  sockets: [1, 81]\n}\n',
   family_id_not_an_id: 'protocol "T" {\n  family_id: "not-an-id"\n}\n',
+  // REQ-NPPS-49: an enumerated field is run as authored or refused, never given a default.
+  enum_unknown_band: blk('eeg_neurofeedback', '    band: zzz'),
+  enum_rear_channels: blk('eeg_neurofeedback', '    channels: rear'),
+  enum_old_hrv_spelling: blk('vns_hrv', '    frequency: 25Hz\n    intensity: 0.5mA\n    hrv_protocol: tavnsSync'),
+  enum_not_a_string: blk('visual_stimulation', '    frequency: 10Hz\n    mode: 3'),
   family_id_wrong_grouping: 'protocol "T" {\n  family_id: "0123456789abcdef0123456789abcdef"\n}\n',
   hardware_version_zero: 'protocol "T" {\n}\n',
   hardware_version_fraction: 'protocol "T" {\n  hardware_version: 1.5\n}\n',

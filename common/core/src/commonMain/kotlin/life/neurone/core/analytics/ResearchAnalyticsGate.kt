@@ -53,9 +53,16 @@ class ResearchAnalyticsGate(
      * It does not depend on [configure] having run in this process (`OI-PRIV-08` (1)): the backend keeps its ID across runs, so a
      * withdrawal made before the gate was configured still has an ID the vendor holds events under, and it is forgotten and
      * queued all the same. A backend that never sent anything has no ID and nothing is queued.
+     *
+     * The relay is asked only once every capture the backend still had in flight has ended (`REQ-SW03-19` (i)): [forgetAndQueue]
+     * cancels them, and the drain waits for them first, so no event under the ID reaches the vendor after the relay's delete. The
+     * ID is queued before that wait, never after it, so a capture that hangs cannot keep a withdrawn ID out of the durable queue.
      */
     fun reset() {
-        if (forgetAndQueue()) scope?.launch { erasureQueue?.drain() }
+        if (forgetAndQueue()) scope?.launch {
+            backend.awaitCaptures()
+            erasureQueue?.drain()
+        }
     }
 
     /**
@@ -64,11 +71,12 @@ class ResearchAnalyticsGate(
      * IDs queued by earlier withdrawals are asked about too. Returns how many IDs the relay has not accepted (it could not be
      * reached, or it refused): the erase goes on regardless, since the person's erase is never held back, and the caller can say so.
      * An ID the relay answered `202` counts as accepted: the relay holds it and deletes it in its next batch, though the wipe then
-     * removes the phone's copy (`OI-PRIV-48`).
+     * removes the phone's copy (`OI-PRIV-48`). As in [reset], the relay is asked only after every capture in flight has ended.
      */
     suspend fun resetForErase(): Int {
         forgetAndQueue()
         val queue = erasureQueue ?: return 0
+        backend.awaitCaptures()
         val queuedAtRelay = queue.drain()
         return queue.pending.count { it !in queuedAtRelay }
     }
@@ -93,10 +101,14 @@ class ResearchAnalyticsGate(
     private fun forgetAndQueue(): Boolean {
         // Read the pseudonymous ID BEFORE the backend resets it: `reset()` forgets it, and it is what the vendor holds this
         // person's events under. It is queued, durably, and erased from the vendor within 30 days
-        // (NP-APP-TELEMETRY-001 §5, REQ-SW03-19).
+        // (NP-APP-TELEMETRY-001 §5, REQ-SW03-19). The reset also cancels the captures still in flight (REQ-SW03-19 (i)).
         val withdrawnId = backend.distinctId
         backend.reset()
         isConfigured = false
+        // The launch count goes with the ID (OI-PRIV-05 (g), REQ-SW03-25 (f)): kept, it would give a person who consents again an
+        // `engagement_tier` already earned under the old ID, a link between the two. Cleared whether or not an ID existed, so
+        // nothing about the clear depends on what the vendor held.
+        store.remove(EngagementTier.LAUNCH_COUNT_KEY)
         if (withdrawnId == null || erasureQueue == null) return false
         erasureQueue.enqueue(withdrawnId)
         return true

@@ -11,7 +11,7 @@
 **What is asked.** Install the shared app (`app/NeurOneUI`, with Android in `app/android`) on a real device or computer, run the boxes in
 this file and in your platform's file, and report a pass, a fail or *not run* for each, with the device, OS version and build id. Nothing
 here is a decision. The Swift app (PR 946) and the Windows project (PR 1048) were deleted with the device-run gate waived, so no installed
-shared app has yet been run on an iPhone or a Windows PC (`OI-UI-KMP-06`, `OI-PRES-07`, `OI-UI-KMP-02`). **Nothing in the repository may
+shared app has yet been run on an iPhone or a Windows PC (`OI-UI-KMP-06`, `OI-PRES-07`). **Nothing in the repository may
 act as if a box here has passed**, and a pass here does not turn on the presence gate (`OFFER_PRESENCE_GATE` stays `false` in every host
 until its own item says otherwise, `docs/np_app_presence_001.md` §7).
 
@@ -194,5 +194,5 @@ No hub: mark every box *not run*, and say so once.
 
 The filled C0 table, this file's boxes and the platform file's boxes as pass, fail or not run, and the findings table. Say if
 every box that could run did pass, and who ran it and when, so the open items can be updated by their owners
-(`OI-UI-KMP-06`, and per platform `OI-UI-KMP-02` (desktop), `OI-UI-KMP-03` (Bluetooth), `OI-PRES-06`/`-07` (phones)). A fail is
+(`OI-UI-KMP-06`, which holds the desktop run since `OI-UI-KMP-02` closed, and per platform `OI-UI-KMP-03` (Bluetooth), `OI-PRES-06`/`-07` (phones)). A fail is
 an open finding.

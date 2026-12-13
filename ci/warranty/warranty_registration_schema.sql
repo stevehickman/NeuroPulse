@@ -56,6 +56,19 @@
 --     of its own (np_warranty_note_withdraw); the registry keeps no trace of why.
 -- The complaint record itself is in a store of its own under the QMS, never here.
 --
+-- The registry service and its API (the user's ruling of 2026-12-09 on OI-PRIV-104;
+-- NP-FW-EMMC-002 §A.4a; REQ-WARR-12 to REQ-WARR-16, built under OI-PRIV-109 by
+-- infra/warranty/registry and tested live there and in ci/test_warranty_lifecycle.py):
+--   * every live registration carries its owner's Ed25519 public key, removed with the
+--     identity; an end the service accepts under it leaves the SHA-256 of its signature
+--     (end_receipt), so a resend of that same end is recognised after the key is gone
+--     (REQ-WARR-13);
+--   * an owner who lost the key ends through a one-time link sent to the registered
+--     email: the registry keeps only the link's SHA-256, one live link per registration,
+--     valid until the end of the day after it was issued (REQ-WARR-14; UC-273);
+--   * np_warranty_live_tokens() is the set of live tokens the service exports one way to
+--     the fleet ingest, tokens only (REQ-WARR-16).
+--
 -- The functions are what the registry service calls: np_warranty_erase(token) for an
 -- erasure request, np_warranty_end(token) when the owner ends a registration and
 -- np_warranty_expire() once a day for the deletion job. Every date
@@ -110,6 +123,10 @@ CREATE TABLE warranty_registrations (
     registered_name      VARCHAR(128),
     registered_email     VARCHAR(254),
     registered_address   TEXT,
+    -- The owner's Ed25519 public key (REQ-WARR-13 (a); NP-FW-EMMC-002 §A.4a (2)). An end is
+    -- accepted only under it. Part of the identity: required while the identity is, removed
+    -- with it by np_warranty_clear_released_identity() and never written back.
+    owner_public_key     BYTEA        CHECK (owner_public_key IS NULL OR octet_length(owner_public_key) = 32),
     -- Which period applies (Q1). RESTRICT: removing a market's periods never deletes
     -- registrations, and is refused while any registration names it.
     market               CHAR(2)      NOT NULL REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT,
@@ -134,7 +151,13 @@ CREATE TABLE warranty_registrations (
     erasure_requested_on DATE,
     -- The day the owner ended the registration (REQ-WARR-08). Final: never cleared or moved.
     ended_on             DATE,
-    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),
+    -- The SHA-256 of the owner's signature on the end the service accepted (REQ-WARR-13 (e)).
+    -- An Ed25519 signature is deterministic, so an app resending its queued end after a lost
+    -- answer sends the same bytes, and this recognises it once the key has gone with the
+    -- identity. It names no one: a digest of a signature over the token alone.
+    end_receipt          BYTEA        CHECK (end_receipt IS NULL OR octet_length(end_receipt) = 32),
+    CONSTRAINT receipt_only_when_ended CHECK (end_receipt IS NULL OR ended_on IS NOT NULL),
+    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL AND owner_public_key IS NOT NULL)),
     -- A registration that was transferred or ended is contacted about nothing (REQ-WARR-07 (a), REQ-WARR-08 (a)).
     CONSTRAINT no_contact_once_released CHECK ((transferred_on IS NULL AND ended_on IS NULL) OR NOT support_contact_ok)
 );
@@ -197,6 +220,19 @@ CREATE TABLE warranty_claim_notes (
     -- The claim's resolution day plus the market's note period; empty while the claim
     -- is open. Set by np_warranty_note_dates().
     retain_until         DATE
+);
+
+-- One-time links that end a registration through its registered email (REQ-WARR-14;
+-- NP-FW-EMMC-002 §A.4a (2)), for an owner whose key is lost. Only the link's SHA-256 is
+-- kept, so a reader of the table cannot follow one. One live link per registration
+-- (UNIQUE token), deleted when followed, when the registration is released (ended or
+-- transferred) and by the daily job once expired, and with the registration (CASCADE,
+-- REQ-WARR-04 (a)). expires_on is a day (REQ-WARR-03): the link works through the end of
+-- the day after it was issued, between one and two days (UC-273).
+CREATE TABLE warranty_end_links (
+    link_digest          BYTEA        PRIMARY KEY CHECK (octet_length(link_digest) = 32),
+    warranty_token       BYTEA        NOT NULL UNIQUE REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
+    expires_on           DATE         NOT NULL
 );
 
 CREATE INDEX idx_warranty_reg_token    ON warranty_registrations(warranty_token);
@@ -327,12 +363,19 @@ CREATE TRIGGER warranty_policy_source BEFORE UPDATE ON warranty_retention_policy
 -- ---------------------------------------------------------------------------
 
 -- Remove the identity of every transferred or ended registration that has no claim under hold.
+-- The owner's public key is part of the identity (REQ-WARR-13 (b)). A released registration
+-- can be ended by no link, so its links go whether or not a claim is held (REQ-WARR-14).
 CREATE FUNCTION np_warranty_clear_released_identity() RETURNS void LANGUAGE sql AS $fn$
     UPDATE warranty_registrations r
-       SET registered_name = NULL, registered_email = NULL, registered_address = NULL
+       SET registered_name = NULL, registered_email = NULL, registered_address = NULL, owner_public_key = NULL
      WHERE (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL)
-       AND (r.registered_name IS NOT NULL OR r.registered_email IS NOT NULL OR r.registered_address IS NOT NULL)
+       AND (r.registered_name IS NOT NULL OR r.registered_email IS NOT NULL OR r.registered_address IS NOT NULL
+            OR r.owner_public_key IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);
+    DELETE FROM warranty_end_links l
+     USING warranty_registrations r
+     WHERE r.warranty_token = l.warranty_token
+       AND (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL);
 $fn$;
 
 -- A registration for a serial number already registered under another token is a
@@ -364,8 +407,12 @@ BEGIN
     IF (OLD.transferred_on IS NOT NULL OR OLD.ended_on IS NOT NULL)
        AND ((OLD.registered_name IS NULL AND NEW.registered_name IS NOT NULL)
          OR (OLD.registered_email IS NULL AND NEW.registered_email IS NOT NULL)
-         OR (OLD.registered_address IS NULL AND NEW.registered_address IS NOT NULL)) THEN
+         OR (OLD.registered_address IS NULL AND NEW.registered_address IS NOT NULL)
+         OR (OLD.owner_public_key IS NULL AND NEW.owner_public_key IS NOT NULL)) THEN
         RAISE EXCEPTION 'the identity of a transferred or ended registration cannot be written back';
+    END IF;
+    IF OLD.end_receipt IS NOT NULL AND NEW.end_receipt IS DISTINCT FROM OLD.end_receipt THEN
+        RAISE EXCEPTION 'an end receipt cannot be changed';
     END IF;
     RETURN NEW;
 END;
@@ -394,6 +441,77 @@ BEGIN
     END IF;
     RETURN 'ended';
 END;
+$fn$;
+
+-- The owner's signed end (REQ-WARR-13 (c), (e)). The service has verified the signature
+-- under the registration's owner_public_key (Ed25519 in common/npps-core, CLAUDE.md §22:
+-- the database holds no cryptography) and passes its SHA-256. The end is recorded with
+-- its receipt, then made by np_warranty_end(). Returns 'ended' or 'held'.
+CREATE FUNCTION np_warranty_end_signed(p_token BYTEA, p_receipt BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+DECLARE outcome TEXT;
+BEGIN
+    UPDATE warranty_registrations
+       SET ended_on = COALESCE(ended_on, CURRENT_DATE), support_contact_ok = FALSE,
+           end_receipt = COALESCE(end_receipt, p_receipt)
+     WHERE warranty_token = p_token;
+    outcome := np_warranty_end(p_token);
+    RETURN outcome;
+END;
+$fn$;
+
+-- An end link is issued (REQ-WARR-14 (b)): the registration under p_token must be live
+-- (neither ended nor transferred) and hold no unexpired link. An expired link is replaced.
+-- Returns FALSE, and stores nothing, when a link is still live or the registration is
+-- not, so one registration is sent at most one link per expiry window.
+CREATE FUNCTION np_warranty_end_link_put(p_token BYTEA, p_digest BYTEA) RETURNS BOOLEAN LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM warranty_registrations
+                    WHERE warranty_token = p_token AND ended_on IS NULL AND transferred_on IS NULL) THEN
+        RETURN FALSE;
+    END IF;
+    DELETE FROM warranty_end_links WHERE warranty_token = p_token AND expires_on < CURRENT_DATE;
+    INSERT INTO warranty_end_links (link_digest, warranty_token, expires_on)
+    VALUES (p_digest, p_token, CURRENT_DATE + 1)
+    ON CONFLICT (warranty_token) DO NOTHING;
+    RETURN FOUND;
+END;
+$fn$;
+
+-- The registrations a recovery request for p_email may be sent a link for: live, with
+-- that registered email, and no unexpired link (REQ-WARR-14 (b)). The service sends one
+-- link per row, to that email only.
+CREATE FUNCTION np_warranty_end_link_candidates(p_email TEXT)
+    RETURNS TABLE (warranty_token BYTEA, serial_number VARCHAR, device_model VARCHAR) LANGUAGE sql STABLE AS $fn$
+    SELECT r.warranty_token, r.serial_number, r.device_model
+      FROM warranty_registrations r
+     WHERE lower(btrim(r.registered_email)) = lower(btrim(p_email))
+       AND r.ended_on IS NULL AND r.transferred_on IS NULL
+       AND NOT EXISTS (SELECT 1 FROM warranty_end_links l
+                        WHERE l.warranty_token = r.warranty_token AND l.expires_on >= CURRENT_DATE);
+$fn$;
+
+-- A link is followed (REQ-WARR-14 (d)): an unexpired link ends its registration and is
+-- deleted, in one transaction. Returns 'ended' or 'held', or NULL for a link that is
+-- unknown, used or expired, which the service answers alike.
+CREATE FUNCTION np_warranty_end_link_follow(p_digest BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+DECLARE t BYTEA;
+BEGIN
+    DELETE FROM warranty_end_links WHERE link_digest = p_digest AND expires_on >= CURRENT_DATE
+    RETURNING warranty_token INTO t;
+    IF t IS NULL THEN
+        RETURN NULL;
+    END IF;
+    RETURN np_warranty_end(t);
+END;
+$fn$;
+
+-- The live tokens (REQ-WARR-16 (a)): every registration neither ended, transferred nor
+-- awaiting erasure, tokens only, ascending, so the order says nothing about registration.
+-- The service exports them one way to the fleet ingest (NP-INFRA-001 §3.3e (2)).
+CREATE FUNCTION np_warranty_live_tokens() RETURNS SETOF BYTEA LANGUAGE sql STABLE AS $fn$
+    SELECT warranty_token FROM warranty_registrations
+     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL
+     ORDER BY warranty_token;
 $fn$;
 
 -- ---------------------------------------------------------------------------
@@ -479,6 +597,8 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM warranty_claims c
                         WHERE c.warranty_token = r.warranty_token
                           AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));
+    -- End links past their day (REQ-WARR-14 (e)).
+    DELETE FROM warranty_end_links WHERE expires_on < CURRENT_DATE;
     -- Transferred and ended registrations whose hold has ended.
     PERFORM np_warranty_clear_released_identity();
     -- The safety-notice list, rewritten so that nothing ties a row to a registration (REQ-WARR-09 (c)).
@@ -513,6 +633,12 @@ $fn$;
 
 REVOKE ALL ON FUNCTION np_warranty_erase(BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end_signed(BYTEA, BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end_link_put(BYTEA, BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end_link_candidates(TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end_link_follow(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_live_tokens() FROM PUBLIC;
+REVOKE ALL ON warranty_end_links FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_safety_notice_shuffle() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_expire() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_note_retain_until(BIGINT) FROM PUBLIC;

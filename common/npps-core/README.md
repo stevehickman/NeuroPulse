@@ -1,8 +1,11 @@
 # neurone-npps-core — one NPPS implementation for every runtime
 
-**Open item:** `OI-NPPS-CORE-01` (`docs/status/pending-decisions.md`).
+**Open items:** `OI-NPPS-CORE-01` is closed: every app and the simulator parse and compile through the core, and the hand-written ports are
+deleted. What the faithful port carried over and nothing has tightened yet is `OI-NPPS-CORE-02` (`docs/status/pending-decisions.md`).
 
-**Status:** v0; every app's parser, serializer, validator and hub-descriptor compiler (Android, iOS, Windows, web) and the simulator run on it (the Windows and iOS bindings are written and unrun here: no .NET or Xcode).
+**Status:** every app's parser, serializer, validator and hub-descriptor compiler and the simulator run on it. The apps are one Compose app
+(`app/NeurOneUI`), which reaches the core through JNI on Android and the desktop, the C ABI on iOS and WebAssembly in the browser; the
+simulator uses the WebAssembly build. The Swift and C# bindings were deleted with the retired iOS and Windows apps.
 
 NPPS had five hand-written parsers and four hand-written hub-descriptor compilers (web, simulator bundle,
 iOS, Android, Windows). Each port drifted: the iOS tDCS parser read one field of four, iOS and Android read
@@ -113,8 +116,9 @@ level, and the refusal messages are the web parser's. The Android and iOS tests 
 ## Behaviour carried over unchanged, and why
 
 The port is faithful, quirks included, so the differential test can pass and a later change is a visible
-diff. Recorded under `OI-NPPS-CORE-01`: an unknown field is dropped silently; a field of the wrong type
-falls back to its default; `zones: clinician_selected` keeps the default `zoneRefs`.
+diff. Recorded under `OI-NPPS-CORE-01` and, since it closed, `OI-NPPS-CORE-02`: a plain string, bool, pair or optional-number field
+of the wrong type falls back to its default or is left out; `zones: clinician_selected` keeps the default `zoneRefs`. An unknown field
+is no longer dropped: it is refused (`REQ-NPPS-24`), and so is a value outside an enumerated field's list (`REQ-NPPS-49`).
 
 ## Running it
 

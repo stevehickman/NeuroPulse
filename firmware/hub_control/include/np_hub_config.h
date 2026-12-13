@@ -14,6 +14,10 @@
  * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
  * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
 #define NP_HUB_RESET_MAGIC          0x4E504852UL
+/* "NPHT" — the new-token blob, the third blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.8.1, REQ-FWHUB-110; OI-PRIV-108).
+ * Encoded as the other two are, and differs from each in the last letter; each verifier refuses the others' blobs as
+ * BAD_MAGIC first (4.8.2).  Its layout and version are np_token_cmd.h's. */
+#define NP_HUB_TOKEN_MAGIC          0x4E504854UL
 /* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
@@ -215,13 +219,20 @@
 #define NP_INS_SIDE_LEFT            1U
 #define NP_INS_SIDE_RIGHT           2U
 
-/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter */
+/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter.  NP_EEG_NOTCH_MAINS asks the
+ * helmet to notch the mains where it is used: it measures the line frequency at the session's start and notches 50 Hz
+ * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
+ * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
+ * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
+ * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench.  Any
+ * value above NP_EEG_NOTCH_MAINS is not one the wire names, and is refused at load and at dispatch (REQ-FWHUB-120). */
 #define NP_EEG_NOTCH_NONE           0U
 #define NP_EEG_NOTCH_50HZ           1U
 #define NP_EEG_NOTCH_60HZ           2U
+#define NP_EEG_NOTCH_MAINS          3U   /* measured by the helmet at the session's start */
 
-/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference.  No driver reads it yet (np_mod_eeg.c ignores the
- * field), and the compiler writes only NP_EEG_REF_LINKED_EAR. */
+/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference, as the protocol authored it (.npps
+ * eeg_neurofeedback `reference`, linked ear unless stated).  No driver reads it yet (np_mod_eeg.c ignores the field). */
 #define NP_EEG_REF_LINKED_EAR       0U   /* A1 and A2 linked */
 #define NP_EEG_REF_CSD              1U   /* current source density */
 
@@ -235,18 +246,14 @@
 #define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
 #define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
 
-/* np_mod_bes_tacs_params_t.electrode_pair and np_mod_tdcs_params_t.electrode_pair: the 10-20 sites of the pair */
-#define NP_TES_PAIR_F3_F4           0U
-#define NP_TES_PAIR_P3_P4           1U
-#define NP_TES_PAIR_FZ_PZ           2U
+/* np_mod_bes_tacs_params_t.site_a and site_b, np_mod_tdcs_params_t.anode_site and cathode_site: a site code, the site's
+ * place in the hardware profile's TES_SITES for the descriptor's version (NP_HW_V<N>_TES_SITE_*, np_hw_profiles.h).  No
+ * code is defined here: the codes are the profile's, one list per hardware version.  The three-pair code (F3-F4, P3-P4,
+ * Fz-Pz) and the polarity byte it needed are gone; the order of the two sites is the polarity (REQ-FWHUB-133). */
 
 /* np_mod_bes_tacs_params_t.waveform */
 #define NP_BES_WAVE_SINE            0U
 #define NP_BES_WAVE_BIPHASIC_SQUARE 1U
-
-/* np_mod_tdcs_params_t.polarity: which electrode of the pair is the anode */
-#define NP_TDCS_ANODE_AT_PAIR_A     0U
-#define NP_TDCS_CATHODE_AT_PAIR_A   1U
 
 /* np_mod_vns_hrv_params_t.side: the auricular clip */
 #define NP_VNS_SIDE_LEFT            0U

@@ -36,7 +36,7 @@
 ### T1 — United States: FDA general wellness pathway
 - General wellness device (same category as Muse, sens.ai, Apollo Neuro)
 - Consumer naming: "Brainwave entrainment stimulation" (not tACS), "Cortical priming stimulation" (not tDCS)
-- Required standards: IEC 60601-1, IEC 60601-2-10, IEC 62471, IEC 62133, FCC Part 15
+- Required standards: IEC 60601-1, IEC 60601-1-2, IEC 60601-2-10, IEC 62471, IEC 62133, FCC Part 15
 - Cybersecurity: SBOM, vulnerability disclosure policy, documented OTA update approach
 - FTC claims substantiation: 33-entry bibliography maps each marketing claim to supporting citations
   - **The EMF shielding claim is not in that bibliography.** CLAUDE.md §1 calls the 4-layer stack (5-layer before the 2026-09-23 Layer 4 deletion) the
@@ -47,10 +47,12 @@
     never an efficacy claim**, that no shielded-vs-unshielded outcome evidence exists for any modality,
     and that the FTC has enforced against unsubstantiated EMF-protection claims (WaveShield 2003;
     sticker settlements 2011; 5G-protection warnings 2020).
-  - **⚠ IEC 60601-1-2 (EMC) is missing from the required-standards line above** and is named for the
-    cervical VNS accessory in `NP-REG-CVNS-001` §192. Its IEC 61000-4-8 power-frequency magnetic
-    immunity clause may be what actually requires shielding Layer 2 — `OI-BIBEMF-04`, which **gates any
-    proposal to remove that layer**. Resolve before the standards list is relied on.
+  - **IEC 60601-1-2 (EMC) was added to the required-standards line above on 2026-12-10** (`OI-BIBEMF-04`,
+    first half). Until then the line left it out, though `NP-REG-CVNS-001` §192 names it for the cervical
+    VNS accessory. Its IEC 61000-4-8 power-frequency magnetic immunity clause may be what actually requires
+    shielding Layer 2. **Whether it does is still open** (`OI-BIBEMF-04`, Regulatory + EE), and that item
+    still **gates any proposal to remove that layer**. No design input carries the standard yet: `NP-DT-001`
+    has a row for each of the other five on the line (`DI-REG-01` to `-05`) and none for it (`OI-EMCCAV-05`).
 
 ## T2 — four markets: US, EU/EEA, UK, Canada (DECIDED by the principal, 2026-12-08)
 

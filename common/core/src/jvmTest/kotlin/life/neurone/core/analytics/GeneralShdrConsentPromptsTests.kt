@@ -256,7 +256,7 @@ class GeneralShdrConsentPromptsTests {
         r.prompts.answer(HUB, r.prompts.due(HUB)!!, GeneralConsentAnswer.AGREE)
         r.gate.grant(OTHER, 0)
         r.prompts.answer(OTHER, r.prompts.due(OTHER)!!, GeneralConsentAnswer.STOP)
-        assertEquals(setOf(WarrantyOwnerStore.RECORDS_KEY), written, "the owner's one value, and no user's or research key")
+        assertEquals(setOf(WarrantyOwnerStore.RECORDS_KEY, WarrantyOwnerStore.DECISIONS_KEY), written, "the owner's two values, and no user's or research key")
         assertNull(kv.getString(PersistedKeys.RESEARCH_ANALYTICS_KEY))
         // The prompt logic is built on the owner's store and gate alone: nothing of a user's consent is reachable from it.
         val types = GeneralShdrConsentPrompts::class.java.declaredFields.map { it.type.simpleName }
@@ -310,7 +310,8 @@ class GeneralShdrConsentPromptsTests {
         val r = Rig(GATED, kv)
         r.gate.grant(HUB, 0)
         val value = kv.getString(WarrantyOwnerStore.RECORDS_KEY)!!
-        kv.putString(WarrantyOwnerStore.RECORDS_KEY, value.replace("v4,1,0,0,0,0,,1,0,0,0,0", "v3,0,0,0,0,0,"))
+        assertTrue("v6,1,0,0,0,0,0" in value)
+        kv.putString(WarrantyOwnerStore.RECORDS_KEY, value.replace("v6,1,0,0,0,0,0", "v3,0,0,0,0,0,"))
         val record = assertNotNull(WarrantyOwnerStore(kv).record(HUB))
         assertTrue(record.fleetDecided, "a v3 record was made by a decision, as before")
         assertFalse(record.fleetConsent)

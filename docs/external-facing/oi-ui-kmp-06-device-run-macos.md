@@ -10,9 +10,12 @@
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply). This file is what differs on macOS.
 
-**State of play.** `desktop-package.yml` builds the DMG on macOS arm64 and checks that both JNI libraries are in it. **No installed copy has been
-launched** (`OI-UI-KMP-02`), and `DesktopBleCentral` (btleplug) has been built and tested on Linux only (`OI-UI-KMP-03`). **Intel Macs are not
-built** (retired). macOS 14 or later is the expected floor; record yours.
+**State of play.** `desktop-package.yml` builds the DMG on macOS arm64, installs it as a person would (copied to a folder) and runs the installed
+launcher with `--check-native`, which loads both JNI libraries from the app's own resource directory, calls the NPPS core once and exits without
+opening a window. That check passes on `main` (run 48676355732, 2026-12-10), which closed `OI-UI-KMP-02`. **No person has launched an installed
+copy with its window**, so the protocol menu and the hub link on an installed app are unchecked (`OI-UI-KMP-06`), and `DesktopBleCentral`
+(btleplug) has been built and tested on Linux only (`OI-UI-KMP-03`). **Intel Macs are not built** (retired). macOS 14 or later is the expected
+floor; record yours.
 
 ## M1. Get the build and install it (unsigned)
 
@@ -28,7 +31,7 @@ built** (retired). macOS 14 or later is the expected floor; record yours.
       places) shows `libneurone_npps_jni.dylib` and `libneurone_btle_jni.dylib` under `macos-arm64`. Pass if both are there.
 - [ ] **The protocol menu lists the library** (Session tab): this proves the NPPS core loaded through JNI from the installed app. An empty
       or error menu is a finding with the message shown.
-- [ ] No signing or notarisation is set up (**human supplies**: Apple Developer ID and a notary credential; `OI-UI-KMP-02`). Do not add either to the repository.
+- [ ] No signing or notarisation is set up (**human supplies**: Apple Developer ID and a notary credential; `OI-UI-KMP-12`). Do not add either to the repository.
 
 ## M2. macOS-specific boxes (in addition to C1 to C9)
 
