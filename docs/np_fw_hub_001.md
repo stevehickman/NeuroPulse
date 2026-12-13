@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 150
+**Revision:** 151
 
 **Date:** 2026-12-13
 
@@ -1877,7 +1877,7 @@ queue** (Rev 5). `np_log_eeg_sample_block()` first drains the adaptation ring, t
 down with an append and no sync. Every UHDR record logged before a block therefore precedes it in the
 session file (§6.5).
 
-**The session file as a reader walks it** *(Rev {NP-FW-HUB-001 to}, `OI-NVRAM-29`; NP-SW-001 `REQ-SW03-80`).* A session
+**The session file as a reader walks it** *(Rev 151, `OI-NVRAM-29`; NP-SW-001 `REQ-SW03-80`).* A session
 file holds no record lengths, so a reader steps from one record to the next by the length this logger writes for each tag.
 The table declares those lengths as `np_session_log.c` writes them today; it changes no byte the hub writes. Fields are
 little-endian, as the Cortex-M7 stores them, and floats are IEEE 754 single precision, except the EEG block's header.

@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 288
+**Revision:** 289
 
 **Date:** 2026-12-13
 
@@ -1060,3 +1060,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 286 | 2026-12-12 | NeurOne Software Engineering | **§6.2 and §8.2 item 3: the 95% charge abort within one PWM period is no longer claimed. The charge monitor cuts and latches a channel at 100% of the derived limit within one 200 ms heartbeat tick, as the §5.1 note under SW01-M03 has said since Rev 8; whether a margin and a ramp-down are added is OI-FMEA-08, open, not decided here. §5.1: that note names OI-FMEA-08, where it said OI-FMEA-07, and says the 30 s ramp-down is the hub's (NP-DT-001 DI-SAFE-07).** |
 | 287 | 2026-12-12 | NeurOne Software Engineering | **§5.2.2: REQ-SW02-01 retired in place. firmware/anon/, the only code it described, is removed with its tests (NP-FW-ANON-001 OI-ANON-07); the engine is the app's (SW03-M03), and its two carried-over invariants are NP-FW-ANON-001 §2.** |
 | 288 | 2026-12-13 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-37` (b) and `REQ-SW03-29` (a), (c), (f) follow the principal's rulings of 2026-12-11. Deleting a person's recordings removes them from every folder backup the app can open: at once where the automatic backup's kept key opens the set, else at the next backup or restore there, from a sealed per-install list; a locked set with its code or passphrase, or by removing all of its recordings. No restore puts a deleted recording back. For an Android document-tree folder the backup screen says the folder shows when each backup ran (`OI-PRIV-80` (2), option B; `OI-BACKUP-02`, option A).** |
+| 289 | 2026-12-13 | NeurOne Software Engineering | **§5.3.1: new REQ-SW03-80 (the app takes a UHDR session file apart only by the layout the hub's logger writes, held to it by a golden file the logger writes, and stops at a record it cannot step over), REQ-SW03-81 (a session whose file holds only part of its dose adds that part, and every total is then a labelled floor) and REQ-SW03-82 (the History tab's dose card per wavelength: not measured is never 0, a floor is at least, every gap in words, the active profile's files only); REQ-SW03-43's not-built list updated (OI-NVRAM-29).** |
