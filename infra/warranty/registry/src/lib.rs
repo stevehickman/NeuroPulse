@@ -13,14 +13,18 @@
 //! | `POST /v1/end-links` | `email` | `202 {"result":"sent_if_registered"}`, whatever the email (`REQ-WARR-14`) |
 //! | `POST /v1/end-links/follow` | `link` | `200 {"result":"ended"\|"held"}`, or `403 link_not_valid` |
 //!
-//! A refusal is `{"refusal": <code>}` (with `"field"` for `malformed`): `token_registered` and `registration_ended`
-//! (409), `market_unsupported` and `no_warranty_term` (422), `malformed` (400). **A request that carries only a token
+//! A refusal is `{"refusal": <code>}` (with `"field"` for `malformed`): `token_registered`, `registration_ended` and
+//! `transaction_spent` (409), `market_unsupported`, `no_warranty_term` and `transaction_not_matched` (422), `malformed`
+//! (400). **A request that carries only a token
 //! gets no answer at all** (`REQ-WARR-15`): the service closes the connection without writing a byte.
 //!
-//! **Two seams, each failing closed.** [`WarrantyTerms`] gives a model and tier's warranty term; the only one shipped,
+//! **Three seams, each failing closed.** [`WarrantyTerms`] gives a model and tier's warranty term; the only one shipped,
 //! [`UndefinedTerms`], has none, because no configuration has a term and a mapping yet (`OI-PRIV-110`), so every
-//! registration is refused `no_warranty_term` rather than stored with an invented expiry. [`Mailer`] sends an end link;
-//! none is built, so with no mailer an email-recovery request is answered `503` before any lookup.
+//! registration is refused `no_warranty_term` rather than stored with an invented expiry. [`SaleRecord`] is NeurOne's
+//! record of each helmet's sale or shipment to an end user, which gives the purchase date and spends the purchase
+//! transaction ID that proves the first registration (the rulings on `OI-PRIV-110` Q3′ and Q3″); none is designed, so
+//! with no sale record a registration is answered `503` before anything is written. [`Mailer`] sends an end link; none
+//! is built, so with no mailer an email-recovery request is answered `503` before any lookup.
 //!
 //! **The live-token list** (`REQ-WARR-16`): after every registration and end it accepts, and on a timer, the service
 //! writes the signed list of live tokens ([`Exporter`]) for the deployment to carry one way to the fleet ingest.
@@ -47,7 +51,7 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 /// The tiers the schema accepts (`warranty_registrations.warranty_tier`).
 pub const TIERS: [&str; 4] = ["STANDARD", "PREMIUM", "PRO_ENTRY", "PRO_FULL"];
 
-/// A model and tier's warranty term, in months from purchase (or from registration, with no purchase date).
+/// A model and tier's warranty term, in months from the original purchase (`OI-SVC-01` C4), never from registration.
 pub trait WarrantyTerms: Send + Sync {
     fn months(&self, model: &str, tier: &str) -> Option<u32>;
 }
@@ -60,6 +64,33 @@ impl WarrantyTerms for UndefinedTerms {
     fn months(&self, _model: &str, _tier: &str) -> Option<u32> {
         None
     }
+}
+
+/// What the sale record answers when a registration claims a purchase transaction ID.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Claim {
+    /// The ID belongs to the serial and was unspent; it is now spent. The purchase date, `YYYY-MM-DD`.
+    Date(String),
+    /// The ID is not this serial's, or the sale record has no such ID (a sale nobody reported).
+    NotMatched,
+    /// The ID was this serial's and has already proved a registration: it works once (Q3″ (c)).
+    Spent,
+    /// The sale record could not be asked.
+    Unavailable,
+}
+
+/// NeurOne's record of each helmet's sale or shipment to an end user (`NP-FW-EMMC-002` §A.4a (1); the rulings on
+/// `OI-PRIV-110` Q3′ and Q3″, 2026-12-10). It holds NeurOne's own sales and shipments and the sales resellers report;
+/// every helmet shipped to an end user has a transaction ID, whether or not money changes hands. **It is told the serial
+/// and the ID and nothing about who is registering**, and the registry is told only the match and the date, so neither
+/// learns the other's person (Q3″ (b)). No sale record is designed.
+pub trait SaleRecord: Send + Sync {
+    /// Spends `transaction_id` if it is `serial`'s and unspent, and returns the purchase date. Spending at the claim,
+    /// not after the registration is stored, means two registrations racing on one ID cannot both succeed.
+    fn claim(&self, serial: &str, transaction_id: &str) -> Claim;
+    /// Unspends an ID this service claimed for a registration it then did not store. If this fails the ID stays spent,
+    /// and the owner registers by the override (`OI-PRIV-111`): an ID never proves two registrations.
+    fn release(&self, serial: &str, transaction_id: &str);
 }
 
 /// Sends a one-time end link to a registered email (`REQ-WARR-14` (b)). The link is 64 hex digits; the mail's text
@@ -123,6 +154,7 @@ pub struct Registry {
     pg: PgConfig,
     conn: Mutex<Option<Pg>>,
     terms: Box<dyn WarrantyTerms>,
+    sales: Option<Box<dyn SaleRecord>>,
     mailer: Option<Box<dyn Mailer>>,
     exporter: Option<Exporter>,
     pub counters: Counters,
@@ -198,14 +230,14 @@ struct Registration<'a> {
     email: String,
     address: Option<&'a str>,
     market: &'a str,
-    purchase_date: Option<&'a str>,
+    transaction_id: &'a str,
     retailer: Option<&'a str>,
     support_contact: bool,
     owner_key: &'a str,
 }
 
 const REGISTRATION_FIELDS: [&str; 12] = [
-    "token", "serial", "model", "tier", "name", "email", "address", "market", "purchaseDate", "retailer", "supportContact", "ownerPublicKey",
+    "token", "serial", "model", "tier", "name", "email", "address", "market", "transactionId", "retailer", "supportContact", "ownerPublicKey",
 ];
 
 fn registration(o: &Map<String, Value>) -> Result<Registration<'_>, Answer> {
@@ -232,7 +264,10 @@ fn registration(o: &Map<String, Value>) -> Result<Registration<'_>, Answer> {
     // The address is optional (§A.4a (1)); its bound is the body's.
     let address = opt("address", &|s| text_ok(s, MAX_BODY))?;
     let market = req("market", &|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_uppercase()))?;
-    let purchase_date = opt("purchaseDate", &date_ok)?;
+    // The purchase transaction ID on the receipt or the shipping documents (§A.4a (1)). Its form is the sale record's,
+    // which is not designed; its bound is the body's. The owner gives no purchase date: a `purchaseDate` is an unknown
+    // field.
+    let transaction_id = req("transactionId", &|s| text_ok(s, MAX_BODY))?;
     let retailer = opt("retailer", &|s| text_ok(s, 128))?;
     // Unticked by default (REQ-WARR-01): absent is no.
     let support_contact = match o.get("supportContact") {
@@ -241,7 +276,7 @@ fn registration(o: &Map<String, Value>) -> Result<Registration<'_>, Answer> {
         _ => return Err(malformed("supportContact")),
     };
     let owner_key = req("ownerPublicKey", &|s| is_hex(s, 64) && forms::is_owner_key(&unhex(s)))?;
-    Ok(Registration { token, serial, model, tier, name, email, address, market, purchase_date, retailer, support_contact, owner_key })
+    Ok(Registration { token, serial, model, tier, name, email, address, market, transaction_id, retailer, support_contact, owner_key })
 }
 
 // ── The token-only rule (REQ-WARR-15) ───────────────────────────────────────────────────────────────────────────────
@@ -266,16 +301,17 @@ pub fn is_token_only(o: &Map<String, Value>) -> bool {
 // ── The service ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 impl Registry {
-    /// Connects once to check the database is reachable. `mailer` and `exporter` may be absent: then email recovery is
-    /// answered `503` and no list is written.
+    /// Connects once to check the database is reachable. `sales`, `mailer` and `exporter` may be absent: then a
+    /// registration and email recovery are answered `503` and no list is written.
     pub fn start(
         pg: PgConfig,
         terms: Box<dyn WarrantyTerms>,
+        sales: Option<Box<dyn SaleRecord>>,
         mailer: Option<Box<dyn Mailer>>,
         exporter: Option<Exporter>,
     ) -> Result<Registry, String> {
         let c = Pg::connect(&pg).map_err(|e| e.to_string())?;
-        Ok(Registry { pg, conn: Mutex::new(Some(c)), terms, mailer, exporter, counters: Counters::default() })
+        Ok(Registry { pg, conn: Mutex::new(Some(c)), terms, sales, mailer, exporter, counters: Counters::default() })
     }
 
     /// Runs `f` on the connection, reconnecting first if it broke. An error from the database is a `503`.
@@ -303,7 +339,11 @@ impl Registry {
             Ok(r) => r,
             Err(a) => return self.refused(a),
         };
+        // No sale record, no purchase date and no proof of the owner: nothing is written (REQ-WARR-12 (g)).
+        let Some(sales) = self.sales.as_ref() else { return self.unavailable() };
         let token = format!("\\x{}", r.token);
+        // Whether this request spent its ID at the sale record, so a registration not stored gives it back.
+        let mut claimed = false;
         // Checked inside the transaction that inserts, so the answer is about the row as it was written.
         let outcome = self.with_db(|c| {
             c.exec("BEGIN", &[])?;
@@ -317,27 +357,41 @@ impl Registry {
                 if first(c, "SELECT 1 FROM warranty_retention_policy WHERE market = $1", &[Some(r.market)])?.is_none() {
                     return Ok(refusal(422, "market_unsupported"));
                 }
-                if let Some(d) = r.purchase_date {
-                    match c.value("SELECT ($1::date > CURRENT_DATE)::text", &[Some(d)]) {
-                        Ok(Some(f)) if f == "false" => {}
-                        Ok(_) => return Ok(malformed("purchaseDate")),
-                        Err(e) if e.code.starts_with("22") => return Ok(malformed("purchaseDate")),
-                        Err(e) => return Err(e),
-                    }
-                }
                 let Some(months) = self.terms.months(r.model, r.tier) else { return Ok(refusal(422, "no_warranty_term")) };
+                // The ID is claimed last, so a registration refused for any other reason leaves it unspent.
+                let date = match sales.claim(r.serial, r.transaction_id) {
+                    Claim::Date(d) => {
+                        claimed = true;
+                        d
+                    }
+                    Claim::NotMatched => return Ok(refusal(422, "transaction_not_matched")),
+                    Claim::Spent => return Ok(refusal(409, "transaction_spent")),
+                    Claim::Unavailable => return Ok(refusal(503, "unavailable")),
+                };
+                // A date the sale record gives is checked as the owner's once was: a real day, not in the future. One
+                // that fails is the sale record's fault, not the owner's, so it is unavailable, not malformed.
+                if !date_ok(&date) {
+                    return Ok(refusal(503, "unavailable"));
+                }
+                match c.value("SELECT ($1::date > CURRENT_DATE)::text", &[Some(&date)]) {
+                    Ok(Some(f)) if f == "false" => {}
+                    Ok(_) => return Ok(refusal(503, "unavailable")),
+                    Err(e) if e.code.starts_with("22") => return Ok(refusal(503, "unavailable")),
+                    Err(e) => return Err(e),
+                }
                 let months = months.to_string();
                 let contact = if r.support_contact { "true" } else { "false" };
                 let key = format!("\\x{}", r.owner_key);
+                // The purchase date is stored; the transaction ID is not (Q3″ (b)).
                 c.exec(
                     "INSERT INTO warranty_registrations (warranty_token, serial_number, device_model, warranty_tier, registered_name, \
                      registered_email, registered_address, owner_public_key, market, purchase_date, purchase_retailer, \
                      support_contact_ok, warranty_expires) \
                      VALUES ($1::bytea, $2, $3, $4, $5, $6, $7, $8::bytea, $9, $10::date, $11, $12::boolean, \
-                     (COALESCE($10::date, CURRENT_DATE) + make_interval(months => $13::int))::date)",
+                     ($10::date + make_interval(months => $13::int))::date)",
                     &[
                         Some(&token), Some(r.serial), Some(r.model), Some(r.tier), Some(r.name), Some(&r.email), r.address,
-                        Some(&key), Some(r.market), r.purchase_date, r.retailer, Some(contact), Some(&months),
+                        Some(&key), Some(r.market), Some(&date), r.retailer, Some(contact), Some(&months),
                     ],
                 )?;
                 Ok(result(200, "registered"))
@@ -363,14 +417,18 @@ impl Registry {
                 }
             }
         });
+        let stored = matches!(outcome, Ok(Answer::Json(200, _)));
+        if claimed && !stored {
+            sales.release(r.serial, r.transaction_id);
+        }
         match outcome {
             Ok(a @ Answer::Json(200, _)) => {
                 self.counters.registered.fetch_add(1, Ordering::Relaxed);
                 self.export_quietly();
                 a
             }
+            Ok(Answer::Json(503, _)) | Err(_) => self.unavailable(),
             Ok(a) => self.refused(a),
-            Err(_) => self.unavailable(),
         }
     }
 
