@@ -3,8 +3,9 @@
  * Document: NP-FW-EMMC-002 §A.3, §B.3 (R-8, R-9); NP-SW-001 REQ-SW02-20
  *
  * One driver for every random byte the main processor draws: the bootloader's
- * RPMB nonce (np_entropy_get(), OI-SW02-03) and the application's four TRNG
- * seams (factory reset, warranty token, UHDR key, anonymisation scratch key).
+ * RPMB nonce (np_entropy_get(), OI-SW02-03) and the application's three TRNG
+ * seams (factory reset, warranty token, UHDR key; the fourth, the research
+ * anonymisation Scratch key, went with firmware/anon/, NP-FW-ANON-001 OI-ANON-07).
  * This header holds what can be checked on a host: the register values, the
  * read sequence through an ops table, and the health tests.  np_trng.c binds
  * the ops to the peripheral.

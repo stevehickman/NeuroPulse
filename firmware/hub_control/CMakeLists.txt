@@ -522,7 +522,9 @@ if(NP_BUILD_TESTS)
     # OI-SIMFW-31 / REQ-FWHUB-41: the cross-check's non-finite reading, built with
     # the device's floating-point flags (-O2 -ffast-math -fno-math-errno
     # -ffreestanding, as np_hub_control below) because those flags are what can
-    # fold isfinite() away.  The test source #errors if -ffinite-math-only is lost.
+    # fold isfinite() away, and a plain test on the float's bits with it (Apple
+    # clang).  It also tests np_float_is_finite (common/include/np_float_class.h)
+    # directly.  The test source #errors if -ffinite-math-only is lost.
     add_executable(np_stim_xcheck_nonfinite_tests
         tests/np_stim_xcheck_nonfinite_tests.c
         src/np_stim_xcheck.c
