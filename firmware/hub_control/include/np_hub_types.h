@@ -174,6 +174,12 @@ typedef enum {
      * protocol fixes it (the area is not a protocol field, REQ-NPPS-05).  Not NO_LAYOUT: the hub knows this version.
      * Reason 51 in the upload-check frame. */
     NP_HUB_ERR_HW_PROFILE_MISMATCH  = -51,
+    /* REQ-FWHUB-110 (e) (NP-FW-HUB-001 4.8.4 step 8; OI-PRIV-108, the user's ruling of 2026-12-09 on OI-PRIV-104 Q3): a
+     * new-token blob names an `old_token` that is not the warranty token this helmet holds, or the helmet holds none.  The
+     * owner chose to replace the token the registry refused, and this helmet's is another one (an earlier command was
+     * accepted and its verdict lost, or the app read the token from another helmet), so nothing is replaced.  The app
+     * reads the token again.  Reason 52 in the upload-check frame. */
+    NP_HUB_ERR_TOKEN_MISMATCH       = -52,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -394,15 +400,23 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t channel_mask;  /* bit n = 1 → enable channel n (n=0..7: Fp1/2 F3/4 C3/4 P3/4) */
     uint8_t gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24×; a code above 6 is refused (REQ-FWHUB-78) */
-    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz or 60 Hz */
+    uint8_t notch;         /* NP_EEG_NOTCH_*: none, 50 Hz, 60 Hz, or the mains the helmet measures; any other is refused (REQ-FWHUB-120) */
     uint8_t ref_mode;      /* NP_EEG_REF_*: linked ear (A1+A2) or CSD; not the 21-channel cap's NP_QEEG_REF_* */
     uint8_t adaptive_out;  /* NP_EEG_ADAPT_* bits: the PBM frequency, the audio frequency, both or neither follow the EEG */
 } np_mod_eeg_params_t;
 
 /* ── BES / tACS (NP_MOD_BES_TACS) ─────────────────────────────────────────────── */
 
+/* The two pad sites of a tES command are site codes: each a place in the hardware profile's TES_SITES list for the
+ * descriptor's hardware version (hardware/profiles/hw-v<N>.json; NP_HW_V<N>_TES_SITE_* in np_hw_profiles.h), so the wire
+ * names any site the pads can be placed at, not one of three fixed pairs (REQ-FWHUB-133, REQ-FWHUB-134).  The hub refuses
+ * a code past the end of the version's list at load (REQ-FWHUB-135) and a command naming one site twice at load and at
+ * dispatch (REQ-FWHUB-136). */
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* NP_TES_PAIR_*: F3-F4, P3-P4 or Fz-Pz (see pinout) */
+    uint8_t  site_a;         /* TES_SITES code of one pad */
+    uint8_t  site_b;         /* TES_SITES code of the other.  A charge-balanced waveform has no anode, so the order states
+                              * nothing.  The language gives BES no site field, so the compiler always writes F3 and F4,
+                              * the sites the three-pair code's 0 named (NP-NPPS-REF-001 REQ-NPPS-69, OI-NPPS-TES-03) */
     uint16_t freq_mhz;       /* frequency in milli-Hz (1000=1Hz, 40000=40Hz); 500..40000, refused outside (REQ-FWHUB-78) */
     uint16_t amplitude_ua;   /* peak amplitude µA; ≤ 1000 (1mA), refused above, never clamped (REQ-FWHUB-78) */
     uint8_t  waveform;       /* NP_BES_WAVE_*: sinusoidal or biphasic square */
@@ -412,14 +426,15 @@ typedef struct __attribute__((packed)) {
 /* ── tDCS (NP_MOD_TDCS) ─────────────────────────────────────────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  electrode_pair; /* NP_TES_PAIR_*, as for BES / tACS */
+    uint8_t  anode_site;     /* TES_SITES code of the anode: the first site of the pair the protocol wrote */
+    uint8_t  cathode_site;   /* TES_SITES code of the cathode: the second.  The order is the polarity; there is no
+                              * polarity field, so the direction of the current is the author's (REQ-FWHUB-133) */
     uint16_t current_ua;     /* DC current µA; ≤ 2000 (2mA), refused above, never clamped (REQ-FWHUB-78) */
-    uint8_t  polarity;       /* NP_TDCS_*_AT_PAIR_A: the anode or the cathode at pair-A */
     uint16_t ramp_s;         /* ramp duration; ≥ 30 s, refused below, never lengthened (REQ-FWHUB-78) */
     /* OI-CHARGE-04: area of ONE electrode, milli-cm² (1 unit = 0.001 cm²).
-     * electrode_pair names 10-20 SITES (F3-F4, P3-P4, Fz-Pz) and says nothing
-     * about pad size, so the geometry the 40µC/cm² limit divides by has to be
-     * authored.  Delivered to the safety MCU on NP_SAFETY_CH_TDCS via
+     * The sites name 10-20 positions and say nothing about pad size, so the
+     * geometry the charge ceiling divides by is the profile's pad area, carried
+     * here and checked at load (REQ-FWHUB-106).  Delivered to the safety MCU on NP_SAFETY_CH_TDCS via
      * np_safety_chan_limit_cmd_t; the density constant stays on the MCU.
      * 0 = not declared, which the OI-CHARGE-04 geometry gate treats as
      * fail-CLOSED (tDCS is never granted), not as "use the 25cm² default". */
@@ -516,7 +531,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint32_t channel_mask;  /* 21 LSBs; bit n = channel n; 0x1FFFFF = all */
     uint8_t  gain;          /* ADS1299 PGA: 0=1× 1=2× 2=4× 3=6× 4=8× 5=12× 6=24× */
-    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset */
+    uint8_t  notch;         /* NP_EEG_NOTCH_*, as for the 8-channel headset; any other is refused at load (REQ-FWHUB-120) */
     uint8_t  ref_mode;      /* NP_QEEG_REF_*: linked ear (A1+A2), Cz or average; not the headset's NP_EEG_REF_* */
     uint8_t  sloreta_en;    /* 1=run sLORETA source imaging (buffers on-chip, §4.13) */
 } np_mod_qeeg_21ch_params_t;
@@ -528,7 +543,11 @@ typedef struct __attribute__((packed)) {
     uint8_t  target;            /* NP_STIM_TARGET_*: left or right DLPFC, left VLPFC, ACC, MPFC, left or right M1 */
     uint32_t freq_mhz;          /* stim freq mHz (10000=10Hz, 50000=50Hz for TBS); 32 bits, no frequency the descriptor can author is
                                  * cut off (a 16-bit field topped out at 65.535 Hz: OI-UINT16-01) */
-    uint8_t  intensity_pct_mt;  /* % motor threshold; safety MCU enforces ceiling */
+    uint8_t  intensity_pct_mt;  /* % motor threshold.  No ceiling is enforced here or on the safety MCU, which gates the TMS
+                                 * enable line (NP_SAFETY_EN_TMS) and reads no intensity.  The validator refuses a value above
+                                 * a limits block's max_intensity_pct_mt and warns above TMS_HIGH_INTENSITY_PERCENT_MT (UC-067);
+                                 * the compiler refuses one above 255, the field's width.  No patient-facing TMS limit is
+                                 * specified yet (NP-HW-TMS-001 OI-TMS-03). */
     uint32_t pulse_count;       /* total pulses this command; 32-bit so no count can overflow (OI-UINT16-01) */
     uint16_t inter_train_ms;    /* inter-train interval ms */
     uint8_t  tbs_burst_hz;      /* burst freq for TBS/iTBS (50); 0 for rTMS */
@@ -770,7 +789,9 @@ typedef struct {
 /*
  * init:     Called once when module is detected; allocates HAL resources.
  * control:  Called by session runner when a command becomes due.
- *           params==NULL, params_len==0 → graceful stop (with ramp-down).
+ *           params==NULL, params_len==0 → stop.  For tDCS a cut, not a
+ *           ramp-down: its enable request is withdrawn at once
+ *           (np_mod_stim.c); only a pause ramps tDCS down.
  * telemetry:Called by telemetry task; fills *out with a snapshot.
  * shutdown: Called on session abort or module removal; immediate stop.
  */

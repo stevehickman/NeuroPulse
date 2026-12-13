@@ -64,7 +64,11 @@ internal class FakeOneDrive(private val pageSize: Int = 2) : HttpTransport {
             return files[dec(path.removePrefix("/dl/"))]?.let { HttpResponse(200, emptyMap(), it.copyOf()) } ?: r(404)
         }
         if (path == "/v1.0/me/drive" && request.method == "GET") {
-            return r(200, """{"quota":{"total":10,"used":1${remaining?.let { ",\"remaining\":$it" } ?: ""}}}""")
+            // As Graph's drive resource is written (read 2026-12-10): the whole resource names its owner, and `$select` returns only what it lists.
+            val quota = """"quota":{"total":10,"used":1${remaining?.let { ",\"remaining\":$it" } ?: ""}}"""
+            val select = (uri.rawQuery ?: "").split('&').firstOrNull { it.startsWith("\$select=") }?.removePrefix("\$select=")?.split(',')
+            return if (select == null) r(200, """{"id":"drive-1","driveType":"personal","owner":{"user":{"id":"owner-id","displayName":"A Person"}},$quota}""")
+            else r(200, "{" + listOfNotNull(if ("quota" in select) quota else null).joinToString(",") + "}")
         }
         if (path == "/v1.0/me/drive/special/approot/children" && request.method == "GET") {
             val all = folders.map { """{"name":${q(it)},"folder":{}}""" } + files.keys.sorted().map { """{"name":${q(it)},"file":{}}""" }
@@ -184,6 +188,18 @@ class OneDriveObjectStoreTests {
         assertEquals(1234L, od(fake).freeSpace())
         fake.remaining = null
         assertNull(od(fake).freeSpace())
+    }
+
+    // @verifies SWR-MG-30#c
+    @Test
+    fun freeSpaceAsksTheDriveForItsQuotaOnlyAndNotWhoOwnsIt() = runBlocking {
+        val fake = FakeOneDrive()
+        assertEquals(1234L, od(fake).freeSpace())
+        val asked = fake.seen.single()
+        assertEquals("https://graph.test/v1.0/me/drive?\$select=quota", asked.url, "the owner's name and id are not asked for")
+        assertEquals("GET", asked.method)
+        // The stand-in answers the whole resource, owner included, to a request with no `$select`: the store never makes one.
+        assertTrue(fake.seen.none { URI.create(it.url).rawQuery == null && URI.create(it.url).rawPath == "/v1.0/me/drive" })
     }
 
     // @verifies SWR-MG-11#calls

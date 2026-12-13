@@ -99,7 +99,7 @@ typedef enum {
     NP_SC_MU_THROTTLE_COUNT,
     NP_SC_MU_CH_ON_S,
     NP_SC_MU_CH_SESSIONS,
-    NP_SC_TEMP_BANDS,                    /* not built (OI-NVRAM-24) */
+    NP_SC_TEMP_BANDS,                    /* built, gate shut (OI-NVRAM-24): nothing stored or reported */
     NP_SC_MODID_EMITTER_ON_SECONDS,      /* NP-MOD-ID-001 §7.2 */
     NP_SC_MODID_THERMAL_SECONDS_OVER,
     NP_SC_MODID_THROTTLE_EVENT_COUNT,

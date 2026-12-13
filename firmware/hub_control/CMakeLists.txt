@@ -522,7 +522,9 @@ if(NP_BUILD_TESTS)
     # OI-SIMFW-31 / REQ-FWHUB-41: the cross-check's non-finite reading, built with
     # the device's floating-point flags (-O2 -ffast-math -fno-math-errno
     # -ffreestanding, as np_hub_control below) because those flags are what can
-    # fold isfinite() away.  The test source #errors if -ffinite-math-only is lost.
+    # fold isfinite() away, and a plain test on the float's bits with it (Apple
+    # clang).  It also tests np_float_is_finite (common/include/np_float_class.h)
+    # directly.  The test source #errors if -ffinite-math-only is lost.
     add_executable(np_stim_xcheck_nonfinite_tests
         tests/np_stim_xcheck_nonfinite_tests.c
         src/np_stim_xcheck.c
@@ -772,9 +774,12 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_pairing_table_tests PRIVATE
         include
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-94 (f), -96 (d))
     )
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    # np_pairing_table.c asks np_crypto whether an admin signing key is of small order (np_ed25519_pubkey_is_small_order).
+    target_link_libraries(np_pairing_table_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset — a hold of the rear toggle that clears
     # the pairing table and nothing else.  Real: the hold detector and the pairing table.  Doubles: the
@@ -790,6 +795,7 @@ if(NP_BUILD_TESTS)
     )
     target_compile_options(np_pairing_reset_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_pairing_reset_tests PRIVATE np_crypto)   # np_pairing_table.c: the small-order check
 
     # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
     # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
@@ -813,12 +819,49 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b), -102 (o))
     )
     target_compile_definitions(np_reset_cmd_tests PRIVATE
         NP_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
     target_compile_options(np_reset_cmd_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
     target_link_libraries(np_reset_cmd_tests PRIVATE np_crypto)
+
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c) (NP-FW-HUB-001 §4.8, OI-PRIV-108): the new-token command's verifier, dispatch rule
+    # and the warranty token's replacement, against the shared Rust core's golden blobs.  Real: the verifier, the serial
+    # rule, the Ed25519 check (np_crypto's vendored Monocypher), the upload check, the mailbox and its challenge, the token
+    # module and the reset verifier (for the cross-kind refusals).  Doubles: the admin-key lookup, the Config store's
+    # replicated record (a model of its two copies), the TRNG, the HAL seams.
+    add_executable(np_token_cmd_tests
+        tests/np_token_cmd_tests.c
+        src/np_token_cmd.c
+        src/np_warranty_token.c
+        src/np_reset_cmd.c
+        src/np_protocol.c
+        src/np_proto_verify.c
+        src/np_session_lease.c
+        src/np_upload_check.c
+        src/np_transport.c
+        src/np_upload_challenge.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c
+    )
+    target_include_directories(np_token_cmd_tests PRIVATE
+        include
+        ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b))
+    )
+    target_include_directories(np_token_cmd_tests PRIVATE
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked
+    )
+    target_compile_definitions(np_token_cmd_tests PRIVATE
+        NP_TOKEN_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/token-blob-golden.json")
+    target_compile_options(np_token_cmd_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_token_cmd_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-93: the per-module running totals (Map 3, NP-FW-NVRAM-001 §8.5) —
     # presence and use with their time, faults per code, mates, dose, throttles,
@@ -889,6 +932,7 @@ set(HUB_SOURCES
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
     src/np_reset_cmd.c            # REQ-FWHUB-102, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
+    src/np_token_cmd.c            # REQ-FWHUB-110, REQ-FWHUB-111: the new-token command (OI-PRIV-108)
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager

@@ -20,13 +20,21 @@
 //! `2xx`, so it keeps the record and nothing is lost while the format is written. Everything after the parser is built and tested
 //! against a real PostgreSQL with a test parser (`tests/ingest.rs`).
 //!
+//! **Only live tokens** (`REQ-SHDR-16`; `NP-INFRA-001` §3.3e (2)). Before anything else, an upload's token is checked
+//! against the warranty registry's live-token list ([`live_tokens`]): a token not on a current list is answered `410`
+//! and nothing is stored, and the phone drops the record; with no current list the answer is `503` and the phone keeps
+//! it. The service refuses to start without the list configured (`main.rs`).
+//!
 //! **What it logs:** nothing per request. Counts, and one line per month written.
 
 pub mod keys;
-pub mod pg;
+pub mod live_tokens;
+/// The PostgreSQL client, shared with the warranty registry (`infra/pg`).
+pub use neurone_infra_pg as pg;
 pub mod settings;
 
 use keys::KeyStore;
+use live_tokens::{Admission, LiveTokenGate};
 use pg::{Pg, PgConfig, PgError};
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -71,6 +79,8 @@ impl RecordParser for UndefinedFormat {
 #[derive(Default)]
 pub struct Counters {
     pub staged: AtomicU64,
+    /// Uploads under a token not on the live-token list: answered 410.
+    pub not_live: AtomicU64,
     pub refused: AtomicU64,
     pub failed: AtomicU64,
 }
@@ -80,6 +90,7 @@ pub struct Ingest {
     parser: Box<dyn RecordParser>,
     keys: KeyStore,
     conn: Mutex<Option<Pg>>,
+    live: Option<LiveTokenGate>,
     pub counters: Counters,
 }
 
@@ -111,7 +122,7 @@ impl Ingest {
     /// Connects, checks the server against the deployment rules, and removes keys that can open nothing.
     pub fn start(pg: PgConfig, parser: Box<dyn RecordParser>, key_dir: &str) -> Result<Ingest, String> {
         let keys = KeyStore::new(key_dir).map_err(|e| format!("{key_dir}: {e}"))?;
-        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), counters: Counters::default() };
+        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), live: None, counters: Counters::default() };
         let mut c = ingest.connect()?;
         let current = c.value("SELECT DATE_TRUNC('month', NOW())::date::text", &[]).map_err(err)?.unwrap_or_default();
         let written: Vec<String> = c.query("SELECT month::text FROM np_stage.batches", &[]).map_err(err)?.into_iter().filter_map(|r| r.into_iter().next().flatten()).collect();
@@ -124,6 +135,13 @@ impl Ingest {
         ingest.keys.sweep(&written, &with_rows, &current)?;
         *ingest.conn.lock().unwrap() = Some(c);
         Ok(ingest)
+    }
+
+    /// Admits uploads only under tokens on the registry's live-token list (`REQ-SHDR-16`). The service always sets
+    /// it; a test of what follows the gate may leave it out.
+    pub fn with_live_tokens(mut self, gate: LiveTokenGate) -> Ingest {
+        self.live = Some(gate);
+        self
     }
 
     /// A new connection, refused unless the server meets the deployment rules.
@@ -142,6 +160,18 @@ impl Ingest {
         if !token_ok(token) {
             self.counters.refused.fetch_add(1, Ordering::Relaxed);
             return 400;
+        }
+        // Before the record is read: a token whose registration is not live is dropped, and an unknown answer is kept.
+        match self.live.as_ref().map(|g| g.admit(token)) {
+            Some(Admission::NotLive) => {
+                self.counters.not_live.fetch_add(1, Ordering::Relaxed);
+                return 410;
+            }
+            Some(Admission::Unknown) => {
+                self.counters.failed.fetch_add(1, Ordering::Relaxed);
+                return 503;
+            }
+            Some(Admission::Live) | None => {}
         }
         let mut rows = match self.parser.parse(record) {
             Ok(v) => v,
@@ -325,6 +355,7 @@ fn reply(stream: &mut TcpStream, status: u16) {
         400 => "Bad Request",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        410 => "Gone",
         411 => "Length Required",
         413 => "Payload Too Large",
         415 => "Unsupported Media Type",

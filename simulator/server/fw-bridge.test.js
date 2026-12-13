@@ -9,6 +9,10 @@ const assert = require('node:assert');
 const { FwBridge, BridgeError, messageToLines, eventToMessage, SAFETY_LINES } = require('./fw-bridge');
 const { EventEmitter } = require('node:events');
 
+// Site codes: a site's place in hardware version 1's tES site list (TES_SITES), as the firmware reads it (np_hw_profiles.h).
+const TES_SITES = require('../../hardware/profiles/hw-v1.json').constants.find((e) => e.name === 'TES_SITES').value;
+const SITE = Object.fromEntries(TES_SITES.map((names, code) => [names[0], code]));
+
 // @verifies REQ-SIMFW-12
 test('a client string is never placed in a command line', () => {
   const hostile = [
@@ -39,13 +43,20 @@ test('a client string is never placed in a stimulation command line', () => {
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'stim_dac_set\nquit', code: -17, times: 1 },
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'socket_pwm_set', code: -17, times: 1 },   // another kind's op
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: '0\nquit', op: 'stim_dac_set', code: -17, times: 1 },
-    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit' } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit', sites: [SITE.F3, SITE.F4] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } },                             // no sites
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: ['3\nquit', SITE.F4] } },
     { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current\nquit', value: 5 } } },
     { type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 128 },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 70000, amp_ua: 500 },
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30 },          // area missing
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1.5, polarity: 0, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 70000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4, SITE.Fz], waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: '3 5', waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30 },          // area missing
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1.5, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: '3\nquit', cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },          // cathode missing
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'bes\nquit' },
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'vns' },
     { type: 'FW_COMMAND', cmd: 'advance', ms: -1 },
@@ -58,16 +69,18 @@ test('a client string is never placed in a stimulation command line', () => {
 
 // @verifies REQ-SIMFW-12
 test('a valid stimulation message becomes exactly one well-formed line', () => {
-  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5 } }), ['stim_add 1 5']);
+  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5, sites: [SITE.P3, SITE.P4] } }),
+    [`stim_add 1 ${SITE.P3} ${SITE.P4} 5`]);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_FAIL', kind: 'stim_pair', pair: 1, op: 'stim_dc_ramp', code: -17, times: 2 }),
     ['fail 1 stim_dc_ramp -17 2']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { reading: { op: 'stim_read_current', value: 900 } } }),
     ['reading 1 stim_read_current 900']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 1 }), ['stim_clear 1']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
-    ['bes 0 0 10000 500']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 }),
-    ['tdcs 0 1000 0 30 25000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
+    [`bes ${SITE.F3} ${SITE.F4} 0 10000 500`]);
+  // The order is the polarity: F4 named first is the anode (NP-FW-HUB-001 REQ-FWHUB-133), and the line keeps it.
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F4, cathode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 }),
+    [`tdcs ${SITE.F4} ${SITE.F3} 1000 30 25000`]);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'tdcs' }), ['stim_stop tdcs']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 }), ['advance 15000']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'sample', channel: 'bes' }), ['sample bes']);
@@ -423,8 +436,10 @@ test('end to end: a tDCS ramp runs the real driver and an over-delivery on one p
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (const p of [0, 1]) bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5 } });
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 });
+  for (const [p, sites] of [[0, [SITE.F3, SITE.F4]], [1, [SITE.P3, SITE.P4]]]) {
+    bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5, sites } });
+  }
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'sample', channel: 'tdcs' });
   bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current', value: 1900 } } });
@@ -587,14 +602,14 @@ test('end to end: through the bridge the safety MCU grants a BES line, then the 
   assert.strictEqual(seen.filter((m) => m.type === 'SAFETY_STATE').length, 0, 'no safety state before an attach');
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
   // the declarations come after the session has started: the session-start reset wipes an earlier one (np_sim_safety_tests.c)
   send({ type: 'FW_COMMAND', cmd: 'safety_wave', channel: 5, class: 2, phase_us: 20000 });
   send({ type: 'FW_COMMAND', cmd: 'safety_limits', channel: 5, area_mcm2: 1000 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
@@ -623,11 +638,11 @@ test('end to end: the withhold report says the BES line is held for its undeclar
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const held = states().pop();

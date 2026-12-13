@@ -26,6 +26,9 @@
 #include "np_uhdr_export.h"
 #include "np_upload_challenge.h"
 #include "np_upload_check.h"
+#include "np_proto_verify.h"
+#include "monocypher-ed25519.h"                /* raw crypto_ed25519_check: shows each forgery is one */
+#include "np_ed25519_small_order_vectors.h"    /* firmware/crypto/tests: the fourteen small-order encodings */
 
 #ifndef NP_RESET_GOLDEN_JSON
 #error "NP_RESET_GOLDEN_JSON must name common/testdata/reset-blob-golden.json"
@@ -575,6 +578,84 @@ static void test_handle(void)
           np_lease_held(), "handle: a wipe that fails keeps the lease, so no session loads before the next boot finishes it");
 }
 
+/*
+ * The signature check every hub verifier calls refuses a key of small order (np_crypto.h), whatever the message: the
+ * reset blob's signed bytes, or a descriptor's 32-byte digest.  Under each, Monocypher alone accepts the forged
+ * signature R = [1]B, S = 1 (np_ed25519_small_order_vectors.h), so a verifier without the refusal would accept it.
+ */
+/* @verifies REQ-FWHUB-76#b */
+static void test_the_verifier_refuses_a_small_order_key(void)
+{
+    char msg[200];
+    uint8_t owner[32];
+    uint8_t k[32];
+    const uint8_t *forged = np_small_order_forged_sig();
+    static const uint8_t DIGEST[32] = { 0x64, 0x69, 0x67, 0x65, 0x73, 0x74 };
+
+    fixture();
+    const size_t len = blob("valid");
+    const size_t msg_len = len - NP_HUB_PROTO_SIG_LEN;
+    golden_bytes("owner_public", owner, 32);
+    check(np_proto_verify_signature(owner, g_blob, (uint32_t)msg_len, g_blob + msg_len) == 0,
+          "76b: (the golden blob verifies under the owner's key)");
+    check(crypto_ed25519_check(forged, owner, g_blob, msg_len) != 0 && np_proto_verify_signature(owner, g_blob,
+          (uint32_t)msg_len, forged) != 0, "76b: (the forgery fails under the owner's key: it needs a small-order key)");
+
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        np_small_order_key(n, k);
+        (void)snprintf(msg, sizeof msg, "76b: %s: Monocypher alone accepts the forgery, over the blob and a digest",
+                       np_small_order_name(n));
+        check(crypto_ed25519_check(forged, k, g_blob, msg_len) == 0
+              && crypto_ed25519_check(forged, k, DIGEST, sizeof DIGEST) == 0, msg);
+        (void)snprintf(msg, sizeof msg, "76b: %s: np_proto_verify_signature refuses it, over the blob and a digest",
+                       np_small_order_name(n));
+        check(np_proto_verify_signature(k, g_blob, (uint32_t)msg_len, forged) == -1
+              && np_proto_verify_signature(k, DIGEST, (uint32_t)sizeof DIGEST, forged) == -1, msg);
+    }
+}
+
+/*
+ * A reset blob whose signer_key is of small order, carrying the forged signature, is refused at step 5 even when the
+ * step-4 lookup matches it.  The double stands for a table that held one; the real table never does (REQ-FWHUB-96 (d)),
+ * so on a device such a blob stops at step 4 as UNKNOWN_SIGNER.  Before this change the identity 01 00...00 passed both
+ * steps and the golden blob, re-signed by nobody, was accepted.
+ */
+/* @verifies REQ-FWHUB-102#o */
+static void test_a_reset_under_a_small_order_key_is_refused(void)
+{
+    char msg[200];
+    uint8_t k[32];
+
+    /* The identity, 01 00...00, by name. */
+    fixture();
+    size_t len = blob("valid");
+    size_t msg_len = len - NP_HUB_PROTO_SIG_LEN;
+    memset(k, 0, sizeof k);
+    k[0] = 0x01U;
+    memcpy(g_blob + NP_RESET_OFF_SIGNER, k, 32);
+    memcpy(g_admin_key, k, 32);
+    memcpy(g_blob + msg_len, np_small_order_forged_sig(), NP_HUB_PROTO_SIG_LEN);
+    check(crypto_ed25519_check(g_blob + msg_len, k, g_blob, msg_len) == 0,
+          "102o: under 01 00...00 a reset signed by nobody passes Monocypher alone");
+    check(verify(len) == NP_HUB_ERR_BAD_SIGNATURE && !np_lease_held() && g_exec_calls == 0,
+          "102o: the reset verifier refuses it at step 5 and erases nothing");
+
+    for (unsigned n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        fixture();
+        len = blob("valid");
+        msg_len = len - NP_HUB_PROTO_SIG_LEN;
+        np_small_order_key(n, k);
+        memcpy(g_blob + NP_RESET_OFF_SIGNER, k, 32);
+        memcpy(g_admin_key, k, 32);
+        memcpy(g_blob + msg_len, np_small_order_forged_sig(), NP_HUB_PROTO_SIG_LEN);
+        (void)snprintf(msg, sizeof msg, "102o: %s: the forged reset passes Monocypher alone", np_small_order_name(n));
+        check(crypto_ed25519_check(g_blob + msg_len, k, g_blob, msg_len) == 0, msg);
+        (void)snprintf(msg, sizeof msg, "102o: %s: the verifier refuses it (BAD_SIGNATURE), holds no lease, wipes nothing",
+                       np_small_order_name(n));
+        check(verify(len) == NP_HUB_ERR_BAD_SIGNATURE && !np_lease_held() && g_exec_calls == 0, msg);
+    }
+}
+
 int main(void)
 {
     printf("── np_reset_cmd_tests (REQ-FWHUB-102, NP-FW-HUB-001 4.7) ──\n");
@@ -595,6 +676,8 @@ int main(void)
     test_exports();
     test_order();
     test_handle();
+    test_the_verifier_refuses_a_small_order_key();
+    test_a_reset_under_a_small_order_key_is_refused();
 
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;

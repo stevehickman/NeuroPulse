@@ -18,8 +18,8 @@
  *   report <version>                the safety MCU reports the helmet's hardware version; the layout follows it
  *
  * Stimulation (BES/tACS and tDCS; np_sim_stim_harness.c lists them all):
- *   stim_add <pair> <kohm>          an electrode pair
- *   bes <pair> <waveform> <freq_mhz> <amp_ua> | tdcs <pair> <current_ua> <polarity> <ramp_s> <area_mcm2>
+ *   stim_add <pair> <site_a> <site_b> <kohm>   a pair of pads at two TES_SITES sites (np_hw_profiles.h)
+ *   bes <site_a> <site_b> <waveform> <freq_mhz> <amp_ua> | tdcs <anode> <cathode> <current_ua> <ramp_s> <area_mcm2>
  *   stim_stop bes|tdcs | tdcs_pause | advance <ms> | sample bes|tdcs
  * Auricular VNS (np_sim_vns_harness.c lists them all):
  *   vns_add <ohm> | vns <side> <freq_mhz> <amp_ua> <pw_us> <ppg> <eeg_ref> <hrv_proto> | vns_stop | vns_sample

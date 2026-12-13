@@ -221,6 +221,11 @@ class NPProtocolLibrary(
      * `WarrantyOwnerStore`, never stored here. A shape not offered acts as inactive for a new protocol. None by default.
      */
     private val ownerWithdrawnShapes: () -> Set<String> = { emptySet() },
+    /**
+     * The shipped library (`REQ-NPPS-34`): loaded whole, or failed and offering none of itself. [NPBundledProtocols] in every app;
+     * a test stands in for it to fail on purpose.
+     */
+    private val shipped: NPShippedLibrary = NPBundledProtocols,
 ) {
     companion object {
         /** This library's name in the held-change record. */
@@ -266,7 +271,31 @@ class NPProtocolLibrary(
     var availableModalities: Set<NPModalityType> = NP_T1_MODALITY_SET
         private set
 
-    val bundledProtocols: List<NPProtocolEntry> = loadBundledProtocols()
+    /**
+     * The shipped protocols and composites: all of them, or none while the shipped library has failed to load (`REQ-NPPS-34` (c)).
+     * Zone and condition definitions load into the same namespace (NP-NPPS-REF-001 §1.6) but are not library items: they are
+     * referenced by name, never run, so they are filtered out here rather than shown in a protocol list.
+     */
+    val bundledProtocols: List<NPProtocolEntry>
+        get() = shipped.namespace.runnableEntries
+
+    /**
+     * Why the shipped library did not load, each file named with its reason, or empty when it loaded (`REQ-NPPS-34` (b), (c)).
+     * While it is not empty nothing of the shipped library is offered, and the protocol menu says so.
+     */
+    val predefinedLoadFailures: List<String>
+        get() = (shipped.load() as? NPBundledProtocols.Load.Failed)?.failures.orEmpty()
+
+    /**
+     * Try the shipped library again after a failed load, from its manifest (`REQ-NPPS-34` (d)), and say whether it is loaded now.
+     * What was checked against the empty library is checked again, and zones resolve against what loaded.
+     */
+    fun retryPredefinedLoad(): Boolean {
+        val loadedNow = shipped.retry() is NPBundledProtocols.Load.Loaded
+        validationCache.clear()
+        publishZoneNamespace()
+        return loadedNow
+    }
 
     private val _userProtocols: MutableList<NPProtocolEntry> = mutableListOf()
     val userProtocols: List<NPProtocolEntry> get() = _userProtocols
@@ -536,7 +565,8 @@ class NPProtocolLibrary(
     ): NPValidationResult {
         forHardwareVersion(hardwareVersion)
         validationCache[entry.id]?.let { return it }
-        val result = NPProtocolValidator(limits, hardwareVersion = hardwareVersion).validate(entry, ::findSingle)
+        // Against the shapes this library has, the shipped and the person's own (`REQ-NPPS-43` (e)).
+        val result = NPProtocolValidator(limits, hardwareVersion = hardwareVersion, pulseShapes = pulseShapes).validate(entry, ::findSingle)
         validationCache[entry.id] = result
         return result
     }
@@ -558,7 +588,7 @@ class NPProtocolLibrary(
     ) {
         validationCache.clear()
         validationCacheHardwareVersion = hardwareVersion
-        val validator = NPProtocolValidator(limits, hardwareVersion = hardwareVersion)
+        val validator = NPProtocolValidator(limits, hardwareVersion = hardwareVersion, pulseShapes = pulseShapes)
         for (entry in allProtocols) validationCache[entry.id] = validator.validate(entry, ::findSingle)
     }
 
@@ -658,7 +688,7 @@ class NPProtocolLibrary(
 
     /** Every shape a protocol may name: the shipped ones, then the person's own. */
     val pulseShapes: List<NPPulseShapeDefinition>
-        get() = NPBundledProtocols.namespace.entries.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape } + userPulseShapes
+        get() = shipped.namespace.entries.filterIsInstance<NPProtocolEntry.PulseShape>().map { it.shape } + userPulseShapes
 
     /** Why a shape was not saved or deleted. */
     sealed interface ShapeResult {
@@ -678,12 +708,14 @@ class NPProtocolLibrary(
     fun addUserPulseShape(shape: NPPulseShapeDefinition): ShapeResult {
         if (!loaded) return ShapeResult.Locked
         val name = shape.name.trim()
-        if (name.isEmpty() || NPBundledProtocols.namespace.entries.any { it is NPProtocolEntry.PulseShape && it.shape.name == name } ||
+        if (name.isEmpty() || shipped.namespace.entries.any { it is NPProtocolEntry.PulseShape && it.shape.name == name } ||
             _userProtocols.any { it is NPProtocolEntry.PulseShape && it.shape.name == name }
         ) return ShapeResult.NameTaken
         _userProtocols.add(NPProtocolEntry.PulseShape(shape.copy(name = name)))
         saveToStore()
         publishZoneNamespace()
+        // A protocol is checked against the shapes there are (`REQ-NPPS-43` (e)), so what was checked before this one is checked again.
+        validationCache.clear()
         return ShapeResult.Saved
     }
 
@@ -720,6 +752,7 @@ class NPProtocolLibrary(
         _userProtocols.add(NPProtocolEntry.PulseShape(cloned))
         saveToStore()
         publishZoneNamespace()
+        validationCache.clear()
         return ShapeEditResult.Cloned(cloned)
     }
 
@@ -854,6 +887,7 @@ class NPProtocolLibrary(
         _userProtocols.remove(entry)
         saveToStore()
         publishZoneNamespace()
+        validationCache.clear()
         return ShapeResult.Deleted
     }
 
@@ -1222,17 +1256,6 @@ class NPProtocolLibrary(
             (e as? NPProtocolEntry.Single)?.protocol?.takeIf { it.name == name }
         }
 
-    // MARK: Bundled loading
-
-    /**
-     * The shipped protocols and composites. Zone and condition definitions load
-     * into the same namespace (NP-NPPS-REF-001 §1.6) but are not library items:
-     * they are referenced by name, never run, so they are filtered out here
-     * rather than shown in a protocol list.
-     */
-    private fun loadBundledProtocols(): List<NPProtocolEntry> =
-        NPBundledProtocols.namespace.runnableEntries
-
     // MARK: Persistence (NPPS text via KeyValueStore)
 
     private fun loadFromStore() {
@@ -1260,7 +1283,7 @@ class NPProtocolLibrary(
         // `bundledProtocols` is deliberately runnable entries only, so the zone
         // and condition blocks are not in it. Take the bundled namespace's full
         // entry list instead — the definitions are exactly what is needed here.
-        val build = buildNamespace(NPBundledProtocols.namespace.entries + _userProtocols)
+        val build = buildNamespace(shipped.namespace.entries + _userProtocols)
         NPZoneRegistry.use(build.namespace)
         zoneNamespaceErrors = build.errors
     }

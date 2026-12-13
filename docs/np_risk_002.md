@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 19
+**Revision:** 23
 
-**Date:** 2026-12-06
+**Date:** 2026-12-12
 
 **Status:** ACTIVE
 
@@ -136,12 +136,16 @@ Of the 20 carried, **three remain OPEN or unmitigated at the new numbers**: RISK
 ## 4. Risks with no artifact register
 
 Two carried risks have no per-artifact register because their artifact has no specification document
-(`NP-ART-001` OI-ART-04). They remain in the risk file and are held here until one exists:
+(`NP-ART-001` OI-ART-04). They remain in the risk file and are held here until one exists, with any hazard entered
+for such an artifact after the re-baseline, under an artifact-prefixed ID (`NP-RM-001` §8.1; Rev 20):
 
 | ID | Hazard | Held for | Blocking |
 |---|---|---|---|
 | RISK-25 | Cervical VNS cardiac reflex | A14 cervical VNS accessory | `NP-ART-001` OI-ART-04, OI-ART-05 |
 | — | Intranasal probe, audio cup and auricular clip hazards are **not assessed at all**. `NP-RISK-001` never covered them, and their absence was invisible while the file was zone-module-shaped. | A11, A12, A13 | `NP-ART-001` OI-ART-04 |
+| `RISK-VIBPAD-01` | Low-frequency head vibration from the pad reaching the vestibular system: dizziness, nystagmus, headache. **Unscored** (§4.5) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`); unrated, and the rating is not a release gate (the principal, 2026-12-11) |
+| `RISK-VIBPAD-02` | The pad's contact with the skin of the temple: vibration, the contact face's material, the actuator's heat. **Unscored** (§4.6) | A19 vibrotactile pad | A19 has no specification (`NP-ART-001`) |
+| `RISK-TESPAD-01` | Direct current from tDCS sessions run back to back: each session's charge is bounded, and the total across sessions is not. **Unscored** (§4.7) | A18 T1 tES pads and leads | A18 has no specification (`NP-ART-001` `OI-ART-11`); the rating is open (`OI-RISK2-12`) |
 
 > **This is a gap in the ISO 14971 file, not merely in the documentation.** Three shipping T1
 > modalities — intranasal PBM, neural audio entrainment, auricular VNS/HRV — have had no hazard
@@ -350,38 +354,7 @@ verification that would move RISK-25 to P1, or `OI-RISK2-09`.
 **Pre-change and post-change rating (§8.2 item 2).**
 
 | | Severity | Probability | Rating (`NP-RM-001` §4.3) |
-|---|---|---|### 4.4 Auricular VNS current ceiling changed twice, with no hazard of record (Rev 16, 2026-10-08, GitHub #554, #559, PR #557)
-
-**What changed in the design** (`CLAUDE.md` Rev 67 and Rev 68, on the principal's instruction):
-
-| | Control as it stood | Control now |
-|---|---|---|
-| Auricular VNS current ceiling (A13) | **≤ 2 mA**, in the validator, the compiler, the hub clamp and the taVNS gate (`REQ-VNSC-03`) | Rev 67 removed it. **Rev 68 set ≤ 40 mA**, a stop-gap derived from the per-phase charge limit: 40 µC/cm² × 0.5 cm² ÷ 500 µs (`VNS_MAX_MILLIAMPS`, register row `UC-079`) |
-| Per-phase charge limit, 40 µC/cm², on the safety MCU (`REQ-VNSC-04`) | In force | **Unchanged**; it is now the only hardware-enforced bound, and at the 250 µs default it alone permits 80 mA |
-| Contact-impedance confirmation before enable | In force | Unchanged |
-
-**What this file holds about it: nothing.** The 2 mA appears in no hazard analysis, because A13 has none
-(`OI-RISK2-02`), and no document says what hazard it controlled (`OI-VNSCLIP-09`, `UC-072`). So this entry
-records a change to a control that was never entered as a control. **Removing or relaxing a safety control is an
-ISO 14971 decision (`CLAUDE.md` §18), and no risk assessment preceded either change.** The ceiling is 20 times
-higher than it was and has no hazard of record to be compared against.
-
-**Hazards this change bears on, recorded unscored** on the principle of §4.1 (disposition and rating are separate
-acts, `OI-RISK2-01`). Each also belongs in `NP-HW-VNSCLIP-001` §7's input list:
-
-| Candidate hazard | Why the change bears on it |
-|---|---|
-| Pain or discomfort at the ear at doses between 2 mA and 40 mA | The studies titrate to the pain threshold, and the 2 mA is gone. The only bound left is a figure derived for tissue damage, not for sensation |
-| Skin heating or burn under the pad | Governed by mean and RMS current density, where frequency matters. The zone model's boundaries for it (about 6 mA at 500 µs and 25 Hz) are placeholders (`UC-075`, `UC-076`) and **advisory to the safety MCU** |
-| Charge-density overexposure at a smaller real pad | The 40 mA, like the charge limit, scales with an **unmeasured, provisional** 0.5 cm² area (`UC-006`, `OI-CHARGE-07`) |
-| Stimulation near the carotid sheath or cardiac effects via the auricular branch | `OI-NPPS-VNS-01` (f); and hazard 25-d, which asks whether auricular VNS should be withheld after a cervical cardiac cutoff (`OI-RISK2-06`) |
-| Driver delivers more than commanded (no independent hardware current limit stated) | The auricular driver's compliance voltage and current sense are not in any document (GitHub #559) |
-
-**Not re-scored, not accepted.** No score, control rating or ALARP statement in this file changes. The 40 mA is a
-**stop-gap pending a decision**, and nothing here approves it as a risk control. Scoring belongs to the Quality
-Lead (interim: Steve Hickman, CEO), with Clinical, and may need input from medical professionals (#559).
-
----|
+|---|---|---|---|
 | **As recorded, Rev 5 – Rev 11** | S5 | Initial P3; residual P2, scored on C1 as effective | Residual **S5 × P2 = ALARP** |
 | **Correction of record: C1 as built from 2026-09-23 until `NP-FW-CVNS-001` Rev 10** | S5 | Residual **P3**: no control reduced the probability for a sustained change at resting rates | Residual **S5 × P3 = UNACCEPTABLE** |
 | **Post-change (this re-score), C1 as redesigned** | **S5** | Initial **P3**; residual **P2** now, **P1** target | Initial **UNACCEPTABLE**; residual **S5 × P2 = ALARP** (target S5 × P1, still ALARP) |
@@ -467,6 +440,138 @@ stays S5 × P2 = ALARP, **provisional on OI-CVNS-13's measured nuisance rate**. 
 profile switching a likely response, 25-c is re-scored, and the device-wide lockout rejected in
 §4.3.4 has to be weighed again.
 
+### 4.4 Auricular VNS current ceiling changed twice, with no hazard of record (Rev 16, 2026-10-08, GitHub #554, #559, PR #557)
+
+**What changed in the design** (`CLAUDE.md` Rev 67 and Rev 68, on the principal's instruction):
+
+| | Control as it stood | Control now |
+|---|---|---|
+| Auricular VNS current ceiling (A13) | **≤ 2 mA**, in the validator, the compiler, the hub clamp and the taVNS gate (`REQ-VNSC-03`) | Rev 67 removed it. **Rev 68 set ≤ 40 mA**, a stop-gap derived from the per-phase charge limit: 40 µC/cm² × 0.5 cm² ÷ 500 µs (`VNS_MAX_MILLIAMPS`, register row `UC-079`) |
+| Per-phase charge limit, 40 µC/cm², on the safety MCU (`REQ-VNSC-04`) | In force | **Unchanged**; it is now the only hardware-enforced bound, and at the 250 µs default it alone permits 80 mA |
+| Contact-impedance confirmation before enable | In force | Unchanged |
+
+**What this file holds about it: nothing.** The 2 mA appears in no hazard analysis, because A13 has none
+(`OI-RISK2-02`), and no document says what hazard it controlled (`OI-VNSCLIP-09`, `UC-072`). So this entry
+records a change to a control that was never entered as a control. **Removing or relaxing a safety control is an
+ISO 14971 decision (`CLAUDE.md` §18), and no risk assessment preceded either change.** The ceiling is 20 times
+higher than it was and has no hazard of record to be compared against.
+
+**Hazards this change bears on, recorded unscored** on the principle of §4.1 (disposition and rating are separate
+acts, `OI-RISK2-01`). Each also belongs in `NP-HW-VNSCLIP-001` §7's input list:
+
+| Candidate hazard | Why the change bears on it |
+|---|---|
+| Pain or discomfort at the ear at doses between 2 mA and 40 mA | The studies titrate to the pain threshold, and the 2 mA is gone. The only bound left is a figure derived for tissue damage, not for sensation |
+| Skin heating or burn under the pad | Governed by mean and RMS current density, where frequency matters. The zone model's boundaries for it (about 6 mA at 500 µs and 25 Hz) are placeholders (`UC-075`, `UC-076`) and **advisory to the safety MCU** |
+| Charge-density overexposure at a smaller real pad | The 40 mA, like the charge limit, scales with an **unmeasured, provisional** 0.5 cm² area (`UC-006`, `OI-CHARGE-07`) |
+| Stimulation near the carotid sheath or cardiac effects via the auricular branch | `OI-NPPS-VNS-01` (f); and hazard 25-d, which asks whether auricular VNS should be withheld after a cervical cardiac cutoff (`OI-RISK2-06`) |
+| Driver delivers more than commanded (no independent hardware current limit stated) | The auricular driver's compliance voltage and current sense are not in any document (GitHub #559) |
+
+**Not re-scored, not accepted.** No score, control rating or ALARP statement in this file changes. The 40 mA is a
+**stop-gap pending a decision**, and nothing here approves it as a risk control. Scoring belongs to the Quality
+Lead (interim: Steve Hickman, CEO), with Clinical, and may need input from medical professionals (#559).
+
+### 4.5 A19 vibrotactile pad: the vestibular hazard, entered unscored (Rev 20, 2026-12-11, `OI-ACC-12` (a))
+
+**Why it is here.** A19, the 40 Hz vibrotactile pad (`NP-ART-001`), has no specification and no risk register, so its
+hazard is held in this file under §4, as RISK-25 is. `OI-ACC-12` (a) asked for it in `NP-RM-001`, whose §8.1 names
+this file, with `NP-RISK-003` and `NP-RISK-004`, as the risk file of record. Being in this file meets the risk-file half
+of the pad's second release gate, rated or not (the principal, 2026-12-11; `NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`,
+closed 2026-12-07); the other half is the pad's limits (`OI-HLIM-15`, open).
+
+| ID | Hazard | Sequence of events | Harm reported |
+|---|---|---|---|
+| `RISK-VIBPAD-01` | Low-frequency vibration of the head reaching the vestibular system | The pad drives 40 Hz vibration into the skull at its site, the temple region of the temporal wing (since 2026-12-08: `NP-ACC-PRIORITY-001` `OI-ACC-13`; the coordinate is open, `NP-TOOL-SHELL-002` `OI-TSHELL2-09`), and the skull carries it to the labyrinth | Dizziness, nystagmus and headache |
+
+**The evidence, as `NP-ACC-PRIORITY-001` §8 cites it** (the sources were not re-read for this entry):
+- Vibration at the mastoid is the clinical stimulus for vibration-induced nystagmus. The mastoid is the most effective
+  site, and the forehead is considerably less efficient where measured (Dumas et al., *Front Neurol* 2017;8:41).
+  Skull vibration anywhere can reach the labyrinth.
+- Dizziness and headache were reported with head-worn 40 Hz vibration, in 2 of 30 (Bae et al. 2025).
+
+**The move off the mastoid is not counted as a control.** It was made for a reason of its own (the audio cup's bone
+element keeps the mastoid, `OI-ACC-13`), no source measures the pad's site, and skull vibration anywhere can reach the
+labyrinth.
+
+| Control or verification | State |
+|---|---|
+| Limits for the pad: session length, cumulative exposure, per day | None set (`OI-HLIM-15`, open); only an acceleration range is stated |
+| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)): Clinical writes n, pass criteria, sites and cost into the protocol |
+
+**Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
+rating are separate acts (§4.1; `NP-RM-001` §8.2). The rating is Clinical and Safety's (`OI-ACC-12`), approved by the
+Quality Lead (`NP-RM-001` §8.2 item 3). Release gate (2) does not wait for the rating (the principal, 2026-12-11).
+
+**The skin at the pad's contact** is entered beside it as `RISK-VIBPAD-02` (§4.6; the principal, 2026-12-11).
+
+### 4.6 A19 vibrotactile pad: the skin at the contact, entered unscored (Rev 21, 2026-12-12, the principal, 2026-12-11)
+
+**Why it is here.** `OI-ACC-12` (a) asked only for the vestibular hazard (§4.5), and the principal asked on 2026-12-11
+for the skin at the pad's contact as well. It is held under §4 for the same reason: A19 has no specification and no
+register. Every fact below is from `docs/reference/accessories-roadmap.md`, the pad's only description, which is
+provisional.
+
+| ID | Hazard | Sequence of events | Harm |
+|---|---|---|---|
+| `RISK-VIBPAD-02` | The pad's contact with the skin of the temple | (1) The pad vibrates against the skin at 0.6–1.2 G peak, sine, continuously, for a 20-minute session target. (2) A Shore 30A silicone face rests on the skin for the session. (3) A voice-coil actuator (the bench shortlist, `NP-ACC-PRIORITY-001` `OI-ACC-11`) dissipates power behind that face, and its draw is unmeasured (`OI-ACC-11` (d)) | No source in the document set characterises one. The candidates are those these sequences carry on any part in contact with skin: irritation, redness or abrasion (1); a contact reaction to the material (2); heating of the skin (3) |
+
+| Control or verification | State |
+|---|---|
+| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)) |
+| Biocompatibility of the contact face for skin contact (ISO 10993-1) | Not evaluated: A19 has no specification, and no material is chosen beyond "Shore 30A silicone" |
+| Skin temperature at the contact (IEC 60601-1's limits for applied parts) | Not measured: the actuator is not chosen, and its draw is unmeasured (`OI-ACC-11` (d)) |
+
+**Not rated**, as for §4.5: no severity, probability or rating is entered. The rating is Clinical and Safety's, approved
+by the Quality Lead (`NP-RM-001` §8.2 item 3).
+
+### 4.7 T1 tDCS: sessions run back to back, entered unscored (Rev 23, 2026-12-12, `NP-RM-001` §6.3)
+
+**Why it is here.** `NP-RM-001` §6.3 lists running tDCS sessions back to back, after a device reset included, as
+reasonably foreseeable misuse that hazard identification must address. Until this entry no register in the risk file
+named tDCS. The session that closed `OI-HLIM-08` (#1431) found the gap; an unaddressed hazard found in review is the
+last trigger of `NP-RM-001` §8.3. T1 tDCS runs through A18, the tES pads and leads (`NP-ART-001` §2.5), which have no
+specification and no register (`OI-ART-11`), so the hazard is held under §4, as RISK-25 and the A19 hazards are.
+
+| ID | Hazard | Sequence of events | Harm |
+|---|---|---|---|
+| `RISK-TESPAD-01` | Direct current through the scalp in tDCS sessions run back to back: each session's charge is bounded, and the total across sessions is not | (1) A session runs, and the safety MCU withdraws the channel's enable when the commanded charge reaches 150 mC/cm² times the declared pad area (CLAUDE.md §4.2; `NP-DT-001` DI-SAFE-01; `NP-FMEA-001` §3.3). (2) The session ends, and the next one starts from zero: the count is zeroed whenever a session starts (`np_charge_monitor_reset_session()`, on the `session_active` 0→1 transition, `NP-FMEA-001` FMEA-M03-04), and it is held in RAM (`s_charge_nc[]` in `np_charge_monitor.c`), so a device reset clears it too. A pause does not (FMEA-M03-04). (3) An accepted upload starts a session at once (CLAUDE.md §4.6), and nothing counts sessions or charge across sessions (`docs/reference/health-limits.md` §2 item 1): the headset keeps no clock across a power cycle (no RTC backup, CLAUDE.md §2.3), no daily total is kept, and an owner's `max_sessions_per_day` for `tdcs` is parsed and never checked (`NP-NPPS-REF-001` §7, `REQ-NPPS-63`, not built). (4) So a wearer can run as many sessions as they choose, one after another, each inside the ceiling | For tDCS the document set names mild irritation of the skin under the electrodes, and rates charge beyond the ceiling within one session as S4, serious, without naming the injury. No source in it names a harm of repetition as such (below) |
+
+**Harm, as the document set cites its sources** (the papers were not re-read for this entry):
+- **Skin under the electrodes.** Mild irritation (`NP-IFU-001` IFU-39, draft, which takes it from `NP-RM-001` §4.1's S2
+  example, "mild scalp irritation from electrode contact"). For tES a burn is named only where contact fails, an
+  electrode lifting or its gel drying (`NP-FMEA-001` FMEA-M06-03; `NP-FMEA-GEOM-001` FMEA-G02-01), never for repetition.
+- **Tissue.** `NP-FMEA-001` rates charge beyond the ceiling within one session as S4, serious, and names no injury
+  (FMEA-M03-01, -02, -05). The one damage threshold for DC in the evidence base is a rat lesion figure of 5,240 mC/cm²
+  (Liebetanz et al. 2009, `NP-DT-001` §3.2.1), which `docs/reference/health-limits.md` §6 reads as an extrapolated
+  zero-lesion intercept for cathodal stimulation. No source in the set says whether charge from separate sessions adds
+  toward either.
+- **Repetition.** Bikson et al. 2016 report no serious adverse effect in more than 33,200 sessions of up to 40 min, 4 mA
+  and 7.2 C, and no cumulative effect in patients with more than 1,000 sessions (`docs/reference/health-limits.md` §8.3
+  row B5). Antal et al. 2017 call conventional tES safe at "<4 mA, up to 60 min duration per day" and ask a rationale for
+  longer protocols; whether that is a per-day limit is `OI-HLIM-17`. Two sessions that each run to the ceiling at 2 mA
+  last about 62 min together, past that 60, since one reaches it in roughly 31 min on a standard pad (`NP-DT-001`
+  §3.2.1). The absence of a named harm is an absence of evidence, not evidence that repetition is safe, as
+  `docs/reference/health-limits.md` §8.3 says of doses combined across sites.
+
+| Control or verification | State |
+|---|---|
+| Commanded-charge ceiling, 150 mC/cm² per session per electrode, on the safety MCU (CLAUDE.md §4.2; `NP-DT-001` DI-SAFE-01; `NP-FMEA-001` SW01-M03) | **In force: the existing control.** It bounds each session and says nothing of the next (`docs/reference/health-limits.md` §2 item 1). The figure is provisional pending Regulatory (`OI-CHARGE-06`), and the pad area it divides by is unmeasured (`OI-CHARGE-07`) |
+| A pause cannot restart the count (`NP-FMEA-001` FMEA-M03-04) | In force. It holds within a session, not between sessions |
+| App caution at 100 mC/cm² per session (zone model) | Per session. It asks for an acknowledgement and bounds nothing; the boundary is a placeholder (`UC-077`) |
+| A daily total, or a count of sessions per day | **None.** None is adopted (`OI-HLIM-01` Q3 A, the principal, 2026-11-13). Whether tDCS needs one is with Clinical (`OI-HLIM-02` row B5, sent 2026-12-08) and the principal (`OI-HLIM-17`). A total kept in the app would not hold in Autonomous operation (`docs/reference/health-limits.md` §8.1 Q3) |
+| Information for safety on repeated sessions | **None.** The draft consent text says the safety processor limits the charge "a session" can give, and nothing of repetition (`NP-IFU-001` IFU-39) |
+
+**Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
+rating are separate acts (§4.1; `NP-RM-001` §8.2). The file held no rating for this hazard before this revision and
+holds none after it (`NP-RM-001` §8.2 item 2). The rating is Clinical and Safety's, approved by the Quality Lead
+(`NP-RM-001` §8.2 item 3), and is `OI-RISK2-12`. Whether a limit across sessions is needed is decided apart from it
+(`OI-HLIM-02`, `OI-HLIM-17`); if one is adopted, it is a control the rating weighs.
+
+**Not entered.** HD-tDCS (T2) is counted and reset the same way (`NP-FMEA-001` §3.3, FMEA-M03-04), and is used under
+clinician supervision (`NP-RM-001` §6.2). `NP-RM-001` §6.3 names tDCS only, so HD-tDCS is not entered here; whether it
+needs an entry of its own is part of `OI-RISK2-12`. The pad's own hazards, its area among them (`NP-FMEA-001`
+FMEA-M03-05), are not entered either (`OI-ART-11`).
+
 ## 5. Risks the architecture change created
 
 New hazards, carried in the per-artifact registers under prefixed IDs so the `RISK-NN` sequence
@@ -510,6 +615,7 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | **OI-RISK2-09** | **Is `REQ-CVNS-09`'s cardiac detection requirement clinically adequate for cervical VNS? (raised 2026-10-01, Rev 12).** The requirement is: a change of > 15 BPM within 5 s, ending ≥ 40 BPM, detected ≤ 18 s from onset. C1 meets it on the host (§4.3.5). Nothing in the file says that a reflex caught at up to 18 s is caught in time, or that what the requirement leaves out is safe to leave out. Questions: (a) is detection ≤ 18 s from onset adequate for a vagally mediated bradycardia or arrhythmia during cervical stimulation? (b) is a change ending at 20–40 BPM a hazard the interlock must detect? (c) is a change spread over more than 5 s? (d) is 50 → 37.5 BPM with every 4th beat absent? (e) is a single 2–3 s pause at ≤ 60 BPM? Each "yes" is a requirement change through `REQ-CVNS-09` (`NP-HW-CVNS-001` §3), `docs/reference/hardware-detail.md` §4.2 and `NP-FW-CVNS-001`, with a derivation under CLAUDE.md §18. It is not a firmware tweak. Until this closes, RISK-25 cannot move to P1 | Clinical + Quality Lead | RISK-25 moving to P1; T2 clinical release |
 | **OI-RISK2-10** | **Hazard and risk assessment for the auricular VNS current ceiling (raised 2026-10-08, Rev 16, GitHub #554, #559).** §4.4: the 2 mA ceiling was removed and a 40 mA stop-gap set with no hazard of record. Needed: (1) the hazard the ceiling is for, answered by Clinical (#554); (2) the five candidate hazards in §4.4 scored under `NP-RM-001` §4, with the 40 mA, the charge limit and the zone model as the controls actually in force; (3) whether the safety MCU should enforce a cap depending on pulse width and frequency (#559); (4) the pad area measured (`UC-006`) and the driver's compliance and current limit stated; (5) the ISO 14971 decision on the removal recorded here. Folds into `OI-RISK2-02` for A13 | Quality + Clinical + Risk | The 40 mA ceiling as a risk control; A13's hazard analysis |
 | **OI-RISK2-11** | **Evaluate hazard 25-f: cervical VNS session length is no longer bounded by a hardcoded limit (raised 2026-11-11, Rev 17, GitHub pull request #840).** The principal retired the firmware's 60–120 s bounds on 2026-11-11 ("move the limit to the protocol definition and the hardcode be retired with a risk-file entry"); the entry is §4.3.3 hazard 25-f, **not scored and not accepted**. Owed: (1) identify whether over-long or repeated cervical stimulation is a hazard separate from the cardiac reflex, with a source; (2) score it; (3) decide the control, if one is needed: a limit in the protocol definition enforced before signing, a labelled dose in the IFU, or a bound with a documented health source; (4) say whether C8's wording ("Stimulation limits (`REQ-CVNS-04`)") still stands now that its session part is retired. Until then the only bound on a block's length is what the protocol's author writes | Quality Lead + Safety, with Clinical and Regulatory | T2 cervical VNS release; `NP-REG-CVNS-001` §3.2 review |
+| **OI-RISK2-12** | **Rate `RISK-TESPAD-01`, tDCS sessions run back to back (raised 2026-12-12, Rev 23; found while closing `OI-HLIM-08`, #1431).** §4.7 enters the hazard unscored, from `NP-RM-001` §6.3's misuse line. Owed: (1) severity and probability under `NP-RM-001` §4, with the 150 mC/cm² per-session ceiling as the control in force, and an ALARP justification if it rates ALARP (§4.4); (2) whether a control across sessions is needed, which waits on Clinical (`OI-HLIM-02` row B5) and the principal (`OI-HLIM-17`), and where it would hold, since a daily total kept in the app does not hold in Autonomous operation (`OI-HLIM-01` Q3 A); (3) whether HD-tDCS (T2), counted and reset the same way, needs an entry of its own | Clinical + Safety; the Quality Lead approves the rating | ISO 14971 file completeness (`NP-RM-001` §13 item 2) |
 | **OI-RISK2-04** | RISK-03 (400 mW/cm² regulatory opinion) has been OPEN and externally blocked since 2026-05-06 with no counsel commissioned. It is the only risk in the file whose owner is the CEO. **Rev 7:** the question has grown. Counsel is now also asked about the average term adopted at zero margin (CLAUDE.md Rev 60), as `NP-REG-PBM1064-001` §6A Q14–Q18. | CEO / Regulatory Counsel | Irradiance ceiling; RSET values |
 
 ---
@@ -537,3 +643,7 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 17 | 2026-11-11 | NeurOne Firmware Engineering | **§4.3.2 C8, §4.3.3, §7: new hazard 25-f (cervical VNS session length is no longer bounded by a hardcoded limit), entered not scored and not accepted, with the controls that still apply and what none covers; new OI-RISK2-11 for its evaluation by Quality and Safety; C8 notes that REQ-CVNS-04's session part is retired. No existing rating changes.** |
 | 18 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 19 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 20 | 2026-12-11 | NeurOne Quality | **§4 and new §4.5 (`OI-ACC-12` (a)): the A19 vibrotactile pad's vestibular hazard entered as `RISK-VIBPAD-01` and held under §4, since A19 has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2). The move off the mastoid is not counted as a control, and no control is in force (`OI-HLIM-15`, `OI-ACC-12` (b)).** |
+| 21 | 2026-12-12 | NeurOne Quality | **§4 and §4.5: an entry in this file meets the A19 pad's release gate (2), rated or not, so the rating of `RISK-VIBPAD-01` is not a gate (the principal, 2026-12-11). New §4.6: the skin at the pad's contact entered as `RISK-VIBPAD-02`, unscored, with its three sequences (vibration, the contact face's material, the actuator's heat) and the verification that does not exist yet (`OI-ACC-12` (b); ISO 10993-1; IEC 60601-1 applied-part temperatures).** |
+| 22 | 2026-12-12 | NeurOne Quality | **§4.3.5 and §4.4: §4.4 moved out of §4.3.5's rating table, where its Rev 16 insertion had split the table's separator line. §4.4 now follows §4.3.5 and renders as a section, and §4.3.5's table is whole again. No word is changed.** |
+| 23 | 2026-12-12 | NeurOne Quality | **§4 and new §4.7 (`NP-RM-001` §6.3): tDCS sessions run back to back entered as `RISK-TESPAD-01` and held under §4, since A18, the T1 tES pads, has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2), and is the new `OI-RISK2-12` (§7). The existing control is the safety MCU's 150 mC/cm² commanded-charge ceiling, which bounds each session and restarts with the next; nothing bounds the total across sessions (`OI-HLIM-01` Q3 A; `OI-HLIM-02`, `OI-HLIM-17`). HD-tDCS (T2) is not entered; whether it needs an entry is part of `OI-RISK2-12`.** |

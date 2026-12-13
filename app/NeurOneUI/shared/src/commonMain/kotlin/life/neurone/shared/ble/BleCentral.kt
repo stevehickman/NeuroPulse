@@ -12,6 +12,14 @@ enum class AdapterState { UNKNOWN, OFF, UNAUTHORIZED, ON }
 
 enum class ConnectionState { DISCONNECTED, SCANNING, CONNECTING, CONNECTED }
 
+/**
+ * What a central reports. **Every call comes on the app's main thread** (the thread of the app scope's dispatcher), one at a time,
+ * in the order the platform reported the events (`REQ-SW03-85`). The listener is `NeurOneGattManager`, which, like every store it
+ * writes, is used from that thread only and holds no lock: a call from another thread would run its read-modify-writes alongside a
+ * screen's. A central whose platform reports elsewhere moves the call there: Android asks for its GATT callbacks on the main
+ * looper, and the desktop's event thread posts each event to the main thread. CoreBluetooth (a manager made with no queue) and
+ * the browser report on it already.
+ */
 interface BleCentralListener {
     fun onAdapterStateChanged(state: AdapterState)
     fun onDeviceFound(deviceId: String)

@@ -19,6 +19,20 @@ class CloudServiceRow(val service: CloudService, val configured: Boolean, val ac
      */
     val keepsDeletedFiles: Boolean get() = account != null && (service == CloudService.ONEDRIVE || service == CloudService.DROPBOX)
 
+    /**
+     * For a service whose sign-in reaches the whole account and not one bucket or container, the service that reaches one only; null for
+     * every other service, and where this build cannot sign in to the service at all (SWR-MG-30 (i)). Google Cloud Storage's scope
+     * `devstorage.read_write` reaches every bucket in every project the Google account can reach, an employer's included, and Azure's
+     * `user_impersonation` every storage account the person can reach; neither provider offers a narrower one. The narrower routes are
+     * an HMAC key for one bucket, typed in as Amazon S3 keys at Google's endpoint (NP-SW-CLOUDSTORE-001 §4c.15), and a container's
+     * access signature (§4c.14). The card says so whether or not the person has signed in.
+     */
+    val narrowerRoute: CloudService? get() = if (!configured) null else when (service) {
+        CloudService.GOOGLE_CLOUD_STORAGE -> CloudService.AWS_S3
+        CloudService.AZURE_BLOB -> CloudService.AZURE_BLOB_SAS
+        else -> null
+    }
+
     val signedIn: Boolean get() = account != null && !account.needsSignIn
     val needsSignIn: Boolean get() = account?.needsSignIn == true
 }
@@ -97,6 +111,13 @@ class CloudAccountsModel(
             CloudServiceRow(service, auth.isConfigured(service), accounts.firstOrNull { it.service == service })
         }
     }
+
+    /**
+     * Ask again to end each grant whose sign-out the provider did not answer (SWR-MG-30 (d)). The screen runs it when it opens, so a person
+     * who comes to look at their accounts is not left with a grant the app could still end. It shows nothing and never fails: [CloudAuth]
+     * keeps or drops each sealed record by the provider's answer, and does not run while an action is asking about the same grant.
+     */
+    suspend fun retryPendingRevocations() = auth.retryPendingRevocations()
 
     suspend fun signIn(service: CloudService) {
         if (service.family == AccountFamily.AWS || service.family == AccountFamily.WEBDAV || service.family == AccountFamily.AZURE_SAS || !begin(service)) return

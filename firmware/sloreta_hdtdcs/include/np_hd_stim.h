@@ -5,7 +5,8 @@
  * Programs the 21-ch tACS driver with per-channel DC currents.
  * All enable/disable lines are owned by the safety MCU.
  * Charge density is enforced by safety MCU hardware; this module also
- * tracks it in software for display and UHDR recording.
+ * integrates it in software, stops the session at the DC session ceiling's
+ * trip point (NP-FW-HD-001 §7.4), and reports it for display and UHDR.
  */
 
 #ifndef NP_HD_STIM_H
@@ -50,6 +51,12 @@ struct np_hd_stim_ctx {
     /* Per-electrode state (anode at index 0, cathodes at 1–4). */
     np_hd_electrode_state_t  elec[NP_HD_RING_ELECTRODE_COUNT];
     uint8_t                  n_elec;
+
+    /* The charge each electrode has carried this session, ramps included, in nC (µA × ms), and the time it was last
+     * brought up to.  The session charge check reads it (NP-FW-HD-001 §7.4, REQ-FWHD-01); elec[i].charge_ua_s is the
+     * same figure in µC, kept for the display and the UHDR record. */
+    uint64_t                 charge_nc[NP_HD_RING_ELECTRODE_COUNT];
+    uint32_t                 charge_at_ms;
 
     bool     impedance_ok;               /* true after impedance check passes    */
     bool     safety_mcu_granted;         /* true after safety MCU allows enable  */
@@ -111,8 +118,12 @@ void np_hd_stim_stop(np_hd_stim_ctx_t *ctx);
  *   RAMP_DOWN: linearly decreases from target to 0 over 30 s.
  *   DONE:    all channels zeroed; signals session end.
  *
- * Also monitors accumulated charge per electrode and calls np_hd_stim_stop()
- * if the NP_HD_MAX_CHARGE_PER_PHASE_UC limit is approached.
+ * Also integrates the charge each electrode carries, in every phase that
+ * carries current, and checks it against the DC session ceiling
+ * (NP-FW-HD-001 §7.4, REQ-FWHD-01): at NP_HD_CHARGE_TRIP_NC every channel is
+ * turned off at once and the phase stays NP_HD_STIM_FAULT, so the session
+ * aborts rather than completing.  A FAULT the safety MCU's refusal set is held
+ * the same way.
  */
 void np_hd_stim_tick(np_hd_stim_ctx_t *ctx, uint32_t now_ms);
 
@@ -128,11 +139,18 @@ void np_hd_stim_safety_mcu_response(np_hd_stim_ctx_t *ctx,
 
 np_hd_stim_phase_t np_hd_stim_phase(const np_hd_stim_ctx_t *ctx);
 
-/* Accumulated charge delivered to anode electrode this session (µA·s). */
+/* Accumulated charge delivered to anode electrode this session (µA·s = µC). */
 float np_hd_stim_anode_charge_ua_s(const np_hd_stim_ctx_t *ctx);
 
-/* Charge density at anode (µC/cm²) = charge_ua_s / (area_cm² × 1000). */
-float np_hd_stim_charge_density_uc_cm2(const np_hd_stim_ctx_t *ctx);
+/*
+ * Session charge density at the anode, mC/cm²: the unit of the DC ceiling it is
+ * checked against (CLAUDE.md §3).  charge_nc / (1000 × area_mcm2), on the area
+ * the check uses.  The anode carries the whole current and each cathode a
+ * quarter of it, on the same area, so the anode's density is the highest.
+ * This was np_hd_stim_charge_density_uc_cm2(), which divided µC by
+ * (area × 1000) and so returned mC/cm² under a µC/cm² name.
+ */
+float np_hd_stim_charge_density_mc_cm2(const np_hd_stim_ctx_t *ctx);
 
 /*
  * Fill per-electrode state array (NP_HD_RING_ELECTRODE_COUNT entries).

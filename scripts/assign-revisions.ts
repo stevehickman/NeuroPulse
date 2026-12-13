@@ -24,7 +24,8 @@
  * `## OPEN` sections are edits of docs/status/pending-decisions.md, and `## INPUT` sections edits of
  * docs/human-input/README.md (IN_PLACE_PAGES), applied in place: each replaces the lines whose hash it names
  * (`was: <hash> <n>`) or inserts after or before the lines it names (`after:` / `before: <hash> <n>`; it falls back to
- * the second if another PR changed the first), with its `text:` lines.
+ * the second if another PR changed the first), with its `text:` lines. An insertion one of whose lines with content is
+ * already on the page is refused (applyOpen): it is a fragment applied before and brought back by a merge (#1341).
  * Nobody writes them by hand: edit the pages as usual, then `--convert-open` turns the edits into hunks in this branch's
  * fragment and puts the pages back as the branch found them; `--expand-open` reverses that, to edit again.
  *
@@ -51,9 +52,15 @@
  * slug to get right) and over refusing a PR whose document holds another pending token (it blocks parallel work on a
  * busy document). Why, and the 2026-11-21 NP-NPPS-REF-001 Rev 38 failure it fixes: docs/revisions/README.md.
  *
+ * A fragment that an earlier commit already applied and deleted, brought back with the same text by the merge or squash
+ * of a stacked branch, is refused by --peek and --next with nothing changed (replayedBy): assigned again, every section
+ * would apply a second time, and applyOpen guards only the insertions. That needs git history, which the workflow has
+ * (fetch-depth 0) and the pull-request job of check-revision-fragments does not (fetch-depth 2).
+ *
  * Usage:
  *     bun scripts/assign-revisions.ts --mode      print the policy mode (hand | assign-at-merge)
- *     bun scripts/assign-revisions.ts --peek      print the oldest pending fragment; exit 3 if there is none
+ *     bun scripts/assign-revisions.ts --peek      print the oldest pending fragment; exit 3 if there is none, 1 if it
+ *                                                 was applied before (brought back by a merge)
  *     bun scripts/assign-revisions.ts --next      assign the oldest pending fragment; exit 3 if there is none
  *     bun scripts/assign-revisions.ts --convert-open  move this branch's edits of pending-decisions.md and of
  *                                                 docs/human-input/README.md into its fragment
@@ -77,7 +84,7 @@ import { dirname, join } from "path";
 import {
   CLAUDE_DHF_ROW, CLAUDE_ENTRY, CLAUDE_FILE, CLAUDE_HISTORY, CLAUDE_REV_LINE, CLAUDE_TARGET,
   DATE, DATE_LINE, DATE_TOKEN, DECISIONS_FILE, DHF_FILE, DHF_SERIAL, HISTORY_ROW, IN_PLACE_PAGES, IN_PLACE_HEAD, INPUT_FILE, OPEN_FILE, PENDING_DIR, REV_LINE, SERIAL,
-  END_ANCHOR, applyOpen, controlledDocs, git, hasTokens, hunksFor, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
+  END_ANCHOR, ReappliedHunk, applyOpen, controlledDocs, git, hasTokens, hunksFor, pendingFragments, historyFile, lineHash, parseFragment, readMode, resolveTokens, revOf, serialOf, show,
   type Fragment, type Hunk,
 } from "./revision-lib";
 
@@ -203,10 +210,56 @@ function ownTokenLines(root: string, fragPath: string, file: string): string[] |
 /** A line holding a revision token or `{date}`: both are filled in by the fragment of the pull request that wrote them. */
 const hasPlaceholder = (l: string): boolean => hasTokens(l) || l.includes(DATE_TOKEN);
 
+/**
+ * The commit that already applied and deleted this fragment, as it now reads, or null. A fragment is deleted only by
+ * the commit that assigns it, so the same text at the same path, deleted once before, is a fragment brought back: the
+ * merge or squash of a branch stacked on the pull request that added it still holds it (#1341's squash 748f5af4
+ * brought back #1338's fragment, which 6bae6b70 had applied and deleted, and 5595c4fd applied it again). Applied a
+ * second time, its `## LOG` entries are appended again, its documents bumped again and its `## CLAUDE.md` entry
+ * numbered again; applyOpen catches only its `## OPEN` / `## INPUT` insertions.
+ *
+ * The path alone is not enough: a worktree branch names its fragment after itself and opens one pull request after
+ * another, so the same path is added, assigned and added again with new text (to 2026-12-10, 35 times across 11
+ * paths on `main`; `claude-sleepy-sagan-195604.md` 9 times). Only 748f5af4 re-added text a commit had deleted.
+ * Needs the history (the workflow checks out with fetch-depth 0); without it, nothing is found and null is returned.
+ */
+export function replayedBy(root: string, path: string): { commit: string; subject: string } | null {
+  let now = "", deletes: string[] = [];
+  try {
+    now = git(root, "hash-object", "--", path).trim();
+    deletes = git(root, "log", "--diff-filter=D", "--format=%H", "--", path).split("\n").filter(Boolean);
+  } catch { return null; }
+  for (const d of deletes) {
+    let was = "";
+    try { was = git(root, "rev-parse", "--verify", "-q", `${d}^:${path}`).trim(); } catch { continue; }
+    if (was === now) return { commit: d, subject: git(root, "log", "-1", "--format=%s", d).trim() };
+  }
+  return null;
+}
+
+/** Refuse a fragment that an earlier commit already applied and deleted (replayedBy), with what to do about it. */
+function refuseReplayed(root: string, path: string): void {
+  const r = replayedBy(root, path);
+  if (r === null) return;
+  throw new Error(`${path}: this fragment was already applied, and deleted, by ${r.commit.slice(0, 8)} ("${r.subject}"); ` +
+    "it is back because the merge or squash of a branch stacked on the pull request that added it brought it back. " +
+    "Assigned again, its documents would be bumped a second time, its LOG entries appended a second time, its CLAUDE.md entry numbered a second time and its OPEN / INPUT edits applied a second time. " +
+    `Nothing was changed. Delete the fragment on main (git rm ${path}) and run the workflow again (docs/revisions/README.md, "What can go wrong").`);
+}
+
+/** The oldest pending fragment, or null when none is pending. Throws on one an earlier commit already applied (replayedBy). */
+export function peekNext(root: string): string | null {
+  const pending = pendingFragments(root);
+  if (pending.length === 0) return null;
+  refuseReplayed(root, pending[0]);
+  return pending[0];
+}
+
 export function assignNext(root: string, validate = true): Assigned {
   const pending = pendingFragments(root);
   if (pending.length === 0) return { status: "none" };
   const path = pending[0];
+  refuseReplayed(root, path);
   const frag = parseFragment(path, read(root, path));
   if (typeof frag === "string") throw new Error(frag);
   const docs = controlledDocs(root);
@@ -830,6 +883,55 @@ function selfTest(): void {
     check(applyOpen(applyOpen(t, openHunks("", t, "a\nb\nc\n"), "1"), openHunks("", t, "a\nb\nd\n"), "2") === "a\nb\nd\nc\n",
       "two PRs that both append at the end both apply");
   }
+  // A fragment applied, deleted, and brought back by the squash of a stacked branch: #1341 (748f5af4) restored #1338's
+  // fragment of OI-SVC-01 to OI-SVC-09 insertions after the workflow had applied and deleted it (6bae6b70). Applied
+  // again, an insertion found its anchor and added every item a second time.
+  {
+    const page = "# Open\n\n- [ ] **`OI-A-01`** one\n- [ ] **`OI-A-02`** two\n\n## 13.3\n\n- [ ] **`OI-C-01`** last\n";
+    const raised = page.replace("- [ ] **`OI-A-02`** two\n", "- [ ] **`OI-A-02`** two\n- [ ] **`OI-A-03`** three\n- [ ] **`OI-A-04`** four\n");
+    const ins = openHunks("", page, raised);
+    check(ins.length === 1 && !ins[0].was && applyOpen(page, ins, "f.md") === raised, "a normal insertion applies");
+    let msg = "", kind = false;
+    try { applyOpen(applyOpen(page, ins, "f.md"), ins, "frag-again.md"); } catch (e) { msg = (e as Error).message; kind = e instanceof ReappliedHunk; }
+    check(kind && /^frag-again\.md: the docs\/status\/pending-decisions\.md edit "[^"]*" inserts a line that is already on the page \("- \[ \] \*\*`OI-A-03`\*\* three"\)\..*brought back by the merge or squash of a stacked branch.*delete the fragment/.test(msg),
+      "the same insertion applied a second time is refused, naming the fragment, the page, the item and the line, not added twice");
+    const once = applyOpen(page, ins, "f.md");
+    const later = once.replace("- [ ] **`OI-A-03`** three", "- [x] **`OI-A-03`** three, closed");
+    msg = "";
+    try { applyOpen(later, ins, "frag-again.md"); } catch (e) { msg = (e as Error).message; }
+    check(/inserts a line that is already on the page \("- \[ \] \*\*`OI-A-04`\*\* four"\)/.test(msg),
+      "and it is refused when only one of its lines is still on the page as written (another item closed since)");
+    const closed = page.replace("- [ ] **`OI-A-02`** two", "- [x] **`OI-A-02`** two, closed");
+    const rep = openHunks("", page, closed);
+    check(rep.length === 1 && rep[0].was !== undefined && applyOpen(page, rep, "f.md") === closed, "a replacement (was:) applies as before");
+    msg = "";
+    try { applyOpen(closed, rep, "frag-again.md"); } catch (e) { msg = (e as Error).message; kind = e instanceof ReappliedHunk; }
+    check(!kind && /replaces lines that are no longer there/.test(msg), "a replacement applied a second time still fails on its own anchor, as before (not as a repeated line)");
+    const dupText: Hunk[] = [{ label: "OI-A-01", was: { hash: lineHash("- [ ] **`OI-A-01`** one"), n: 1 }, lines: ["- [ ] **`OI-C-01`** last"] }];
+    check(applyOpen(page, dupText, "f.md") === page.replace("- [ ] **`OI-A-01`** one", "- [ ] **`OI-C-01`** last"), "a replacement whose text repeats a line elsewhere is not checked for repeats");
+    const layout = page.replace("## 13.3\n", "## 13.3\n\n>\n\n| A | B |\n|---|---|\n| `OI-D-01` | new |\n\n---\n");
+    let lok = false;
+    try { lok = applyOpen(page, openHunks("", page, layout), "f.md") === layout; } catch (e) { console.error(String(e)); }
+    check(lok, "an insertion may repeat a line with no letter or digit (blank, >, |---|, ---): layout, not an item");
+    const moved = "# Open\n\n- [ ] **`OI-A-02`** two\n\n## 13.3\n\n- [ ] **`OI-C-01`** last\n- [ ] **`OI-A-01`** one\n";
+    let mok = false;
+    try { mok = applyOpen(page, openHunks("", page, moved), "f.md") === moved; } catch (e) { console.error(String(e)); }
+    check(mok, "moving an item down (its deletion above, its insertion below, in one fragment) still applies");
+    // At merge: the workflow stops on the brought-back fragment with nothing changed and the fragment kept.
+    const rv = mk();
+    try {
+      mkdirSync(join(rv, "docs/status"), { recursive: true });
+      writeFileSync(join(rv, OPEN_FILE), once);
+      writeFileSync(join(rv, DECISIONS_FILE), "# Log\n");
+      const body = ins.map((h) => `## OPEN ${h.label}\n` + (["after", "before"] as const).filter((k) => h[k]).map((k) => `${k}: ${(h[k] as { hash: string }).hash} ${(h[k] as { n: number }).n}\n`).join("") + h.lines.map((l) => `text: ${l}\n`).join("")).join("");
+      frag(rv, "claude-service-open-items.md", body);
+      commit(rv, "brought back by a squash");
+      let stop = "";
+      try { assignNext(rv, false); } catch (e) { stop = (e as Error).message; }
+      check(/claude-service-open-items\.md: .*inserts a line that is already on the page/.test(stop) && read(rv, OPEN_FILE) === once && existsSync(join(rv, PENDING_DIR, "claude-service-open-items.md")),
+        "at merge a brought-back insertion fragment stops the run with the page unchanged and the fragment kept");
+    } finally { rmSync(rv, { recursive: true, force: true }); }
+  }
 
   // The parser refuses what would write a bad row.
   check(typeof parseFragment("f.md", "## DHF\nauthor: A\ntext: a | b\n") === "string", "a '|' in the text is refused");
@@ -894,6 +996,39 @@ function selfTest(): void {
         "a fragment no commit added, with another pending for the same document, refuses rather than resolving tokens it may not own");
     } finally { rmSync(q, { recursive: true, force: true }); }
   }
+  // A whole fragment applied, deleted, and brought back with the same text by the squash of a stacked branch (#1341,
+  // 748f5af4, brought back #1338's fragment that 6bae6b70 had applied; 5595c4fd applied it again). applyOpen catches
+  // only its insertions: its LOG would be appended again, its documents bumped again, its CLAUDE.md entry numbered again.
+  {
+    const rp = mk();
+    try {
+      mkdirSync(join(rp, "docs/status"), { recursive: true });
+      writeFileSync(join(rp, DECISIONS_FILE), "# Log\n");
+      commit(rp, "base");
+      const body = "date: 2026-12-09\n## DHF\nauthor: A\ntext: **{NP-SW-001 from → to}: once.**\n## NP-SW-001\nauthor: A\ntext: **once**\n## LOG\ntext: **{date} — `OI-X-01` raised.**\n";
+      frag(rp, "claude-stacked.md", body);
+      commit(rp, "first pull request (#1338)");
+      check(peekNext(rp) === `${PENDING_DIR}/claude-stacked.md`, "--peek names a fragment no commit has applied before");
+      check(assignNext(rp, false).status === "done", "the fragment is assigned once");
+      commit(rp, "Assign revisions for: first pull request (#1338)");
+      const after = [DHF_FILE, "docs/np_sw_001.md", DECISIONS_FILE].map((f) => read(rp, f));
+      frag(rp, "claude-stacked.md", body);
+      commit(rp, "stacked pull request squash-merged (#1341)");
+      let peeked = "", nexted = "";
+      try { peekNext(rp); } catch (e) { peeked = (e as Error).message; }
+      try { assignNext(rp, false); } catch (e) { nexted = (e as Error).message; }
+      const why = /^docs\/revisions\/pending\/claude-stacked\.md: this fragment was already applied, and deleted, by [0-9a-f]{8} \("Assign revisions for: first pull request \(#1338\)"\).*Nothing was changed\. Delete the fragment on main \(git rm docs\/revisions\/pending\/claude-stacked\.md\)/;
+      check(why.test(peeked), "--peek refuses a fragment brought back with the text an earlier commit deleted, naming that commit and saying to delete the fragment");
+      check(why.test(nexted) && [DHF_FILE, "docs/np_sw_001.md", DECISIONS_FILE].every((f, i) => read(rp, f) === after[i]) && existsSync(join(rp, PENDING_DIR, "claude-stacked.md")),
+        "--next refuses it too, with no document bumped, no LOG entry appended again and the fragment kept");
+      check((read(rp, DECISIONS_FILE).match(/OI-X-01/g) ?? []).length === 1 && /^\*\*Revision:\*\* 3$/m.test(read(rp, "docs/np_sw_001.md")), "so the decision log holds the entry once and NP-SW-001 stays at 3");
+      // The same path with new text is a later pull request from the same worktree branch, not a replay.
+      frag(rp, "claude-stacked.md", body.replace(/once/g, "the next change").replace("2026-12-09", "2026-12-10"));
+      commit(rp, "a later pull request from the same branch");
+      check(peekNext(rp) === `${PENDING_DIR}/claude-stacked.md` && assignNext(rp, false).status === "done" && /^\*\*Revision:\*\* 4$/m.test(read(rp, "docs/np_sw_001.md")),
+        "a fragment at a path used before but with new text is assigned as usual (a worktree branch reuses its fragment's name)");
+    } finally { rmSync(rp, { recursive: true, force: true }); }
+  }
   void statSync; void serialOf;
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
@@ -919,9 +1054,9 @@ if (import.meta.main) {
     if (a.includes("--self-test")) selfTest();
     else if (a.includes("--mode")) console.log(readMode(process.cwd()));
     else if (a.includes("--peek")) {
-      const p = pendingFragments(process.cwd());
-      if (p.length === 0) process.exit(3);
-      console.log(p[0]);
+      const p = peekNext(process.cwd());
+      if (p === null) process.exit(3);
+      console.log(p);
     } else if (a.includes("--next")) {
       const r = assignNext(process.cwd());
       if (r.status === "none") process.exit(3);

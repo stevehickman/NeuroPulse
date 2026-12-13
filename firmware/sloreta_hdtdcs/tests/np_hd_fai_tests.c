@@ -1815,14 +1815,9 @@ static np_hd_mni_t privw_mni[NP_HD_SLORETA_N_VOXELS];
 static float       privw_epoch[NP_HD_SLORETA_N_CH][NP_HD_SLORETA_FFT_SIZE];
 static void privw_end_cb(const np_hd_session_record_t *r, np_hd_status_t s) { (void)r; (void)s; }
 
-/*
- * OI-PRIV-39 (NP-FW-HUB-001 REQ-FWHUB-84 (f)): a session that has computed its
- * sLORETA map leaves no EEG statistic and no source power in RAM once it ends.
- */
-/* @verifies REQ-FWHUB-84#f */
-static void test_privacy_session_end_wipes_eeg_statistics(void)
+/* A session's inputs: a weight matrix, the voxels' coordinates and one EEG epoch, enough for sLORETA to find a peak. */
+static void privw_inputs(void)
 {
-    printf("[OI-PRIV-39] a session's EEG statistics and source map are zeroed at its end\n");
     for (uint32_t v = 0U; v < NP_HD_SLORETA_N_VOXELS; v++) {
         privw_W[v * NP_HD_SLORETA_N_CH + (v % NP_HD_SLORETA_N_CH)] = 1.0f;
         privw_mni[v].x = (int16_t)(v % 60); privw_mni[v].y = 0; privw_mni[v].z = 40;
@@ -1832,6 +1827,17 @@ static void test_privacy_session_end_wipes_eeg_statistics(void)
             privw_epoch[c][i] = 10.0f * sinf(6.2831853f * (float)((c + 3U) * i) / (float)NP_HD_SLORETA_FFT_SIZE);
         }
     }
+}
+
+/*
+ * OI-PRIV-39 (NP-FW-HUB-001 REQ-FWHUB-84 (f)): a session that has computed its
+ * sLORETA map leaves no EEG statistic and no source power in RAM once it ends.
+ */
+/* @verifies REQ-FWHUB-84#f */
+static void test_privacy_session_end_wipes_eeg_statistics(void)
+{
+    printf("[OI-PRIV-39] a session's EEG statistics and source map are zeroed at its end\n");
+    privw_inputs();
     np_hd_session_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
     cfg.stim_current_ua = 1000U;
@@ -1854,6 +1860,270 @@ static void test_privacy_session_end_wipes_eeg_statistics(void)
     np_hd_session_destroy(sess);
 }
 
+/* ── NP-FW-HD-001 §7.4: the HD-tDCS session charge check (REQ-FWHD-01) ────────
+ *
+ * HD-tDCS is DC, so its charge is a session total, held under 150 mC/cm² per
+ * electrode (CLAUDE.md §3).  Until 2026-12-12 the check ran in the steady phase
+ * only, took µA × ms ÷ 10⁹ (coulombs) for µC, compared it with the 40 µC/cm²
+ * per-phase ceiling, and its trip reached the session as a normal end.  Ticks
+ * are 100 ms, as the session task runs them; a session starts at t = 0 and its
+ * enable is granted at once.
+ */
+static void chg_stim_cb(np_hd_stim_ctx_t *ctx, bool granted, const float imp[])
+{
+    (void)ctx; (void)granted; (void)imp;
+}
+
+/* A stim context on the DLPFC_L 4×1 ring, impedance passed, a session of
+ * current_ua for duration_s started at t = 0, and the enable granted. */
+static bool chg_start(np_hd_stim_ctx_t *ctx, uint16_t current_ua, uint16_t duration_s)
+{
+    np_hd_mni_t     mni;
+    np_hd_montage_t mont;
+    float           imp[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
+    if (np_hd_clinical_target_mni(NP_HD_TARGET_DLPFC_L, &mni) != NP_HD_OK ||
+        np_hd_montage_select_ring(&mni, &mont) != NP_HD_OK ||
+        np_hd_stim_init(ctx, &mont, chg_stim_cb) != NP_HD_OK) {
+        return false;
+    }
+    np_hd_stim_safety_mcu_response(ctx, true, imp);     /* impedance reply: every electrode under 10 kΩ */
+    if (np_hd_stim_start(ctx, current_ua, duration_s, 0U) != NP_HD_OK) {
+        return false;
+    }
+    np_hd_stim_safety_mcu_response(ctx, true, NULL);    /* enable granted */
+    return true;
+}
+
+/* Tick every 100 ms from *t_ms until the phase is DONE or FAULT, or *t_ms
+ * reaches until_ms, and return the phase.  *before_nc, when given, receives the
+ * anode's count as it stood before the last tick. */
+static np_hd_stim_phase_t chg_run(np_hd_stim_ctx_t *ctx, uint32_t *t_ms, uint32_t until_ms, uint64_t *before_nc)
+{
+    np_hd_stim_phase_t p = np_hd_stim_phase(ctx);
+    while (*t_ms < until_ms && p != NP_HD_STIM_DONE && p != NP_HD_STIM_FAULT) {
+        if (before_nc) {
+            *before_nc = ctx->charge_nc[0];
+        }
+        *t_ms += 100U;
+        np_hd_stim_tick(ctx, *t_ms);
+        p = np_hd_stim_phase(ctx);
+    }
+    return p;
+}
+
+/* @verifies REQ-FWHD-01#a */
+static void test_hd_charge_counts_every_phase_in_nc(void)
+{
+    printf("[REQ-FWHD-01 (a)] the session charge counts both ramps and the steady phase, in nC (µA × ms)\n");
+    np_hd_stim_ctx_t ctx;
+    uint32_t         t  = 0U;
+    const uint16_t   ua = 160U;
+    ASSERT(chg_start(&ctx, ua, 120U), "a 160 µA, 120 s session starts");
+
+    /* The ramp up carries the charge of half the ramp at the target, 160 µA × 15 s = 2,400,000 nC, less what the
+     * 100 ms steps and the whole-µA currents leave out (about 1 %).  The old check counted nothing here. */
+    (void)chg_run(&ctx, &t, NP_HD_RAMP_MS, NULL);
+    ASSERT_EQ(np_hd_stim_phase(&ctx), NP_HD_STIM_STEADY);
+    const double ramp_nc = (double)ua * (double)NP_HD_RAMP_MS / 2.0;
+    ASSERT(fabs((double)ctx.charge_nc[0] - ramp_nc) <= 0.02 * ramp_nc, "the ramp up is counted: about I x ramp / 2");
+
+    /* A steady tick adds the target times the interval, exactly: 160 µA × 100 ms = 16,000 nC.  The old expression,
+     * µA × ms ÷ 10⁹, gave coulombs and called them µC. */
+    uint64_t before = ctx.charge_nc[0];
+    t += 100U;
+    np_hd_stim_tick(&ctx, t);
+    ASSERT_EQ(ctx.charge_nc[0] - before, (uint64_t)ua * 100U);
+    ASSERT_APPROX(np_hd_stim_anode_charge_ua_s(&ctx), (float)ctx.charge_nc[0] / 1000.0f, 0.5f);   /* the UHDR total, µC */
+
+    /* Each cathode carries a quarter of the anode's current, so at most a quarter of its charge, on its own count. */
+    for (uint8_t k = 1U; k < ctx.n_elec; k++) {
+        ASSERT(ctx.charge_nc[k] > 0U && ctx.charge_nc[k] <= ctx.charge_nc[0] / 4U,
+               "each cathode's charge is counted, a quarter of the anode's");
+    }
+
+    /* Both ramps count.  The ramp up and the 60 s steady phase carry about 12.0 mC, under the 13.68 mC trip point,
+     * and the ramp down's 2.4 mC passes it: a check that left either ramp out would let this session finish. */
+    ASSERT(ctx.charge_nc[0] + (uint64_t)ua * 100U * 600U < NP_HD_CHARGE_TRIP_NC, "the ramp up and steady phase stay under the trip");
+    ASSERT_EQ(chg_run(&ctx, &t, 130000U, NULL), NP_HD_STIM_FAULT);
+    ASSERT(t > 90000U && t < 120000U, "the trip comes in the ramp down");
+}
+
+/* @verifies REQ-FWHD-01#b */
+static void test_hd_charge_trips_at_the_dc_session_ceiling(void)
+{
+    printf("[REQ-FWHD-01 (b)] the trip point is the DC session ceiling on the electrode, not the per-phase ceiling\n");
+
+    /* The budget is the safety MCU's arithmetic (np_charge_monitor.c session_limit_nc) on the area the hub declares
+     * to it: 150 mC/cm² on 96 milli-cm², the floor of 0.0962 cm². */
+    ASSERT_EQ(NP_HD_SESSION_CHARGE_LIMIT_NC, (uint64_t)NP_CHARGE_DC_LIMIT_MC_CM2 * 1000U * NP_HD_ELECTRODE_AREA_MCM2);
+    ASSERT_EQ(NP_HD_ELECTRODE_AREA_MCM2, (uint32_t)(NP_HD_ELECTRODE_AREA_CM2 * 1000.0f));
+    ASSERT_EQ(NP_HD_CHARGE_TRIP_NC, NP_HD_SESSION_CHARGE_LIMIT_NC * 95U / 100U);   /* 95 %: UC-381, OI-FMEA-08 */
+
+    /* 200 µA for 600 s reaches its current and runs on, far past the 3.85 µC a per-phase check allows, and stops at
+     * the first tick whose count reaches the trip point: not before it, and within one tick's charge of it. */
+    np_hd_stim_ctx_t ctx;
+    uint32_t         t      = 0U;
+    uint64_t         before = 0U;
+    ASSERT(chg_start(&ctx, 200U, 600U), "a 200 µA, 600 s session starts");
+    ASSERT_EQ(chg_run(&ctx, &t, 600000U, &before), NP_HD_STIM_FAULT);
+    ASSERT(before < NP_HD_CHARGE_TRIP_NC && ctx.charge_nc[0] >= NP_HD_CHARGE_TRIP_NC,
+           "the session stops at the first tick that reaches the trip point");
+    ASSERT(ctx.charge_nc[0] - NP_HD_CHARGE_TRIP_NC < (uint64_t)200U * 100U, "no more than one tick's charge past it");
+    ASSERT(t > NP_HD_RAMP_MS, "at 200 µA the trip comes in the steady phase");
+    ASSERT((float)before > NP_HD_MAX_CHARGE_PER_PHASE_UC * 1000.0f, "the session ran far past the per-phase charge");
+
+    /* The density it stopped at, in the ceiling's unit: 95 % of 150 mC/cm². */
+    ASSERT_APPROX(np_hd_stim_charge_density_mc_cm2(&ctx), 0.95f * (float)NP_CHARGE_DC_LIMIT_MC_CM2, 0.5f);
+
+    /* A session inside the ceiling is left alone: 100 µA for 120 s carries about 9 mC and completes. */
+    np_hd_stim_ctx_t ok;
+    uint32_t         t2 = 0U;
+    ASSERT(chg_start(&ok, 100U, 120U), "a 100 µA, 120 s session starts");
+    ASSERT_EQ(chg_run(&ok, &t2, 130000U, NULL), NP_HD_STIM_DONE);
+    ASSERT(ok.charge_nc[0] < NP_HD_CHARGE_TRIP_NC, "it finished under the trip point");
+}
+
+/* The session's side, that np_hd_session aborts on the FAULT, is part (d): test_hd_session_aborts_on_a_charge_trip(). */
+/* @verifies REQ-FWHD-01#c */
+static void test_hd_charge_trip_is_a_held_fault(void)
+{
+    printf("[REQ-FWHD-01 (c)] a charge trip turns every channel off at once and stays a FAULT\n");
+
+    /* Today the default 1 mA session faults in its ramp up: the ramp alone carries 15 mC, more than the trip point on
+     * this electrode (OI-CHARGE-06).  This assertion changes when OI-CHARGE-06 changes the ceiling or the area. */
+    np_hd_stim_ctx_t ctx;
+    uint32_t         t = 0U;
+    ASSERT(chg_start(&ctx, (uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), "a 1 mA, 600 s session starts");
+    ASSERT_EQ(chg_run(&ctx, &t, 600000U, NULL), NP_HD_STIM_FAULT);
+    ASSERT(t < NP_HD_RAMP_MS, "today the 1 mA session faults in its ramp up (OI-CHARGE-06)");
+    for (uint8_t i = 0U; i < ctx.n_elec; i++) {
+        ASSERT_EQ(ctx.elec[i].actual_current_ua, 0);
+    }
+
+    /* Held: the old fault path called np_hd_stim_stop(), which set DONE over the FAULT, and np_hd_session reads DONE
+     * as a completed session.  A later tick leaves the FAULT and the currents as they are. */
+    t += 100U;
+    np_hd_stim_tick(&ctx, t);
+    ASSERT_EQ(np_hd_stim_phase(&ctx), NP_HD_STIM_FAULT);
+    ASSERT_EQ(ctx.elec[0].actual_current_ua, 0);
+}
+
+/* ── A whole session, its safety MCU replies delivered to it (NP-FW-HD-001 §7.3, §8.2) ──
+ *
+ * These run np_hd_session as the platform will: the impedance reply and the enable grant go to the session, through
+ * np_hd_session_safety_mcu_response(), never to its stim module.  Until OI-HD-08 was closed, that function and the
+ * callback the session installs called each other without end, so the first reply overflowed the stack and no test
+ * could take a session past its impedance check.
+ */
+static uint32_t               ses_end_calls;
+static np_hd_status_t         ses_end_result;
+static np_hd_session_record_t ses_end_record;
+
+static void ses_end_cb(const np_hd_session_record_t *r, np_hd_status_t s)
+{
+    ses_end_calls++;
+    ses_end_result = s;
+    ses_end_record = *r;
+}
+
+/* One session on the DLPFC_L 4×1 ring: EEG, sLORETA, montage, the impedance check and its reply, stimulation from
+ * t = 210 s and its grant, then 100 ms ticks until end_cb has been called.  Returns the stage the session ended in;
+ * end_cb's arguments are left in ses_end_*.  The stim module is started and ticked at the same intervals as chg_start()
+ * and chg_run() drive one of their own, so a reference context run by those counts exactly what this session's does. */
+static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
+{
+    privw_inputs();
+    ses_end_calls = 0U;
+    ses_end_result = NP_HD_OK;
+    memset(&ses_end_record, 0, sizeof ses_end_record);
+
+    np_hd_session_config_t cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.montage_type    = NP_HD_MONTAGE_RING_4X1;
+    cfg.target          = NP_HD_TARGET_DLPFC_L;
+    cfg.stim_current_ua = current_ua;
+    cfg.stim_duration_s = duration_s;
+    np_hd_session_t *sess = np_hd_session_create(privw_W, privw_mni, &cfg, NULL, ses_end_cb);
+    ASSERT(sess != NULL, "session created");
+    if (!sess) {
+        return NP_HD_STAGE_IDLE;
+    }
+    ASSERT_OK(np_hd_session_start_eeg(sess, 0U));
+    for (uint32_t e = 0U; e < NP_HD_SLORETA_EPOCHS; e++) {
+        np_hd_session_push_eeg(sess, (const float (*)[NP_HD_SLORETA_FFT_SIZE])privw_epoch,
+                               (uint16_t)NP_HD_SLORETA_FFT_SIZE, e * 2000U);
+    }
+    ASSERT_OK(np_hd_session_compute_sloreta(sess, 200000U));
+    ASSERT_OK(np_hd_session_select_montage(sess, 200000U));
+    ASSERT_OK(np_hd_session_check_impedance(sess, 200000U));
+
+    const float imp[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
+    np_hd_session_safety_mcu_response(sess, true, imp);     /* impedance reply: every electrode under 10 kΩ */
+    uint32_t t = 210000U;
+    ASSERT_OK(np_hd_session_start_stim(sess, t));
+    np_hd_session_safety_mcu_response(sess, true, NULL);    /* enable granted */
+    ASSERT_EQ(np_hd_session_stage(sess), NP_HD_STAGE_STIMULATION);
+
+    const uint32_t until = t + (uint32_t)duration_s * 1000U + 1000U;
+    while (ses_end_calls == 0U && t < until) {
+        t += 100U;
+        np_hd_session_tick(sess, t);
+    }
+    const np_hd_stage_t end = np_hd_session_stage(sess);
+    np_hd_session_destroy(sess);
+    return end;
+}
+
+/* @verifies REQ-FWHD-01#d */
+static void test_hd_session_aborts_on_a_charge_trip(void)
+{
+    printf("[REQ-FWHD-01 (d)] a session whose charge trips aborts; one inside the ceiling completes\n");
+
+    /* Today the default 1 mA session trips in its ramp up (OI-CHARGE-06, test_hd_charge_trip_is_a_held_fault()).  The
+     * session reads the FAULT as an abort: end_cb once, with the abort's reason, and never NP_HD_OK. */
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_calls, 1U);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
+    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_SAFETY_REJECTED));
+
+    /* The control: 100 µA for 120 s stays under the trip point and completes, so the abort above is the trip's. */
+    ASSERT_EQ(ses_run(100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT_EQ(ses_end_calls, 1U);
+    ASSERT_EQ(ses_end_result, NP_HD_OK);
+    ASSERT_EQ(ses_end_record.abort_reason, 0U);
+}
+
+/* @verifies REQ-FWHD-02#a */
+static void test_hd_session_record_carries_a_completed_sessions_charge(void)
+{
+    printf("[REQ-FWHD-02 (a)] a completed session's record carries the charge its anode carried\n");
+    np_hd_stim_ctx_t ref;
+    uint32_t         t = 0U;
+    ASSERT(chg_start(&ref, 100U, 120U), "the reference session starts");
+    ASSERT_EQ(chg_run(&ref, &t, 130000U, NULL), NP_HD_STIM_DONE);
+
+    ASSERT_EQ(ses_run(100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT(ses_end_record.total_charge_ua_s > 0.0f, "the record carries a charge");
+    ASSERT_APPROX(ses_end_record.total_charge_ua_s, ref.elec[0].charge_ua_s, 0.5f);   /* µC: the anode's count */
+}
+
+/* @verifies REQ-FWHD-02#b */
+static void test_hd_session_record_carries_an_aborted_sessions_charge(void)
+{
+    printf("[REQ-FWHD-02 (b)] an aborted session's record carries the charge its anode carried before the abort\n");
+    np_hd_stim_ctx_t ref;
+    uint32_t         t = 0U;
+    ASSERT(chg_start(&ref, (uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), "the reference session starts");
+    ASSERT_EQ(chg_run(&ref, &t, 600000U, NULL), NP_HD_STIM_FAULT);
+
+    /* np_hd_session_abort() used to leave the field as np_hd_session_create() zeroed it: 0 µC, for a session that had
+     * carried the trip point's 13.68 mC. */
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT(ses_end_record.total_charge_ua_s >= (float)NP_HD_CHARGE_TRIP_NC / 1000.0f,
+           "the record carries at least the trip point's charge");
+    ASSERT_APPROX(ses_end_record.total_charge_ua_s, ref.elec[0].charge_ua_s, 0.5f);   /* µC: the anode's count */
+}
+
 int main(void)
 {
     printf("=== NP-FW-HD-001 §12 — sLORETA-guided HD-tDCS FAI item checks ===\n");
@@ -1872,6 +2142,12 @@ int main(void)
     fai_hd04_snr_constants();
     fai_stim_start_short_session();
     test_privacy_session_end_wipes_eeg_statistics();
+    test_hd_charge_counts_every_phase_in_nc();
+    test_hd_charge_trips_at_the_dc_session_ceiling();
+    test_hd_charge_trip_is_a_held_fault();
+    test_hd_session_aborts_on_a_charge_trip();
+    test_hd_session_record_carries_a_completed_sessions_charge();
+    test_hd_session_record_carries_an_aborted_sessions_charge();
 
     printf("=== Results: %d total failure(s) ===\n", g_fail_count);
 

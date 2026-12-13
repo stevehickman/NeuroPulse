@@ -2,12 +2,18 @@
  * Tests for the safety MCU as the page knows it (NP-SIM-FW-001 §23, REQ-SIMFW-07, REQ-SIMFW-15).
  * Run: node --test js/safety.test.mjs js/simmodule.test.mjs
  */
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { HUB_MODULE_LIST, SafetyMcu, SCRIPTS, LINES, VERDICT, decodeStatus, describeSlot, lineNameFor, TEST_AID, FAULTS, FAULTS_UNAVAILABLE, outageScript, OUTAGE_MIN_MS, OUTAGE_MAX_MS } from './safety.js';
 import { SimModuleRegistry } from './simmodule.js';
 import { accessoryStates } from './accessories.js';
+
+// F3 and F4, as codes of hardware version 1's tES site list (hardware/profiles/hw-v1.json TES_SITES): the pads the panel commands.
+const TES_SITES = JSON.parse(readFileSync(new URL('../../hardware/profiles/hw-v1.json', import.meta.url), 'utf8'))
+  .constants.find((c) => c.name === 'TES_SITES').value;
+const F3_F4 = ['F3', 'F4'].map((name) => TES_SITES.findIndex((names) => names[0] === name));
 
 const require = createRequire(import.meta.url);
 const { messageToLines, SAFETY_LINES } = require('../server/fw-bridge');
@@ -154,7 +160,7 @@ test('every message the test aid sends is one the bridge accepts, and none carri
   const scripts = [
     SCRIPTS.attach(), SCRIPTS.attach(2), SCRIPTS.heartbeat(1000), SCRIPTS.heartbeatLoss(2000), SCRIPTS.signSession('good'), SCRIPTS.signSession('bad'),
     SCRIPTS.request('bes'), SCRIPTS.release('bes'), SCRIPTS.contact(2, 5000), SCRIPTS.declare(5, 2, 20000, 1000), SCRIPTS.thermal(TEST_AID.hotAdcCounts),
-    SCRIPTS.cardiacBaseline(), SCRIPTS.cardiacStep(), SCRIPTS.cvnsPrepare(), SCRIPTS.hubStim('bes'), SCRIPTS.hubStim('tdcs'), SCRIPTS.hubStimStop('bes'),
+    SCRIPTS.cardiacBaseline(), SCRIPTS.cardiacStep(), SCRIPTS.cvnsPrepare(), SCRIPTS.hubStim('bes', F3_F4), SCRIPTS.hubStim('tdcs', F3_F4), SCRIPTS.hubStimStop('bes'),
     ...LINES.map((l) => SCRIPTS.prepareLine(l.name)).filter((x) => x !== null),
     ...HUB_MODULE_LIST.flatMap((m) => ['place', 'on', 'off'].map((ph) => SCRIPTS.hubModule(m.id, ph))),
   ];

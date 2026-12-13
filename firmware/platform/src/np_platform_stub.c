@@ -57,7 +57,6 @@
  * checks them.  No split is stated here: NP_SW02_PLATFORM_SYMBOL_COUNT is the
  * one count, and the census asserts it (this line read "65" and "34" while the
  * constant was 101). */
-#include "np_anon_scratch.h"     /* np_anon_hal_*          (4) */
 #include "np_cvns_reenable.h"    /* np_cvns_hal_impedance_ (2) */
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
@@ -421,56 +420,61 @@ void np_mod_eeg_hal_self_calibrate(void)
  * BES / tACS + tDCS drive
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                         uint16_t freq_mhz, uint16_t amp_ua)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     (void)waveform;
     (void)freq_mhz;
     (void)amp_ua;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                       uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                       uint16_t current_ua)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)current_ua;
-    (void)polarity;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                        uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                        uint16_t target_ua, uint16_t ramp_s)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)target_ua;
-    (void)polarity;
     (void)ramp_s;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_impedance(uint8_t pair)
+float np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_current(uint8_t pair)
+float np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
@@ -717,52 +721,6 @@ np_accel_status_t np_config_read_accel_state(np_accel_shdr_state_t *state)
 np_accel_status_t np_config_write_accel_state(const np_accel_shdr_state_t *state)
 {
     (void)state;
-    NP_PLATFORM_TRAP();
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Research anonymisation Scratch (OI-ANON-AES-01..05) — np_anon_scratch.h
- * ──────────────────────────────────────────────────────────────────────────*/
-
-
-np_anon_status_t np_anon_hal_aes_ctr_crypt(const uint8_t *key,
-                                           const uint8_t *nonce,
-                                           uint32_t block_offset,
-                                           const uint8_t *in,
-                                           uint8_t *out,
-                                           size_t len)
-{
-    (void)key;
-    (void)nonce;
-    (void)block_offset;
-    (void)in;
-    (void)out;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_write_scratch(uint32_t block_offset,
-                                                const uint8_t *data,
-                                                size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_read_scratch(uint32_t block_offset,
-                                               uint8_t *data,
-                                               size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_sanitize_scratch(void)
-{
     NP_PLATFORM_TRAP();
 }
 

@@ -4,19 +4,23 @@
 (`oi-risk2-05-closure-confirmation.md`, `np-qms-dc-001-revision-assignment.md`). `oi-priv-86-injury-report-route.md` names the principal as interim in its
 addressee line, citing `NP-QMS-001`, which names the CEO, as the request's own §1 table does.
 
-**Snapshot:** 2026-12-06, `main` at `27cb4ecd`, from each request's status line and the rulings recorded in it. Not a
+**Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
+from each request's status line and the rulings recorded in it. Not a
 controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (13)
+## Not yet answered (15)
 
+- [ ] **`OI-FMEA-08`**, the charge cutoff and the tDCS ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Quality Lead.**
+  - **Asked of you:** Q2, with the safety MCU owner (A or B); Q3, the gap between what the validator counts and what the safety MCU counts: record it as a limit (a), close it in the shared core and the hub with no Class C change (b), or lower what the MCU counts (c)? And what the documents must then say (§6): `NP-SW-001` §5.1 and the stale 95 % lines in §6.2 and §8.2, `DI-SAFE-07`, `NP-FMEA-001` §3.3.
+  - **Lead:** the safety MCU owner; Risk consulted on Q5.
 - [ ] **`OI-LFS-15`**, replicated records and emission limits: [oi-lfs-15-replicated-records-and-emission.md](../oi-lfs-15-replicated-records-and-emission.md). *DRAFT, not sent.*
   - **Asked of you (the Quality Lead):** Q2, with Risk: an owner-cleared photoparoxysmal override can come back from its `REPLICATED` record. Not applied from storage (A), a `RISK-LFS-09` row now and a control later (B), or accepted with a Risk rating (C)?
   - **Lead:** Firmware (`NP-SOUP-LFS-001`'s owner), which also has Q1.
 - [ ] **`OI-PRIV-25`**, the safety MCU's cutoff-log erasure: [oi-priv-25-safety-mcu-cutoff-log-erasure.md](../oi-priv-25-safety-mcu-cutoff-log-erasure.md). *DRAFT, not sent.*
   - **Asked of you:** the re-score under `NP-RM-001` §8.2 that each option implies, with Safety (the RISK-25 owner) and the principal.
-- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table.*
+- [ ] **`OI-PRIV-82`**, fleet (SHDR) fields now that a record is linked to a named warranty owner: [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; recommends Q1 B and the §5 table; §2a (the `OI-PRIV-101` ruling) added 2026-12-08.*
   - **Asked of you:** Q9 only, with Regulatory: is a recall or field safety corrective action outside the warranty owner's contact opt-in (`support_contact_ok`)?
   - **Others:** the principal and the Privacy Lead (Q1 to Q8).
 - [x] **`OI-PRIV-86`**, an injury or symptom reported in a warranty claim: [oi-priv-86-injury-report-route.md](../oi-priv-86-injury-report-route.md). *ANSWERED 2026-12-09 by the principal: every recommendation accepted (Q1 A, Q2 B, every warranty claim opening a complaint record, Q3 A with B and D, Q4 B); recorded in `NP-PMS-001` §3.2, §3.3 and `REQ-WARR-11`. Clinical's step-6 wording is `OI-PMS-07`; counsel's answers are `OI-PMS-06`.*
@@ -44,6 +48,12 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-UPG-08`**, scoping the factory step: [oi-upg-08-factory-step-scoping.md](../oi-upg-08-factory-step-scoping.md). *DRAFT, ready to send.*
   - **Asked of you:** Q6, the disposition of a unit written with a wrong version (scrap, or rebuild if its board is compatible), which the file says Quality decides; and the other decisions as one of the item's owners.
   - **With:** the principal, Manufacturing, Security and Safety (the safety firmware).
+- [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
+  - **Asked of you (with Safety):** Q1 to Q5 of the merged-result ceiling review.
+  - **Others:** the principal (Q6, Q7).
+- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Asked of you:** the rows of §2 and §3 that name Quality.
+  - **Lead:** the principal (service owner).
 
 ## Partly answered: what is left for you (4)
 

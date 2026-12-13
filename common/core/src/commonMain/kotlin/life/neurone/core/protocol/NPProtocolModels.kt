@@ -123,8 +123,15 @@ data class NPEEGNeurofeedbackParams(
     var customChannels: List<String>? = null,
     var band: EEGBand = EEGBand.ALPHA,
     var closedLoopEnabled: Boolean = true,
+    var reference: Reference = Reference.LINKED_EAR,
 ) {
     enum class ChannelSelection { ALL, FRONT, CENTRAL, CUSTOM }
+
+    /** The 8-channel headset's reference (NP-NPPS-REF-001 §4.3). Not the 21-channel cap's [NPqEEG21chParams.Reference]. */
+    enum class Reference(val rawValue: String) {
+        LINKED_EAR("linked_ear"),
+        CSD("csd");
+    }
 
     enum class EEGBand(val rawValue: String) {
         DELTA("delta"),
@@ -163,7 +170,24 @@ data class NPVNSHRVParams(
     var intensityMilliamps: Double = 1.5,
     var hrvProtocol: HRVProtocol = HRVProtocol.STANDALONE,
     var resonanceBreathingRate: Double = 6.0,
+    /** The ear the clip stimulates; null when the protocol does not say (NP-NPPS-REF-001 §4.6). */
+    var side: Side? = null,
+    var pulseWidthUs: Double? = null,
+    /** What starts each burst; null when the protocol does not say (NP-NPPS-REF-001 §4.6). */
+    var trigger: Trigger? = null,
+    var burstSeconds: Double? = null,
 ) {
+    enum class Side(val rawValue: String) {
+        LEFT("left"),
+        RIGHT("right"),
+        BILATERAL("bilateral");
+    }
+
+    enum class Trigger(val rawValue: String) {
+        CONTINUOUS("continuous"),
+        MOVEMENT_CUE("movement_cue");
+    }
+
     enum class HRVProtocol(val rawValue: String) {
         STANDALONE("standalone"),
         TAVNS_SYNC("tavnsSync"),
@@ -427,6 +451,13 @@ data class NPProtocolDefinition(
      * content hash and never sent to the helmet. Null when the protocol states none.
      */
     var familyId: String? = null,
+    /**
+     * `sessions_per_week` and `course_weeks` (NP-NPPS-REF-001 §3): the course the protocol is delivered over. Metadata, never
+     * sent to the helmet. Null when the protocol states none. Held as the number authored, so a value that is not a positive
+     * whole number reaches the core's validator unchanged and is refused there, not rounded here (REQ-NPPS-49 (d)).
+     */
+    var sessionsPerWeek: Double? = null,
+    var courseWeeks: Double? = null,
 )
 
 /** A `references` entry: a bare URL/path, or a labelled link. */
