@@ -476,33 +476,18 @@ static void test_driver_feeds_the_cross_check(void)
           "xcheck wiring: 1.5 mA delivered against the 1 mA BES command "
           "is flagged");
 
-    /* tDCS 2 mA, then stopped: the stop tells the cross-check of a 30 s ramp
-     * to zero (the line itself is cut at the next heartbeat), so 1.9 mA
-     * shortly after the stop is inside the hold, not a divergence. */
-    np_stim_xcheck_clear();
-    np_mod_tdcs_params_t tdcs;
-    memset(&tdcs, 0, sizeof tdcs);
-    tdcs.anode_site = SITE_P3; tdcs.cathode_site = SITE_P4;
-    tdcs.current_ua          = 2000U;
-    tdcs.ramp_s              = 30U;
-    tdcs.electrode_area_mcm2 = 35000U;
-    np_mod_stim_control(NP_HUB_SLOT_TDCS, &tdcs, sizeof tdcs);
-    np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
+    /* What a tDCS stop tells the cross-check: test_after_a_tdcs_stop_the_bound_is_zero_once_the_line_is_cut. */
+}
 
-    np_telem_record_t ramping = stim_rec(NP_MOD_TDCS, 1900.0f);
-    raised = false;
-    for (uint32_t t = 1000U; t <= 5000U; t += 1000U) {
-        raised = np_stim_xcheck_observe(&ramping, t) || raised;
+/* Snapshots of `delivered_ua` on the tDCS channel, NP_RUNNER_TELEM_INTERVAL_MS apart from t0 as the runner takes them: the
+ * 1-based index of the one that raised the divergence flag, or 0 if none of the `n` did. */
+static unsigned tdcs_snapshot_that_flags(float delivered_ua, uint32_t t0, unsigned n)
+{
+    np_telem_record_t r = stim_rec(NP_MOD_TDCS, delivered_ua);
+    for (unsigned i = 0U; i < n; i++) {
+        if (np_stim_xcheck_observe(&r, t0 + i * NP_RUNNER_TELEM_INTERVAL_MS)) { return i + 1U; }
     }
-    check(!raised, "xcheck wiring: a reading inside a tDCS stop's 30 s hold is "
-                   "not flagged as delivery above the new zero command");
-
-    /* ...but still delivering 1.9 mA well after the hold is a stuck driver. */
-    for (uint32_t t = 40000U; t <= 42000U; t += 1000U) {
-        raised = np_stim_xcheck_observe(&ramping, t) || raised;
-    }
-    check(raised, "xcheck wiring: tDCS still delivering after the stop's 30 s "
-                  "hold is flagged (driver stuck on)");
+    return 0U;
 }
 
 
@@ -768,6 +753,51 @@ static void test_tdcs_stop_during_the_ramp_down_still_cuts_at_once(void)
     check((g_disabled_bits & NP_SAFETY_EN_TDCS) != 0U, "tDCS stop: a stop during the ramp-down withdraws the enable at once");
 }
 
+/* ── What the cross-check is told of a tDCS stop (OI-FMEA-09, REQ-FWHUB-41) ──────────────────────────────────────────────
+ *
+ * A stop withdraws the tDCS enable request in the same call, so the safety MCU takes the line away at its next heartbeat.
+ * Until then the channel may still deliver its previous level, so the first snapshot after the stop is bounded by it.
+ * After that the bound is the commanded zero: a channel still delivering is a driver the cut did not stop, the stuck-on
+ * case of FMEA-M03-02, and NP_STIM_XCHECK_CONSECUTIVE snapshots of it raise the flag.  The cross-check used to be told
+ * of a 30 s ramp to zero, which the stop never runs, and held the previous level that long, and into the next session. */
+
+/* @verifies REQ-FWHUB-41 */
+static void test_after_a_tdcs_stop_the_bound_is_zero_once_the_line_is_cut(void)
+{
+    start_tdcs_at_steady(0U);
+    check(tdcs_snapshot_that_flags(2000.0f, 31000U, 3U) == 0U, "stop bound: at steady state, 2 mA delivered is within the 2 mA command");
+    np_mod_stim_tick(34000U);
+    np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);
+    check(tdcs_snapshot_that_flags(1900.0f, 35000U, 1U + NP_STIM_XCHECK_CONSECUTIVE) == 1U + NP_STIM_XCHECK_CONSECUTIVE,
+          "stop bound: 1.9 mA still delivered after a tDCS stop is held for the first snapshot only, then flagged after CONSECUTIVE more");
+}
+
+/* @verifies REQ-FWHUB-41 */
+static void test_a_stop_during_a_pause_ends_the_ramp_bound_at_the_cut(void)
+{
+    start_tdcs_at_steady(0U);
+    np_mod_stim_tick(40000U);
+    (void)np_mod_stim_tdcs_pause();                                  /* a 30 s ramp-down with the enable held */
+    check(tdcs_snapshot_that_flags(1900.0f, 41000U, 5U) == 0U,
+          "pause bound: through the pause's ramp-down the previous level stays the bound (a pause ramps)");
+    np_mod_stim_tick(46000U);
+    np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);                 /* a stop cuts the ramp-down */
+    check(tdcs_snapshot_that_flags(1900.0f, 47000U, 1U + NP_STIM_XCHECK_CONSECUTIVE) == 1U + NP_STIM_XCHECK_CONSECUTIVE,
+          "pause bound: a stop during the ramp-down ends its bound at the cut, as a stop from steady state does");
+}
+
+/* @verifies REQ-FWHUB-41 */
+static void test_no_bound_from_a_stopped_session_carries_into_the_next(void)
+{
+    start_tdcs_at_steady(0U);
+    (void)tdcs_snapshot_that_flags(2000.0f, 31000U, 1U);
+    np_mod_stim_tick(32000U);
+    np_mod_stim_control(NP_HUB_SLOT_TDCS, NULL, 0U);   /* the runner's shutdown: it takes no snapshot in its wait */
+    np_stim_xcheck_reset();                            /* the next session starts, with its clock at 0 */
+    check(tdcs_snapshot_that_flags(1900.0f, 0U, NP_STIM_XCHECK_CONSECUTIVE) == NP_STIM_XCHECK_CONSECUTIVE,
+          "session: delivery still on when the next session starts is flagged from its first snapshot; no bound carries over");
+}
+
 int main(void)
 {
     test_detect_is_per_slot();
@@ -791,6 +821,9 @@ int main(void)
     test_tdcs_resume_during_the_ramp_down_reverses_it();
     test_tdcs_resume_after_the_ramp_down_ended_is_a_full_ramp_up();
     test_tdcs_stop_during_the_ramp_down_still_cuts_at_once();
+    test_after_a_tdcs_stop_the_bound_is_zero_once_the_line_is_cut();
+    test_a_stop_during_a_pause_ends_the_ramp_bound_at_the_cut();
+    test_no_bound_from_a_stopped_session_carries_into_the_next();
 
     if (g_failures == 0) {
         printf("\nALL TESTS PASSED\n");
