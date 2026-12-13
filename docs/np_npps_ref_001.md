@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 81
+**Revision:** 82
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** ACTIVE
 
@@ -1112,6 +1112,15 @@ tms {
     pulse_count: 3000
 }
 ```
+
+**An `rTMS` block's pulses fit the time it runs, or the protocol is refused** (`REQ-NPPS-70`). At a frequency f one
+pulse takes one period, 1/f s, so `pulse_count` pulses take `pulse_count` ÷ f seconds however they are grouped into trains:
+1,200 pulses at 1 Hz take 20 minutes, and a block that runs for 15 is refused when it is validated, never cut short. A block
+runs from its start to the session's end, or, with an interval cycle, for the sum of its on-periods, each cut at the
+session's end. The example above, 3,000 pulses at 10 Hz, needs 300 s. Theta burst (`TBS`, `iTBS`) is not checked: how
+many pulses a burst holds and how bursts and trains are spaced is in no field (`OI-HLIM-18`).
+
+> **Rev 82 (2026-12-13) — §4.10 and `REQ-NPPS-70` (new): an `rTMS` block whose pulses do not fit the time it runs is refused.** Nothing compared `pulse_count` with the session: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, which is 1,200 s of pulses, in a 15-minute (900 s) session. The validator now gives an error, attributed to the hardware, when an enabled `rTMS` block's `pulse_count` is more than its frequency (as the descriptor carries it, whole mHz) times the time the block runs (from its start to the session's end, or its on-periods cut at the session's end, as the compiler places them, `block_run_ms`). The bound is arithmetic, not a chosen figure: N pulses at f Hz take N/f s, and grouping them into trains only adds pauses. Of the nine shipped TMS protocols only clinical-15 is refused. Its source (`docs/neuromod_neuro_protocols.md`, the TMS master table) gives 300–1200 pulses a session at 1 Hz and no session length, so it does not settle whether the session or the pulse count is wrong: the protocol is left as authored, refused and waived by name in the shipped-library test, until Clinical decides (`OI-NPPS-TMS-01`). Theta burst is not checked (`OI-HLIM-18`). The compiler does not refuse such a block yet: the check is the validator's, made before signing.
 
 ---
 
@@ -2299,6 +2308,7 @@ Where a row lists (a), (b), (c), a test claims a part with `@verifies REQ-NPPS-N
 | **`REQ-NPPS-67`** | **The compiler writes a pair as authored.** The first site of a `tdcs` pair is the anode and the second the cathode, written into the descriptor's `anode_site` and `cathode_site` as their codes in `TES_SITES`. The compiler never substitutes a site, reverses a pair or drops one, and the parser keeps each pair as written, without putting a default in place of a pair it cannot read | The order of a pair is the direction of the current. A montage whose anode was the second site of one of the old three pairs (clinical-35's F4 to F3) was delivered with the current reversed, and the parser put Fp1-Fp2 in place of a pair it could not read | §4.5; `NP-FW-HUB-001` `REQ-FWHUB-133`; `REQ-NPPS-33`; `OI-NPPS-CLAMP-01` (d) | Test: `common/npps-core/tests/tdcs_sites.rs` (each shipped protocol's pair), `common/npps-core/tests/refusals.rs` |
 | **`REQ-NPPS-68`** | **A `tdcs` block names at least one pair and no more than the helmet drives.** A block with no pair, or with more pairs than `TDCS_DRIVEN_PAIRS` of the version compiled for (one on version 1), is refused by the compiler and the validator, before signing, by name. The language limit of three (`TDCS_MAX_ELECTRODE_PAIRS`) stands, and a block over it is refused as before | A block with no pair has no anode and no cathode to drive. A second or third pair was dropped without a word: the hub has one tDCS channel and a command names one anode and one cathode, and how further pairs would be delivered is in no hardware document | §4.5; `TDCS_DRIVEN_PAIRS` (`hardware/profiles/hw-v1.json`; the principal, 2026-12-11); `OI-NPPS-TES-01`; CLAUDE.md §3 (≤3 electrode pairs) | Test: `common/npps-core/tests/tdcs_sites.rs` |
 | **`REQ-NPPS-69`** | **A `bes_tacs` block is written at F3 and F4, from the hardware profile.** The compiler writes the BES/tACS command's two sites as the codes of F3 and F4 in the version's `TES_SITES`, and refuses to compile for a version whose list lacks either | The language has no field to choose BES sites, and F3-F4 is the montage the compiler always wrote; a version without them would otherwise be handed a code it does not have, which its hub refuses at upload | §4.4; `NP-FW-HUB-001` `REQ-FWHUB-133`, `REQ-FWHUB-135`; `OI-NPPS-TES-03` (a site field), `UC-396` | Test: `common/npps-core/tests/tdcs_sites.rs` |
+| **`REQ-NPPS-70`** | **An `rTMS` block whose pulses do not fit the time it runs is refused.** The validator gives an error, attributed to the hardware and naming the most pulses that fit, when an enabled `tms` block whose `tms_protocol` is `rTMS` (the default) states a `pulse_count` greater than its frequency, as the descriptor carries it (whole mHz), times the time the block runs: from its start to the session's end, or, with an interval cycle, the sum of its on-periods, each cut at the session's end, as the compiler places them. Exactly at the bound is inside it. A theta-burst block (`TBS`, `iTBS`) is not checked: how many pulses a burst holds and how bursts and trains are spaced is in no field (`OI-HLIM-18`) | A protocol whose pulses do not fit is offered as runnable and signed as authored, and cannot be delivered as authored: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, which is 1,200 s of pulses, in a 900 s session, and nothing compared them | Arithmetic: at f Hz one pulse takes one period, 1/f s, so N pulses take N/f s, and grouping them into trains only adds pauses; `CLAUDE.md` §3 (a protocol outside what can be delivered is refused, never reshaped); `REQ-NPPS-22`; clinical-15: `OI-NPPS-TMS-01` | Test: `common/npps-core/tests/tms_pulses_fit.rs`; `common/lib/npps-predefined.test.ts` (clinical-15, waived by name until `OI-NPPS-TMS-01` closes) |
 
 ## Revision history
 
@@ -2354,3 +2364,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 79 | 2026-12-11 | NeurOne Software Engineering | **§4.4, §4.5, §12, REQ-NPPS-65 to REQ-NPPS-69 (new): a tdcs pair is two labels of the helmet's tES sites (the 19 10-20 scalp positions, T3 to T6 accepted as older names; the principal, 2026-12-11), the first the anode, written as authored. A label no site has, one site twice, no pair, or more pairs than the helmet drives (one; the principal, 2026-12-11) is refused by name; a bes_tacs block is written at F3 and F4.** |
 | 80 | 2026-12-12 | NeurOne Software Engineering | **§7, §14: only the clinician and researcher app may let a session go past a limit, and only on a T2 helmet; REQ-NPPS-63 amended, REQ-NPPS-64 new (the principal, 2026-12-11; OI-HLIM-16).** |
 | 81 | 2026-12-12 | NeurOne Software Engineering | **§4, §4.10, §12: `intensity` is refused on a tms block, at the line written and with the block's fields (REQ-NPPS-24), where it was mapped to intensity_milliamps, a field tms does not have, so the value was dropped and the block ran at the default 110 % MT. §4.10 gives intensity_percent_mt as the compiler reads it and the descriptor carries it, and its pulse_count row no longer says the frequency travels in 16 bits (it travels in 32, OI-UINT16-01).** |
+| 82 | 2026-12-13 | NeurOne Software Engineering | **§4.10, §14: REQ-NPPS-70 (new): the validator refuses an rTMS block whose pulse_count is more than its frequency times the time it runs (N pulses at f Hz take N/f s); theta burst is not checked (OI-HLIM-18). clinical-15 is refused; OI-NPPS-TMS-01 raised for Clinical.** |
