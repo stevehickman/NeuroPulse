@@ -589,6 +589,20 @@ pub fn compile_protocol(proto: &Value, opts: &CompileOptions) -> R<Compiled> {
             is_t2 = true;
         }
         let generated = build_commands(ty, &m["params"], &m["interval"], session_ms, default_repeats, opts)?;
+        // REQ-NPPS-70: an rTMS block whose pulses do not fit the time it runs is refused here as well as in the validator,
+        // because this is the last place before the descriptor is signed.
+        if let Some(o) = rtms_overfull(proto, m) {
+            let (need, run) = o.shown_seconds();
+            return Err(format!(
+                "Block {} (tms): {} pulses at {} Hz take {} s, but the block runs for {} s: at most {} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
+                block + 1,
+                num_string(o.pulses),
+                num_string(o.mhz / 1000.0),
+                num_string(need),
+                num_string(run),
+                num_string(o.fit)
+            ));
+        }
         for mut c in generated {
             c.block = block;
             cmds.push(c);
@@ -772,6 +786,9 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
         if matches!(ty, "qeeg_21ch" | "tms" | "pbm_deep_1170nm" | "clinical_tacs" | "hd_tdcs" | "cervical_vns") {
             is_t2 = true;
         }
+        // A layer can end a block early (its `durationSeconds`, or a later layer under override), and an rTMS block cut so is
+        // not measured against its pulses, here or in the validator, which checks each layer's protocol on its own: whether
+        // the cut refuses it is open (OI-NPPS-TMS-02).
         let generated = build_commands(ty, &m["params"], &m["interval"], session_ms, None, opts)?;
         let sockets = generated.iter().find(|c| !c.params.is_empty()).and_then(|c| match &c.target {
             Target::Sockets(v) => Some(v.clone()),
@@ -1059,6 +1076,49 @@ pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
             })
             .sum(),
     )
+}
+
+/// An `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`), with what a refusal names.
+pub struct RtmsOverfull {
+    /// The block's `pulseCount`.
+    pub pulses: f64,
+    /// Its frequency as the descriptor carries it, in whole mHz (`encode_tms`).
+    pub mhz: f64,
+    /// How long the pulses take at that frequency, in ms.
+    pub need_ms: f64,
+    /// How long the block runs, in ms (`block_run_ms`).
+    pub run_ms: f64,
+    /// The most pulses that fit.
+    pub fit: f64,
+}
+
+impl RtmsOverfull {
+    /// The two times in whole seconds, the time needed rounded up and the time available down, so the two never read the
+    /// same in a refusal.
+    pub fn shown_seconds(&self) -> (f64, f64) {
+        ((self.need_ms / 1000.0 - 1e-9).ceil(), (self.run_ms / 1000.0 + 1e-9).floor())
+    }
+}
+
+/// Whether one block of a protocol is an `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`). At f Hz one
+/// pulse takes one period, 1/f s, so N pulses take N/f s however they are grouped into trains, and a block that runs for less
+/// cannot deliver what it states: it is refused, never cut short. The protocol is the one the compiler writes, the field
+/// table's default (rTMS) when the block states none, and the time is `block_run_ms`'s, so the validator, which reports it,
+/// and the compiler, which refuses it, measure a block alike. Exactly at the bound is inside it; the 1 ns is floating-point
+/// noise, not a margin. Theta burst is not checked: how many pulses a burst holds and how bursts are spaced is in no field
+/// (OI-HLIM-18). `None` too for a frequency, count or timing the compiler refuses with its own message.
+pub fn rtms_overfull(proto: &Value, block: &Value) -> Option<RtmsOverfull> {
+    let p = &block["params"];
+    if block["type"] != "tms" || choice(p, "tms", "tmsProtocol") != "rTMS" {
+        return None;
+    }
+    let (mhz, pulses) = (js_round(f(p, "frequencyHz") * 1000.0), f(p, "pulseCount"));
+    let run_ms = block_run_ms(proto, &block["interval"])?;
+    if !(mhz > 0.0) || !pulses.is_finite() {
+        return None;
+    }
+    let need_ms = pulses * 1_000_000.0 / mhz;
+    (need_ms > run_ms + 1e-6).then(|| RtmsOverfull { pulses, mhz, need_ms, run_ms, fit: (mhz * run_ms / 1_000_000.0 + 1e-9).floor() })
 }
 
 // ── parameter encoding ───────────────────────────────────────────────────────
@@ -1554,7 +1614,10 @@ fn encode_tms(p: &Value) -> R<Encoded> {
             num_string(pulses)
         ));
     }
-    let tbs = s(p, "tmsProtocol") != "rTMS";
+    // The timing follows the protocol the block runs, as the protocol byte does: a block that states none runs the field
+    // table's default, rTMS (NP-NPPS-REF-001 §4.10). The timing read the field itself, so such a block was written with the
+    // rTMS byte and theta-burst timing, a 200 ms interval and a 50 Hz burst (REQ-NPPS-49 (c)).
+    let tbs = proto != TMS_PROTO_RTMS;
     let inter = if tbs {
         200.0
     } else {

@@ -62,6 +62,8 @@ export const ERROR_CASES: Record<string, string> = {
   intensity_on_unknown_field: blk('eeg_neurofeedback', '    intensity: 1mA'),
   // A tms block's intensity is intensity_percent_mt (NP-NPPS-REF-001 §4.10); `intensity` used to be dropped there and the block run at 110 % MT.
   tms_has_no_intensity: blk('tms', '    intensity: 120'),
+  // A vibrotactile_40hz block's drive is intensity_g, written directly (NP-NPPS-REF-001 §4.15); `intensity` used to parse into it.
+  vibrotactile_has_no_intensity: blk('vibrotactile_40hz', '    intensity: 0.8'),
   negative_start: blk('bes_tacs', '    start: -5s'),
   unterminated_string: 'protocol "T {\n}\n',
   stray_minus: blk('bes_tacs', '    frequency: -'),
