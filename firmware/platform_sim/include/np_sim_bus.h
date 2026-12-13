@@ -148,6 +148,7 @@ typedef struct {
     uint32_t          stim_seg_start_ms;
     uint32_t          stim_charge_mark_ms;             /* the clock at the last charge integration */
     double            stim_charge_uc;                  /* integral of delivered |current|, DC only  */
+    bool              stim_line_on;                    /* the pads' enable line as last seen: the charge integral runs only while it is on (np_sim_stim.c) */
     /* the ADS1299 front end (NP_SIM_KIND_EEG) */
     uint8_t           eeg_regs[32];                    /* the register file; 0x00 is the ID                      */
     bool              eeg_running;                     /* continuous conversion started                          */
@@ -225,6 +226,10 @@ void     np_sim_set_advance_override(uint32_t (*fn)(uint32_t));
  * millisecond that passes.  With no hook the clock moves in one step, as before. */
 typedef void (*np_sim_tick_fn)(void);
 void     np_sim_set_tick_hook(np_sim_tick_fn fn);
+/* A watch on the clock, for a model whose state follows a part with a clock of its own: the stimulation pads deliver only while
+ * the safety MCU holds their enable line (np_sim_stim.c).  It is called before the clock moves and, while a tick hook runs, after
+ * each millisecond, so the model sees a change at the millisecond it happens.  NULL removes it. */
+void     np_sim_set_clock_watch(np_sim_tick_fn fn);
 /* Back to the host's clock; every clock domain back to exact (np_sim_clock_reset). */
 void     np_sim_use_real_clock(void);
 

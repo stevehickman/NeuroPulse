@@ -74,16 +74,22 @@ uint64_t np_sim_now_ms64(void) { return g_virtual ? g_vnow_ms : real_now_ms(); }
 uint32_t np_sim_now_ms(void) { return (uint32_t)np_sim_now_ms64(); }
 
 static np_sim_tick_fn g_tick_hook;
+static np_sim_tick_fn g_clock_watch;
 
 void np_sim_set_tick_hook(np_sim_tick_fn fn) { g_tick_hook = fn; }
+void np_sim_set_clock_watch(np_sim_tick_fn fn) { g_clock_watch = fn; }
 
+/* The watch sees the state as it stands before the clock moves: nothing else runs while it jumps.  With a tick hook, the part it
+ * runs may change that state in any millisecond, so the watch looks again after each one. */
 void np_sim_advance_ms_raw(uint32_t ms)
 {
     if (!g_virtual) { g_virtual = true; g_vnow_ms = real_now_ms(); }
+    if (g_clock_watch != NULL) { g_clock_watch(); }
     if (g_tick_hook == NULL) { g_vnow_ms += ms; return; }
     for (uint32_t i = 0U; i < ms; i++) {
         g_vnow_ms += 1U;
         g_tick_hook();
+        if (g_clock_watch != NULL) { g_clock_watch(); }
     }
 }
 
