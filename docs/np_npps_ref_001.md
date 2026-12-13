@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 82
+**Revision:** 83
 
 **Date:** 2026-12-13
 
@@ -204,7 +204,7 @@
 >
 > **Rev 81 (2026-12-12) — §4, §4.10 and §12: `intensity` is refused on a `tms` block, and §4.10 states the field the compiler reads and the descriptor carries.** §4.10 mapped `intensity` to `intensity_milliamps`, with values in tesla, and the alias table (`common/npps/fields.json`) listed `tms` under `intensity_milliamps`. A `tms` block has no such field: the compiler reads `intensity_percent_mt` (`encode_tms`) and the hub's command carries `intensity_pct_mt` (`np_mod_tms_params_t`). So the parser put the value where nothing read it, and the block ran at the default 110 % MT, whether the author wrote `intensity: 120` or `intensity: 0.3`. `intensity` is now refused on `tms` at the line it is written, with the block's fields (`REQ-NPPS-24`), and the parser checks every `intensity` that way, so an alias that names a field the block does not have is refused, never dropped. It is refused rather than read as % MT because the row gave it in tesla (the coil's field range, `CLAUDE.md` §3, which no protocol field states) and in % MT in the app, so a value written to it cannot be read without guessing which (`REQ-NPPS-16`). The `intensity` error on a modality with no intensity field (`eeg_neurofeedback`, `pbm_deep_1170nm` and the rest) now names the line `intensity` is written on and lists the block's fields, where it named the block's closing line. §4.10's `pulse_count` row said the frequency travels in 16 bits of mHz (at most 65.535 Hz); it travels in 32 (`OI-UINT16-01`), as the `frequency` row and `np_mod_tms_params_t` say. No shipped protocol writes `intensity` in a `tms` block.
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.5 and §12: the 30 s tDCS ramp minimum is no longer called hardware-enforced, and §4.5 names the DC charge ceiling the safety MCU enforces, 150 mC/cm² per session, where it named the retired 40 µC/cm².** The validator, the compiler and the hub enforce the ramp minimum; the safety MCU slope check of `OI-SIMFW-27` Q6 B is not built (`NP-DT-001` `DI-SAFE-07`). No requirement or behaviour changes: the 150 mC/cm² is the ceiling already in force (`OI-CHARGE-05`).
+> **Rev 83 (2026-12-13) — §4.5 and §12: the 30 s tDCS ramp minimum is no longer called hardware-enforced, and §4.5 names the DC charge ceiling the safety MCU enforces, 150 mC/cm² per session, where it named the retired 40 µC/cm².** The validator, the compiler and the hub enforce the ramp minimum; the safety MCU slope check of `OI-SIMFW-27` Q6 B is not built (`NP-DT-001` `DI-SAFE-07`). No requirement or behaviour changes: the 150 mC/cm² is the ceiling already in force (`OI-CHARGE-05`).
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store NeurOne session protocols. Files use the `.npps` extension.
 
@@ -2367,3 +2367,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 80 | 2026-12-12 | NeurOne Software Engineering | **§7, §14: only the clinician and researcher app may let a session go past a limit, and only on a T2 helmet; REQ-NPPS-63 amended, REQ-NPPS-64 new (the principal, 2026-12-11; OI-HLIM-16).** |
 | 81 | 2026-12-12 | NeurOne Software Engineering | **§4, §4.10, §12: `intensity` is refused on a tms block, at the line written and with the block's fields (REQ-NPPS-24), where it was mapped to intensity_milliamps, a field tms does not have, so the value was dropped and the block ran at the default 110 % MT. §4.10 gives intensity_percent_mt as the compiler reads it and the descriptor carries it, and its pulse_count row no longer says the frequency travels in 16 bits (it travels in 32, OI-UINT16-01).** |
 | 82 | 2026-12-13 | NeurOne Software Engineering | **§4.10, §14: REQ-NPPS-70 (new): the validator refuses an rTMS block whose pulse_count is more than its frequency times the time it runs (N pulses at f Hz take N/f s); theta burst is not checked (OI-HLIM-18). clinical-15 is refused; OI-NPPS-TMS-01 raised for Clinical.** |
+| 83 | 2026-12-13 | NeurOne Software Engineering | **§4.5 and §12: the tDCS ramp_seconds row, the note under the tdcs example and the ramp keyword no longer call the 30 s minimum hardware-enforced; the validator, the compiler and the hub enforce it, and the safety MCU slope check of OI-SIMFW-27 Q6 B is not built (NP-DT-001 DI-SAFE-07). §4.5 names the DC ceiling the safety MCU enforces, 150 mC/cm² per session per electrode, where it named the retired 40 µC/cm² (OI-CHARGE-05).** |
