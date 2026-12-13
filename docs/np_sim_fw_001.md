@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 84
+**Revision:** 85
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** DRAFT
 
@@ -207,7 +207,7 @@ traceable. None is tested yet, because nothing is built (CLAUDE.md §21).
 | **`REQ-SIMFW-04`** | A module answering from its default model, with no injected response, is marked as unscripted in the inspector and in `FW_LOG`. | A developer reads a default answer as a result, as the stubs the trap layer was written to prevent are read as drivers. | `firmware/platform/include/np_platform_trap.h` (a plausible answer is indistinguishable from a correct one) |
 | **`REQ-SIMFW-05`** | Status codes and module addresses the browser uses are generated from `np_hub_types.h` and the socket map, never retyped. | A code is renumbered in firmware and the injected fault means something else, with no build failure. | `NP-SW-CI-001` §4.3 (Defect C: one value in two places) |
 | **`REQ-SIMFW-06`** | No simulator output is verification evidence. The simulator states on screen that its timing is indicative and that it does not replace the host tests or hardware tests. | A passing simulator run is cited in a design-history file as verification of a Class B or Class C function. | `NP-SW-001` §3 (verification is by the unit tests and the hardware); IEC 62304 §5.5, §5.6 |
-| **`REQ-SIMFW-07`** | A module is drawn as driven only if the firmware commanded it and the safety MCU's enable for it is asserted. While the safety MCU is not in the loop, the simulator says so. | The simulator shows stimulation that the real safety MCU would have cut, and hides the control CLAUDE.md §4.2 rests on. | CLAUDE.md §4.2 |
+| **`REQ-SIMFW-07`** | A module is drawn as driven only if the firmware commanded it and the safety MCU's enable for it is asserted. While the safety MCU is not in the loop, the simulator says so. *(Rev 85)* A stimulation pair's modelled current and charge flow only while its enable line is asserted; without the MCU in the loop the hub's request stands in for the line (§13, `UC-399`). | The simulator shows stimulation that the real safety MCU would have cut, and hides the control CLAUDE.md §4.2 rests on. | CLAUDE.md §4.2 |
 | **`REQ-SIMFW-08`** | The simulator's storage is synthetic. It never mounts, opens or accepts an image of a real UHDR or SHDR partition, and it holds test signing keys only. | A developer loads a person's data image into a browser tool, or a production key is placed where a development tool reads it. | CLAUDE.md §5.1 (NeurOne never has access to UHDR); `simulator/server/keys/README.md` |
 | **`REQ-SIMFW-11`** | A sim module answers only for itself. An injected response, pinned reading or absence on one module changes no other module's answers, and a module that was not addressed reports no answer. | A scenario's effect is attributed to a module that did not cause it, or a cross-module effect appears that the firmware does not have. The simulator exists to show the firmware's whole-system effects, not its own. | This document's purpose (the opening scope paragraph) |
 | **`REQ-SIMFW-12`** | The bridge builds every command it sends to the firmware process from validated integers and whitelisted names. No string a client sent is placed in a command line. | A WebSocket client adds a command, with an embedded newline, to the line protocol of a process that runs the hub's stimulation logic. | CWE-77 (command injection); `OI-SIMFW-07` |
@@ -484,12 +484,12 @@ socket may share an index without meeting (`NP_SIM_KIND_STIM_PAIR`; the isolatio
 | Piece | Where | What it is |
 |---|---|---|
 | Seams | `platform_sim/src/np_sim_stim.c` | The seven `np_mod_stim_hal_*` seams of `np_sw02_platform_hal.h`, each answered from an injected response, a pinned reading, or the default model. |
-| Default model | same | Delivered current: the commanded peak for AC (the quantity `np_stim_xcheck` compares, `OI-STIM-06`); for DC a straight line from the present level to the target over the commanded seconds. Charge: the exact integral of the DC magnitude, saturating at the seam's 16 bits. Impedance: whatever the scenario gave the pair, no default. |
+| Default model | same | Enable line: the pads carry current only while the modality's line is on (tDCS for DC, BES/tACS for AC). With the safety MCU in the loop it is the MCU's own line (`np_sim_safety_line_enabled`); without it the hub's request stands in, which cuts the pads at once where the device's MCU cuts at its next heartbeat, and grants with none of the MCU's checks (`UC-399`). The clock looks at the line before it moves and after every millisecond the MCU runs (`np_sim_set_clock_watch`), so a cut is integrated at the millisecond it happens. Delivered current: zero while the line is off; otherwise the commanded peak for AC (the quantity `np_stim_xcheck` compares, `OI-STIM-06`), and for DC a straight line from the present level to the target over the commanded seconds, which runs on behind a line that is off. Charge: the exact integral of the delivered DC magnitude, so nothing while the line is off, in the seam's 32 bits (`OI-UINT16-01`). Impedance: whatever the scenario gave the pair, no default. |
 | Clock | `np_sim_advance_ms` | Virtual after the first advance, so a 30 s ramp is deterministic and a scenario runs at once. Real until then. |
 | Harness | `platform_sim/src/np_sim_stim_harness.c` | Text commands that call the driver's every entry point (`control`, `telemetry`, `tick`, `tdcs_pause`, `tdcs_ramp`, `tdcs_ramp_up_ms`, `detect`, `shutdown`) and the runner's two call sites around the cross-check. |
 | Firmware it runs | the device's own files | `np_mod_stim.c`, `np_stim_xcheck.c`, `np_ramp_plan.c` and the stimulation half of `np_safety_spi.c` (`request_enable`, `request_disable`, `set_channel_current`). No firmware file changed. |
 | Bridge | `fw-bridge.js` | `kind: "stim_pair"` in `MODULE_SET`, `MODULE_FAIL`, `MODULE_CLEAR`, and `FW_COMMAND` `bes`, `tdcs`, `stim_stop`, `stim_shutdown`, `sample`, `tdcs_pause`, `stim_session_start`, `advance`. Built from validated integers and whitelisted names (`REQ-SIMFW-12`); the hostile-input test covers them. |
-| Tests | `platform_sim/tests/np_sim_stim_tests.c` | Seventeen scenarios, 68 checks: drive and stop, a BES amplitude above 1 mA refused before the DAC (`NP-FW-HUB-001` `REQ-FWHUB-78`; it was a cap reaching the DAC until Rev 38), a failed DAC write, an absent pair, over-delivery flagged once, a failed read counted against the bound, the tDCS ramp and its charge (0.5 x 1000 uA x 30 s = 15000 uC), a ramp below the 30 s floor and a current above 2 mA refused, the undeclared pad area, stop and its hold, pause and resume, the pause edges, the cross-check's envelope across commands and sessions, malformed commands, the probe, and the isolation and marking properties. |
+| Tests | `platform_sim/tests/np_sim_stim_tests.c` | Twenty-two scenarios, 87 checks: drive and stop, a BES amplitude above 1 mA refused before the DAC (`NP-FW-HUB-001` `REQ-FWHUB-78`; it was a cap reaching the DAC until Rev 38), a failed DAC write, an absent pair, over-delivery flagged once, a failed read counted against the bound, the tDCS ramp and its charge (0.5 x 1000 uA x 30 s = 15000 uC), a ramp below the 30 s floor and a current above 2 mA refused, the undeclared pad area, a stop cutting the pads while the DC model ramps on, pause and resume, the pause edges, the cross-check's envelope across commands and sessions, malformed commands, the probe, and the isolation and marking properties. |
 
 **Line coverage** (`firmware/platform_sim/tools/sim-coverage.sh`, gcov, the scenario tests only):
 
@@ -511,13 +511,16 @@ socket may share an index without meeting (`NP_SIM_KIND_STIM_PAIR`; the isolatio
 | What a charge-balanced waveform's "session total" charge is | The seam says only "session total". The model reports 0 for AC and the scenario test says so. An open question, not a number. |
 | What polarity 0 and 1 mean at the DAC | There is no polarity argument since Rev 81: the DC seams name the anode site first and the cathode site second (`NP-FW-HUB-001` `REQ-FWHUB-133`), and the model records the anode. Delivered current is still reported as a magnitude, and the sign of the DC current read is still undefined (`OI-SIMFW-15`). The cross-check takes the magnitude too. |
 | Waveform shape, frequency accuracy and phase | The model carries the commanded peak only. `np_mod_bes_tacs_params_t.phase_deg` is never passed to the DAC by the driver. |
-| The safety MCU's own charge ceiling | Not in the loop (`OI-SIMFW-09`). Every `result` says `safety_mcu: not_in_loop`, and the granted enables are therefore 0. |
+| The safety MCU in this suite | Not attached here: every `result` says `safety_mcu: not_in_loop`, and the hub's request stands in for the enable line (`UC-399`). It cuts at once and grants with none of the MCU's checks. The MCU's own line, its charge ceiling and its cut at the next heartbeat run in `np_sim_hub_safety_tests` (§24). |
+| What the DC output does behind a cut line, and which pads it reaches | The model runs a stop's ramp to zero on behind the cut line, as the driver asks, and a line that comes back on before the ramp ends finds the level it reached. The line belongs to the modality, so a pair still on that ramp when another pair takes the tDCS line counts as delivering again. Whether the device's DC output does either is not known: its seam is a stub (`OI-STIM-04`). |
 | A `-ffast-math` build of the cross-check | The simulator is built without `-ffast-math`, so it cannot see `isfinite()` folded away (`OI-SIMFW-31`); `np_stim_xcheck_nonfinite_tests` is built with the device flags. |
 | Non-stimulation records and a null record in `np_stim_xcheck_observe` | The harness cannot construct them; the firmware's own `np_stim_xcheck_tests` does. |
 | Browser drawing of an electrode pair | Not built. The page draws tiles; a stimulation pair has no place on the lattice. Needs a decision on where a pair is drawn (§3.3). |
 
 **What it found.** Nothing in the firmware. Two things in the seam contract: the charge and the polarity are
-defined nowhere (above), so any hardware or simulator answers them by guesswork. `OI-SIMFW-15`.
+defined nowhere (above), so any hardware or simulator answers them by guesswork. `OI-SIMFW-15`. *(Rev 85)* One in the
+model itself: it ignored the enable line, so after a stop it showed the pads carrying the 30 s ramp to zero the driver asks for,
+with the line already cut (`NP-FW-HUB-001` §5.5). The pads now carry current only while the line is on.
 
 ---
 
@@ -843,7 +846,7 @@ The bridge and the page now drive the safety MCU of §22. The rule is `REQ-SIMFW
 
 ## 24. The hub's own drivers commanding the safety MCU, as built (`REQ-SIMFW-07`)
 
-`np_sim_safety_tests` (§22) sets the hub's request mask and currents directly. `np_sim_hub_safety_tests` (4 scenarios, each in a forked child) commands the hub's own module
+`np_sim_safety_tests` (§22) sets the hub's request mask and currents directly. `np_sim_hub_safety_tests` (5 scenarios, each in a forked child) commands the hub's own module
 drivers instead, so the request the safety MCU sees is the one the driver made, and asserts the line at the pin:
 
 | Scenario | Seen |
@@ -851,6 +854,7 @@ drivers instead, so the request the safety MCU sees is the one the driver made, 
 | A PBM tile | `drive` makes the cranial request; no line before the session is signed; signed, the line is asserted and granted; a `stop` withdraws the request and the line goes. (The shipped governor refuses every load, `OI-SIMFW-11`; the scenario opens it with `np_sim_governor_open_for_test`.) |
 | A hot zone | the hub still commands the tile, the MCU has released its line, and the status says THERMAL. |
 | A tDCS pair | `tdcs` on a declared 1 cm2 electrode is granted once the runner's waveform and area declarations are sent, and cut at the 150 mC session ceiling while the hub goes on commanding the pair. |
+| A tDCS stop | `tdcs` on a declared 25 cm2 pad is granted, and the pads carry the 1000 uA its ramp reached. `stim_stop` withdraws the request, but the line and the current stay until the MCU next hears from the hub; that heartbeat releases the line, and from then no current reaches the pads and no charge is added, although the DC model is still on the stop's ramp to zero (`np_sim_stim.c`). |
 | The goggles | a 70 Hz photic drive (outside the refused 1 to 65 Hz band, `REQ-FWHUB-65`; it was 40 Hz until the band widened, `OI-FWHUB-37`) is asserted at the visual line; after the lift edge the request is withdrawn and the line is released. |
 
 Not verification evidence (`REQ-SIMFW-06`). The runner is still a stand-in: this scenario plays the heartbeat task, the signature and the declarations (§22).
@@ -1476,3 +1480,4 @@ A read of the reworked version, again without the author's conclusions, found no
 | 82 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-72`: ruled (the user, 2026-12-11; `docs/human-input/oi-simfw-71-secure-channel-design.md` §15): pairing must be authenticated, and the authentication is the `OI-SIMFW-71` channel; Bluetooth pairing stays LE Secure Connections Just Works as defence in depth; an operation that needs authentication travels in a record of the session. Still open: which characteristics need the session.** |
 | 83 | 2026-12-12 | NeurOne Software Engineering | **§30, OI-SIMFW-52 and the data services row: anon/ is removed (NP-FW-ANON-001 OI-ANON-07), so it is no longer a data service the twin lacks, and its four seams leave the census. The absent count is 19 as the check prints it; it read 24 while the tree held 23.** |
 | 84 | 2026-12-12 | NeurOne Firmware Engineering | **§7 `OI-SIMFW-31` (closed): the follow-ups are done. Apple clang `-O2 -ffast-math` folds the plain bit test to `true`. The test is now `np_float_is_finite` (`firmware/common/include/np_float_class.h`), which reads the bits back through a `volatile`. The cross-check, the auricular VNS contact check, the cervical pad mask, the module map's calibration check, PBM's EEG frequency map and the HRV pacer's rate checks call it. `sloreta_hdtdcs` has none of these comparisons, and the safety MCU uses no floating point. `np_stim_xcheck_nonfinite_tests` now tests the function itself and fails where a compiler folds it. No bound, tolerance or timing changed.** |
+| 85 | 2026-12-13 | NeurOne Firmware Engineering | **REQ-SIMFW-07, §13, §24: a stimulation pair's modelled current and charge flow only while its enable line is on (the safety MCU's line in the loop, else the hub's request as a stand-in, UC-399); the clock watches the line before it moves and after every millisecond the MCU runs. §13's model, test count (22 scenarios, 87 checks) and gaps (the stale "granted enables are therefore 0" row; what the DC output does behind a cut line), and §24's new tDCS-stop scenario.** |
