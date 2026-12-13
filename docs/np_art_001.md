@@ -4,7 +4,7 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 16
+**Revision:** 17
 
 **Date:** 2026-12-12
 
@@ -127,7 +127,7 @@ finding, as A16's was.
 | # | Artifact | Source that names it | Governing spec | Spec maturity | Tooling spec | Risk register | FAI checklist |
 |---|---|---|---|---|---|---|---|
 | **A17** | **T2 clinical electrode cap** (21-ch wet-gel qEEG, HD-tDCS 4×1, clinical tACS). **Added for `OI-ART-08`** | CLAUDE.md §3 (T2); `NP-HW-TCAP-001` §8 | `NP-HW-TCAP-001` Rev 2 (wiring and channel assignment only) | DRAFT, no mechanical content | ⛔ none | ⛔ none (`OI-TCAP-06`) | ⛔ **F1, F2, F4.** Named here as `NP-FAI-TCAP-001`, a named absence. FAI-HD01, -HD03 and -HD04 (`NP-FW-HD-001` §12) inspect this part (`NP-FAI-001` `OI-FAI-06`) |
-| **A18** | **T1 tES stimulation pads and leads** (tDCS, and BES/tACS where no T1-B pod fits) | `NP-FW-MMSOCK-001` P-1, **decided 2026-09-23** | ⛔ **none** | — | ⛔ none | ⛔ none | ⛔ F1 |
+| **A18** | **T1 tES stimulation pads and leads** (tDCS, and BES/tACS where no T1-B pod fits) | `NP-FW-MMSOCK-001` P-1, **decided 2026-09-23** | ⛔ **none** | — | ⛔ none | ⛔ **partial only:** `NP-RISK-002` §4.7 (`RISK-TESPAD-01`, tDCS sessions run back to back; held there because A18 has no specification; entered unscored Rev 23, rating `OI-RISK2-12`). The pad's own hazards have no entry (`OI-ART-11`) | ⛔ F1 |
 | **A19** | **40 Hz mastoid vibrotactile LRA pad** (accessory, `NP-ACC-PRIORITY-001` rank 1, class C1) | `docs/reference/accessories-roadmap.md` (provisional); mounts on `NP-TOOL-SHELL-002` S2-F01 (was `NP-TOOL-SHELL-001` F-04) | ⛔ none | provisional | ⛔ none | ✅ `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, vestibular, and §4.6 `RISK-VIBPAD-02`, skin; held there because A19 has no specification; entered unscored Rev 20 and Rev 21) | ⛔ F1 |
 | **A20** | **TEC base-station chiller** (rank 5, C2) | accessories roadmap (provisional); `NP-THERM-SINK-001` | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
 | **A21** | **Hip ice / PCM pack** (rank 15) | accessories roadmap (provisional) | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
@@ -324,3 +324,4 @@ worse than one with a stale section.
 | 14 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug's conductive element is an overmoulded PCB insert, hard-gold pads and 1 kΩ, the SEAT# pad keeping the tile's last-to-mate stagger (NP-DRV-SHELL-002 §6.2); no specification yet.** |
 | 15 | 2026-12-11 | NeurOne Systems Engineering | **§2.5 A19: the risk register cell points at `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, unscored), where the pad's hazard is held because A19 has no specification.** |
 | 16 | 2026-12-12 | NeurOne Systems Engineering | **§2.5 A19: the risk register cell names both held hazards, `RISK-VIBPAD-01` (vestibular) and `RISK-VIBPAD-02` (skin).** |
+| 17 | 2026-12-12 | NeurOne Systems Engineering | **§2.5 A18: the risk register cell points at `NP-RISK-002` §4.7 (`RISK-TESPAD-01`, unscored), where tDCS sessions run back to back are held because A18 has no specification. It is marked partial: the pad's own hazards have no entry (`OI-ART-11`).** |

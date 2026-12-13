@@ -419,8 +419,36 @@ class AppServices(
      * The automatic health-data backup (SWR-MG-03): off until the person turns it on while making a backup, then made again at launch
      * and hourly while the app stays open, whenever the last is over 20 hours old. Only the host's folder place can run unattended.
      */
+    /**
+     * The recordings the person deleted that a folder backup may still hold (`REQ-SW03-37` (b); `OI-PRIV-80` (2)): UHDR, in the person's own
+     * store. Every backup and restore leaves them out and removes them from the set it opens.
+     */
+    val deletedRecordings = life.neurone.shared.migration.DeletedRecordings(keyValueStore)
+
     /** The recordings in the UHDR folder, sealed beside each health-data backup and put back by its restore; null where the host keeps none. */
-    val waveformBackup: life.neurone.shared.migration.WaveformBackup? = platform.uhdrFolder?.let { life.neurone.shared.migration.WaveformBackup(it) }
+    val waveformBackup: life.neurone.shared.migration.WaveformBackup? =
+        platform.uhdrFolder?.let { life.neurone.shared.migration.WaveformBackup(it, deleted = deletedRecordings) }
+
+    /**
+     * Removing the recordings the person deletes from every folder backup the app can open (`REQ-SW03-37` (b); `OI-PRIV-80` (2), the
+     * principal, 2026-12-11): at once from a set the automatic backup's kept key opens, else at the next backup or restore there. Null where
+     * the host keeps no recordings.
+     */
+    val recordingsRemoval: life.neurone.shared.migration.BackupRecordingsRemoval? = waveformBackup?.let { waveforms ->
+        life.neurone.shared.migration.BackupRecordingsRemoval(::recordingFolders, { scheduledBackup.keptKey() }, waveforms, deletedRecordings)
+    }
+
+    /**
+     * The folder backups this app can open: on a host with folders, its default folder and the folder the person chose (kept even while
+     * it cannot be reached, so a drive plugged in again is still reached); otherwise the host's fixed place, where it can hold recordings.
+     * A cloud account holds none (SWR-MG-21), and a folder the person no longer uses is not known.
+     */
+    private fun recordingFolders(): List<life.neurone.shared.migration.RecordingsFolder> {
+        val places = platform.folderPlaces
+            ?: return listOfNotNull(platform.migrationPlace?.takeIf { it.carriesRecordings }?.let { p -> life.neurone.shared.migration.RecordingsFolder(p.id) { p } })
+        val chosen = keyValueStore.getString(life.neurone.shared.migration.BACKUP_FOLDER_KEY)?.takeIf { it.isNotBlank() }
+        return listOfNotNull(places.defaultFolder, chosen).distinct().map { f -> life.neurone.shared.migration.RecordingsFolder(f) { places.placeAt(f) } }
+    }
 
     val scheduledBackup = life.neurone.shared.migration.ScheduledBackup(
         { backupPlace.value }, installStore, migrationItems, waveforms = waveformBackup, onChange = { syncBackgroundSchedule(); syncLoginItem() },
@@ -522,8 +550,18 @@ class AppServices(
      */
     suspend fun runBackgroundBackup(): life.neurone.shared.migration.ScheduledBackup.Outcome? {
         val outcome = if (savedDataUnreadable) null else scheduledBackup.runIfDue()
+        if (outcome != null) finishRecordingRemovals()
         syncBackgroundSchedule()
         return outcome
+    }
+
+    /**
+     * Try again to remove recordings the person deleted from a folder backup that still holds them (`REQ-SW03-37` (b)): a drive plugged in
+     * again is reached at the next run, without waiting for the next backup into it. Nothing is tried while the saved data cannot be read.
+     */
+    private suspend fun finishRecordingRemovals() {
+        val removal = recordingsRemoval ?: return
+        if (!savedDataUnreadable && removal.pending) removal.retry()
     }
     /** Given the lock, so it holds no history while locked and merges a session that finishes then (`REQ-PRES-01` (d)). */
     val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges, hasPerson = { openProfile.id != null })
@@ -776,6 +814,7 @@ class AppServices(
         scope.launch {
             while (true) {
                 scheduledBackup.runIfDue()
+                finishRecordingRemovals()
                 kotlinx.coroutines.delay(BACKUP_CHECK_MILLIS)
             }
         }

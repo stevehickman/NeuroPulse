@@ -167,6 +167,8 @@ internal fun RestoreReportView(r: RestoreReport) {
         is WaveformRestoreResult.Done -> {
             Text(stringResource(Res.string.migration_restore_waveforms_done, w.restored))
             if (w.unreadable > 0) Text(stringResource(Res.string.migration_restore_waveforms_unreadable, w.unreadable))
+            // A recording the person deleted on this device is never put back (`REQ-SW03-37` (b)).
+            if (w.withheld > 0) Text(stringResource(Res.string.migration_restore_waveforms_withheld, w.withheld))
         }
         WaveformRestoreResult.WrongSecret -> Text(stringResource(Res.string.migration_restore_waveforms_locked))
         WaveformRestoreResult.Failed -> Text(stringResource(Res.string.migration_restore_waveforms_failed))

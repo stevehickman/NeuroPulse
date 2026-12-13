@@ -34,6 +34,7 @@
     "np.limits.helmets",
     "np.backup.auto-secret",
     "np.backup.auto-failure",
+    "np.backup.recordings-deleted",
     "np.presence.enabled",
     "np.presence.passphrase-wrap",
     "np.presence.held-changes",

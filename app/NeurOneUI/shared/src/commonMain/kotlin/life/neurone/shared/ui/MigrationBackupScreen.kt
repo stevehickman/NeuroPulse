@@ -106,6 +106,11 @@ fun MigrationBackupScreen(
         if (place != null && portable == null && linkPlace == null) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(Res.string.migration_backup_place, place.label), style = MaterialTheme.typography.bodySmall)
+            // A folder whose files show when they were written (Android's folder dialog) is said before any backup is made, so the person
+            // chooses the place knowing it (`REQ-SW03-29` (f); the principal, 2026-12-11, `OI-BACKUP-02` A).
+            if (place.showsWriteTimes) {
+                Text(stringResource(Res.string.migration_backup_folder_shows_times), style = MaterialTheme.typography.bodySmall)
+            }
             BackupFolderRow(app)
             storage?.let { StorageCheckNote(it) }
             AutomaticBackupStatus(app)
@@ -197,7 +202,10 @@ fun MigrationBackupScreen(
                 ItemList(Res.string.migration_backup_carried_title, s.written)
                 ItemList(Res.string.migration_backup_left_out_title, s.omitted)
                 when (val w = s.waveforms) {
-                    is WaveformBackupResult.Done -> Text(stringResource(Res.string.migration_backup_waveforms_done, w.total, w.written))
+                    is WaveformBackupResult.Done -> {
+                        Text(stringResource(Res.string.migration_backup_waveforms_done, w.total, w.written))
+                        if (w.removed > 0) Text(stringResource(Res.string.migration_backup_waveforms_removed, w.removed))
+                    }
                     WaveformBackupResult.Failed -> Text(stringResource(Res.string.migration_backup_waveforms_failed), color = MaterialTheme.colorScheme.error)
                     WaveformBackupResult.NothingToBackUp, null -> {}
                 }

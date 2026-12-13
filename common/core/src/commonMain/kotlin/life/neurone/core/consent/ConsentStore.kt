@@ -840,6 +840,48 @@ class ConsentStore(
     private fun categoriesOf(studyId: String): List<ResearchCategory>? =
         pendingInvitations.firstOrNull { it.studyId == studyId }?.researchCategories
 
+    /**
+     * Cut down a closed study invitation and a decided expansion request to what is still read (`REQ-CONSENT-43`, the
+     * principal's ruling on `OI-PRIV-64` Q2, 2026-12-11). True if anything changed. Run when the record is read and before
+     * every write.
+     *
+     * - An invitation that is closed, whose descriptor has expired, and in whose study no participation is active keeps only
+     *   its study id, its posture and its decision ([StudyInvitation.reduced]). [hasDecided] reads no more than that, and
+     *   [categoriesOf] is read only for an active participation. One with no expiry day (stored before descriptors carried
+     *   one) is never cut down, because nothing shows that its descriptor expired.
+     * - A decided expansion request is kept while its grant's record is kept, active or revoked (`REQ-CONSENT-26`), as that
+     *   grant's audit record. One whose grant's record is gone is removed. A pending request is not touched.
+     *
+     * No period is set. Each condition is an event, and a period would be a number with no derivation (`CLAUDE.md` §18).
+     * Neither part runs on what could not be read. While a research record is unreadable, the participations in memory are
+     * defaults, so an active participation would not be seen. While a grant list, or the quarantine list itself, is
+     * quarantined, a grant missing from the list in memory may be held in it.
+     */
+    private fun trimClosedRecords(): Boolean {
+        var changed = false
+        if (!consentRecordUnreadable) {
+            val today = todayIso()
+            val active = studyParticipations.filter { it.isActive }.map { it.studyId }.toSet()
+            val kept = pendingInvitations.map {
+                val expired = it.expiresOnDay != null && !ConsentEngine.notExpired(it.expiresOnDay, today)
+                if (!it.isOpen && expired && it.studyId !in active) it.reduced() else it
+            }
+            if (kept != pendingInvitations) {
+                pendingInvitations = kept
+                changed = true
+            }
+        }
+        if (quarantinedBlobs.none { it.key == GRANTS_KEY || it.key == QUARANTINE_KEY }) {
+            val grantIds = clinicianGrants.map { it.id }.toSet()
+            val kept = expansionRequests.filter { it.isPending || it.grantId in grantIds }
+            if (kept.size != expansionRequests.size) {
+                expansionRequests = kept
+                changed = true
+            }
+        }
+        return changed
+    }
+
     /** The person has committed a research-consent decision, which ends a quarantine (`REQ-CONSENT-20`). */
     private fun markRedecided() {
         if (!consentRecordUnreadable) return
@@ -1302,12 +1344,16 @@ class ConsentStore(
         // transmission, and a participation left active by a withdrawal that should have stopped it.
         studyParticipations = storedParticipations.map { it.normalised() }
         withdrawUncoveredParticipations()
-        if (studyParticipations != storedParticipations) save()
+        // A closed record nothing reads any longer is cut down now, not at the next change (`REQ-CONSENT-43`): a descriptor
+        // expires with no event of its own.
+        val trimmed = trimClosedRecords()
+        if (studyParticipations != storedParticipations || trimmed) save()
     }
 
     private fun save() {
         // The lock closed under a running operation: nothing is written, and the lock's own listener drops what is held in memory.
         if (!writable()) return
+        trimClosedRecords()
         try {
             saveAll()
         } catch (e: SecretKeyUnavailableException) {

@@ -86,6 +86,9 @@ fun SettingsScreen(
     // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
     var eegRevoked by remember { mutableStateOf(false) }
     var deletingRecordings by remember { mutableStateOf(false) }
+    // Recordings the person deleted that a folder backup still holds, and the dialog that tries again to remove them (REQ-SW03-37 (b)).
+    var finishingBackups by remember { mutableStateOf(false) }
+    var backupsPending by remember { mutableStateOf(app.recordingsRemoval?.pending == true) }
     var eegGranted by remember {
         mutableStateOf(app.keyValueStore.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
@@ -191,13 +194,26 @@ fun SettingsScreen(
         else -> {
             if (eegRevoked) EegRevokedDialog(onDismiss = { eegRevoked = false })
             val folder = app.platform.uhdrFolder
-            if (deletingRecordings && folder != null) EegRecordingsDeleteDialog(folder, onDismiss = { deletingRecordings = false })
+            val removal = app.recordingsRemoval
+            if (deletingRecordings && folder != null) {
+                EegRecordingsDeleteDialog(folder, onDismiss = {
+                    deletingRecordings = false
+                    backupsPending = removal?.pending == true
+                }, backups = removal)
+            }
+            if (finishingBackups && folder != null) {
+                EegRecordingsDeleteDialog(folder, onDismiss = {
+                    finishingBackups = false
+                    backupsPending = removal?.pending == true
+                }, backups = removal, backupsOnly = true)
+            }
             SettingsContent(
                 app = app,
                 eegGranted = eegGranted,
                 onManageEeg = { showBipa = true },
                 onManageTreatmentConsent = { showTreatmentConsent = true },
                 onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
+                onFinishBackups = if (app.platform.uhdrFolder != null && backupsPending) ({ finishingBackups = true }) else null,
                 onRevokeEeg = {
                     app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
                     app.protocolLibrary.updateEEGConsent(false)
@@ -233,6 +249,7 @@ private fun SettingsContent(
     onManageTreatmentConsent: () -> Unit,
     onRevokeEeg: () -> Unit,
     onDeleteRecordings: (() -> Unit)?,
+    onFinishBackups: (() -> Unit)?,
     onManageResearch: () -> Unit,
     onManageFirmware: () -> Unit,
     onDeviceSetup: () -> Unit,
@@ -287,6 +304,12 @@ private fun SettingsContent(
             Text(stringResource(Res.string.eeg_recordings_summary), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onDeleteRecordings) { Text(stringResource(Res.string.eeg_recordings_delete_button)) }
+            // Some folder backup still holds recordings the person deleted: it said so at the deletion, and says so here until it is done.
+            if (onFinishBackups != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(Res.string.eeg_recordings_backup_pending), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = onFinishBackups) { Text(stringResource(Res.string.eeg_recordings_backup_pending_button)) }
+            }
         }
 
         Spacer(Modifier.height(24.dp))
