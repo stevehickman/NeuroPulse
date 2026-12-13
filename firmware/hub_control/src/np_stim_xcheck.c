@@ -6,6 +6,7 @@
  */
 
 #include "np_stim_xcheck.h"
+#include "../../common/include/np_float_class.h"   /* np_float_is_finite (OI-SIMFW-31) */
 
 #include <math.h>
 #include <string.h>
@@ -29,21 +30,6 @@ static np_xcheck_chan_t s_chan[NP_SAFETY_MAX_CHANNELS];
  * ramp-down that ended before the shutdown began. */
 _Static_assert(NP_STIM_XCHECK_CUT_HOLD_MS < NP_RUNNER_SHUTDOWN_MS, "a stop's hold ends within the runner's shutdown wait");
 _Static_assert(NP_RUNNER_TELEM_INTERVAL_MS < NP_RUNNER_SHUTDOWN_MS, "a ramp hold's anchoring slack ends within the shutdown wait");
-
-/*
- * True for a finite float.  Tested on the bits, not with isfinite(): the hub is
- * built with -ffast-math (CMakeLists.txt), which makes the compiler assume no
- * NaN or infinity and folds isfinite() away (arm-none-eabi-gcc 13.2.1 emits no
- * test for it), and a NaN comparison has no defined outcome.  An all-ones
- * exponent field is NaN or infinity.  Same test as np_mod_vns.c (OI-SIMFW-17);
- * a shared header is OI-SIMFW-31's follow-up.
- */
-static bool xcheck_float_is_finite(float v)
-{
-    uint32_t bits;
-    memcpy(&bits, &v, sizeof(bits));
-    return (bits & 0x7F800000UL) != 0x7F800000UL;
-}
 
 /* The modalities whose telemetry carries a DELIVERED current read, and the
  * safety-MCU channel each one's commanded current is published on.  Every
@@ -172,12 +158,12 @@ bool np_stim_xcheck_observe(const np_telem_record_t *rec, uint32_t now_ms)
 
     /* Magnitude: DC polarity may read back negative.  A non-finite reading
      * cannot show delivery is within bounds, so it counts against it.  The
-     * finiteness test is on the bits (xcheck_float_is_finite), because under
-     * -ffast-math isfinite() is dead code and the NaN outcome of the magnitude
-     * comparison below is whatever condition code the compiler chose
-     * (OI-SIMFW-31, REQ-FWHUB-41). */
+     * finiteness test is np_float_is_finite, which -ffast-math cannot fold:
+     * under it isfinite() is dead code, a plain bit test can be folded too, and
+     * the NaN outcome of the magnitude comparison below is whatever condition
+     * code the compiler chose (OI-SIMFW-31, REQ-FWHUB-41). */
     const float delivered = rec->data.stim.current_ua;
-    const bool  excess    = !xcheck_float_is_finite(delivered) ||
+    const bool  excess    = !np_float_is_finite(delivered) ||
                             fabsf(delivered) > bound + margin;
 
     if (!excess) {

@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 64
+**Revision:** 65
 
 **Date:** 2026-12-12
 
@@ -830,9 +830,9 @@ driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from it
 `np_application.elf` links with 0 warnings, text 113,217 → 118,117 B, of which 4,096 B is the block of zeros the
 writes are made from.
 
-#### 4.8.11 The anonymisation seams removed ({date}, census 124 → 120, `NP-FW-ANON-001` `OI-ANON-07`)
+#### 4.8.11 The anonymisation seams removed (2026-12-12, census 124 → 120, `NP-FW-ANON-001` `OI-ANON-07`)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the census falls by four because the seams' module is gone, not because they were
+> **Rev 65 (2026-12-12) — the census falls by four because the seams' module is gone, not because they were
 > driven.**
 
 Research anonymisation runs in the app, written once in Rust in `common/npps-core` (the user, 2026-12-11,
@@ -5075,3 +5075,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 62 | 2026-12-11 | NeurOne Software Engineering | **§6.16: .github/toolchain.json holds a terraform pin, the setup-toolchain action installs it through hashicorp/setup-terraform (wrapper off), and check-toolchain-pins.ts forbids that action and a terraform_version key in a workflow, with self-test cases; used by the read-log Terraform job of posthog-infra-ci.yml (OI-PRIV-47).** |
 | 63 | 2026-12-12 | NeurOne Software Engineering | **§5.0.2: the declaration table lists every gate CI runs (sixty-two, eleven when the guard was added), each with the jobs that run it, what it checks in its own header's words and its `CI-Scan-Paths` as written; eight scripts that check without declaring a gate, and what neither table holds, follow it.** No gate or workflow changes. |
 | 64 | 2026-12-12 | NeurOne Software Engineering | **§4.15.2: crypto_ed25519_check() checks the cofactored equation [8](S·B − H·A − R) = identity (Monocypher 4.0.2, crypto_eddsa_check_equation), so under a key A of order dividing 8 R = S·B verifies every message, under each of the fourteen encodings and not only the identity; it said cofactorless. Checked against the vendored source and by a host run (R the identity, S = 0: 256 random messages verified under each encoding, and a real key refused it). np_signature_key_is_small_order() and its seven entries are unchanged; the same wording is corrected in np_signature.h, np_signature.c and the T11 comment of np_bootloader_app_image_tests.c.** |
+| 65 | 2026-12-12 | NeurOne Software Engineering | **New §4.8.11: the SW-02 platform census falls from 124 to 120 because firmware/anon/ is removed with its seams (NP-FW-ANON-001 OI-ANON-07), not because they were driven; §5.1's listing drops the firmware/anon/ path.** |
