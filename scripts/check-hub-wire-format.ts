@@ -305,7 +305,9 @@ const FIXTURES: { label: string; type: string; params: object }[] = [
   { label: "audio_entrainment", type: "audio_entrainment", params: { carrierHz: 200, binauralBeatsHz: 10, volumeDb: 65, boneConductionPacer: false, eegAdaptive: false } },
   { label: "visual_stimulation", type: "visual_stimulation", params: { mode: "binocular", frequencyHz: 10, emdrCadenceHz: 1, enableIrlt: false } },
   { label: "qeeg_21ch", type: "qeeg_21ch", params: { montage: "standard_1020", reference: "linked_ear", sloretaEnabled: true } },
-  { label: "tms", type: "tms", params: { tmsProtocol: "rTMS", target: "DLPFC_L", frequencyHz: 10, intensityPercentMT: 110, pulseCount: 3000 } },
+  // 300 pulses at 10 Hz take 30 s, inside the 60 s session: the compiler refuses an rTMS block whose pulses do not fit the
+  // time it runs (REQ-NPPS-70), and 3,000 did not.
+  { label: "tms", type: "tms", params: { tmsProtocol: "rTMS", target: "DLPFC_L", frequencyHz: 10, intensityPercentMT: 110, pulseCount: 300 } },
   { label: "pbm_deep_1170nm", type: "pbm_deep_1170nm", params: { intensityMWcm2: 500, frequencyHz: 40, dutyCyclePercent: 25 } },
   { label: "clinical_tacs", type: "clinical_tacs", params: { frequencyHz: 10, intensityMilliamps: 2, waveform: "sinusoidal", channelCount: 21 } },
   { label: "hd_tdcs", type: "hd_tdcs", params: { target: "DLPFC_L", montage: "ring_4x1", intensityMilliamps: 2 } },
