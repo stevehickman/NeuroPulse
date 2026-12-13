@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 147
+**Revision:** 149
 
 **Date:** 2026-12-12
 
@@ -2827,7 +2827,7 @@ number the DAC is given, the number the MCU integrates and the number this check
 are one number, and a refused command changes none of them. *(Until then the three were the capped
 value: a BES command authored at 5 mA was driven, published and held at 1 mA.)* At each telemetry snapshot the runner passes the record to `np_stim_xcheck_observe()`.
 An **excess** is `|delivered| > bound + max(bound × TOL_PCT %, FLOOR_UA)`. A non-finite reading
-counts as an excess, because it cannot show delivery is in bounds. **The finiteness test is on the float's exponent bits**, not `isfinite()`: the hub is built with `-ffast-math`, which folds `isfinite()` away and leaves the NaN outcome of the magnitude comparison to the compiler's choice of condition code (`OI-SIMFW-31`, `np_stim_xcheck_nonfinite_tests`). `NP_STIM_XCHECK_CONSECUTIVE`
+counts as an excess, because it cannot show delivery is in bounds. **The finiteness test is `np_float_is_finite`, on the float's exponent bits read back through a `volatile`** (`firmware/common/include/np_float_class.h`), not `isfinite()`. The hub is built with `-ffast-math`, which folds `isfinite()` away, can fold a plain test on the bits as well (Apple clang does), and leaves the NaN outcome of the magnitude comparison to the compiler's choice of condition code. The `volatile` read cannot be folded. `np_stim_xcheck_nonfinite_tests` tests it under the device's flags (`OI-SIMFW-31`). `NP_STIM_XCHECK_CONSECUTIVE`
 excesses in a row raise **one** SHDR flag for that channel for the session. An in-bound snapshot
 resets the run.
 
@@ -2867,7 +2867,7 @@ the start/stop interface.
 
 **Contact confirmation precedes the enable request**: impedance must fall in
 `[VNS_CONTACT_MIN_OHM, VNS_CONTACT_MAX_OHM]` = [500 Ω, 5000 Ω] before `np_mod_vns_control()` requests
-`NP_SAFETY_EN_VNS_HRV`. **A non-finite reading (NaN, infinity) is refused with the same status as an out-of-range one** (`OI-SIMFW-17`, `REQ-VNSC-07`); the driver tests the float's exponent bits, because the hub is built with `-ffast-math`, under which `isfinite()` and a NaN comparison may be folded away. The safety MCU independently holds the enable if contacts are not confirmed
+`NP_SAFETY_EN_VNS_HRV`. **A non-finite reading (NaN, infinity) is refused with the same status as an out-of-range one** (`OI-SIMFW-17`, `REQ-VNSC-07`). The driver tests finiteness with `np_float_is_finite`, which reads the float's exponent bits back through a `volatile`. The hub is built with `-ffast-math`, which may fold `isfinite()`, a NaN comparison or a plain test on the bits (`OI-SIMFW-31`). The safety MCU independently holds the enable if contacts are not confirmed
 (CLAUDE.md §4.2) — the hub check exists to avoid asking, not to substitute for the MCU's refusal.
 
 **An amplitude above `NP_VNS_MAX_CURRENT_UA` (40 mA, the stop-gap of `OI-VNSCLIP-09`; GitHub #554, #559) is refused with `NP_HUB_ERR_INVALID_ARG`, never clamped** (`REQ-FWHUB-78` (c)). It was driven, and published to the safety MCU, as 40 mA. The check is the first thing after the length check: before the impedance read, the EEG reference routing, the PPG, the HRV session and the stimulator, so it starts nothing and a session already running is left as it was. The 40 mA value is unchanged.

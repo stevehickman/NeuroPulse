@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 42
+**Revision:** 43
 
 **Date:** 2026-12-12
 
@@ -788,7 +788,7 @@ Two callers were written against the stronger property:
 | Caller | What it assumes | Why that is not available |
 |---|---|---|
 | `np_config.h`, `NP_SNVS_RESET_IN_PROGRESS` | *"If set on boot, a reset was interrupted **by power loss**; re-run SANITIZE"* (`np_main.c` re-erases UHDR/SHDR/Config on it) | A power loss clears the flag, so the interrupted reset is **not** detected and the device boots with data half-erased — the outcome the comment says must never happen |
-| `np_main.c`, `NP_SNVS_ANON_IN_PROGRESS` (removed at Rev {NP-FW-NVRAM-001 to}, §3.4.1) | Recovery from *"a research anonymization run interrupted by power loss"* (`NP-FW-EMMC-002` §D.6) | Same. Here the residual is benign — Scratch is zeroed on every boot anyway by `EMMC-SCR-01` — so the flag is redundant rather than wrong |
+| `np_main.c`, `NP_SNVS_ANON_IN_PROGRESS` (removed at Rev 43, §3.4.1) | Recovery from *"a research anonymization run interrupted by power loss"* (`NP-FW-EMMC-002` §D.6) | Same. Here the residual is benign — Scratch is zeroed on every boot anyway by `EMMC-SCR-01` — so the flag is redundant rather than wrong |
 
 Neither is this document's to fix, and the first is a factory-reset correctness question rather than a
 storage-layer one. Both are recorded: **`OI-NVRAM-05`**, and it is blocking for the factory-reset
@@ -810,7 +810,7 @@ boot (`EMMC-SCR-01`, `zero_scratch_partition()`), and the per-run key was SRAM-o
 mid-run leaves nothing readable and nothing to detect. `LPGPR2` is redundant, as the table above
 said, and now its comments say so.
 
-> **Rev {NP-FW-NVRAM-001 to} ({date}) — the anonymisation flag and its caller are gone.** Research
+> **Rev 43 (2026-12-12) — the anonymisation flag and its caller are gone.** Research
 > anonymisation runs in the app (the user, 2026-12-11, `NP-FW-ANON-001` §1), and `firmware/anon/` was
 > removed under `NP-FW-ANON-001` `OI-ANON-07`. The bootloader's recovery branch in `np_main.c` and
 > `NP_SNVS_ANON_IN_PROGRESS` went with it, so `LPGPR2` is unused. `EMMC-SCR-01` still erases Scratch on
@@ -2631,3 +2631,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 40 | 2026-12-09 | NeurOne Firmware + Data Architecture | **§3.3.1.7, `OI-NVRAM-31`: the goggles' channel count is fixed at 24, exactly a ports row's four slots plus 20 spare, so the record does not change; the item stays open for the bit-to-channel map and the driver's lit-channel report.** |
 | 41 | 2026-12-11 | NeurOne Firmware Engineering | **§8.5 and §8.5.1: the 5 °F bands read "built Rev 30 with its gate shut", as §8.1 already did. `np_work_env.c` runs on every hub, but no sensor is fitted and `NP_WENV_DEMONSTRATION_PASSED` is 0, so nothing is stored or reported (`NP-FW-HUB-001` `REQ-FWHUB-100`). The who-sees table is corrected; the Rev 21 amendment, the opening of §8.5.1 and the Rev 26 ruling bullet are annotated in place, keeping "no sensor may feed SHDR today" and leaving the ruling unchanged.** |
 | 42 | 2026-12-12 | NeurOne Firmware Engineering | **The opening READ FIRST note, §4.1, §6.5.1 and §12 `RISK-NVRAM-10`: Map 4, the tile odometer, is two 64-byte slots, following `NP-MOD-ID-001` Rev 9. No NVRAM design changes.** |
+| 43 | 2026-12-12 | NeurOne Firmware Engineering | **§3.4, §3.4.1: the anonymisation flag NP_SNVS_ANON_IN_PROGRESS and its bootloader caller are removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07), so SNVS_LPGPR2 is unused; Scratch is still erased on every boot (EMMC-SCR-01). The factory-reset half is unchanged.** |

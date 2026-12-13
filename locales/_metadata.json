@@ -59,6 +59,33 @@
   "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
     "legal_review_required": true
   },
+  "EEG_RECORDINGS_BACKUP_CLEAR": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_LOCKED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_IN_USE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_REACHED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVE_ALL_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_TITLE": {
+    "legal_review_required": true
+  },
   "EEG_RECORDINGS_DELETED": {
     "legal_review_required": true
   },

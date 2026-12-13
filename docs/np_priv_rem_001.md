@@ -4,7 +4,7 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 12
+**Revision:** 13
 
 **Date:** 2026-12-12
 
@@ -276,7 +276,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
    **Superseded 2026-12-11:** the engine is one Rust module in `common/npps-core`, reached by every app
    (NP-FW-ANON-001 §1, §2; `CLAUDE.md` §22). The four parts are the same, and the noise takes its random bytes from the
    app, not the TRNG (§6.4). The hub's `firmware/anon/` was removed with its tests under NP-FW-ANON-001 `OI-ANON-07`
-   (closed, NP-PRIV-REM-001 Rev {NP-PRIV-REM-001 to}, {date}).
+   (closed, NP-PRIV-REM-001 Rev 13, 2026-12-12).
 
 3. **Engage external DP reviewer** before implementing §6 (Laplace mechanism). Required sign-off on:
    - ε=1.0 total privacy budget is sufficient for the intended use (EEG spectral features + HRV aggregates)
@@ -1141,3 +1141,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |
+| 13 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the hub's firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07 closed), no longer only retired; the step's tasks are unchanged.** |
