@@ -34,7 +34,7 @@ class DesktopFolderPlaces(
     override fun placeAt(folder: String): MigrationPlace {
         val directory = File(folder)
         require(folder == defaultFolder || directory.isDirectory) { "'$folder' is not a folder that exists" }
-        return MigrationPlace(directory.path, DirectoryObjectStore(directory.toPath()), ObjectStoreRoute("local-folder", atomicClaim = true))
+        return MigrationPlace(directory.path, DirectoryObjectStore(directory.toPath()), ObjectStoreRoute("local-folder", atomicClaim = true), id = folder)
     }
 
     /**
