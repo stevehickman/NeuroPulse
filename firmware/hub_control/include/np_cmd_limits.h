@@ -53,6 +53,13 @@
  * defines for use, and a code above 7 does not fit the 3-bit field: it used to be masked into another gain. */
 #define NP_EEG_GAIN_CODE_MAX  6U
 
+/* EEG mains notch: the four values the wire names (np_hub_config.h: none, 50 Hz, 60 Hz, and the mains the helmet
+ * measures, the only one the compiler writes).  Any other is refused, on the 8-channel headset and on the 21-channel
+ * cap, at load and, by the headset's driver, at dispatch (REQ-FWHUB-120; OI-FWHUB-52 (3)).  No filter is built yet,
+ * so a value the wire does not name would be stored as authored and, once the notch is built, read as a filter nobody
+ * defined.  The values the wire names, not a number with a source of its own. */
+#define NP_EEG_NOTCH_MAX      NP_EEG_NOTCH_MAINS
+
 /* Goggles zone mask: 12 bits.  zone_mask_lo is bits 0..7 and the low four bits of zone_mask_hi are bits 8..11.
  * The upper four bits of zone_mask_hi are reserved and must be zero; a descriptor that sets one is refused
  * (the principal, 2026-11-11).  A width of the field, not a number with a source of its own. */
@@ -131,7 +138,11 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_bes_tacs_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
-        return (p.amplitude_ua > STIM_MAX_AMP_BES_UA ||
+        /* REQ-FWHUB-136: two pads at one site are not a pair, whatever else the command says.  Whether each code is a
+         * site at all needs the descriptor's hardware version, which this predicate does not have: load checks it
+         * (np_chan_decl_check_profile, REQ-FWHUB-135). */
+        return (p.site_a == p.site_b ||
+                p.amplitude_ua > STIM_MAX_AMP_BES_UA ||
                 p.freq_mhz < NP_BES_FREQ_MHZ_MIN || p.freq_mhz > NP_BES_FREQ_MHZ_MAX)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
@@ -145,7 +156,15 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_eeg_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
-        return (p.gain > NP_EEG_GAIN_CODE_MAX) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
+        return (p.gain > NP_EEG_GAIN_CODE_MAX || p.notch > NP_EEG_NOTCH_MAX) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
+    }
+    case NP_MOD_QEEG_21CH: {
+        /* The cap's notch has the headset's encoding.  Its driver is a stub that detects nothing, so no command reaches
+         * it at dispatch: this is the load-time check until it is built (REQ-FWHUB-120 (c); REQ-FWHUB-78 (i)). */
+        np_mod_qeeg_21ch_params_t p;
+        if (len < sizeof p) { return NP_HUB_OK; }
+        memcpy(&p, params, sizeof p);
+        return (p.notch > NP_EEG_NOTCH_MAX) ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_VISUAL: {
         np_mod_visual_params_t p;
@@ -204,7 +223,9 @@ static inline np_hub_status_t np_cmd_limits_check(np_hub_mod_type_t mod_type,
         np_mod_tdcs_params_t p;
         if (len < sizeof p) { return NP_HUB_OK; }
         memcpy(&p, params, sizeof p);
-        return (p.current_ua > STIM_MAX_AMP_TDCS_UA || p.ramp_s < STIM_MIN_RAMP_S)
+        /* REQ-FWHUB-136: an anode and a cathode at one site are no current path; the site codes themselves are load's
+         * (REQ-FWHUB-135). */
+        return (p.anode_site == p.cathode_site || p.current_ua > STIM_MAX_AMP_TDCS_UA || p.ramp_s < STIM_MIN_RAMP_S)
                  ? NP_HUB_ERR_INVALID_ARG : NP_HUB_OK;
     }
     case NP_MOD_VNS_HRV: {

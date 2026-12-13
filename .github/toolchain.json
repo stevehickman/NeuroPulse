@@ -13,5 +13,7 @@
   "rustNote": "Exact, not stable: the toolchain is installed with rustup, which ships on every runner image, so a stale image cannot change what is built.",
   "python": "3.11",
   "armGcc": "13.2.Rel1",
-  "armGccNote": "Pinned so a toolchain change is a reviewable commit. Must satisfy the NP_ARM_GCC_MIN_VERSION 12.3 gate in firmware/cmake/arm-none-eabi.cmake."
+  "armGccNote": "Pinned so a toolchain change is a reviewable commit. Must satisfy the NP_ARM_GCC_MIN_VERSION 12.3 gate in firmware/cmake/arm-none-eabi.cmake.",
+  "terraform": "1.17.3",
+  "terraformNote": "Exact, not latest: hashicorp/setup-terraform installs this version for the jobs that validate infra/read-log-aws (posthog-infra-ci.yml, OI-PRIV-47). 1.17.3 (released 2026-12-02) was the newest release when the job was added on 2026-12-10; main.tf needs >= 1.5."
 }

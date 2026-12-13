@@ -141,6 +141,10 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
                 lines.push(format!("channels: {}", p.s("channels")?));
             }
             lines.push(format!("closed_loop: {}", p.b("closedLoopEnabled")?));
+            // Written only when it is not the default, so a protocol that never named a reference reads as it was written.
+            if let Some(r) = params["reference"].as_str().filter(|r| *r != "linked_ear") {
+                lines.push(format!("reference: {r}"));
+            }
             lines
         }
         "bes_tacs" => vec![

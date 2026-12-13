@@ -42,7 +42,6 @@ C np_tier_identity_nokey_tests
 C np_tier_identity_tests
 
 B np_accel_shdr_tests
-B np_anon_tests
 B np_app_cache_agreement_tests
 B np_app_clock_agreement_tests
 B np_app_link_agreement_tests
@@ -65,6 +64,7 @@ B np_shdr_content_tests
 B np_pairing_table_tests
 B np_pairing_reset_tests
 B np_reset_cmd_tests
+B np_token_cmd_tests
 B np_crypto_tests
 B np_cvns_fai_tests
 B np_cvns_fault_summary_tests

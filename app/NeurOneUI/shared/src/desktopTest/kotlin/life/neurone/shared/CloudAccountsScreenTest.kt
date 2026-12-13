@@ -118,6 +118,34 @@ class CloudAccountsScreenTest {
         assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size)
     }
 
+    /** How many times each of the two whole-account notes is on the screen, for a build registered as [config]. */
+    private fun androidx.compose.ui.test.ComposeUiTest.scopeNotes(config: CloudAuthConfig): Pair<Int, Int> {
+        var storage = ""
+        var azure = ""
+        setContent {
+            storage = stringResource(Res.string.cloud_scope_note_google_cloud_storage, stringResource(Res.string.cloud_service_aws_s3))
+            azure = stringResource(Res.string.cloud_scope_note_azure_blob, stringResource(Res.string.cloud_service_azure_blob_sas))
+            CloudAccountsScreen(app(config), onDone = {})
+        }
+        waitForIdle()
+        return onAllNodesWithText(storage).fetchSemanticsNodes().size to onAllNodesWithText(azure).fetchSemanticsNodes().size
+    }
+
+    // @verifies SWR-MG-30#i
+    @Test fun the_cloud_storage_card_says_its_sign_in_reaches_every_bucket_and_names_the_route_to_one() = runComposeUiTest {
+        val (storage, azure) = scopeNotes(CloudAuthConfig(google = OAuthClientConfig("g", "http://127.0.0.1:53682")))
+        assertEquals(1, storage, "before any sign-in, on the Google Cloud Storage card only (Google Drive's scope is its app folder)")
+        assertEquals(0, azure, "Azure is not set up in this build, so there is nothing to sign in to and nothing to warn of")
+    }
+
+    // @verifies SWR-MG-30#i
+    @Test fun the_azure_card_says_its_sign_in_reaches_every_storage_account_and_names_the_route_to_one_container() = runComposeUiTest {
+        val config = CloudAuthConfig(microsoft = life.neurone.core.cloudauth.MicrosoftClientConfig("m", "app.test.oauth:/redirect"))
+        val (storage, azure) = scopeNotes(config)
+        assertEquals(1, azure, "on the Azure Blob Storage card only (OneDrive's scope is its app folder)")
+        assertEquals(0, storage)
+    }
+
     // @verifies SWR-MG-20#b
     @Test fun signing_in_shows_the_outcome_and_then_offers_sign_out() = runComposeUiTest {
         var signIn = ""

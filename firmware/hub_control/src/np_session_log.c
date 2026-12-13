@@ -48,7 +48,7 @@ static size_t   s_shdr_pos = 0U;
 
 /* memset_explicit() is C23; the firmware is built -std=c11.  A volatile function
  * pointer the compiler cannot prove dead keeps the clear of a buffer that is not
- * read again (firmware/uhdr_key, firmware/anon).  REQ-FWHUB-84, OI-PRIV-39. */
+ * read again (firmware/uhdr_key).  REQ-FWHUB-84, OI-PRIV-39. */
 static void *(*const volatile np_log_memset_fn)(void *, int, size_t) = memset;
 
 static uint32_t s_device_session_count = 0U;

@@ -59,6 +59,8 @@ class AndroidPlatformServices(
      * offers the erase on this phone.
      */
     override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
+    /** The firmware the app release carries, read from its assets (`REQ-SW03-74`); see [AndroidAssetFiles]. */
+    override val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? = null,
 ) : PlatformServices {
 
     /** OkHttp with the relay's SPKI pins (REQ-SHDR-04). */

@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-BTLE-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-09
+**Date:** 2026-12-11
 
 **Status:** DRAFT
 
@@ -26,7 +26,7 @@
 
 **Supersedes:** None
 
-**Change Summary:** Rev 4 (2026-12-09) — btleplug's open issue tracker read (§5.2.2), which was not reachable before: three open defects bear on this app (#413 macOS notifications lost after a reconnect, #325 Windows GATT calls stalling, #500 a macOS thread per adapter), each with a device-run box. **btleplug is moved to 0.13.5** (§5.2.1), which fixes unbounded memory growth while scanning on macOS (#494); `bluez-async` 0.9.0 and `itertools` 0.15.0 come with it, and `objc2-core-bluetooth`, already in the tree, becomes a direct dependency on macOS (§2). Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
+**Change Summary:** Rev 5 (2026-12-11) — the three crates btleplug 0.13.5 brought are scanned (§5.2.2): the OSV-Scanner job of `dependency-scan.yml` read `common/Cargo.lock` with `btleplug` 0.13.5, `bluez-async` 0.9.0 and `itertools` 0.15.0 in it on `main` on 2026-12-09 and reported no advisory against any of them, and none of the three is yanked. Rev 4 (2026-12-09) — btleplug's open issue tracker read (§5.2.2), which was not reachable before: three open defects bear on this app (#413 macOS notifications lost after a reconnect, #325 Windows GATT calls stalling, #500 a macOS thread per adapter), each with a device-run box. **btleplug is moved to 0.13.5** (§5.2.1), which fixes unbounded memory growth while scanning on macOS (#494); `bluez-async` 0.9.0 and `itertools` 0.15.0 come with it, and `objc2-core-bluetooth`, already in the tree, becomes a direct dependency on macOS (§2). Rev 2 (2026-10-08) — the anomaly evaluation (§5) for the parts that could be done without a hub: a RustSec scan of the lock file (0 advisories) and a reading of btleplug's changelog from the pinned 0.12.0 to 0.13.4, which found hang and deadlock fixes on the macOS and Windows paths this app uses. **btleplug is moved to 0.13.4** and the inventory regenerated. Rev 1 (2026-10-08) — initial inventory.
 
 **Review Cadence:** On any change to `common/Cargo.lock` that touches the tree below, and at G2
 
@@ -250,8 +250,15 @@ macOS older than 12), #250 (WinRT exceptions), #255 (`start_scan` while scanning
 reports Windows pairing automatically, or not, when an encrypted characteristic is read, so `OI-UI-KMP-03` (1) stays
 a device-run question.
 
-**RustSec.** The 2026-10-08 scan (§5.1) has not been re-run for `btleplug` 0.13.5, `bluez-async` 0.9.0 and `itertools`
-0.15.0: neither `cargo audit` nor the OSV service was reachable from this evaluation environment.
+**RustSec.** Not reachable from the 2026-12-08 evaluation environment, and covered since by CI. `dependency-scan.yml` runs
+OSV-Scanner 1.9.2 over `common/Cargo.lock` on every change to it and weekly. Its run on `main` at the commit that moved the pin
+(run 48209259590, 2026-12-09, commit `8543a83b`) read 170 packages, `btleplug` 0.13.5, `bluez-async` 0.9.0 and `itertools`
+0.15.0 among them, and reported **no issue**. The one advisory it filtered, RUSTSEC-2026-0620, is against `curve25519-dalek`
+and accepted in `common/osv-scanner.toml` (`NP-SOUP-RUST-001` §6.1b); that crate is not in §4's tree. The OSV database carries
+RustSec's advisories (that filtered ID is one), so for these three crates it stands in for the RustSec scan of §5.1; the
+run's log was read on 2026-12-10 (`OI-UI-KMP-03` (4)). Unlike `cargo audit` it does not read the crates.io index, so
+whether a version is yanked was checked separately against crates.io the same day: none of the three is. It is an absence
+of reports, as §5.1 was.
 
 ### 5.3 Hazard reading
 
@@ -270,8 +277,8 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 
 ### 5.4 Not done
 
-1. ~~**btleplug's open issue tracker.**~~ Done 2026-12-08 (§5.2.2): every open issue read by title, six in full. Still
-   not done: a RustSec scan of the three crates 0.13.5 brought (§5.2.2).
+1. ~~**btleplug's open issue tracker.**~~ Done 2026-12-08 (§5.2.2): every open issue read by title, six in full. The
+   RustSec scan of the three crates 0.13.5 brought is done too, by CI's OSV-Scanner run on `main` (§5.2.2).
 2. **Per-crate review** of the 99 other crates beyond RustSec. Most are `tokio`, `futures`, `windows` and `objc2`
    family crates whose defect history is wide; RustSec reports none.
 3. **The software safety class** (§3).
@@ -288,3 +295,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-09 | NeurOne Software Engineering | **§5.2.1, §5.2.2: btleplug moved to 0.13.5 (fixes unbounded memory growth while scanning on macOS, #494; `bluez-async` 0.9.0, `itertools` 0.15.0), and its open issue tracker read: #413 (macOS notifications lost after a reconnect), #325 (Windows GATT stalls) and #500 (macOS thread per adapter) bear on this app, each with a device-run box or a disposition. §2: `objc2-core-bluetooth` 0.3.2, already in the tree, becomes a direct dependency on macOS; tokio corrected to 1.54.1. RustSec not re-run for the changed crates. §5.3, §5.4: the link-independent stop is no longer an open question here; it was decided 2026-10-28 (`OI-UI-KMP-09`, `SWR-SS-08`) and rests on `OI-PWRSRC-11`.** |
+| 5 | 2026-12-11 | NeurOne Software Engineering | **§5.2.2, §5.4: the RustSec scan of btleplug 0.13.5, bluez-async 0.9.0 and itertools 0.15.0 is recorded: dependency-scan.yml's OSV-Scanner job read common/Cargo.lock with them in it on main (run 48209259590, 2026-12-09) and reported no issue, and none of the three is yanked (OI-UI-KMP-03 (4)).** |

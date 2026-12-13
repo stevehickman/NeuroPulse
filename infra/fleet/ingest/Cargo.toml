@@ -8,6 +8,8 @@ publish = false
 [dependencies]
 neurone-npps-core = { path = "../../../common/npps-core" }
 serde_json = "1"
+# The PostgreSQL client (the standard library alone), shared with the warranty registry.
+neurone-infra-pg = { path = "../../pg" }
 
 # Its own workspace root: server infrastructure, built and shipped on its own, like the gateway.
 [workspace]

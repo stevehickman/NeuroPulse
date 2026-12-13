@@ -34,7 +34,6 @@ const ROOT = join(import.meta.dir, "..");
 /** Defined in more than one file ON PURPOSE. Each is a host-test substitute for target hardware or a
  *  per-harness test fixture; the substitute must not be the production definition. */
 const DUPLICATE_ALLOWED: Record<string, string> = {
-  NP_SNVS_LPGPR2: "np_anon_config.h overrides the MMIO register with a RAM variable under NPTEST_HOST",
   GPIOA: "host fake peripheral: np_hal_fake_regs.h and the gpio-manager test ports are separate harnesses",
   GPIOB: "host fake peripheral: np_hal_fake_regs.h and the gpio-manager test ports are separate harnesses",
   NP_HAL_OTP_BASE: "np_hal_fake_regs.h substitutes a RAM array for the OTP address on the host",

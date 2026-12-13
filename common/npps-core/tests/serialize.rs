@@ -230,3 +230,25 @@ fn the_writer_writes_no_hardware_version_for_a_protocol() {
     assert!(!text.contains("hardware_version"), "{text}");
     assert!(parse_json(&text).is_ok(), "{text}");
 }
+
+// @verifies REQ-NPPS-11
+#[test]
+fn an_eeg_reference_survives_write_then_read_and_the_default_is_not_written() {
+    // The 8-channel reference is a field since 2026-12-09 (OI-NPPS-EEG-01). It is written only when it is not linked ear,
+    // so a protocol that never named one reads as it was written.
+    let block = |r: &str| {
+        format!(
+            "protocol \"EEG\" {{\n    id: \"00000000-0000-0000-0000-0000000000e1\"\n    duration: 10m\n\n    eeg_neurofeedback {{\n        band: alpha\n        channels: all\n        closed_loop: true\n{r}    }}\n}}\n"
+        )
+    };
+    let csd = block("        reference: csd\n");
+    round_trip("csd", &csd);
+    let parsed: Value = serde_json::from_str(&parse_json(&csd).unwrap()).unwrap();
+    let text = serialize_json(&json!({ "items": items_of(&parsed) }).to_string()).unwrap();
+    assert!(text.contains("reference: csd"), "{text}");
+    let plain = block("");
+    round_trip("linked ear", &plain);
+    let parsed: Value = serde_json::from_str(&parse_json(&plain).unwrap()).unwrap();
+    let text = serialize_json(&json!({ "items": items_of(&parsed) }).to_string()).unwrap();
+    assert!(!text.contains("reference:"), "the default is not written\n{text}");
+}

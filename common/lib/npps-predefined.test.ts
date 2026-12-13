@@ -169,6 +169,9 @@ describe('predefined NPPS library', () => {
       // REQ-FWHUB-65 (b)); its 1 Hz cadence is two flashes a second. The principal left the protocol as authored and refused,
       // shown red, over removing its visual block or lowering its cadence (2026-12-07, OI-FWHUB-41).
       'PTSD EMDR Support: emdrCadenceHz = 1 Hz (limit Under 0.5 Hz (hardware))',
+      // TP3 is not one of hardware version 1's tES sites, so the pair is refused by name and never placed elsewhere
+      // (REQ-NPPS-65). The protocol stays as authored until Clinical settles its montage (OI-NPPS-TES-02).
+      'tDCS — Schizophrenia (hallucinations): electrodePairs = TP3 (limit Fp1, Fp2, F7, F3, Fz, F4, F8, T7, C3, Cz, C4, T8, P7, P3, Pz, P4, P8, O1, O2 (hardware))',
     ];
 
     const failures: string[] = [];

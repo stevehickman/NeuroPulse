@@ -4,9 +4,9 @@
 
 **Document:** NP-BIB-PBMIRR-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-11
 
 **Status:** DRAFT — literature and regulatory review; asserts no measurement and sets no limit
 
@@ -198,7 +198,7 @@ helmet adds conducted heat from the emitters that an open-air laser spot does no
 | **400 mW/cm² peak, ≤ 25 % duty** (R-4) | Averages ≤ 100 mW/cm². **Rev 2:** ICNIRP's sub-group rule bounds an **uninterrupted ON burst** at 400 mW/cm² to the T where 0.4 × T = 1.1 × C_A × T^0.25 J/cm²: **3.9 s at 660 nm, 7.5 s at 808 nm, 8.6 s at 830 nm**, and not binding at 1064 nm (above 10 s the limit is 1000 mW/cm² average). A burst is the longest run of ON pulses with no off-time between them | The average is within the rule at every wavelength. Rev 1's "the standards bound the average, not the peak" is **corrected**: they bound the average over every window, which limits burst length at 400. The 400 figure itself still has no recorded derivation (RISK-03). Whether any signed protocol has a burst this long is not checked here (`OI-BIBPBM-05`) |
 | **600 mW/cm² aggregate peak** (R-5) | 150 mW/cm² average at 25 % duty. Weighted sum at the §3.1 worst case (all at 660 nm) = 0.75; at full three-channel operation (100 average each at 660/808/1064) = 0.5 + 0.30 + 0.10 = **0.90** | Within the weighted-sum rule **if** duty holds. The standards' natural form for R-5 is a **weighted sum of averages**, not a sum of peaks (`OI-BIBPBM-02`) |
 | Two T1-A channels at 403 mW/cm² each (`OI-HEXTILE-20`), same spot, CW | 806 mW/cm² vs 200 (660) + 329 (808) | **Would exceed** both the skin limit and Hamblin's heating onset. Only reachable if CW and full current coincide |
-| `07-vascular-baseline`, `660_808nm`, **80 % CW** → **~322 mW/cm²** (`OI-SESPWR-02`) | Above the 660 nm skin limit (200) and above Hamblin's 600–700 nm heating onset (~300) | **If the CW clamp does not exist, this protocol exceeds the conventional skin reference at 660 nm**, not only R-4. Raises the priority of `OI-SESPWR-02`; decides nothing here |
+| `07-vascular-baseline`, `660_808nm`, **80 % CW** → **~322 mW/cm²** (`OI-SESPWR-02`) | Above the 660 nm skin limit (200) and above Hamblin's 600–700 nm heating onset (~300) | **As authored, this protocol exceeds the conventional skin reference at 660 nm**, not only R-4. **No CW clamp exists** (`OI-SESPWR-02`, answered 2026-12-11): a CW block is 100 % duty, and the compiler and the hub refuse every duty above 25 % (`NP-FW-HUB-001` `REQ-FWHUB-78` (e)), so it cannot run. That refusal is interim (`OI-HEXTILE-31`) |
 | **42 °C** skin limit (CLAUDE.md §3) | IEC 60601-1: 43 °C (≥ 10 min), labelling above 41 °C | More conservative than the standard; attribution unsupported (`OI-BIBPBM-03`) |
 | Fitzpatrick V–VI wearers | 3× thermal-injury risk, red-weighted | No skin-type term exists in any NeurOne dose or thermal model found (`OI-BIBPBM-04`) |
 | FDA 2023 PBM draft guidance | Not cited anywhere in the document set before this revision | Now carried into `NP-REG-PBM1064-001` Rev 2 §6A |
@@ -207,25 +207,31 @@ helmet adds conducted heat from the emitters that an open-air laser spot does no
 
 **Method** (reproduced by `scripts/check-pbm-subgroup.ts`, a report script that always exits 0; `--strict` is not wired into CI). Skin limit for a window T:
 EL(T) = 1.1 × C_A × T^0.25 J/cm² for T ≤ 10 s, and 200 × C_A × T mW·s/cm² above. For each
-`pbm_transcranial` block in `protocols/predefined/`, peak irradiance = `intensity` × **403 mW/cm²**
-(the `NP-HW-HEXTILE-001` §4.3.1 full-drive anchor, as `NP-SES-PWR-001` §2.3 scales it), both
-channels of a `660_808nm` block on together, the periodic pulse train slid over every window from
-1 ms to 10 s, and the score taken as Σ over the two wavelengths of (worst exposure in the window ÷
-EL(T)). A score above 1 breaches the rule. Inherits `OI-HEXTILE-20` (403 is a design target) and
-the unverified C_A weights (`OI-BIBPBM-01`). **Reading, not measurement.**
+`pbm_transcranial` block in `protocols/predefined/`, peak irradiance = the block's own `irradiance`
+(`NP-NPPS-REF-001` Rev 18: absolute, one wavelength per block), capped at what its channel delivers at
+full drive (**403 mW/cm²** for a 660 or 808 nm channel, `NP-HW-HEXTILE-001` §4.3.1; **28 mW/cm²** for
+CH_C at 1064 nm, §4.3.2). Blocks that share zones, frequency, duty, start and interval are one
+exposure, so their wavelengths are summed. The periodic pulse train is slid over every window from
+1 ms to the longest ON run the exposure can have, and the score is Σ over its wavelengths of (worst
+exposure in the window ÷ EL(T)). A score above 1 breaches the rule. Inherits `OI-HEXTILE-20` (the
+full-drive anchors are design targets) and the unverified C_A weights (`OI-BIBPBM-01`). **Reading, not
+measurement.** *(Re-run Rev 6 on the absolute library, `OI-NPPS-ABS-02` (4): Rev 3 read
+`intensity` × 403 mW/cm² with both channels of a `660_808nm` block on together, which the library no
+longer states.)*
 
-| Group | Blocks | Longest uninterrupted ON | Worst score (660 + 808 weighted) | Reading |
+| Group | Exposures (blocks) | Longest uninterrupted ON | Worst score (Σ over wavelengths, weighted) | Reading |
 |---|---|---|---|---|
-| Pulsed, 2–40 Hz at 25 % duty | 16 blocks across 14 files (Gamma Focus … Parkinson's) | **≤ 125 ms** (2 Hz, `03-deep-sleep`); 6.25 ms at 40 Hz | **≤ 0.66** | Pass. The rule never binds on a pulsed block at 25 % duty |
-| CW, low irradiance (`clinical-04-cassano` 36, `clinical-05-maiello` 30, `clinical-06-tbi` 22 mW/cm²; the two 1064 nm blocks, whose CH_C channel gives 28 mW/cm², `NP-HW-HEXTILE-001` §4.3.2) | 5 | Whole session | ≤ 0.29 (1064 nm: 0.03) | Pass, even read as CW |
-| CW, single NIR channel (`clinical-04-schiffer` 250 at 810 nm, `clinical-05-wang` 310 at 820 nm; 4 min ON) | 3 blocks | 4 min | 0.77 and 0.91 (single wavelength) | Pass |
-| CW, 80 % (`07-vascular-baseline`, ~322 mW/cm²) | 1 | 30 min | **2.65** | **Fails**, as it already fails the average term (`OI-SESPWR-02`) |
-| `clinical-09-stroke-rehab`, CW, 40 % ≈ 161 mW/cm² per channel | 1 | 900 s | **1.33** (read as CW, the only reading since `OI-SESPWR-03` closed) | **Fails** the rule, and the average term; the block is refused by the duty cap until `OI-HEXTILE-31` |
+| Pulsed, 2–40 Hz at 25 % duty | 16 (28 blocks) across 14 files (Gamma Focus … Parkinson's) | **≤ 125 ms** (2 Hz, `03-deep-sleep`); 6.25 ms at 40 Hz | **≤ 0.66** | Pass. The rule never binds on a pulsed block at 25 % duty |
+| CW, low irradiance (`clinical-04-cassano` 36, `clinical-05-maiello` 30, `clinical-06-tbi` 22 mW/cm²; the two 1064 nm blocks, whose CH_C channel gives 28 mW/cm², `NP-HW-HEXTILE-001` §4.3.2) | 5 | Whole session | ≤ 0.10 (1064 nm: 0.03) | Pass |
+| CW, single NIR channel (`clinical-04-schiffer` 250 at 810 nm, `clinical-05-wang` 310 at 820 nm; 4 min ON) | 3 | 4 min | 0.77 and 0.91 (single wavelength) | Pass |
+| CW (`07-vascular-baseline`, 660 nm and 808 nm at 322.4 mW/cm² each, together) | 1 (2 blocks) | 30 min | **2.65** | **Fails**, as it already fails the average term (`OI-SESPWR-02`) |
+| `clinical-09-stroke-rehab`, CW, 810 nm at 20 mW/cm² | 1 | 900 s | 0.06 | Pass. **Revised Rev 6:** this row read 1.33 and a failure, scoring two channels at 40 % ≈ 161 mW/cm² each; the protocol now states §9's ~0.02 W/cm² at one wavelength (GitHub #524). Like every CW block, it is refused by the duty cap until `OI-HEXTILE-31` |
 
 **Findings.**
 
-1. **The sub-group rule changes no verdict in the library.** The two failing blocks already fail
-   the average term (§3.1, D-10). No block sits in the 195.6–200 mW/cm² band at 660 nm where the
+1. **The sub-group rule changes no verdict in the library.** The one failing exposure,
+   `07-vascular-baseline`, already fails the average term (§3.1, D-10). *(Rev 6: this
+   said two failing blocks; `clinical-09-stroke-rehab` now passes, see the table.)* No block sits in the 195.6–200 mW/cm² band at 660 nm where the
    rule and the average disagree.
 2. **The binding burst length is shorter than Rev 2 said.** Rev 2 gave 3.9 s for one channel at
    400 mW/cm² at 660 nm. On a `660_808nm` tile with **both channels on at 403 mW/cm²** (the
@@ -291,3 +297,4 @@ the unverified C_A weights (`OI-BIBPBM-01`). **Reading, not measurement.**
 | 4 | 2026-10-04 | NeurOne Regulatory Affairs | Adds `scripts/check-pbm-subgroup.ts`, a build-time report that reproduces §5.1 for every `pbm_transcranial` block (`--strict` exits 1 above a score of 1 and is not wired into CI: `07-vascular-baseline` and `clinical-09-stroke-rehab` score above 1). Corrects §5.1's scores to the script's grid (Vascular Baseline 2.65, stroke rehab 1.33, pulsed ≤ 0.66). `OI-SESPWR-03` is closed, so the stroke-rehab block reads as CW. Sets no limit and changes no requirement |
 | 3 | 2026-10-04 | NeurOne Regulatory Affairs | Runs the ICNIRP sub-group rule against every `pbm_transcranial` block in the predefined library (§5.1, `OI-BIBPBM-05`): it changes no verdict. Corrects Rev 2's burst bound for a two-channel tile (about 2.0 s, not 3.9 s). `OI-BIBPBM-05` narrowed, not closed. Sets no limit and changes no requirement |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-11 | NeurOne Regulatory Affairs | **§5.1 re-run on the absolute library with `scripts/check-pbm-subgroup.ts` (`OI-NPPS-ABS-02` (4)): the method reads each block's own `irradiance`, capped at its channel's full-drive anchor, and sums the wavelengths of blocks run together; the low-irradiance CW row reads ≤ 0.10, not ≤ 0.29; `clinical-09-stroke-rehab` (810 nm, 20 mW/cm²) passes at 0.06 instead of failing at 1.33; one exposure fails (`07-vascular-baseline`, 2.65), not two. §5: the vascular row records `OI-SESPWR-02`'s answer (no CW clamp exists; the duty cap refuses CW until `OI-HEXTILE-31`). No verdict on any standard changes.** |
